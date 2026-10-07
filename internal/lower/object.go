@@ -277,10 +277,29 @@ func (l *lowering) elementType(node *ast.Node) (ir.Type, error) {
 		return ir.Object, nil
 	}
 	if literal := ast.SkipParentheses(node); literal.Kind == ast.KindArrayLiteralExpression {
-		// [] is never[] to the checker; what it will hold is the type it's written into, as in
-		// const values: number[] = []. So is [node] written into a Weak<Node>[]: its elements are
-		// kept weakly.
-		if contextual := l.checker.GetContextualType(literal, checker.ContextFlagsNone); contextual != nil && l.checker.IsArrayType(contextual) {
+		// A fresh [] has no slots yet. Use the same contextual element path as
+		// generic returns; nested literals also have a best-common destination.
+		if len(literal.AsArrayLiteralExpression().Elements.Nodes) == 0 {
+			contexts := []*checker.Type{l.checker.GetContextualType(literal, checker.ContextFlagsNone)}
+			child := literal
+			for child.Parent != nil && child.Parent.Kind == ast.KindParenthesizedExpression {
+				child = child.Parent
+			}
+			if parent := child.Parent; parent != nil && parent.Kind == ast.KindArrayLiteralExpression {
+				// The checker can leave the inner literal as never[] even when
+				// the enclosing array has an explicit union-of-arrays destination.
+				contexts = append(contexts, l.literalArrayElement(l.checker.GetContextualType(parent, checker.ContextFlagsNone)))
+			}
+			contexts = append(contexts, l.impliedTarget(literal))
+			for _, contextual := range contexts {
+				if element := l.literalArrayElement(contextual); element != nil {
+					if held, known := l.kept(element); known && !slotless(held) {
+						return held, nil
+					}
+				}
+			}
+		} else if contextual := l.checker.GetContextualType(literal, checker.ContextFlagsNone); contextual != nil && l.checker.IsArrayType(contextual) {
+			// Keep every proven nonempty contextual element representation, including weak handles.
 			if declared, _ := l.representation(l.checker.GetElementTypeOfArrayType(contextual)); declared != 0 && !slotless(declared) {
 				arrayType = contextual
 			}
