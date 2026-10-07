@@ -278,13 +278,15 @@ var unitBuilds sync.Map
 // Preprocessed source/header bytes, ordered flags, compiler identity/version and platform enter
 // the key. Preprocessing on every lookup also observes ambient and system include dependencies.
 func unitKey(files []runtimeFile, flags []string, compiler, version string) string {
-	return runtimeKey(files, append([]string{"adamic-units-v1"}, flags...), compiler, version)
+	return runtimeKey(files, append([]string{"adamic-units-v2"}, flags...), compiler, version)
 }
 
 func compileUnit(unit compilationUnit, files []runtimeFile, flags []string, compiler, version, cache, directory string, uncached bool) (string, error) {
 	// Preprocess the snapshotted source on every lookup: the result includes transitive system
 	// headers, ambient include paths, target macros and time-dependent predefined macros. Hash
 	// those exact bytes and compile that same snapshot, rather than reopening dependencies.
+	// Keep clang line markers: their system-header flag suppresses extension diagnostics inside
+	// platform headers under -pedantic -Werror. Flattening with -P loses that provenance.
 	temporary, err := os.MkdirTemp(directory, ".unit-")
 	if err != nil {
 		return "", err
@@ -295,7 +297,7 @@ func compileUnit(unit compilationUnit, files []runtimeFile, flags []string, comp
 			return "", err
 		}
 	}
-	preprocess := exec.Command(compiler, append(append([]string{}, flags...), "-E", "-P", unit.name)...)
+	preprocess := exec.Command(compiler, append(append([]string{}, flags...), "-E", unit.name)...)
 	preprocess.Dir = temporary
 	var diagnostic strings.Builder
 	preprocess.Stderr = &diagnostic
@@ -326,7 +328,9 @@ func compileUnit(unit compilationUnit, files []runtimeFile, flags []string, comp
 			compileFlags = append(compileFlags, flag)
 		}
 	}
-	arguments := append(append([]string{}, compileFlags...), "-fdebug-prefix-map="+temporary+"=/adamic-units", "-x", "cpp-output", "-c", unit.name, "-o", "unit.o")
+	// Clang emits GNU line-marker syntax even for C11. Accept only that generated syntax;
+	// keep all other pedantic diagnostics, including extensions outside system headers.
+	arguments := append(append([]string{}, compileFlags...), "-Wno-gnu-line-marker", "-fdebug-prefix-map="+temporary+"=/adamic-units", "-x", "cpp-output", "-c", unit.name, "-o", "unit.o")
 	command := exec.Command(compiler, arguments...)
 	command.Dir = temporary
 	if output, err := command.CombinedOutput(); err != nil {
