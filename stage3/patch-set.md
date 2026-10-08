@@ -25,5 +25,6 @@ Rows measure incremental edits; total measures the final tree against pristine.
 | 63-temporary-tracing-legend | 1 | 1 | 1 |
 | 64-temporary-parser-range-read | 1 | 1 | 1 |
 | 70-readonly-views | 7 | 22 | 22 |
+| 71-writable-views | 20 | 88 | 88 |
 | 75-optional-widening | 1 | 17 | 6 |
-| **Total** | 78 | 5128 | 5102 |
+| **Total** | 79 | 5215 | 5189 |
