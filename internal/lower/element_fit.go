@@ -113,19 +113,23 @@ func (l *lowering) elementsHeldOtherwise(node *ast.Node, slot *checker.Type) str
 	return where + ": its " + l.checker.TypeToString(found.stored) + " elements are stored as " + heldName(found.held) + " and read there as " + l.checker.TypeToString(found.read) + ", held as " + heldName(found.as) + " (build it as the slot's type where it's made, or copy its elements into one)"
 }
 
-// patternInitializer is whether node is what a destructuring pattern takes apart, through parentheses
-// and as const: the initializer of a variable declaration whose name is a binding pattern with no type
-// of its own, or the right side of an assignment to an array or object literal pattern. tsc gives such
-// a value the pattern's type as its contextual type, every element any ([any, any] for
-// const [key, value] = entry) or the targets' declared types ([number | string, number | string] for
-// [first, second] = tuple), but no slot holds the value at it: each element is read where the value
-// is held and written into its own binding or target, which judges it there (#fsb6n82's swap). An
-// annotated declaration's type is a slot its bindings read through, so it's still judged.
+// patternInitializer is whether node is what a destructuring pattern takes apart, through parentheses,
+// as const and a non-null assertion, the three tsc hands its contextual type through: the initializer of
+// a variable declaration whose name is a binding pattern with no type of its own, or the right side of an
+// assignment to an array or object literal pattern. tsc gives such a value the pattern's type as its
+// contextual type, every element any ([any, any] for const [key, value] = entry) or the targets' declared
+// types ([number | string, number | string] for [first, second] = tuple), but no slot holds the value at
+// it: each element is read where the value is held and written into its own binding or target, which
+// judges it there (#fsb6n82's swap). A non-null assertion takes only undefined and null from the value's
+// type, never how its elements are stored, so const [specifier, mode] = memoizedReverseKeys.get(key)!
+// (tsc's moduleNameResolver.ts) reads each element at the map's own tuple (#m5mfr6d). satisfies isn't
+// walked: tsc gives its operand the satisfies type, not the pattern's. An annotated declaration's type
+// is a slot its bindings read through, so it's still judged.
 func patternInitializer(node *ast.Node) bool {
 	for node.Parent != nil {
 		parent := node.Parent
 		switch parent.Kind {
-		case ast.KindParenthesizedExpression:
+		case ast.KindParenthesizedExpression, ast.KindNonNullExpression:
 			node = parent
 			continue
 		case ast.KindAsExpression:
