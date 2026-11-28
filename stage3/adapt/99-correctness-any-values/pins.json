@@ -48,6 +48,14 @@
     "after": "result: SearchResult<{ resolved: Resolved; readonly isExternalLibraryImport: boolean; }>"
   },
   {
+    "file": "src/compiler/moduleNameResolver.ts",
+    "owner": "nodeModuleNameResolverWorker",
+    "kind": "VariableDeclaration",
+    "binding": "alternateResult",
+    "before": "alternateResult",
+    "after": "alternateResult: string | undefined"
+  },
+  {
     "file": "src/compiler/moduleSpecifiers.ts",
     "owner": "getAllRuntimeDependencies",
     "kind": "VariableDeclaration",

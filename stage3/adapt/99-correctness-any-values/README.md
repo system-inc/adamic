@@ -1,6 +1,6 @@
 # Family 12 value types
 
-The ten bindings in the approved #kbcj5nr table use the types already supplied by their producers or held at their reads. The uninitialized locals retain their initializer and assignment order. Three readers accept values they already narrow, and the config-directory predicate takes the indexed option type it already receives.
+The ten bindings in the approved #kbcj5nr table, and `nodeModuleNameResolverWorker`'s `alternateResult` from #snv42z8, use the types already supplied by their producers or held at their reads. The uninitialized locals retain their initializer and assignment order. Three readers accept values they already narrow, and the config-directory predicate takes the indexed option type it already receives.
 
 The planner matches each declaration by file, function, AST kind and binding name, then accepts its exact original or adapted snapshot. It checks all files before writing, rejects a partially adapted batch and compares stock TypeScript 6.0.3 JavaScript on each changed file. The normal entry point is the full `stage3/apply.sh`.
 
