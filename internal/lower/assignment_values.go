@@ -12,6 +12,11 @@ func (l *lowering) optionalAssignmentValue(node *ast.Node, target *checker.Type)
 	if target == nil {
 		return nil
 	}
+	if l.assignmentIntoWrittenVoid(node, target) {
+		// Its value has no reader, so it's judged as a plain assignment: the right side at its own site,
+		// against its target's slot.
+		return nil
+	}
 	value := node
 	for value.Kind == ast.KindBinaryExpression && value.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
 		value = ast.SkipParentheses(value.AsBinaryExpression().Right)
@@ -67,6 +72,66 @@ func (l *lowering) optionalAssignmentValue(node *ast.Node, target *checker.Type)
 		return l.optionalValue(value, target)
 	}
 	return nil
+}
+
+// assignmentIntoWrittenVoid is whether an assignment's value lands only in a void result, where nothing
+// reads it, so no later write through a handle can break a reader (Adamic on #dsfzs4y, rulings.md:345
+// applied): tsc's `forEach(file => diagnostics = addRange(diagnostics, ...))`. Three conditions, each
+// failing closed to #7n03qzg's judgment. The void is written: target is void, and the arrow's slot is one
+// signature whose declared return is the `void` keyword, so `f<T>(cb: () => T): T` at T = void, which
+// hands the value back, and a return of `void | undefined`, which can be read, don't count. The value
+// can't hold a promise (rulings.md:380): a right side that can, or an any or unknown one, keeps its stop.
+// And nothing reads the value first: the assignment is the arrow's own expression body or a block body's
+// return, never a chain's inner value, a comma's operand or a pattern.
+func (l *lowering) assignmentIntoWrittenVoid(node *ast.Node, target *checker.Type) bool {
+	if target.Flags() != checker.TypeFlagsVoid || node.Kind != ast.KindBinaryExpression || node.AsBinaryExpression().OperatorToken.Kind != ast.KindEqualsToken {
+		return false
+	}
+	left, right := ast.SkipParentheses(node.AsBinaryExpression().Left), ast.SkipParentheses(node.AsBinaryExpression().Right)
+	if left.Kind == ast.KindObjectLiteralExpression || left.Kind == ast.KindArrayLiteralExpression {
+		return false
+	}
+	if right.Kind == ast.KindBinaryExpression && right.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
+		return false
+	}
+	assigned := l.checker.GetTypeAtLocation(right)
+	if assigned.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 || l.mayHoldPromise(assigned, 0) || l.holdsPromiseInside(assigned, 0, map[*checker.Type]bool{}) {
+		return false
+	}
+	site := node
+	for site.Parent != nil && site.Parent.Kind == ast.KindParenthesizedExpression {
+		site = site.Parent
+	}
+	arrow := site.Parent
+	if arrow == nil {
+		return false
+	}
+	if arrow.Kind == ast.KindReturnStatement {
+		// The return's function is the first function-like ancestor, as relationSite finds it.
+		for arrow != nil && !ast.IsFunctionLike(arrow) {
+			arrow = arrow.Parent
+		}
+		if arrow == nil || arrow.Kind != ast.KindArrowFunction || arrow.Body() == nil || arrow.Body().Kind != ast.KindBlock {
+			return false
+		}
+	} else if arrow.Kind != ast.KindArrowFunction || arrow.Body() != site {
+		return false
+	}
+	if arrow.Type() != nil {
+		// A return type written on the arrow is its own slot, not the callback's.
+		return false
+	}
+	slot := l.slotType(arrow)
+	if slot == nil {
+		return false
+	}
+	// An optional callback's slot holds undefined beside the one signature the arrow is seen through.
+	signatures := l.checker.GetSignaturesOfType(l.withoutUndefined(slot), checker.SignatureKindCall)
+	if len(signatures) != 1 || signatures[0].Declaration() == nil {
+		return false
+	}
+	written := signatures[0].Declaration().Type()
+	return written != nil && written.Kind == ast.KindVoidKeyword
 }
 
 // freshAssignmentHandles proves an assignment chain's value is a container made right there (a
