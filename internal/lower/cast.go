@@ -59,6 +59,7 @@ func (l *lowering) castValue(node *ast.Node) (ir.Expression, error) {
 	}
 	source := l.concrete(l.checker.GetTypeAtLocation(as.Expression))
 	target := l.concrete(l.checker.GetTypeAtLocation(node))
+	source = l.probeUnbrand(source, target) // #eg3krrp unbrand probe 3, never merged
 	// The message names the source as written, undefined included; everything after the absent check
 	// reads the present members (absentArm).
 	message := l.castFailure(source, target)

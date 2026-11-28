@@ -237,6 +237,7 @@ func (l *lowering) castProof(node *ast.Node) (castProof, error) {
 	}
 	source := l.concrete(l.checker.GetTypeAtLocation(as.Expression))
 	target := l.concrete(l.checker.GetTypeAtLocation(node))
+	source = l.probeUnbrand(source, target) // #eg3krrp unbrand probe 3, never merged
 	if l.phantomCast(source, target) {
 		return castProof{}, nil
 	}
@@ -766,4 +767,39 @@ func (l *lowering) checkedClassCast(node *ast.Node, value ir.Expression, targets
 		ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}},
 	}})
 	return ir.Call{Function: function, Arguments: []ir.Expression{value}, Returns: ir.Object}, nil
+}
+
+// probeUnbrand is proof-only (#eg3krrp unbrand probe 3, never merged): each member of proven that isn't assignable to
+// target, and that phantomExtension names as a phantom over a base held at its own representation, reads as that base,
+// repeated down the brand chain (LeftHandSideExpression to UpdateExpression to ... to Node). A member assignable to the
+// target keeps its brand, so a cast that only removes undefined stays presentCast's (probe 2's three regressions).
+func (l *lowering) probeUnbrand(proven, target *checker.Type) *checker.Type {
+	members := castMembers(proven)
+	changed := false
+	kept := make([]*checker.Type, 0, len(members))
+	for _, member := range members {
+		if !l.checker.IsTypeAssignableTo(member, target) {
+			for depth := 0; depth < 16; depth++ {
+				base, _ := l.phantomExtension(member)
+				if base == nil {
+					break
+				}
+				of, known := l.representation(member)
+				baseOf, baseKnown := l.representation(base)
+				if !known || !baseKnown || of != baseOf {
+					break
+				}
+				member = base
+				changed = true
+			}
+		}
+		kept = append(kept, member)
+	}
+	if !changed {
+		return proven
+	}
+	if len(kept) == 1 {
+		return kept[0]
+	}
+	return l.checker.GetUnionType(kept)
 }
