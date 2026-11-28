@@ -24,14 +24,22 @@ import (
 // pattern is a slot its bindings read through, and n07, a number[] destructured as readonly
 // (number | string)[], stops. A destructuring assignment's right side is the same: [first, second] = tuple
 // gets the targets' types as its contextual type, and each element is written into its target, which
-// judges it there (c08, the shape of #fsb6n82's union_local).
+// judges it there (c08, the shape of #fsb6n82's union_local). A non-null assertion between the pattern and
+// its value takes only undefined and null away, so const [specifier, mode] = memoizedReverseKeys.get(key)!
+// (tsc's moduleNameResolver.ts) reads each element at the map's own tuple: c09, and c10 with an arm that
+// holds undefined and a parenthesized operand, lower in .ts and agree (#m5mfr6d), and stopped on main at
+// elementsHeldOtherwise's [any, any]. Their .a twins stop at .a's refusal of ! itself. An any source keeps
+// its stop through the !: a Map of any (k03), an any result (k04), and an any cast without one (k05). An
+// annotated parameter pattern (k07) lowers in .ts, as on main; an unannotated one doesn't type-check, and
+// an annotated [any, any] declaration through the ! (n08) keeps its any refusal.
 // k01, a number[] passed as readonly unknown[], keeps its erased-storage stop. An any element is left to
 // the rules that judge a library's any result, and each road stops or agrees there (Compiler's question on
 // ec279b23): Object.values' any[] into readonly number[] lowers and agrees (c07), and into readonly
 // (number | string)[] stops at Object.values' own homogeneous-value refusal (k02). Whoever lifts that
 // refusal meets k02, and owes this walk an any element it can name. Each program's whole stop
-// is pinned in its .stop file, or "lowers". Mutant: elementsHeldOtherwise judging only fresh values again,
-// and every n row lowers and goes red here.
+// is pinned in its .stop file, or "lowers". Mutants: elementsHeldOtherwise judging only fresh values again,
+// and every n row lowers and goes red here; patternInitializer stopping at a non-null assertion again, and
+// c09.ts and c10.ts stop and go red here.
 func TestNamedContainerLayout(t *testing.T) {
 	t.Parallel()
 	directory := "internal/oracle/testdata/named_container_layout"
@@ -85,7 +93,7 @@ func TestNamedContainerLayout(t *testing.T) {
 		})
 	}
 	// A program lost from the directory must fail here, not shrink the walk.
-	if programs != 34 {
-		t.Fatalf("found %d programs, want 34", programs)
+	if programs != 48 {
+		t.Fatalf("found %d programs, want 48", programs)
 	}
 }
