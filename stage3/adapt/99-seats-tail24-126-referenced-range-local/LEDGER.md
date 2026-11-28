@@ -1,0 +1,1 @@
+- **JavaScript-changing, tail pass family 126 (#bbssdcy, Compiler under the widened split):** `program.ts`. All three cases initially share switch scope. Scope each new const within its case and preserve the separately existing second type-reference read and resolution call.
