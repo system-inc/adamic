@@ -1,0 +1,1 @@
+- **Compiler implementation:** `syntacticResult` builds one member of its private result union per return, using the true node flag recorded by the preceding adaptation. The two overloads preserve their return values and the cast leaves `expressionToTypeNode.ts`.
