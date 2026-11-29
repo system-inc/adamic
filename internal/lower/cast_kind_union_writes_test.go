@@ -503,6 +503,15 @@ switch (n.kind) {
 }
 work(make(0) as A | B | C);
 `},
+		{"a parameter passed a tag-tested name", kindUnionOwnModel + kindUnionOwnHonest + `function bump(n: A | B): void {
+  n.f = 5;
+}
+const n = make(0) as A | B | C;
+if (n.kind !== "c") {
+  bump(n);
+  console.log(String(n.f));
+}
+`},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
@@ -522,7 +531,7 @@ work(make(0) as A | B | C);
 // with objects reach admits, so only the index stops them: a let, a parameter assigned in its function, an honest
 // predicate's narrowing, a tag test followed by a predicate that narrows nothing further (the ruling's "no predicate
 // between", kept as written: the union at the write is still A | B, so the write is judged here, never on the
-// one-member road kindUnionWrites leaves to main), and a parameter declared at the union and never tested.
+// one-member road kindUnionWrites leaves to main).
 // Mutant: kindUnionWriteLiterals trusts the receiver's union on any reference (its kindUnionReceiverHolds gate
 // dropped), and k06 turns red, stopping at reach's words instead, as the honest rows lower.
 func TestKindUnionWriteKeepsTheWholeProofWhereTheUnionCanGoStale(t *testing.T) {
@@ -658,15 +667,6 @@ if (isAB(n)) {
 const n = make(0) as A | B | C;
 if (n.kind !== "c" && isAB(n)) {
   n.f = 5;
-  console.log(String(n.f));
-}
-`},
-		{"a parameter declared at the union", kindUnionOwnModel + kindUnionOwnHonest + `function bump(n: A | B): void {
-  n.f = 5;
-}
-const n = make(0) as A | B | C;
-if (n.kind !== "c") {
-  bump(n);
   console.log(String(n.f));
 }
 `},

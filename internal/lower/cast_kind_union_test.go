@@ -377,3 +377,103 @@ console.log(String(target(property).pos));
 		})
 	}
 }
+
+// The wider cast checks the same two kinds and Identifier, whose layout has no flags. It runs first so
+// its proof judges both writes. The in-place cast checks its own two kinds again before evaluating the
+// right side, and the direct caller does that check before handing the value to the fixed parameter.
+const kindUnionWriteReceiverWide = `function wide(n: Node): void {
+	const checked = n as PropertyAccessExpression | ElementAccessExpression | Identifier;
+	console.log(String(checked.pos));
+}
+wide(node);
+`
+
+const kindUnionWriteReceiverParameter = `function mark(access: PropertyAccessExpression | ElementAccessExpression): void {
+	access.flags = 5;
+}
+function callMark(n: Node): void {
+	mark(n as PropertyAccessExpression | ElementAccessExpression);
+}
+callMark(node);
+console.log(String(built.flags));
+`
+
+func TestKindUnionWriteCastReceiverRules(t *testing.T) {
+	t.Parallel()
+	t.Run("cast receiver lowers", func(t *testing.T) {
+		t.Parallel()
+		source := kindUnionWriteModel + kindUnionWriteReceiverWide + `function mark(n: Node): void {
+	((n as PropertyAccessExpression | ElementAccessExpression)).flags = 5;
+}
+mark(node);
+`
+		if _, err := lowerSourceAs(t, source, ".ts"); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("writable tag and a call keep the stop", func(t *testing.T) {
+		t.Parallel()
+		source := kindUnionWriteModel + kindUnionWriteReceiverWide + `interface WritableKind extends Node {
+	kind: SyntaxKind.PropertyAccessExpression;
+	flags: number;
+}
+interface MutableNode extends Node { kind: SyntaxKind; flags: number }
+function rewrite(n: MutableNode): number {
+	n.kind = SyntaxKind.Identifier;
+	return 5;
+}
+function mark(n: Node, alias: MutableNode): void {
+	(n as PropertyAccessExpression | ElementAccessExpression).flags = rewrite(alias);
+}
+const writable: MutableNode = { kind: SyntaxKind.PropertyAccessExpression, pos: 0, flags: 0 };
+mark(writable, writable);
+`
+		kindUnionWriteReceiverStops(t, source)
+	})
+}
+
+func TestKindUnionWriteParameterReceiverRules(t *testing.T) {
+	t.Parallel()
+	source := kindUnionWriteModel + kindUnionWriteReceiverWide + kindUnionWriteReceiverParameter
+	t.Run("direct checked argument agrees with Node", func(t *testing.T) {
+		t.Parallel()
+		lowersAndAgreesWithNodeAs(t, source, ".ts")
+	})
+	for _, probe := range []struct{ name, change string }{
+		{"also used as a callback", `function use(fn: (n: PropertyAccessExpression | ElementAccessExpression) => void): void {
+	fn(built);
+}
+use(mark);
+`},
+		{"a second caller with a plain parameter", `function unchecked(n: PropertyAccessExpression | ElementAccessExpression): void {
+	mark(n);
+}
+unchecked(built);
+`},
+		{"an argument from a non-cast source", ""},
+		{"assigned parameter", ""},
+	} {
+		t.Run(probe.name, func(t *testing.T) {
+			t.Parallel()
+			input := source + probe.change
+			switch probe.name {
+			case "an argument from a non-cast source":
+				input = strings.Replace(input, "mark(n as PropertyAccessExpression | ElementAccessExpression);", "mark(built);", 1)
+			case "assigned parameter":
+				input = strings.Replace(input, "): void {\n\taccess.flags", ", replacement: PropertyAccessExpression | ElementAccessExpression): void {\n\taccess = replacement;\n\taccess.flags", 1)
+				input = strings.Replace(input, "mark(n as PropertyAccessExpression | ElementAccessExpression);", "mark(n as PropertyAccessExpression | ElementAccessExpression, built);", 1)
+			}
+			kindUnionWriteReceiverStops(t, input)
+		})
+	}
+}
+
+func kindUnionWriteReceiverStops(t *testing.T, source string) {
+	t.Helper()
+	_, err := lowerSourceAs(t, source, ".ts")
+	var stop *NotYet
+	const words = "a write of flags through a kind-checked cast's union, where Identifier carries kind SyntaxKind.Identifier but its layout holds no flags"
+	if !errors.As(err, &stop) || stop.What != words {
+		t.Fatalf("want NotYet %q, got %v", words, err)
+	}
+}
