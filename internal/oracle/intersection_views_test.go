@@ -1,13 +1,10 @@
 package oracle
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/system-inc/adamic/internal/lower"
 )
 
 // A checked view over an intersection of plain object types (#qqvq6n7) is described by the
@@ -163,35 +160,26 @@ func TestIntersectionViewWidenedReadIsChecked(t *testing.T) {
 	}
 }
 
-// A cast from Node straight to Node & { ... } can't be the entry: it's no tagged member of a union, so it's
-// NotYet as a checked view of the intersection (Adamic's Q3 on #b5w3ycg, Nov 22: a check could decide it, and
-// none is built), before any view exists, and the roads above enter through a field.
-func TestIntersectionDirectEntryFailsClosed(t *testing.T) {
+// A cast from Node straight to Node & { ... } is an entry since engine 1's second shape (Adamic's ruling on #db79g62,
+// amending the descriptor row; his Q3 on #b5w3ycg, Nov 22, held it NotYet because a check could decide it and none
+// was built). It's castRoad's structural view of the checker's merged properties, which checks every field where it's
+// read. A value with the kind and without the added field is a lie the cast's tag test doesn't see, and it stops at
+// the read on every backend, where Node prints undefined, as the predicate entry below does.
+func TestIntersectionDirectEntryChecksAtTheRead(t *testing.T) {
 	t.Parallel()
-	for _, probe := range []struct {
-		name, source, at, words string
-		refused                 bool
-	}{
-		{"cast.ts", "interface Node { readonly kind: number; readonly pos: number; }\ntype Lit = Node & { readonly kind: 9; readonly text: string; };\nfunction show(n: Node): void { if (n.kind === 9) { const l = n as Lit; console.log(l.text); } }\nshow({ kind: 9, pos: 1 });\n", "cast.ts:3:62", "stage 0 can't lower a checked view of the intersection Lit over Node yet", false},
-	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			path := filepath.Join(t.TempDir(), probe.name)
-			if err := os.WriteFile(path, []byte(probe.source), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			_, err := lowered(t, path)
-			var refused *lower.Refused
-			var notYet *lower.NotYet
-			kind := errors.As(err, &notYet)
-			if probe.refused {
-				kind = errors.As(err, &refused)
-			}
-			if !kind || !strings.Contains(err.Error(), probe.at) || !strings.Contains(err.Error(), probe.words) {
-				t.Fatalf("want %q at %s (refused %v), got %v", probe.words, probe.at, probe.refused, err)
-			}
-		})
+	path := filepath.Join(t.TempDir(), "cast.ts")
+	source := "interface Node { readonly kind: number; readonly pos: number; }\ntype Lit = Node & { readonly kind: 9; readonly text: string; };\nfunction show(n: Node): void { if (n.kind === 9) { const l = n as Lit; console.log(l.text); } }\nshow({ kind: 9, pos: 1 });\n"
+	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
+		t.Fatal(err)
 	}
+	if truth := onNode(t, path); disagreement(run{stdout: []byte("undefined\n")}, truth) != "" {
+		t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+	}
+	program, err := lowered(t, path)
+	if err != nil {
+		t.Fatalf("want the cast lowered with its view, got %v", err)
+	}
+	stopsAtFieldRead(t, program, "", "field read failed: l.text is not initialized; expected string, found missing")
 }
 
 // A checked predicate claiming an intersection with one literal kind is an entry (#c7w6j0y's compound-node
