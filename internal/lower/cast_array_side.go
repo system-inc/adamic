@@ -10,20 +10,26 @@ import (
 // decides (#9z2ksv7, under Adamic's casts principle on #b5w3ycg: in .ts a cast's stop is NotYet when a run-time
 // check could decide it). tsc's first stops are its shapes: tsbuildPublic.ts's AnyBuildOrder cast to
 // CircularBuildOrder, and watchUtilities.ts's readonly string[] | Program | BuilderProgram | undefined cast to
-// readonly string[]. In .a the cast is refused, as every checked downcast is (keptCheckDowncastRefusal).
+// readonly string[]. A JSON recovery value cast to its record arm is the third side (jsonObjectArmCast): a typeof,
+// null and Array.isArray test picks the one index-only record out of the arrays, primitives and nullish members
+// (#p98sznv's json-object-arm, the test Optimizer and Diagnostics agreed on #712zpvj). In .a the cast is refused,
+// as every checked downcast is (keptCheckDowncastRefusal).
 type arrayArm struct {
-	// array is a cast to the source's arrays; otherwise it's to the source's other members.
+	// array picks the source's arrays. With neither array nor jsonObject set, the cast picks all other members.
 	array bool
+	// jsonObject picks the sole index-only record from arrays, primitives and nullish members.
+	jsonObject bool
 	// dropsUndefined is a source holding undefined whose target doesn't: an undefined value fails the cast.
 	dropsUndefined bool
 	// keepsUndefined is a target holding undefined: an undefined value goes through.
 	keepsUndefined bool
-	// to is how the target is held, the picked side's Array or Object.
+	// to is how the target is held, the picked side's Array, Object or Record.
 	to ir.Type
 }
 
 // arrayArmCast is the arm a cast from source to target picks, or nil, where castProof goes on to the stop it
-// reached before. Every condition fails closed:
+// reached before. A JSON recovery value's record arm is jsonObjectArmCast's, asked first. Otherwise every
+// condition fails closed:
 //   - the stop the cast would reach is castArrayArm, unionCastCause over the members unionMemberProof reads;
 //   - Array.isArray's domain admits the source without its undefined, so every array member is a real array,
 //     every other member rules an array out (arrayExcludedArm), and no member is a tuple;
@@ -33,6 +39,9 @@ type arrayArm struct {
 //   - undefined, on either side, is a plain undefined, never null, void or a phantom one;
 //   - the source is held as a Union, and the target as the picked side is, Array or Object.
 func (l *lowering) arrayArmCast(source, target *checker.Type) *arrayArm {
+	if arm := l.jsonObjectArmCast(source, target); arm != nil {
+		return arm
+	}
 	if source.Flags()&checker.TypeFlagsUnion == 0 || l.includesNull(source) || l.includesNull(target) {
 		return nil
 	}
@@ -112,10 +121,12 @@ func (l *lowering) arrayArmValue(node *ast.Node, arm *arrayArm, source, target *
 	b := l.libraryArrayBuilder([]ir.Expression{value})
 	held := b.read(b.parameters[0])
 	matches := ir.Expression(ir.ArrayIsArray{Value: held})
-	if !arm.array {
+	if arm.jsonObject {
+		matches = l.jsonObjectArmTest(held)
+	} else if !arm.array {
 		matches = ir.Unary{Operator: ir.Not, Operand: matches}
 	}
-	if !arm.array && arm.dropsUndefined {
+	if !arm.array && !arm.jsonObject && arm.dropsUndefined {
 		matches = ir.Binary{Operator: ir.And, Left: matches, Right: ir.Unary{Operator: ir.Not, Operand: ir.IsUndefined{Value: held}}}
 	}
 	if arm.keepsUndefined {
@@ -132,6 +143,11 @@ func (l *lowering) arrayArmNarrowing(node *ast.Node, arm *arrayArm) string {
 	held, reference := castNarrowingOperand(node)
 	test := held + " === undefined || Array.isArray(" + held + ")"
 	switch {
+	case arm.jsonObject:
+		test = "typeof " + held + " !== 'object' || " + held + " === null || Array.isArray(" + held + ")"
+		if arm.keepsUndefined {
+			test = held + " !== undefined && (" + test + ")"
+		}
 	case arm.array && arm.keepsUndefined:
 		test = held + " !== undefined && !Array.isArray(" + held + ")"
 	case arm.array:
@@ -148,8 +164,9 @@ func (l *lowering) arrayArmNarrowing(node *ast.Node, arm *arrayArm) string {
 
 // arrayArmOperandType is the type the container fit walk (containerWhereOtherGoes) judges the value at node by,
 // where node is the slot's value: node's own type, except at the operand of a cast castProof takes as an array
-// arm to the object side, where it's that type without its array members (#9z2ksv7). The operand's slot is the cast's target,
-// held as an object, so its arrays read to the walk as an array going where a plain object type is held
+// arm to the object side, where it's the type that survives the cast's test (the record itself for a JSON
+// recovery value's record arm). The operand's slot is the cast's object or record target, so its arrays read to the
+// walk as an array going where a plain object type is held
 // (shapeFitArrayStop); but the cast's Array.isArray test panics on an array before the value reaches the slot,
 // and Narrow hands the slot only the other members, which are still judged. Any other operand, a cast to the array
 // side, and a cast arrayArmCast doesn't prove keep their own type, so their stops are as they were.
@@ -169,8 +186,12 @@ func (l *lowering) arrayArmOperandType(node *ast.Node) *checker.Type {
 	// The exemption reads the proof the cast takes, never a second judgment of its own: arrayArmCast above is a
 	// cheap filter, and castProof, which castValue asks too, confirms the cast takes the arm. An earlier proof branch
 	// added later then takes the cast, and its operand is judged whole (Lower's should on #9z2ksv7).
-	if proof, err := l.castProof(parent); err != nil || proof.arrayArm == nil || proof.arrayArm.array {
+	proof, err := l.castProof(parent)
+	if err != nil || proof.arrayArm == nil || proof.arrayArm.array {
 		return own
+	}
+	if proof.arrayArm.jsonObject {
+		return target
 	}
 	kept := []*checker.Type{}
 	for _, member := range own.Types() {
