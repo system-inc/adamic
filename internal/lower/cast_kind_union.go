@@ -121,7 +121,7 @@ func (l *lowering) kindUnionValue(node *ast.Node, value ir.Expression, source *c
 		}
 		l.viewSources[len(l.viewSources)-1].cast = true
 	}
-	if err := l.kindUnionWrites(proof); err != nil {
+	if err := l.kindUnionWrites(node, proof); err != nil {
 		return nil, err
 	}
 	return cast, nil
@@ -137,7 +137,7 @@ func (l *lowering) kindUnionValue(node *ast.Node, value ir.Expression, source *c
 // view, the road main's one-kind cast (interfaceCast) already admits. Views are keyed by type, so a write through a value of the union's type that
 // no cast made is judged here too. It reads view's site index, every access of the program built once
 // (view_sites.go), so it walks no module.
-func (l *lowering) kindUnionWrites(proof *kindUnion) error {
+func (l *lowering) kindUnionWrites(cast *ast.Node, proof *kindUnion) error {
 	modules, err := l.moduleOrder(l.program.Files()[0])
 	if err != nil {
 		return err
@@ -173,7 +173,7 @@ func (l *lowering) kindUnionWrites(proof *kindUnion) error {
 		if part.Parent.Kind == ast.KindDeleteExpression || !kindUnionNamedWrite(part) {
 			return l.notYet(part, "a write through a kind-checked cast's union "+l.checker.TypeToString(held)+" other than a named assignment, increment or decrement, which #b5w3ycg head 2 leaves waiting")
 		}
-		if err := l.kindUnionWriteHeld(part, proof, part.Name().Text()); err != nil {
+		if err := l.kindUnionWriteHeld(part, cast, proof, part.Name().Text()); err != nil {
 			return err
 		}
 		// The declared index refuses, never admits: what reaches the write is judged once the program is
