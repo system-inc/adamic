@@ -236,22 +236,42 @@ func (l *lowering) unbrandedCastSource(source, target *checker.Type) *checker.Ty
 // intersection tsc reduces to never, such as two literal tags that can't meet, never takes the arm: tsc lists no
 // property of it, so premise 5 couldn't see it and the view would check nothing, a cast to never no value can hold
 // (#4a97jgf, measured: main stops it at the cast, and the arm without this test let it past castProof). It keeps main's
-// stop.
+// stop. The reduction, premise 1 and premise 5's field are plainObjectIntersection's, which kindUnionCast asks of a
+// union member too.
 func (l *lowering) intersectionViewTarget(node *ast.Node, target *checker.Type) (bool, error) {
-	if enumTagReducedType(l.checker, target).Flags()&checker.TypeFlagsNever != 0 {
+	ok, neverField := l.plainObjectIntersection(target)
+	if !ok {
 		return false, nil
 	}
-	for _, member := range target.Types() {
+	if neverField != nil {
+		return false, &Refused{Where: l.program.Where(node), What: "a cast to " + l.checker.TypeToString(target) + ", whose field " + neverField.Name + " its members type so differently that no value holds it", Fix: l.castRepair(node)}
+	}
+	return l.viewCastRefusal(node) == nil, nil
+}
+
+// plainObjectIntersection is whether intersection is one a checked view reads as one object, by the checker's merged
+// properties, and the first of those properties the checker types never (#sm4tzrn): one judgment shared by a cast to
+// the intersection (intersectionViewTarget) and a kind union holding it as a member (kindUnionCast), so the two roads
+// can't drift on what an intersection of plain objects is. ok is false for an intersection tsc reduces to never, asked
+// first, since tsc lists no property of it and the field test below would pass it with nothing to check; and for one
+// with a member that isn't a plain view object (plainViewObject), a type parameter among them. neverField is asked only
+// where ok holds, and nil where every merged property holds some value: a field the members type apart holds none, and
+// each caller says what that means for its own cast.
+func (l *lowering) plainObjectIntersection(intersection *checker.Type) (ok bool, neverField *ast.Symbol) {
+	if enumTagReducedType(l.checker, intersection).Flags()&checker.TypeFlagsNever != 0 {
+		return false, nil
+	}
+	for _, member := range intersection.Types() {
 		if !l.plainViewObject(member) {
 			return false, nil
 		}
 	}
-	for _, property := range l.checker.GetPropertiesOfType(target) {
+	for _, property := range l.checker.GetPropertiesOfType(intersection) {
 		if l.checker.GetTypeOfSymbol(property).Flags()&checker.TypeFlagsNever != 0 {
-			return false, &Refused{Where: l.program.Where(node), What: "a cast to " + l.checker.TypeToString(target) + ", whose field " + property.Name + " its members type so differently that no value holds it", Fix: l.castRepair(node)}
+			return true, property
 		}
 	}
-	return l.viewCastRefusal(node) == nil, nil
+	return true, nil
 }
 
 func castMembers(proven *checker.Type) []*checker.Type {

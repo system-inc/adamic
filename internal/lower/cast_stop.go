@@ -51,7 +51,7 @@ const (
 	castClassTarget        // a cast to a class from a value that isn't a class instance
 	castFromObject         // a source typed object, which names no fields to read
 	castDropsNullish       // a union source cast to its members without undefined or null, past presentCast's road
-	castIntersectionMember // a union target one of whose members is an intersection
+	castIntersectionMember // a union target one of whose members is an intersection kindUnionCast took no cast of
 	// NotYet in .ts, #53amvnn, by the same principle: a check could decide each.
 	castTargetTypeParameter // a type parameter target: NotYet under an object constraint, Refused unconstrained
 	castArrayArm            // a union of arrays and other members, cast to one side: Array.isArray decides
@@ -457,9 +457,14 @@ func (l *lowering) widenedWords(member, source *checker.Type) string {
 }
 
 // unionTargetCause is why kindUnionCast took no cast from an object source to the union target present,
-// in its own order: an intersection member (a later head), a member that widens a writable field the
-// source holds (no check can stop a later write through the source), and otherwise the view nobody has
-// built. detail words the member for castStop.
+// in its own order: an intersection member, a member that widens a writable field the source holds (no
+// check can stop a later write through the source), and otherwise the view nobody has built. It's asked
+// only where kindUnionCast took nothing, so an intersection member here is one its gate turned away
+// (plainObjectIntersection: one tsc reduces to never, one holding a type parameter or another member no
+// view reads field by field, one whose merged field no value holds) or one in a union kindUnionCast
+// declined for another reason, a widened field or no shared tag. Each keeps this stop (#sm4tzrn): the
+// widened and untagged roads aren't built for an intersection member, and reaching them from here would
+// turn its NotYet into another cause's answer. detail words the member for castStop.
 func (l *lowering) unionTargetCause(source, present *checker.Type) (castCause, string) {
 	for _, member := range present.Types() {
 		if member.Flags()&checker.TypeFlagsIntersection != 0 {
