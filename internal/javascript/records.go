@@ -14,11 +14,15 @@ import (
 // (adamicPlaceholderNarrow), so a dictionary under a declared fixed-object key stops here as natively (#6c4swvt).
 // The mark is the record's value kind too, "reference", "number" or "boolean", the adamic_field_kind native's shape
 // keeps from the record's making (recordValueKind), so a dictionary view's test that a record holds references
-// (adamicRecordReferences, ir.Narrow's ReferencesMessage) answers here as natively for every record a program makes.
+// (adamicDictionaryView, ir.Narrow's ReferencesMessage) answers here as natively for every record a program makes.
 const recordRuntime = `
 const adamicRecords = new WeakMap();
 const adamicRecord = (record, kind) => (adamicRecords.set(record, kind), record);
-const adamicRecordReferences = (record, message) => adamicRecords.get(record) === "reference" ? record : panic(message);
+const adamicDictionaryView = (value, recordMessage, referencesMessage) => {
+ if (Array.isArray(value) && !adamicTupleObjects.has(value)) return value;
+ adamicPlaceholderNarrow(value, 14, recordMessage);
+ return adamicRecords.get(value) === "reference" ? value : panic(referencesMessage);
+};
 const adamicRecordGet = (record, key) => {
  if (Object.hasOwn(record, key)) return record[key];
  if (Object.hasOwn(Object.prototype, key)) panic("record member '" + key + "' is missing; records hold own keys only");
@@ -40,6 +44,12 @@ func (e *emitter) recordCall(c ir.RecordCall) string {
 	args := e.values(c.Arguments)
 	switch c.Method {
 	case "get":
+		if c.Returns == ir.Union {
+			if c.OwnOnly {
+				return "((r,k) => Array.isArray(r) ? adamicDynamicGet(r,k) : (Object.hasOwn(r,k) ? r[k] : undefined))(" + args + ")"
+			}
+			return "((r,k) => Array.isArray(r) ? adamicDynamicGet(r,k) : adamicRecordGet(r,k))(" + args + ")"
+		}
 		if c.OwnOnly {
 			return "((r,k) => Object.hasOwn(r,k) ? r[k] : undefined)(" + args + ")"
 		}

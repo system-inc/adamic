@@ -28,19 +28,19 @@ Expected: `TestCastStopNamesItsCause/missing_list` and `TestCastStopNamesItsCaus
 
 `dictionaryViewValue` returns an unchecked narrow, `ir.Narrow{Value: held, To: ir.Record}`, so neither the record test nor the references test runs at the cast (#2v3xtgm, re-ruled Nov 23). The record test can't be dropped alone: the references test reads a record's shape, which a value that isn't one doesn't have.
 
-Expected: oracle's `TestDictionaryViewStopsAtTheCast/array_cast.ts`, `/fixed_literal.ts` and `/class_instance.ts` go red, the JavaScript backend reading on as Node does and native reading a fixed object or an array as a record's table, and `/number_record.ts` and `/boolean_record.ts` go red too. lower's `TestDictionaryViewCasts` goes red on every admitted row, whose helper must return a checked narrow.
+Expected: oracle's `TestDictionaryViewStops/fixed_literal.ts` and `/class_instance.ts` go red, the JavaScript backend reading on as Node does and native reading a fixed object as a record's table, and `/number_record.ts` and `/boolean_record.ts` go red too. lower's `TestDictionaryViewCasts` goes red on every admitted row, whose helper must return a checked narrow.
 
 ## M5: the references test dropped
 
 `dictionaryViewValue` sets no `ReferencesMessage`, so a record of numbers or booleans passes the cast.
 
-Expected: oracle's `TestDictionaryViewStopsAtTheCast/number_record.ts` and `/boolean_record.ts` go red on both backends: natively a scalar's bits are read as a pointer, and on the JavaScript backend the value reads on as Node does. The array, literal and class rows stay green, since the record test still stops them.
+Expected: oracle's `TestDictionaryViewStops/number_record.ts` and `/boolean_record.ts` go red on both backends: natively a scalar's bits are read as a pointer, and on the JavaScript backend the value reads on as Node does. The literal and class rows stay green, since the record test still stops them.
 
 ## M6: the JavaScript mark always a record of references
 
 javascript's `recordLiteral` marks every record literal `"reference"`, whatever its element.
 
-Expected: oracle's `TestDictionaryViewStopsAtTheCast/number_record.ts` and `/boolean_record.ts` go red on the javascript backend alone, which reads the number and the boolean as Node does where native stops. The native rows stay green.
+Expected: oracle's `TestDictionaryViewStops/number_record.ts` and `/boolean_record.ts` go red on the javascript backend alone, which reads the number and the boolean as Node does where native stops. The native rows stay green.
 
 ## M7: the use test dropped
 
@@ -65,3 +65,9 @@ Expected: `TestCastStopNamesItsCause/widened_target` goes red on the kind (want 
 `refinedField` drops its test that every property is a data property, so lib's Promise cast from PromiseLike, whose `then` returns something narrower, reads as a field refinement.
 
 Expected: `TestCastStopNamesItsCause/promise_from_a_thenable` goes red on the kind (want refused=true, got the refinement's NotYet), and so does `TestRecordStoragePromiseArmMeetsNoThenable/cast.ts`; the rest stay green.
+
+## M8 (#28ryata): the dictionary view's array admission dropped
+
+In native's `narrow`, replace the emitted array bypass condition with `if (true)`, so an array takes the record-kind check again.
+
+Expected: `TestDictionaryViewAgreesWithNode/array_cast.ts`, `/array_identity.ts` and `/array_walk.ts` go red with DictionaryViewRecordStop.

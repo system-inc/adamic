@@ -742,6 +742,23 @@ static adamic_heap *array_inherited(const adamic_string *key) {
 	return prototype_value(key);
 }
 
+bool adamic_array_has_own_key(const adamic_array *array, const adamic_string *key) {
+	size_t index;
+	if (array_key(key->bytes, key->length, &index)) return index < array->length;
+	if (key_is(key, "length")) return true;
+	if (array->metadata != NULL) {
+		size_t slot = keyed_slot(array->metadata, key, NULL);
+		if (slot < array->metadata->shape->count && adamic_object_present(array->metadata, slot)) return true;
+	}
+	const adamic_object *match = array->properties;
+	if (match == NULL) return false;
+	size_t slot = keyed_slot(match, key, NULL);
+	size_t input = keyed_slot(match, key, "input");
+	if (slot >= match->shape->count) return false;
+	if (input < match->shape->count && match->slots[input].reference == NULL) return key_is(key, "groups");
+	return !key_is(key, "indices") || match->slots[slot].reference != NULL;
+}
+
 // keyed_array is a run-time key read of an array as Node's answers it (#ys4naww): an index below
 // length its element and one past it undefined, length a number, and an own field its value, one the
 // program set (metadata) or a match's (properties). A name the array inherits answers its immortal
