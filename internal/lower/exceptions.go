@@ -306,6 +306,8 @@ func (l *lowering) throwsOut(statements []ir.Statement) bool {
 			found = found || l.result.FrozenWriteMayThrow(node)
 		case ir.PhantomMember:
 			found = found || !node.Optional
+		case ir.BoundMethod:
+			found = found || node.Throws()
 		case ir.Throw:
 			found = true
 		case ir.RecordCall, ir.RecordCoalesce:
