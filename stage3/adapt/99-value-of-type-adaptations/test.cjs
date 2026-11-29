@@ -34,6 +34,7 @@ function check(label, input, output, diagnostic, drift, driftPath = driftSource)
         fs.utimesSync(file, 1000000000, 1000000000);
         const mtime = fs.statSync(file, {bigint: true}).mtimeNs;
         const extras = [[path.join(scratch, namespaceSource), namespaceCall]];
+        extras.push(...moduleFixtures.map(([relative, bytes]) => [path.join(scratch, relative), bytes]));
         if (drift) extras.push([path.join(scratch, driftPath), Buffer.from(drift)]);
         for (const [extra, bytes] of extras) {
             fs.mkdirSync(path.dirname(extra), {recursive: true});
@@ -68,6 +69,19 @@ function check(label, input, output, diagnostic, drift, driftPath = driftSource)
 const before = snapshot('before');
 const after = snapshot('after');
 const namespaceCall = snapshot('before', namespaceSource);
+const moduleFixtures = [
+    'src/compiler/_namespaces/ts.ts',
+    'src/deprecatedCompat/_namespaces/ts.ts',
+    'src/harness/_namespaces/ts.ts',
+    'src/jsTyping/_namespaces/ts.ts',
+    'src/server/_namespaces/ts.ts',
+    'src/services/_namespaces/ts.ts',
+    'src/testRunner/_namespaces/ts.ts',
+    'src/tsc/_namespaces/ts.ts',
+    'src/typescript/_namespaces/ts.ts',
+    'src/typescript/typescript.ts',
+    'src/typingsInstallerCore/_namespaces/ts.ts',
+].map(file => [file, snapshot('before', file)]);
 check('a: clean input writes exact after snapshot', before, after);
 check('b: replay preserves bytes and mtime', after, after);
 
@@ -181,5 +195,36 @@ for (const [state, snapshot] of states) {
         const file = 'src/compiler/zzDrift.' + suffix;
         check('t: ' + state + ' ' + file, snapshot, snapshot,
             ['Error: canWatchDirectoryOrFile: unscanned source file ' + file, ''], 'export {};\n', file);
+    }
+}
+
+const reviewRefusals = [
+    ["u1", "src/compiler/zzReviewBracket.ts", ["import * as compiler from \"./resolutionCache.js\";", "export const held = compiler[\"canWatchDirectoryOrFile\"];"], "canWatchDirectoryOrFile"],
+    ["u2", "src/compiler/zzReviewTypeQuery.d.ts", ["export type Held = typeof import(\"./resolutionCache.js\").canWatchDirectoryOrFile;"], "canWatchDirectoryOrFile"],
+    ["v1", "src/compiler/zzReviewIndexedQuery.ts", ["import type * as compiler from \"./resolutionCache.js\";", "export type Exposed = Parameters<(typeof compiler)[\"canWatchDirectoryOrFile\"]>[0];"], "canWatchDirectoryOrFile"],
+    ["v2", "src/compiler/zzReviewTemplate.ts", ["import * as compiler from \"./resolutionCache.js\";", "export const held = compiler[`canWatchDirectoryOrFile`];"], "canWatchDirectoryOrFile"],
+    ["v3", "src/compiler/zzReviewDynamic.ts", ["import * as compiler from \"./resolutionCache.js\";", "const key = `canWatchDirectory${\"OrFile\"}` as const;", "export const held = compiler[key];"], "canWatchDirectoryOrFile"],
+    ["v4", "src/compiler/zzReviewBarrel.ts", ["import * as ts from \"./_namespaces/ts.js\";", "export const held = ts[\"canWatchDirectoryOrFile\"];"], "canWatchDirectoryOrFile"],
+    ["v5", "src/compiler/zzReviewKeys.d.ts", ["export type Keys = keyof typeof import(\"./resolutionCache.js\");"], "canWatchDirectoryOrFile"],
+    ["v6", "src/compiler/zzReviewComputed.ts", ["export const names = { [\"canWatchDirectoryOrFile\"]: 0 };"], "canWatchDirectoryOrFile"],
+];
+
+const reviewAdmissions = [
+    ["w1", "src/compiler/zzReviewLabel.ts", ["declare function it(name: string, body: () => void): void;", "it(\"canWatchDirectoryOrFile\", () => {});"], ""],
+    ["w2", "src/compiler/zzReviewCast.ts", ["import * as ts from \"./_namespaces/ts.js\";", "export const loose = ts as any;"], ""],
+    ["w3", "src/compiler/zzReviewOtherExport.ts", ["import * as ts from \"./_namespaces/ts.js\";", "export const held = ts[\"getPathComponents\"];"], ""],
+    ["w4", "src/compiler/zzReviewWholeType.ts", ["import * as ts from \"./_namespaces/ts.js\";", "export type Whole = typeof ts;"], ""],
+    ["w5", "src/compiler/zzReviewWholeValue.ts", ["import * as ts from \"./_namespaces/ts.js\";", "export const plugin = { typescript: ts };"], ""],
+];
+
+for (const [row, file, lines, owner] of [...reviewRefusals, ...reviewAdmissions]) {
+    for (const [side, snapshot] of [['before', before], ['after', after]]) {
+        const newline = snapshot.toString('utf8').match(/\r?\n/)[0];
+        const text = lines.join(newline) + newline;
+        const label = row + ': ' + side + ' ' + file;
+        const expected = owner ? snapshot : after;
+
+        const diagnostic = owner ? referenceDiagnostic(owner, lines.at(-1), file + ':') : undefined;
+        check(label, snapshot, expected, diagnostic, text, file);
     }
 }

@@ -181,8 +181,88 @@ function verifyExportBindings(source, fn, name) {
     }
 }
 
+const namespaceModules = new Set([
+    'src/compiler/_namespaces/ts.ts',
+    'src/compiler/resolutionCache.ts',
+    'src/deprecatedCompat/_namespaces/ts.ts',
+    'src/harness/_namespaces/ts.ts',
+    'src/jsTyping/_namespaces/ts.ts',
+    'src/server/_namespaces/ts.ts',
+    'src/services/_namespaces/ts.ts',
+    'src/testRunner/_namespaces/ts.ts',
+    'src/tsc/_namespaces/ts.ts',
+    'src/typescript/_namespaces/ts.ts',
+    'src/typescript/typescript.ts',
+    'src/typingsInstallerCore/_namespaces/ts.ts',
+]);
+
 function verifyCallOnly(source, name, declaration) {
     const external = declaration === undefined;
+    const namespaces = new Set();
+
+    function exposesOwner(specifier) {
+        if (!specifier || !ts.isStringLiteralLike(specifier) || !specifier.text.startsWith('.')) return false;
+        const target = path.posix.normalize(path.posix.join(path.posix.dirname(source.fileName), specifier.text));
+        return namespaceModules.has(target) || namespaceModules.has(target.replace(/\.js$/, '.ts')) ||
+            namespaceModules.has(target + '.ts');
+    }
+
+    if (external) {
+        for (const statement of source.statements) {
+            if (ts.isImportDeclaration(statement)) {
+                const binding = statement.importClause?.namedBindings;
+                if (binding && ts.isNamespaceImport(binding) && exposesOwner(statement.moduleSpecifier)) {
+                    namespaces.add(binding.name.text);
+                }
+            } else if (ts.isImportEqualsDeclaration(statement) && ts.isExternalModuleReference(statement.moduleReference) &&
+                exposesOwner(statement.moduleReference.expression)) {
+                namespaces.add(statement.name.text);
+            }
+        }
+    }
+
+    function namespaceName(node) {
+        return ts.isIdentifier(node) && namespaces.has(node.text);
+    }
+
+    function namespaceType(node) {
+        while (ts.isParenthesizedTypeNode(node)) node = node.type;
+        return (ts.isTypeQueryNode(node) && namespaceName(node.exprName)) ||
+            (ts.isImportTypeNode(node) && !node.qualifier && ts.isLiteralTypeNode(node.argument) &&
+                exposesOwner(node.argument.literal));
+    }
+
+    function memberName(node) {
+        let key = node;
+        while (ts.isParenthesizedExpression(key.parent)) key = key.parent;
+        const parent = key.parent;
+        if (ts.isLiteralTypeNode(parent)) {
+            key = parent;
+            while (ts.isParenthesizedTypeNode(key.parent)) key = key.parent;
+            return ts.isIndexedAccessTypeNode(key.parent) && key.parent.indexType === key;
+        }
+        return (ts.isElementAccessExpression(parent) && parent.argumentExpression === key) ||
+            (ts.isComputedPropertyName(parent) && parent.expression === key);
+    }
+
+    function unsafeNamespaceUse(node) {
+        if (ts.isElementAccessExpression(node) && namespaceName(ts.skipParentheses(node.expression))) {
+            // Literal owner keys are covered by memberName. Stock tsc checks that other literal keys exist.
+            return !node.argumentExpression || !ts.isStringLiteralLike(ts.skipParentheses(node.argumentExpression));
+        }
+        return (ts.isIndexedAccessTypeNode(node) && namespaceType(node.objectType)) ||
+            (ts.isTypeOperatorNode(node) && node.operator === ts.SyntaxKind.KeyOfKeyword && namespaceType(node.type));
+    }
+
+    function refuse(node) {
+        let statement = node;
+        while (!ts.isStatement(statement) && statement.parent) statement = statement.parent;
+        const {line, character} = source.getLineAndCharacterOfPosition(node.getStart(source));
+        const file = external ? source.fileName + ':' : '';
+        throw new Error(name + ': reference outside a call at ' + file + (line + 1) + ':' +
+            (character + 1) + ' in ' + statement.getText(source));
+    }
+
     function visit(node) {
         if (ts.isIdentifier(node) && node.text === name && node !== declaration) {
             const parent = node.parent;
@@ -191,15 +271,10 @@ function verifyCallOnly(source, name, declaration) {
                 !parent.propertyName && parent.name === node;
             const qualifiedCallee = external && ts.isPropertyAccessExpression(parent) && parent.name === node &&
                 ts.isCallExpression(parent.parent) && parent.parent.expression === parent;
-            if (!callee && !imported && !qualifiedCallee) {
-                let statement = parent;
-                while (!ts.isStatement(statement) && statement.parent) statement = statement.parent;
-                const {line, character} = source.getLineAndCharacterOfPosition(node.getStart(source));
-                const file = external ? source.fileName + ':' : '';
-                throw new Error(name + ': reference outside a call at ' + file + (line + 1) + ':' +
-                    (character + 1) + ' in ' + statement.getText(source));
-            }
+            if (!callee && !imported && !qualifiedCallee) refuse(node);
         }
+        if (ts.isStringLiteralLike(node) && node.text === name && memberName(node)) refuse(node);
+        if (external && unsafeNamespaceUse(node)) refuse(node);
         ts.forEachChild(node, visit);
     }
     visit(source);
@@ -207,12 +282,18 @@ function verifyCallOnly(source, name, declaration) {
 
 function verifyExternalCalls(name) {
     const src = path.dirname(root);
+    const tree = path.dirname(src);
+    for (const module of namespaceModules) {
+        if (!fs.statSync(path.join(tree, module), {throwIfNoEntry: false})?.isFile()) {
+            throw new Error(name + ': expected namespace module ' + module);
+        }
+    }
     const files = fs.readdirSync(src, {recursive: true, withFileTypes: true})
-        .filter(entry => entry.isFile() && entry.name.endsWith('.ts') && !entry.name.endsWith('.d.ts'))
+        .filter(entry => entry.isFile() && entry.name.endsWith('.ts'))
         .map(entry => path.join(entry.parentPath, entry.name)).sort();
     for (const file of files) {
         if (file === path.join(root, 'resolutionCache.ts')) continue;
-        const relative = path.relative(path.dirname(src), file);
+        const relative = path.relative(tree, file);
         const source = ts.createSourceFile(relative, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
         if (source.parseDiagnostics.length) throw new Error('cannot parse ' + relative);
         verifyCallOnly(source, name);
