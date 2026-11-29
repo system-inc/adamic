@@ -8,6 +8,31 @@ const output = process.env.ADAMIC_FILTER_IDENTITY_OUT;
 if (!output) throw Error('ADAMIC_FILTER_IDENTITY_OUT is required');
 const counts = Object.create(null);
 const provenance = new WeakMap();
+const distinctPairs = new WeakMap();
+const arrayKeySites = new WeakMap();
+
+function rememberKey(value, site) {
+    let sites = arrayKeySites.get(value);
+    if (!sites) {
+        sites = Object.create(null);
+        arrayKeySites.set(value, sites);
+    }
+    sites[site] = true;
+}
+
+function rememberPair(left, right, site) {
+    let partners = distinctPairs.get(left);
+    if (!partners) {
+        partners = new WeakMap();
+        distinctPairs.set(left, partners);
+    }
+    let sites = partners.get(right);
+    if (!sites) {
+        sites = Object.create(null);
+        partners.set(right, sites);
+    }
+    sites[site] = true;
+}
 const hits = Object.create(null);
 function counter(site) {
     return counts[site] ??= { calls: 0, completed: 0, identicalArrays: 0, undefinedIdentity: 0 };
@@ -28,6 +53,14 @@ globalThis.__adamicIdentityResult = (site, argument, result) => {
         }
         else if (argument === undefined) entry.undefinedIdentity++;
     }
+    if (Array.isArray(argument) && Array.isArray(result)) {
+        rememberKey(argument, site);
+        rememberKey(result, site);
+        if (argument !== result) {
+            rememberPair(argument, result, site);
+            rememberPair(result, argument, site);
+        }
+    }
     return result;
 };
 function record(origins, operation) {
@@ -42,6 +75,10 @@ globalThis.__adamicIdentityStrict = (left, right, positive, site) => {
         const origins = provenance.get(left);
         if (origins) record(origins, site);
     }
+    if (!equal && left && right && typeof left === 'object' && typeof right === 'object') {
+        const origins = distinctPairs.get(left)?.get(right);
+        if (origins) record(origins, site);
+    }
     return positive ? equal : !equal;
 };
 function watch(collection, names) {
@@ -49,7 +86,7 @@ function watch(collection, names) {
         const original = collection.prototype[name];
         Object.defineProperty(collection.prototype, name, {
             value: function (key, ...rest) {
-                const origins = provenance.get(key);
+                const origins = arrayKeySites.get(key);
                 if (origins) record(origins, `${collection.name}.${name} ${new Error().stack.split('\n')[2].trim()}`);
                 return Reflect.apply(original, this, [key, ...rest]);
             },

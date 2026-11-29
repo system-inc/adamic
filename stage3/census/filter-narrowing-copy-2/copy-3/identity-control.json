@@ -1,0 +1,41 @@
+{
+  "pid": 27147,
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+    "-"
+  ],
+  "exit": 0,
+  "signal": null,
+  "counts": {
+    "equal": {
+      "calls": 1,
+      "completed": 1,
+      "identicalArrays": 1,
+      "undefinedIdentity": 0
+    },
+    "distinct": {
+      "calls": 1,
+      "completed": 1,
+      "identicalArrays": 0,
+      "undefinedIdentity": 0
+    }
+  },
+  "hits": {
+    "equal": {
+      "=== equal": 1,
+      "!== equal": 1,
+      "Map.set at new Map (<anonymous>)": 1,
+      "Map.has at [stdin]:8:38": 1,
+      "Set.add at new Set (<anonymous>)": 2,
+      "Set.has at [stdin]:9:29": 2
+    },
+    "distinct": {
+      "=== distinct": 1,
+      "!== distinct": 1,
+      "Map.set at new Map (<anonymous>)": 1,
+      "Map.has at [stdin]:8:38": 1,
+      "Set.add at new Set (<anonymous>)": 1,
+      "Set.has at [stdin]:9:29": 1
+    }
+  }
+}
