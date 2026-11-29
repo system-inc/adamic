@@ -377,6 +377,11 @@ func JavaScriptWith(program *ir.Program, options Options) string {
 	if strings.Contains(code, "adamicDynamicGet(") {
 		code = dynamicKeyedRuntime(program) + code
 	}
+	// The match marks (regexp_match.go) are read by the run-time key road above as well as written by every match
+	// producer, so either one brings them in (#gt5pbfe).
+	if strings.Contains(code, "adamicRegExpMatch(") || strings.Contains(code, "adamicRegExpMatchString(") || strings.Contains(code, "adamicRegExpMatchNext(") || strings.Contains(code, "adamicRegExpMatches.") {
+		code = regexpMatchRuntime + code
+	}
 	if strings.Contains(code, "adamicDynamicHas(") || strings.Contains(code, "adamicDynamicRead(") || strings.Contains(code, "adamicHostKeys(") || strings.Contains(code, "adamicHostHasOwn(") || strings.Contains(code, "adamicHostCheck(") || strings.Contains(code, "adamicSpreadWithSource(") {
 		code = dynamicHostRuntime(program) + code
 	}
@@ -958,6 +963,9 @@ func (e *emitter) forOf(at *ir.Statement, statement ir.ForOf) {
 	e.line("%s: {", label)
 	e.indent++
 	e.markLine(at, 1)
+	if statement.RegexIterator {
+		e.line("adamicRegExpMatch(%s);", index)
+	}
 	if statement.Pattern != nil {
 		for _, binding := range statement.Pattern {
 			e.declare(binding.Local, fmt.Sprintf("%s[%s]", index, quote(binding.Field)))
@@ -1085,10 +1093,18 @@ func (e *emitter) valueRaw(expression ir.Expression) string {
 		if expression.Replacement != nil {
 			return e.regexReplacement(expression)
 		}
-		if expression.Method == "iteratorDone" {
-			return e.value(expression.Value) + ".done"
+		value := e.value(expression.Value)
+		switch expression.Method {
+		case "iteratorDone":
+			return value + ".done"
+		case "exec":
+			return "adamicRegExpMatch(" + value + ".exec(" + e.values(expression.Arguments) + "))"
+		case "match":
+			return "adamicRegExpMatchString(" + value + ", " + e.values(expression.Arguments) + ")"
+		case "next":
+			return "adamicRegExpMatchNext(" + value + ".next())"
 		}
-		return e.value(expression.Value) + "." + expression.Method + "(" + e.values(expression.Arguments) + ")"
+		return value + "." + expression.Method + "(" + e.values(expression.Arguments) + ")"
 	case ir.RegExpGroup:
 		operator := "["
 		if expression.Optional {

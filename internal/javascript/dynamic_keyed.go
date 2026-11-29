@@ -75,7 +75,7 @@ func dynamicKeyedRuntime(program *ir.Program) string {
 	builder.WriteString("\t\tif (Object.hasOwn(value, key)) {\n")
 	// A match's indices pairs are tuples natively, so they're marked as the static read marks them
 	// (ir.RegExpProperty).
-	builder.WriteString("\t\t\tif (key === 'indices' && Object.hasOwn(value, 'input')) value.indices?.forEach((pair) => pair !== undefined && adamicTuple(pair));\n")
+	builder.WriteString("\t\t\tif (key === 'indices' && adamicRegExpMatches.has(value)) value.indices?.forEach((pair) => pair !== undefined && adamicTuple(pair));\n")
 	builder.WriteString("\t\t\treturn value[key];\n")
 	builder.WriteString("\t\t}\n")
 	builder.WriteString("\t\tif (key === '__proto__') return adamicDynamicStop('Proto', key);\n")
