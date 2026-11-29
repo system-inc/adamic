@@ -19,6 +19,11 @@ const helperString = [
     "    };",
     "}",
 ].join("\r\n");
+const [originalTagLine] = helperString.split("\r\n");
+assert.equal(helperString.split(originalTagLine).length, 2, "one helperString first line");
+const adaptedTagLine = "function helperString(input: readonly string[], ...args: string[]) {";
+const adaptedHelperString = helperString.replace(originalTagLine, adaptedTagLine);
+
 const snapshots = {
     asyncSuperHelper: [
         "",
@@ -44,7 +49,8 @@ function inspect(source) {
     assert.equal(parsed.parseDiagnostics.length, 0, file);
     const tag = one(parsed.statements.filter(node => ts.isFunctionDeclaration(node)
         && node.name?.text === "helperString"), "helperString declaration");
-    assert.equal(tag.getText(parsed), helperString, "helperString: tag drift");
+    const tagText = tag.getText(parsed);
+    assert(tagText === helperString || tagText === adaptedHelperString, "helperString: tag drift");
     const declarations = parsed.statements.filter(ts.isVariableStatement)
         .flatMap(statement => [...statement.declarationList.declarations]);
     const sites = Object.entries(snapshots).map(([name, lines]) => {
@@ -72,18 +78,25 @@ function inspect(source) {
         };
     });
     assert(sites.every(site => site.original === sites[0].original), "partly adapted emitHelpers.ts");
-    return { tag: tag.getText(parsed), sites };
+    assert.equal(tagText, sites[0].original ? helperString : adaptedHelperString, "helperString: tag and sites disagree");
+    return { tag: tagText, tagStart: tag.getStart(parsed), sites };
 }
 
 function adapt(tree) {
     const filename = path.join(tree, file);
     const source = fs.readFileSync(filename, "utf8");
-    const { sites } = inspect(source);
+    const { sites, tagStart } = inspect(source);
     if (!sites[0].original) return;
 
+    const edits = [
+        ...sites.map(({ start, end, after }) => ({ start, end, text: after })),
+        { start: tagStart, end: tagStart + originalTagLine.length, text: adaptedTagLine },
+    ].sort((left, right) => right.start - left.start);
+    assert(edits.every(({ end }, index) => index === 0 || end <= edits[index - 1].start),
+        "overlapping emitHelpers.ts edits");
     let result = source;
-    for (const site of [...sites].sort((left, right) => right.start - left.start)) {
-        result = result.slice(0, site.start) + site.after + result.slice(site.end);
+    for (const { start, end, text } of edits) {
+        result = result.slice(0, start) + text + result.slice(end);
     }
     const adapted = inspect(result).sites;
     assert.deepEqual(adapted.map(site => site.cooked), sites.map(site => site.cooked));
