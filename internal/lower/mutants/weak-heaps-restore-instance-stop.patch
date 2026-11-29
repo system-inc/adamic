@@ -1,0 +1,12 @@
+diff --git a/internal/lower/weak_field_heaps.go b/internal/lower/weak_field_heaps.go
+--- a/internal/lower/weak_field_heaps.go
++++ b/internal/lower/weak_field_heaps.go
+@@ -105,7 +105,7 @@
+ 			}
+ 			instances = append(instances, ir.If{Condition: ir.InstanceOf{Value: receiver, Class: id, Exact: true}, Then: body})
+ 		}
+-		if len(instances) != 0 {
++		if false && len(instances) != 0 {
+ 			branches = append(branches, ir.If{Condition: isKind(ir.UnknownInstance), Then: instances})
+ 		}
+ 		if reaches.Unknown {

@@ -610,8 +610,8 @@ func (l *lowering) recordReachedField(receiverTypeID int, name string) bool {
 // (weak_field_read). A fixed object reads its slot as any field read does (fixedFieldRead). A record
 // reads its key, an absent one undefined as Node reads it, and the value is held to the field's type
 // by the check every record read takes (recordReadDeclared), so a string under a field of 1 | 2 stops
-// there, named, and is never read as a number. Any other heap (a class instance, an Error, an array, a
-// Map, a function) stops loudly by name and never reaches the slot read. A nullish receiver under ?.
+// there, named, and is never read as a number. Class instances and Errors read by name.
+// Other heaps stop loudly by name and never reach the slot read. A nullish receiver under ?.
 // reads undefined, as the slot read does. A field held as a Union takes a membership check on
 // the record branch. Where a member has no tag that proves it, as with arrays and fixed objects,
 // the read stays NotYet. The storage and value checks are counted separately by --explain-checks.
@@ -658,6 +658,10 @@ func (l *lowering) weakFieldRead(node *ast.Node, object ir.Expression, name stri
 		}
 	}
 	if record == nil || record.Type() != slot.Type() {
+		// A method has no value road even if the record arm were representable.
+		if l.weakReadMayNameMethod(node, name) {
+			return nil, l.weakPrototypeMethod(node, name)
+		}
 		return nil, l.notYet(node, "a union or optional field read in a program with record storage")
 	}
 	// What the receiver turned out to be, named, for the stop.
@@ -690,6 +694,7 @@ func (l *lowering) weakFieldRead(node *ast.Node, object ir.Expression, name stri
 	b.body = append(b.body, storage...)
 	b.body = append(b.body, ir.Return{Value: slot})
 	l.result.Functions[b.function] = ir.Function{Name: "weak_field_read", Parameters: b.parameters, Returns: slot.Type(), Body: b.body}
+	l.weakHeapReads = append(l.weakHeapReads, weakHeapRead{node: node, function: b.function, kind: kind, optional: optional})
 	l.result.PlaceholderChecks = append(l.result.PlaceholderChecks, ir.PlaceholderCheck{Origin: "record storage", Use: "weak field read storage", Path: sourceExpression(node), Where: l.program.Where(node), Status: "checked"})
 	l.result.PlaceholderChecks = append(l.result.PlaceholderChecks, ir.PlaceholderCheck{Origin: "record storage", Use: "weak field read record value", Path: sourceExpression(node), Where: l.program.Where(node), Status: "checked"})
 	return ir.Call{Function: b.function, Arguments: b.arguments, Returns: slot.Type()}, nil

@@ -1,0 +1,1 @@
+awaits #zb19w1j: a weak read of `__proto__` keeps recordPrototypeName's older stop, which #gshbgts pins and doesn't own
