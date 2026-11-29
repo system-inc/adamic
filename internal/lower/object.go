@@ -3,6 +3,7 @@ package lower
 import (
 	"fmt"
 	"math"
+	"os"
 	"strconv"
 	"strings"
 
@@ -480,7 +481,19 @@ func (l *lowering) elementType(node *ast.Node) (ir.Type, error) {
 		// An element is one adamic_value, and number | undefined needs two words.
 		return 0, l.notYet(node, "an array of "+l.checker.TypeToString(element))
 	}
+	probeNullableObjectArray(l, node, element, valueType)
 	return valueType, nil
+}
+
+// probeNullableObjectArray is #tfx258g's scratch census, never landed: with ADAMIC_PROBE_TFX=1 it writes one
+// line per array site whose element holds null beside a reference, with the element's representation, so a
+// census can count how many hold null as the missing pointer (representation other than Union).
+func probeNullableObjectArray(l *lowering, node *ast.Node, element *checker.Type, valueType ir.Type) {
+	if os.Getenv("ADAMIC_PROBE_TFX") != "1" || !l.includesNull(element) || !valueType.IsReference() {
+		return
+	}
+	undefined := l.includesUndefined(element)
+	fmt.Fprintf(os.Stderr, "TFX\t%s\t%s\tnull=%t\tundefined=%t\t%s\n", l.program.Where(node), fmt.Sprint(int(valueType)), true, undefined, l.checker.TypeToString(element))
 }
 
 // readElementType admits unions only at element reads. Other elementType callers include
