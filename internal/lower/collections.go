@@ -36,6 +36,11 @@ func (l *lowering) keyableType(proven *checker.Type, valueType ir.Type) bool {
 	return valueType == ir.Union && l.noPrimitiveFits(proven)
 }
 
+// mapKeyableType also admits record wrappers as strong Map keys by reference identity.
+func (l *lowering) mapKeyableType(proven *checker.Type, valueType ir.Type) bool {
+	return valueType == ir.Record || l.keyableType(proven, valueType)
+}
+
 // noPrimitiveFits is whether no primitive value can stand where proven does. Every member, after a union
 // is split, must be an object type or the object keyword, and an intersection only when every part is
 // (onlyObjects): a literal, an enum member, a template literal, a unique symbol, a branded `string & {
