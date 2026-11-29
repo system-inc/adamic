@@ -1,0 +1,102 @@
+package lower
+
+import (
+	"os"
+	"path/filepath"
+	"sync"
+	"testing"
+
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/system-inc/adamic/internal/load"
+)
+
+// The evidence overlay observes each unit immediately before the scoped tail.
+var relationViewEvidenceMu sync.Mutex
+var relationViewEvidenceObserve func(*lowering, *ast.Node)
+
+func latentRelationViewEvidence(l *lowering, node *ast.Node) {
+	if relationViewEvidenceObserve != nil {
+		relationViewEvidenceObserve(l, node)
+	}
+}
+
+// Same return-slot relation as internal/oracle/testdata/relation_views/return.ts.
+const relationViewFixture = `interface Source { readonly kind: number; }
+interface Target { readonly kind: number; readonly label?: string; }
+function admit(source: Source): Target {
+    return source;
+}
+`
+
+func TestLatentTakesRecordedRelationView(t *testing.T) {
+	t.Parallel()
+	runRelationViewFixture(t, relationViewFixture, 1)
+}
+
+func TestLatentOtherUnitRelationViewStaysUntaken(t *testing.T) {
+	t.Parallel()
+	runRelationViewFixture(t, relationViewFixture+`function sibling(source: Source): Target {
+    return source;
+}
+`, 2)
+}
+
+func runRelationViewFixture(t *testing.T, source string, wantViews int) {
+	t.Helper()
+	relationViewEvidenceMu.Lock()
+	defer relationViewEvidenceMu.Unlock()
+	path := filepath.Join(t.TempDir(), "main.ts")
+	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+		t.Fatal(err)
+	}
+	program, err := load.LatentLoad([]string{path})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diagnostics := program.LatentDiagnostics(); len(diagnostics) != 0 {
+		t.Fatal(diagnostics)
+	}
+	observed := 0
+	relationViewEvidenceObserve = func(l *lowering, node *ast.Node) {
+		if node.Kind != ast.KindFunctionDeclaration {
+			return
+		}
+		observed++
+		if len(l.relationViews) == 0 {
+			t.Errorf("%s: no relation view installed", node.Name().Text())
+			return
+		}
+		if len(l.relationViews) != wantViews || len(l.relationViewsTaken) != 1 {
+			t.Errorf("%s: installed %d, took %d; want %d and 1", node.Name().Text(), len(l.relationViews), len(l.relationViewsTaken), wantViews)
+		}
+		for key := range l.relationViews {
+			ownSite := node.Pos() <= key.Pos() && key.End() <= node.End()
+			if l.relationViewsTaken[key] != ownSite {
+				t.Errorf("%s: taken mark at %s is %t, want %t", node.Name().Text(), l.program.Where(key), l.relationViewsTaken[key], ownSite)
+			}
+		}
+	}
+	defer func() { relationViewEvidenceObserve = nil }()
+	Latent(t.Context(), program, func(record LatentFile) {
+		for _, finding := range record.Findings {
+			t.Errorf("%s %s: %s", finding.Phase, finding.Where, finding.Reason)
+		}
+		for _, unit := range record.Units {
+			if unit.Name != "admit" && unit.Name != "sibling" {
+				continue
+			}
+			tailRan := false
+			for _, pass := range unit.PassLedger {
+				if pass.Name == "forwarderValues" && pass.Status == "executed_scoped" {
+					tailRan = true
+				}
+			}
+			if !tailRan {
+				t.Errorf("%s: scoped tail did not run", unit.Name)
+			}
+		}
+	})
+	if observed != wantViews {
+		t.Fatalf("observed %d lowered functions, want %d", observed, wantViews)
+	}
+}
