@@ -1,0 +1,5 @@
+# #4a97jgf's probe at main alone (Performance). Source after environment.sh and cloud/sandboxed-job.sh. Never merged.
+set -u
+go test -count=1 -v -run '^TestNeverIntersectionProbe$' ./internal/lower > "$TMPDIR/never.log" 2>&1; r=$?
+grep -E 'PROBE|^(ok|FAIL)|build failed' "$TMPDIR/never.log" | cut -c1-2800
+[ $r = 0 ] && echo "VERDICT PASS probe ran" || { echo "VERDICT FAIL probe"; tail -20 "$TMPDIR/never.log"; false; }
