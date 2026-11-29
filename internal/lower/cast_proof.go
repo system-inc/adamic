@@ -405,7 +405,7 @@ func (l *lowering) castRoad(node *ast.Node, source, target *checker.Type, stop f
 		}
 		from, fromKnown := l.representation(source)
 		to, toKnown := l.representation(target)
-		if source.Flags()&checker.TypeFlagsObject != 0 && target.Flags()&checker.TypeFlagsObject != 0 && fromKnown && toKnown && from == ir.Object && to == ir.Object && !isClassInstance(target) && l.checker.IsTypeAssignableTo(target, source) && l.widened(target, source, map[[2]*checker.Type]bool{}) == nil && len(l.checker.GetIndexInfosOfType(target)) == 0 {
+		if source.Flags()&checker.TypeFlagsObject != 0 && (target.Flags()&checker.TypeFlagsObject != 0 || l.probeIntersectionTarget(node, target)) && fromKnown && toKnown && from == ir.Object && to == ir.Object && !isClassInstance(target) && l.checker.IsTypeAssignableTo(target, source) && l.widened(target, source, map[[2]*checker.Type]bool{}) == nil && len(l.checker.GetIndexInfosOfType(target)) == 0 {
 			return castProof{structuralView: true}, nil
 		}
 
@@ -766,4 +766,24 @@ func (l *lowering) checkedClassCast(node *ast.Node, value ir.Expression, targets
 		ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}},
 	}})
 	return ir.Call{Function: function, Arguments: []ir.Expression{value}, Returns: ir.Object}, nil
+}
+
+// probeIntersectionTarget is proof-only (engine 1 shape 2 census probe, never merged): target is an intersection of
+// plain view objects (premise 1), none of its merged properties is never (premise 5), and the view-site rule doesn't
+// refuse the cast's view (premise 3), so castRoad's structural view takes it as one object's.
+func (l *lowering) probeIntersectionTarget(node *ast.Node, target *checker.Type) bool {
+	if target.Flags()&checker.TypeFlagsIntersection == 0 {
+		return false
+	}
+	for _, member := range target.Types() {
+		if !l.plainViewObject(member) {
+			return false
+		}
+	}
+	for _, property := range l.checker.GetPropertiesOfType(target) {
+		if l.checker.GetTypeOfSymbol(property).Flags()&checker.TypeFlagsNever != 0 {
+			return false
+		}
+	}
+	return l.viewCastRefusal(node) == nil
 }
