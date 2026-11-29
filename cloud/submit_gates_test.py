@@ -6,8 +6,10 @@ Run from cloud/: python3 -B -m unittest -v submit_gates_test (cloud/submit_gates
 """
 
 import argparse
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -235,11 +237,11 @@ class SubmitGatesTests(unittest.TestCase):
                 "outcome": "Exit", "exit": exit, "tailText": tail, "title": f"{gate} at {head[:8]}", "task": "v3q9ayd",
                 "endedAt": "2026-11-23T10:00:00Z"}
 
-    def judge(self, head, rows=(), main=None, live_hole=False):
+    def judge(self, head, rows=(), main=None, live_hole=False, parents=None):
         jobs = Path(self.temporary.name) / "jobs.json"
         jobs.write_text(json.dumps(list(rows)))
         arguments = argparse.Namespace(head=head, main=main or self.main, repository=str(self.root), jobs=str(jobs),
-                                       task="v3q9ayd", live_hole=live_hole, gates=None, json=True)
+                                       task="v3q9ayd", live_hole=live_hole, gates=None, json=True, parent=parents)
         return gates.judge(arguments)
 
     def owed(self, report):
@@ -607,14 +609,20 @@ class SubmitGatesTests(unittest.TestCase):
         self.assertEqual(report["missing"], [], report)
 
     def test_fresh_base(self):
-        # main moves twice past the head's base: once outside lowering, once inside it
+        # main moves twice past the head's base: once outside lowering, once inside it, there changing the head's own
+        # file, so the overlap test fails and the stale pair is refused (test_a_stale_pair_* hold the overlap's cases)
         head = self.commit({"internal/native/emit.go": "package native\n\nvar fresh = 1\n"})
         quiet = self.commit({"README.md": "adamic, moved\n"})
-        lowered = self.commit({"internal/lower/calls.go": "package lower\n\nfunc calls() { _ = 2 }\n"}, parent=quiet)
+        lowered = self.commit({"internal/lower/calls.go": "package lower\n\nfunc calls() { _ = 2 }\n",
+                               "internal/native/emit.go": "package native\n\nvar lowered = 1\n"}, parent=quiet)
         rows = self.every_green(head, self.judge(head))
-        self.assertEqual(self.judge(head, rows, main=quiet)["missing"], [], "a base with no lowering change since is fresh")
+        report = self.judge(head, rows, main=quiet)
+        self.assertEqual(report["missing"], [], "a base with no lowering change since is fresh")
+        self.assertIsNone(report["overlap"])
+        self.assertNotIn("paired-overlap", self.rows(report))
         report = self.judge(head, rows, main=lowered)
-        self.assertEqual(sorted(report["missing"]), ["admission-delta", "unit-census-directory", "unit-census-entry"])
+        self.assertEqual(sorted(report["missing"]),
+                         ["admission-delta", "paired-overlap", "unit-census-directory", "unit-census-entry"])
         for gate in ("unit-census-entry", "unit-census-directory"):
             entry = next(e for e in report["gates"] if e["name"] == gate)
             self.assertIn("stale", entry["why"])
@@ -628,6 +636,100 @@ class SubmitGatesTests(unittest.TestCase):
                 for row in rows]
         self.assertEqual(sorted(self.judge(head, rows)["missing"]),
                          ["admission-delta", "unit-census-directory", "unit-census-entry"])
+
+    # Compiler's overlap test (#vkg2c9v, Nov 29 22:24:49Z): a pair stale at its base passes there, named stale, when the
+    # merge with main's tip is clean and no file is shared, and refuses with a re-cut when either fails.
+    noneAdmitted = "  verdict pass, admitted 0, admitted_paths listed 0\n"
+
+    def stale_pair(self, on_main, on_head, admitted=noneAdmitted, start=None):
+        """A compiler head cut on start (main's first commit unless named), main moved past it by a lowering-side change
+        and on_main, every gate's job green at the head's base, the admission delta's tail listing what it admitted, and
+        the report against the moved main."""
+        start = start or self.main
+        moved = self.commit({"internal/lower/calls.go": "package lower\n\nfunc calls() { _ = 3 }\n", **on_main},
+                            parent=start)
+        head = self.commit({"internal/native/emit.go": "package native\n\nvar stale = 1\n", **on_head}, parent=start)
+        rows = [dict(row, tailText=admitted + row["tailText"]) if row["title"].startswith("admission-delta ") else row
+                for row in self.every_green(head, self.judge(head, main=moved), base=start)]
+        return self.judge(head, rows, main=moved)
+
+    def test_a_stale_pair_with_an_empty_overlap_passes_at_its_base(self):
+        listed = ("  verdict pass, admitted 2, admitted_paths listed 2\n    admitted internal/oracle/testdata/a.ts\n"
+                  "    admitted internal/oracle/testdata/b.ts\n")
+        report = self.stale_pair({"README.md": "adamic, moved on main\n"}, {}, listed)
+        self.assertEqual(report["missing"], [], report)
+        self.assertEqual((report["overlap"]["mergeTree"], report["overlap"]["shared"]), ("clean", []))
+        for gate in gates.PairedGates:
+            with self.subTest(gate=gate):
+                self.assertTrue(self.gate(report, gate)["why"].startswith(
+                    f"passed at base {self.main[:8]}, stale by 1 lowering-side files, overlap empty"), self.gate(report, gate))
+        self.assertTrue(self.gate(report, "admission-delta")["why"].endswith(
+            ", newly admitted 2: internal/oracle/testdata/a.ts, internal/oracle/testdata/b.ts"))
+        row = self.rows(report)["paired-overlap"]
+        self.assertTrue(row["satisfied"], row)
+        self.assertEqual(row["rule"], "compiler-change")
+        for part in (f"base {self.main[:8]}, stale by 1 lowering-side files of the 2 main changed since",
+                     "merge-tree --write-tree against main's tip: clean",
+                     "files both the head and main changed since the base: none",
+                     "newly admitted 2: internal/oracle/testdata/a.ts, internal/oracle/testdata/b.ts"):
+            self.assertIn(part, row["why"])
+        # printed whole, for the accept comment
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            gates.print_report(report)
+        self.assertIn("  found      paired-overlap           (compiler-change) base ", printed.getvalue())
+
+    def test_a_stale_pair_sharing_a_file_refuses(self):
+        # main and the head change one file on lines apart, so the merge is clean and only the shared file refuses
+        shared = "".join(f"line {number}\n" for number in range(1, 8))
+        start = self.commit({"notes/shared.md": shared})
+        report = self.stale_pair({"notes/shared.md": shared.replace("line 1\n", "line one\n")},
+                                 {"notes/shared.md": shared.replace("line 7\n", "line seven\n")}, start=start)
+        self.assertEqual((report["overlap"]["mergeTree"], report["overlap"]["shared"]), ("clean", ["notes/shared.md"]))
+        self.assertEqual(sorted(report["missing"]),
+                         ["admission-delta", "paired-overlap", "unit-census-directory", "unit-census-entry"])
+        for gate in gates.PairedGates:
+            with self.subTest(gate=gate):
+                entry = self.gate(report, gate)
+                self.assertIn("is stale", entry["why"])
+                self.assertIn("the head changes notes/shared.md, which main changed since its base: re-cut onto main's "
+                              "tip and rerun every gate the head owes", entry["why"])
+                self.assertIsNotNone(entry["ask"])
+        row = self.rows(report)["paired-overlap"]
+        self.assertFalse(row["satisfied"], row)
+        self.assertIn("files both the head and main changed since the base: notes/shared.md", row["why"])
+        self.assertTrue(row["why"].endswith("re-cut onto main's tip and rerun every gate the head owes"), row["why"])
+
+    def test_a_stale_pair_whose_merge_conflicts_refuses(self):
+        # a file on main where the head adds a directory: no path is shared, so the merge alone refuses
+        report = self.stale_pair({"notes": "a file on main\n"}, {"notes/a.md": "a directory on the head\n"})
+        self.assertEqual((report["overlap"]["mergeTree"], report["overlap"]["shared"]), ("conflicts", []))
+        self.assertEqual(sorted(report["missing"]),
+                         ["admission-delta", "paired-overlap", "unit-census-directory", "unit-census-entry"])
+        for gate in gates.PairedGates:
+            with self.subTest(gate=gate):
+                self.assertIn("git merge-tree against main's tip conflicts in notes", self.gate(report, gate)["why"])
+        self.assertIn("merge-tree --write-tree against main's tip: conflicts in notes", self.rows(report)["paired-overlap"]["why"])
+
+    def test_a_stale_head_that_admitted_none_says_zero(self):
+        report = self.stale_pair({}, {})
+        self.assertEqual(report["missing"], [], report)
+        self.assertEqual(report["overlap"]["admitted"], [])
+        self.assertTrue(self.gate(report, "admission-delta")["why"].endswith(", newly admitted 0"))
+        self.assertIn("; newly admitted 0;", self.rows(report)["paired-overlap"]["why"])
+        # a tail listing fewer than it admitted, as the recipe's first 40 of more, can't list them, so the stale delta refuses
+        report = self.stale_pair({}, {}, "  verdict pass, admitted 41, admitted_paths listed 41\n    admitted a.ts\n")
+        self.assertEqual(report["missing"], ["admission-delta"], report)
+        self.assertIn("its tail lists 1 of the 41 programs it admitted", self.gate(report, "admission-delta")["why"])
+        self.assertIn("newly admitted none listed: admission-delta isn't held at the head",
+                      self.rows(report)["paired-overlap"]["why"])
+        # a head that owes no admission delta, an adapter's, says so
+        moved = self.commit({"internal/lower/calls.go": "package lower\n\nfunc calls() { _ = 4 }\n"})
+        head = self.commit({"stage3/adapt/99-x/adapt.cjs": "module.exports = 1;\n"})
+        report = self.judge(head, self.every_green(head, self.judge(head, main=moved)), main=moved)
+        self.assertNotIn("admission-delta", self.owed(report))
+        self.assertIn("newly admitted none listed: the head owes no admission-delta",
+                      self.rows(report)["paired-overlap"]["why"])
 
     def test_a_recipe_whose_hash_differs_is_missing(self):
         head = self.commit({"README.md": "adamic, hashed\n"})
@@ -764,6 +866,115 @@ class SubmitGatesTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assertEqual(result.stderr, "submit-gates: FAIL base: head is 3 commits on main; squash to one\n")
         self.assertEqual(result.stdout, "")
+
+    # A stack submitted with `ahra loom submit --parent` (Compiler on #etgb12g, Nov 29): each member one commit on its
+    # parent, the root one commit on main, at most five deep, and a member's paired base its parent's sha.
+
+    def stack(self, depth, start=None, on_member=None):
+        """A stack of depth one-commit compiler members on start (main's first commit unless named), each with its files,
+        as [head, its parent, ..., the root]."""
+        members = [start or self.main]
+        for number in range(depth):
+            files = (on_member or {}).get(number, {"internal/native/emit.go": f"package native\n\nvar member = {number}\n"})
+            members.insert(0, self.commit(files, f"member {number}", parent=members[0]))
+        return members[:-1]
+
+    def refused(self, head, parents, main=None):
+        with self.assertRaises(gates.Unreadable) as refused:
+            self.judge(head, main=main, parents=parents)
+        return str(refused.exception)
+
+    def test_a_stack_of_one_commit_members_passes(self):
+        for depth in (2, 4, 5):
+            with self.subTest(depth=depth):
+                head, *parents = self.stack(depth, on_member={depth - 1: {"README.md": f"the head of {depth}\n"}})
+                rows = self.every_green(head, self.judge(head, parents=parents), base=parents[0])
+                report = self.judge(head, rows, parents=parents)
+                self.assertEqual(report["missing"], [], report)
+                self.assertEqual((report["stack"], report["base"], report["overlap"]), ([head, *parents], self.main, None))
+                for gate in gates.PairedGates:
+                    self.assertEqual(self.gate(report, gate)["why"],
+                                     f"green at its parent {parents[0][:8]}, on the stack's base {self.main[:8]}, fresh")
+                # its rules fire on the stack's whole change: the members' internal/native fires compiler-change on
+                # a head that changes only README.md
+                self.assertIn("compiler-change", report["fired"])
+                # a member's paired base is its parent: a job that measured the stack's base is no evidence
+                measured_main = [self.job(row["title"].split()[0], head, self.main) if row["title"].split()[0] in
+                                 gates.PairedGates else row for row in rows]
+                self.assertEqual(sorted(self.judge(head, measured_main, parents=parents)["missing"]),
+                                 sorted(gates.PairedGates))
+                # with no --parent, today's rule stands: a child is several commits on main
+                self.assertEqual(self.refused(head, None), f"FAIL base: head is {depth} commits on main; squash to one")
+
+    def test_a_stale_stack_reads_its_overlap_at_the_stacks_base(self):
+        # main moves past the root's base by a lowering-side change; the members' own changes to one file are the
+        # stack's, never main's, so the overlap is empty and the pair passes at the head's parent, named stale
+        head, parent = self.stack(2)
+        moved = self.commit({"internal/lower/calls.go": "package lower\n\nfunc calls() { _ = 5 }\n"})
+        rows = [dict(row, tailText=self.noneAdmitted + row["tailText"]) if row["title"].startswith("admission-delta ")
+                else row for row in self.every_green(head, self.judge(head, main=moved, parents=[parent]), base=parent)]
+        report = self.judge(head, rows, main=moved, parents=[parent])
+        self.assertEqual(report["missing"], [], report)
+        self.assertEqual((report["overlap"]["base"], report["overlap"]["shared"]), (self.main, []))
+        self.assertTrue(self.gate(report, "unit-census-entry")["why"].startswith(
+            f"passed at its parent {parent[:8]}, on the stack's base {self.main[:8]}, stale by 1 lowering-side files, "
+            "overlap empty"), self.gate(report, "unit-census-entry"))
+        # a file main changed under the root's base that a member changes too refuses the pair
+        moved = self.commit({"internal/native/emit.go": "package native\n\nvar moved = 1\n"})
+        self.assertEqual(sorted(self.judge(head, rows, main=moved, parents=[parent])["missing"]),
+                         ["admission-delta", "paired-overlap", "unit-census-directory", "unit-census-entry"])
+
+    def test_a_child_two_commits_on_its_parent_refuses(self):
+        root, = self.stack(1)
+        middle = self.commit({"README.md": "a commit the child never named\n"}, parent=root)
+        head = self.commit({"internal/native/emit.go": "package native\n\nvar child = 1\n"}, parent=middle)
+        self.assertEqual(self.refused(head, [root]),
+                         f"FAIL base: head {head[:8]} is 2 commits on its parent {root[:8]}; squash to one")
+        off = self.commit({"README.md": "off the stack\n"})
+        self.assertEqual(self.refused(head, [off]), f"FAIL base: head {head[:8]} isn't built on its parent {off[:8]}")
+
+    def test_a_stack_more_than_five_deep_refuses(self):
+        head, *parents = self.stack(6)
+        self.assertEqual(self.refused(head, parents), "FAIL base: the stack is 6 deep counting the head; Loom stacks at most 5")
+
+    def test_a_parent_not_one_commit_on_its_own_parent_refuses(self):
+        root, = self.stack(1)
+        first = self.commit({"README.md": "the parent's first commit\n"}, parent=root)
+        second = self.commit({"internal/native/emit.go": "package native\n\nvar parent = 2\n"}, parent=first)
+        head = self.commit({"internal/native/emit.go": "package native\n\nvar child = 2\n"}, parent=second)
+        self.assertEqual(self.refused(head, [second, root]),
+                         f"FAIL base: stack member {second[:8]} is 2 commits on its parent {root[:8]}; squash to one")
+        # named without its own parent, the root it stands on is two commits on main
+        self.assertEqual(self.refused(head, [second]),
+                         f"FAIL base: the stack's root, stack member {second[:8]}, is 3 commits on main; squash to one")
+        # a member main already holds, or a merge, is never a member
+        child = self.commit({"internal/native/emit.go": "package native\n\nvar child = 4\n"}, parent=root)
+        self.assertEqual(self.refused(child, [root, self.main]),
+                         f"FAIL base: stack member {self.main[:8]} is already on main {self.main[:8]}; name the stack "
+                         "from its first member main doesn't hold")
+        side = self.commit({"README.md": "a side line\n"})
+        self.git("checkout", "-q", "--detach", root)
+        self.git("merge", "-q", "--no-ff", "-m", "a side line into a member", side)
+        merged = self.git("rev-parse", "HEAD")
+        child = self.commit({"internal/native/emit.go": "package native\n\nvar child = 3\n"}, parent=merged)
+        self.assertEqual(self.refused(child, [merged, root]),
+                         f"FAIL base: stack member {merged[:8]} is a merge or has no parent; each member is one commit "
+                         "on its parent")
+
+    def test_a_stack_from_the_command_line(self):
+        head, parent = self.stack(2)
+        jobs = Path(self.temporary.name) / "stack.json"
+        jobs.write_text("[]")
+        command = [sys.executable, "-B", str(Script), "--head", head, "--main", self.main, "--repository", str(self.root),
+                   "--jobs", str(jobs), "--task", "v3q9ayd", "--parent", parent]
+        result = subprocess.run(command, capture_output=True, text=True, env=self.environment)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(f"submit-gates: head {head[:8]} on {self.main[:8]}, main's tip {self.main[:8]}, stacked 2 deep on "
+                      f"its parent {parent[:8]}", result.stdout)
+        # --parent names one head's stack
+        result = subprocess.run(command + ["--head", parent], capture_output=True, text=True, env=self.environment)
+        self.assertEqual((result.returncode, result.stderr),
+                         (2, "submit-gates: --parent names one head's stack; give it one --head\n"))
 
     # A mutant in the machine form cloud/gates/mutants-red.sh runs: an exact patch, its one test, and its run.
     mutantsFile = "stage3/adapt/99-y/adapt.mutants.md"

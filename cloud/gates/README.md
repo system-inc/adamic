@@ -60,6 +60,46 @@ head is refused too, since its `HEAD^` is the head's own commit. Until a box can
 `LOOM_JOB_MAIN`, asked of Jobs), a head re-cuts onto main's tip as one commit. A merge on main that joins two heads is
 two, and the report says so. Several `--head` arguments are each reported on their own.
 
+A stacked head, submitted with `ahra loom submit --parent`, is one commit on its parent instead, and its paired base
+is that parent's sha, which is the `HEAD^` its recipes already read (Compiler on #etgb12g, Nov 29). The script can't
+read Loom, so `--parent` names every member below the head, nearest first, down to the stack's root. Every member is
+one commit on the next, none a merge or already on main, and the root is one commit on main. The stack is at most five
+deep counting the head, Loom's limit. Anything else is refused the same way, naming the member and its count, such as
+`FAIL base: stack member <sha8> is 2 commits on its parent <sha8>; squash to one`. Naming the members, rather than
+walking the commits below the head, is what catches a member of two commits: a walk would read it as two members.
+Without `--parent`, a head is one commit on main as above.
+
+A stack is judged from its root's base on main. Compiler's ruling names the parent as the paired base; the rest is
+Seats' proposal to him where the ruling is silent:
+
+- Its rules fire on the stack's whole change, the cumulative code every member's gates run on. Its same-diff rows read
+  that whole change too.
+- Its paired gates must have measured the head's parent, and each child's admission delta lists only what it admits
+  over that parent.
+- Freshness and the overlap test are read at the root's base, not the parent. The parent isn't on main, so a diff from
+  it to main's tip would count the stack's own changes as main's. A file a member changes that main also changed since
+  the root's base is shared, whichever member changed it.
+
+## A stale pair
+
+The paired gates, `admission-delta`, `unit-census-entry` and `unit-census-directory`, compare the head against its
+base, and the map's `fresh` holds that base to main's tip or a main commit with no lowering-side change since. When
+main has moved past it by a lowering-side change, the pair isn't refused for that alone (Compiler on #vkg2c9v, Nov 29
+22:24:49Z). The two censuses count stops, so a stale count is wrong only about cost, and the daily meter recounts every
+unit. The Queue's block tests the merge with main whole. The admission delta goes stale only where main changed what
+its programs lower through. So the script reads the overlap test and prints it as the `paired-overlap` row:
+
+1. `git merge-tree --write-tree` of main's tip and the head is clean.
+2. No file the head changes since its base is among the files main changed since it, both read by name with no rename
+   detection, the shared files printed and empty.
+3. The admission delta's newly admitted programs, read from its job's tail, are listed by path, 0 when it admitted
+   none. The daily agreement run holds them at main's tip the next morning.
+
+When the first two hold, each paired gate shows as passed at its base, stale by N lowering-side files (fresh's count,
+the files that make it stale), overlap empty. A conflict or a shared file refuses all three and the row, naming the
+files, with a re-cut onto main's tip and every owed gate rerun. A stale admission delta whose tail doesn't list its
+programs whole, as when it admitted more than the 40 its recipe prints, is refused too.
+
 ## The bootstrap
 
 The landing that first brings this directory and the script to main is read by code main doesn't hold yet. It runs

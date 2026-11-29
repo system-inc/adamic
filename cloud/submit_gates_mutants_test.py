@@ -10,7 +10,11 @@ Two more hold the base's history (Jobs on #system_loom_jobs, Nov 29, routed by C
 with no `--needs History` goes red on test_every_recipe_reading_its_base_asks_for_history, and gate_base's missing parent
 read as the head's red, exit 1, goes red on test_a_missing_parent_is_the_boxs_gap_never_a_verdict. And a head of
 several commits read as one, its HEAD^ the base with no refusal (Compiler on #vkg2c9v, Nov 29), goes red on
-test_a_head_is_one_commit_on_main.
+test_a_head_is_one_commit_on_main. And the overlap test with its shared-file refusal dropped, so a stale pair passes
+on a file main changed under it (Compiler on #vkg2c9v, Nov 29 22:24:49Z), goes red on
+test_a_stale_pair_sharing_a_file_refuses. And a stacked `--parent` child read as built on its parent with no count,
+so one two commits on its parent passes (Compiler on #etgb12g, Nov 29), goes red on
+test_a_child_two_commits_on_its_parent_refuses.
 
 Each mutant is put into a copy of cloud/ in a scratch directory, so the tree is never written. A mutant is caught only when its
 test fails on an assertion (`FAIL: <test>`), never on an error: a mutant that breaks the module proves nothing about the
@@ -52,8 +56,15 @@ mutants = [
          "\t\tgateBase=none\n\t\tgate_abort base \"the laid history holds no HEAD^, so the head's base can't be read\"\n"),
     ], ["submit_gates_test.GateTreeTests.test_a_missing_parent_is_the_boxs_gap_never_a_verdict"]),
     ("a head of several commits read as one", script, [
-        ("    refusal = one_commit_refusal(repository, head, main)\n    if refusal:\n        raise Unreadable(refusal)\n", ""),
+        ("if parents else one_commit_refusal(repository, head, main)\n", "if parents else None\n"),
     ], [tests + "test_a_head_is_one_commit_on_main"]),
+    ("a file the head shares with main read as no overlap", script, [
+        ('    if overlap["shared"]:\n        refused.append(f"the head changes {\', \'.join(overlap[\'shared\'])}, which '
+         'main changed since its base")\n', ""),
+    ], [tests + "test_a_stale_pair_sharing_a_file_refuses"]),
+    ("a stack member several commits on its parent read as one", script, [
+        ('        if repository.commit(member + "^") != below:\n', '        if not repository.ancestor(below, member):\n'),
+    ], [tests + "test_a_child_two_commits_on_its_parent_refuses"]),
 ]
 
 
