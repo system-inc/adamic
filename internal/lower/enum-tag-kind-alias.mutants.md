@@ -49,8 +49,10 @@ the walk is never asked, and both forms behave alike on main ac79b0b5 and here.
 Native's crash there is #svtsk2x, another owner's; no U7 test pins it.
 
 TestKindAliasKeepsRule3350: a module-level let written by swap(), called
-between the alias and the read, is recognized by the alias and then stopped
-with 3350's NotYet words, as the direct switch is on main.
+between the alias and the read, is recognized by the alias and then judged by
+3350, as the direct switch is: since #qjcwp8v the read goes in .ts through A's
+checked view, so the stale B stops loudly at current.a on every backend, and
+in .a it's refused in 3350's words.
 
 TestKindAliasClosureRebindKeepsRule3350 pins the closure-rebind roads: a
 closure that rebinds the reference, called between the alias and the switch.
@@ -58,9 +60,11 @@ Language's a01 declares it in a parameter default (Node throws reading .a of
 the B); Optimizer's two declare it before the alias, over a parameter and over
 a let (Node prints undefined). No name in the alias-to-switch range writes the
 reference, so kindAliasRewritten passes and the alias is recognized. These
-roads are held by rule 3350 alone: Lower stops each in .ts and .a with `a read
-of node narrowed to A` (a01) or `to NA` (Optimizer's) `where a call may have
-rewritten it (node is assigned inside a function)`. No mutant here covers them;
+roads are held by rule 3350 alone: since #qjcwp8v each reads in .ts through the
+narrowed member's checked view and stops loudly at node.a on every backend, and
+.a refuses each with `a read of node narrowed to A` (a01) or `to NA`
+(Optimizer's) `where a call may have rewritten it (node is assigned inside a
+function)`. No mutant here covers them;
 they are 3350's rows, not kindAliasRewritten's. The never-rebound control
 lowers in .ts and .a, agrees with Node and prints yes on sanitized native.
 default_parameter, parameter_open and let_open use kindPredicateTypes' open
