@@ -303,6 +303,13 @@ class SubmitGatesTests(unittest.TestCase):
         quiet = self.judge(self.commit({"README.md": "adamic, quiet\n"}))
         self.assertTrue(set(owed).isdisjoint(self.owed(quiet)))
 
+    def test_the_installer_owes_cloud_whole(self):
+        # install.sh sits in no package, so touched-packages-whole runs nothing for it, and cloud's install tests hold it.
+        report = self.assertFires({"install.sh": "#!/bin/sh\nexit 0\n"}, "installer", "cloud-whole")
+        self.assertEqual(self.owed(report), {"format", "touched-packages-whole", "compilercensus", "parallelcensus", "cloud-whole"})
+        self.assertQuiet({"README.md": "adamic, installed\n"}, "installer")
+        self.assertQuiet({"cloud/install.sh": "#!/bin/sh\n"}, "installer")
+
     def test_lower_tests_fire(self):
         self.assertFires({"internal/lower/lower_test.go": "package lower\n\nvar x = 1\n"}, "lower-tests-or-pass", "ir-whole")
         self.assertQuiet({"internal/lower/calls.go": "package lower\n\nfunc calls() { _ = 1 }\n"}, "lower-tests-or-pass")
@@ -1131,7 +1138,8 @@ class GateTreeTests(unittest.TestCase):
     def test_new_whole_recipes_settle_and_test_their_packages(self):
         for gate, package in (("stage1-gaps-whole", "./stage1/cohere/estree"),
                               ("stage3-fixtures-whole", "./stage3/fixtures"),
-                              ("projects-whole", "./internal/load/projects")):
+                              ("projects-whole", "./internal/load/projects"),
+                              ("cloud-whole", "./cloud")):
             with self.subTest(gate=gate):
                 lines = (Cloud / "gates" / (gate + ".sh")).read_text().splitlines()
                 self.assertIn(f"gate_products {package}", lines)
