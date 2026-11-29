@@ -684,6 +684,7 @@ var irSpecFields = map[string]irFieldPolicy{
 	"Property.MethodTruthiness":          {"bool", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
 	"Property.SlotDefined":               {"bool", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
 	"Property.NotRecord":                 {"bool", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
+	"Property.ResolvedWeakHeap":          {"bool", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
 	"Read.Local":                         {"int", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
 	"Read.Of":                            {"Type", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
 	"Read.Checked":                       {"bool", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},

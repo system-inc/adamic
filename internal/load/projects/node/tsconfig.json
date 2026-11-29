@@ -311,6 +311,7 @@
 		"../../../../internal/oracle/testdata/process_platform/print.a",
 		"../../../../internal/oracle/testdata/process_recordreplay/main.a",
 		"../../../../internal/oracle/testdata/process_recordreplay/main.ts",
+		"../../../../internal/oracle/testdata/records_weak_read/heaps_host_error.ts",
 		"../../../../internal/oracle/testdata/reflect_get/error_fields.a",
 		"../../../../internal/oracle/testdata/reflect_get/function_length.a",
 		"../../../../internal/oracle/testdata/reflect_get/function_name.a",

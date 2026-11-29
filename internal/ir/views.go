@@ -24,8 +24,8 @@ func WidenedReadKey(read Property) string {
 }
 
 // CheckedRead is CheckedField for a field read, which can prove its receiver plain by its value as well
-// as its type. A read made where a storage test found neither a record nor a class instance
-// (Property.NotRecord, a weak read's fixed branch) is checked only as a view member under its receiver's
+// as its type. A read made where a storage test excluded records
+// (Property.NotRecord, in a weak read's fixed or heap branches) is checked only as a view member under its receiver's
 // key, as a read through a PlainReceivers type is. A widened read (WidenedReads) is checked wherever it's made.
 func (p *Program) CheckedRead(read Property) bool {
 	if p.WidenedReads[WidenedReadKey(read)] {
