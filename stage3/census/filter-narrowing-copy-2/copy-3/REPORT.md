@@ -6,3 +6,14 @@ typescript/filter-narrowing-copy-3. The previous archive records the existing
 JSON conversion unit reaching its next predicate prerequisite. The amended
 ruling sets the acceptance bar at zero newly stopping units in both complete
 census passes.
+
+Both whole applies completed. The factory full-mode pair found zero newly
+stopping, zero cleared, and one moved unit. The first stop in
+getImportedHelpers moved from filter overload 5 to the predicate target
+UnscopedEmitHelper in filterNarrowedOptional. The factory comparison lists
+the exact positions and diagnostics.
+
+The initial head directory run was terminated after the four concurrent
+census processes reached the workspace memory limit. Its stream lacks a
+completion record and is excluded from the comparison. The retry waits for
+the entry verdict before starting.
