@@ -1,0 +1,13 @@
+diff --git a/internal/lower/enum_tag_kind_alias.go b/internal/lower/enum_tag_kind_alias.go
+index 0a949360cf..29fc3b2fa5 100644
+--- a/internal/lower/enum_tag_kind_alias.go
++++ b/internal/lower/enum_tag_kind_alias.go
+@@ -57,7 +57,7 @@ func (w *enumTagWalk) kindAliasField(statement *ast.Node) string {
+ 	if list.Parent == nil || list.Parent.Kind != ast.KindVariableStatement || !kindAliasRunsFirst(list.Parent, statement) {
+ 		return ""
+ 	}
+-	if w.kindAliasRewritten(list.Parent.Parent, declaration.End(), statement.Pos()) {
++	if false && w.kindAliasRewritten(list.Parent.Parent, declaration.End(), statement.Pos()) {
+ 		return ""
+ 	}
+ 	return w.fieldRead(variable.Initializer)

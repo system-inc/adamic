@@ -23,14 +23,20 @@ function makeL(): L { return { kind: 2, v: "abc" }; }
 
 const narrowedArmRead = "console.log(String(flow.v.length));\n"
 
+// A let a function other than its own writes, read narrowed across a call that may run that write (rule 3350,
+// #h9tz4xe). Where every member of the arm is stored as an object the floor takes it (#qjcwp8v): .a refuses it at
+// the read, and .ts reads through a checked view of the declared type, so each stale read here stops on release
+// native, sanitized native and the JavaScript backend (STOP), or the view's own not yet stands where it can't hold
+// a mutable array field (map-as-array). A scalar arm, an enum member or a literal key, keeps 3350's not yet in both.
 func TestNarrowedArmReadOfACallWrittenLetIsNotYet(t *testing.T) {
 	t.Parallel()
-	for _, probe := range []struct{ name, source, where, what string }{
+	for _, probe := range []struct{ name, source, where, what, want string }{
 		{
 			"number-as-string",
 			narrowedArmString + "function replace(): void { flow = makeU(); }\nreplace();\n" + narrowedArmRead,
 			":9:20",
 			"a read of flow narrowed to L where a call may have rewritten it (flow is assigned inside replace)",
+			"STOP",
 		},
 		{
 			"map-as-array",
@@ -45,12 +51,14 @@ replace();
 ` + narrowedArmRead,
 			":9:20",
 			"a read of flow narrowed to L where a call may have rewritten it (flow is assigned inside replace)",
+			"ViewNotYet",
 		},
 		{
 			"three-arms-to-one",
 			narrowedArmTagged + "let flow: U | L | undefined = makeL();\nfunction replace(): void { flow = makeU(); }\nreplace();\n" + narrowedArmRead,
 			":9:20",
 			"a read of flow narrowed to L where a call may have rewritten it (flow is assigned inside replace)",
+			"STOP",
 		},
 		{
 			"loop-back-edge",
@@ -69,12 +77,14 @@ console.log(String(run(makeL())));
 `,
 			":12:12",
 			"a read of flow narrowed to L where a call may have rewritten it (flow is assigned inside a function)",
+			"STOP",
 		},
 		{
 			"call-after-assignment",
 			narrowedArmTagged + "let flow: N;\nfunction replace(): void { flow = makeU(); }\nflow = makeL();\nreplace();\n" + narrowedArmRead,
 			":10:20",
 			"a read of flow narrowed to L where a call may have rewritten it (flow is assigned inside replace)",
+			"STOP",
 		},
 		{
 			"conditional-assignment-may-skip",
@@ -89,6 +99,7 @@ console.log(String(run(false)));
 `,
 			":11:9",
 			"a read of flow narrowed to L where a call may have rewritten it (flow is assigned inside a function)",
+			"STOP",
 		},
 		{
 			"enum-switch-literal",
@@ -103,6 +114,7 @@ default: console.log("b"); break;
 `,
 			":5:9",
 			"a read of value narrowed to E.A where a call may have rewritten it (value is assigned inside replace)",
+			"NotYet",
 		},
 		{
 			"computed-field-literal",
@@ -114,6 +126,7 @@ console.log(values[key]);
 `,
 			":5:20",
 			"a read of key narrowed to 0 where a call may have rewritten it (key is assigned inside replace)",
+			"NotYet",
 		},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
@@ -121,10 +134,31 @@ console.log(values[key]);
 			for _, extension := range []string{".a", ".ts"} {
 				t.Run(extension[1:], func(t *testing.T) {
 					t.Parallel()
-					_, err := lowerSourceAs(t, probe.source, extension)
-					var notYet *NotYet
-					if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, "main"+extension+probe.where) || notYet.What != probe.what {
-						t.Fatalf("got %v, want main%s%s: stage 0 can't lower %s yet", err, extension, probe.where, probe.what)
+					switch {
+					case probe.want != "NotYet" && extension == ".a":
+						_, err := lowerSourceAs(t, probe.source, extension)
+						want := "main.a" + probe.where + ": Adamic 0.1 refuses " + probe.what + ": the narrowing is kept across the call, which nothing proves leaves it holding; " + narrowedArmBindingFix
+						var refused *Refused
+						if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
+							t.Fatalf("got %v, want a refusal ending %q", err, want)
+						}
+					case probe.want == "STOP":
+						classes, observed := narrowedArmLetClasses(t, probe.source)
+						for backend, class := range classes {
+							if class != "STOP" {
+								t.Fatalf("want the checked read to stop on every backend, got %s on %s; %s", class, backend, observed)
+							}
+						}
+					default:
+						what := probe.what
+						if probe.want == "ViewNotYet" {
+							what = "a checked view of mutable array field v"
+						}
+						_, err := lowerSourceAs(t, probe.source, extension)
+						var notYet *NotYet
+						if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, "main"+extension+probe.where) || notYet.What != what {
+							t.Fatalf("got %v, want main%s%s: stage 0 can't lower %s yet", err, extension, probe.where, what)
+						}
 					}
 				})
 			}
