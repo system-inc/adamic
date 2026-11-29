@@ -1,5 +1,5 @@
 source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && source cloud/gates/steps.sh && gate_begin declarations-identical || exit 1
-# ask: --size F64 --ceiling 90m
+# ask: --size F64 --ceiling 90m --needs History
 # declarations-identical: the adapted tree's public .d.ts byte-identical to stock, or the head carries Adamic's ruling on
 # the declaration diff (cloud/gates/diff-to-gates.json). Read as the lane reads it: stage3/lane/sanctioned-api.json holds
 # every public declaration difference from stock that Adamic has sanctioned, so a head with no public line leaves it the
