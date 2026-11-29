@@ -75,3 +75,25 @@ rule 3300 can record on an `as` expression.
 The original return-slot fixture remains the observer pin. Main lowers
 its value plain. Head takes the recorded view, so that unit can show
 findings from production's view registration for the first time.
+
+## Cast proof on the re-cut base
+
+Main `8ba0d981c865e627b08780db05ee9bc79934bc02` contains Emit's
+cast road from `540042f6`. The cast pin on
+`fc6a7b68158afa99c5a44f753c67d3f30c5020c7` uses the reduction above with
+a `constraint?: Type` member before `isThisType`, as in Emit's
+`optional_cast_fallthrough/flags.ts`. Run `prove-cast.sh` from the cast-pin
+checkout. The script uses main's exact first-error driver in the same
+overlay as the head test and the skip-install mutant.
+
+- PASS Main reports a lowering finding at `optional-cast.ts:5:34`.
+- PASS The head attempts the unit and emits no finding.
+- PASS The skip-install mutant restores main's finding and fails
+  `TestLatentOptionalCastTakesScannedRelationView`.
+- PASS `go test -count=1 ./stage3/census/latent/...` on the head.
+
+Main's exact finding reason, also emitted by the mutant:
+
+```text
+a cast from Type to TypeParameter whose only failure is an optional field the source lacks, which no relation view checks: constraint
+```
