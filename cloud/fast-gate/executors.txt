@@ -5,3 +5,5 @@ reads stage3/census/latent stage3/census/latent/replay/main.go.txt
 reads stage3/census/latent stage3/census/latent/statecopy/*.go
 reads stage3/census/latent stage3/census/latent/statementrewrite/*.go
 reads stage3/census/latent stage3/census/latent/timing/timing.go
+# cloud's install test runs the installer at the root, so an edit to it reruns the test.
+reads cloud install.sh
