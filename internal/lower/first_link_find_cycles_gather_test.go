@@ -171,3 +171,91 @@ func TestFindCyclesStopsAtTheFirstOutsideAFirstLink(t *testing.T) {
 		t.Fatalf("want the one Refused at make0's callback (main.ts:15:) in its words, got %T %v", err, err)
 	}
 }
+
+// cyclesGatherShow is a Link join closes on itself, so Link is a graph type, and show's JSON.stringify of one
+// stops jsonReferenceReach. Tail ends show's print.
+func cyclesGatherShow(tail string) string {
+	return cyclesGatherLink +
+		"function join(a: Link, b: Link): void {\n    a.next = b;\n}\n" +
+		"function show(a: Link): void {\n    console.log(String(JSON.stringify(a))" + tail + ");\n}\n" +
+		"const first: Link = { next: undefined };\njoin(first, first);\nshow(first);\n"
+}
+
+// cyclesGatherTrapped is a function Math.random traps in its body, before findCycles runs.
+const cyclesGatherTrapped = "function trapped(): number {\n    return Math.random();\n}\n"
+
+// jsonReferenceReach passes over a JSON.stringify inside a trapped unit, whose stub replaced it (#wavembw, wall 9):
+// show's Math.random traps show, after its JSON.stringify of a graph Link was recorded, and findCycles met the read,
+// an Echo that abandoned its judgment.
+// Mutant (first-link-find-cycles-gather.mutants.md, D): the pass-over dropped, and the Echo comes back.
+func TestFirstLinkJSONReadOfATrappedUnitIsPassedOver(t *testing.T) {
+	t.Parallel()
+	program, err := lowerFirstLinkTS(t, cyclesGatherShow(" + String(Math.random())"), true)
+	firstLinkEchoRows(t, program, err, [][2]string{{"main.ts show", "Body"}})
+}
+
+// A live JSON.stringify still stops findCycles, beside a unit that traps first, so the pass-over is for a trapped
+// unit's read and never a live one's.
+func TestFirstLinkLiveJSONReadIsStillJudged(t *testing.T) {
+	t.Parallel()
+	program, err := lowerFirstLinkTS(t, cyclesGatherTrapped+cyclesGatherShow(" + String(trapped())"), true)
+	firstLinkEchoRows(t, program, err, [][2]string{{"main.ts trapped", "Body"}, {"main.ts show", "findCycles"}})
+}
+
+// cyclesGatherAsyncFrame is async_test.go's frame capture cycle in an async function named name: read captures
+// text, and the result captures read, so read's cell reaches back through make's frame, which graphTypes refuses.
+// Tail runs before the return, once every capture is lowered.
+func cyclesGatherAsyncFrame(name, tail string) string {
+	return "async function " + name + "(seed: string): Promise<(n: number) => string> {\n    const text = `${seed}:held`;\n    const read = () => text;\n    await Promise.resolve();\n    const result = (n: number): string => `${read()}:${n}`;\n" + tail + "    return result;\n}\n"
+}
+
+// graphTypes passes over an async frame's captured variable a trapped unit declares, whose frame its stub never
+// makes (#wavembw, wall 9): make's Math.random traps make once every capture is lowered, and findCycles met read,
+// an Echo that abandoned its judgment.
+// Mutant (first-link-find-cycles-gather.mutants.md, E): the pass-over dropped, and the Echo comes back.
+func TestFirstLinkAsyncFrameCaptureOfATrappedUnitIsPassedOver(t *testing.T) {
+	t.Parallel()
+	program, err := lowerFirstLink(t, cyclesGatherAsyncFrame("make", "    console.log(String(Math.random()));\n")+"const escaped = await make(`seed${3}`);\nconsole.log(escaped(7));\n", true)
+	firstLinkEchoRows(t, program, err, [][2]string{{"main.a make", "Body"}})
+}
+
+// A live async frame's capture cycle still stops findCycles, beside a unit that traps first, and the run again
+// its stop asks passes over it once make traps.
+func TestFirstLinkLiveAsyncFrameCaptureIsStillJudged(t *testing.T) {
+	t.Parallel()
+	program, err := lowerFirstLink(t, cyclesGatherAsyncFrame("make", "")+cyclesGatherTrapped+"const escaped = await make(`seed${3}`);\nconsole.log(`${escaped(7)} ${trapped()}`);\n", true)
+	firstLinkEchoRows(t, program, err, [][2]string{{"main.a trapped", "Body"}, {"main.a make", "findCycles"}})
+	if rows := firstLinkLocalSites(program); len(rows) == 2 && !strings.HasPrefix(rows[1].Reason, "async frame capture cycle") {
+		t.Errorf("make's stop: got %q, want the async frame capture cycle", rows[1].Reason)
+	}
+}
+
+// cyclesGatherUntaggedView is cast_untagged_union_test.go's untagged view in a graph program: f casts u to A, and B's
+// inner, a Y the finder never relates to A's X, stops viewPairGuard at the cast. Before ends the statement before
+// f's return.
+func cyclesGatherUntaggedView(before, tail string) string {
+	return graphReviewCycle +
+		"interface XLeaf { readonly v: number } interface YLeaf { readonly w: string } interface X { readonly x: XLeaf } interface Y { readonly y: YLeaf } interface A { readonly a: number; readonly inner: X } interface C { readonly c: number } interface B { readonly b: number; readonly inner: Y } " +
+		"function f(u: A | B | C): X { const inner = (u as A).inner;" + before + " return inner; } " +
+		"console.log(String(f({ a: 1, inner: { x: { v: 4 } } }).x.v) + String(link.next === link)" + tail + ");\n"
+}
+
+// viewPairGuard passes over a view made inside a trapped unit, whose stub replaced its cast (#wavembw, wall 9): f's
+// Math.random traps f once its cast is lowered, and findCycles met the view, an Echo that abandoned its judgment.
+// Mutant (first-link-find-cycles-gather.mutants.md, F): the pass-over dropped, and the Echo comes back.
+func TestFirstLinkViewOfATrappedUnitIsPassedOver(t *testing.T) {
+	t.Parallel()
+	program, err := lowerFirstLinkTS(t, cyclesGatherUntaggedView(" console.log(String(Math.random()));", ""), true)
+	firstLinkEchoRows(t, program, err, [][2]string{{"main.ts f", "Body"}})
+}
+
+// A live view the finder doesn't relate still stops findCycles, beside a unit that traps first, and the run again
+// its stop asks passes over it once f traps.
+func TestFirstLinkLiveViewIsStillJudged(t *testing.T) {
+	t.Parallel()
+	program, err := lowerFirstLinkTS(t, cyclesGatherTrapped+cyclesGatherUntaggedView("", " + String(trapped())"), true)
+	firstLinkEchoRows(t, program, err, [][2]string{{"main.ts trapped", "Body"}, {"main.ts f", "findCycles"}})
+	if rows := firstLinkLocalSites(program); len(rows) == 2 && !strings.Contains(rows[1].Reason, "through an arm no test tells (B as A)") {
+		t.Errorf("f's stop: got %q, want the view's arm no test tells", rows[1].Reason)
+	}
+}

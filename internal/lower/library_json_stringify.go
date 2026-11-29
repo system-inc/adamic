@@ -336,6 +336,12 @@ func (l *lowering) jsonReferenceValue(value ir.Expression, proven *checker.Type,
 // read stops at most once, so the reads are judged to the end and ask no run again of their own.
 func (f *cycleFinder) jsonReferenceReach() error {
 	for _, read := range f.l.jsonReferenceReads {
+		// A first-link lowering passes over a read inside a trapped unit: the unit's stub replaced its code, so it
+		// never prints what the value can reach. A live read still stops here, which traps it, and the run again
+		// passes over it, where it met the read again, a Gap that abandoned findCycles' judgment (#wavembw, wall 9).
+		if f.l.firstLinkSkips(read.node) {
+			continue
+		}
 		seen := map[*checker.Type]bool{}
 		queue := []*checker.Type{read.proven}
 		for len(queue) != 0 {

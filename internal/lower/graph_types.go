@@ -119,6 +119,12 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 			// An async frame owns its captured cells and is never a graph member, so a cycle through
 			// one stays refused, as it was before graph regions.
 			if declared.Function >= 0 && f.l.result.Functions[declared.Function].Suspends() {
+				// A first-link lowering passes over a variable a trapped unit declares: the unit's stub never makes
+				// its frame, so no cell of it is held. A live one still stops here, which traps it, and the run
+				// again passes over it, where it met the variable again, a Gap (#wavembw, wall 9).
+				if f.l.firstLinkSkips(f.l.localNodes[local]) {
+					continue
+				}
 				refusal := &Refused{
 					Where: f.l.program.Where(f.l.localNodes[local]),
 					What:  "async frame capture cycle: '" + declared.Name + "', a variable a function value captures and can be reached from what it holds, so the function holds the variable and the variable holds the function: a cycle reference counting can't free",
@@ -660,6 +666,12 @@ type viewPairStep struct {
 // fails only when its target holds a field that isn't a plain scalar.
 func (f *cycleFinder) viewPairGuard() error {
 	for _, view := range f.l.viewSources {
+		// A first-link lowering passes over a view made inside a trapped unit: the unit's stub replaced the cast,
+		// so no value is ever seen through it. A live view still stops here, which traps it, and the run again
+		// passes over it, where it met the view again, a Gap (#wavembw, wall 9).
+		if f.l.firstLinkSkips(view.node) {
+			continue
+		}
 		target := f.l.concrete(view.target)
 		if view.source == nil {
 			for _, field := range f.fields(f.l.checker.GetNonNullableType(target)) {
