@@ -1,0 +1,50 @@
+//go:build census_overlay
+
+package latent_test
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/system-inc/adamic/internal/load"
+	"github.com/system-inc/adamic/internal/lower"
+)
+
+func TestLatentOptionalCastTakesScannedRelationView(t *testing.T) {
+	t.Parallel()
+	// The optional-only cast in utilities.ts and the flags.ts oracle both
+	// read through a TypeParameter view of a Type.
+	const source = `interface Type { flags: number }
+interface TypeParameter extends Type { constraint?: Type; isThisType?: boolean }
+
+export function isThisTypeParameter(type: Type): boolean {
+    return !!(type.flags & 1 && (type as TypeParameter).isThisType);
+}
+`
+	path := filepath.Join(t.TempDir(), "optional-cast.ts")
+	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+		t.Fatal(err)
+	}
+	program, err := load.LatentLoad([]string{path})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diagnostics := program.LatentDiagnostics(); len(diagnostics) != 0 {
+		t.Fatal(diagnostics)
+	}
+	attempted := false
+	lower.Latent(t.Context(), program, func(record lower.LatentFile) {
+		for _, unit := range record.Units {
+			if unit.Name == "isThisTypeParameter" {
+				attempted = unit.Status == "attempted"
+			}
+		}
+		for _, finding := range record.Findings {
+			t.Errorf("%s %s: %s", finding.Phase, finding.Where, finding.Reason)
+		}
+	})
+	if !attempted {
+		t.Fatal("isThisTypeParameter was not attempted")
+	}
+}
