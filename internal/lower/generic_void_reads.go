@@ -90,6 +90,79 @@ func (l *lowering) refuseGenericVoidReads(where, declaration *ast.Node, bound ma
 	return verdict
 }
 
+// #za80713 cause 256, Nov 29 ruling: transfer a selected overload's binder only
+// across matching declarations and a checked instance (#c0cn7x8: read a resolved
+// binder, never infer it back). Read only closed nonvoid bindings on this road.
+func (l *lowering) genericVoidCallBindings(declaration *ast.Node, target, resolved *checker.Signature, bound map[*checker.Type]*checker.Type) map[*checker.Type]*checker.Type {
+	selected := resolved.Target()
+	if selected == nil || selected == target || target.Declaration() != declaration {
+		return bound
+	}
+	overload := selected.Declaration()
+	if overload == nil || overload.Body() != nil || l.censusImplementation(overload) != declaration {
+		return bound
+	}
+	parameters, overloadParameters := declaration.TypeParameters(), overload.TypeParameters()
+	if len(parameters) == 0 || len(parameters) != len(overloadParameters) {
+		return bound
+	}
+	implementationBinders := make([]*checker.Type, len(parameters))
+	missing := false
+	for i, parameter := range parameters {
+		implementationBinders[i] = l.checker.GetTypeAtLocation(parameter.Name())
+		missing = missing || bound[implementationBinders[i]] == nil
+	}
+	if !missing || !l.signatureReachesVoid(target, resolved) {
+		return bound
+	}
+	field := reflect.ValueOf(resolved).Elem().FieldByName("mapper")
+	if !field.IsValid() || field.Kind() != reflect.Pointer || field.IsNil() {
+		return bound
+	}
+	overloadMapper := (*typeMapper)(field.UnsafePointer())
+	givenBinders := make([]*checker.Type, len(parameters))
+	for i, parameter := range parameters {
+		other := overloadParameters[i]
+		constraint := parameter.AsTypeParameterDeclaration().Constraint
+		otherConstraint := other.AsTypeParameterDeclaration().Constraint
+		if parameter.Name().Text() != other.Name().Text() || (constraint == nil) != (otherConstraint == nil) ||
+			constraint != nil && !checker.Checker_isTypeIdenticalTo(l.checker, l.checker.GetTypeAtLocation(constraint), l.checker.GetTypeAtLocation(otherConstraint)) {
+			return bound
+		}
+		binder := l.checker.GetTypeAtLocation(other.Name())
+		concrete := l.concrete(instantiateType(l.checker, binder, overloadMapper))
+		if concrete == nil || concrete == binder {
+			return bound
+		}
+		givenBinders[i] = concrete
+	}
+
+	mapper := newTypeMapper(implementationBinders, givenBinders)
+	instantiate := func(t *checker.Type) *checker.Type {
+		return l.concrete(instantiateType(l.checker, t, mapper))
+	}
+	takes, gives := target.Parameters(), resolved.Parameters()
+	if len(takes) < len(gives) {
+		return bound
+	}
+	for i, provided := range gives {
+		if !l.checker.IsTypeAssignableTo(l.concrete(l.checker.GetTypeOfSymbol(provided)), instantiate(l.checker.GetTypeOfSymbol(takes[i]))) {
+			return bound
+		}
+	}
+	if !l.checker.IsTypeAssignableTo(instantiate(l.checker.GetReturnTypeOfSignature(target)), l.concrete(l.checker.GetReturnTypeOfSignature(resolved))) {
+		return bound
+	}
+	supplemented := make(map[*checker.Type]*checker.Type, len(bound)+len(parameters))
+	maps.Copy(supplemented, bound)
+	for i, binder := range implementationBinders {
+		if supplemented[binder] == nil && l.genericVoidBindingNonvoid(binder, givenBinders[i]) {
+			supplemented[binder] = givenBinders[i]
+		}
+	}
+	return supplemented
+}
+
 // genericVoidProvenNonvoid suppresses the fallback only for a binding this call's own
 // mapper proves closed, including signature metadata, and nonvoid. The separate
 // signature walk can hit its depth cap at 32
@@ -104,6 +177,10 @@ func (l *lowering) genericVoidProvenNonvoid(declaration *ast.Node, binder *check
 		return false
 	}
 	concrete := l.concrete(instantiateType(l.checker, binder, (*typeMapper)(field.UnsafePointer())))
+	return l.genericVoidBindingNonvoid(binder, concrete)
+}
+
+func (l *lowering) genericVoidBindingNonvoid(binder, concrete *checker.Type) bool {
 	if concrete == nil || concrete == binder || concrete.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter|checker.TypeFlagsVoid) != 0 {
 		return false
 	}
