@@ -336,16 +336,16 @@ func (l *lowering) castProof(node *ast.Node) (castProof, error) {
 			return castProof{}, nil
 		}
 		rawSource, rawTarget := l.checker.GetTypeAtLocation(as.Expression), l.checker.GetTypeAtLocation(node)
-		if !allClasses || l.optionalRelationFailure(rawSource, rawTarget, as.Expression, map[[2]*checker.Type]bool{}) != "" || l.freshOrWidened(as.Expression, rawSource, rawTarget) != nil {
+		optionalFallthrough := !allClasses && l.checkedAssertionSource(node) && l.optionalOnlyRelationFailure(as.Expression, rawTarget)
+		if !optionalFallthrough {
 			if reason, ok := err.(*Refused); ok {
 				reason.Fix += "; " + l.castRepair(node)
 			}
-			return castProof{}, err
+			if !allClasses || l.optionalRelationFailure(rawSource, rawTarget, as.Expression, map[[2]*checker.Type]bool{}) != "" || l.freshOrWidened(as.Expression, rawSource, rawTarget) != nil {
+				return castProof{}, err
+			}
+			upcastFailure = err
 		}
-		if reason, ok := err.(*Refused); ok {
-			reason.Fix += "; " + l.castRepair(node)
-		}
-		upcastFailure = err
 	}
 
 	if !allClasses && l.checker.IsTypeAssignableTo(source, target) {

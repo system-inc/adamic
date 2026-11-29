@@ -796,7 +796,13 @@ func (l *lowering) refuseWidening(node *ast.Node) error {
 		source, target := l.checker.GetTypeAtLocation(as.Expression), l.checker.GetTypeAtLocation(node)
 		if l.checker.IsTypeAssignableTo(source, target) || l.checker.IsTypeAssignableTo(l.checker.GetWidenedType(source), target) {
 			if err := l.provenRelation(node, as.Expression, target); err != nil {
-				return err
+				allClasses := true
+				for _, member := range slices.Concat(castMembers(l.concrete(source)), castMembers(l.concrete(target))) {
+					allClasses = allClasses && isClassInstance(member)
+				}
+				if allClasses || !l.checkedAssertionSource(node) || !l.optionalOnlyRelationFailure(as.Expression, target) {
+					return err
+				}
 			}
 		} else {
 			// Preserve the existing checks on downcasts; their lowering belongs to cast.go.
