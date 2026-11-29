@@ -1013,9 +1013,7 @@ func (l *lowering) predicateMembership(node *ast.Node, value ir.Expression, sour
 		if err != nil {
 			return nil, nil, err
 		}
-		loopBody := append(statements, ir.If{Condition: ir.Unary{Operator: ir.Not, Operand: test}, Then: []ir.Statement{ir.Assign{Local: matches, Value: ir.BooleanConstant{Value: false}}, ir.Break{}}})
-		setup := []ir.Statement{ir.Declare{Local: matches, Value: ir.BooleanConstant{Value: false}}, ir.If{Condition: censusCondition(value), Then: []ir.Statement{ir.Assign{Local: matches, Value: ir.BooleanConstant{Value: true}}, ir.Declare{Local: counter, Value: ir.NumberConstant{Value: 0}}, ir.Loop{Condition: ir.Binary{Operator: ir.Less, Left: read, Right: ir.Length{Array: value}}, Body: loopBody, Update: []ir.Statement{ir.Assign{Local: counter, Value: ir.Binary{Operator: ir.Add, Left: read, Right: ir.NumberConstant{Value: 1}}}}}}}}
-		return setup, ir.Read{Local: matches, Of: ir.Boolean}, nil
+		return predicateArrayScan(matches, counter, censusCondition(value), ir.Length{Array: value}, statements, test), ir.Read{Local: matches, Of: ir.Boolean}, nil
 	}
 	if isClassInstance(target) && target.Symbol() != nil {
 		for _, declaration := range target.Symbol().Declarations {
@@ -1504,4 +1502,25 @@ func (l *lowering) proveInferredPredicate(function *ast.Node, target *checker.Ty
 	}
 	proof := predicateFlowProof{l: l, function: function, parameter: parameter, declared: l.checker.GetTypeAtLocation(parameter.Name()), target: target}
 	return proof.proveBody(function) == nil
+}
+
+// predicateArrayScan tests every index up to length, stopping on the first nonmember.
+func predicateArrayScan(matches, counter int, array, length ir.Expression, setup []ir.Statement, test ir.Expression) []ir.Statement {
+	index := ir.Read{Local: counter, Of: ir.Number}
+	body := append(setup, ir.If{
+		Condition: ir.Unary{Operator: ir.Not, Operand: test},
+		Then:      []ir.Statement{ir.Assign{Local: matches, Value: ir.BooleanConstant{Value: false}}, ir.Break{}},
+	})
+	return []ir.Statement{
+		ir.Declare{Local: matches, Value: ir.BooleanConstant{Value: false}},
+		ir.If{Condition: array, Then: []ir.Statement{
+			ir.Assign{Local: matches, Value: ir.BooleanConstant{Value: true}},
+			ir.Declare{Local: counter, Value: ir.NumberConstant{Value: 0}},
+			ir.Loop{
+				Condition: ir.Binary{Operator: ir.Less, Left: index, Right: length},
+				Body:      body,
+				Update:    []ir.Statement{ir.Assign{Local: counter, Value: ir.Binary{Operator: ir.Add, Left: index, Right: ir.NumberConstant{Value: 1}}}},
+			},
+		}},
+	}
 }
