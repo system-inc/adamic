@@ -130,6 +130,8 @@ func (f *cycleFinder) graphFlows() error {
 	for i := range program.Functions {
 		program.Functions[i].Body = graphAllocationSites(reflect.ValueOf(program.Functions[i].Body), &next).Interface().([]ir.Statement)
 	}
+	// Every node holds one site id more now, which a run again of findCycles drops (findCyclesFromStart).
+	f.l.resultSitings++
 
 	// Positive nodes are locals, then function results, then generator functions' yields.
 	resultNode := func(function int) int { return len(program.Locals) + function + 1 }
