@@ -271,8 +271,8 @@ class LandingLaneTests(unittest.TestCase):
             sanction, ensure_ascii=False, separators=(',', ':'))
         self.assertEqual([row for row in manifest['owners'] if tuple(row['path']) == path],
                          [dict(adaptation=expected_owner, path=list(path), line=4307)])
-        self.assertEqual(len(manifest['normalized_changes']), 287)
-        self.assertEqual(len(changes), 287)
+        self.assertEqual(len(manifest['normalized_changes']), 288)
+        self.assertEqual(len(changes), 288)
 
     def test_unknown_platform(self):
         self.execution['platform']['node'] = 'v24.19.1'

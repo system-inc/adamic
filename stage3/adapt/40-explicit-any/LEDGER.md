@@ -13,3 +13,4 @@
   identities change only the displayed type to PathPathComponents<Path>.
   The existing getPathComponents overload-result refusal remains for
   Optimizer's follow-up. Evidence: typescript/path-components-evidence.
+- #py82sgy cause 1, type-only. Adamic and Compiler ruled that a public adaptation may only add truth. ArrowFunction's absent name key reads as undefined, so adaptation 40 declares `readonly name?: undefined;` and sanctions the same public member.
