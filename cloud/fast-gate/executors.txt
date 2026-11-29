@@ -78,6 +78,8 @@ cohere      stage1/cohere/config/*
 # the root tsconfig.json, the compiler options internal/load gives every program.
 package:internal/oracle  oracle/*
 package:internal/load    tsconfig.json
+# The release installer at the root sits in no package; cloud's install tests run it (`sh ../install.sh`, #ghinstall).
+package:cloud            install.sh
 # A .gitignore outside a package isn't inert: a line that matched a tracked file would hide it from every
 # walker that honors ignores. The gitignore port's test asks git and the port about the live tree's ignore
 # files (askedCases), so it is the executor (area/library 4a3880a7 added /logs/, Oct 8).
