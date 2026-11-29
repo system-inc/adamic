@@ -581,6 +581,8 @@ func canThrow(program *ir.Program, instruction *Instruction, lengths bool) bool 
 				}
 			case reflect.TypeOf(ir.PhantomMember{}):
 				throws = throws || !value.Interface().(ir.PhantomMember).Optional
+			case reflect.TypeOf(ir.BoundMethod{}):
+				throws = throws || value.Interface().(ir.BoundMethod).Throws()
 			case reflect.TypeOf(ir.ProcessCall{}):
 				operation := value.Interface().(ir.ProcessCall).Operation
 				throws = throws || operation == "exit" || operation == "setExitCode" || operation == "cwd" || operation == "chdir" || operation == "measure"

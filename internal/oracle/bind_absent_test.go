@@ -2,39 +2,48 @@ package oracle
 
 import (
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
-// bindAbsentStop is the words native stops with for a non-optional bind of a method its receiver lacks:
-// the words every other road to a missing method uses, which #8vptg16 turns into Node's catchable
-// TypeError. The emitter writes them without the file's name, since ir.BoundMethod carries no location.
-const bindAbsentStop = "adamic: panic: method weigh is absent\n"
+// bindAbsentThrow is what Node throws for value.weigh.bind(value) where value holds no weigh, measured on
+// Node 24.19 (#8vptg16, J-0rft329): it reads bind off undefined.
+const bindAbsentThrow = "TypeError: Cannot read properties of undefined (reading 'bind')"
 
 // A spread copies own data only, so { ...new Scale() } seen as a type declaring weigh has no weigh, and
-// value.weigh.bind(value) found nothing: natively the bound closure kept a null code pointer and its call
-// was an ASan SEGV, where Node throws reading bind off undefined (#1k4z29h). The bind now stops natively
-// where it's made, before any fixed argument runs (fixed_argument: Node prints no note), and both forms of
-// weigh, a method signature and a function-typed field, stop alike. The JavaScript backend throws as Node
-// does, reading bind off undefined, before any fixed argument runs: adamicBindMethod throws Node's TypeError
-// right after its lookup, where it once went on to make the bound closure and ran the argument first, so
-// fixed_argument printed note before threw (#wrvgvbd). A bind of a method or a field the receiver holds agrees
-// with Node on every backend. Each stopping row carries a .pending sidecar naming #8vptg16, which lifts
-// native's stop to Node's catchable TypeError. Mutants (bind_absent.mutants.md): the emitter's check dropped,
-// and the stopping rows end on closure.c's invariant instead, "a bound method has no code to call", with no
-// SEGV, which shows the backstop holds; and adamicBindMethod's throw dropped, so fixed_argument prints note
-// before threw on the JavaScript backend.
-func TestBindOfAbsentMethodStops(t *testing.T) {
+// value.weigh.bind(value) finds nothing. Natively the bound closure once kept a null code pointer and its
+// call was an ASan SEGV (#1k4z29h), then the bind stopped uncatchably with "method weigh is absent", where
+// Node throws a TypeError a catch takes. Now both backends throw Node's TypeError, in Node's words, where
+// the bind is made and before any fixed argument runs (fixed_argument and fixed_argument_message: Node
+// prints no note), for both forms of weigh, a method signature and a function-typed field. Caught, the
+// program goes on as Node's does; out of a function, the throw leaves it (through_function), and a finally
+// runs on the way out (through_finally); uncaught, it ends as Node's runner ends it, exit 70 and the
+// TypeError's text. An optional bind is undefined, and a bind of a method or a field the receiver holds
+// agrees with Node on every backend. Every row is held natively sanitized and released and on the
+// JavaScript backend, and each that exits 0 leaks nothing. The call roads to a method a spread's copy lacks
+// (value.weigh(), a parameter's, a local's, a destructured one) stop at compile time on main, on both
+// backends, at #r8mazrh's read of a spread's copy or as a method read as a value (J-0rft329), so none
+// reaches run time. Mutants: bind_absent.mutants.md.
+func TestBindOfAbsentMethodAgreesWithNode(t *testing.T) {
 	t.Parallel()
+	const caught = "before\n" + bindAbsentThrow + "\nafter\n"
+	const uncaught = "adamic: panic: " + bindAbsentThrow + "\n"
 	for _, probe := range []struct {
-		name, node string
-		stops      bool
+		name, stdout, stderr string
 	}{
-		{"spread_method.ts", "threw\n", true},
-		{"spread_field.ts", "threw\n", true},
-		{"fixed_argument.ts", "threw\n", true},
-		{"present_method.ts", "20\n", false},
-		{"present_field.ts", "5\n", false},
+		{"spread_method.ts", "threw\n", ""},
+		{"spread_field.ts", "threw\n", ""},
+		{"fixed_argument.ts", "threw\n", ""},
+		{"caught_message.ts", caught, ""},
+		{"caught_message_field.ts", caught, ""},
+		{"fixed_argument_message.ts", caught, ""},
+		{"through_function.ts", caught + "bound\n3\n", ""},
+		{"through_finally.ts", "before\nfinally\n" + bindAbsentThrow + "\nafter\n", ""},
+		{"uncaught.ts", "before\n", uncaught},
+		{"uncaught_field.ts", "before\n", uncaught},
+		{"optional.ts", "true\n", ""},
+		{"optional_field.ts", "true\n", ""},
+		{"present_method.ts", "20\n", ""},
+		{"present_field.ts", "5\n", ""},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
@@ -42,31 +51,25 @@ func TestBindOfAbsentMethodStops(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			want := run{stdout: []byte(probe.stdout), stderr: []byte(probe.stderr)}
+			if probe.stderr != "" {
+				want.exitCode = 70
+			}
 			node := onNode(t, path)
-			if difference := disagreement(run{stdout: []byte(probe.node)}, node); difference != "" {
-				t.Fatal("Node: " + difference)
+			if difference := disagreement(want, node); difference != "" {
+				t.Fatalf("Node: %s: exit %d, stdout %q, stderr %q", difference, node.exitCode, node.stdout, node.stderr)
 			}
 			program, err := lowered(t, path)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if difference := disagreement(node, onJavaScriptBackend(t, program)); difference != "" {
-				t.Fatalf("the JavaScript backend: %s", difference)
-			}
 			sanitized, binary := nativelyUncached(t, program)
-			for index, got := range []run{sanitized, releasedUncached(t, program)} {
-				which := []string{"sanitized native", "release native"}[index]
-				if probe.stops {
-					if got.exitCode != 70 || len(got.stdout) != 0 || !strings.Contains(string(got.stderr), bindAbsentStop) || strings.Contains(string(got.stderr), "AddressSanitizer") {
-						t.Fatalf("%s: want exit 70 with %q and no stdout, got exit %d, stdout %q, stderr %q", which, bindAbsentStop, got.exitCode, got.stdout, got.stderr)
-					}
-					continue
-				}
+			for name, got := range map[string]run{"the JavaScript backend": onJavaScriptBackend(t, program), "sanitized native": sanitized, "release native": releasedUncached(t, program)} {
 				if difference := disagreement(node, got); difference != "" {
-					t.Fatalf("%s on %s: exit %d, stdout %q, stderr %q", difference, which, got.exitCode, got.stdout, got.stderr)
+					t.Errorf("%s: %s: exit %d, stdout %q, stderr %q", name, difference, got.exitCode, got.stdout, got.stderr)
 				}
 			}
-			if !probe.stops {
+			if node.exitCode == 0 {
 				if report := leaksUncached(t, program, binary); report != "" {
 					t.Fatal(report)
 				}
