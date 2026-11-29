@@ -22,14 +22,20 @@ the sanitized native: tsc's build infos read by errorCount, by
 fileNames.length and through a function taking the view, Anon | Ref read by
 flags and through target, and getPropertyNameFromType's StringLit | NumberLit,
 its fields readonly as tsc's are, read by value for a string and a number
-(condition 2). TestUnionViewStrictLiesStop holds the lies, a build info with no
-errorCount and one whose fileNames is 7, to a loud stop before anything prints
-on both backends (condition 3), and value's stale twins, flags 1 over the
-number 5 and flags 2 over the string 'x', each a checked downcast from a
-declared type whose value is string | number, to one natively (condition 2).
-An `as unknown as` pair is no road to a twin: .ts refuses it at the cast. The kept stop "one object to a union target holding an
-array field" left TestUntaggedUnionCastsKeepTheirStops: its shape lowers now,
-held by the array-read row here.
+(condition 2), and value's stale twins, flags 1 over the number 5 and flags 2
+over the string 'x', each a checked downcast from a declared type whose value
+is string | number, printing 5 and x as Node does. A tag that lies about its
+member isn't checked by a view of the union: the one read of value is
+nameOf's, through StringLit | NumberLit, where value is string | number, and
+nothing reads either twin through StringLit or NumberLit, so no view promises
+that flags and value agree. The value is read at the representation it holds,
+sanitized too (#svtsk2x's hazard, answered). An `as unknown as` pair is no road
+to a twin: .ts refuses it at the cast. TestUnionViewStrictLiesStop holds the
+lies, a build info with no errorCount and one whose fileNames is 7, to a loud
+stop before anything prints on both backends (condition 3). The kept stop "one
+object to a union target holding an array field" left
+TestUntaggedUnionCastsKeepTheirStops: its shape lowers now, held by the
+array-read row here.
 
 The untagged A | B whose shared is a string in A and a number in B stops at
 its read, NotYet, "a field read through a union whose members store .shared in

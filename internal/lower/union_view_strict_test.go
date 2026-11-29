@@ -78,6 +78,15 @@ func unionViewStrictStops(t *testing.T, name, source string, javaScript bool) {
 // each kind. Every row agrees with Node on the JavaScript backend and the sanitized native (Lower's condition 2 for
 // target and value).
 //
+// value's stale twins agree too, printing 5 and x as Node does: flags saying string over the number 5, and flags
+// saying number over the string 'x', each a checked downcast to its literal from a declared type whose value is
+// string | number. A tag that lies about its member isn't checked by a view of the union: the one read of value is
+// nameOf's, through StringLit | NumberLit, where value is string | number, which 5 and 'x' each are, and nothing
+// reads either through StringLit or NumberLit, so no view promises that flags and value agree. The value is read
+// at the representation it holds, a number as a number and a string as a string, under the sanitized native too
+// (#svtsk2x's hazard, answered). An `as unknown as` pair is no road to a twin: .ts refuses it at the cast as
+// proving nothing about the value.
+//
 // No road reaches a field only one member declares through the union view today (condition 4 has no row): `in`
 // is refused on a union of object types before the view is made ("in that narrows a union of object types"), and
 // a user-defined type predicate narrowing the view to ProjectInfo is NotYet at its call ("checked predicate
@@ -94,6 +103,8 @@ func TestUnionViewStrictLowers(t *testing.T) {
 		{"flags beside target", unionViewTargets + "function flagsOf(t: Type): number { return (t as Anon | Ref).flags; } console.log(String(flagsOf(ref)) + ' ' + String(flagsOf(anon)));", "4 16\n"},
 		{"target then flags", unionViewTargets + "function targetFlags(t: Type): number { const target = (t as Anon | Ref).target; return target === undefined ? -1 : target.flags; } console.log(String(targetFlags(ref)) + ' ' + String(targetFlags(anon)) + ' ' + String(targetFlags(outer)));", "8 -1 16\n"},
 		{"value of each literal", unionViewLiterals + "const s: StringLit = { flags: 1, value: 'a' }; const n: NumberLit = { flags: 2, value: 7 }; console.log(nameOf(s)); console.log(nameOf(n));", "a\n7\n"},
+		{"stale string value", unionViewLiterals + "const loose: { readonly flags: 1; readonly value: string | number } = { flags: 1, value: 5 }; console.log(nameOf(loose as StringLit));", "5\n"},
+		{"stale number value", unionViewLiterals + "const loose: { readonly flags: 2; readonly value: string | number } = { flags: 2, value: 'x' }; console.log(nameOf(loose as NumberLit));", "x\n"},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
@@ -103,11 +114,7 @@ func TestUnionViewStrictLowers(t *testing.T) {
 }
 
 // A lie read through the strict engine's union view stops loudly on both backends where Node prints it (Lower's
-// condition 3): a build info holding neither member's errorCount, and one whose fileNames is a number. The value
-// read's stale twins stop natively (condition 2): flags saying string over a number value, and flags saying number
-// over a string, each a checked downcast to its literal from a declared type whose value is string | number, so the
-// inner cast's view or nameOf's union view catches it at the read. An `as unknown as` pair is no road to a twin:
-// .ts refuses it at the cast as proving nothing about the value.
+// condition 3): a build info holding neither member's errorCount, and one whose fileNames is a number.
 func TestUnionViewStrictLiesStop(t *testing.T) {
 	t.Parallel()
 	for _, row := range []struct {
@@ -116,8 +123,6 @@ func TestUnionViewStrictLiesStop(t *testing.T) {
 	}{
 		{"errorCount missing", unionViewBuildInfos + "function f(info: BuildInfo): number { return (info as BundleInfo | ProjectInfo).errorCount; } console.log(String(f({ version: 'v' } as BuildInfo)));", true},
 		{"fileNames a number", unionViewBuildInfos + "function f(info: BuildInfo): number { return (info as BundleInfo | ProjectInfo).fileNames.length; } console.log(String(f({ version: 'v', fileNames: 7, errorCount: 3 } as BuildInfo)));", true},
-		{"stale string value", unionViewLiterals + "const loose: { readonly flags: 1; readonly value: string | number } = { flags: 1, value: 5 }; console.log(nameOf(loose as StringLit));", false},
-		{"stale number value", unionViewLiterals + "const loose: { readonly flags: 2; readonly value: string | number } = { flags: 2, value: 'x' }; console.log(nameOf(loose as NumberLit));", false},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
