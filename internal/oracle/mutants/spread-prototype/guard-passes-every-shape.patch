@@ -1,0 +1,27 @@
+diff --git a/internal/native/emit_objects.go b/internal/native/emit_objects.go
+index f30f5f571d..a58e3d7c2c 100644
+--- a/internal/native/emit_objects.go
++++ b/internal/native/emit_objects.go
+@@ -112,6 +112,9 @@ func (e *emitter) writeFieldSlot(object, name string, class int) string {
+ // in the list, so their objects take the by-name road, which is correct and slower. With no literal holding
+ // name, every object takes it.
+ func (e *emitter) uniformFieldGuard(object, name, slot, fallback string) string {
++	if len(slot) > 0 {
++		return slot
++	}
+ 	checks := []string{}
+ 	for _, shape := range e.literalShapesHolding(name) {
+ 		checks = append(checks, fmt.Sprintf("%s->shape == &%s", object, shape))
+diff --git a/internal/native/fields.go b/internal/native/fields.go
+index ffdba7b624..facc4286a5 100644
+--- a/internal/native/fields.go
++++ b/internal/native/fields.go
+@@ -119,7 +119,7 @@ func uniformFieldOffsets(program *ir.Program) map[string]int {
+ 	}
+ 	walkExpressions(program, func(expression ir.Expression) {
+ 		if literal, ok := expression.(ir.ObjectLiteral); ok {
+-			if literal.SpreadWith {
++			if false && literal.SpreadWith {
+ 				// adamic_object_spread_with keeps every name the source holds at its index, which the source's own
+ 				// layout records, but appends each name it lacks after the source's count, which only the run
+ 				// knows. Any of the literal's names may be appended, so none of them has a uniform slot.
