@@ -1042,8 +1042,13 @@ func (l *lowering) predicateMembership(node *ast.Node, value ir.Expression, sour
 	// intersection takes the branded-supertype road only as a branded base with refined parts (ruling 9).
 	intersection := l.plainObjectIntersection(target) && !slices.ContainsFunc(target.Types(), isClassInstance)
 	if (target.Flags()&checker.TypeFlagsObject != 0 || intersection) && !isClassInstance(target) && value.Type() == ir.Object {
-		tag := l.fieldLiteral(target, "kind")
-		if tag != nil {
+		var tags []*checker.Type
+		if tag := l.fieldLiteral(target, "kind"); tag != nil {
+			tags = []*checker.Type{tag}
+		} else {
+			tags = l.predicateKindSet(target)
+		}
+		if len(tags) != 0 {
 			// The tag chooses the member, and the view checks its layout at every read. A checked
 			// predicate's call registers it here, which is what makes an open enum tag safe on the
 			// true branch (#k1t2wp9). predicateRefusal registers the same view for a body proven by
@@ -1054,9 +1059,22 @@ func (l *lowering) predicateMembership(node *ast.Node, value ir.Expression, sour
 			}
 			// The value enters the view wherever a caller's read is narrowed to it (view_widened.go).
 			l.viewSources[len(l.viewSources)-1].narrows = true
-			literal, of, known := l.literalConstant(tag)
-			if known {
-				return nil, ir.Binary{Operator: ir.And, Left: censusCondition(value), Right: equal(ir.Property{Object: value, Name: "kind", Of: of, View: "predicate argument.kind", ViewType: l.checker.TypeToString(tag)}, literal)}, nil
+			var matches ir.Expression
+			for _, tag := range tags {
+				literal, of, known := l.literalConstant(tag)
+				if !known {
+					matches = nil
+					break
+				}
+				test := equal(ir.Property{Object: value, Name: "kind", Of: of, View: "predicate argument.kind", ViewType: l.checker.TypeToString(tag)}, literal)
+				if matches == nil {
+					matches = test
+				} else {
+					matches = ir.Binary{Operator: ir.Or, Left: matches, Right: test}
+				}
+			}
+			if matches != nil {
+				return nil, ir.Binary{Operator: ir.And, Left: censusCondition(value), Right: matches}, nil
 			}
 		} else if base, fields := l.brandedRefinement(target); base != nil {
 			// A branded base with refined parts, tsc's NamedDeclaration & { name: DeclarationName }: ruling 9
@@ -1076,6 +1094,36 @@ func (l *lowering) predicateMembership(node *ast.Node, value ir.Expression, sour
 		return nil, nil, l.notYet(node, cause+" ("+l.checker.TypeToString(target)+")")
 	}
 	return nil, nil, l.notYet(node, "checked predicate overload target "+l.checker.TypeToString(target))
+}
+
+// predicateKindSet is the closed kind union that both membership and the false-side domain use.
+func (l *lowering) predicateKindSet(target *checker.Type) []*checker.Type {
+	if target.Flags()&checker.TypeFlagsObject == 0 || isClassInstance(target) {
+		return nil
+	}
+	kind := l.checker.GetPropertyOfType(target, "kind")
+	if kind == nil || accessorSymbol(kind) {
+		return nil
+	}
+	kindType := l.checker.GetTypeOfSymbol(kind)
+	// The checker represents a whole numeric enum as a union too, but its domain is open.
+	if kindType.Flags()&checker.TypeFlagsUnion == 0 || l.tagHoldsAnyNumber(kindType) {
+		return nil
+	}
+	members := kindType.Types()
+	for i, member := range members {
+		flags := member.Flags()
+		const stringEnum = checker.TypeFlagsStringLiteral | checker.TypeFlagsEnumLiteral
+		if flags&checker.TypeFlagsNumberLiteral == 0 && flags&stringEnum != stringEnum {
+			return nil
+		}
+		for _, previous := range members[:i] {
+			if !tagLiteralsDistinct(previous, member) {
+				return nil
+			}
+		}
+	}
+	return members
 }
 
 // checkedPredicateTargetCause names why an untagged target, one with no kind property, has no check a
