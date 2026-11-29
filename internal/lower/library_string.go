@@ -420,7 +420,7 @@ func (l *lowering) refuseStringWidening(node *ast.Node) error {
 	if l.stringReadOnlyArgument(node) || l.regexReplacementArgument(node) {
 		return nil
 	}
-	return l.refuseWidening(node)
+	return l.refuseWideningAt(node, true)
 }
 
 // String.raw as a tag uses the source's raw template text, including invalid cooked escapes.
