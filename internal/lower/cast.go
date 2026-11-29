@@ -62,6 +62,8 @@ func (l *lowering) castValue(node *ast.Node) (ir.Expression, error) {
 	// The message names the source as written, undefined included; everything after the absent check
 	// reads the present members (absentArm).
 	message := l.castFailure(source, target)
+	// The road castProof proved, judged on the unbranded source; the message above keeps the source as written.
+	source = l.unbrandedCastSource(source, target)
 	if proof.arrayArm != nil {
 		return l.arrayArmValue(node, proof.arrayArm, source, target, message)
 	}
