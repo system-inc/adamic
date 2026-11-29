@@ -551,6 +551,12 @@ type lowering struct {
 	firstLinkBudgetRead    bool
 	firstLinkOverflow      string
 	firstLinkOverflowCheck func() string
+	// findCyclesStart is what findCycles' arms write, as its first run in a first-link lowering found it, which
+	// each run after it starts from (findCyclesFromStart), and resultSitings how many times allocation sites were
+	// numbered into the program's IR by graphFlows and viewedAllocations, so a run again drops what an earlier
+	// run numbered (cycles_rerun.go).
+	findCyclesStart *findCyclesStart
+	resultSitings   int
 
 	// flowDead is every function a flow graph built during lowering took to never run (flowGraph,
 	// iterableViewFlowGraph), which checkFlowLiveness holds to that once lowering is done.

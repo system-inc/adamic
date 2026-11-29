@@ -920,7 +920,8 @@ func (f *cycleFinder) looseSlotStop() error {
 }
 
 // looseEntryStop judges every value entering a loose slot against H: each write, each captured variable
-// and each literal's initialization, and the first that can reach back stops.
+// and each literal's initialization, and the first that can reach back stops. A first-link lowering's run
+// gathers each stop and judges the next entry (cycleFinder.stop).
 func (f *cycleFinder) looseEntryStop(inits []looseInit) error {
 	l := f.l
 	// What's caught is read whole, lib's Error included, before anything is judged by it, in a program with
@@ -957,7 +958,11 @@ func (f *cycleFinder) looseEntryStop(inits []looseInit) error {
 				// A closed frame input is proven not to close a cycle, as the seeds take it (graph_types.go).
 				continue
 			}
-			return write.stop(write.what + ", written a value of type " + l.checker.TypeToString(source) + " that can reach back to " + looseBack(l, write) + " through what a value held as unknown or object can be: " + looseStopWords)
+			if stop := write.stop(write.what + ", written a value of type " + l.checker.TypeToString(source) + " that can reach back to " + looseBack(l, write) + " through what a value held as unknown or object can be: " + looseStopWords); f.stop(stop, true) {
+				return stop
+			}
+			// A write stops once, at its first source that reaches back.
+			break
 		}
 	}
 	for local, declared := range l.result.Locals {
@@ -969,10 +974,15 @@ func (f *cycleFinder) looseEntryStop(inits []looseInit) error {
 				continue
 			}
 			what := "'" + declared.Name + "', a catch binding a function value captures, of type " + l.checker.TypeToString(l.localTypes[local]) + ", which can hold a caught value of type " + l.checker.TypeToString(caught) + " that can reach its own cell back through what a value held as unknown or object can be: " + looseStopWords
+			var stop error = &NotYet{Where: l.result.Source, What: what}
 			if node := l.localNodes[local]; node != nil {
-				return l.notYet(node, what)
+				stop = l.notYet(node, what)
 			}
-			return &NotYet{Where: l.result.Source, What: what}
+			if f.stop(stop, true) {
+				return stop
+			}
+			// A catch binding stops once, at the first caught value that reaches it back.
+			break
 		}
 	}
 	for local, declared := range l.result.Locals {
@@ -986,10 +996,13 @@ func (f *cycleFinder) looseEntryStop(inits []looseInit) error {
 			continue
 		}
 		what := "'" + declared.Name + "', a variable a function value captures, of type " + l.checker.TypeToString(l.localTypes[local]) + ", bound to whatever its callers or what it reads hand it, which can reach its own cell back through what a value held as unknown or object can be: " + looseStopWords
+		var stop error = &NotYet{Where: l.result.Source, What: what}
 		if node := l.localNodes[local]; node != nil {
-			return l.notYet(node, what)
+			stop = l.notYet(node, what)
 		}
-		return &NotYet{Where: l.result.Source, What: what}
+		if f.stop(stop, true) {
+			return stop
+		}
 	}
 	for _, made := range inits {
 		// The initializations are noted while lowering (l.looseInits), a trapped unit's literals among them, whose
@@ -1008,7 +1021,9 @@ func (f *cycleFinder) looseEntryStop(inits []looseInit) error {
 		if made.slot != nil {
 			slot = l.checker.TypeToString(made.slot)
 		}
-		return l.notYet(made.node, looseInitWhat(l, made)+", of type "+slot+", initialized with a value of type "+l.checker.TypeToString(made.value)+" that can reach back to the "+l.checker.TypeToString(made.holder)+" holding it through what a value held as unknown or object can be: "+looseStopWords)
+		if stop := l.notYet(made.node, looseInitWhat(l, made)+", of type "+slot+", initialized with a value of type "+l.checker.TypeToString(made.value)+" that can reach back to the "+l.checker.TypeToString(made.holder)+" holding it through what a value held as unknown or object can be: "+looseStopWords); f.stop(stop, true) {
+			return stop
+		}
 	}
 	return nil
 }
