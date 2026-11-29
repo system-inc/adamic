@@ -332,6 +332,8 @@ func (l *lowering) jsonReferenceValue(value ir.Expression, proven *checker.Type,
 // element and value, and every object type the program makes that can be seen as a type reached,
 // with fields that type doesn't show. A function is left, as Node omits it. It runs after
 // graphTypes, so a graph type is known; json_objects.c stops at run time on what a type can't show.
+// A first-link lowering's run gathers each read's stop and judges the next read (cycleFinder.stop): a
+// read stops at most once, so the reads are judged to the end and ask no run again of their own.
 func (f *cycleFinder) jsonReferenceReach() error {
 	for _, read := range f.l.jsonReferenceReads {
 		seen := map[*checker.Type]bool{}
@@ -345,7 +347,11 @@ func (f *cycleFinder) jsonReferenceReach() error {
 			seen[proven] = true
 			reason, next := f.jsonReach(proven)
 			if reason != "" {
-				return f.l.notYet(read.node, "JSON.stringify "+reason)
+				stop := f.l.notYet(read.node, "JSON.stringify "+reason)
+				if f.stop(stop, false) {
+					return stop
+				}
+				break
 			}
 			queue = append(queue, next...)
 		}
