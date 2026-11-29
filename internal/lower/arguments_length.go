@@ -221,8 +221,10 @@ func (l *lowering) boxedRestSpread(call *ast.CallExpression, function, position 
 
 // resolveCountTypes uses the same assignability relation and closed-world function
 // records as the cycle finder. A parameter or mutable function value is bounded
-// by every implementation that can be seen through its function type.
-func (l *lowering) resolveCountTypes(modules []*ast.SourceFile) {
+// by every implementation that can be seen through its function type. Its stop is
+// countTypeTargets', the checker's relation budget spent partway through the
+// targets, returned before anything here reads the rows it never wrote (#wavembw).
+func (l *lowering) resolveCountTypes(modules []*ast.SourceFile) error {
 	types := map[int]*checker.Type{}
 	for _, module := range modules {
 		var visit ast.Visitor
@@ -249,7 +251,9 @@ func (l *lowering) resolveCountTypes(modules []*ast.SourceFile) {
 	}
 	l.resolveStructuralMethodThunks(modules)
 	// Once per pair of identity classes of targets and records, not per pair of types (count_types_classes.go).
-	l.countTypeTargets(types)
+	if err := l.countTypeTargets(types); err != nil {
+		return err
+	}
 	// Reader facts must remain separate from padding a virtual C signature.
 	for changed := true; changed; {
 		changed = false
@@ -297,6 +301,7 @@ func (l *lowering) resolveCountTypes(modules []*ast.SourceFile) {
 			}
 		}
 	}
+	return nil
 }
 
 func (l *lowering) fitCallArguments(function int, arguments []ir.Expression, spread []bool) {
