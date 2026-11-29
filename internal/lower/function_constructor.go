@@ -732,6 +732,72 @@ func (l *lowering) checkFunctionConstructorRoads() error {
 		return l.notYet(l.functionConstructorNews[0].node, "a function constructor's value used other than as a new's constructor")
 	}
 
+	// A cache fill assigns the getter's value and returns that same cache.
+	fills := map[int]int{}
+	fillReads := map[int]int{}
+	for index, function := range l.result.Functions {
+		if function.Name != "class_constructor_cache" || index >= len(graph.running) || !graph.running[index] || len(function.Body) != 2 {
+			continue
+		}
+		assignment, assigns := function.Body[0].(ir.Assign)
+		returned, returns := function.Body[1].(ir.Return)
+		if !assigns || !returns || !caches[assignment.Local] {
+			continue
+		}
+		read, isRead := returned.Value.(ir.Read)
+		if _, isGetter := sealedGetter(assignment.Value); isGetter && isRead && read.Local == assignment.Local {
+			fills[index] = read.Local
+			fillReads[read.Local]++
+		}
+	}
+	bare := map[int]bool{}
+	running(func(node any) bool {
+		switch value := node.(type) {
+		case ir.Declare:
+			if caches[value.Local] && declares[value.Local] == 1 && value.Value == nil && !value.Uninitialized {
+				bare[value.Local] = true
+			}
+		case ir.Coalesce:
+			read, isRead := value.Value.(ir.Read)
+			if !isRead || !caches[read.Local] {
+				break
+			}
+			target := -1
+			switch fill := value.Fallback.(type) {
+			case ir.Call:
+				if fill.Virtual == 0 && len(fill.Arguments) == 0 {
+					target = fill.Function
+				}
+			case ir.CallClosure:
+				if !fill.Optional && !fill.Bound && len(fill.Arguments) == 0 {
+					targets := l.result.ClosureTargets(fill)
+					if !targets.Unknown && len(targets.Functions) == 1 {
+						target = targets.Functions[0]
+					}
+				}
+			}
+			if cache, ownFill := fills[target]; ownFill && cache == read.Local {
+				fillReads[cache]++
+			}
+		}
+		return true
+	})
+	// Keep this local to the constructor road: a nil source's Unknown holds a non-nullable
+	// local read before assignment everywhere else. Here undefined reaches only the ir.Coalesce
+	// test, which takes the getter, and a filled cache holds a truthy constructor and never takes
+	// the fallback again. classConstructorValue lowers ?? to the same Coalesce as ||, since
+	// the only falsy values a constructor cache can hold are nullish.
+	for cache := range caches {
+		if !bare[cache] || reads[cache] != fillReads[cache] {
+			continue
+		}
+		for index, source := range graph.sources[cache+1] {
+			if source == nil {
+				graph.sources[cache+1][index] = ir.Undefined{Of: ir.Object}
+			}
+		}
+	}
+
 	graph.entry = func(value ir.Expression) int {
 		switch value := value.(type) {
 		case ir.ObjectLiteral:
