@@ -1,0 +1,56 @@
+package lower
+
+import (
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
+	"github.com/system-inc/adamic/internal/ir"
+)
+
+// jsonObjectArmCast proves that the object test identifies exactly one source member, an index-only record.
+// Every other member must fail that test by its runtime kind. Index values use the usual record reads.
+func (l *lowering) jsonObjectArmCast(source, target *checker.Type) *arrayArm {
+	if source.Flags()&checker.TypeFlagsUnion == 0 {
+		return nil
+	}
+	keepsUndefined, keepsNull, targets, plain := l.plainNullish(target)
+	if !plain || keepsNull || len(targets) != 1 || targets[0].Flags()&checker.TypeFlagsObject == 0 {
+		return nil
+	}
+	record := targets[0]
+	found, hasArray, hasUndefined := false, false, false
+	for _, member := range source.Types() {
+		switch {
+		case member == record:
+			found = true
+		case member.Flags() == checker.TypeFlagsUndefined:
+			hasUndefined = true
+		case l.isArrayType(member) && !checker.IsTupleType(member):
+			hasArray = true
+		default:
+			switch member.Flags() {
+			case checker.TypeFlagsNull, checker.TypeFlagsString, checker.TypeFlagsStringLiteral,
+				checker.TypeFlagsNumber, checker.TypeFlagsNumberLiteral, checker.TypeFlagsBoolean, checker.TypeFlagsBooleanLiteral:
+			default:
+				return nil
+			}
+		}
+	}
+	if !found || !hasArray || !l.arrayExcludedIndexArm(record) || l.unionCastCause(source.Types(), target) != castArrayArm ||
+		!l.arrayPredicateDomain(l.checker.GetNonNullableType(source)) {
+		return nil
+	}
+	held, heldKnown := l.representation(source)
+	to, toKnown := l.representation(target)
+	if !heldKnown || held != ir.Union || !toKnown || to != ir.Record {
+		return nil
+	}
+	return &arrayArm{jsonObject: true, keepsUndefined: keepsUndefined, dropsUndefined: hasUndefined && !keepsUndefined, to: to}
+}
+
+// jsonObjectArmTest tests the kind of a held value. The caller proves that the sole non-null,
+// non-array object arm is the record and registers that arm with admitArrayPredicate.
+func (l *lowering) jsonObjectArmTest(value ir.Expression) ir.Expression {
+	object := ir.Binary{Operator: ir.Equal, Left: ir.TypeOf{Value: value}, Right: ir.StringConstant{Index: l.constant("object")}}
+	notNull := ir.Unary{Operator: ir.Not, Operand: ir.IsNull{Value: value}}
+	notArray := ir.Unary{Operator: ir.Not, Operand: ir.ArrayIsArray{Value: value}}
+	return ir.Binary{Operator: ir.And, Left: ir.Binary{Operator: ir.And, Left: object, Right: notNull}, Right: notArray}
+}
