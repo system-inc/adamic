@@ -1,0 +1,14 @@
+diff --git a/internal/lower/invariance.go b/internal/lower/invariance.go
+index 038adb0822..65d9919eb0 100644
+--- a/internal/lower/invariance.go
++++ b/internal/lower/invariance.go
+@@ -526,9 +526,6 @@ func (l *lowering) widenedArguments(from *checker.Type, to *checker.Type, mutabl
+ 	}
+ 	for index := 0; index < len(fromArguments) && index < len(toArguments); index++ {
+ 		source, target := fromArguments[index], toArguments[index]
+-		if mutable && (!l.enumAssignable(target, source) || !l.checker.IsTypeAssignableTo(target, source)) {
+-			return &widening{source: source, target: target}
+-		}
+ 		if mutable && l.writeHidesField(target, source) {
+ 			return l.hidingWrite(source, target, visited)
+ 		}

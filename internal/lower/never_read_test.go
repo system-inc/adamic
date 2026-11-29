@@ -51,7 +51,6 @@ const neverReadLetSwitchEnd = `
 console.log(describe({ kind: K.B, b: 2 }));
 `
 
-const neverReadNodeArmWhat = "a read of node narrowed to NodeB where a call may have rewritten it (node is assigned inside a function)"
 const neverReadShapeArmWhat = "a read of shape narrowed to \"square\" where a call may have rewritten it (shape is assigned inside a function)"
 
 // neverReadWhere is where the last occurrence of read starts in source, as main.ts:line:column.
@@ -84,8 +83,9 @@ func neverReadTraps(program *ir.Program) bool {
 // (never_read.go). nv1 and nv5 hold the path road's call between the two checks, nv3 its call after the
 // last check. narrowedArmPropertyReadGap (#8nj5pn4) judges the second check's holder.node, narrowed to NodeB
 // across flip's write, now that its silent filter is superseded, and the never read still stops as not yet
-// (J-9yvvsj4 at -6). nv2 pins the let's never read in an exhaustive switch. The remaining let rows pin the earlier arm read in
-// the original two-check programs.
+// (J-9yvvsj4 at -6). nv2 pins the let's never read in an exhaustive switch. The remaining let rows are the original
+// two-check programs: their earlier arm read, node.kind narrowed to NodeB across flip, now reads through NodeB's checked
+// view (#qjcwp8v, TestNarrowedArmLetNeverBetween), so each reaches its never read, which stops here.
 func TestNeverReadAcrossAWriteIsNotYet(t *testing.T) {
 	t.Parallel()
 	for _, probe := range []struct{ name, source, read, what string }{
@@ -93,10 +93,10 @@ func TestNeverReadAcrossAWriteIsNotYet(t *testing.T) {
 		{"nv3", neverReadHolder + "\tif (holder.node.kind === K.B) {\n\t\tflip(holder);\n\t\tif (holder.node.kind === K.B) return 'still b';\n\t\t{ const seen: unknown = holder.node; return stray(seen); }\n\t}\n\treturn 'none';\n}\nconsole.log(describe({ node: { kind: K.B, b: 2 } }));\n", "holder.node; return", ""},
 		{"nv5", neverReadHolder + "\tflip(holder);\n\tif (holder.node.kind === K.B) return 'b';\n\t{ const count: number = holder.node; return \"count \" + String(count + 1); }\n}\nconsole.log(describe({ node: { kind: K.B, b: 2 } }));\n", "holder.node; return", ""},
 		{"nv2", neverReadLetSwitch + "\t\tconst seen: unknown = node; return stray(seen);" + neverReadLetSwitchEnd, "node; return", neverReadCallWrittenWhat},
-		{"nv6", neverReadLet + "\t{ const count: number = node; return \"count \" + String(count + 1); }\n}\nconsole.log(describe({ kind: K.B, b: 2 }));\n", "node.kind === K.B", neverReadNodeArmWhat},
-		{"nv7", neverReadLet + "\t{ const other: { readonly label: string } = node; return other.label.toUpperCase(); }\n}\nconsole.log(describe({ kind: K.B, b: 2 }));\n", "node.kind === K.B", neverReadNodeArmWhat},
-		{"nv8", neverReadLet + "\t{ const other: { readonly label: string } = node; return \"label \" + String(other.label === undefined); }\n}\nconsole.log(describe({ kind: K.B, b: 2 }));\n", "node.kind === K.B", neverReadNodeArmWhat},
-		{"nv9", neverReadLet + "\t{ const other: { readonly kind: string } = node; return other.kind.toUpperCase(); }\n}\nconsole.log(describe({ kind: K.B, b: 2 }));\n", "node.kind === K.B", neverReadNodeArmWhat},
+		{"nv6", neverReadLet + "\t{ const count: number = node; return \"count \" + String(count + 1); }\n}\nconsole.log(describe({ kind: K.B, b: 2 }));\n", "node; return", neverReadCallWrittenWhat},
+		{"nv7", neverReadLet + "\t{ const other: { readonly label: string } = node; return other.label.toUpperCase(); }\n}\nconsole.log(describe({ kind: K.B, b: 2 }));\n", "node; return", neverReadCallWrittenWhat},
+		{"nv8", neverReadLet + "\t{ const other: { readonly label: string } = node; return \"label \" + String(other.label === undefined); }\n}\nconsole.log(describe({ kind: K.B, b: 2 }));\n", "node; return", neverReadCallWrittenWhat},
+		{"nv9", neverReadLet + "\t{ const other: { readonly kind: string } = node; return other.kind.toUpperCase(); }\n}\nconsole.log(describe({ kind: K.B, b: 2 }));\n", "node; return", neverReadCallWrittenWhat},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
