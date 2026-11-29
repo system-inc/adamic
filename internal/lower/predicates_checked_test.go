@@ -197,6 +197,53 @@ func TestCheckedPredicateArgumentIsRead(t *testing.T) {
 	}
 }
 
+// A checked predicate's answer as a conditional's branch is read wherever the conditional stands
+// (#tpym95j): the checker narrows nothing by a conditional's value, so only a flow condition inside the
+// branch can carry the answer, and the direction walk reads those. decorated is tsc's nodeCanBeDecorated,
+// a branch in an && operand; symbol is isValidESSymbolDeclaration, a call under && in a branch of an ||
+// operand, with a read after the || where both answers merge; alias and condition put the conditional in a
+// const and an if; false_read reads the false answer under || inside the branch, so its false side is
+// checked. Each lowers, and its false side is unobservable or checked as the row says. Mutants (in
+// predicates-conditional-branch.mutants.md): the branch's return removed stops each row as read by a
+// ConditionalExpression inside a condition; the return taken for every parent kind lowers
+// TestCheckedPredicateUnreadShapesArePending's false_element_condition.
+func TestCheckedPredicateConditionalBranchIsRead(t *testing.T) {
+	t.Parallel()
+	prelude := `interface Expression { readonly kind: 'E'; readonly e: number } interface Statement { readonly kind: 'S'; readonly s: string } type Node = Expression | Statement; const kinds: string[] = ['S']; function isS(n: Node): n is Statement { return kinds.includes(n.kind); } function isE(n: Node): n is Expression { return !kinds.includes(n.kind); } `
+	for _, probe := range []struct{ name, source, function, falseSide string }{
+		{"decorated", `function f(n: Node, ready: boolean, legacy: boolean): boolean { return ready && (legacy ? isS(n) : isE(n) && n.e > 0); } console.log(String(f({ kind: 'E', e: 1 }, true, false)));`, "isE", "unobservable"},
+		{"symbol", `function f(n: Node, m: Node): boolean { return (isS(n) ? n.s.length > 0 && isE(m) : false) || m.kind === 'S'; } console.log(String(f({ kind: 'S', s: 'x' }, { kind: 'E', e: 1 })));`, "isE", "unobservable"},
+		{"alias", `function f(n: Node, flag: boolean): string { const ok = flag ? isS(n) : false; if (ok) { return n.kind; } return 'none'; } console.log(f({ kind: 'S', s: 'x' }, true));`, "isS", "unobservable"},
+		{"condition", `function f(n: Node, flag: boolean): string { if (flag ? isS(n) : false) { return n.kind; } return 'none'; } console.log(f({ kind: 'E', e: 1 }, true));`, "isS", "unobservable"},
+		{"false_read", `function f(n: Node, flag: boolean): number { if (flag ? isS(n) || n.e > 0 : false) { return 1; } return 0; } console.log(String(f({ kind: 'E', e: 1 }, true)));`, "isS", "checked"},
+	} {
+		t.Run(probe.name, func(t *testing.T) {
+			t.Parallel()
+			program, err := lowerTypeScriptAssertionSource(t, prelude+probe.source)
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := false
+			for _, site := range program.PredicateChecks.Sites {
+				if site.Function != probe.function {
+					continue
+				}
+				for _, direction := range site.Directions {
+					if direction.Direction == "false" {
+						found = true
+						if direction.Status != probe.falseSide {
+							t.Fatalf("%s at %s: false side %s, want %s", site.Function, site.Where, direction.Status, probe.falseSide)
+						}
+					}
+				}
+			}
+			if !found {
+				t.Fatalf("no false side recorded for %s: %+v", probe.function, program.PredicateChecks.Sites)
+			}
+		})
+	}
+}
+
 func TestCheckedPredicateTypelessNonAssertionIsNotYet(t *testing.T) {
 	t.Parallel()
 	loaded, err := load.Load([]string{writeAgreementSource(t, "main.a", "const value = true;\n")})
