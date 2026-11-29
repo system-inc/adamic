@@ -100,7 +100,7 @@ func (l *lowering) relativePredicateFields(source, target *checker.Type) ([]rela
 		switch {
 		case !known || declared.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull) != 0:
 			return nil, false
-		case of == ir.Array && l.checker.IsArrayType(declared) && l.checker.GetElementTypeOfArrayType(declared).Flags() == checker.TypeFlagsString:
+		case of == ir.Array && l.isArrayType(declared) && l.elementTypeOfArray(declared).Flags() == checker.TypeFlagsString:
 			field.of = ir.Array
 		case l.relativeTrueOrUndefined(declared):
 			if l.relativePrototypeReadUnsupported(members, field.name) {
