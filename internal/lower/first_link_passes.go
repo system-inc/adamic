@@ -2,6 +2,9 @@ package lower
 
 import (
 	"errors"
+	"fmt"
+	"os"
+	"time"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/system-inc/adamic/internal/ir"
@@ -41,6 +44,7 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 	if !l.firstLinkTraps {
 		return err
 	}
+	fmt.Fprintf(os.Stderr, "PASSSTART %s reads=%d total=%s\n", name, probeBudgetReads, probeBudgetTotal.Round(time.Millisecond))
 	// spent abandons the pass, its row made here, in firstLinkPass's own body, so the row carries the pass's
 	// name as every other row this pass makes does (firstlinkphases reads a phase only where it can).
 	spent := func() bool {
@@ -143,8 +147,21 @@ func (l *lowering) firstLinkOverflowNow() string {
 	if l.firstLinkOverflowCheck != nil {
 		return l.firstLinkOverflowCheck()
 	}
-	return l.program.RelationOverflow(l.checker)
+	start := time.Now()
+	answer := l.program.RelationOverflow(l.checker)
+	probeBudgetReads++
+	probeBudgetTotal += time.Since(start)
+	if probeBudgetReads <= 20 || probeBudgetReads%25 == 0 {
+		fmt.Fprintf(os.Stderr, "BUDGETREAD n=%d this=%s total=%s spent=%t\n", probeBudgetReads, time.Since(start).Round(time.Millisecond), probeBudgetTotal.Round(time.Millisecond), answer != "")
+	}
+	return answer
 }
+
+// probeBudgetReads and probeBudgetTotal count the budget reads and their time: a scratch probe, never for main.
+var (
+	probeBudgetReads int
+	probeBudgetTotal time.Duration
+)
 
 // firstLinkRewriteSkip notes that a pass that rewrites the IR skipped its work past a stop.
 func (l *lowering) firstLinkRewriteSkip(name string, rewrites bool) {
