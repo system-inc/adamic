@@ -1,9 +1,11 @@
 package lower
 
 import (
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
@@ -99,8 +101,12 @@ func (l *lowering) checkViewWidenedReads() error {
 	lies := make([]viewLie, len(l.viewSources))
 	entryLocals := map[int]bool{}
 	var unentered []viewLie
+	contractNames := newViewContractNames(l.result.ViewContracts)
 	for i, view := range l.viewSources {
-		lies[i] = l.viewLie(view)
+		lies[i] = l.viewLie(view, contractNames)
+		if compare := viewLieCompared.Load(); compare != nil {
+			(*compare)(l, contractNames, view, lies[i])
+		}
 		read, isRead := view.entry.(ir.Read)
 		switch {
 		case view.cast:
@@ -390,8 +396,9 @@ func (l *lowering) narrowedRead(node *ast.Node, local int) {
 }
 
 // viewLie is what a view checks that its source doesn't guarantee: its target's own fields, and
-// the fields of the contracts inside them.
-func (l *lowering) viewLie(view viewSource) viewLie {
+// the fields of the contracts inside them, taken from contractNames once for each component the
+// fields' contracts fall in.
+func (l *lowering) viewLie(view viewSource, contractNames *viewContractNames) viewLie {
 	lie := viewLie{liedTop: map[string]bool{}, liedInside: map[string]bool{}, honest: map[string]bool{}, held: map[string]*checker.Type{}}
 	var source *checker.Type
 	if view.source != nil {
@@ -403,6 +410,9 @@ func (l *lowering) viewLie(view viewSource) viewLie {
 			contracts[field.Name] = field.Contract
 		}
 	}
+	// The components whose names are lied inside, and those honest, each taken once however many
+	// fields fall in it.
+	liedInside, honest := map[int]bool{}, map[int]bool{}
 	for _, property := range l.checker.GetPropertiesOfType(view.target) {
 		var held *ast.Symbol
 		if source != nil && !l.result.CheckedField(l.viewFieldReceiverTypeID(nil, source), property.Name) {
@@ -414,27 +424,175 @@ func (l *lowering) viewLie(view viewSource) viewLie {
 			lie.held[property.Name] = l.checker.GetTypeOfSymbol(held)
 		}
 		if held == nil || !l.checker.IsTypeAssignableTo(l.checker.GetTypeOfSymbol(held), l.checker.GetTypeOfSymbol(property)) {
-			l.viewContractNames(contracts[property.Name], lie.liedInside, map[ir.ViewContractID]bool{})
+			contractNames.take(contracts[property.Name], liedInside)
 		} else {
-			l.viewContractNames(contracts[property.Name], lie.honest, map[ir.ViewContractID]bool{})
+			contractNames.take(contracts[property.Name], honest)
 		}
 	}
+	contractNames.add(liedInside, lie.liedInside)
+	contractNames.add(honest, lie.honest)
 	return lie
 }
 
-// viewContractNames adds every field name a contract checks, through its fields and members.
-func (l *lowering) viewContractNames(id ir.ViewContractID, names map[string]bool, seen map[ir.ViewContractID]bool) {
-	if id == 0 || int(id) > len(l.result.ViewContracts) || seen[id] {
+// viewContractNames is every field name each contract of a program checks, through its fields and
+// members, so a view's lie takes a field's names in one look, not a walk (viewLie). What a contract
+// reaches is a function of its id alone while checkViewWidenedReads weighs the views, as nothing
+// adds a contract then, and on tsc the graph through Node's fields reaches most contracts, which a
+// walk for every property of every view crossed again each time (#3znvza1). So the names are kept
+// once for each strongly connected component of the graph the fields' contracts and the members
+// make: every contract in one reaches every other, so they share their names, every field name of
+// each and every name of each component they reach.
+type viewContractNames struct {
+	// component is each contract's component, by its id less one.
+	component []int
+	// names is each component's names, by its number.
+	names [][]string
+}
+
+// viewContractNameSteps, when a test sets it, counts the steps the names take: each contract and
+// edge the components cross, and each name a component or a lie takes in. It's nil outside that
+// test.
+var viewContractNameSteps atomic.Pointer[atomic.Int64]
+
+// viewLieCompared, set only by tests, is shown every view's lie as checkViewWidenedReads weighs it,
+// with the names it was taken from, so a test can hold both to the walk they replaced. Tests that
+// set it aren't parallel, and no parallel test runs beside a sequential one.
+var viewLieCompared atomic.Pointer[func(*lowering, *viewContractNames, viewSource, viewLie)]
+
+// newViewContractNames finds the contracts' components with Tarjan's algorithm, on a stack of its
+// own, since tsc's contract graph is deep. A component comes out after every component it reaches,
+// so its successors' names are done when its own are taken. An edge is a field's contract or a
+// member, and an id of 0 or past the contracts is no edge, as the walk took it.
+func newViewContractNames(contracts []ir.ViewContract) *viewContractNames {
+	var steps int64
+	edges := make([][]int, len(contracts))
+	for node, contract := range contracts {
+		for _, field := range contract.Fields {
+			edges[node] = viewContractEdge(edges[node], field.Contract, len(contracts))
+		}
+		for _, member := range contract.Members {
+			edges[node] = viewContractEdge(edges[node], member, len(contracts))
+		}
+	}
+	contractNames := &viewContractNames{component: make([]int, len(contracts))}
+	for node := range contractNames.component {
+		contractNames.component[node] = -1
+	}
+	// order is each contract's place in the search, from 1, or 0 before it's reached; low is the
+	// earliest place it reaches through contracts still on the stack.
+	order := make([]int, len(contracts))
+	low := make([]int, len(contracts))
+	onStack := make([]bool, len(contracts))
+	// merged is, for each component, the component plus one whose names last took its own, so a
+	// component's names are taken in once however many edges lead to it.
+	merged := make([]int, len(contracts))
+	var stack []int
+	type frame struct{ node, edge int }
+	var frames []frame
+	reached := 0
+	visit := func(node int) {
+		reached++
+		order[node], low[node] = reached, reached
+		stack = append(stack, node)
+		onStack[node] = true
+		frames = append(frames, frame{node: node})
+	}
+	for root := range contracts {
+		if order[root] != 0 {
+			continue
+		}
+		visit(root)
+		for len(frames) != 0 {
+			top := &frames[len(frames)-1]
+			node := top.node
+			if top.edge < len(edges[node]) {
+				next := edges[node][top.edge]
+				top.edge++
+				steps++
+				if order[next] == 0 {
+					visit(next)
+				} else if onStack[next] {
+					low[node] = min(low[node], order[next])
+				}
+				continue
+			}
+			frames = frames[:len(frames)-1]
+			steps++
+			if len(frames) != 0 {
+				parent := frames[len(frames)-1].node
+				low[parent] = min(low[parent], low[node])
+			}
+			if low[node] != order[node] {
+				continue
+			}
+			// node roots a component: it and every contract above it on the stack.
+			component := len(contractNames.names)
+			first := len(stack) - 1
+			for stack[first] != node {
+				first--
+			}
+			members := stack[first:]
+			for _, member := range members {
+				onStack[member] = false
+				contractNames.component[member] = component
+			}
+			names := map[string]bool{}
+			for _, member := range members {
+				for _, field := range contracts[member].Fields {
+					names[field.Name] = true
+				}
+				steps += int64(len(contracts[member].Fields))
+				for _, next := range edges[member] {
+					if successor := contractNames.component[next]; successor != component && merged[successor] != component+1 {
+						merged[successor] = component + 1
+						for _, name := range contractNames.names[successor] {
+							names[name] = true
+						}
+						steps += int64(len(contractNames.names[successor]))
+					}
+				}
+			}
+			stack = stack[:first]
+			contractNames.names = append(contractNames.names, slices.Collect(maps.Keys(names)))
+		}
+	}
+	countViewContractNameSteps(steps)
+	return contractNames
+}
+
+// viewContractEdge is edges with the contract id names, by its index, unless id names none.
+func viewContractEdge(edges []int, id ir.ViewContractID, count int) []int {
+	if id == 0 || int(id) > count {
+		return edges
+	}
+	return append(edges, int(id)-1)
+}
+
+// take adds the component of contract id to components, unless id names none: 0, or past the
+// contracts, which add no name.
+func (contractNames *viewContractNames) take(id ir.ViewContractID, components map[int]bool) {
+	if id == 0 || int(id) > len(contractNames.component) {
 		return
 	}
-	seen[id] = true
-	contract := l.result.ViewContracts[id-1]
-	for _, field := range contract.Fields {
-		names[field.Name] = true
-		l.viewContractNames(field.Contract, names, seen)
+	components[contractNames.component[id-1]] = true
+}
+
+// add adds every name of each of components to names.
+func (contractNames *viewContractNames) add(components map[int]bool, names map[string]bool) {
+	steps := int64(len(components))
+	for component := range components {
+		for _, name := range contractNames.names[component] {
+			names[name] = true
+		}
+		steps += int64(len(contractNames.names[component]))
 	}
-	for _, member := range contract.Members {
-		l.viewContractNames(member, names, seen)
+	countViewContractNameSteps(steps)
+}
+
+// countViewContractNameSteps adds steps to viewContractNameSteps' count, when a test keeps one.
+func countViewContractNameSteps(steps int64) {
+	if counter := viewContractNameSteps.Load(); counter != nil {
+		counter.Add(steps)
 	}
 }
 
