@@ -24,6 +24,10 @@ type ViewElement struct {
 	// checked wherever it's lowered, whatever views the array reaches, since a mutable alias the view graph
 	// never sees can rewrite the backing array beneath it. Lowering's array check never puts it back raw.
 	Position bool
+	// Certified is road B's keyed read (#y533kt6): an element read at a type a NodeArray result certified by
+	// its reads may be held as, checked wherever it's lowered, whatever views the array reaches, as Position
+	// is. Lowering's array check never puts it back raw.
+	Certified bool
 }
 
 func (read ViewElement) Type() Type { return read.Of }
@@ -35,6 +39,8 @@ type ViewElementCheck struct {
 	Where, View, ViewType string
 	// Unrelated is ViewElement's: the handout reads raw, and its check is dropped.
 	Unrelated bool
+	// Certified is ViewElement's: road B's keyed handout, never dropped.
+	Certified bool
 }
 
 // ViewArrayUse retains an unsupported array road's source after lowering.
