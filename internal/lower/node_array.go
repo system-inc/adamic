@@ -444,7 +444,7 @@ func (l *lowering) nodeArrayTupleMembership(node *ast.Node, value ir.Expression,
 		if checker.Checker_isTypeIdenticalTo(l.checker, l.concrete(element), at) {
 			continue
 		}
-		statements, member, err := l.predicateMembership(node, ir.ArrayIndex{Array: value, Index: ir.NumberConstant{Value: float64(position)}, Element: held}, element, at, local, depth+1)
+		statements, member, err := l.predicateMembership(node, ir.ArrayIndex{Array: value, Index: ir.NumberConstant{Value: float64(position)}, Element: held}, element, at, local, depth+1, false)
 		if err != nil {
 			return nil, nil, err
 		}

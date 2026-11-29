@@ -176,7 +176,7 @@ func (l *lowering) brandedRefinementMembership(node *ast.Node, value ir.Expressi
 			return nil, nil, family(field, "has no held representation")
 		}
 		read := ir.Property{Object: value, Name: field, Of: held, View: "predicate argument." + field, ViewType: l.checker.TypeToString(refined)}
-		statements, test, err := l.predicateMembership(node, read, refined, refined, local, depth+1)
+		statements, test, err := l.predicateMembership(node, read, refined, refined, local, depth+1, false)
 		if err != nil {
 			return nil, nil, family(field, "has no check: "+err.Error())
 		}
