@@ -325,7 +325,7 @@
     },
     {
       "id": "typescript-source-pin",
-      "source": "Compiler on #b81yh6t (Nov 29, 04:02Z, \"the reader is right\"): a TypeScript bump always re-pins source_commit, so it always moves the sanction, and declarations-identical is red on it by design; a red sanction is read by hand, and a moved public declaration is Adamic's to approve. stage3/source.json gets its own row, declarations-identical plus every adaptation gate, since every adapter re-applies on the new tree (review-i read 28's gate-trigger.txt ran the matcher: a diff touching only stage3/source.json fired every-head alone)",
+      "source": "Compiler on #b81yh6t (Nov 29, 04:02Z, \"the reader is right\"): a TypeScript bump always re-pins source_commit, so it always moves the sanction, and declarations-identical is red on it by design; a red sanction is read by hand, and a moved public declaration is Adamic's to approve. Its list is Compiler's road 2 on #7jwbn8y (Nov 29, 04:15Z): the row's own list is what a bump actually changes, not a copy of adaptation's (review-i read 28's gate-trigger.txt ran the matcher: a diff touching only stage3/source.json fired every-head alone)",
       "triggers": [
         {
           "paths": "stage3/source.json"
@@ -334,11 +334,10 @@
       "requires": [
         "unit-census-entry",
         "unit-census-directory",
-        "stock-js-identical",
         "declarations-identical",
-        "adapter-plants-red"
+        "lane-whole-sealed"
       ],
-      "note": "The refreshed sanction, stage3/lane/sanctioned-api.json, rides in the same head, and Adamic approves its diff. A bump that applies also ships its re-pinned adapters, which fire adaptation too, but that's a habit the map doesn't hold (Compiler, the same ruling)."
+      "note": "unit-census-entry and unit-census-directory: the new tree's stops. declarations-identical: the sanction moves with the pin, and Adamic approves its diff; the refreshed sanction, stage3/lane/sanctioned-api.json, rides in the same head. lane-whole-sealed: every adapter re-applies on the new tree, and its own tests run there. Not stock-js-identical: it compares the adapted files' JavaScript to stock, and at a bump every JavaScript-changing adapter already in the tree differs from the new stock by design, so a pin-only bump could never meet it; requiring it here also cancelled adaptation's choice. Not adapter-plants-red: it reads one adapter's kit, and a pin-only bump changes none. A bump that also changes an adapter fires adaptation itself, with its plants and its choice intact (Compiler, road 2)."
     },
     {
       "id": "buildcache",
