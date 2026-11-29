@@ -841,6 +841,14 @@ type lowering struct {
 	// walk in progress.
 	objectIntersectionVerdicts map[objectIntersectionKey]objectIntersectionVerdict
 	objectIntersectionLow      int
+	// objectIntersectionProvisional is each success whose walk leaned on a walk still in progress, by the
+	// depth it leans on, and objectIntersectionPending the same answers in the order they were made, so the
+	// walk they lean on settles or drops them when it finishes (objectIntersectionSettle, #abmdp8b). Both are
+	// empty whenever no intersection is being proven.
+	objectIntersectionProvisional map[objectIntersectionKey]int
+	objectIntersectionPending     []objectIntersectionKey
+	// objectIntersectionReference, set only by a test, makes objectIntersection walk with no kept answer.
+	objectIntersectionReference *objectIntersectionReferenceWalk
 	// elementFits is elementsHeldOtherwise's walk answered once per value type and slot type, so
 	// judging every value handed to a slot costs each pair once (element_fit.go).
 	elementFits map[elementFitKey]*elementMismatch
