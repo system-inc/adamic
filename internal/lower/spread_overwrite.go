@@ -59,4 +59,8 @@ const spreadAddsField = "a spread that adds a field the source doesn't have"
 // spreadWithAccessorStop is what a SpreadWith literal says when its source may hold an accessor Node's spread
 // copies as an own key, an object literal's own, or one named as a class's public field (spreadAccessorClass):
 // adamic_object_spread_with passes over an accessor, so lowering stops the spread first wherever one may reach it.
+// A class's prototype getter isn't one: Node's spread copies own keys only, so the primitive passing over it is
+// Node's answer, and #vjvcnnj's write half routes a literal that writes such a getter's name after its spread
+// here (finishAccessors, spreadWritesPassedGetter), where the write lands as the result's own key. What still
+// stops is the accessor as an own key and the accessor named as a public field.
 const spreadWithAccessorStop = "a spread with an overwrite its source's slots can't hold, of a source that may hold an accessor as an own key, which adamic_object_spread_with doesn't copy yet (#vjvcnnj)"
