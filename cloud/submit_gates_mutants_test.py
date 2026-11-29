@@ -6,6 +6,10 @@ test_a_missing_gate_is_reported_missing. The package-skip mutant goes red on
 test_latent_whole_rejects_a_package_with_a_skipped_test. The dropped-failure mutant goes red on
 test_latent_whole_rejects_a_failing_test.
 
+Two more hold the base's history (Jobs on #system_loom_jobs, Nov 29, routed by Compiler): a recipe that reads its base
+with no `--needs History` goes red on test_every_recipe_reading_its_base_asks_for_history, and gate_base's missing parent
+read as the head's red, exit 1, goes red on test_a_missing_parent_is_the_boxs_gap_never_a_verdict.
+
 Each mutant is put into a copy of cloud/ in a scratch directory, so the tree is never written. A mutant is caught only when its
 test fails on an assertion (`FAIL: <test>`), never on an error: a mutant that breaks the module proves nothing about the
 check. It's a test itself, run as `python3 -B -m unittest -v submit_gates_mutants_test` from cloud/, red when the mutant
@@ -37,6 +41,14 @@ mutants = [
     ("a failing test dropped from the summary verdict", "gates/steps.sh", [
         ("passed and not failed", "passed"),
     ], ["submit_gates_test.GoTestSummaryTests.test_latent_whole_rejects_a_failing_test"]),
+    ("a recipe reading its base that asks for no history", "gates/admission-delta.sh", [
+        ("# ask: --size F64 --needs History\n", "# ask: --size F64\n"),
+    ], ["submit_gates_test.GateTreeTests.test_every_recipe_reading_its_base_asks_for_history"]),
+    ("a missing parent read as the head's red", "gates/steps.sh", [
+        ("\t\tprintf '%s\\n' \"GAP base: the laid history holds no HEAD^, so the head's base can't be read on this box, which "
+         "laid the tip alone; the recipe's ask needs --needs History\"\n\t\texit 3\n",
+         "\t\tgateBase=none\n\t\tgate_abort base \"the laid history holds no HEAD^, so the head's base can't be read\"\n"),
+    ], ["submit_gates_test.GateTreeTests.test_a_missing_parent_is_the_boxs_gap_never_a_verdict"]),
 ]
 
 

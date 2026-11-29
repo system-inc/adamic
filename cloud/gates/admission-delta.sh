@@ -1,5 +1,5 @@
 source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && source cloud/gates/steps.sh && gate_begin admission-delta || exit 1
-# ask: --size F64
+# ask: --size F64 --needs History
 # admission-delta: the admission delta against main's tip, its verdict pass and its admitted programs listed
 # (cloud/gates/diff-to-gates.json). Its base is HEAD^, main's tip when the head was cut, and submit-gates.py holds it to
 # main's tip at submit by the map's fresh rule. cmd/adamic-admission-delta checks out each revision with its pinned

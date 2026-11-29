@@ -1043,6 +1043,47 @@ class GateTreeTests(unittest.TestCase):
                 self.assertNotIn("\u2014", text)
                 self.assertNotIn("\u2013", text)
 
+    def test_every_recipe_reading_its_base_asks_for_history(self):
+        # A box on the node road lays the tip alone (#zx98rbc), so a recipe that reads HEAD^ through gate_base asks for a
+        # box that lays history, or it goes red on a missing parent that was never the head's (Jobs, Nov 29)
+        reading = []
+        for path in sorted((Cloud / "gates").glob("*.sh")):
+            text = path.read_text()
+            if path.stem == "steps" or not re.search(r"^\s*gate_base\b", text, re.MULTILINE):
+                continue
+            reading.append(path.stem)
+            flags = gates.ask_flags(text)
+            with self.subTest(recipe=path.name):
+                self.assertIn(("--needs", "History"), list(zip(flags[0::2], flags[1::2])),
+                              f"{path.name} reads its base through gate_base, so its # ask: line needs --needs History")
+        self.assertEqual(reading, ["admission-delta", "declarations-identical", "format", "touched-packages-whole",
+                                   "unit-census-directory", "unit-census-entry"])
+
+    def test_a_missing_parent_is_the_boxs_gap_never_a_verdict(self):
+        # gate_base in a laid history holding the head alone ends the job on one GAP line and exit 3, with no verdict line
+        # to read as the head's red; with the parent there, it prints the base and the recipe goes on
+        environment = {"PATH": os.environ["PATH"], "HOME": os.devnull, "GIT_CONFIG_GLOBAL": os.devnull,
+                       "GIT_CONFIG_NOSYSTEM": "1"}
+        script = f'source "{Cloud / "gates" / "steps.sh"}"\ngate_base\necho "the recipe went on"\n'
+        with tempfile.TemporaryDirectory() as scratch:
+            def git(*arguments):
+                return subprocess.run(["git", "-c", "user.name=Gate Test", "-c", "user.email=gate@test.invalid",
+                                       *arguments], cwd=scratch, env=environment, capture_output=True, text=True,
+                                      check=True).stdout.strip()
+            git("init", "-q")
+            git("commit", "-q", "--allow-empty", "-m", "the head alone")
+            alone = subprocess.run(["bash", "-c", script], cwd=scratch, env=environment, capture_output=True, text=True)
+            self.assertEqual(alone.returncode, 3, alone.stdout + alone.stderr)
+            lines = alone.stdout.splitlines()
+            self.assertEqual(len(lines), 1, alone.stdout)
+            self.assertTrue(lines[0].startswith("GAP base: the laid history holds no HEAD^"), alone.stdout)
+            self.assertNotIn("VERDICT", alone.stdout)
+            base = git("rev-parse", "HEAD")
+            git("commit", "-q", "--allow-empty", "-m", "the head on its base")
+            laid = subprocess.run(["bash", "-c", script], cwd=scratch, env=environment, capture_output=True, text=True)
+            self.assertEqual(laid.returncode, 0, laid.stdout + laid.stderr)
+            self.assertEqual(laid.stdout.splitlines(), [f"base {base}", "the recipe went on"])
+
     def test_the_census_recipes_differ_by_their_pass_alone(self):
         # One pass a job, since both no longer fit one ceiling (#hj3ajhz): the two recipes are one text but for their
         # gate's name and the pass they set, so neither drifts from the other, and each caps its census inside its ask

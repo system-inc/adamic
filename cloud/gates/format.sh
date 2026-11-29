@@ -1,4 +1,5 @@
 source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && source cloud/gates/steps.sh && gate_begin format || exit 1
+# ask: --needs History
 # format: gofmt -l on the head's changed .go files prints nothing, and go vet of every touched package
 # (cloud/gates/diff-to-gates.json). The changed files are the head's own, HEAD^ to HEAD; a file under cohere/ is the
 # submodule's and isn't read here.
