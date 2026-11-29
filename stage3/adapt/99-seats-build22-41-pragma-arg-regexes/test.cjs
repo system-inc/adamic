@@ -313,7 +313,7 @@ try {
         .map(entry => path.relative(fixtureSource, path.join(entry.parentPath, entry.name)));
     const table = input[types].toString("utf8");
     const newline = table.includes("\r\n") ? "\r\n" : "\n";
-    const jsx = ['    "jsx": {', "        argCount: 1,", '        args: [{ name: "factory" }],', "        kind: PragmaKindFlags.MultiLine,"].join(newline);
+    const jsx = ['    "jsx": {', '        args: [{ name: "factory" }],', "        kind: PragmaKindFlags.MultiLine,"].join(newline);
     const combined = replaceOnce(table, jsx, jsx.replace("MultiLine,", "MultiLine | PragmaKindFlags.TripleSlashXML,"));
     const preserve = '            { name: "preserve", optional: true },';
     const extra = replaceOnce(table, preserve, preserve + newline + '            { name: "extra", optional: true },');
