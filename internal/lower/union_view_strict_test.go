@@ -2,7 +2,6 @@ package lower
 
 import (
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,13 +20,8 @@ const unionViewBuildInfos = "interface BuildInfo { readonly version: string } in
 const unionViewTargets = "interface Type { readonly flags: number } interface Generic { readonly flags: number; readonly arity: number } interface Anon { readonly flags: number; readonly target: Anon | undefined } interface Ref { readonly flags: number; readonly target: Generic; readonly node: string } const generic: Generic = { flags: 8, arity: 1 }; const ref: Ref = { flags: 4, target: generic, node: 'n' }; const anon: Anon = { flags: 16, target: undefined }; const outer: Anon = { flags: 32, target: anon }; "
 
 // unionViewLiterals is getPropertyNameFromType's shape (checker.ts), every field readonly as tsc's are: value is
-// a string in one member and a number in the other.
+// a string in one member and a number in the other, so its read through the view is judged member by member.
 const unionViewLiterals = "interface StringLit { readonly flags: 1; readonly value: string } interface NumberLit { readonly flags: 2; readonly value: number } interface Other { readonly flags: 4 } function nameOf(x: StringLit | NumberLit | Other): string { return String((x as StringLit | NumberLit).value); } "
-
-// unionViewRootLength reads root, a field only ProjectInfo declares, through the union view once a user-defined
-// type predicate whose body reads only a shared field narrows the view to ProjectInfo. `in` is no road there:
-// it's refused on a union of object types before the view is made ("in that narrows a union of object types").
-const unionViewRootLength = "function isProject(v: BundleInfo | ProjectInfo): v is ProjectInfo { return v.errorCount > 0; } function rootLength(x: BuildInfo): void { const v = x as BundleInfo | ProjectInfo; if (isProject(v)) console.log(String(v.root.length)); } "
 
 // unionViewStrictAgrees lowers a row that must lower and holds it to Node, on the JavaScript backend as
 // lowersAndAgreesWithNodeAs does and on the sanitized native. It lowers the row itself first, so a refusal names
@@ -79,13 +73,18 @@ func unionViewStrictStops(t *testing.T, name, source string, javaScript bool) {
 
 // A union target holding a field legacyView can't hold is viewed by the strict engine (#bvrdq84, Lower's ruling
 // with five conditions): a scalar read and an array read through BundleInfo | ProjectInfo, the view escaping into
-// a function that reads its array, and a field its members hold at different types (target), read beside it and
-// then through it. Every row agrees with Node on the JavaScript backend and the sanitized native (Lower's
-// condition 2 for target). A field only one member declares reads through its member's contract once a type
-// predicate narrows the view to it (condition 4). A field the members store in different representations stops
-// at its read instead (TestUnionViewStrictReadStops). Mutants (union_view_strict_mutants_test.go): view ignoring
-// the hand-off reds "array read" with its refusal, and legacyView registering a view source before it hands off
-// reds it with the compiler bug.
+// a function that reads its array, a field its members hold at different types (target), read beside it and then
+// through it, and getPropertyNameFromType's value, which its members store in different representations, read for
+// each kind. Every row agrees with Node on the JavaScript backend and the sanitized native (Lower's condition 2 for
+// target and value).
+//
+// No road reaches a field only one member declares through the union view today (condition 4 has no row): `in`
+// is refused on a union of object types before the view is made ("in that narrows a union of object types"), and
+// a user-defined type predicate narrowing the view to ProjectInfo is NotYet at its call ("checked predicate
+// overload target ProjectInfo").
+//
+// Mutants (union_view_strict_mutants_test.go): view ignoring the hand-off reds "array read" with its refusal, and
+// legacyView registering a view source before it hands off reds it with the compiler bug.
 func TestUnionViewStrictLowers(t *testing.T) {
 	t.Parallel()
 	for _, row := range []struct{ name, source, stdout string }{
@@ -94,7 +93,7 @@ func TestUnionViewStrictLowers(t *testing.T) {
 		{"escape", unionViewBuildInfos + "function count(view: { readonly fileNames: readonly string[] }): number { return view.fileNames.length; } function f(info: BuildInfo): number { return count(info as BundleInfo | ProjectInfo); } const b: BundleInfo = { version: '1', fileNames: ['a', 'b', 'c'], errorCount: 0 }; console.log(String(f(b)));", "3\n"},
 		{"flags beside target", unionViewTargets + "function flagsOf(t: Type): number { return (t as Anon | Ref).flags; } console.log(String(flagsOf(ref)) + ' ' + String(flagsOf(anon)));", "4 16\n"},
 		{"target then flags", unionViewTargets + "function targetFlags(t: Type): number { const target = (t as Anon | Ref).target; return target === undefined ? -1 : target.flags; } console.log(String(targetFlags(ref)) + ' ' + String(targetFlags(anon)) + ' ' + String(targetFlags(outer)));", "8 -1 16\n"},
-		{"a field one member declares", unionViewBuildInfos + unionViewRootLength + "const p: ProjectInfo = { version: '1', fileNames: [], root: [1, 2], errorCount: 1 }; rootLength(p);", "2\n"},
+		{"value of each literal", unionViewLiterals + "const s: StringLit = { flags: 1, value: 'a' }; const n: NumberLit = { flags: 2, value: 7 }; console.log(nameOf(s)); console.log(nameOf(n));", "a\n7\n"},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
@@ -104,9 +103,9 @@ func TestUnionViewStrictLowers(t *testing.T) {
 }
 
 // A lie read through the strict engine's union view stops loudly on both backends where Node prints it (Lower's
-// condition 3): a build info holding neither member's errorCount, and one whose fileNames is a number. A field
-// only one member declares stays a checked read (condition 4): a root that's a number, read once the predicate
-// says ProjectInfo, stops natively.
+// condition 3): a build info holding neither member's errorCount, and one whose fileNames is a number. The value
+// read's stale twins stop natively, which only a read judged member by member can do (condition 2): flags saying
+// string over a number value, and flags saying number over a string, each asserted through unknown so tsc takes it.
 func TestUnionViewStrictLiesStop(t *testing.T) {
 	t.Parallel()
 	for _, row := range []struct {
@@ -115,29 +114,12 @@ func TestUnionViewStrictLiesStop(t *testing.T) {
 	}{
 		{"errorCount missing", unionViewBuildInfos + "function f(info: BuildInfo): number { return (info as BundleInfo | ProjectInfo).errorCount; } console.log(String(f({ version: 'v' } as BuildInfo)));", true},
 		{"fileNames a number", unionViewBuildInfos + "function f(info: BuildInfo): number { return (info as BundleInfo | ProjectInfo).fileNames.length; } console.log(String(f({ version: 'v', fileNames: 7, errorCount: 3 } as BuildInfo)));", true},
-		{"root a number", unionViewBuildInfos + unionViewRootLength + "rootLength({ version: 'v', fileNames: [], errorCount: 1, root: 7 } as BuildInfo);", false},
+		{"stale string value", unionViewLiterals + "const stale = { flags: 1, value: 5 } as unknown as StringLit; console.log(nameOf(stale));", false},
+		{"stale number value", unionViewLiterals + "const stale = { flags: 2, value: 'x' } as unknown as NumberLit; console.log(nameOf(stale));", false},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
 			unionViewStrictStops(t, row.name, row.source, row.javaScript)
 		})
-	}
-}
-
-// getPropertyNameFromType's value, a string in StringLit and a number in NumberLit, read through the cast's
-// view, stops at the read, NotYet: the members store .value in different representations, and no field read
-// through a union emits that yet (object.go's unionFieldStorageDiffers). With its fields writable the cast was
-// refused first (castUnionWrites' flags), so the cast's stop moved to the read, which is what #bvrdq84 allows;
-// reading .value member by member is Compiler's question 3, not this head's. The stale twin (flags saying string,
-// value a number) is gone with the honest row: the stop is nameOf's own lowering, so no program holding nameOf
-// lowers and none reaches a read for a lie to fail at. The untagged twin, A | B's shared, is
-// TestUntaggedUnionCastsKeepTheirStops' row.
-func TestUnionViewStrictReadStops(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSourceAs(t, unionViewLiterals+"const s: StringLit = { flags: 1, value: 'a' }; const n: NumberLit = { flags: 2, value: 7 }; console.log(nameOf(s)); console.log(nameOf(n));", ".ts")
-	want := "a field read through a union whose members store .value in different representations"
-	var notYet *NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(err.Error(), want) {
-		t.Fatalf("want NotYet holding %q, got %v", want, err)
 	}
 }
