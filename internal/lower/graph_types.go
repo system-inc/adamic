@@ -89,6 +89,12 @@ func graphSeed(err error) (bool, error) {
 
 // The old refusal sites still determine the seeds. The ownership SCC includes
 // all strong connecting paths, including readonly and proven-fresh slots.
+//
+// A first-link lowering's run gathers each stop here and goes on (cycleFinder.stop), into the next entry
+// and the next check. A stop met before the graph is marked whole leaves it marked only in part, a seed
+// it refused never taken, so each finding after it is Suspect and findCycles runs again once they are
+// trapped, from the state its first run started from (findCyclesFromStart). The forwarded-frame refusal
+// judges every closure with the graph whole, so it asks no run again of its own.
 func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 	// A record's slots seed as a map's do: a record type on a cycle is selected, its literals are made in
 	// its graph region and its writes take what they store into it (#1vb0x5s).
@@ -96,7 +102,10 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 	for _, proven := range f.seen {
 		seed, err := graphSeed(f.slotsOf(proven))
 		if err != nil {
-			return err
+			if f.stop(err, true) {
+				return err
+			}
+			continue
 		}
 		if seed {
 			seeds[cycleNode{proven: proven}] = true
@@ -110,11 +119,15 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 			// An async frame owns its captured cells and is never a graph member, so a cycle through
 			// one stays refused, as it was before graph regions.
 			if declared.Function >= 0 && f.l.result.Functions[declared.Function].Suspends() {
-				return &Refused{
+				refusal := &Refused{
 					Where: f.l.program.Where(f.l.localNodes[local]),
 					What:  "async frame capture cycle: '" + declared.Name + "', a variable a function value captures and can be reached from what it holds, so the function holds the variable and the variable holds the function: a cycle reference counting can't free",
 					Fix:   "remove the captured strong back-reference, use a module function declaration that captures nothing, or declare the variable Weak<...> and keep the function somewhere strong (adamic/cycle-capable)",
 				}
+				if f.stop(refusal, true) {
+					return refusal
+				}
+				continue
 			}
 			// A captured cell reassigned with a value that can be a record seeds a cycle through it, judged
 			// as a record written into a graph slot is (noteRecordSlot).
@@ -124,7 +137,7 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 	}
 	// A cycle through a slot typed unknown or object is one no seed above can see, in every program, graph
 	// or not (loose_slots.go).
-	if err := f.looseSlotStop(); err != nil {
+	if err := f.looseSlotStop(); err != nil && f.stop(err, true) {
 		return err
 	}
 	if len(seeds) == 0 {
@@ -239,10 +252,13 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 				members = append(members, each.proven)
 			}
 		}
-		return &Refused{
+		refusal := &Refused{
 			Where: f.l.program.Where(f.whereOf(members...)),
 			What:  "a Promise whose payload can reach back to what holds it: a cycle reference counting can't free, and a Promise can't join a graph region",
 			Fix:   "don't keep a Promise in a value its result can reach, or declare the field Weak<...> (adamic/cycle-capable)",
+		}
+		if f.stop(refusal, true) {
+			return refusal
 		}
 	}
 	// A record type is a graph type only when its values can be graph members: its value type, or an arm
@@ -366,10 +382,13 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 		}
 		function := f.l.result.Functions[closure.function]
 		if function.GraphClosure && function.ForwardedNestedParent != 0 {
-			return &Refused{
+			refusal := &Refused{
 				Where: f.l.program.Where(closure.node),
 				What:  "a nested callback retains a cyclic parent environment through a forwarded frame",
 				Fix:   "remove the captured strong back-reference, use a module function declaration that captures nothing, or declare the variable Weak<...> (adamic/cycle-capable)",
+			}
+			if f.stop(refusal, false) {
+				return refusal
 			}
 		}
 	}
@@ -390,20 +409,24 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 	}
 	// The view pair guard and the boundary's refusal come before a plan's stop, so a program either
 	// refuses reads the stop it always has.
+	// Each of these ends at its first stop, so a gathered run asks a run again to judge past it.
 	flows := f.graphFlows()
-	if err := f.viewPairGuard(); err != nil {
+	if err := f.viewPairGuard(); err != nil && f.stop(err, true) {
 		return err
 	}
 	// The boundary's refusals come first, so the older record form, ObjectLiteral{Record}, keeps its own
 	// words; then a record of a type the graph doesn't select written into a graph slot on a cycle
 	// (#a9e21hc, #1vb0x5s); then a graph value through an expression the plan doesn't follow (#y7wexf5).
-	if err := f.graphAdoptionBoundary(); err != nil {
+	if err := f.graphAdoptionBoundary(); err != nil && f.stop(err, true) {
 		return err
 	}
-	if f.recordStop != nil {
+	if f.recordStop != nil && f.stop(f.recordStop, true) {
 		return f.recordStop
 	}
-	return flows
+	if flows != nil && f.stop(flows, true) {
+		return flows
+	}
+	return nil
 }
 
 // graphCandidates is every type and captured cell graphTypes' edges may link: every type the program uses, each
