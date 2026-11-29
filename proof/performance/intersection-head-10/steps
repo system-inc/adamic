@@ -1,0 +1,21 @@
+# Engine 1 shape 2 re-cut, head -10 on main b746cee3 (Performance, #db79g62): main moved castProof's front (rulings.md:74's
+# optional crossing), so the arm's pins, the oracle's and lower whole run again here. Never merged.
+set -u
+fail=0
+P=./internal/lower
+out=$(gofmt -l internal/lower internal/oracle); [ -z "$out" ] && echo "PASS gofmt" || { echo "FAIL gofmt: $out"; fail=1; }
+go vet $P ./internal/oracle > "$TMPDIR/vet.log" 2>&1 && echo "PASS vet" || { echo "FAIL vet"; head -20 "$TMPDIR/vet.log"; fail=1; }
+pins='^(TestIntersectionTarget.*|TestIntersectionFieldRefinement.*|TestStructuralViewCast.*|TestCastStopNamesItsCause|TestUntaggedUnionCast.*|TestAbsentArm.*|TestKeepsNullishCast.*|TestKindUnion.*|TestJudgingPassStopsNameTheirWhereThroughStopWhere)$'
+go test -count=1 -v -run "$pins" $P > "$TMPDIR/pins.log" 2>&1; r=$?
+grep -E -- '^\s*--- FAIL|_test.go:[0-9]+:' "$TMPDIR/pins.log" | grep -v 'stop: ' | cut -c1-500 | head -30
+echo "pins: $(grep -cE -- '^\s*--- PASS' "$TMPDIR/pins.log") passed, $(grep -cE -- '^\s*--- FAIL' "$TMPDIR/pins.log") failed"
+[ $r = 0 ] && echo "PASS pins" || { echo "FAIL pins"; fail=1; }
+opins='^(TestIntersectionTargetCast|TestIntersectionTargetMergedNames|TestIntersectionDirectEntryChecksAtTheRead|TestIntersectionPredicateEntryChecksAtTheRead|TestIntersectionViewsAgreeWithNode|TestIntersectionViewsStopAtTheRead)$'
+go test -count=1 -v -run "$opins" ./internal/oracle > "$TMPDIR/opins.log" 2>&1; r=$?
+grep -E -- '^\s*--- (PASS|FAIL)|_test.go:[0-9]+:' "$TMPDIR/opins.log" | grep -v 'gate cache\|oracle_test.go:6' | cut -c1-400 | head -30
+[ $r = 0 ] && echo "PASS oracle pins" || { echo "FAIL oracle pins"; fail=1; }
+echo "== internal/lower whole"
+go test -count=1 -timeout 100m $P > "$TMPDIR/whole.log" 2>&1; r=$?
+grep -E -- '^(ok|FAIL)|--- FAIL|panic:' "$TMPDIR/whole.log" | cut -c1-300 | head -20
+[ $r = 0 ] && echo "PASS lower whole" || { echo "FAIL lower whole"; fail=1; }
+[ $fail = 0 ] && echo "VERDICT PASS" || { echo "VERDICT FAIL"; false; }
