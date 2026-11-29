@@ -102,6 +102,11 @@
       "after": "[\"PropertySignature\",[\"ReadonlyKeyword\"],[\"Identifier\",\"modifiers\"],[\"QuestionToken\"],[\"UnionType\",[\"TypeReference\",[\"Identifier\",\"NodeArray\"],[\"TypeReference\",[\"Identifier\",\"Modifier\"]]],[\"UndefinedKeyword\"]]]"
     },
     {
+      "declaration": "member:[\"ts\",\"ArrowFunction\",\"name\"]#0",
+      "before": "[\"PropertySignature\",[\"ReadonlyKeyword\"],[\"Identifier\",\"name\"],[\"NeverKeyword\"]]",
+      "after": "[\"PropertySignature\",[\"ReadonlyKeyword\"],[\"Identifier\",\"name\"],[\"QuestionToken\"],[\"UndefinedKeyword\"]]"
+    },
+    {
       "declaration": "member:[\"ts\",\"AutoAccessorPropertyDeclaration\",\"_autoAccessorBrand\"]#0",
       "before": "[\"PropertySignature\",[\"Identifier\",\"_autoAccessorBrand\"],[\"AnyKeyword\"]]",
       "after": "[\"PropertySignature\",[\"Identifier\",\"_autoAccessorBrand\"],[\"UndefinedKeyword\"]]"
@@ -3234,6 +3239,14 @@
       "line": 6003
     },
     {
+      "adaptation": "adapt/40-explicit-any/api-sanctions.json row 2 {\"path\":[\"ArrowFunction\",\"name\"],\"kind\":\"PropertySignature\",\"replace\":\"member\",\"before\":\"readonly name: never;\",\"after\":\"readonly name?: undefined;\",\"why\":\"#py82sgy cause 1: Adamic and Compiler ruled that the absent name key reads as undefined.\"}",
+      "path": [
+        "ArrowFunction",
+        "name"
+      ],
+      "line": 5003
+    },
+    {
       "adaptation": "adapt/52-json-values/api-sanctions.json row 1 {\"path\":[\"server\",\"protocol\",\"Request\",\"arguments\"],\"kind\":\"PropertySignature\",\"before\":\"any\",\"after\":\"unknown\",\"why\":\"Adamic r2628wp: check caller values at use instead of publishing any.\"}",
       "path": [
         "server",
@@ -3843,7 +3856,7 @@
     },
     {
       "file": "stage3/adapt/40-explicit-any/api-sanctions.json",
-      "sha256": "46fbadac878db34dd9408c2eeb7009d63d83a72b5cd7bf5fc47bc5c1a26366fa"
+      "sha256": "ad1395f589a19196b72f574b26dc02599afe4d60cc86f746e88537628ce6fc80"
     },
     {
       "file": "stage3/adapt/52-json-values/api-sanctions.json",
@@ -4381,7 +4394,7 @@
     "     }\n",
     "     type ExponentiationOperator = SyntaxKind.AsteriskAsteriskToken;\n",
     "     type MultiplicativeOperator = SyntaxKind.AsteriskToken | SyntaxKind.SlashToken | SyntaxKind.PercentToken;\n",
-    "@@ -4991,13 +4988,13 @@\n",
+    "@@ -4991,27 +4988,27 @@\n",
     "     type ConciseBody = FunctionBody | Expression;\n",
     "     interface FunctionExpression extends PrimaryExpression, FunctionLikeDeclarationBase, JSDocContainer, LocalsContainer, FlowContainer {\n",
     "         readonly kind: SyntaxKind.FunctionExpression;\n",
@@ -4397,8 +4410,9 @@
     "+        readonly modifiers?: NodeArray<Modifier> | undefined;\n",
     "         readonly equalsGreaterThanToken: EqualsGreaterThanToken;\n",
     "         readonly body: ConciseBody;\n",
-    "         readonly name: never;\n",
-    "@@ -5005,13 +5002,13 @@\n",
+    "-        readonly name: never;\n",
+    "+        readonly name?: undefined;\n",
+    "     }\n",
     "     interface LiteralLikeNode extends Node {\n",
     "         text: string;\n",
     "         isUnterminated?: boolean;\n",
