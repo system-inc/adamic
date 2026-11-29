@@ -47,7 +47,7 @@ var stopWhereAllowed = []struct {
 	{"any_members.go refuseAnyMember", 1, stopWhereNode},
 	{"arguments_length.go argumentsRefusal", 3, stopWhereNode},
 	{"brand_mint.go brandMintRefusal", 1, stopWhereNode},
-	{"callback_widening.go adaptArrayCallback", 1, stopWhereNode},
+	{"callback_widening.go adaptArrayCallbackForType", 1, stopWhereNode},
 	{"cast.go castRoadValue", 1, stopWhereNode},
 	{"cast_kind_union.go kindUnionCast", 1, stopWhereNode},
 	{"cast_proof.go checkedClassCast", 1, stopWhereNode},

@@ -105,6 +105,9 @@ var runtimeNotYetKeyless = map[string]string{
 	// it's a record whose values aren't held as references, on both backends alike.
 	ir.DictionaryViewRecordStop:     "#2v3xtgm",
 	ir.DictionaryViewReferencesStop: "#2v3xtgm",
+
+	// An undefined array.sort comparator stops until JavaScript's default sort is built (#t73360z).
+	ir.SortWithoutComparatorStop: "#v48gxes",
 }
 
 // runtimeNotYetKeylessPrefix is what every keyless message is said after.
