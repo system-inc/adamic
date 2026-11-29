@@ -613,8 +613,11 @@ func (l *lowering) recordReachedField(receiverTypeID int, name string) bool {
 // there, named, and is never read as a number. Any other heap (a class instance, an Error, an array, a
 // Map, a function) stops loudly by name and never reaches the slot read. A nullish receiver under ?.
 // reads undefined, as the slot read does. A field held as a Union takes a membership check on
-// the record branch. Where a member has no tag that proves it, as with arrays and fixed objects,
-// the read stays NotYet. The storage and value checks are counted separately by --explain-checks.
+// the record branch. Where a member has no tag that proves it, as with arrays, tuples, fixed objects
+// and the object keyword, the read stays NotYet unless only a test consumes the value: a position
+// named by truthinessOnly, or === or !== against a literal null or the global undefined. The record's
+// value is then used unheld, since the test uses its own tag and contents and a key read runs no code
+// (rulings.md:117, applied on #x71hrrs). Storage and value sites are counted separately by --explain-checks.
 func (l *lowering) weakFieldRead(node *ast.Node, object ir.Expression, name string, of ir.Type, optional bool) (ir.Expression, error) {
 	b := l.libraryArrayBuilder([]ir.Expression{object})
 	// The helper's index is reserved now, so a helper the record's check makes takes the next one, as
@@ -657,6 +660,11 @@ func (l *lowering) weakFieldRead(node *ast.Node, object ir.Expression, name stri
 			record = l.weakUnionRecordRead(node, stored, here)
 		}
 	}
+	valueStatus := "checked"
+	if record == nil && slot.Type() == stored.Type() && (truthinessOnly(node) || l.nullishComparisonOnly(node)) {
+		record = stored
+		valueStatus = "test-only"
+	}
 	if record == nil || record.Type() != slot.Type() {
 		return nil, l.notYet(node, "a union or optional field read in a program with record storage")
 	}
@@ -691,15 +699,44 @@ func (l *lowering) weakFieldRead(node *ast.Node, object ir.Expression, name stri
 	b.body = append(b.body, ir.Return{Value: slot})
 	l.result.Functions[b.function] = ir.Function{Name: "weak_field_read", Parameters: b.parameters, Returns: slot.Type(), Body: b.body}
 	l.result.PlaceholderChecks = append(l.result.PlaceholderChecks, ir.PlaceholderCheck{Origin: "record storage", Use: "weak field read storage", Path: sourceExpression(node), Where: l.program.Where(node), Status: "checked"})
-	l.result.PlaceholderChecks = append(l.result.PlaceholderChecks, ir.PlaceholderCheck{Origin: "record storage", Use: "weak field read record value", Path: sourceExpression(node), Where: l.program.Where(node), Status: "checked"})
+	l.result.PlaceholderChecks = append(l.result.PlaceholderChecks, ir.PlaceholderCheck{Origin: "record storage", Use: "weak field read record value", Path: sourceExpression(node), Where: l.program.Where(node), Status: valueStatus})
 	return ir.Call{Function: b.function, Arguments: b.arguments, Returns: slot.Type()}, nil
+}
+
+// weakUnionMembershipTag names the runtime test for member, or returns empty when none proves it.
+func weakUnionMembershipTag(member *checker.Type) string {
+	flags := member.Flags()
+	switch {
+	case flags&checker.TypeFlagsNull != 0:
+		return "null"
+	case flags&checker.TypeFlagsUndefined != 0:
+		return "undefined"
+	case flags&(checker.TypeFlagsString|checker.TypeFlagsStringLiteral) != 0:
+		return "string"
+	case flags&(checker.TypeFlagsNumber|checker.TypeFlagsNumberLiteral) != 0:
+		return "number"
+	case flags&(checker.TypeFlagsBoolean|checker.TypeFlagsBooleanLiteral) != 0:
+		return "boolean"
+	default:
+		return ""
+	}
+}
+
+// weakUnionMembersTestable checks every member before the lowering allocates a helper.
+func weakUnionMembersTestable(here *checker.Type) bool {
+	for _, member := range here.Types() {
+		if weakUnionMembershipTag(member) == "" {
+			return false
+		}
+	}
+	return true
 }
 
 // weakUnionRecordRead returns nil if any member lacks a runtime membership test.
 func (l *lowering) weakUnionRecordRead(node *ast.Node, stored ir.Expression, here *checker.Type) ir.Expression {
 	here = l.concrete(here)
 	field := l.checker.GetSymbolAtLocation(node.Name())
-	if field == nil || here.Flags()&checker.TypeFlagsUnion == 0 {
+	if field == nil || here.Flags()&checker.TypeFlagsUnion == 0 || !weakUnionMembersTestable(here) {
 		return nil
 	}
 	declared := l.concrete(l.checker.GetTypeOfSymbol(field))
@@ -711,33 +748,24 @@ func (l *lowering) weakUnionRecordRead(node *ast.Node, stored ir.Expression, her
 	openNumber := l.tagHoldsAnyNumber(here)
 	for _, member := range here.Types() {
 		var test ir.Expression
-		flags := member.Flags()
-		switch {
-		case flags&checker.TypeFlagsNull != 0:
+		name := weakUnionMembershipTag(member)
+		switch name {
+		case "null":
 			test = ir.IsNull{Value: value}
-		case flags&checker.TypeFlagsUndefined != 0:
+		case "undefined":
 			// A ?. may add undefined for the receiver. That alone doesn't admit a missing key.
 			if !l.includesUndefined(declared) {
 				continue
 			}
 			test = ir.IsUndefined{Value: value}
-		default:
-			var name string
-			switch {
-			case flags&(checker.TypeFlagsString|checker.TypeFlagsStringLiteral) != 0:
-				name = "string"
-			case flags&(checker.TypeFlagsNumber|checker.TypeFlagsNumberLiteral) != 0:
-				name = "number"
-			case flags&(checker.TypeFlagsBoolean|checker.TypeFlagsBooleanLiteral) != 0:
-				name = "boolean"
-			default:
-				return nil
-			}
+		case "string", "number", "boolean":
 			test = ir.Binary{Operator: ir.Equal, Left: b.read(tag), Right: ir.StringConstant{Index: l.constant(name)}}
 			if literal, of, known := l.literalConstant(member); known && (of != ir.Number || !openNumber) {
 				equal := ir.Binary{Operator: ir.Equal, Left: ir.Narrow{Value: value, To: of}, Right: literal}
 				test = ir.Binary{Operator: ir.And, Left: test, Right: equal}
 			}
+		default:
+			return nil
 		}
 		matches = ir.Binary{Operator: ir.Or, Left: matches, Right: test}
 	}

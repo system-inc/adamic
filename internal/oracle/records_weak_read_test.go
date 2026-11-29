@@ -271,3 +271,129 @@ func TestWeakReadRoads(t *testing.T) {
 		})
 	}
 }
+
+// The fixtures use the enumeration record's existing structural view to pass
+// a real record to probe. For the absent key, the source relation requires a
+// declared field, so put an empty record in place of probe({}) below the language.
+func TestWeakReadTestOnlyAgreesWithNode(t *testing.T) {
+	t.Parallel()
+	for _, probe := range []struct {
+		name      string
+		reads     int
+		absentKey bool
+	}{
+		{"negated_exports", 1, false},
+		{"guarded_exports", 1, false},
+		{"negated_scope", 1, false},
+		{"negated_imports", 1, false},
+		{"nullish_exports", 4, true},
+		{"optional_tuple", 1, false},
+		{"empty_signature", 1, false},
+		{"stored_tags", 1, true},
+		{"while_imports", 1, false},
+		{"conditional_exports", 1, false},
+		{"double_negation", 1, false},
+	} {
+		t.Run(probe.name, func(t *testing.T) {
+			t.Parallel()
+			path := weakReadPath(t, "test_"+probe.name+".ts")
+			program, err := lowered(t, path)
+			if err != nil {
+				t.Fatalf("test-only weak read must lower: %v", err)
+			}
+			reads, storage, unheld := 0, 0, 0
+			for _, function := range program.Functions {
+				if function.Name == "weak_field_read" {
+					reads++
+				}
+			}
+			for _, site := range program.PlaceholderChecks {
+				if site.Origin != "record storage" {
+					continue
+				}
+				if site.Use == "weak field read storage" && site.Status == "checked" {
+					storage++
+				}
+				if site.Use == "weak field read record value" && site.Status == "test-only" {
+					unheld++
+				}
+			}
+			if reads != probe.reads || storage != reads || unheld != reads {
+				t.Fatalf("weak reads %d, storage checks %d, test-only reads %d; want %d each", reads, storage, unheld, probe.reads)
+			}
+			if probe.absentKey {
+				rewritten := 0
+				mutateStringExpressions(reflect.ValueOf(&program.Main).Elem(), func(expression ir.Expression) ir.Expression {
+					call, ok := expression.(ir.Call)
+					if !ok || program.Functions[call.Function].Name != "probe" {
+						return expression
+					}
+					literal, ok := call.Arguments[0].(ir.ObjectLiteral)
+					if !ok {
+						return expression
+					}
+					for _, field := range literal.Fields {
+						if !field.Absent {
+							t.Fatalf("probe argument has an own field %s", field.Name)
+						}
+					}
+					call.Arguments = []ir.Expression{ir.ObjectLiteral{Record: true}}
+					rewritten++
+					return call
+				})
+				if rewritten != 1 {
+					t.Fatalf("rewrote %d calls to probe with an empty record, want 1", rewritten)
+				}
+			}
+			node := onNode(t, path)
+			if node.exitCode != 0 {
+				t.Fatalf("Node: %s", weakReadShown(node))
+			}
+			for backend, got := range map[string]run{
+				"plain native": released(t, program),
+				"javascript":   onJavaScriptBackend(t, program),
+			} {
+				if difference := disagreement(node, got); difference != "" {
+					t.Errorf("%s disagrees with Node (%s): Node %s; got %s", backend, difference, weakReadShown(node), weakReadShown(got))
+				}
+			}
+			t.Logf("Node: %s", weakReadShown(node))
+		})
+	}
+}
+
+func TestWeakReadTestOnlyKeepsOtherConsumersNotYet(t *testing.T) {
+	t.Parallel()
+	// Loose equality stops at the operator before the weak read is lowered.
+	t.Run("loose_null", func(t *testing.T) {
+		t.Parallel()
+		path := weakReadPath(t, "test_refused_loose_null.ts")
+		_, err := lowered(t, path)
+		var refused *lower.Refused
+		want := path + ":7:34: Adamic 0.1 refuses ==; use ===, which doesn't coerce"
+		if !errors.As(err, &refused) || refused.Error() != want {
+			t.Fatalf("want %q, got %v", want, err)
+		}
+	})
+	for name, position := range map[string]string{
+		"kept":               ":7:15",
+		"returned":           ":7:12",
+		"argument":           ":8:10",
+		"typeof":             ":7:24",
+		"or":                 ":7:15",
+		"coalesce":           ":7:15",
+		"kept_and":           ":7:15",
+		"number_equality":    ":7:24",
+		"shadowed_undefined": ":7:24",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			path := weakReadPath(t, "test_refused_"+name+".ts")
+			_, err := lowered(t, path)
+			var notYet *lower.NotYet
+			if !errors.As(err, &notYet) || notYet.What != recordGuardedReason || notYet.Where != path+position {
+				t.Fatalf("want NotYet %q at %s, got %v", recordGuardedReason, position, err)
+			}
+		})
+	}
+}
