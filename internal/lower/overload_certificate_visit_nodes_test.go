@@ -2,7 +2,6 @@ package lower
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"os"
 	"os/exec"
@@ -10,11 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/microsoft/TypeScript/tsc/shim/ast"
-	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -267,24 +263,17 @@ console.log(String(checked.length) + " " + texts(checked));
 	}
 }()
 
-// Condition 1: a writable view of a NodeArray anywhere in the program makes a visitNodes call NotYet, naming
-// the view. Construction (iv-a), an array literal cast to MutableNodeArray and kept raw, is one; the program
-// without it, whose one such cast createNodeArray hands straight to its NodeArray result, is
-// TestVisitNodesCertificateLowers. A top type hop is another (Lower's must candidate on #ytagqs5): the list
-// cast to unknown, object or {}, or handed to a type parameter or an unknown parameter, then cast to Node[],
-// pushed or written through during a later check and after the return. Each of those stops today before the
-// certificate is asked, at view_arrays.go's "a cast that makes a viewed readonly array writable" (an unknown,
-// object or ReadonlyArray source cast to a writable array) or, for {}, castRefusal's unchecked cast (probes
-// J-v8b36r7 and J-3ffrmk8), refusal passes that run before lowering reaches the call, wherever the call
-// sits, so those rows pin those words and it's a latent should. The scan reads each hop as a writable view
-// all the same (overloadGuardedMayHoldNodeArray), which TestVisitNodesCertificateScanReadsHops pins on the
-// scan itself. Mutant: WritableView, the scan answering nothing, and the (iv-a) row lowers.
-func TestVisitNodesCertificateWritableViewStops(t *testing.T) {
+// Language's cast escape on #y533kt6: a top type hop (Lower's must candidate on #ytagqs5), the list cast to
+// unknown, object or {}, or handed to a type parameter or an unknown parameter, then cast to Node[], pushed or
+// written through during a later check and after the return, stops at its own cast, before any call is
+// asked: view_arrays.go's "a cast that makes a viewed readonly array writable" (an unknown, object or
+// ReadonlyArray source cast to a writable array) or, for {}, castRefusal's unchecked cast (probes J-v8b36r7
+// and J-3ffrmk8), refusal passes that run before lowering reaches the call. Road B needs no more of a writable
+// view than that its writes are seen at the next keyed read: construction (iv-a) kept raw, a writable view the
+// casts admit, lowers (TestVisitNodesReadsLowerBesideAWritableView).
+func TestVisitNodesCertificateHopsStopAtTheirCasts(t *testing.T) {
 	t.Parallel()
-	const scanned = overloadGuardedArrayWords + "in a program holding a writable view of a NodeArray at "
-	rows := []struct{ name, tail, words string }{{"(iv-a) kept raw", "const raw = [ident(\"c\")] as MutableNodeArray<Node>;\nconsole.log(String(raw.length));\n" + visitNodesCalls, scanned}}
-	rows = append(rows, visitNodesHops...)
-	for _, row := range rows {
+	for _, row := range visitNodesHops {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
 			visitNodesStops(t, visitNodesProgram(visitNodesImplementation, row.tail), row.words)
@@ -402,11 +391,11 @@ console.log(String(visitNodes(flipped, same, isIdentifier).length));
 `), overloadGuardedArrayWords+"whose test's claim reads kind, a getter's name at ")
 }
 
-// Condition 7 (Language's must 1): a test that splices the caller's NodeArray with
-// Array.prototype.splice.call puts a keyword in it with no writable view anywhere. The certificate builds no
-// scan of its own for this: #3cee4gb's refusal of a delayed mutator on a readonly receiver
-// (delayedReadonlyReceiver, library_method_values.go) stops it program-wide, as Adamic ruled. Mutant: that
-// refusal dropped, and the row lowers.
+// Language's must 1 on #ytagqs5: a test that splices the caller's NodeArray with Array.prototype.splice.call
+// puts a keyword in it with no writable view anywhere. #3cee4gb's refusal of a delayed mutator on a readonly
+// receiver (delayedReadonlyReceiver, library_method_values.go) stops it program-wide, on its own: it was the
+// certificate's condition 7, its support, until road B checked the reads, and with it dropped the row lowers
+// and texts()'s read of the keyword is checked. Mutant: that refusal dropped, and the row lowers.
 func TestVisitNodesCertificateDelayedMutatorStops(t *testing.T) {
 	t.Parallel()
 	for _, row := range []struct{ name, receiver string }{
@@ -430,15 +419,14 @@ console.log(String(view.length) + " " + texts(visitNodes(list, same, isIdentifie
 	}
 }
 
-// Condition 8 (Language's must 2): membership read from a field some view can write is a moment's answer.
-// Language's program reads flags; a claim Adamic can check is read from its kind tag (predicateMembership),
-// so here kind is the field, and the test, on its fourth call, writes the first element's kind through a
-// writable view after that element's own check said yes. Node keeps kind readonly while the program holds
-// the first element as Settable too, a writable view beside it, and the call is NotYet, naming the field.
-// Where Node itself declares kind writable, the invariance pass refuses Identifier seen as Node first
-// (adamic/invariant-mutable, probe J-mh34cmy), so that row pins its words and no mutant reaches it.
-// Mutant: the readonly test dropped, and the writable view row lowers.
-func TestVisitNodesCertificateWritableMembershipStops(t *testing.T) {
+// Language's must 2 on #ytagqs5, condition 8 until road B: the test, on its fourth call, writes the first
+// element's kind after that element's own check said yes. Road B checks the kind at every keyed read, so a
+// program holding the element as Settable too, a writable view of its kind, lowers
+// (TestVisitNodesReadsLowerBesideAWritableKind), and its lie is caught at the read
+// (TestVisitNodesReadsCheckEveryHandout). Where Node itself declares kind writable, the invariance pass
+// refuses Identifier seen as Node first (adamic/invariant-mutable, probe J-mh34cmy), and this row pins its
+// words.
+func TestVisitNodesCertificateWritableKindOnNodeStops(t *testing.T) {
 	t.Parallel()
 	writableNode := strings.Replace(visitNodesTypes, "    readonly kind: number;\n    readonly flags: number;\n}\ninterface Identifier", "    kind: number;\n    readonly flags: number;\n}\ninterface Identifier", 1)
 	if writableNode == visitNodesTypes {
@@ -462,15 +450,6 @@ console.log(String(checked.length));
 const second: Node = { kind: 80, flags: 0 };
 const pair = createNodeArray([first, second]);
 `, "first.kind = 100", "whose readonly field kind becomes writable"},
-		{"a writable view of the element", visitNodesTypes, `interface Settable {
-    kind: number;
-    flags: number;
-}
-const settable: Settable = { kind: 80, flags: 0 };
-const first: Node = settable;
-const second: Node = { kind: 80, flags: 0 };
-const pair = createNodeArray([first, second]);
-`, "settable.kind = 100", overloadGuardedArrayWords + "whose test's claim reads kind, writable in a view the program holds at "},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
@@ -480,88 +459,12 @@ const pair = createNodeArray([first, second]);
 	}
 }
 
-// The scan itself reads each top type hop as a writable view of a NodeArray, at its cast to Node[], since the
-// hop's source may hold one without saying so (overloadGuardedMayHoldNodeArray), while the certificate's own
-// program holds none: judged on a lowering of the program's checker alone, so the refusal passes that stop
-// each hop's program first (TestVisitNodesCertificateWritableViewStops) don't hide the scan's answer. Two more
-// rows hold the list as a typed structure with properties, ArrayLike<Node> and Iterable<Node>, each by an
-// annotated declaration, no cast, and then cast it to Node[] (Lower's should on #ytagqs5). Two hold it as a
-// string-index-only structure, { [k: string]: Node } and { [k: string]: unknown } (her condition on followup-1):
-// tsc takes no direct cast between a NodeArray and either, since an interface has no inferable index, so each
-// enters and leaves through unknown, and the cast into it is a writable view whatever the arms say, since its
-// target has an index signature (overloadGuardedReadonlyHolder). So these rows also hold the may-hold answer
-// for the holder type itself, the fact the scan reads at any later cast from it. Mutants: MayHold, today's
-// reading restored, and every hop row reads no view; Holder, the object case's property test of -8 alone, and
-// the ArrayLike and Iterable rows read none; AssignableOnly, -8's arm dropped, and the string-index rows'
-// holder types may hold none.
-func TestVisitNodesCertificateScanReadsHops(t *testing.T) {
-	t.Parallel()
-	rows := []struct{ name, tail string }{{"the certificate's own program", visitNodesCalls}}
-	for _, row := range visitNodesHops {
-		rows = append(rows, struct{ name, tail string }{row.name, row.tail})
-	}
-	for _, holder := range []string{"ArrayLike<Node>", "Iterable<Node>"} {
-		rows = append(rows, struct{ name, tail string }{"through " + holder, "const kept: " + holder + " = list;\nconst raw = kept as Node[];\nraw.push(keyword());\n" + visitNodesCalls})
-	}
-	stringIndex := map[string]bool{}
-	for _, held := range []string{"Node", "unknown"} {
-		name := "through string index " + held
-		stringIndex[name] = true
-		rows = append(rows, struct{ name, tail string }{name, "const kept = list as unknown as { [k: string]: " + held + " };\nconst raw = kept as unknown as Node[];\nraw.push(keyword());\n" + visitNodesCalls})
-	}
-	for index, row := range rows {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			program, err := load.Load([]string{writeAgreementSource(t, "main.ts", visitNodesProgram(visitNodesImplementation, row.tail))})
-			if err != nil {
-				t.Fatalf("Load: %v", err)
-			}
-			checked, release := program.Checker(context.Background(), program.Files()[0])
-			t.Cleanup(release)
-			l := &lowering{program: program, checker: checked, result: &ir.Program{}}
-			writable := l.overloadGuardedViewsOf().writable
-			if index == 0 {
-				if writable != nil {
-					t.Fatalf("want no writable view in the certificate's own program, got one at %s", l.program.Where(writable))
-				}
-				return
-			}
-			if stringIndex[row.name] {
-				if writable == nil {
-					t.Fatal("want the hop read as a writable view of a NodeArray, got none")
-				}
-				var kept *ast.Node
-				var find ast.Visitor
-				find = func(node *ast.Node) bool {
-					if node.Kind == ast.KindVariableDeclaration && ast.IsIdentifier(node.Name()) && node.Name().Text() == "kept" {
-						kept = node.Name()
-					}
-					return kept != nil || node.ForEachChild(find)
-				}
-				program.Files()[0].AsNode().ForEachChild(find)
-				if kept == nil {
-					t.Fatal("no kept declaration")
-				}
-				holder := l.checker.GetTypeAtLocation(kept)
-				if !l.overloadGuardedMayHoldNodeArray(holder, map[*checker.Type]bool{}) {
-					t.Fatalf("want %s read as a type that may hold a NodeArray, got none", l.checker.TypeToString(holder))
-				}
-				return
-			}
-			if writable == nil || writable.Kind != ast.KindAsExpression || l.checker.TypeToString(l.checker.GetTypeAtLocation(writable)) != "Node[]" {
-				t.Fatalf("want the hop's cast to Node[] read as a writable view of a NodeArray, got %v", writable)
-			}
-		})
-	}
-}
-
 // Language's q01 and q03 (her attack on -8, J-2tqzj0e): tsc ignores readonly in relations, so a NodeArray can be
 // held with no cast at all as a mutable number-indexed structure, a { [i: number]: Node } local, or an interface
 // parameter { [i: number]: Node; length: number }, and written through it during a later check. Each stops today
 // at the view's own type, since stage 0 lowers no mutable number-index storage (records.go), before the
-// certificate is asked. These are the pins for the day a mutable number-index view lowers: that day the
-// certificate must count such a view of a NodeArray, or of anything overloadGuardedMayHoldNodeArray answers, as
-// writable, since its scan sees no cast here, and these rows must stop at condition 1's words instead.
+// certificate is asked. The day such a view lowers, road B needs nothing more of it: its write is seen at the
+// next keyed read, as any other is.
 func TestVisitNodesCertificateNumberIndexViewStops(t *testing.T) {
 	t.Parallel()
 	const later = `let calls = 0;

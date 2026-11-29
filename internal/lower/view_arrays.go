@@ -236,6 +236,11 @@ func (l *lowering) elementKeyed(element *checker.Type) bool {
 }
 
 func (l *lowering) viewArrayElementCheck(node, source *ast.Node) (*ir.ViewElementCheck, error) {
+	// Road B's keyed reads first (overload_certificate_visit_nodes_reads.go): checked wherever they're
+	// lowered, by their element type, never by what the array reaches.
+	if check, err := l.overloadGuardedElementCheck(node, source); err != nil || check != nil {
+		return check, err
+	}
 	target := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(source)))
 	element := l.viewArrayElementType(target)
 	if element == nil {
@@ -301,7 +306,7 @@ func (l *lowering) viewArrayIndex(node, source *ast.Node, read ir.ArrayIndex) (i
 	if err != nil || check == nil {
 		return read, err
 	}
-	return ir.ViewElement{Array: read.Array, Index: read.Index, Relative: read.Relative, Contract: check.Contract, Where: check.Where, View: check.View, ViewType: check.ViewType, Of: read.Type(), Element: read.Element, Unrelated: check.Unrelated, Optional: read.Optional}, nil
+	return ir.ViewElement{Array: read.Array, Index: read.Index, Relative: read.Relative, Contract: check.Contract, Where: check.Where, View: check.View, ViewType: check.ViewType, Of: read.Type(), Element: read.Element, Unrelated: check.Unrelated, Optional: read.Optional, Certified: check.Certified}, nil
 }
 
 func elementContractCheckable(program *ir.Program, id ir.ViewContractID, seen map[ir.ViewContractID]bool) bool {
@@ -535,10 +540,10 @@ func (l *lowering) checkViewArrays() error {
 		road := viewArrayRoadOf(node)
 		switch value := node.(type) {
 		case ir.ViewElement:
-			if value.Position {
+			if value.Position || value.Certified {
 				// A NodeArray tuple position's read is checked whatever the array reaches (nodeArrayTupleRead),
-				// so only a contract no load can check, or storage that can't tell its nullish values apart,
-				// stops it.
+				// and so is road B's keyed read (overloadGuardedElementCheck), so only a contract no load can
+				// check, or storage that can't tell its nullish values apart, stops it.
 				if program.ViewLegacyNullArrays || !elementContractCheckable(program, value.Contract, map[ir.ViewContractID]bool{}) {
 					stop(value.Where, road.member)
 				}
@@ -639,6 +644,13 @@ func (l *lowering) checkViewArrays() error {
 				}
 			}
 		}
+		if check != nil && check.Certified {
+			// Road B's keyed handout is checked whatever the array reaches, as a Certified index read is above.
+			if program.ViewLegacyNullArrays || !elementContractCheckable(program, check.Contract, map[ir.ViewContractID]bool{}) {
+				stop(check.Where, road.member)
+			}
+			return node
+		}
 		if whole && wholeDemanded(array) {
 			stop(program.Source, road.member)
 			return node
@@ -729,6 +741,15 @@ func (l *lowering) checkViewArrays() error {
 				live = live || value.Contract > 0
 			case ir.ObjectCall:
 				live = live || value.Checked
+			case ir.ForOf:
+				// Road B's keyed handouts keep their checks in a program with no view origin.
+				live = live || value.ElementCheck != nil && value.ElementCheck.Contract > 0
+			case ir.ArrayVisit:
+				live = live || value.ElementCheck != nil && value.ElementCheck.Contract > 0
+			case ir.ArrayMap:
+				live = live || value.ElementCheck != nil && value.ElementCheck.Contract > 0
+			case ir.ArrayReduce:
+				live = live || value.ElementCheck != nil && value.ElementCheck.Contract > 0
 			}
 			return !live
 		}
