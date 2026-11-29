@@ -20,11 +20,18 @@ import (
 
 // spreadCopiedGetters is every getter name some spread in the program may leave out of its copy, each with
 // the first class found holding it: a getter spreadGetters says the spread may meet on a class's chain,
-// not an accessor literal's.
+// not an accessor literal's, and one the literal doesn't write after its spread (spreadLeftGetters).
 //
-// A literal that writes such a name after its spread stops here: natively the copy is laid out on the
-// source class's data shape, which has no slot for the getter's name, so the write is lost, the read after
-// it stopped on a compiler bug and an enumeration of the copy would leave the field out where Node holds it.
+// A literal that writes such a name after its spread is made a SpreadWith one (spreadWritesPassedGetter,
+// which finishAccessors acts on), since natively a plain copy is laid out on the source class's data shape,
+// which has no slot for the getter's name, so the write was lost and the read after it stopped on a compiler
+// bug. adamic_object_spread_with appends the write as an own key after the source's keys, as Node's spread
+// does (#vjvcnnj's write half, on #k7g6f9h's spread_with). Each is counted as the SpreadWith literal it
+// becomes, though the flag isn't set until finishAccessors runs, after this is first asked.
+//
+// A placeholder written for such a name still stops here, failing closed, as objectLiteral keeps a placeholder's
+// stop where a SpreadWith literal would lift it (object.go): no row holds a placeholder's unset slot appended
+// by adamic_object_spread_with.
 func (l *lowering) spreadCopiedGetters() (map[string]string, error) {
 	copied := map[string]string{}
 	l.spreadWithCopied = map[string]string{}
@@ -32,14 +39,16 @@ func (l *lowering) spreadCopiedGetters() (map[string]string, error) {
 	check := func(node any) bool {
 		if literal, ok := node.(ir.ObjectLiteral); ok && literal.Spread != nil && failure == nil {
 			for name, class := range l.spreadCopyGetters(literal) {
-				if slices.ContainsFunc(literal.Fields, func(field ir.Field) bool { return field.Name == name }) {
+				if slices.ContainsFunc(literal.Fields, func(field ir.Field) bool { return field.Name == name && field.Uninitialized }) {
 					failure = &NotYet{Where: l.result.Source, What: "writing " + name + " after the spread in " + literal.SpreadReadiness + ", a spread's copy of a " + class + " instance, whose " + name + " is a getter on its prototype: the copy has no slot for " + name}
 					return false
 				}
+			}
+			for name, class := range l.spreadLeftGetters(literal) {
 				if _, known := copied[name]; !known {
 					copied[name] = class
 				}
-				if _, known := l.spreadWithCopied[name]; literal.SpreadWith && !known {
+				if _, known := l.spreadWithCopied[name]; l.spreadWithLiteral(literal) && !known {
 					l.spreadWithCopied[name] = class
 				}
 			}
@@ -80,8 +89,38 @@ func (l *lowering) spreadCopyGetters(literal ir.ObjectLiteral) map[string]string
 	return left
 }
 
+// spreadLeftGetters is spreadCopyGetters less every name literal writes after its spread: a written name is held
+// by the result, as the SpreadWith literal's own key appended after the source's (spreadWritesPassedGetter), so
+// only the names it doesn't write are left out of it.
+func (l *lowering) spreadLeftGetters(literal ir.ObjectLiteral) map[string]string {
+	left := l.spreadCopyGetters(literal)
+	for _, field := range literal.Fields {
+		delete(left, field.Name)
+	}
+	return left
+}
+
+// spreadWritesPassedGetter is whether literal writes after its spread a name spreadCopyGetters says the spread
+// may leave out of its copy as a class's prototype getter. finishAccessors makes each such literal a SpreadWith
+// one, whose result's shape is the actual source's own keys plus each write, so the write is kept where a copy
+// on the source class's data shape had no slot for it (spreadCopiedGetters).
+func (l *lowering) spreadWritesPassedGetter(literal ir.ObjectLiteral) bool {
+	getters := l.spreadCopyGetters(literal)
+	return slices.ContainsFunc(literal.Fields, func(field ir.Field) bool {
+		_, passed := getters[field.Name]
+		return passed
+	})
+}
+
+// spreadWithLiteral is whether literal is, or will be once finishAccessors has made it one, a SpreadWith literal:
+// the passes that judge the program before finishAccessors see a literal spreadWritesPassedGetter routes as the
+// plain copy lowering made, so they ask this rather than its flag.
+func (l *lowering) spreadWithLiteral(literal ir.ObjectLiteral) bool {
+	return literal.SpreadWith || (literal.Spread != nil && l.spreadWritesPassedGetter(literal))
+}
+
 // spreadCopyRead stops read, a read of name, when its receiver may be a spread's copy left without name
-// (spreadCopyGetters), or when the graph can't close its reach while some spread may leave name out of
+// (spreadLeftGetters), or when the graph can't close its reach while some spread may leave name out of
 // its copy (copied).
 func (l *lowering) spreadCopyRead(reach *accessorReach, copied map[string]string, read ir.Property, name string) error {
 	where := read.ViewWhere
@@ -101,7 +140,7 @@ func (l *lowering) spreadCopyRead(reach *accessorReach, copied map[string]string
 		if !ok || literal.Spread == nil {
 			continue
 		}
-		if class, left := l.spreadCopyGetters(literal)[name]; left {
+		if class, left := l.spreadLeftGetters(literal)[name]; left {
 			return &NotYet{Where: where, What: "a read of " + name + " from " + literal.SpreadReadiness + ", a spread's copy of a " + class + " instance, whose " + name + " is a getter on its prototype: a spread copies own properties only, so the copy has no " + name + " though its type says it does"}
 		}
 		if class, left := l.spreadWithSourceGetter(reach, literal, name, map[int]bool{}); left {
@@ -111,12 +150,15 @@ func (l *lowering) spreadCopyRead(reach *accessorReach, copied map[string]string
 	return nil
 }
 
-// spreadWithSourceGetter is the class whose name getter a SpreadWith literal reaching literal's source may leave
-// out of its copy, through any spread between them. A copy is judged by the type its own spread sees, and a
-// SpreadWith literal's type holds the names it adds, which the class's instances don't have, so { ...inner }
-// over inner = { ...built, extra: 1 } can't find built's getter by its own type: the getter is the SpreadWith
-// literal's to say (spreadCopyGetters). A reach the graph can't close fails closed on the getters some SpreadWith
-// literal in the program may leave out (spreadWithCopied), so a program without one stops nothing new here.
+// spreadWithSourceGetter is the class whose name getter a SpreadWith literal reaching literal's source may leave out
+// of its copy, through any spread between them. A copy is judged by the type its own spread sees, and a SpreadWith
+// literal's type holds the names it adds, which the class's instances don't have, so { ...inner } over inner = {
+// ...built, extra: 1 } can't find built's getter by its own type: the getter is the SpreadWith literal's to say
+// (spreadLeftGetters), a literal finishAccessors routes to spread_with counted as one (spreadWithLiteral). A reach
+// the graph can't close fails closed on the getters some SpreadWith literal in the program may leave out
+// (spreadWithCopied), so a program without one stops nothing new here. The names literal itself writes aren't taken
+// off here: a copy of a SpreadWith copy is laid out by its own spread, which may find no getter to route it by, so
+// its write of the name is judged as the read of a copy that may lack it, failing closed.
 func (l *lowering) spreadWithSourceGetter(reach *accessorReach, literal ir.ObjectLiteral, name string, seen map[int]bool) (string, bool) {
 	allocations := reach.graph.ReachingAllocations(literal.Spread)
 	if allocations.Unknown {
@@ -130,7 +172,7 @@ func (l *lowering) spreadWithSourceGetter(reach *accessorReach, literal ir.Objec
 			continue
 		}
 		seen[site] = true
-		if class, left := l.spreadCopyGetters(source)[name]; left && source.SpreadWith {
+		if class, left := l.spreadLeftGetters(source)[name]; left && l.spreadWithLiteral(source) {
 			return class, true
 		}
 		if class, left := l.spreadWithSourceGetter(reach, source, name, seen); left {
