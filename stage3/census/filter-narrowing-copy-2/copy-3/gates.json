@@ -1,0 +1,192 @@
+{
+  "head": "c5299a8d3d73a6a95abd90004d0d64be2b8c4db8",
+  "main": "bb92848e32a796a5cc8c7f0a915d12512fef7bee",
+  "base": "bb92848e32a796a5cc8c7f0a915d12512fef7bee",
+  "commits": 1,
+  "liveHole": false,
+  "fired": {
+    "every-head": "every head",
+    "adaptation": "13 paths under stage3/adapt/**, first stage3/adapt/99-correctness-axolotl-j/LEDGER.md"
+  },
+  "gates": [
+    {
+      "name": "format",
+      "rule": "every-head",
+      "deferred": false,
+      "job": null,
+      "ask": "ahra loom job \"$(git -C /workspace/filter-copy-2 show bb92848e32a796a5cc8c7f0a915d12512fef7bee:cloud/gates/format.sh)\" --kind proof --task ev14ch9 --title \"format at c5299a8d\" --at adamic@c5299a8d3d73a6a95abd90004d0d64be2b8c4db8",
+      "why": "no job ran the command",
+      "satisfied": false
+    },
+    {
+      "name": "touched-packages-whole",
+      "rule": "every-head",
+      "deferred": false,
+      "job": null,
+      "ask": "ahra loom job \"$(git -C /workspace/filter-copy-2 show bb92848e32a796a5cc8c7f0a915d12512fef7bee:cloud/gates/touched-packages-whole.sh)\" --kind proof --task ev14ch9 --title \"touched-packages-whole at c5299a8d\" --at adamic@c5299a8d3d73a6a95abd90004d0d64be2b8c4db8 --size F16",
+      "why": "no job ran the command",
+      "satisfied": false
+    },
+    {
+      "name": "compilercensus",
+      "rule": "every-head",
+      "deferred": false,
+      "job": null,
+      "ask": "ahra loom job \"$(git -C /workspace/filter-copy-2 show bb92848e32a796a5cc8c7f0a915d12512fef7bee:cloud/gates/compilercensus.sh)\" --kind proof --task ev14ch9 --title \"compilercensus at c5299a8d\" --at adamic@c5299a8d3d73a6a95abd90004d0d64be2b8c4db8",
+      "why": "no job ran the command",
+      "satisfied": false
+    },
+    {
+      "name": "parallelcensus",
+      "rule": "every-head",
+      "deferred": false,
+      "job": null,
+      "ask": "ahra loom job \"$(git -C /workspace/filter-copy-2 show bb92848e32a796a5cc8c7f0a915d12512fef7bee:cloud/gates/parallelcensus.sh)\" --kind proof --task ev14ch9 --title \"parallelcensus at c5299a8d\" --at adamic@c5299a8d3d73a6a95abd90004d0d64be2b8c4db8",
+      "why": "no job ran the command",
+      "satisfied": false
+    },
+    {
+      "name": "unit-census-entry",
+      "rule": "adaptation",
+      "deferred": false,
+      "job": null,
+      "ask": "ahra loom job \"$(git -C /workspace/filter-copy-2 show bb92848e32a796a5cc8c7f0a915d12512fef7bee:cloud/gates/unit-census-entry.sh)\" --kind proof --task ev14ch9 --title \"unit-census-entry at c5299a8d\" --at adamic@c5299a8d3d73a6a95abd90004d0d64be2b8c4db8 --size F64 --ceiling 120m --needs History",
+      "why": "no job ran the command",
+      "satisfied": false
+    },
+    {
+      "name": "unit-census-directory",
+      "rule": "adaptation",
+      "deferred": false,
+      "job": null,
+      "ask": "ahra loom job \"$(git -C /workspace/filter-copy-2 show bb92848e32a796a5cc8c7f0a915d12512fef7bee:cloud/gates/unit-census-directory.sh)\" --kind proof --task ev14ch9 --title \"unit-census-directory at c5299a8d\" --at adamic@c5299a8d3d73a6a95abd90004d0d64be2b8c4db8 --size F64 --ceiling 120m --needs History",
+      "why": "no job ran the command",
+      "satisfied": false
+    },
+    {
+      "name": "stock-js-identical",
+      "rule": "adaptation",
+      "deferred": false,
+      "job": null,
+      "ask": null,
+      "why": "owed by hand, the accepter checks: tsc's emit of the adapted files byte for byte against stock's; no tool on main compares them yet",
+      "byHand": true,
+      "satisfied": false
+    },
+    {
+      "name": "declarations-identical",
+      "rule": "adaptation",
+      "deferred": false,
+      "job": null,
+      "ask": "ahra loom job \"$(git -C /workspace/filter-copy-2 show bb92848e32a796a5cc8c7f0a915d12512fef7bee:cloud/gates/declarations-identical.sh)\" --kind proof --task ev14ch9 --title \"declarations-identical at c5299a8d\" --at adamic@c5299a8d3d73a6a95abd90004d0d64be2b8c4db8 --size F64 --ceiling 90m",
+      "why": "no job ran the command",
+      "satisfied": false
+    },
+    {
+      "name": "adapter-plants-red",
+      "rule": "adaptation",
+      "deferred": false,
+      "job": null,
+      "ask": null,
+      "why": "owed by hand, the accepter checks: the adapter's plant kit job ran at this head, its tail ends with VERDICT n of n red with n greater than zero, and each plant in the kit is red on its expected line",
+      "byHand": true,
+      "satisfied": false
+    },
+    {
+      "name": "value-count-reached",
+      "rule": "adaptation, unless stock-js-identical",
+      "deferred": false,
+      "job": null,
+      "ask": null,
+      "why": "owed by hand, the accepter checks: the adaptation's value count job: 0 counterexamples, and calls observed above 0 on the changed path, or a fixture held to Node that drives it",
+      "byHand": true,
+      "satisfied": false
+    },
+    {
+      "name": "adaptation-value-identical",
+      "rule": "adaptation, unless stock-js-identical",
+      "deferred": false,
+      "job": null,
+      "ask": null,
+      "why": "owed by hand, the accepter checks: test.cjs drives stock and adapted tsc on inputs reaching each changed branch, the reader's line-by-line statement covers identity, key order, thrown errors and the timing of reads, and any change in those observations goes to Adamic",
+      "byHand": true,
+      "satisfied": false
+    }
+  ],
+  "rows": [
+    {
+      "name": "one-head",
+      "rule": "a head is one change",
+      "satisfied": true,
+      "why": "one change on bb92848e, 1 commits"
+    },
+    {
+      "name": "gates-changed",
+      "rule": "the judge's own code",
+      "byHand": true,
+      "satisfied": true,
+      "why": "the head changes no judging code"
+    },
+    {
+      "name": "adapter-structural-pins",
+      "rule": "adaptation",
+      "satisfied": false,
+      "why": "stage3/adapt/99-correctness-axolotl-j/adapt.cjs holds a digest, getText(; stage3/adapt/99-correctness-filter-narrowing-copy/adapt.cjs holds a digest, getText(; owed by hand, the accepter checks: that each digest or getText( pins a node the adapter edits, never a whole file, and that its tests read its own -after snapshot, never the final applied tree or a constant digest: whether it is a node is its receiver's type, which the script can't read",
+      "byHand": true
+    },
+    {
+      "name": "ledger-line",
+      "rule": "adaptation",
+      "satisfied": true,
+      "why": "stage3/adapt/99-correctness-axolotl-j/LEDGER.md, stage3/adapt/99-correctness-core-multimap/LEDGER.md, stage3/adapt/99-correctness-filter-narrowing-copy/LEDGER.md, stage3/adapt/99-correctness-receiver-transformers/LEDGER.md, stage3/adapt/99-method-value-views/LEDGER.md changed",
+      "byHand": false
+    },
+    {
+      "name": "adapter-table-mentions",
+      "rule": "adaptation",
+      "satisfied": false,
+      "why": "owed by hand, the accepter checks: where the adapter rests on a table tsc declares, every mention of the table across src/ is in a reviewed set, and every value read out of it is followed through each function it's passed to, each pinned by its -before text and declared once, until it's only read into primitives; a form outside that is named in the README as the pin-time audit's; any other mention refuses",
+      "byHand": true
+    },
+    {
+      "name": "adapter-output-test",
+      "rule": "adaptation, unless stock-js-identical",
+      "satisfied": false,
+      "why": "no test.cjs beside the adapter in stage3/adapt/99-correctness-axolotl-j, stage3/adapt/99-correctness-core-multimap, stage3/adapt/99-correctness-receiver-transformers, stage3/adapt/99-method-value-views",
+      "byHand": true
+    }
+  ],
+  "choices": [
+    {
+      "rule": "adaptation",
+      "identity": "stock-js-identical",
+      "value": [
+        "value-count-reached",
+        "adaptation-value-identical",
+        "adapter-output-test"
+      ],
+      "by": null
+    }
+  ],
+  "notes": [
+    "adaptation: its accepter is Adamic, unless the shape is one she ruled Compiler's (the enumerated-table shape), or the head shows value-identity under adaptation-value-identical (her Nov 24 widening); anything that changes identity, key order or a failure path stays hers",
+    "adaptation: fresh, or freshStack when submitted as a set; this script reports one head, so a set's combined census (freshStack) is the accepter's to read"
+  ],
+  "missing": [
+    "format",
+    "touched-packages-whole",
+    "compilercensus",
+    "parallelcensus",
+    "unit-census-entry",
+    "unit-census-directory",
+    "stock-js-identical",
+    "declarations-identical",
+    "adapter-plants-red",
+    "value-count-reached",
+    "adaptation-value-identical",
+    "adapter-structural-pins",
+    "adapter-table-mentions",
+    "adapter-output-test"
+  ],
+  "owedToday": []
+}
