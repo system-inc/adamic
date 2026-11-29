@@ -1079,6 +1079,10 @@ func (e *emitter) makeClosure(expression ir.MakeClosure, bound bool, graphTypes 
 	return closure
 }
 
+// bindAbsentMessage is what Node throws for value.weigh.bind(value) where value holds no weigh, measured on
+// Node 24.19 (#8vptg16, J-0rft329): a TypeError, which checkDefinedWhen throws for the prefix.
+const bindAbsentMessage = "TypeError: Cannot read properties of undefined (reading 'bind')"
+
 // Lookup precedes every fixed argument. The own closure is held independently
 // of the object, so replacing its field cannot retarget an existing binding.
 func (e *emitter) boundMethod(expression ir.BoundMethod) string {
@@ -1116,10 +1120,11 @@ func (e *emitter) boundMethod(expression ir.BoundMethod) string {
 	}
 	if !expression.Optional {
 		// A non-optional bind of a method the receiver doesn't hold, such as a spread's copy seen as a type
-		// declaring one, found nothing: no closure and no method code. It stops here with the words every
-		// other road to a missing method uses, which #8vptg16 turns into Node's catchable TypeError,
-		// rather than leave the bound closure a null code pointer to call (#1k4z29h).
-		e.checkDefinedWhen(fmt.Sprintf("%s == NULL && !(%s)", target, e.methodPresent(method)), "method "+expression.Name+" is absent")
+		// declaring one, found nothing: no closure and no method code. It throws here, before any fixed
+		// argument runs, what Node throws reading bind off undefined, a TypeError a catch takes (#8vptg16),
+		// rather than leave the bound closure a null code pointer to call (#1k4z29h). Lowering and the flow
+		// graph count it as a throw (ir.BoundMethod's Throws).
+		e.checkDefinedWhen(fmt.Sprintf("%s == NULL && !(%s)", target, e.methodPresent(method)), bindAbsentMessage)
 		return makeValue()
 	}
 	text, value, owned := e.asideWith(makeValue)
