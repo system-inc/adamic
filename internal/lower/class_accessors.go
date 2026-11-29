@@ -453,18 +453,24 @@ func (l *lowering) finishAccessors() error {
 					node = expression
 				}
 			case ir.Property:
+				// The weak helper has already resolved the storage and the descriptor.
+				if expression.ResolvedWeakHeap {
+					break
+				}
 				// A read of a getter's name from a spread's copy stops before any road below can load the
 				// slot the copy doesn't have (spreadCopyRead, #7mjgxkc). A presence read the dispatcher takes
 				// is judged by checkOptionalMemberPresence instead, which stops every receiver a spread may
 				// have made (judgePresenceReceiver).
 				presence := expression.Absent && expression.Of == ir.Closure && expression.ViewWhere != ""
-				if names[expression.Name] && !(presence && reach.owner(reach.graph.ReachingAllocations(original.(ir.Property).Object), expression.Name)) {
+				if names[expression.Name] && !(presence && !expression.NotRecord && reach.owner(reach.graph.ReachingAllocations(original.(ir.Property).Object), expression.Name)) {
 					if err := l.spreadCopyRead(reach, copied, original.(ir.Property), expression.Name); err != nil {
 						failure = err
 						return value
 					}
 				}
-				if names[expression.Name] && reach.owner(reach.graph.ReachingAllocations(original.(ir.Property).Object), expression.Name) {
+				// The fixed fallback is already guarded against class storage,
+				// but its receiver can still be a spread copy.
+				if !expression.NotRecord && names[expression.Name] && reach.owner(reach.graph.ReachingAllocations(original.(ir.Property).Object), expression.Name) {
 					if expression.Optional {
 						failure = &NotYet{Where: l.result.Source, What: "an optional accessor read"}
 						return value
