@@ -13,7 +13,7 @@ import (
 // instead (#2v3xtgm, re-ruled Nov 23): tsc's 22 `object as MapLike<unknown>`, a value typed object read by its own
 // keys. Natively a record's values are stored unboxed by the element its static type names (records.go's
 // recordSlot), and only a read out of a slot held as a Union is checked (recordReadDeclared), so the view is admitted
-// only where every read through it is a Union and the record holds Union-readable values:
+// only where every read through it can produce a Union:
 //   - the target's non-nullish part is one dictionary type, held as ir.Record, whose one index signature is a string's
 //     of exactly unknown, with no named property, call or construct signature beside it: reads through it are Unions,
 //     and every use of one narrows it by its run-time tag. Any other value type keeps castIndexSignature's NotYet, since
@@ -28,8 +28,8 @@ import (
 //     use, on the cast's own value, never by type over the program, which no tsc unit passes (J-psxf2gy): a value
 //     read out of the view flows on freely, and only the view itself is judged.
 //
-// The test at the cast (dictionaryViewValue) is that the value is a record whose values are references, which a
-// Union reads as they are (union.c's keyed_record_value and its note at 433).
+// The test at the cast admits an array or a record of references. The array's keyed read boxes its
+// result when necessary, and the record lends its reference slot.
 func (l *lowering) dictionaryView(node *ast.Node, source, target *checker.Type) bool {
 	if strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".a") {
 		return false
@@ -328,11 +328,9 @@ func (l *lowering) dictionaryViewReads(scope, name *ast.Node, own *ast.Symbol, p
 	return every
 }
 
-// dictionaryViewValue lowers the cast dictionaryView proved, in a helper that takes the value once, as
-// checkedClassCast's does: undefined passes through where the target keeps it, and anything else is a record whose
-// values are references, as one checked narrow tests it on both backends alike, or a run-time NotYet in the words
-// that say which test it failed (ir's DictionaryViewRecordStop and DictionaryViewReferencesStop). A fixed object, a
-// class instance, an array, a function and a host value fail the first; a record of numbers or booleans the second.
+// dictionaryViewValue tests the source once. Undefined passes through where the target keeps it.
+// A reference-valued record or an array keeps its identity. A scalar record stops with
+// DictionaryViewReferencesStop. Other values stop with DictionaryViewRecordStop.
 func (l *lowering) dictionaryViewValue(node *ast.Node) (ir.Expression, error) {
 	as := node.AsAsExpression()
 	source := l.concrete(l.checker.GetTypeAtLocation(as.Expression))
@@ -349,7 +347,7 @@ func (l *lowering) dictionaryViewValue(node *ast.Node) (ir.Expression, error) {
 		b.body = append(b.body, ir.If{Condition: ir.IsUndefined{Value: held}, Then: []ir.Statement{ir.Return{Value: ir.Undefined{Of: ir.Record}}}})
 	}
 	// The mutants (cast_stop.mutants.md): drop the two tests, an unchecked narrow, and oracle's
-	// TestDictionaryViewStopsAtTheCast goes red on its array, literal and class rows; drop ReferencesMessage alone,
+	// TestDictionaryViewStops goes red on its literal and class rows; drop ReferencesMessage alone,
 	// and on its number and boolean rows.
 	return b.finish("dictionary_view", ir.Narrow{Value: held, To: ir.Record, Checked: true, Message: ir.DictionaryViewRecordStop, ReferencesMessage: ir.DictionaryViewReferencesStop}), nil
 }
