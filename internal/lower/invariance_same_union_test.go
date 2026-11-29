@@ -161,3 +161,125 @@ func sameUnionTypes(t *testing.T, source, extension string) (*lowering, map[stri
 	}
 	return &lowering{checker: checked, program: program}, types
 }
+
+const sameUnionReadonlyArms = `interface Start { flags: number; readonly items: undefined; readonly mutation: undefined }
+interface Label { flags: number; items: string[] | undefined; readonly mutation: undefined }
+interface Mutation { flags: number; items: string[]; readonly mutation: boolean }
+type Flow = Start | Label | Mutation;
+`
+
+func TestInvarianceSameUnionViewAddsFalse(t *testing.T) {
+	t.Parallel()
+	const source = sameUnionReadonlyArms + `function take(value: false | Flow | undefined): number { return value ? value.flags : 0; }
+function hold(cond: boolean, value: Flow | undefined): number { return take(cond && value); }
+console.log(String(hold(true, { flags: 1, items: undefined, mutation: undefined })));
+console.log(String(hold(false, { flags: 2, items: undefined, mutation: undefined })));
+console.log(String(hold(true, undefined)));
+`
+	for _, extension := range []string{".a", ".ts"} {
+		t.Run(extension[1:], func(t *testing.T) {
+			t.Parallel()
+			program := lowersAndAgreesWithNodeAs(t, source, extension)
+			if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != "1\n0\n0\n" || stderr != "" {
+				t.Fatalf("native exit %d, stdout %q, stderr %q; want stdout %q", code, stdout, stderr, "1\n0\n0\n")
+			}
+		})
+	}
+}
+
+func TestInvarianceSameUnionViewAddsArray(t *testing.T) {
+	t.Parallel()
+	const source = sameUnionReadonlyArms + `function take(value: Flow[] | Flow | undefined): number { return value === undefined ? 0 : 1; }
+function hold(value: Flow): number { return take(value); }
+console.log(String(hold({ flags: 1, items: undefined, mutation: undefined })));
+`
+	for _, extension := range []string{".a", ".ts"} {
+		t.Run(extension[1:], func(t *testing.T) {
+			t.Parallel()
+			lowersAndAgreesWithNodeAs(t, source, extension)
+		})
+	}
+}
+
+func TestInvarianceSameUnionViewRefusesAdditions(t *testing.T) {
+	t.Parallel()
+	const take = `function take(value: TARGET): number { return value === undefined ? 0 : 1; }
+function hold(value: SOURCE): number { return take(value); }
+`
+	const why = ", whose readonly field items becomes writable: a readonly field may hold something narrower than undefined, which a write of string[] | undefined would replace"
+	for _, pin := range []struct {
+		name, declarations, source, target, view, location string
+	}{
+		{"array_length", strings.Replace(sameUnionReadonlyArms, "flags: number;", "flags: number; length: number;", 1), "Flow", "Flow[] | Flow | undefined", "Flow[] | Flow | undefined", ":6:50"},
+		{"object", sameUnionReadonlyArms + "interface Other { name: string }\n", "Flow", "Other | Flow | undefined", "Other | Flow | undefined", ":7:50"},
+		{"record", sameUnionReadonlyArms + "type RecordArm = { [key: string]: number };\n", "Flow", "RecordArm | Flow | undefined", "RecordArm | Flow | undefined", ":7:50"},
+		{"same_typeof", sameUnionReadonlyArms + "type Source = Flow | 4;\n", "Source", "Source | 5", "5 | Source", ":7:52"},
+	} {
+		for _, extension := range []string{".a", ".ts"} {
+			t.Run(pin.name+"/"+extension[1:], func(t *testing.T) {
+				t.Parallel()
+				source := pin.declarations + strings.NewReplacer("TARGET", pin.target, "SOURCE", pin.source).Replace(take)
+				want := "a value of type " + pin.source + " seen as " + pin.view + why
+				where := "main" + extension + pin.location
+				_, err := lowerSourceAs(t, source, extension)
+				var refusal *Refused
+				if !errors.As(err, &refusal) || refusal.What != want || !strings.HasSuffix(refusal.Where, where) {
+					t.Fatalf("got %v, want %q at %s", err, want, where)
+				}
+			})
+		}
+	}
+}
+
+func TestInvarianceSameUnionViewRequiresArrayProof(t *testing.T) {
+	t.Parallel()
+	const source = sameUnionReadonlyArms + `interface ArrayLike { length: number; 0: number }
+type Source = Flow | ArrayLike;
+function take(value: Source | Flow[] | undefined): number { return value === undefined ? 0 : 1; }
+function hold(value: Source): number { return take(value); }
+type Added = Flow[];
+`
+	const want = "a value of type Source seen as Flow[] | Source | undefined, whose readonly field items becomes writable: a readonly field may hold something narrower than undefined, which a write of string[] | undefined would replace"
+	for _, extension := range []string{".a", ".ts"} {
+		t.Run(extension[1:], func(t *testing.T) {
+			t.Parallel()
+			_, err := lowerSourceAs(t, source, extension)
+			var refusal *Refused
+			if !errors.As(err, &refusal) || refusal.What != want || !strings.HasSuffix(refusal.Where, "main"+extension+":8:52") {
+				t.Fatalf("got %v, want %q on line 8", err, want)
+			}
+			// Condition 2 already refuses ArrayLike's length. Ask condition 3
+			// independently so the pin detects a missing runtime proof.
+			l, types := sameUnionTypes(t, source, extension)
+			if l.unionAdditionDistinguishable(types["Added"], types["Source"].Types()) {
+				t.Fatal("Array.isArray cannot separate the added array from the ArrayLike arm")
+			}
+		})
+	}
+}
+
+func TestInvarianceSameUnionViewRefusesArrayStoredTag(t *testing.T) {
+	t.Parallel()
+	const source = sameUnionReadonlyArms + `interface Tagged extends ReadonlyArray<number> { tag: number }
+interface TagArm { tag: number }
+type Source = Flow | TagArm;
+function take(value: Source | Flow[] | undefined): number { return value === undefined ? 0 : 1; }
+function hold(value: Source): number { return take(value); }
+type TaggedSourceArm = TagArm;
+`
+	const want = "a value of type Source seen as Flow[] | Source | undefined, whose readonly field items becomes writable: a readonly field may hold something narrower than undefined, which a write of string[] | undefined would replace"
+	for _, extension := range []string{".a", ".ts"} {
+		t.Run(extension[1:], func(t *testing.T) {
+			t.Parallel()
+			l, types := sameUnionTypes(t, source, extension)
+			if l.arrayExcludedArm(types["TaggedSourceArm"]) {
+				t.Fatal("TagArm unexpectedly excludes arrays")
+			}
+			_, err := lowerSourceAs(t, source, extension)
+			var refusal *Refused
+			if !errors.As(err, &refusal) || refusal.What != want || !strings.HasSuffix(refusal.Where, "main"+extension+":9:52") {
+				t.Fatalf("got %v, want %q at main%s:9:52", err, want, extension)
+			}
+		})
+	}
+}
