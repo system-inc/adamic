@@ -72,8 +72,10 @@ func TestLatentCensusOverlayGateHcxsh1k(t *testing.T) {
 	tests := []string{
 		"TestLatentWrittenAnyDeferredCensusStopsZb0q0zd",
 		"TestLatentScopedTailEntryFindingLoom03dg",
+		"TestLatentOptionalCastTakesScannedRelationView",
 	}
-	run := exec.CommandContext(t.Context(), binary, "-test.count=1", "-test.v", "-test.run=^("+strings.Join(tests, "|")+")$")
+	// The tagged in-process fixtures share the census driver’s run globals.
+	run := exec.CommandContext(t.Context(), binary, "-test.parallel=1", "-test.count=1", "-test.v", "-test.run=^("+strings.Join(tests, "|")+")$")
 	output, err := run.CombinedOutput()
 	if err != nil {
 		t.Fatalf("census overlay tests: %v\n%s", err, output)

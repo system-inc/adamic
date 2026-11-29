@@ -1,0 +1,96 @@
+package overlaytext
+
+import (
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+func TestRelationViewScanAndUnitsShareFileChecker(t *testing.T) {
+	t.Parallel()
+	source, err := os.ReadFile("../lower.go.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, run, found := strings.Cut(string(source), "func latentRun(")
+	if !found {
+		t.Fatal("missing latentRun")
+	}
+	run, _, _ = strings.Cut(run, "\nfunc ")
+	// The file loop borrows one checker. Both fresh lowerings capture it and
+	// the scan map stays inside that same iteration.
+	previous := -1
+	for _, line := range []string{
+		"for _, file := range program.Files() {",
+		"checker, release := program.Checker(ctx, file)",
+		"fresh := func() *lowering {",
+		"checker: checker,",
+		"var relationViews map[*ast.Node]relationView",
+		"scan := fresh()",
+		"scan.latentScan(file, &namespaceFacts)",
+		"relationViews = scan.relationViews",
+		"for _, node := range file.Statements.Nodes {",
+		"l := fresh()",
+		"l.relationViews = maps.Clone(relationViews)",
+		"release()",
+	} {
+		at := strings.Index(run, line)
+		if at <= previous || strings.Count(run, line) != 1 {
+			t.Fatalf("expected one ordered occurrence of %q in latentRun", line)
+		}
+		previous = at
+	}
+	if strings.Count(run, ".Checker(") != 1 || strings.Count(run, "checker:") != 1 ||
+		strings.Contains(run, ".checker =") {
+		t.Fatal("revisit carrying the scan's checker types if units change checker")
+	}
+}
+
+func TestRelationViewUntakenCheckStaysOutOfScopedTail(t *testing.T) {
+	t.Parallel()
+	source, err := os.ReadFile("../pass_ledger.go.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	file, err := parser.ParseFile(token.NewFileSet(), "pass_ledger.go.txt", source, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const name = "checkRelationViewsTaken"
+	entries := 0
+	ast.Inspect(file, func(node ast.Node) bool {
+		literal, ok := node.(*ast.CompositeLit)
+		if !ok {
+			return true
+		}
+		for _, element := range literal.Elts {
+			field, ok := element.(*ast.KeyValueExpr)
+			if !ok {
+				continue
+			}
+			key, named := field.Key.(*ast.Ident)
+			value, quoted := field.Value.(*ast.BasicLit)
+			if named && key.Name == "Name" && quoted && value.Value == strconv.Quote(name) {
+				entries++
+				if len(literal.Elts) != 1 {
+					t.Error("revisit the whole-file relation-view install before scoping the untaken check")
+				}
+			}
+		}
+		return true
+	})
+	if entries != 1 {
+		t.Fatalf("found %d ledger entries for %s, want one omitted entry", entries, name)
+	}
+	tail, err := os.ReadFile("../scoped_tail.go.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(tail), name) {
+		t.Fatal("revisit the whole-file relation-view install before adding the untaken check to the scoped tail")
+	}
+}

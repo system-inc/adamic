@@ -511,3 +511,15 @@ View-target prepass errors are recorded with phase `prepass`, both at file scope
 ## Deferred generic witness mode
 
 [WITNESS.md](WITNESS.md) describes the opt-in forecast and its separate output stream.
+
+The first-error census carries the file scan's rule 3300 relation views into
+each unit in that file, including units that instantiate another declaration
+in the same file. Each unit owns its map and starts with no views taken.
+`checkRelationViewsTaken` is omitted even with `LATENT_TAIL=1`; running it
+per unit would report other units' entries as untaken. The deferred-stop
+probe starts from a snapshot of both relation maps and discards entries it
+records itself. The scan and units share the file's checker, whose types
+the views hold. A unit that instantiates a generic from another file still
+lacks that body's views and can overstate stops there. This supersedes the
+census behavior described in the production `relation_views.go` comment,
+which stays in place to avoid rekeying production products.
