@@ -49,6 +49,7 @@ func (l *lowering) instantiateFunctionSignature(call *ast.Node, declaration *ast
 		}
 	}
 
+	concreteTypes = l.genericVoidCallBindings(declaration, target, resolved, concreteTypes)
 	if err := l.refuseGenericVoidReads(call, declaration, concreteTypes, target, resolved); err != nil {
 		return 0, err
 	}

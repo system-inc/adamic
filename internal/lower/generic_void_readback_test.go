@@ -2,6 +2,8 @@ package lower
 
 import (
 	"errors"
+	"os/exec"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -10,6 +12,9 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/system-inc/adamic/internal/load"
+	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/internal/toolchain"
 )
 
 func TestGenericVoidReadbackUsesOwnSignature(t *testing.T) {
@@ -172,6 +177,100 @@ function outer<U>() {
 			binder := types.GetTypeAtLocation(declaration.TypeParameters()[0].Name())
 			if actual := l.genericVoidProvenNonvoid(declaration, binder, target, resolved); actual != probe.want {
 				t.Fatalf("binding %s: proven nonvoid = %t, want %t", probe.binder, actual, probe.want)
+			}
+		})
+	}
+}
+
+func TestGenericVoidSelectedOverload(t *testing.T) {
+	const source = `
+interface B {value: number}
+interface Files<T> {kind: "files"; item: T; close: () => void}
+interface Config<T> {kind: "config"; item: T; close: () => void}
+function watch<T extends B>(host: Files<T>): number;
+function watch<T extends B>(host: Config<T>): number;
+function watch<T extends B>(host: Files<T> | Config<T>%s): number {
+    const {item} = host;
+    return item.value;
+}
+const item: B = {value:42};
+const config: Config<B> = {kind:"config", item, close:()=>{}};
+console.log(String(watch(config)));
+`
+	for _, row := range []struct{ name, extra string }{
+		{"matching", ""},
+		{"extra optional parameter", ", unused?: number"},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			path := writeAgreementSource(t, "main.ts", strings.Replace(source, "%s", row.extra, 1))
+			program := agreeEntry(t, path, nil, 0, nil, nil)
+			binary := filepath.Join(t.TempDir(), "native")
+			if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
+				t.Fatal(err)
+			}
+			command := exec.CommandContext(t.Context(), binary)
+			command.Env = toolchain.Env("ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
+			output, err := command.CombinedOutput()
+			if err != nil || string(output) != "42\n" {
+				t.Fatalf("sanitized native: output %q, error %v", output, err)
+			}
+		})
+	}
+}
+
+func TestGenericVoidSelectedOverloadFallback(t *testing.T) {
+	for _, row := range []struct {
+		name, overloadConstraint, implementationConstraint, handler, annotation, value, stdout string
+	}{
+		{"void", "", "", "T", "void", "undefined", "undefined\n"},
+		{"different constraint", " extends B", " extends {}", "T", "Narrow", "{ value: 42, label: 'value' }", "[object Object]\n"},
+		{"incompatible parameter", " extends B", " extends B", "B", "Narrow", "{ value: 42, label: 'value' }", "[object Object]\n"},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			source := `
+interface B { value: number }
+interface Narrow extends B { label: string }
+interface Files<T> { files: T; close: () => void }
+interface Config<T> { item: T; handle: (x: T) => void }
+interface ImplementationConfig<T> { item: T; handle: (x: ` + row.handler + `) => void }
+function watch<T` + row.overloadConstraint + `>(host: Files<T>): string;
+function watch<T` + row.overloadConstraint + `>(host: Config<T>): string;
+function watch<T` + row.implementationConstraint + `>(host: Files<T> | ImplementationConfig<T>): string {
+    if ("item" in host) { const {item} = host; return String(item); }
+    const {files} = host;
+    return String(files);
+}
+const config: Config<` + row.annotation + `> = { item: ` + row.value + `, handle: () => {} };
+const result = watch(config);
+console.log(result);
+`
+			file := writeAgreementSource(t, "main.ts", source)
+			if got := runAgreementNode(t, file); got.code != 0 || string(got.stdout) != row.stdout {
+				t.Fatalf("source Node: exit %d, stdout %q, stderr %q", got.code, got.stdout, got.stderr)
+			}
+			program, err := load.Load([]string{file})
+			if err != nil {
+				t.Fatal(err)
+			}
+			entry := program.Files()[0]
+			types, release := program.Checker(t.Context(), entry)
+			defer release()
+			statements := entry.Statements.Nodes
+			declaration := statements[7]
+			call := statements[9].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Initializer()
+			target, resolved := types.GetSignatureFromDeclaration(declaration), types.GetResolvedSignature(call)
+			if resolved == nil || resolved.Target() == nil || resolved.Target().Declaration() != statements[6] {
+				t.Fatal("expected the second overload")
+			}
+			l := &lowering{checker: types, program: program}
+			// Probe the call's binder and void check directly. Overload layout
+			// checks can decline a fixture before this check runs.
+			bound := l.instanceTypes(declaration, target, resolved)
+			checked := l.genericVoidCallBindings(declaration, target, resolved, bound)
+			err = l.refuseGenericVoidReads(call, declaration, checked, target, resolved)
+			var refused *Refused
+			if !errors.As(err, &refused) || !strings.HasPrefix(refused.What, "a generic instantiated at void whose body reads the value: watch's T = void (read from the signature)") {
+				t.Fatalf("want the existing void refusal, got %v", err)
 			}
 		})
 	}
