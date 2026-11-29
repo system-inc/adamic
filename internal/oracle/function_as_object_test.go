@@ -12,7 +12,9 @@ import (
 // named (e06), or panicked on a union member the checker narrowed away (e05, e08), while native handed clang a
 // closure in an object slot. Language's probes e05 to e08 (#6gjpbmz), the argument road beside them, and the
 // controls: an honest object through the same views agrees (e07), and a function seen as a function type or as an
-// interface with a call signature still lowers and agrees. lib's Function is no slot this stop judges.
+// interface with a call signature still lowers and agrees. lib's Function is no slot this stop judges, but every
+// other library type is: Readonly and Partial of a program shape, and Object (Compiler's probe, where Readonly read
+// name as undefined on the JavaScript backend at b27afecc, J-0ae74sb).
 func TestFunctionSeenAsObjectStops(t *testing.T) {
 	t.Parallel()
 	const stop = "a function value of type () => void seen as Named, an object type without a call signature, whose properties would be read off the function"
@@ -24,6 +26,9 @@ func TestFunctionSeenAsObjectStops(t *testing.T) {
 		{name: "e06.ts", stdout: "named\n", refusal: ":7:31: stage 0 can't lower " + stop + " yet"},
 		{name: "e08.ts", stdout: "named\n", refusal: ":11:19: stage 0 can't lower " + stop + " yet"},
 		{name: "argument.ts", stdout: "named\n", refusal: ":8:3: stage 0 can't lower " + stop + " yet"},
+		{name: "readonly.ts", stdout: "named\n", refusal: ":6:28: stage 0 can't lower a function value of type () => void seen as Readonly<Shape>, an object type without a call signature, whose properties would be read off the function yet"},
+		{name: "partial.ts", stdout: "named\n", refusal: ":7:27: stage 0 can't lower a function value of type () => void seen as Partial<Shape>, an object type without a call signature, whose properties would be read off the function yet"},
+		{name: "object.ts", stdout: "true\n", refusal: ":2:19: stage 0 can't lower a function value of type () => void seen as Object, an object type without a call signature, whose properties would be read off the function yet"},
 		{name: "e06.a", refusal: ":7:31: Adamic 0.1 refuses " + stop + "; give the type the function's call signature, or hand an object holding the members it names (adamic/invariant-mutable)"},
 		{name: "e07.ts", stdout: "object\nundefined\nliteral named\n"},
 		{name: "control_arrow.ts", stdout: "called\n"},
