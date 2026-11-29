@@ -1,0 +1,5 @@
+PASS 1-apply
+PASS 2-stock-tsc
+main diagnostics 0, head diagnostics 0, new diagnostics 0
+PASS 3-api
+PASS 5-adaptation

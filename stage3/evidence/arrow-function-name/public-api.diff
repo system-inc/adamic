@@ -1,0 +1,11 @@
+--- main/typescript.d.ts
++++ head/typescript.d.ts
+@@ -4997,7 +4997,7 @@
+         readonly modifiers?: NodeArray<Modifier> | undefined;
+         readonly equalsGreaterThanToken: EqualsGreaterThanToken;
+         readonly body: ConciseBody;
+-        readonly name: never;
++        readonly name?: undefined;
+     }
+     interface LiteralLikeNode extends Node {
+         text: string;

@@ -1,0 +1,7 @@
+=== RUN   TestShard_Stage3LaneByteComparisons
+=== PAUSE TestShard_Stage3LaneByteComparisons
+=== CONT  TestShard_Stage3LaneByteComparisons
+    shards_generated_test.go:39: build stage3-adapted-tree dfe3d0ca21fc hit 1.23
+--- PASS: TestShard_Stage3LaneByteComparisons (17.32s)
+PASS
+ok  	github.com/system-inc/adamic/stage3/lane	17.376s

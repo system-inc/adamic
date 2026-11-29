@@ -1,0 +1,6 @@
+{"owner":"ArrowFunction","member":"name","files":1}
+Required name rejected by member_check
+FAIL: test_lane_committed_sanction_matches_full_tree_generation (test_sanctioned_api_freshness.SanctionedApiFreshnessTests.test_lane_committed_sanction_matches_full_tree_generation)
+  File "/workspace/scratch/arrow-results/plants.y7QhmL/repo/stage3/lane/test_sanctioned_api_freshness.py", line 53, in test_lane_committed_sanction_matches_full_tree_generation
+    self.fail('sanctioned-api.json differs from full tree generation; first differing keys: '
+AssertionError: sanctioned-api.json differs from full tree generation; first differing keys: $.diff_lines[467], $.diff_lines[483], $.diff_lines[484], $.diff_lines[485], $.diff_lines[486], $.diff_lines[487], $.diff_lines[488], $.diff_lines[489]

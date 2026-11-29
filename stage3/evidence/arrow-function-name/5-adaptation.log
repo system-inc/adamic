@@ -1,0 +1,3 @@
+{"rule":103,"owner":"PathPathComponents","declaration":"export interface PathPathComponents<T extends Path = Path> extends Array<T> { __pathComponensBrand: undefined; }","edits":0}
+{"members":32,"sites":37,"reads":0,"writes":0,"tests":0,"amendment":{"key":"_isResolvedConfigFileName","declarations":[{"file":"lib/typescript.d.ts","owner":"ResolvedConfigFileName","line":6003},{"file":"src/compiler/types.ts","owner":"ResolvedConfigFileName","line":4562},{"file":"tests/baselines/reference/api/typescript.d.ts","owner":"ResolvedConfigFileName","line":6003}],"sourceDeclarations":1,"publicDeclarations":2,"reads":0,"writes":0,"tests":0,"scope":"whole checkout except dependencies, Git metadata and generated builds"}}
+{"publicLines":1,"identicalJavaScriptFiles":9,"replayEdits":0}

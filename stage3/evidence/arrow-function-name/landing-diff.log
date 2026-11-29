@@ -1,0 +1,12 @@
+PASS shard runtime acae5f40b8f7d5ba5f6bffe23f997bbbbdf781826d5edb82c3953f3612582687
+PASS sanctioned API declaration count 288
+stage3/adapt/40-explicit-any/LEDGER.md
+stage3/adapt/40-explicit-any/README.md
+stage3/adapt/40-explicit-any/adapt.cjs
+stage3/adapt/40-explicit-any/api-sanctions.json
+stage3/adapt/40-explicit-any/arrow-function-name.cjs
+stage3/adapt/40-explicit-any/arrow-function-name.json
+stage3/adapt/40-explicit-any/brands-undefined-proof.cjs
+stage3/lane/sanctioned-api.json
+stage3/lane/shard-plan.json
+stage3/lane/test_check.py

@@ -1,0 +1,40 @@
+submit-gates: head eb9ee8c4 on d94324a8, main's tip d94324a8
+advisory: this checklist never authorizes a submit; a gate shown as met is one the accepter still checks, and the accepter, Compiler or Adamic, is the authority
+rules fired:
+  every-head: every head
+  harness: 3 paths under stage3/lane/**, first stage3/lane/sanctioned-api.json
+  adaptation: 7 paths under stage3/adapt/**, first stage3/adapt/40-explicit-any/LEDGER.md
+gates owed:
+  unproven   format                     (every-head) no job ran the command
+             ask: ahra loom job "$(git -C /workspace/scratch/arrow-function-name show d94324a87b9b399944e31cc69cde0c493b548315:cloud/gates/format.sh)" --kind proof --task py82sgy --title "format at eb9ee8c4" --at adamic@eb9ee8c4a0ea98275f418db111c316cea86b6703
+  unproven   touched-packages-whole     (every-head) no job ran the command
+             ask: ahra loom job "$(git -C /workspace/scratch/arrow-function-name show d94324a87b9b399944e31cc69cde0c493b548315:cloud/gates/touched-packages-whole.sh)" --kind proof --task py82sgy --title "touched-packages-whole at eb9ee8c4" --at adamic@eb9ee8c4a0ea98275f418db111c316cea86b6703 --size F16
+  unproven   compilercensus             (every-head) no job ran the command
+             ask: ahra loom job "$(git -C /workspace/scratch/arrow-function-name show d94324a87b9b399944e31cc69cde0c493b548315:cloud/gates/compilercensus.sh)" --kind proof --task py82sgy --title "compilercensus at eb9ee8c4" --at adamic@eb9ee8c4a0ea98275f418db111c316cea86b6703
+  unproven   parallelcensus             (every-head) no job ran the command
+             ask: ahra loom job "$(git -C /workspace/scratch/arrow-function-name show d94324a87b9b399944e31cc69cde0c493b548315:cloud/gates/parallelcensus.sh)" --kind proof --task py82sgy --title "parallelcensus at eb9ee8c4" --at adamic@eb9ee8c4a0ea98275f418db111c316cea86b6703
+  unproven   lane-whole-sealed          (harness) no job ran the command
+             ask: ahra loom job "$(git -C /workspace/scratch/arrow-function-name show d94324a87b9b399944e31cc69cde0c493b548315:cloud/gates/lane-whole-sealed.sh)" --kind proof --task py82sgy --title "lane-whole-sealed at eb9ee8c4" --at adamic@eb9ee8c4a0ea98275f418db111c316cea86b6703 --size F64 --ceiling 120m
+  unproven   unit-census-entry          (adaptation) no job ran the command
+             ask: ahra loom job "$(git -C /workspace/scratch/arrow-function-name show d94324a87b9b399944e31cc69cde0c493b548315:cloud/gates/unit-census-entry.sh)" --kind proof --task py82sgy --title "unit-census-entry at eb9ee8c4" --at adamic@eb9ee8c4a0ea98275f418db111c316cea86b6703 --size F64 --ceiling 120m --needs History
+  unproven   unit-census-directory      (adaptation) no job ran the command
+             ask: ahra loom job "$(git -C /workspace/scratch/arrow-function-name show d94324a87b9b399944e31cc69cde0c493b548315:cloud/gates/unit-census-directory.sh)" --kind proof --task py82sgy --title "unit-census-directory at eb9ee8c4" --at adamic@eb9ee8c4a0ea98275f418db111c316cea86b6703 --size F64 --ceiling 120m --needs History
+  unproven   stock-js-identical         (adaptation) owed by hand, the accepter checks: tsc's emit of the adapted files byte for byte against stock's; no tool on main compares them yet
+  unproven   declarations-identical     (adaptation) no job ran the command
+             ask: ahra loom job "$(git -C /workspace/scratch/arrow-function-name show d94324a87b9b399944e31cc69cde0c493b548315:cloud/gates/declarations-identical.sh)" --kind proof --task py82sgy --title "declarations-identical at eb9ee8c4" --at adamic@eb9ee8c4a0ea98275f418db111c316cea86b6703 --size F64 --ceiling 90m
+  unproven   adapter-plants-red         (adaptation) owed by hand, the accepter checks: the adapter's plant kit job ran at this head, its tail ends with VERDICT n of n red with n greater than zero, and each plant in the kit is red on its expected line
+  unproven   value-count-reached        (adaptation, unless stock-js-identical) owed by hand, the accepter checks: the adaptation's value count job: 0 counterexamples, and calls observed above 0 on the changed path, or a fixture held to Node that drives it
+  unproven   adaptation-value-identical   (adaptation, unless stock-js-identical) owed by hand, the accepter checks: test.cjs drives stock and adapted tsc on inputs reaching each changed branch, the reader's line-by-line statement covers identity, key order, thrown errors and the timing of reads, and any change in those observations goes to Adamic
+same diff:
+  found      one-head                 (a head is one change) one change on d94324a8, 1 commits
+  found      gates-changed            (the judge's own code) the head changes no judging code
+  unproven   mutant-evidence-path     (harness) the head's paths hold no *.mutants.md naming the test that goes red with the change undone
+  unproven   adapter-structural-pins  (adaptation) stage3/adapt/40-explicit-any/brands-undefined-proof.cjs hashes 'fs.readFileSync(f)', a whole file
+  found      ledger-line              (adaptation) stage3/adapt/40-explicit-any/LEDGER.md changed
+  unproven   adapter-table-mentions   (adaptation) owed by hand, the accepter checks: where the adapter rests on a table tsc declares, every mention of the table across src/ is in a reviewed set, and every value read out of it is followed through each function it's passed to, each pinned by its -before text and declared once, until it's only read into primitives; a form outside that is named in the README as the pin-time audit's; any other mention refuses
+  unproven   adapter-output-test      (adaptation, unless stock-js-identical) no test.cjs beside the adapter in stage3/adapt/40-explicit-any
+choice (adaptation): stock-js-identical, or value-count-reached and adaptation-value-identical and adapter-output-test: evidence for neither
+note: adaptation: its accepter is Adamic, unless the shape is one she ruled Compiler's (the enumerated-table shape), or the head shows value-identity under adaptation-value-identical (her Nov 24 widening); anything that changes identity, key order or a failure path stays hers
+note: adaptation: fresh, or freshStack when submitted as a set; this script reports one head, so a set's combined census (freshStack) is the accepter's to read
+verdict: 16 owed with no evidence found, each for the accepter to check: format, touched-packages-whole, compilercensus, parallelcensus, lane-whole-sealed, unit-census-entry, unit-census-directory, stock-js-identical, declarations-identical, adapter-plants-red, value-count-reached, adaptation-value-identical, mutant-evidence-path, adapter-structural-pins, adapter-table-mentions, adapter-output-test
+advisory: this checklist never authorizes a submit; a gate shown as met is one the accepter still checks, and the accepter, Compiler or Adamic, is the authority
