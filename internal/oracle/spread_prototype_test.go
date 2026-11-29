@@ -56,16 +56,15 @@ func genericClaim(class, member string) string {
 // naming the field, the spread and the class, in .ts. c13 reads it after an untagged predicate that skips
 // weight, since its source declares it (ruling 11, #4cvdkk3): the predicate's own view takes weight into its
 // contract, so a getter of that name reaching it stops first, as the tagged c13t does on main.
-// written_after writes the getter's name after the spread, where a copy laid out on Sized's data shape had no
-// slot for it (main stopped its read on the same compiler bug, then stopped the literal), so finishAccessors makes
-// it a SpreadWith literal and the write lands as the copy's own key, as Node's does (#vjvcnnj's write half,
+// written_after writes the getter's name after the spread, where a copy laid out on Sized's data shape had no slot
+// for it (main stopped its read on the same compiler bug, then stopped the literal), so finishAccessors makes it a
+// SpreadWith literal and the write lands as the copy's own key, as Node's does (#vjvcnnj's write half,
 // spreadWritesPassedGetter): it lowers and agrees. written_after_fields holds the layout seam Compiler named: the
-// copy is read by label and count after the write and passed with built to one describe that reads all three,
-// while an honest literal lays weight at slot 0 where spread_with appends it at 2, after Sized's public fields,
-// which keep the plain copy's slots (object_spread.c), so a read by a stale offset would be a wrong value or an
-// ASan report. own_field (the class's weight an
-// own data field) and method (a class's method, which the checker drops from the spread's type) lower and agree with
-// Node.
+// copy is read by label and count after the write and passed with built to one describe that reads all three, while
+// an honest literal lays weight at slot 0 where spread_with appends it at 2, after Sized's public fields, which keep
+// the plain copy's slots (object_spread.c), so a read by a stale offset would be a wrong value or an ASan report.
+// own_field (the class's weight an own data field) and method (a class's method, which the checker drops from the
+// spread's type) lower and agree with Node.
 //
 // In .a the spread itself is refused, by Adamic's amendment of ruling 91 (#vjvcnnj), when its source's type
 // declares as a field a member a class reaching it holds on its prototype: c13b_a's getter, setter_a's setter,

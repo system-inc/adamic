@@ -437,7 +437,7 @@ func (l *lowering) finishAccessors() error {
 					// A literal that writes after its spread a name the spread may pass over as a class's prototype
 					// getter is a SpreadWith one, so the write is appended as an own key where the source class's data
 					// shape has no slot for it (spreadWritesPassedGetter, #vjvcnnj's write half). Like objectLiteral's
-					// spreadWith, it reserves no Empty layout, since the primitive makes an undefined source an empty one.
+					// spreadWith, it reserves no Empty layout: the primitive makes an undefined source an empty one.
 					if !expression.SpreadWith && l.spreadWritesPassedGetter(expression) {
 						expression.SpreadWith = true
 						expression.Empty = nil
@@ -626,11 +626,10 @@ func (l *lowering) spreadGetters(literal ir.ObjectLiteral) []int {
 // keys Node's spread runs and copies, and a class instance with an accessor named as one of its public fields, which
 // would put a getter on a copied name (object_spread.c's backstop). A class whose accessors are all on its prototype
 // passes, the narrowing of #vjvcnnj's write half: Node's spread copies own enumerable keys only, so a prototype
-// accessor is never copied, on Node or natively: a name the literal writes is the write's own key, and a read of
-// any other from the copy stays #7mjgxkc's stop (spreadCopyRead, which sees through a SpreadWith literal to its
-// source). It asks what spreadGetters asks, every
-// registered class whose instances are assignable to the type the spread sees, all of them when that type isn't
-// known, so it fails closed, and a fresh data literal has none.
+// accessor is never copied, on Node or natively: a name the literal writes is the write's own key, and a read of any
+// other from the copy stays #7mjgxkc's stop (spreadCopyRead, which sees through a SpreadWith literal to its source).
+// It asks what spreadGetters asks, every registered class whose instances are assignable to the type the spread
+// sees, all of them when that type isn't known, so it fails closed, and a fresh data literal has none.
 func (l *lowering) spreadAccessorClass(literal ir.ObjectLiteral) string {
 	if plainDataSpreadSource(literal.Spread) {
 		return ""

@@ -150,15 +150,15 @@ func (l *lowering) spreadCopyRead(reach *accessorReach, copied map[string]string
 	return nil
 }
 
-// spreadWithSourceGetter is the class whose name getter a SpreadWith literal reaching literal's source may leave
-// out of its copy, through any spread between them. A copy is judged by the type its own spread sees, and a
-// SpreadWith literal's type holds the names it adds, which the class's instances don't have, so { ...inner }
-// over inner = { ...built, extra: 1 } can't find built's getter by its own type: the getter is the SpreadWith
-// literal's to say (spreadLeftGetters), a literal finishAccessors routes to spread_with counted as one
-// (spreadWithLiteral). A reach the graph can't close fails closed on the getters some SpreadWith literal in the
-// program may leave out (spreadWithCopied), so a program without one stops nothing new here. The names literal
-// itself writes aren't taken off here: a copy of a SpreadWith copy is laid out by its own spread, which may find
-// no getter to route it by, so its write of the name is judged as the read of a copy that may lack it, failing closed.
+// spreadWithSourceGetter is the class whose name getter a SpreadWith literal reaching literal's source may leave out
+// of its copy, through any spread between them. A copy is judged by the type its own spread sees, and a SpreadWith
+// literal's type holds the names it adds, which the class's instances don't have, so { ...inner } over inner = {
+// ...built, extra: 1 } can't find built's getter by its own type: the getter is the SpreadWith literal's to say
+// (spreadLeftGetters), a literal finishAccessors routes to spread_with counted as one (spreadWithLiteral). A reach
+// the graph can't close fails closed on the getters some SpreadWith literal in the program may leave out
+// (spreadWithCopied), so a program without one stops nothing new here. The names literal itself writes aren't taken
+// off here: a copy of a SpreadWith copy is laid out by its own spread, which may find no getter to route it by, so
+// its write of the name is judged as the read of a copy that may lack it, failing closed.
 func (l *lowering) spreadWithSourceGetter(reach *accessorReach, literal ir.ObjectLiteral, name string, seen map[int]bool) (string, bool) {
 	allocations := reach.graph.ReachingAllocations(literal.Spread)
 	if allocations.Unknown {
