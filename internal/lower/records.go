@@ -678,6 +678,12 @@ func (l *lowering) recordStorageView(node *ast.Node) error {
 	if source == nil {
 		return nil
 	}
+	// The JSON object arm tests the union before handing this slot its existing record.
+	if node.Kind == ast.KindAsExpression && l.refusal.checkedCasts[node] {
+		if proof, err := l.castProof(node); err == nil && proof.arrayArm != nil && proof.arrayArm.jsonObject {
+			return nil
+		}
+	}
 	// A .ts view may drop a named contract its reads hold (droppedContractRead); .a refuses it at the
 	// write (#bq3fvdt), in recordDeclaredKeyRefusal before this rule.
 	l.droppedContractsRead = strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".ts")
