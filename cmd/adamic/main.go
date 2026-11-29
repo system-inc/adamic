@@ -5,6 +5,7 @@
 //	adamic js <file.a|file.ts>              print the program as JavaScript
 //	adamic worker <entry.a> --out <dir>    generate a Cloudflare Worker
 //	adamic build <file.a|file.ts> -o <out>  compile it to a native binary
+//	adamic upgrade [<version>]              install the latest release, or that one, beside this and move the link
 //	adamic --help | -h                      print the usage
 //	adamic --version                        name the commit, the Go and the clang a bug report needs
 //
@@ -42,6 +43,7 @@ const usage = `usage:
   adamic worker <entry.a> --out <directory> [--wasm <name>[,<name>...]]
   adamic js <file.a|file.ts> [--module-format commonjs-bundle|esm] [--explain-checks]
   adamic build [--target wasm32-wasi] [--reactor] <file.a|file.ts> -o <out> [--count] [--debug] [--sanitize] [--tsgo <archive>] [--export <name>]... [--abi-json <path>] [--module-format commonjs-bundle|esm] [--explain-checks]
+  adamic upgrade [<version>]
   adamic --help | -h
   adamic --version`
 
@@ -91,6 +93,8 @@ func run(arguments []string) (code int) {
 	case len(arguments) == 1 && arguments[0] == "--version":
 		writeVersion(os.Stdout)
 		return 0
+	case (len(arguments) == 1 || len(arguments) == 2) && arguments[0] == "upgrade":
+		return upgradeCommand(arguments[1:])
 	case len(arguments) >= 2 && arguments[0] == "worker":
 		return workerCommand(arguments[1:])
 	case len(arguments) >= 2 && arguments[0] == "types":
