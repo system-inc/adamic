@@ -2,7 +2,7 @@
 """The gates an Adamic head owes before `ahra loom submit`, and the evidence Loom's jobs hold for each: a checklist.
 
 Usage: submit-gates.py --head <sha> --main <sha> --repository <path> --jobs <rows.json> --task <id>
-                       [--live-hole] [--gates <directory>] [--json]
+                       [--parent <sha> ...] [--live-hole] [--gates <directory>] [--json]
 
 It is advisory (Adamic's ruling on #v3q9ayd, Nov 23 14:33Z). It never authorizes a submit: a gate it shows as met is one
 the accepter still checks, and the accepter, Compiler or Adamic, is the authority, whose accept stays a comment on the
@@ -15,9 +15,12 @@ matches the head's diff against main fires, and the head owes the union of what 
 fixed recipe cloud/gates/<gate>.sh run as a Loom job, and same-diff rows, read from the diff itself. It shows evidence
 for a gate only from a job row that is fresh and green by the map's definitions: its command's sha256 is the recipe's
 read at main's tip, its commit is the head's own sha, it exited 0, and a paired gate's base, read from the verdict line
-the recipe ends on, is main's tip or a main commit with no lowering-side change since. The rows are what
-`ahra loom job <id> --json` prints, as a list, an object holding `jobs`, or one a line. It reads only git and that file:
-nothing is run or asked.
+the recipe ends on, is main's tip or a main commit with no lowering-side change since. A paired gate whose base main
+has since moved past by a lowering-side change passes at that base, named stale, only when the head clears the overlap
+test (overlap_test, the paired-overlap row; Compiler on #vkg2c9v, Nov 29 22:24:49Z), and refuses with a re-cut when it
+doesn't. The rows are what `ahra loom job <id> --json` prints, as a list, an object holding `jobs`, or one a line. It
+reads only git and that file: nothing is run or asked, and the overlap test's merge writes unreachable objects, never a
+ref.
 
 It shows evidence only where it checks it by exact equality: a recipe's command sha256, the repository, the head's own
 sha, an exit code, or a fixed line the recipe itself prints. A trigger fires on any byte change to the files it reads,
@@ -27,13 +30,20 @@ owed by hand, printed as what the accepter checks.
 It prints every owed gate and same-diff row with its evidence, or with why none was found (and for a gate the exact
 `ahra loom job` line that asks it), then a verdict naming every one it couldn't prove. Its exit code reports and gates
 nothing: 0 when it found evidence for every owed gate and row, 1 when it didn't (a checklist with items open, never a
-refusal), and 2 when the head, the map or the rows can't be read, or the head is more than one commit on main.
+refusal), and 2 when the head, the map or the rows can't be read, or the head is more than one commit on main (or, with
+--parent, on its parent).
 
 A head is one commit on main: its parent is a main commit, since every recipe reads its base as HEAD^ (gate_base), and
 on a head of several commits a paired gate measures the last commit alone. Any other head, a merge of main into it
 among them, is refused before anything else is read, `FAIL base: head is N commits on main; squash to one`, N counted
 from main's tip to the head (Compiler on #vkg2c9v, Nov 29). Two heads merged together are two, which the report says.
 Several --head arguments are each reported on their own.
+
+A stacked head, submitted with `ahra loom submit --parent`, is one commit on its parent instead, and its paired base
+is that parent's sha (Compiler on #etgb12g, Nov 29). --parent names each member below it, nearest first, down to the
+stack's root, which is one commit on main; every member is one commit on the next, and the stack is at most five deep
+counting the head (stack_refusal). Its rules fire on the stack's whole change from the root's base on main, and its
+paired gates' freshness and overlap are read there, since a member's own parent is never main's.
 
 mutants-red holds one job per mutant the head's *.mutants.md declares, each its own command, cloud/gates/mutants-red.sh
 with that mutant written in, red at the head by the line the recipe prints only when the mutant's own test failed. An
@@ -103,6 +113,12 @@ FreshDirectories = ("internal/lower", "internal/ir", "internal/flow", "internal/
 # Gates compared against a base: their recipe reads HEAD^ and ends on its verdict line naming it, which fresh holds to
 # main's tip.
 PairedGates = ("admission-delta", "unit-census-entry", "unit-census-directory")
+# Loom's limit on a stack of heads submitted with --parent, the head counted (Compiler on #etgb12g, Nov 29)
+StackDepth = 5
+# What the admission-delta recipe prints of the programs the delta newly admitted (cloud/gates/admission-delta.sh): its
+# count line, then one line for each of the first 40 paths, read as the tail's lines after the count, each stripped.
+AdmittedCount = re.compile(r"verdict pass, admitted (\d+), admitted_paths listed (\d+)\Z")
+AdmittedPath = re.compile(r"admitted (\S.*)\Z")
 # Outcomes that are no verdict on the head: Loom's or the machine's failure, an end someone asked for, a job replaced,
 # and a job not ended yet. Every other outcome is a verdict, and only Exit 0 is green.
 NotVerdicts = ("Infrastructure", "Cancelled", "Superseded", None)
@@ -834,6 +850,29 @@ def row_skip_census(diff, rule_ids):
     return False, owed_by_hand("skip-census-row") + skips
 
 
+def row_paired_overlap(diff, rule_ids):
+    """The overlap test's three parts, each printed for the accept comment (Compiler on #vkg2c9v, Nov 29 22:24:49Z).
+    Owed beside the paired gates, by the rule that owed the first of them, whenever main has moved past the head's base
+    by a lowering-side change, never by a trigger of its own. Held when the merge is clean and no file is shared, and the
+    paired three then pass at their base, named stale. The newly admitted programs are listed, never judged here: the
+    daily agreement run holds them at main's tip the next morning."""
+    overlap = diff.overlap
+    merge = ("clean" if overlap["mergeTree"] == "clean"
+             else "conflicts in " + (", ".join(overlap["conflicted"]) or "no named file"))
+    if overlap["admitted"] is None:
+        admitted = f"newly admitted none listed: {overlap['admittedWhy']}"
+    else:
+        admitted = f"newly admitted {len(overlap['admitted'])}" + (
+            f": {', '.join(overlap['admitted'])}" if overlap["admitted"] else "")
+    read = (f"base {overlap['base'][:8]}, stale by {overlap['staleBy']} lowering-side files of the "
+            f"{overlap['mainChanged']} main changed since; merge-tree --write-tree against main's tip: {merge}; files "
+            f"both the head and main changed since the base: {', '.join(overlap['shared']) or 'none'}; {admitted}")
+    refused = overlap_refusal(overlap)
+    if refused:
+        return False, f"{read}; {refused}: re-cut onto main's tip and rerun every gate the head owes"
+    return True, f"{read}; the paired gates pass at their base, named stale"
+
+
 RowReaders = {
     "skip-census-row": row_skip_census,
     "adapter-structural-pins": row_structural_pins,
@@ -844,6 +883,7 @@ RowReaders = {
     "pending-sidecar": row_pending,
     "ledger-line": row_ledger,
     "mutant-evidence-path": row_mutant_evidence,
+    "paired-overlap": row_paired_overlap,
 }
 
 
@@ -901,6 +941,66 @@ def fresh_base(repository, base, main):
     return None
 
 
+def overlap_test(repository, base, head, main):
+    """The overlap test a head clears to submit on its paired gates stale at their base (Compiler on #vkg2c9v, Nov 29
+    22:24:49Z): `git merge-tree --write-tree` of main's tip and the head is clean, and no file the head changes since its
+    base is among the files main changed since it. The two censuses count stops, so a stale count is wrong only about
+    cost; the Queue's block tests the merge with main whole; and the admission delta goes stale only where main changed
+    what its programs lower through, which a shared file shows. Both name-only diffs are read with no rename detection,
+    so a rename on either side still names its old path. The test's third part, the delta's newly admitted programs, is
+    the admission delta's own evidence (admitted_programs), filled in once the gates are judged.
+
+    As a dict: the base, staleBy (the lowering-side files main changed since it, fresh's count, the files that make the
+    pair stale), mainChanged (every file main changed since it), the merge's state and its conflicted names as git
+    writes them, and the shared files."""
+    merged = repository.git("merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", main, head, check=False)
+    if merged.returncode not in (0, 1):
+        raise Unreadable(f"git merge-tree --write-tree {main[:8]} {head[:8]}: "
+                         f"{merged.stderr.decode(errors='replace').strip()}")
+
+    def changed(newer, *directories):
+        names = repository.git("diff", "--no-renames", "--name-only", "-z", base, newer, "--", *directories).stdout
+        return {name.decode() for name in names.split(b"\0") if name}
+
+    on_main = changed(main)
+    return {"base": base, "staleBy": len(changed(main, *FreshDirectories)), "mainChanged": len(on_main),
+            "mergeTree": "clean" if merged.returncode == 0 else "conflicts",
+            "conflicted": sorted({name.decode() for name in merged.stdout.split(b"\0")[1:] if name}),
+            "shared": sorted(on_main & changed(head)), "admitted": None, "admittedWhy": None}
+
+
+def overlap_refusal(overlap):
+    """Why the head doesn't clear the overlap test, or None when it does: a merge with main's tip that conflicts, or a
+    file both the head and main changed since the head's base. Either re-cuts the head onto main's tip."""
+    refused = []
+    if overlap["mergeTree"] != "clean":
+        refused.append(f"git merge-tree against main's tip conflicts in {', '.join(overlap['conflicted']) or 'no named file'}")
+    if overlap["shared"]:
+        refused.append(f"the head changes {', '.join(overlap['shared'])}, which main changed since its base")
+    return "; ".join(refused) or None
+
+
+def admitted_programs(tail):
+    """The admission delta's newly admitted programs as its recipe lists them in a job's tail, (paths, None), or (None,
+    why) when the tail doesn't list them whole: the recipe prints the first 40, and a delta admitting more holds the
+    rest in its job's delta.json, which this script never reads."""
+    lines = [line.strip() for line in (tail or "").splitlines()]
+    counts = [index for index, line in enumerate(lines) if AdmittedCount.match(line)]
+    if not counts:
+        return None, "its tail holds no `verdict pass, admitted N, admitted_paths listed N` line"
+    found = AdmittedCount.match(lines[counts[-1]])
+    admitted, listed = int(found.group(1)), int(found.group(2))
+    paths = []
+    for line in lines[counts[-1] + 1:]:
+        path = AdmittedPath.match(line)
+        if path is None:
+            break
+        paths.append(path.group(1))
+    if admitted != listed or len(paths) != admitted:
+        return None, f"its tail lists {len(paths)} of the {admitted} programs it admitted"
+    return paths, None
+
+
 def ended_at(row):
     """A row's end as an instant, or None when it has none that reads. Loom writes 2026-11-23T09:17:31.241Z; parsed, never
     compared as text, so a precision Loom someday drops can't reorder two ends. One with no zone names no instant, so it
@@ -942,14 +1042,18 @@ def newest_runs(rows, wanted, head):
     return [row for row in verdicts if ended_at(row) == last], ""
 
 
-def judge_gate(gate, recipe, rows, head, main, repository):
+def judge_gate(gate, recipe, rows, head, main, repository, overlap, stack_base):
     """(job id or None, why) for one recipe gate.
 
     The newest run of the recipe at the head that reached a verdict decides, never the newest green: a green and then a
     red at the same sha is a red, since a flake is code until shown otherwise. Only exit 0 is green, and runs that end at
     the same instant are all read, any one not green refusing the gate. A paired gate's verdict is the tail's final line,
     whole: its head must be the job's, its base the head's parent (the base the recipe measured, HEAD^), and that base
-    fresh.
+    fresh, or stale with the head clearing the overlap test read at that base (overlap_test). A stale admission delta
+    also lists its newly admitted programs whole.
+
+    A stacked head's parent is a stack member main doesn't hold, so its freshness and overlap are read at stack_base, the
+    main commit the stack's root is one commit on: the stack's own changes are never main's (stack_refusal).
     """
     newest, why = newest_runs(rows, recipe_hash(recipe), head)
     if newest is None:
@@ -958,6 +1062,7 @@ def judge_gate(gate, recipe, rows, head, main, repository):
         return None, why + (f"; {', '.join(titled)} at the head name it in a title, but their command isn't the recipe"
                             if titled else "")
     parent = repository.text("rev-parse", "--verify", "-q", head + "^").strip() if gate in PairedGates else None
+    held = "fresh and green"
     for row in newest:
         if row.get("outcome") != "Exit" or row.get("exit") != 0:
             return None, f"{row['id']}, the newest verdict at the head, ended {row.get('outcome')} {row.get('exit')}"
@@ -969,10 +1074,30 @@ def judge_gate(gate, recipe, rows, head, main, repository):
                 return None, f"{row['id']}'s verdict line names the head {verdict[2][:8]}, not the job's {head[:8]}"
             if verdict[3] != parent:
                 return None, f"{row['id']}'s verdict line measured the base {verdict[3][:8]}, not the head's parent {str(parent)[:8]}"
-            stale = fresh_base(repository, verdict[3], main)
-            if stale:
-                return None, f"{row['id']}, the newest verdict at the head, is stale: {stale}"
-    return newest[0]["id"], "fresh and green"
+            # A stack member's paired base is its parent, and the stack's base on main is what main moves past
+            judged = verdict[3] if stack_base is None else stack_base
+            measured = (f"base {verdict[3][:8]}" if stack_base is None
+                        else f"its parent {verdict[3][:8]}, on the stack's base {stack_base[:8]}")
+            stale = fresh_base(repository, judged, main)
+            if not stale:
+                if stack_base is not None:
+                    held = f"green at {measured}, fresh"
+                continue
+            # Compiler's ruling on #vkg2c9v (Nov 29 22:24:49Z): a pair stale at its base passes there, named stale, when
+            # the head clears the overlap test, and refuses with a re-cut when it doesn't
+            refused = (overlap_refusal(overlap) if overlap is not None and overlap["base"] == judged
+                       else f"no overlap test was read at its base {judged[:8]}")
+            if refused:
+                return None, (f"{row['id']}, the newest verdict at the head, is stale: {stale}, and {refused}: re-cut "
+                              "onto main's tip and rerun every gate the head owes")
+            held = f"passed at {measured}, stale by {overlap['staleBy']} lowering-side files, overlap empty"
+            if gate == "admission-delta":
+                paths, unread = admitted_programs(row.get("tailText"))
+                if paths is None:
+                    return None, (f"{row['id']} passed at its stale base {verdict[3][:8]}, but {unread}, so its newly "
+                                  "admitted programs aren't listed for the overlap test")
+                held += f", newly admitted {len(paths)}" + (f": {', '.join(paths)}" if paths else "")
+    return newest[0]["id"], held
 
 
 def table_cell(text):
@@ -1159,6 +1284,37 @@ def one_commit_refusal(repository, head, main):
     return f"FAIL base: head is {commits} commits on main; squash to one"
 
 
+def stack_refusal(repository, head, parents, main):
+    """Why a stacked head isn't one commit on its parent atop a stack of one-commit members on main, or None when it is
+    (Compiler on #etgb12g, Nov 29: a `--parent` child is one commit on its parent, and its paired base is that parent's
+    sha). parents names every member below the head, nearest first, each as it was submitted with `ahra loom submit
+    --parent`. The script can't read Loom, so the members are named, never walked: a walk reads every commit as a
+    member, and a member of two commits, whose paired gates measured its last commit alone, would read as two. Each
+    member is one commit on the next, none a merge or already on main, and the last, the stack's root, is one commit on
+    main; the stack is at most StackDepth deep counting the head."""
+    members = [head, *parents]
+    if len(members) > StackDepth:
+        return f"FAIL base: the stack is {len(members)} deep counting the head; Loom stacks at most {StackDepth}"
+    for index, member in enumerate(members):
+        name = f"head {member[:8]}" if index == 0 else f"stack member {member[:8]}"
+        if repository.ancestor(member, main):
+            return f"FAIL base: {name} is already on main {main[:8]}; name the stack from its first member main doesn't hold"
+        if len(repository.text("rev-list", "--parents", "-n", "1", member).split()) != 2:
+            return f"FAIL base: {name} is a merge or has no parent; each member is one commit on its parent"
+        if index + 1 == len(members):
+            if not repository.ancestor(member + "^", main):
+                commits = repository.text("rev-list", "--count", f"{main}..{member}").strip()
+                return f"FAIL base: the stack's root, {name}, is {commits} commits on main; squash to one"
+            continue
+        below = members[index + 1]
+        if repository.commit(member + "^") != below:
+            if not repository.ancestor(below, member):
+                return f"FAIL base: {name} isn't built on its parent {below[:8]}"
+            commits = repository.text("rev-list", "--count", f"{below}..{member}").strip()
+            return f"FAIL base: {name} is {commits} commits on its parent {below[:8]}; squash to one"
+    return None
+
+
 def merged_heads(repository, head, main):
     """Each merge among the head's own commits that joins two lines main doesn't hold, with those parents. A merge of
     main into the head joins one such line, so it is still one head."""
@@ -1191,8 +1347,10 @@ def judge(arguments):
     if held is not None and held != Path(__file__).read_bytes():
         raise Unreadable(f"this {ScriptPath} isn't main's at {main[:8]}: the judge runs as main holds it, "
                          f"git -C {repository.root} show {main}:{ScriptPath}")
-    # A head is one commit on main, refused before anything is read or asked when it isn't (one_commit_refusal)
-    refusal = one_commit_refusal(repository, head, main)
+    # A head is one commit on main, or with --parent one commit on its parent atop a stack of one-commit members on main,
+    # refused before anything is read or asked when it isn't (one_commit_refusal, stack_refusal)
+    parents = [repository.commit(parent) for parent in arguments.parent or []]
+    refusal = stack_refusal(repository, head, parents, main) if parents else one_commit_refusal(repository, head, main)
     if refusal:
         raise Unreadable(refusal)
     map_text = gate_file("diff-to-gates.json")
@@ -1221,8 +1379,26 @@ def judge(arguments):
             notes.append(f"{rule['id']}: {rule['fresh']}; this script reports one head, so a set's combined census "
                          "(freshStack) is the accepter's to read")
 
+    # The overlap test, read once for the head when a paired gate it owes measured a base main has since moved past by a
+    # lowering-side change (overlap_test), and printed as the paired-overlap row, owed by the paired gate's rule
+    overlap = None
+    paired = [gate for gate in owed if gate in PairedGates]
+    if paired and fresh_base(repository, diff.base, main):
+        overlap = overlap_test(repository, diff.base, head, main)
+        rows_owed.setdefault("paired-overlap", owed[paired[0]])
+    diff.overlap = overlap
+
     report = {"head": head, "main": main, "base": diff.base, "commits": len(diff.commits), "liveHole": arguments.live_hole,
-              "fired": fired, "gates": [], "rows": [], "choices": [], "notes": notes}
+              "fired": fired, "gates": [], "rows": [], "choices": [], "notes": notes, "overlap": overlap,
+              "stack": [head, *parents] if parents else None}
+    # A stack member's diff is read from the stack's base on main, so its rules fire on the stack's whole change, the
+    # cumulative code every member's gates run on
+    stack_base = diff.base if parents else None
+    if parents:
+        notes.append(f"stack: the head is one commit on its parent {parents[0][:8]}, {len(parents) + 1} deep on main's "
+                     f"{diff.base[:8]}; its paired gates measured that parent, and their freshness and overlap are read "
+                     "at the stack's base, so the rules fire on the stack's whole change and the admission delta lists "
+                     "only what the head admits over its parent")
     # A head is one change's diff against main's tip (Adamic, 14:33Z), one commit on main by now: a merge on main that
     # joins two heads is two, which the report says
     joined = merged_heads(repository, head, main)
@@ -1234,7 +1410,8 @@ def judge(arguments):
         notes.append("--live-hole: the caller vouches that the task is a live hole on its two-hour clock and that its "
                      "pins ride the line; this script can see neither")
     if diff.base != main:
-        notes.append(f"the head's base {diff.base[:8]} isn't main's tip {main[:8]}: a paired gate's base is held by fresh")
+        notes.append(f"the head's base {diff.base[:8]} isn't main's tip {main[:8]}: a paired gate's base is held by fresh, "
+                     "or passes named stale when the head clears the overlap test (paired-overlap)")
     if held is None:
         notes.append(f"bootstrap: main {main[:8]} holds no {ScriptPath}, so this run's judging code is the caller's, "
                      "never main's (cloud/gates/README.md)")
@@ -1259,7 +1436,7 @@ def judge(arguments):
         elif recipe is None:
             entry["why"] = f"cloud/gates/{gate}.sh isn't at main's tip, so no job can be matched to it"
         else:
-            entry["job"], entry["why"] = judge_gate(gate, recipe, rows, head, main, repository)
+            entry["job"], entry["why"] = judge_gate(gate, recipe, rows, head, main, repository, overlap, stack_base)
             if entry["job"] is None:
                 entry["ask"] = ask_line(gate, recipe, repository, head, main, arguments.task, gates_directory)
         entry["satisfied"] = entry["job"] is not None
@@ -1291,6 +1468,17 @@ def judge(arguments):
                 rows_owed.setdefault(row, f"{rule['id']}, unless {identity}")
         report["choices"].append({"rule": rule["id"], "identity": identity, "value": value_gates + value_rows})
 
+    # The overlap test's third part: the admission delta's newly admitted programs, from the job that holds its gate
+    if overlap is not None:
+        delta = next((entry for entry in report["gates"] if entry["name"] == "admission-delta"), None)
+        if delta is None:
+            overlap["admittedWhy"] = "the head owes no admission-delta"
+        elif delta["job"] is None:
+            overlap["admittedWhy"] = "admission-delta isn't held at the head"
+        else:
+            tail = next(row.get("tailText") for row in rows if row["id"] == delta["job"])
+            overlap["admitted"], overlap["admittedWhy"] = admitted_programs(tail)
+
     for row, rule in rows_owed.items():
         satisfied, why = RowReaders[row](diff, rule)
         entry = {"name": row, "rule": rule, "satisfied": satisfied, "why": why, "byHand": row in ByHandRows}
@@ -1319,6 +1507,7 @@ Advisory = ("advisory: this checklist never authorizes a submit; a gate shown as
 
 def print_report(report):
     print(f"submit-gates: head {report['head'][:8]} on {report['base'][:8]}, main's tip {report['main'][:8]}"
+          + (f", stacked {len(report['stack'])} deep on its parent {report['stack'][1][:8]}" if report["stack"] else "")
           + (", a live hole on the two-hour clock" if report["liveHole"] else ""))
     print(Advisory)
     print("rules fired:")
@@ -1357,11 +1546,16 @@ def main():
     parser.add_argument("--repository", required=True, help="an adamic clone holding both")
     parser.add_argument("--jobs", required=True, help="the Loom job rows, as `ahra loom job <id> --json` prints them")
     parser.add_argument("--task", required=True, help="the task each missing gate's ask names")
+    parser.add_argument("--parent", action="append", help="a stack member below the head, as `ahra loom submit --parent` "
+                        "names it; repeated for each member, nearest first, down to the one on main")
     parser.add_argument("--live-hole", action="store_true", help="the two-hour clock: submit on the live-hole gates alone")
     parser.add_argument("--gates", help="read the map and recipes from this directory, not main's tip")
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
     arguments = parser.parse_args()
     heads = arguments.head
+    if arguments.parent and len(heads) > 1:
+        print("submit-gates: --parent names one head's stack; give it one --head", file=sys.stderr)
+        return 2
     if len(heads) > 1:
         print(f"submit-gates: {len(heads)} heads given, each reported on its own; a set's combined census (the map's "
               "freshStack) is the accepter's to read")
