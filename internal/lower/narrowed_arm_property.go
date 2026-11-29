@@ -1,6 +1,7 @@
 package lower
 
 import (
+	"errors"
 	"path/filepath"
 	"reflect"
 	"strconv"
@@ -124,7 +125,7 @@ func (l *lowering) narrowedArmPropertyReadGap(node *ast.Node) error {
 		boundary := callBoundary(node)
 		if boundary == nil || boundary.Pos() < 0 {
 			if numeric || writes.everyName || len(writes.named[name]) > 0 {
-				return l.narrowedArmView(node, declared, narrowed, what)
+				return l.narrowedArmView(node, declared, narrowed, what, narrowedArmPropertyFix, false)
 			}
 			return nil
 		}
@@ -132,31 +133,53 @@ func (l *lowering) narrowedArmPropertyReadGap(node *ast.Node) error {
 	}
 	exempt := l.appendsBetween(observation, node, numeric)
 	if writes.accessors && l.codeBetween(observation.from, node, exempt) {
-		return l.narrowedArmView(node, declared, narrowed, what)
+		return l.narrowedArmView(node, declared, narrowed, what, narrowedArmPropertyFix, false)
 	}
 	if l.propertyWriteMayRunBetween(node, name, numeric, observation.from, observation.target, exempt) {
-		return l.narrowedArmView(node, declared, narrowed, what)
+		return l.narrowedArmView(node, declared, narrowed, what, narrowedArmPropertyFix, false)
 	}
 	return nil
 }
 
-// narrowedArmView is the floor's answer to a read narrowedArmPropertyReadGap can't prove, what naming it. In .a it's
-// refused, since .a reads no narrowing it can't prove (Adamic's ruling on #p1p7k3g), and the fix is a narrowing the
-// walk can prove. In .ts it's the read through a checked view of declared for each member it was narrowed to
-// (narrowedCheckedViews), as the swing reads an open-enum refinement it can't prove (Adamic's ruling on #8nj5pn4).
-// The view checks the field at every read through the member's type, so a stale arm stops loudly there, exit 70,
-// and an honest one reads its field. nil when the views register; where one can't be built, its own NotYet, which
-// fails closed.
-func (l *lowering) narrowedArmView(node *ast.Node, declared, narrowed *checker.Type, what string) error {
+// narrowedArmView is the floor's answer to a read it can't prove, a property's (narrowedArmPropertyReadGap) or a
+// binding's (narrowedArmReadGap), what naming it and fix the narrowing the walk can prove in its place. In .a it's
+// refused, since .a reads no narrowing it can't prove (Adamic's ruling on #p1p7k3g). In .ts it's the read through a
+// checked view of declared for each member it was narrowed to (narrowedCheckedViews), as the swing reads an
+// open-enum refinement it can't prove (Adamic's ruling on #8nj5pn4). The view checks the field at every read
+// through the member's type, so a stale arm stops loudly there, exit 70, and an honest one reads its field. nil when
+// the views register; where one can't be built, its own NotYet, which fails closed. A view's own refusal, where
+// gapped says so, is given as the floor's NotYet in its place (narrowedArmViewGap).
+func (l *lowering) narrowedArmView(node *ast.Node, declared, narrowed *checker.Type, what, fix string, gapped bool) error {
 	file := l.program.FileName(ast.GetSourceFileOfNode(node))
 	if strings.HasSuffix(file, ".a") {
-		return &Refused{Where: l.stopWhere(stopSite{node: node, function: -1, statement: -1}), What: what + ": the narrowing is kept across the call, which nothing proves leaves it holding", Fix: "test the property again after the call, or read it into a const before the call and narrow that"}
+		return &Refused{Where: l.stopWhere(stopSite{node: node, function: -1, statement: -1}), What: what + ": the narrowing is kept across the call, which nothing proves leaves it holding", Fix: fix}
 	}
 	if narrowedArmViewSites != nil {
 		narrowedArmViewSites.record(filepath.Dir(file), l.program.Where(node))
 	}
-	return l.narrowedCheckedViews(node, declared, narrowed)
+	err := l.narrowedCheckedViews(node, declared, narrowed)
+	if gapped {
+		return l.narrowedArmViewGap(node, what, err)
+	}
+	return err
 }
+
+// narrowedArmViewGap is the floor's NotYet, what naming the read, where the checked view it asked for in .ts refused
+// one of its own contracts as it registered: a callable one (viewContract's and legacyView's "a checked view with a
+// callable contract" or "with callable field") or a member read by element access (refuseViewElementReads). That's a gap in
+// the view, not a program 0.1 forbids, and a view's own refusal never replaces a NotYet, as cast_proof.go holds for
+// cause K of #eg3krrp (Lower's ruling on #qjcwp8v). A view's own NotYet stands, since it names the real gap (a mutable
+// array field). The binding road asks it; the property road doesn't yet, until it's probed.
+func (l *lowering) narrowedArmViewGap(node *ast.Node, what string, err error) error {
+	var refused *Refused
+	if errors.As(err, &refused) {
+		return l.notYet(node, what)
+	}
+	return err
+}
+
+// narrowedArmPropertyFix is the floor's fix for a property read it refuses in .a.
+const narrowedArmPropertyFix = "test the property again after the call, or read it into a const before the call and narrow that"
 
 // narrowedArmViewSites, when a test sets it, records each .ts read the floor takes through checked views in place of
 // its stop (narrowedArmView), at the read's site, keyed by its file's directory, as enumTagSwingSites records the
