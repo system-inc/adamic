@@ -1,0 +1,1 @@
+- **Type-only, families 107 and 109 (#b5w3ycg, Compiler's Nov 16 16:37:52Z ruling).** 99-seats-factory-readonly-payloads makes both incremental build info fileInfos properties and PragmaPseudoMap's arguments property readonly. The four sites read internal payloads and stock tsc emits identical JavaScript.
