@@ -102,9 +102,11 @@ func TestUntaggedUnionCastsKeepTheirStops(t *testing.T) {
 		// tsc's FlowNode does; with two members it's an upcast in TypeScript's eyes and the relation refuses it first.
 		{"a readonly field the target makes writable", "interface FlowStart { readonly flags: number; readonly antecedent: FlowStart | undefined } interface FlowLabel { readonly flags: number; antecedent: FlowStart | undefined } interface FlowUnreachable { readonly flags: number } function f(x: FlowStart | FlowLabel | FlowUnreachable): FlowLabel { return x as FlowLabel; }", ".ts", false, "whose members no literal tag tells apart"},
 		// A union target lowers where its members agree on a field's representation (TestUntaggedUnionCastLowers). A
-		// field they hold differently is the strict engine's, judged member by member (TestUnionViewStrictLowers'
-		// value rows, #bvrdq84), and a target tagged by a literal every member holds is the tag road's, keeping the
-		// untagged stop.
+		// field they hold differently stops at its read, NotYet: the cast hands its view to the strict engine, which
+		// builds the field's contract, so the stop moved from the cast's field contract to the read (#bvrdq84;
+		// TestUnionViewStrictReadStops holds the tagged twin). A target tagged by a literal every member holds is the
+		// tag road's, keeping the untagged stop.
+		{"a union target whose shared field differs", "interface A { readonly a: number; readonly shared: string } interface B { readonly b: string; readonly shared: number } interface C { readonly c: boolean } function f(x: A | B | C): string { return String((x as A | B).shared); }", ".ts", false, "a field read through a union whose members store .shared in different representations"},
 		{"a tagged union target", "interface A { readonly kind: 'a'; readonly shared: string } interface B { readonly kind: 'b'; readonly shared: string } interface C { readonly c: boolean } function f(x: A | B | C): string { return (x as A | B).shared; }", ".ts", false, "a checked view of A | B over the union A | B | C, whose members no literal tag tells apart"},
 		// Runtime's two questions on #axqgdck: a writable field whose type differs by arm is refused at the cast by
 		// castUnionWrites (its union type X | Y fits neither arm's slot), so no X is ever written into a B and no
