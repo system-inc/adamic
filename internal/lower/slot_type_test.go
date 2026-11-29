@@ -187,7 +187,7 @@ var signatureReaders = map[string]string{
 	"walkPlaceholderSlots":              "a program parameter's symbol, to carry a placeholder into it; lib's any parameter is never a placeholder",
 	"predicateArguments":                "the callee's declaration and type predicate, to check the predicate's argument",
 	"predicateProducerProven":           "a producer call's result type, to read the claim its returned predicate makes at this call",
-	"predicateUseDirections":            "the callee's type predicate, to read which way a call narrows",
+	"predicateUseDirectionsWithReads":   "the callee's type predicate, to read which way a call narrows",
 	"recordInterveningMutation":         "the callee's declaration, to look for a write in its body",
 	"recordPrototypeKey":                "the callee's declaration, to follow an argument into its parameter's key",
 	"speculativeCast":                   "the callee's callback parameter, to recognize tsc's speculation helpers by shape",

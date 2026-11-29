@@ -46,10 +46,7 @@ func (l *lowering) checkedPredicateDirections(call *ast.CallExpression, claim *c
 		return directions
 	}
 	source := l.checker.GetTypeAtLocation(argument)
-	// Ask the pinned checker whether this call's false condition excludes a part
-	// of the incoming type. The annotation supplies a claim, never body evidence.
-	flow := &ast.FlowNode{Flags: ast.FlowFlagsFalseCondition, Node: call.AsNode(), Antecedent: &ast.FlowNode{Flags: ast.FlowFlagsStart}}
-	narrowed := predicateFlowType(l.checker, argument, source, source, nil, flow)
+	narrowed := l.checkedPredicateFalseType(call, argument, source)
 	if checker.Checker_isTypeIdenticalTo(l.checker, source, narrowed) {
 		return directions
 	}
@@ -63,6 +60,13 @@ func (l *lowering) checkedPredicateDirections(call *ast.CallExpression, claim *c
 		return predicateEither
 	}
 	return directions
+}
+
+// Ask the pinned checker whether this call's false condition excludes a part
+// of the incoming type. The annotation supplies a claim, never body evidence.
+func (l *lowering) checkedPredicateFalseType(call *ast.CallExpression, argument *ast.Node, source *checker.Type) *checker.Type {
+	flow := &ast.FlowNode{Flags: ast.FlowFlagsFalseCondition, Node: call.AsNode(), Antecedent: &ast.FlowNode{Flags: ast.FlowFlagsStart}}
+	return predicateFlowType(l.checker, argument, source, source, nil, flow)
 }
 
 // checkedPredicateClosedRemainder is the type the checker narrows a direct call's argument to when the
@@ -88,8 +92,7 @@ func (l *lowering) checkedPredicateClosedRemainder(call *ast.CallExpression, ind
 		return nil
 	}
 	incoming := l.checker.GetTypeAtLocation(argument)
-	flow := &ast.FlowNode{Flags: ast.FlowFlagsFalseCondition, Node: call.AsNode(), Antecedent: &ast.FlowNode{Flags: ast.FlowFlagsStart}}
-	remainder := l.concrete(predicateFlowType(l.checker, argument, incoming, incoming, nil, flow))
+	remainder := l.concrete(l.checkedPredicateFalseType(call, argument, incoming))
 	// Every member of the argument's incoming type is judged, not just the remainder's: a remainder tag
 	// that a member the false side excludes also holds would pass the check for the excluded member.
 	incoming = l.concrete(incoming)
@@ -170,23 +173,22 @@ func (l *lowering) checkedPredicateRemainderField(member *checker.Type) bool {
 // behind one a false meeting counts alone. Flow graphs never cross files, so the call's own file holds
 // every read.
 func (l *lowering) predicateFalseRead(call *ast.CallExpression, argument *ast.Node) bool {
-	read := false
+	return l.predicateFalseReadMatching(call, argument, func(*ast.Node) bool { return true })
+}
+
+func (l *lowering) predicateFalseReadMatching(call *ast.CallExpression, argument *ast.Node, matches func(*ast.Node) bool) bool {
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		if !predicateCannotMatch(node, argument) && l.predicateNameReads(node, argument) && !predicateWriteOnly(node) && !ast.IsPartOfTypeNode(node) {
-			if flow := node.FlowNodeData(); flow != nil {
-				read = l.predicateFalseReaches(flow.FlowNode, call.AsNode(), argument)
-			} else {
-				// A read the flow graph doesn't place can't be shown unreached by the false answer, so it
-				// keeps the check. predicateNameReads admits only read positions, never a declaration or
-				// an assignment, which carry no flow data; the kinds it admits all carry it today.
-				read = true
+			// A read without flow data can't be shown unreached by the false answer.
+			flow := node.FlowNodeData()
+			if (flow == nil || l.predicateFalseReaches(flow.FlowNode, call.AsNode(), argument)) && matches(node) {
+				return true
 			}
 		}
-		return read || node.ForEachChild(visit)
+		return node.ForEachChild(visit)
 	}
-	ast.GetSourceFileOfNode(call.AsNode()).AsNode().ForEachChild(visit)
-	return read
+	return ast.GetSourceFileOfNode(call.AsNode()).AsNode().ForEachChild(visit)
 }
 
 // predicateFalseReaches is predicateFalseRead's test for one read, from its flow node: whether the paths
@@ -721,12 +723,12 @@ func (l *lowering) checkedPredicateResult(call *ast.CallExpression, value ir.Exp
 	falseToo := directions&predicateFalse != 0
 	// Over an open tag domain the false side is checked against the argument's own false remainder when
 	// that remainder is closed (checkedPredicateClosedRemainder), so checkedPredicateCheck checks the true
-	// side alone and the false check follows it.
+	// side alone and the false check follows it. An open remainder can omit the false check when
+	// every observation hands the argument on whole and its layout is safe.
 	var remainder *checker.Type
 	if falseToo && !assertion && claim.Type() != nil && !l.checkedPredicateTagDomain(source, claim.Type()) {
-		if remainder = l.checkedPredicateClosedRemainder(call, index); remainder != nil {
-			falseToo = false
-		}
+		remainder = l.checkedPredicateClosedRemainder(call, index)
+		falseToo = remainder == nil && !l.checkedPredicateFalseWhole(call, index)
 	} else if falseToo && !assertion && claim.Type() != nil {
 		// An untagged claim judged relative to its source checks its false side by the remainder's view
 		// alone, at the false branch's first read (relativePredicateRemainder), so nothing is checked here.
