@@ -64,3 +64,5 @@ require('./error-host.cjs').apply(path.resolve(process.argv[2]));
 require('./classes.cjs').applyTimerSlots(path.resolve(process.argv[2]));
 
 require('./resolved-config-brand.cjs').apply(path.resolve(process.argv[2]));
+
+require('./arrow-function-name.cjs').apply(path.resolve(process.argv[2]));

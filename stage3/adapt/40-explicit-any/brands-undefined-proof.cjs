@@ -7,8 +7,9 @@ const {plan, owner, auditBrands} = require('./classes.cjs');
 const rules = require('./class-rules.json').brands;
 const [mode, tree, proof] = process.argv.slice(2);
 const resolved = require('./resolved-config-brand.cjs');
+const arrow = require('./arrow-function-name.cjs');
 assert.equal(ts.version, '6.0.3');
-assert(tree && proof && ['prepare', 'before', 'after', 'audit', 'resolved-before', 'resolved-after'].includes(mode), 'usage: prepare|before|after|audit|resolved-before|resolved-after tree proof');
+assert(tree && proof && ['prepare', 'before', 'after', 'audit', 'resolved-before', 'resolved-after', 'arrow-before', 'arrow-after'].includes(mode), 'usage: prepare|before|after|audit|resolved-before|resolved-after|arrow-before|arrow-after tree proof');
 const walk = d => fs.readdirSync(d, {withFileTypes:true}).flatMap(e =>
     e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]).sort();
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
@@ -41,6 +42,32 @@ function snapshot() {
     return {sources, js, declarations, reference:fs.readFileSync(path.join(tree,'tests/baselines/reference/api/typescript.d.ts'),'utf8')};
 }
 fs.mkdirSync(proof,{recursive:true});
+if (mode === 'arrow-before' || mode === 'arrow-after') {
+    const state = snapshot();
+    const memberSource = state.sources[arrow.rule.file];
+    const saved = path.join(proof, 'arrow-state-before.json');
+    if (mode === 'arrow-before') {
+        assert.equal(arrow.plan(memberSource).state, 'before');
+        fs.writeFileSync(saved, JSON.stringify(state));
+    } else {
+        assert.equal(arrow.plan(memberSource).state, 'after', 'ArrowFunction.name must be optional');
+        assert.equal(arrow.plan(memberSource).files, 0, 'ArrowFunction.name replay');
+        const before = JSON.parse(fs.readFileSync(saved));
+        assert.deepEqual(state.sources, {
+            ...before.sources,
+            [arrow.rule.file]: arrow.plan(before.sources[arrow.rule.file]).text,
+        }, 'only ArrowFunction.name source changes');
+        assert.deepEqual(state.js, before.js, 'every emitted JavaScript artifact');
+        assert.equal(state.reference, before.reference, 'upstream API reference');
+        const publicFile = 'local/typescript.d.ts';
+        assert.equal(before.declarations[publicFile].split(arrow.rule.before).length, 2, 'one public member');
+        const expected = Object.fromEntries(Object.entries(before.declarations).map(([file, text]) =>
+            [file, text.replace(arrow.rule.before, arrow.rule.after)]));
+        assert.deepEqual(state.declarations, expected, 'only the ArrowFunction.name declaration changes');
+        console.log(JSON.stringify({publicLines: 1, identicalJavaScriptFiles: Object.keys(state.js).length, replayEdits: 0}));
+    }
+    process.exit(0);
+}
 if (mode === 'resolved-before' || mode === 'resolved-after') {
     const state = snapshot();
     if (mode === 'resolved-before') {
