@@ -321,7 +321,11 @@ func viewFieldFamily(program *ir.Program, receiverTypeID int, name string, unsup
 // checker says it is, as an honest literal spread into a copy that is later
 // cast (snapshot-maybe-number.ts) is.
 func (l *lowering) viewedAllocations(program *ir.Program, throughSpreads bool) (*allocationFlowGraph, map[int]bool, bool) {
-	assignAllocationSites(program)
+	// Numbering the program's own IR is counted, so a run again of findCycles, whose checkLazyViewReads may
+	// number it here, drops what an earlier run numbered (findCyclesFromStart).
+	if assignAllocationSites(program) && program == l.result {
+		l.resultSitings++
+	}
 	graph := l.flowGraph(program)
 	viewed, unknown := graph.viewedFrom(program.ViewOrigins, throughSpreads)
 	return graph, viewed, unknown
