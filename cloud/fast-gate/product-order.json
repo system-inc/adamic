@@ -2032,6 +2032,8 @@
     ],
     "internal/oracle TestProduct_AllocatorSlabSizes": [],
     "internal/oracle TestProduct_AllocatorFreshHandoverCompiler": [],
+    "internal/lower TestProduct_UnionViewStrictFallbackMutant": [],
+    "internal/lower TestProduct_UnionViewStrictRegisteredMutant": [],
     "internal/flow TestProduct_FlowCorpusRemainder_000": [],
     "internal/flow TestProduct_FlowCorpusRemainder_001": [],
     "internal/flow TestProduct_FlowCorpusRemainder_002": [],
