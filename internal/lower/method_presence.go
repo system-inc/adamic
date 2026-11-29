@@ -117,6 +117,30 @@ func truthinessOnly(node *ast.Node) bool {
 	return false
 }
 
+// nullishComparisonOnly reports whether === or !== compares node with a literal null or the
+// global undefined, through any parentheses on either operand. Loose == and !=, any other
+// literal, and a shadowed undefined leave the weak read subject to its declared field type.
+func (l *lowering) nullishComparisonOnly(node *ast.Node) bool {
+	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
+		node = node.Parent
+	}
+	parent := node.Parent
+	if parent == nil || parent.Kind != ast.KindBinaryExpression {
+		return false
+	}
+	binary := parent.AsBinaryExpression()
+	if binary.OperatorToken.Kind != ast.KindEqualsEqualsEqualsToken && binary.OperatorToken.Kind != ast.KindExclamationEqualsEqualsToken {
+		return false
+	}
+	other := binary.Right
+	if node == binary.Right {
+		other = binary.Left
+	}
+	other = ast.SkipParentheses(other)
+	return other.Kind == ast.KindNullKeyword ||
+		undefinedIdentifier(other) && l.valueSymbol(other) == l.checker.GetUndefinedSymbol()
+}
+
 // methodPresenceRead keeps the receiver's effects and the runtime presence result when needed.
 // present is nil when construction has already proved the method is there.
 type methodPresenceRead struct {

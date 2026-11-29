@@ -1,0 +1,15 @@
+diff --git a/internal/lower/method_presence.go b/internal/lower/method_presence.go
+--- a/internal/lower/method_presence.go
++++ b/internal/lower/method_presence.go
+@@ -137,6 +137,11 @@
+ 		other = binary.Left
+ 	}
+ 	other = ast.SkipParentheses(other)
++	if binary.OperatorToken.Kind == ast.KindEqualsEqualsEqualsToken &&
++		(ast.IsLiteralExpression(other) || ast.IsBooleanLiteral(other) ||
++			other.Kind == ast.KindArrayLiteralExpression || other.Kind == ast.KindObjectLiteralExpression) {
++		return true
++	}
+ 	return other.Kind == ast.KindNullKeyword ||
+ 		undefinedIdentifier(other) && l.valueSymbol(other) == l.checker.GetUndefinedSymbol()
+ }
