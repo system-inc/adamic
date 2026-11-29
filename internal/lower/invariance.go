@@ -80,8 +80,8 @@ type widening struct {
 }
 
 // functionSeenAsObject says whether a value of type from is a function, one with a call signature, no construct
-// signature and no properties of its own, seen as to, an object type the program declares that has properties and neither a
-// call nor a construct signature (`const fn: Named = function named() {}` with Named's readonly name: string).
+// signature and no properties of its own, seen as to, an object type with properties and neither a call nor a construct
+// signature, other than lib's Function (`const fn: Named = function named() {}` with Named's readonly name: string).
 // tsc relates the two by the function's own members, name, length, call and the rest, or by fields all
 // optional, but stage 0 holds a function as a closure, and a reader of to expects an object: the JavaScript
 // backend read the closure's fields as undefined where Node reads the function's name, and native handed
@@ -89,8 +89,8 @@ type widening struct {
 // walk judges reaches it, since widenedPast is that walk's one pair: an initializer, an assignment, an
 // argument, a return and a literal's member each relate their value here, a union target member by member
 // above, and a fresh function expression here too through freshFunctionWidened's signatureless slot. A class
-// constructor, which has a construct signature, is a value of its own (#s03ndgw), and a target a library
-// declares (Function, Object) or one with no properties ({}) is left as it was.
+// constructor, which has a construct signature, is a value of its own (#s03ndgw), and lib's Function, a
+// callable library target, or a target with no properties ({}) is left as it was.
 func (l *lowering) functionSeenAsObject(from, to *checker.Type) bool {
 	if from.Flags()&checker.TypeFlagsObject == 0 || to.Flags()&checker.TypeFlagsObject == 0 {
 		return false
@@ -100,7 +100,7 @@ func (l *lowering) functionSeenAsObject(from, to *checker.Type) bool {
 	}
 	if len(l.checker.GetPropertiesOfType(from)) != 0 {
 		// A callable interface with fields of its own (`interface Doc extends Node { (value: number): number }`)
-		// is an object type the program declares, held and judged as one, never a bare function's closure.
+		// is an object type of its own, held and judged as one, never a bare function's closure.
 		return false
 	}
 	if len(l.checker.GetSignaturesOfType(to, checker.SignatureKindCall)) != 0 || len(l.checker.GetSignaturesOfType(to, checker.SignatureKindConstruct)) != 0 {
@@ -109,8 +109,10 @@ func (l *lowering) functionSeenAsObject(from, to *checker.Type) bool {
 	if len(l.checker.GetPropertiesOfType(to)) == 0 {
 		return false
 	}
-	symbol := to.Symbol()
-	return symbol != nil && len(symbol.Declarations) != 0 && programDeclared(symbol)
+	// lib's Function and its two apparent types are the callable library targets Adamic's ruling leaves as they
+	// are. Every other library type stops like the program's own: a mapped type over a program shape
+	// (Readonly<Shape> read name as undefined on the JavaScript backend, Compiler's probe on #ppkjh2p), and Object.
+	return !l.isLibraryType(to, "Function", "CallableFunction", "NewableFunction")
 }
 
 // widened finds the first mutable slot at which a value of type from, seen as type to, could be
