@@ -51,6 +51,7 @@ var stopWhereAllowed = []struct {
 	{"cast.go castRoadValue", 1, stopWhereNode},
 	{"cast_kind_union.go kindUnionCast", 1, stopWhereNode},
 	{"cast_proof.go checkedClassCast", 1, stopWhereNode},
+	{"cast_proof.go intersectionViewTarget", 1, stopWhereNode},
 	{"cast_stop.go castStop", 3, stopWhereNode},
 	{"census_small.go censusOverload", 3, stopWhereNode},
 	{"class.go construct", 1, stopWhereNode},

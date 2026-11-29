@@ -218,6 +218,42 @@ func (l *lowering) unbrandedCastSource(source, target *checker.Type) *checker.Ty
 	return l.checker.GetUnionType(kept)
 }
 
+// intersectionViewTarget is whether a cast to an intersection takes castRoad's structural view (engine 1's second
+// shape, Adamic's ruling on #db79g62). An intersection of plain objects has one property set, the checker's, so a view
+// that checks every read against it is exactly as sound as one object's view. Its premises:
+//  1. every member is a plain view object (plainViewObject), so no class, callable, index, array, tuple or phantom
+//     brand, and no type parameter, which is no object;
+//  2. the view reads the checker's merged properties, never one member's declaration, and so does its optionality
+//     (premise 6): a field one member requires is required;
+//  3. the view-site rule doesn't refuse the cast's view (viewCastRefusal): tsc's merge makes a field writable when any
+//     member is, so a write through the view to a field the source holds readonly is judged as readonly made writable,
+//     and such a cast keeps its stop (Language's must). castRefusal's view-site rule (1900) refuses it on its own too,
+//     so the must is held twice, and the arm never turns its own cast from NotYet into Refused;
+//  5. a merged property the checker types never, where members disagree on a field, can't be held by any value, so the
+//     cast is refused at the cast, naming the field.
+//
+// Premise 4, no new run-time mechanism, is the structural view's own: its reads are the plain view's checks. An
+// intersection tsc reduces to never, such as two literal tags that can't meet, never takes the arm: tsc lists no
+// property of it, so premise 5 couldn't see it and the view would check nothing, a cast to never no value can hold
+// (#4a97jgf, measured: main stops it at the cast, and the arm without this test let it past castProof). It keeps main's
+// stop.
+func (l *lowering) intersectionViewTarget(node *ast.Node, target *checker.Type) (bool, error) {
+	if enumTagReducedType(l.checker, target).Flags()&checker.TypeFlagsNever != 0 {
+		return false, nil
+	}
+	for _, member := range target.Types() {
+		if !l.plainViewObject(member) {
+			return false, nil
+		}
+	}
+	for _, property := range l.checker.GetPropertiesOfType(target) {
+		if l.checker.GetTypeOfSymbol(property).Flags()&checker.TypeFlagsNever != 0 {
+			return false, &Refused{Where: l.program.Where(node), What: "a cast to " + l.checker.TypeToString(target) + ", whose field " + property.Name + " its members type so differently that no value holds it", Fix: l.castRepair(node)}
+		}
+	}
+	return l.viewCastRefusal(node) == nil, nil
+}
+
 func castMembers(proven *checker.Type) []*checker.Type {
 	if proven.Flags()&checker.TypeFlagsUnion != 0 {
 		return proven.Types()
@@ -464,7 +500,17 @@ func (l *lowering) castRoad(node *ast.Node, source, target *checker.Type, stop f
 		}
 		from, fromKnown := l.representation(source)
 		to, toKnown := l.representation(target)
-		if source.Flags()&checker.TypeFlagsObject != 0 && target.Flags()&checker.TypeFlagsObject != 0 && fromKnown && toKnown && from == ir.Object && to == ir.Object && !isClassInstance(target) && l.checker.IsTypeAssignableTo(target, source) && l.widened(target, source, map[[2]*checker.Type]bool{}) == nil && len(l.checker.GetIndexInfosOfType(target)) == 0 {
+		// An intersection of plain objects is one object's view of the checker's merged properties (engine 1's second
+		// shape, Adamic's ruling on #db79g62, amending rulings.md's descriptor row): intersectionViewTarget's premises.
+		viewTarget := target.Flags()&checker.TypeFlagsObject != 0
+		if !viewTarget && target.Flags()&checker.TypeFlagsIntersection != 0 {
+			ok, err := l.intersectionViewTarget(node, target)
+			if err != nil {
+				return castProof{}, err
+			}
+			viewTarget = ok
+		}
+		if source.Flags()&checker.TypeFlagsObject != 0 && viewTarget && fromKnown && toKnown && from == ir.Object && to == ir.Object && !isClassInstance(target) && l.checker.IsTypeAssignableTo(target, source) && l.widened(target, source, map[[2]*checker.Type]bool{}) == nil && len(l.checker.GetIndexInfosOfType(target)) == 0 {
 			return castProof{structuralView: true}, nil
 		}
 
