@@ -1,0 +1,11 @@
+--- a/internal/lower/library_json_stringify.go
++++ b/internal/lower/library_json_stringify.go
+@@ -339,7 +339,7 @@
+ 		// A first-link lowering passes over a read inside a trapped unit: the unit's stub replaced its code, so it
+ 		// never prints what the value can reach. A live read still stops here, which traps it, and the run again
+ 		// passes over it, where it met the read again, a Gap that abandoned findCycles' judgment (#wavembw, wall 9).
+-		if f.l.firstLinkSkips(read.node) {
++		if false && f.l.firstLinkSkips(read.node) {
+ 			continue
+ 		}
+ 		seen := map[*checker.Type]bool{}
