@@ -235,7 +235,7 @@ func (l *lowering) castRefusal(node *ast.Node) error {
 	if node.Kind == ast.KindAsExpression && l.allocatorGetterCast(node) != nil {
 		stop := l.erasedWritableViewCast(node)
 		if stop == nil {
-			_, stop = l.castProof(node)
+			_, stop = l.castProofAt(node, true)
 		}
 		if stop != nil {
 			l.deferAnyRoad(node, stop, true)
@@ -246,7 +246,7 @@ func (l *lowering) castRefusal(node *ast.Node) error {
 		if err := l.erasedWritableViewCast(node); err != nil {
 			return err
 		}
-		proof, err := l.castProof(node)
+		proof, err := l.castProofAt(node, true)
 		if err != nil {
 			return err
 		}
@@ -275,6 +275,10 @@ func (l *lowering) castRefusal(node *ast.Node) error {
 func init() { refusalRules.register(1900, "castRefusal", (*lowering).castRefusal) }
 
 func (l *lowering) castProof(node *ast.Node) (castProof, error) {
+	return l.castProofAt(node, false)
+}
+
+func (l *lowering) castProofAt(node *ast.Node, beforeRelationViews bool) (castProof, error) {
 	as := node.AsAsExpression()
 	if as.Type.Kind == ast.KindTypeReference && ast.IsIdentifier(as.Type.AsTypeReferenceNode().TypeName) && as.Type.AsTypeReferenceNode().TypeName.Text() == "const" {
 		return castProof{}, nil
@@ -336,16 +340,24 @@ func (l *lowering) castProof(node *ast.Node) (castProof, error) {
 			return castProof{}, nil
 		}
 		rawSource, rawTarget := l.checker.GetTypeAtLocation(as.Expression), l.checker.GetTypeAtLocation(node)
-		if !allClasses || l.optionalRelationFailure(rawSource, rawTarget, as.Expression, map[[2]*checker.Type]bool{}) != "" || l.freshOrWidened(as.Expression, rawSource, rawTarget) != nil {
+		optionalFallthrough := !allClasses && l.checkedAssertionSource(node) && l.optionalOnlyRelationFailure(as.Expression, rawTarget)
+		if optionalFallthrough {
+			// The ordinal 1900 walk defers this relation to rule 3300. Lowering needs its recorded view.
+			if beforeRelationViews {
+				return castProof{}, nil
+			}
+			if err := l.requireOptionalCastView(node, as.Expression, rawSource, rawTarget, target); err != nil {
+				return castProof{}, err
+			}
+		} else {
 			if reason, ok := err.(*Refused); ok {
 				reason.Fix += "; " + l.castRepair(node)
 			}
-			return castProof{}, err
+			if !allClasses || l.optionalRelationFailure(rawSource, rawTarget, as.Expression, map[[2]*checker.Type]bool{}) != "" || l.freshOrWidened(as.Expression, rawSource, rawTarget) != nil {
+				return castProof{}, err
+			}
+			upcastFailure = err
 		}
-		if reason, ok := err.(*Refused); ok {
-			reason.Fix += "; " + l.castRepair(node)
-		}
-		upcastFailure = err
 	}
 
 	if !allClasses && l.checker.IsTypeAssignableTo(source, target) {

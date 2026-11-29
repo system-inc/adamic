@@ -781,6 +781,10 @@ func viewSite(node *ast.Node) bool {
 
 // refuseWidening refuses a value seen through a type that can write what it can't hold.
 func (l *lowering) refuseWidening(node *ast.Node) error {
+	return l.refuseWideningAt(node, false)
+}
+
+func (l *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) error {
 	if l.nodeFSFileReadOnlyArgument(node) || l.regexCallbackIntrinsicView(node) {
 		return nil
 	}
@@ -798,7 +802,18 @@ func (l *lowering) refuseWidening(node *ast.Node) error {
 		source, target := l.checker.GetTypeAtLocation(as.Expression), l.checker.GetTypeAtLocation(node)
 		if l.checker.IsTypeAssignableTo(source, target) || l.checker.IsTypeAssignableTo(l.checker.GetWidenedType(source), target) {
 			if err := l.provenRelation(node, as.Expression, target); err != nil {
-				return err
+				allClasses := true
+				for _, member := range slices.Concat(castMembers(l.concrete(source)), castMembers(l.concrete(target))) {
+					allClasses = allClasses && isClassInstance(member)
+				}
+				if allClasses || !l.checkedAssertionSource(node) || !l.optionalOnlyRelationFailure(as.Expression, target) {
+					return err
+				}
+				if !beforeRelationViews {
+					if err := l.requireOptionalCastView(node, as.Expression, source, target, l.concrete(target)); err != nil {
+						return err
+					}
+				}
 			}
 		} else {
 			// Preserve the existing checks on downcasts; their lowering belongs to cast.go.

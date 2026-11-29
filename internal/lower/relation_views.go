@@ -65,7 +65,11 @@ func (l *lowering) recordRelationView(node *ast.Node, found *optionalWidening, s
 	if relationArgument(site.value) && l.relationSlotGeneric(site.target, map[*checker.Type]bool{}) {
 		return false
 	}
-	source := l.checker.GetTypeAtLocation(site.value)
+	sourceNode := site.value
+	if site.operand != nil {
+		sourceNode = site.operand
+	}
+	source := l.checker.GetTypeAtLocation(sourceNode)
 	viewedSource, target, admitted := l.relationViewPair(source, site.target)
 	if !admitted {
 		return false
@@ -358,6 +362,22 @@ func (l *lowering) relationViewWeak(declared *checker.Type) bool {
 		}
 	}
 	return false
+}
+
+// Compare the recorded target with the concrete type the cast road uses. If
+// concretizing changes its identity, castRoadValue keeps the structural view
+// and relationViewValue still verifies any recorded contract.
+func (l *lowering) castHasRelationView(node *ast.Node, target *checker.Type) bool {
+	entry, recorded := l.relationViews[ast.SkipParentheses(node)]
+	return recorded && entry.refused == node && entry.target == target
+}
+
+func (l *lowering) requireOptionalCastView(node, expression *ast.Node, source, target, concreteTarget *checker.Type) error {
+	if l.castHasRelationView(node, concreteTarget) {
+		return nil
+	}
+	field := l.optionalRelationFailure(source, target, expression, map[[2]*checker.Type]bool{})
+	return l.notYet(node, "a cast from "+l.checker.TypeToString(source)+" to "+l.checker.TypeToString(target)+" whose only failure is an optional field the source lacks, which no relation view checks: "+field)
 }
 
 // relationViewValue views value, node's lowered value, as its relation view's type when rule 3300 recorded

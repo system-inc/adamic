@@ -37,6 +37,16 @@ func (l *lowering) provenRelation(where, expression *ast.Node, target *checker.T
 	return nil
 }
 
+// Under #msn1j8r (rulings.md:18), a checked view can take over this proof
+// because every read through the view is checked, including hidden optional fields.
+func (l *lowering) optionalOnlyRelationFailure(expression *ast.Node, target *checker.Type) bool {
+	source := l.checker.GetTypeAtLocation(expression)
+	return (l.checker.IsTypeAssignableTo(source, target) || l.checker.IsTypeAssignableTo(l.checker.GetWidenedType(source), target)) &&
+		l.freshOrWidened(expression, source, target) == nil &&
+		l.optionalRelationFailure(source, target, expression, map[[2]*checker.Type]bool{}) != "" &&
+		l.nominalMismatch(source, target, map[[2]*checker.Type]bool{}) == nil
+}
+
 // Optional fields absent from a structural view may exist with an unrelated type at runtime.
 // Follow containers, callback arguments/results and nested fields, as the other relation walks do.
 func (l *lowering) optionalRelationFailure(from, to *checker.Type, origin *ast.Node, seen map[[2]*checker.Type]bool) string {
