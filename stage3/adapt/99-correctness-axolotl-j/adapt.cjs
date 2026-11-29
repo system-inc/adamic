@@ -39,7 +39,7 @@ const sites = [
         "file": "commandLineParser.ts",
         "owner": "getConfigFileSpecs",
         "before": "excludeSpecs = filter([outDir, declarationDir], d => !!d) as string[];",
-        "after": "excludeSpecs = filter([outDir, declarationDir], (d): d is string => !!d);"
+        "after": "excludeSpecs = filterNarrowed([outDir, declarationDir], (d): d is string => !!d);"
     },
     {
         "file": "commandLineParser.ts",
@@ -120,7 +120,7 @@ const owners = [
         "file": "commandLineParser.ts",
         "owner": "getConfigFileSpecs",
         "ownerBeforeSha256": "d443e80f38a74efddcd6756b986ac6e21e4f6eac65d257684a57f3a635d2e99a",
-        "ownerAfterSha256": "880eb8e312456ad49ebc946b468a206dc8ecafc17c7a37e0739f58dd5527de42",
+        "ownerAfterSha256": "67bae9e0185379a7465c8bbae052e6f7c646eba30f5a8c1fcac94e370ca18ece",
         "ownerPath": [
             "parseJsonConfigFileContentWorker",
             "getConfigFileSpecs"
@@ -218,7 +218,7 @@ function adapt(tree) {
     assert(plans.every(p => p.adapted === plans[0].adapted), 'partly adapted tree');
     for (const plan of plans) assert.equal(fs.readFileSync(plan.name, 'utf8'), plan.raw, 'source changed while planning');
     if (!plans[0].adapted) for (const plan of plans) fs.writeFileSync(plan.name, plan.result);
-    return {files: plans[0].adapted ? 0 : plans.length, edits: plans.reduce((n, p) => n + p.edits.length, 0), javascriptChanging: true, behaviorChanging: false};
+    return {files: plans[0].adapted ? 0 : plans.length, edits: plans.reduce((n, p) => n + p.edits.length, 0), javascriptChanging: true, behaviorChanging: true};
 }
 module.exports = {adapt, sites, owners};
 if (require.main === module) {

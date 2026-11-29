@@ -1,0 +1,256 @@
+[
+  {
+    "file": "src/compiler/core.ts",
+    "kind": "filter",
+    "before": "7eb26019efa0770ba042d2a8b4378960049e7df941312de124389b646b8fb5ff",
+    "after": "949d5a9e0cc6881198be8f38f8ef9f638e42e76254c398684da911c4241a68bd",
+    "replacements": [
+      {
+        "from": "export function filter<T, U extends T>(array: T[], f: (x: T) => x is U): U[];\n/** @internal */\n",
+        "to": "",
+        "count": 1
+      },
+      {
+        "from": "export function filter<T, U extends T>(array: T[] | undefined, f: (x: T) => x is U): U[] | undefined;\n/** @internal */\n",
+        "to": "",
+        "count": 1
+      },
+      {
+        "from": "\n    return array;\n}",
+        "to": "\n    return array;\n}\n\n/** @internal */\nexport function filterNarrowed<T, U extends T>(array: readonly T[], f: (x: T) => x is U): U[] {\n    const result: U[] = [];\n    for (const value of array) {\n        if (f(value)) {\n            result.push(value);\n        }\n    }\n    return result;\n}\n\n/** @internal */\nexport function filterNarrowedOptional<T, U extends T>(array: readonly T[] | undefined, f: (x: T) => x is U): U[] | undefined {\n    if (array === undefined) return undefined;\n    const result: U[] = [];\n    for (const value of array) {\n        if (f(value)) {\n            result.push(value);\n        }\n    }\n    return result;\n}",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "src/compiler/factory/utilities.ts",
+    "kind": "function",
+    "path": [
+      "getImportedHelpers"
+    ],
+    "before": "697aab64d0322a05244bffc24df41d2ed408704433c2236baee66c422194ff63",
+    "after": "0dcd3e51eced093d6bc6aa16cb9f1fdfe963c996c4f5e2a45dffe7a3df3dd853",
+    "replacements": [
+      {
+        "from": "filter(getEmitHelpers(sourceFile), helper => !helper.scoped)",
+        "to": "filterNarrowedOptional(getEmitHelpers(sourceFile), helper => !helper.scoped)",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "src/compiler/commandLineParser.ts",
+    "kind": "function",
+    "path": [
+      "convertToJson",
+      "convertArrayLiteralExpressionToJson"
+    ],
+    "before": "7b46fc6cf3650b41ca01920ac7a4cacc97ea40a9e16890fbd2724e75a26da756",
+    "after": "effc7b316c8679b476e0c4917e4565920db48ebf6bdbf7793cc4e8b96fc12692",
+    "replacements": [
+      {
+        "from": "filter(elements.map(element => convertPropertyValueToJson(element, elementOption)), v => v !== undefined)",
+        "to": "filterNarrowed(elements.map(element => convertPropertyValueToJson(element, elementOption)), v => v !== undefined)",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "src/compiler/checker.ts",
+    "kind": "function",
+    "path": [
+      "createTypeChecker",
+      "createNodeBuilder",
+      "simplifyClassDeclaration"
+    ],
+    "before": "4988b2f22da4c9a9aa0bb37339d72b808ae962856cb38c3180f26fbfae666a2e",
+    "after": "7ea6adc916d77d1c0ff950aebfb74f785a14cb2cf1694a26bd08e64fa5c826dc",
+    "replacements": [
+      {
+        "from": "filter(symbol.declarations, isClassLike)",
+        "to": "filterNarrowedOptional(symbol.declarations, isClassLike)",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "src/compiler/checker.ts",
+    "kind": "function",
+    "path": [
+      "createTypeChecker",
+      "getConstraintDeclaration"
+    ],
+    "before": "922842015e3bc333cf1469c288b610644db09828b18c67e1d0ed254f4a22535b",
+    "after": "b70cc7fcf962a80c522f05858f500c0d4bd16b8640af9c0d5e4aee40310d763e",
+    "replacements": [
+      {
+        "from": "filter(type.symbol && type.symbol.declarations, isTypeParameterDeclaration)",
+        "to": "filterNarrowedOptional(type.symbol && type.symbol.declarations, isTypeParameterDeclaration)",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "src/compiler/checker.ts",
+    "kind": "function",
+    "path": [
+      "createTypeChecker",
+      "getClassOrInterfaceDeclarationsOfSymbol"
+    ],
+    "before": "76cc396408d56ac2564a24295975848b8e3e87481096421a152e025b5e9320cd",
+    "after": "862ee5b06e9ad2813f6810d69bcba324592c1e878f01625a2eede1f5bf3131bd",
+    "replacements": [
+      {
+        "from": "filter(symbol.declarations, (d: Declaration): d is ClassDeclaration | InterfaceDeclaration => d.kind === SyntaxKind.ClassDeclaration || d.kind === SyntaxKind.InterfaceDeclaration)",
+        "to": "filterNarrowedOptional(symbol.declarations, (d: Declaration): d is ClassDeclaration | InterfaceDeclaration => d.kind === SyntaxKind.ClassDeclaration || d.kind === SyntaxKind.InterfaceDeclaration)",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "src/services/services.ts",
+    "kind": "function",
+    "path": [
+      "getContextualDocumentationComment"
+    ],
+    "before": "4c409b4d6210c3072a2697d18f97b42f45cf36392da4ce8e4fe624f505034c43",
+    "after": "4123a5b801d858d49343b0f1c157d682a9ecd93ab1e82dcf693f30cfae721eb7",
+    "replacements": [
+      {
+        "from": "filter(this.declarations, isGetAccessor)",
+        "to": "filterNarrowedOptional(this.declarations, isGetAccessor)",
+        "count": 1
+      },
+      {
+        "from": "filter(this.declarations, isSetAccessor)",
+        "to": "filterNarrowedOptional(this.declarations, isSetAccessor)",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "src/services/services.ts",
+    "kind": "function",
+    "path": [
+      "getContextualJsDocTags"
+    ],
+    "before": "01c034f1a002cbcc42fbf19634c6bd18d69301635762ad0bb47e524409c61fe5",
+    "after": "9739b0de299eacef82ad15b59dfe6e50b0754fb3ac2ee841ea75436e587fe618",
+    "replacements": [
+      {
+        "from": "filter(this.declarations, isGetAccessor)",
+        "to": "filterNarrowedOptional(this.declarations, isGetAccessor)",
+        "count": 1
+      },
+      {
+        "from": "filter(this.declarations, isSetAccessor)",
+        "to": "filterNarrowedOptional(this.declarations, isSetAccessor)",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "src/services/callHierarchy.ts",
+    "kind": "function",
+    "path": [
+      "getIncomingCalls"
+    ],
+    "before": "bb5bbcc4cb1fa965562ba5a97d920f8f4a69fdbd76ad41b6a289d658aebd1d9e",
+    "after": "d83aee05e591fefdeb6e2db36090e3784c4f06bd56d532d748728ebaf1615859",
+    "replacements": [
+      {
+        "from": "filter(FindAllReferences.findReferenceOrRenameEntries(program, cancellationToken, program.getSourceFiles(), location, /*position*/ 0, { use: FindAllReferences.FindReferencesUse.References }, convertEntryToCallSite), isDefined)",
+        "to": "filterNarrowedOptional(FindAllReferences.findReferenceOrRenameEntries(program, cancellationToken, program.getSourceFiles(), location, /*position*/ 0, { use: FindAllReferences.FindReferencesUse.References }, convertEntryToCallSite), isDefined)",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "src/services/codefixes/fixAddMissingParam.ts",
+    "kind": "function",
+    "path": [
+      "getInfo"
+    ],
+    "before": "f6cee91ed882a2afc3771d9b91e7d1636fc76b375b6272419bb3af822a1b9427",
+    "after": "9c8339e28affc2950035dd054be60b433c08d29e2e076ca03401aff8a8cc409d",
+    "replacements": [
+      {
+        "from": "filter(type.symbol.declarations, isConvertibleSignatureDeclaration)",
+        "to": "filterNarrowedOptional(type.symbol.declarations, isConvertibleSignatureDeclaration)",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "src/compiler/factory/utilities.ts",
+    "kind": "import",
+    "module": "../_namespaces/ts.js",
+    "bindings": [
+      "filter",
+      "filterNarrowedOptional"
+    ],
+    "before": "58d4874334413924845151f13466f6629fa0de906a3d8ca5cc641829eb957224",
+    "after": "07f206d145599176ef7bffac82ae55555714c849a363b6fdec93844ed3870d95",
+    "replacements": [
+      {
+        "from": "\n    filter,\n",
+        "to": "\n    filterNarrowedOptional,\n",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "src/compiler/commandLineParser.ts",
+    "kind": "import",
+    "module": "./_namespaces/ts.js",
+    "bindings": [
+      "filter",
+      "filterNarrowed"
+    ],
+    "before": "9ed510c2e60e2fe6bbd2d2d159e1f05f1ba1c6a3bfb2944651e32550a7ff53dc",
+    "after": "bc76dc9e9bd37a704617cbeabf07f14a49ab0b0469daa75781e8536eb5b868c0",
+    "replacements": [
+      {
+        "from": "\n    filter,\n",
+        "to": "\n    filter,\n    filterNarrowed,\n",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "src/services/callHierarchy.ts",
+    "kind": "import",
+    "module": "./_namespaces/ts.js",
+    "bindings": [
+      "filter",
+      "filterNarrowedOptional"
+    ],
+    "before": "048fd66dd612890a3445034e4a5a54cb6e6b40e595b8afe435ee6cf7fe317904",
+    "after": "e7f662c475483a8ca5e9e4eb761035db410eb8ac9f87403a7c38e23fcf5abdf4",
+    "replacements": [
+      {
+        "from": "\n    filter,\n",
+        "to": "\n    filterNarrowedOptional,\n",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "file": "src/services/codefixes/fixAddMissingParam.ts",
+    "kind": "import",
+    "module": "../_namespaces/ts.js",
+    "bindings": [
+      "filter",
+      "filterNarrowedOptional"
+    ],
+    "before": "7afb486cbf74afdf49ae14c3f92d1ae048ff643298a36af6448a957c23c79a5f",
+    "after": "c516676228d12edc388c17d09ef54a1e2ed6b12af64b68f19ae3865085385cd8",
+    "replacements": [
+      {
+        "from": "\n    filter,\n",
+        "to": "\n    filterNarrowedOptional,\n",
+        "count": 1
+      }
+    ]
+  }
+]
