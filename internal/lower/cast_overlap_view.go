@@ -47,11 +47,11 @@ func (l *lowering) viewCastRefusal(node *ast.Node) error {
 	as := node.AsAsExpression()
 	source, target := l.checker.GetTypeAtLocation(as.Expression), l.checker.GetTypeAtLocation(node)
 	if l.checker.IsTypeAssignableTo(source, target) || l.checker.IsTypeAssignableTo(l.checker.GetWidenedType(source), target) {
-		return l.refuseWidening(node)
+		return l.refuseWideningAt(node, true)
 	}
 	slots := l.viewCastEnumSlots(node, source, target)
 	if slots == nil {
-		return l.refuseWidening(node)
+		return l.refuseWideningAt(node, true)
 	}
 	if found := l.widenedPast(source, target, slots, map[[2]*checker.Type]bool{}); found != nil {
 		return l.wideningRefusal(node, source, target, found)

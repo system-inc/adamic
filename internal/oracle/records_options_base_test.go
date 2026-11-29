@@ -113,16 +113,18 @@ func TestOptionsBaseWrittenReadsStop(t *testing.T) {
 }
 
 // The back-cast at tsc's commandLineParser.ts:3098, a value seen as OptionsBase cast back as CompilerOptions, puts back
-// named contracts the view never held, and the cast rule refuses it ahead of the record view. The day it's admitted,
-// this goes red, and the reads it admits want pins of their own.
-func TestOptionsBaseBackCastRefused(t *testing.T) {
+// named contracts the view never held. Its only failure is an optional field the source lacks, so the cast is rule
+// 3300's to judge (rulings.md:74 built for the cast, #zkp356b), and 3300 records no relation view for a record
+// source, so it stops at the cast as a NotYet, fail-closed. The day a view is recorded for it, this goes red, and the
+// reads it admits want pins of their own.
+func TestOptionsBaseBackCastStops(t *testing.T) {
 	t.Parallel()
 	path := optionsBasePath(t, "back_cast.ts")
 	_, err := lowered(t, path)
-	const want = ":22:17: Adamic 0.1 refuses an unproven relation from OptionsBase to CompilerOptions: optional field strict has no proven compatible presence/type; keep compatible optional fields in both views, or construct an object with explicitly compatible fields (adamic/no-optional-widening); use a proven upcast, cast a discriminated object union with unique literal or enum tags to members or a sub-union, or downcast along nominal class ancestry (adamic/no-unchecked-cast)"
-	var refused *lower.Refused
-	if !errors.As(err, &refused) || err.Error() != path+want {
-		t.Fatalf("want the cast refused, %q, got %v", want, err)
+	const want = "a cast from OptionsBase to CompilerOptions whose only failure is an optional field the source lacks, which no relation view checks: strict"
+	var notYet *lower.NotYet
+	if !errors.As(err, &notYet) || notYet.What != want || notYet.Where != path+":22:17" {
+		t.Fatalf("want NotYet %q at :22:17, got %v", want, err)
 	}
 }
 
