@@ -3,8 +3,11 @@ package lower
 import (
 	"errors"
 
+	"fmt"
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/system-inc/adamic/internal/ir"
+	"os"
+	"time"
 )
 
 // The whole-program passes after the bodies lower judge, and some rewrite, the IR the bodies made. In a
@@ -47,6 +50,8 @@ type firstLinkMainRange struct {
 // relation budget is read after each of its runs, the first included, and once more before each run again,
 // and a pass that finds it spent is abandoned and never runs again (firstLinkBudgetSpent). The held stops
 // come here before the budget's baseline is read, so it isn't read for them.
+var probeRuns, probeSeconds = map[string]int{}, map[string]float64{}
+
 func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func() error) error {
 	if !l.firstLinkTraps {
 		return err
@@ -125,7 +130,11 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 		if spent() {
 			return nil
 		}
+		probeStart := time.Now()
 		err = run()
+		probeRuns[name]++
+		probeSeconds[name] += time.Since(probeStart).Seconds()
+		fmt.Fprintf(os.Stderr, "PASSRUN %s run %d took %.1f s total %.1f s traps %d\n", name, probeRuns[name], time.Since(probeStart).Seconds(), probeSeconds[name], len(l.result.Traps))
 	}
 }
 
