@@ -433,11 +433,11 @@
       "lifting_task": "#n0744ek",
       "stderr": "adamic: panic: a spread of a value not stored as a plain object into an object literal isn't built yet (#k7g6f9h)\n"
     },
-    "e97cb727cf1eb5449439c6b4ce9b1b9ef78c32391c11ef4a5b336385a0302221": {
-      "path": "internal/oracle/testdata/records_dictionary_view/array_cast.ts",
-      "ruling_task": "#2v3xtgm",
-      "lifting_task": "#28ryata",
-      "stderr": "adamic: panic: a cast to an index-signature type of a value not held as a record isn't built yet\n"
+    "02667d0017c9c4c274a0f6869e464d34b0c36c915e88392f9d986cb3025ef717": {
+      "path": "internal/oracle/testdata/records_dictionary_view/array_proto.ts",
+      "ruling_task": "#0sps03r",
+      "lifting_task": "#fzv1zwa",
+      "stderr": "adamic: panic: __proto__ isn't read by a run-time key yet (reading '__proto__')\n"
     },
     "4bdabb8c232c201b414b8e0f490016e714d5c3373047d083aec61677b29dae55": {
       "path": "internal/oracle/testdata/records_dictionary_view/class_instance.ts",

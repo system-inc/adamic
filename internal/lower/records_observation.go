@@ -142,8 +142,14 @@ func (l *lowering) recordOwnRead(record, key ir.Expression, element ir.Type) ir.
 	b := l.libraryArrayBuilder([]ir.Expression{record, key})
 	r, k := b.read(b.parameters[0]), b.read(b.parameters[1])
 	of := ir.Maybe(element)
+	own := ir.Expression(ir.RecordCall{Method: "hasOwn", Arguments: []ir.Expression{r, k}, Returns: ir.Boolean})
+	if element == ir.Union {
+		// Array views take the run-time keyed road even when an own-only
+		// optimization can skip a lookup on a real record.
+		own = ir.Binary{Operator: ir.Or, Left: ir.ArrayIsArray{Value: fit(r, ir.Union)}, Right: own}
+	}
 	return b.finish("record_own_read", ir.Conditional{
-		Condition: ir.RecordCall{Method: "hasOwn", Arguments: []ir.Expression{r, k}, Returns: ir.Boolean},
+		Condition: own,
 		WhenTrue:  ir.RecordCall{Method: "get", OwnOnly: true, Arguments: []ir.Expression{r, k}, Element: element, Returns: of},
 		WhenNot:   fit(ir.Undefined{}, of), Of: of,
 	})
@@ -195,7 +201,11 @@ func (l *lowering) recordScalarComparison(node *ast.Node) (ir.Expression, bool, 
 		offset = 1
 	}
 	record, key := b.read(b.parameters[offset]), b.read(b.parameters[offset+1])
-	present := b.declare("own", ir.RecordCall{Method: "hasOwn", Arguments: []ir.Expression{record, key}, Returns: ir.Boolean})
+	own := ir.Expression(ir.RecordCall{Method: "hasOwn", Arguments: []ir.Expression{record, key}, Returns: ir.Boolean})
+	if element == ir.Union {
+		own = ir.Binary{Operator: ir.Or, Left: ir.ArrayIsArray{Value: fit(record, ir.Union)}, Right: own}
+	}
+	present := b.declare("own", own)
 	// Snapshot before evaluating the right operand, which may delete or overwrite.
 	observed := b.declare("value", ir.Conditional{Condition: b.read(present), WhenTrue: ir.RecordCall{Method: "get", OwnOnly: true, Arguments: []ir.Expression{record, key}, Element: element, Returns: ir.Maybe(element)}, WhenNot: fit(ir.Undefined{}, ir.Maybe(element)), Of: ir.Maybe(element)})
 	var otherRead ir.Expression
