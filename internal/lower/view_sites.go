@@ -29,10 +29,9 @@ import (
 // one serves every lowering of a latent run (stage3/census/latent's statecopy shares it); modules is
 // the order it was built from, and a different one builds it again.
 type viewSiteIndex struct {
-	modules     []*ast.SourceFile
-	accesses    []*ast.Node
-	getters     []*ast.Node
-	identifiers map[string][]*ast.Node
+	modules  []*ast.SourceFile
+	accesses []*ast.Node
+	getters  []*ast.Node
 }
 
 // viewSiteIndexBuilds, when a test sets it, counts the site indexes built, so a pin holds view to one
@@ -50,7 +49,6 @@ func (index *viewSiteIndex) sites(modules []*ast.SourceFile) *viewSiteIndex {
 		return index
 	}
 	index.modules, index.accesses, index.getters = modules, nil, nil
-	index.identifiers = map[string][]*ast.Node{}
 	// viewWalkWhole's recursion, without its stop, so the order is its order.
 	var visit ast.Visitor
 	visit = func(part *ast.Node) bool {
@@ -59,9 +57,6 @@ func (index *viewSiteIndex) sites(modules []*ast.SourceFile) *viewSiteIndex {
 		}
 		if part.Kind == ast.KindGetAccessor && part.Name() != nil {
 			index.getters = append(index.getters, part)
-		}
-		if ast.IsIdentifier(part) {
-			index.identifiers[part.Text()] = append(index.identifiers[part.Text()], part)
 		}
 		part.ForEachChild(visit)
 		return false

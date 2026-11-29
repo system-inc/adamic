@@ -246,35 +246,28 @@ func (l *lowering) kindUnionWriteHeld(part *ast.Node, proof *kindUnion, name str
 	return nil
 }
 
-// kindUnionWriteLiterals keeps the proof's order, so a refusal names its carriers as it did. Adamic's Nov 29
-// ruling (#db79g62) also lets a cast receiver bring its own checked tags and a fixed parameter bring the tags
-// checked by its callers. Either new proof needs the tag to survive evaluation of the right side of the write.
+// kindUnionWriteLiterals keeps the proof's order, so a refusal names its carriers as it did. A receiver
+// written as a kind-checked cast brings the tags that cast tested, provided evaluating the right side
+// cannot change the tag before the write (#db79g62). A readonly tag is no such guarantee: a mutable
+// view of the object can still write it.
 func (l *lowering) kindUnionWriteLiterals(part *ast.Node, proof *kindUnion) []*checker.Type {
 	receiver := ast.SkipParentheses(part.AsPropertyAccessExpression().Expression)
 	held := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(receiver)))
-	own := l.kindUnionTypeLiterals(held, proof.field)
-	if len(own) == 0 {
-		return proof.literals
-	}
-	for _, literal := range own {
-		if !slices.Contains(proof.literals, literal) {
+	own := map[*checker.Type]bool{}
+	for _, member := range castMembers(held) {
+		literal := l.fieldLiteral(member, proof.field)
+		if literal == nil || !slices.Contains(proof.literals, literal) {
 			return proof.literals
 		}
+		own[literal] = true
 	}
-
 	if !l.kindUnionReceiverHolds(receiver, held, proof.field) {
-		var checked []*checker.Type
-		members := castMembers(held)
-		if cast := l.kindUnionExpressionCast(receiver); cast != nil && cast.field == proof.field {
-			checked, members = cast.literals, cast.members
-		} else if ast.IsIdentifier(receiver) {
-			checked = l.kindUnionParameterLiterals(receiver, proof.field)
-		}
-		if len(checked) == 0 {
+		cast := l.kindUnionExpressionCast(receiver)
+		if cast == nil || cast.field != proof.field {
 			return proof.literals
 		}
-		for _, literal := range checked {
-			if !slices.Contains(own, literal) {
+		for _, literal := range cast.literals {
+			if !own[literal] {
 				return proof.literals
 			}
 		}
@@ -282,237 +275,120 @@ func (l *lowering) kindUnionWriteLiterals(part *ast.Node, proof *kindUnion) []*c
 		for target.Parent.Kind == ast.KindParenthesizedExpression {
 			target = target.Parent
 		}
-		if target.Parent.Kind == ast.KindBinaryExpression {
-			write := target.Parent.AsBinaryExpression()
-			// A compound write also reads its left side before the store.
-			if write.OperatorToken.Kind != ast.KindEqualsToken && !l.kindUnionTagsReadonly(proof.field, checked, members) {
-				return proof.literals
-			}
-			if !l.kindUnionTagSurvives(proof.field, checked, members, []*ast.Node{write.Right}) {
-				return proof.literals
-			}
-		} else if !l.kindUnionTagsReadonly(proof.field, checked, members) {
+		if target.Parent.Kind != ast.KindBinaryExpression || l.kindUnionWriteEffect(target.Parent.AsBinaryExpression().Right) {
 			return proof.literals
 		}
-		own = checked
+		own = map[*checker.Type]bool{}
+		for _, literal := range cast.literals {
+			own[literal] = true
+		}
 	}
 	var literals []*checker.Type
 	for _, literal := range proof.literals {
-		if slices.Contains(own, literal) {
+		if own[literal] {
 			literals = append(literals, literal)
 		}
 	}
 	return literals
 }
 
-func (l *lowering) kindUnionTypeLiterals(held *checker.Type, field string) []*checker.Type {
-	var literals []*checker.Type
-	for _, member := range castMembers(held) {
-		literal := l.fieldLiteral(member, field)
-		if literal == nil {
-			return nil
-		}
-		literals = append(literals, literal)
-	}
-	return literals
-}
-
-// kindUnionParameterLiterals uses a function's binding symbol to account for every entry to its body.
-// Exports can be called from outside the program, and every reference except the callee of a direct call
-// can take the function somewhere the index can't follow. A spread can also change the argument position.
-func (l *lowering) kindUnionParameterLiterals(receiver *ast.Node, field string) []*checker.Type {
-	symbol := l.symbol(receiver)
-	if symbol == nil || symbol.ValueDeclaration == nil || symbol.ValueDeclaration.Kind != ast.KindParameter || !l.kindUnionFixedBinding(symbol) {
-		return nil
-	}
-	parameter := symbol.ValueDeclaration
-	function := parameter.Parent
-	binding := function
-	switch function.Kind {
-	case ast.KindFunctionDeclaration:
+// kindUnionWriteEffect walks what can run after the cast's check and before the store. Creating a
+// function does not run its body. An implicit conversion can run user code just as a call can, and
+// spreading a value can read getters or invoke its iterator. An assignment can write the tag directly,
+// even inside a comma expression with no call in it.
+func (l *lowering) kindUnionWriteEffect(node *ast.Node) bool {
+	switch node.Kind {
+	case ast.KindCallExpression, ast.KindNewExpression, ast.KindTaggedTemplateExpression:
+		return true
+	case ast.KindAwaitExpression, ast.KindYieldExpression:
+		return true
+	case ast.KindDeleteExpression, ast.KindPostfixUnaryExpression:
+		return true
+	case ast.KindSpreadAssignment, ast.KindSpreadElement:
+		return true
 	case ast.KindArrowFunction, ast.KindFunctionExpression:
-		// A named expression introduces a second binding inside the body. The call proof
-		// follows one binding, so a self-reference through that second name is left waiting.
-		if function.Name() != nil {
-			return nil
-		}
-		initializer := function
-		for initializer.Parent.Kind == ast.KindParenthesizedExpression {
-			initializer = initializer.Parent
-		}
-		binding = initializer.Parent
-		if binding.Kind != ast.KindVariableDeclaration || binding.Initializer() != initializer {
-			return nil
-		}
-	default:
-		return nil
-	}
-	name := binding.Name()
-	if name == nil || !ast.IsIdentifier(name) || function.Body() == nil {
-		return nil
-	}
-	callee := l.symbol(name)
-	if callee == nil || len(callee.Declarations) != 1 || callee.ValueDeclaration != binding ||
-		ast.HasSyntacticModifier(function, ast.ModifierFlagsExport) || parameter.AsParameterDeclaration().DotDotDotToken != nil {
-		return nil
-	}
-	if binding != function && !l.kindUnionFixedBinding(callee) {
-		return nil
-	}
-	parameters := function.Parameters()
-	if len(parameters) > 0 && ast.IsIdentifier(parameters[0].Name()) && parameters[0].Name().Text() == "this" {
-		parameters = parameters[1:]
-	}
-	position := slices.Index(parameters, parameter)
-	if position < 0 {
-		return nil
-	}
-	if module := ast.GetSourceFileOfNode(function).AsNode().Symbol(); module != nil {
-		for _, exported := range l.checker.GetExportsOfModule(module) {
-			if exported.Flags&ast.SymbolFlagsAlias != 0 {
-				exported = l.checker.GetAliasedSymbol(exported)
-			}
-			if l.checker.GetExportSymbolOfSymbol(exported) == callee {
-				return nil
-			}
-		}
-	}
-	var literals []*checker.Type
-	for _, reference := range l.viewSites.identifiers[name.Text()] {
-		if reference == name || l.valueSymbol(reference) != callee {
-			continue
-		}
-		target := reference
-		for target.Parent.Kind == ast.KindParenthesizedExpression {
-			target = target.Parent
-		}
-		if target.Parent.Kind != ast.KindCallExpression || target.Parent.AsCallExpression().Expression != target {
-			return nil
-		}
-		arguments := nodesOf(target.Parent.AsCallExpression().Arguments)
-		if len(arguments) <= position {
-			return nil
-		}
-		for _, argument := range arguments {
-			if argument.Kind == ast.KindSpreadElement {
-				return nil
-			}
-		}
-		argument := ast.SkipParentheses(arguments[position])
-		held := l.checker.GetTypeAtLocation(argument)
-		var checked []*checker.Type
-		members := castMembers(held)
-		if cast := l.kindUnionExpressionCast(argument); cast != nil && cast.field == field {
-			checked, members = cast.literals, cast.members
-		} else if l.kindUnionReceiverHolds(argument, held, field) {
-			checked = l.kindUnionTypeLiterals(held, field)
-		}
-		if len(checked) == 0 || !l.kindUnionTagSurvives(field, checked, members, arguments[position+1:]) {
-			return nil
-		}
-		for _, literal := range checked {
-			if !slices.Contains(literals, literal) {
-				literals = append(literals, literal)
-			}
-		}
-	}
-	return literals
-}
-
-// kindUnionTagSurvives asks about expressions evaluated after the check, including arguments to the right
-// of a checked argument. Getter declarations are considered by name across the site index because a holder
-// can be read through an interface that describes its getter as a property. A computed read can name any
-// getter. An assignment could itself change a tag or invoke a setter, and coercion of an object can
-// call its conversion methods.
-func (l *lowering) kindUnionTagSurvives(field string, literals, members []*checker.Type, after []*ast.Node) bool {
-	if len(after) == 0 {
-		return true
-	}
-	primitive := func(node *ast.Node) bool {
-		for _, member := range castMembers(l.checker.GetTypeAtLocation(node)) {
-			if member.Flags()&checker.TypeFlagsPrimitive == 0 {
-				return false
-			}
-		}
-		return true
-	}
-	var effect ast.Visitor
-	effect = func(node *ast.Node) bool {
-		switch node.Kind {
-		case ast.KindCallExpression, ast.KindNewExpression, ast.KindTaggedTemplateExpression,
-			ast.KindAwaitExpression, ast.KindYieldExpression, ast.KindDeleteExpression,
-			ast.KindPostfixUnaryExpression, ast.KindSpreadAssignment, ast.KindSpreadElement:
+		return false
+	case ast.KindPrefixUnaryExpression:
+		unary := node.AsPrefixUnaryExpression()
+		switch unary.Operator {
+		case ast.KindPlusPlusToken, ast.KindMinusMinusToken:
 			return true
-		case ast.KindArrowFunction, ast.KindFunctionExpression:
-			return false
-		case ast.KindPrefixUnaryExpression:
-			unary := node.AsPrefixUnaryExpression()
-			switch unary.Operator {
-			case ast.KindPlusPlusToken, ast.KindMinusMinusToken:
-				return true
-			case ast.KindPlusToken, ast.KindMinusToken, ast.KindTildeToken:
-				if !primitive(unary.Operand) {
-					return true
-				}
-			}
-		case ast.KindBinaryExpression:
-			binary := node.AsBinaryExpression()
-			switch binary.OperatorToken.Kind {
-			case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken,
-				ast.KindAmpersandAmpersandToken, ast.KindBarBarToken, ast.KindQuestionQuestionToken,
-				ast.KindCommaToken:
-			default:
-				if ast.IsAssignmentOperator(binary.OperatorToken.Kind) || !primitive(binary.Left) || !primitive(binary.Right) {
-					return true
-				}
-			}
-		case ast.KindTemplateSpan:
-			if !primitive(node.AsTemplateSpan().Expression) {
+		case ast.KindPlusToken, ast.KindMinusToken, ast.KindTildeToken:
+			if !l.primitiveTyped(unary.Operand) {
 				return true
 			}
-		case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
-			for _, getter := range l.viewSites.getters {
-				name, named := memberKeyText(getter)
-				if node.Kind == ast.KindElementAccessExpression || !named || node.Name().Text() == name {
-					return true
-				}
+		}
+	case ast.KindBinaryExpression:
+		binary := node.AsBinaryExpression()
+		if ast.IsAssignmentOperator(binary.OperatorToken.Kind) {
+			return true
+		}
+		switch binary.OperatorToken.Kind {
+		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken,
+			ast.KindAmpersandAmpersandToken, ast.KindBarBarToken, ast.KindQuestionQuestionToken,
+			ast.KindCommaToken:
+		case ast.KindInstanceOfKeyword:
+			// Symbol.hasInstance can run user code.
+			return true
+		case ast.KindInKeyword:
+			if !l.primitiveTyped(binary.Left) {
+				return true
+			}
+		default:
+			if !l.primitiveTyped(binary.Left) || !l.primitiveTyped(binary.Right) {
+				return true
 			}
 		}
-		return node.ForEachChild(effect)
-	}
-	for _, node := range after {
-		if effect(node) {
-			return l.kindUnionTagsReadonly(field, literals, members)
+	case ast.KindTemplateSpan:
+		if !l.primitiveTyped(node.AsTemplateSpan().Expression) {
+			return true
+		}
+	case ast.KindComputedPropertyName:
+		if !l.primitiveTyped(node.Expression()) {
+			return true
+		}
+	case ast.KindElementAccessExpression:
+		if !l.primitiveTyped(node.AsElementAccessExpression().ArgumentExpression) || l.kindUnionGetterRead(node) {
+			return true
+		}
+	case ast.KindPropertyAccessExpression:
+		if l.kindUnionGetterRead(node) {
+			return true
 		}
 	}
-	return true
+	return node.ForEachChild(l.kindUnionWriteEffect)
 }
 
-// kindUnionTagsReadonly asks every indexed carrier and the own members, including an inline member that
-// the declaration index couldn't file. A missing tag property gives no guarantee about a carrier.
-func (l *lowering) kindUnionTagsReadonly(field string, literals, members []*checker.Type) bool {
-	for _, literal := range literals {
-		carriers, err := l.kindTagCarriersOf(field, literal)
-		if err != nil {
-			return false
-		}
-		for _, carrier := range carriers {
-			if !l.kindUnionReadonlyTag(carrier, field) {
-				return false
-			}
-		}
-	}
-	for _, member := range members {
-		if slices.Contains(literals, l.fieldLiteral(member, field)) && !l.kindUnionReadonlyTag(member, field) {
-			return false
+// kindUnionGetterRead asks the declaration and the program's getter sites. A structural view can
+// describe a getter as a plain property, so its symbol alone cannot rule a getter out. A computed
+// key can read any getter unless the checker holds it to one string literal.
+func (l *lowering) kindUnionGetterRead(node *ast.Node) bool {
+	var name string
+	var named bool
+	if node.Kind == ast.KindPropertyAccessExpression {
+		name, named = node.Name().Text(), true
+	} else {
+		key := l.checker.GetTypeAtLocation(node.AsElementAccessExpression().ArgumentExpression)
+		if key.Flags()&checker.TypeFlagsStringLiteral != 0 {
+			name, named = key.AsLiteralType().Value().(string)
 		}
 	}
-	return true
-}
-
-func (l *lowering) kindUnionReadonlyTag(carrier *checker.Type, field string) bool {
-	property := l.checker.GetPropertyOfType(carrier, field)
-	return property != nil && l.checker.IsReadonlySymbol(property)
+	receiver := l.checker.GetTypeAtLocation(node.Expression())
+	for _, member := range castMembers(receiver) {
+		if member.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter) != 0 {
+			return true
+		}
+		if property := l.checker.GetPropertyOfType(member, name); named && property != nil && accessorSymbol(property) {
+			return true
+		}
+	}
+	for _, getter := range l.viewSites.getters {
+		key, known := memberKeyText(getter)
+		if !named || !known || name == key {
+			return true
+		}
+	}
+	return false
 }
 
 // kindUnionReceiverHolds is whether receiver, parentheses aside, holds at the write only the tags of held, its union
