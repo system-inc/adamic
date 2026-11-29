@@ -1,0 +1,1 @@
+- **Type-only, antecedent local type (maintainers, Nov 29, 2026):** `99-z-optimizer-antecedent-local-type` annotates the local as `FlowNode | undefined` in `checkIfExpressionRefinesParameter`. It clears three mixed-arm relations with no JavaScript or public declaration change.
