@@ -118,17 +118,40 @@ PY
     run parallelcensus go test -count=1 ./cmd/adamic-gate/parallelcensus/
 }
 
+assumptions() {
+    local territory=stage3/census/latent
+    local case_dir item test
+    for item in tail checker; do
+        case_dir="$scratch/$item"
+        mkdir -p "$case_dir/overlaytext"
+        cp "$territory"/{lower.go.txt,pass_ledger.go.txt,scoped_tail.go.txt} "$case_dir"
+        cp "$territory/overlaytext/relation_views_test.go" "$case_dir/overlaytext"
+        if [[ $item == tail ]]; then
+            test=TestRelationViewUntakenCheckStaysOutOfScopedTail
+            sed -i 's/{Name: "checkRelationViewsTaken"}/{Name: "checkRelationViewsTaken", Scoped: true}/' "$case_dir/pass_ledger.go.txt"
+        else
+            test=TestRelationViewScanAndUnitsShareFileChecker
+            sed -i '/l := fresh()/a\                l.checker, _ = program.Checker(ctx, file)' "$case_dir/lower.go.txt"
+        fi
+        (cd "$case_dir/overlaytext" && GOWORK=off GO111MODULE=off go test -v -run "^${test}$") > "$scratch/$item.log" 2>&1
+        [[ $? != 0 ]] && rg -q -- "--- FAIL: $test" "$scratch/$item.log"
+        result "$test detects $item drift" "$?" "$scratch/$item.log"
+    done
+}
+
 case ${1:-all} in
 fixtures) fixtures ;;
+assumptions) assumptions ;;
 latent) run latent-whole go test -count=1 ./stage3/census/latent/... ;;
 gates) gates ;;
 loom) result "paired tsc entry and directory censuses pending Loom" 1 ;;
 all)
     fixtures
+    assumptions
     run latent-whole go test -count=1 ./stage3/census/latent/...
     gates
     result "paired tsc entry and directory censuses pending Loom" 1
     ;;
-*) printf 'usage: %s [fixtures|latent|gates|loom|all]\n' "$0" >&2; exit 2 ;;
+*) printf 'usage: %s [fixtures|assumptions|latent|gates|loom|all]\n' "$0" >&2; exit 2 ;;
 esac
 exit "$failed"
