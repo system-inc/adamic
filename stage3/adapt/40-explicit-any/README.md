@@ -165,3 +165,16 @@ with only this annotation changed, plus sys.ts's own stock JavaScript emission.
 It runs a real `let stat: string` mutant through upstream's npm build, requires
 TS2322, then restores and successfully rebuilds. Source maps and build metadata
 are outside the byte identity claim. See evidence/filesystem for measured results.
+
+## ArrowFunction name amendment (#py82sgy cause 1)
+
+The node factory leaves the name key absent on an arrow function, so a read
+returns undefined. Adamic and Compiler ruled that a public adaptation may only
+add truth. This amendment declares the member as `readonly name?: undefined;`.
+The owner checks the exact member text and SHA-256 in both states. Applying
+the after state writes zero files. The public API sanction replaces the
+whole property signature, including the optional marker.
+
+The brands proof's `arrow-before` and `arrow-after` modes compare the fully
+applied, built main and amended trees. The after check rejects the required
+name mutant. The sanctioned API freshness test rejects removal of the row.
