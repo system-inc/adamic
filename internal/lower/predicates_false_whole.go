@@ -7,9 +7,9 @@ import (
 )
 
 // Under rulings.md row 150 (Nov 29), a false answer can pass the argument on whole
-// when every incoming member has the remainder's field layout and both types
-// hold a bare object reference. The remainder's open kind means reaching a
-// member's own fields from it requires a run-time test of the value itself.
+// when every incoming member has the fields visible on the remainder and both
+// types hold a bare object reference. A union remainder must have an open
+// member. Its member-only fields require a separate narrowing before a read.
 func (l *lowering) checkedPredicateFalseWhole(call *ast.CallExpression, index int) bool {
 	argument := ast.SkipParentheses(call.Arguments.Nodes[index])
 	if !predicateReadPosition(argument) || argument.Flags&ast.NodeFlagsOptionalChain != 0 {
@@ -17,7 +17,7 @@ func (l *lowering) checkedPredicateFalseWhole(call *ast.CallExpression, index in
 	}
 	source := l.checker.GetTypeAtLocation(argument)
 	remainder := l.concrete(l.checkedPredicateFalseType(call, argument, source))
-	if !l.checkedPredicateWholeRemainder(l.concrete(source), remainder) {
+	if !l.checkedPredicateWholeRemainder(l.concrete(source), remainder, l.representation) {
 		return false
 	}
 	function := ast.GetContainingFunction(call.AsNode())
@@ -35,14 +35,22 @@ func (l *lowering) checkedPredicateFalseWhole(call *ast.CallExpression, index in
 	return whole
 }
 
-func (l *lowering) checkedPredicateWholeRemainder(source, remainder *checker.Type) bool {
-	kind := l.checker.GetTypeOfPropertyOfType(remainder, "kind")
-	if remainder.Flags()&checker.TypeFlagsUnion != 0 || kind == nil || !l.tagHoldsAnyNumber(kind) {
+func (l *lowering) checkedPredicateWholeRemainder(source, remainder *checker.Type, representation func(*checker.Type) (ir.Type, bool)) bool {
+	sourceOf, sourceKnown := representation(source)
+	remainderOf, remainderKnown := representation(remainder)
+	if !sourceKnown || !remainderKnown || sourceOf != ir.Object || remainderOf != ir.Object {
 		return false
 	}
-	sourceOf, sourceKnown := l.representation(source)
-	remainderOf, remainderKnown := l.representation(remainder)
-	if !sourceKnown || !remainderKnown || sourceOf != ir.Object || remainderOf != ir.Object {
+	open := false
+	for _, member := range flattenedMembers(remainder) {
+		of, known := representation(member)
+		if !known || of != ir.Object || len(l.checker.GetIndexInfosOfType(member)) != 0 {
+			return false
+		}
+		kind := l.checker.GetTypeOfPropertyOfType(member, "kind")
+		open = open || kind != nil && l.tagHoldsAnyNumber(kind)
+	}
+	if !open || len(l.checker.GetIndexInfosOfType(remainder)) != 0 {
 		return false
 	}
 	members := []*checker.Type{source}
