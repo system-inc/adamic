@@ -7,7 +7,9 @@
 #   VERDICT FAIL <gate> head <sha> base <sha|none> failed: <step> ...
 #
 # The base is HEAD^, read from the tree's own history: a head is one commit on main, so its parent is the base its paired
-# gates compare against, and submit-gates.py holds that base to main's tip by the map's fresh rule. Logs go to the job's
+# gates compare against, and submit-gates.py holds that base to main's tip by the map's fresh rule. A recipe that reads
+# it asks with `--needs History` on its `# ask:` line, since a box on the node road lays the tip alone (#zx98rbc), and
+# a box that laid no parent all the same ends the job on a gap, never a verdict (gate_base). Logs go to the job's
 # scratch, outside the tree; only summaries reach stdout, so the kept tail holds the verdict.
 
 gateFailed=()
@@ -26,11 +28,14 @@ gate_begin() {
 	printf 'gate %s head %s scratch %s\n' "$gateName" "$gateHead" "$gateScratch"
 }
 
-# gate_base: the head's parent, which must be in the laid history.
+# gate_base: the head's parent, which must be in the laid history. A history without it is the box's gap, never the
+# head's red: one `GAP base:` line and exit 3, as sandboxed-job.sh's GAP lines and Loom's lay kit (contract/proof/lay.sh)
+# end, and no verdict line, so no reader takes it for the head's. It exits rather than returns, so no caller's
+# `|| gate_abort` can turn it into one.
 gate_base() {
 	gateBase=$(git rev-parse --verify -q 'HEAD^') || {
-		gateBase=none
-		gate_abort base "the laid history holds no HEAD^, so the head's base can't be read"
+		printf '%s\n' "GAP base: the laid history holds no HEAD^, so the head's base can't be read on this box, which laid the tip alone; the recipe's ask needs --needs History"
+		exit 3
 	}
 	printf 'base %s\n' "$gateBase"
 }

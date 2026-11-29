@@ -1,5 +1,5 @@
 source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && source cloud/gates/steps.sh && gate_begin touched-packages-whole || exit 1
-# ask: --size F16
+# ask: --size F16 --needs History
 # touched-packages-whole: go test of every package holding a changed file, whole (cloud/gates/diff-to-gates.json). A
 # changed file's package is the nearest directory at or above it that holds .go files, above any testdata, so a new
 # oracle fixture runs internal/oracle whole; a path under cohere/ is the submodule's, and one with no package above it
