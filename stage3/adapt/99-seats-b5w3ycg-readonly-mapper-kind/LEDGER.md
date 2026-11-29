@@ -1,0 +1,1 @@
+- **Type-only, family 27 (#b5w3ycg, Diagnostics' Nov 29 14:50:59Z ruling):** 99-seats-b5w3ycg-readonly-mapper-kind makes kind readonly on all five internal TypeMapper members for the six compareTypeMappers casts. The writer audit found five construction initializers and zero later writes. Stock TypeScript 6.0.3 emits identical JavaScript.
