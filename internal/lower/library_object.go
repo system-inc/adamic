@@ -3,6 +3,7 @@ package lower
 import (
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
@@ -316,6 +317,16 @@ func (l *lowering) objectCanFreeze() bool {
 // (intersectionMembersHoldMaybeBoolean), and stops otherwise. A field held as a closure waits on its
 // own ruling. A field that holds the intersection itself is the object being proven.
 func (l *lowering) objectIntersection(proven *checker.Type) (ir.Type, bool, string) {
+	if compare := objectIntersectionCompared.Load(); compare != nil && len(l.objectIntersections) == 0 && l.objectIntersectionReference == nil {
+		held, known, reason := l.objectIntersectionProven(proven)
+		(*compare)(l, proven, objectIntersectionVerdict{held: held, known: known, reason: reason})
+		return held, known, reason
+	}
+	return l.objectIntersectionProven(proven)
+}
+
+// objectIntersectionProven is objectIntersection's answer, the comparison a test may install aside.
+func (l *lowering) objectIntersectionProven(proven *checker.Type) (ir.Type, bool, string) {
 	for _, part := range proven.Types() {
 		kind := ""
 		switch {
@@ -355,8 +366,18 @@ func (l *lowering) objectIntersection(proven *checker.Type) (ir.Type, bool, stri
 		return ir.Object, true, ""
 	}
 	key := objectIntersectionKey{proven: proven, mapper: l.typeMapper}
-	if verdict, settled := l.objectIntersectionVerdicts[key]; settled {
-		return verdict.held, verdict.known, verdict.reason
+	if l.objectIntersectionReference == nil {
+		if verdict, settled := l.objectIntersectionVerdicts[key]; settled {
+			return verdict.held, verdict.known, verdict.reason
+		}
+		// A success still resting on a walk in progress is held as that walk's assumption is: the lean it
+		// took is taken again, so the reader is settled no sooner than the answer it read (#abmdp8b).
+		if low, provisional := l.objectIntersectionProvisional[key]; provisional {
+			l.objectIntersectionLow = min(l.objectIntersectionLow, low)
+			return ir.Object, true, ""
+		}
+	} else if l.objectIntersectionReference.spent() {
+		return 0, false, objectIntersectionReferenceSpent
 	}
 	depth := len(l.objectIntersections)
 	// A chain that makes a new intersection at each level (a generic instantiated deeper through its fields)
@@ -370,25 +391,108 @@ func (l *lowering) objectIntersection(proven *checker.Type) (ir.Type, bool, stri
 	l.objectIntersections[proven] = depth
 	outerLow := l.objectIntersectionLow
 	l.objectIntersectionLow = depth + 1
+	pending := len(l.objectIntersectionPending)
 	held, known, reason := func() (ir.Type, bool, string) {
 		defer delete(l.objectIntersections, proven)
-		return l.objectIntersectionFields(proven)
+		// A walk a Go panic ends (a first-link trap recovers it, first_link_traps.go) keeps nothing it made
+		// provisionally, since no lean it took is ever settled.
+		finished := false
+		defer func() {
+			if !finished {
+				l.objectIntersectionDrop(pending)
+			}
+		}()
+		held, known, reason := l.objectIntersectionFields(proven)
+		finished = true
+		return held, known, reason
 	}()
-	// Only a walk that leaned on nothing above it is settled when it succeeds: one that met only itself again
-	// is its own proof. A failure stands whatever it assumed, since an assumption only ever lets a field pass.
-	if !known || l.objectIntersectionLow >= depth {
-		if l.objectIntersectionVerdicts == nil {
-			l.objectIntersectionVerdicts = map[objectIntersectionKey]objectIntersectionVerdict{}
-		}
-		l.objectIntersectionVerdicts[key] = objectIntersectionVerdict{held: held, known: known, reason: reason}
+	if l.objectIntersectionReference == nil {
+		l.objectIntersectionSettle(key, depth, pending, objectIntersectionVerdict{held: held, known: known, reason: reason})
 	}
 	l.objectIntersectionLow = min(outerLow, l.objectIntersectionLow)
 	return held, known, reason
 }
 
+// objectIntersectionSettle keeps a finished walk's answer. Only a walk that leaned on nothing above it is
+// settled when it succeeds: one that met only itself again is its own proof. A failure stands whatever it
+// assumed, since an assumption only ever lets a field pass. A success that leaned on a walk above it is
+// provisional (#abmdp8b): it's read as that walk's assumption is read, until the walk it leans on finishes.
+//
+// Every answer made provisionally inside a walk, from objectIntersectionPending's length at its start, leaned
+// on that walk or on one above it, since a walk's lean is the shallowest of every lean taken inside it. So
+// when the walk settles, every one of them held, each assumption it took being proven, and they're settled
+// with it. When it fails, they're dropped, to be walked again where they're asked again, as before this memo
+// they always were. When it's provisional itself, they lean from then on where it leans, its depth being
+// left to the next walk there.
+//
+// On tsc's WrappedExpression<T> (types.ts, OuterExpression & { readonly expression: WrappedExpression<T> }
+// | T), every arm's expression field holds the union of every arm, so each arm's walk leans on the arm
+// above it, and kept no success: the walk crossed every order of the arms, namedEvaluation.ts's units ran
+// past 25 minutes (J-eyfdhrk). With the provisional answers kept, each arm is walked once.
+func (l *lowering) objectIntersectionSettle(key objectIntersectionKey, depth, pending int, verdict objectIntersectionVerdict) {
+	if l.objectIntersectionVerdicts == nil {
+		l.objectIntersectionVerdicts = map[objectIntersectionKey]objectIntersectionVerdict{}
+	}
+	switch {
+	case !verdict.known:
+		l.objectIntersectionDrop(pending)
+		l.objectIntersectionVerdicts[key] = verdict
+	case l.objectIntersectionLow >= depth:
+		for _, made := range l.objectIntersectionPending[pending:] {
+			delete(l.objectIntersectionProvisional, made)
+			l.objectIntersectionVerdicts[made] = verdict
+		}
+		l.objectIntersectionPending = l.objectIntersectionPending[:pending]
+		l.objectIntersectionVerdicts[key] = verdict
+	default:
+		if l.objectIntersectionProvisional == nil {
+			l.objectIntersectionProvisional = map[objectIntersectionKey]int{}
+		}
+		for _, made := range l.objectIntersectionPending[pending:] {
+			l.objectIntersectionProvisional[made] = l.objectIntersectionLow
+		}
+		l.objectIntersectionPending = append(l.objectIntersectionPending, key)
+		l.objectIntersectionProvisional[key] = l.objectIntersectionLow
+	}
+}
+
+// objectIntersectionDrop forgets every answer made provisionally since objectIntersectionPending held pending.
+func (l *lowering) objectIntersectionDrop(pending int) {
+	for _, made := range l.objectIntersectionPending[pending:] {
+		delete(l.objectIntersectionProvisional, made)
+	}
+	l.objectIntersectionPending = l.objectIntersectionPending[:pending]
+}
+
 // objectIntersectionDepthBound is how many intersections deep objectIntersection proves fields, each inside
 // a field of the one before.
 const objectIntersectionDepthBound = 64
+
+// objectIntersectionReferenceWalk, set on a lowering only by a test, makes objectIntersection walk as it did
+// before any answer was kept: with only the intersections being proven ended, so a test can hold every kept
+// answer to that walk's. It's nil in production. Once it has walked budget intersections, every further one
+// ends with objectIntersectionReferenceSpent, and the test reads the answer as no comparison made.
+type objectIntersectionReferenceWalk struct {
+	walks, budget int
+}
+
+// objectIntersectionReferenceSpent is the reason a reference walk past its budget ends with.
+const objectIntersectionReferenceSpent = "the reference walk's budget spent"
+
+// spent counts a reference walk and says whether its budget is spent.
+func (walk *objectIntersectionReferenceWalk) spent() bool {
+	walk.walks++
+	return walk.walks > walk.budget
+}
+
+// objectIntersectionSteps, when a test sets it, counts the walks objectIntersection makes, each one
+// objectIntersectionFields' walk of an intersection's fields. It's nil outside that test.
+var objectIntersectionSteps atomic.Pointer[atomic.Int64]
+
+// objectIntersectionCompared, set only by tests, is shown every answer objectIntersection gives a caller with
+// no intersection being proven, so a test can hold it to the reference walk's. Tests that set it aren't
+// parallel, and no parallel test runs beside a sequential one.
+var objectIntersectionCompared atomic.Pointer[func(*lowering, *checker.Type, objectIntersectionVerdict)]
 
 // objectIntersectionKey is what objectIntersection's answer is a function of: the intersection, and the
 // type mapper its fields' type parameters are read through.
@@ -407,6 +511,9 @@ type objectIntersectionVerdict struct {
 // objectIntersectionFields is objectIntersection's walk of proven's fields, each held as a record would hold
 // it.
 func (l *lowering) objectIntersectionFields(proven *checker.Type) (ir.Type, bool, string) {
+	if counter := objectIntersectionSteps.Load(); counter != nil {
+		counter.Add(1)
+	}
 	for _, field := range l.checker.GetPropertiesOfType(proven) {
 		fieldType := l.checker.GetTypeOfSymbol(field)
 		if held, known := l.recordStorageType(fieldType); !known || held == ir.Closure {
