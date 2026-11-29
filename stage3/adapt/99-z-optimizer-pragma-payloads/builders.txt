@@ -1,0 +1,115 @@
+function extractPragmas(pragmas: PragmaPseudoMapEntry[], range: CommentRange, text: string) {
+    const tripleSlash = range.kind === SyntaxKind.SingleLineCommentTrivia && tripleSlashXMLCommentStartRegEx.exec(text);
+    if (tripleSlash) {
+        const name = tripleSlash[1]!.toLowerCase() as keyof PragmaPseudoMap;
+        const pragma = commentPragmas[name] as PragmaDefinition;
+        if (!pragma || !(pragma.kind! & PragmaKindFlags.TripleSlashXML)) {
+            return;
+        }
+        switch (name) {
+            case "reference": {
+                const argument: PragmaPseudoMap["reference"]["arguments"] = {};
+                const types = getPragmaArgSpan("types", range, text);
+                if (types !== undefined) argument.types = types;
+                const lib = getPragmaArgSpan("lib", range, text);
+                if (lib !== undefined) argument.lib = lib;
+                const path = getPragmaArgSpan("path", range, text);
+                if (path !== undefined) argument.path = path;
+                const noDefaultLib = getPragmaArgValue("no-default-lib", text);
+                if (noDefaultLib !== undefined) argument["no-default-lib"] = noDefaultLib;
+                const resolutionMode = getPragmaArgValue("resolution-mode", text);
+                if (resolutionMode !== undefined) argument["resolution-mode"] = resolutionMode;
+                const preserve = getPragmaArgValue("preserve", text);
+                if (preserve !== undefined) argument.preserve = preserve;
+                pragmas.push({ name: "reference", args: { arguments: argument, range } });
+                return;
+            }
+            case "amd-dependency": {
+                const path = getPragmaArgValue("path", text);
+                if (path === undefined) return;
+                const dependencyName = getPragmaArgValue("name", text);
+                const argument: PragmaPseudoMap["amd-dependency"]["arguments"] = { path };
+                if (dependencyName !== undefined) argument.name = dependencyName;
+                pragmas.push({ name: "amd-dependency", args: { arguments: argument, range } });
+                return;
+            }
+            case "amd-module": {
+                const moduleName = getPragmaArgValue("name", text);
+                if (moduleName === undefined) return;
+                pragmas.push({ name: "amd-module", args: { arguments: { name: moduleName }, range } });
+                return;
+            }
+        }
+        return;
+    }
+
+    const singleLine = range.kind === SyntaxKind.SingleLineCommentTrivia && singleLinePragmaRegEx.exec(text);
+    if (singleLine) {
+        return addPragmaForMatch(pragmas, range, PragmaKindFlags.SingleLine, singleLine);
+    }
+
+    if (range.kind === SyntaxKind.MultiLineCommentTrivia) {
+        const multiLinePragmaRegEx = /@(\S+)(\s+(?:\S.*)?)?$/gm; // Defined inline since it uses the "g" flag, which keeps a persistent index (for iterating)
+        let multiLineMatch: RegExpExecArray | null; // eslint-disable-line no-restricted-syntax
+        while (multiLineMatch = multiLinePragmaRegEx.exec(text)) {
+            addPragmaForMatch(pragmas, range, PragmaKindFlags.MultiLine, multiLineMatch);
+        }
+    }
+}
+
+function getPragmaArgValue(name: string, text: string): string | undefined {
+    const match = getNamedArgRegEx(name).exec(text);
+    return match ? (match[2] ?? match[3])! : undefined;
+}
+
+function getPragmaArgSpan(name: string, range: CommentRange, text: string): { value: string; pos: number; end: number; } | undefined {
+    const match = getNamedArgRegEx(name).exec(text);
+    if (!match) return undefined;
+    const value = (match[2] ?? match[3])!;
+    const pos = range.pos + match.index + match[1]!.length + 1;
+    return { value, pos, end: pos + value.length };
+}
+
+function addPragmaForMatch(pragmas: PragmaPseudoMapEntry[], range: CommentRange, kind: PragmaKindFlags, match: RegExpExecArray) {
+    if (!match) return;
+    const name = match[1]!.toLowerCase() as keyof PragmaPseudoMap;
+    const pragma = commentPragmas[name] as PragmaDefinition;
+    if (!pragma || !(pragma.kind! & kind)) {
+        return;
+    }
+    switch (name) {
+        case "ts-check":
+            pragmas.push({ name: "ts-check", args: { arguments: {}, range } });
+            return;
+        case "ts-nocheck":
+            pragmas.push({ name: "ts-nocheck", args: { arguments: {}, range } });
+            return;
+        case "jsx": {
+            const argument = getJsxPragmaArguments(match[2]);
+            if (argument !== undefined) pragmas.push({ name: "jsx", args: { arguments: argument, range } });
+            return;
+        }
+        case "jsxfrag": {
+            const argument = getJsxPragmaArguments(match[2]);
+            if (argument !== undefined) pragmas.push({ name: "jsxfrag", args: { arguments: argument, range } });
+            return;
+        }
+        case "jsximportsource": {
+            const argument = getJsxPragmaArguments(match[2]);
+            if (argument !== undefined) pragmas.push({ name: "jsximportsource", args: { arguments: argument, range } });
+            return;
+        }
+        case "jsxruntime": {
+            const argument = getJsxPragmaArguments(match[2]);
+            if (argument !== undefined) pragmas.push({ name: "jsxruntime", args: { arguments: argument, range } });
+            return;
+        }
+    }
+}
+
+function getJsxPragmaArguments(text: string | undefined): { factory?: string; } | undefined {
+    if (!text) return {};
+    const args = text.trim().split(/\s+/) as string[];
+    const factory = args[0];
+    return factory ? { factory } : undefined;
+}
