@@ -1,0 +1,1 @@
+awaits #zb19w1j: no native value represents an unbound prototype method yet, so a weak read that selects one stays NotYet (#gshbgts)

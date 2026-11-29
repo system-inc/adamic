@@ -1798,6 +1798,9 @@ func scanLowerWithElementKey(key *viewElementKey, program *load.Program, typeChe
 	}
 	lowering.result.Main = append(lowering.forwarderValues, lowering.result.Main...)
 	lowering.finishClassCalls()
+	if err := lowering.finishWeakHeapReads(); err != nil {
+		return nil, err
+	}
 	// As lowerWithElementKey does, before certifySourceSlots: a recorded read a spread copy's stop would meet is read
 	// by name in both modes alike (#vjvcnnj head 3).
 	lowering.spreadAccessorReads()

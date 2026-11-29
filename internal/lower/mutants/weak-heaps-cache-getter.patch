@@ -1,0 +1,59 @@
+diff --git a/internal/lower/weak_field_heaps.go b/internal/lower/weak_field_heaps.go
+--- a/internal/lower/weak_field_heaps.go
++++ b/internal/lower/weak_field_heaps.go
+@@ -91,6 +91,27 @@
+ 			classes[reach.graph.projectionIndex().records[site].Class] = true
+ 		}
+ 		var instances, branches []ir.Statement
++		cacheReady, cacheValue := -1, -1
++		cacheGetter := func(result ir.Return) []ir.Statement {
++			if cacheReady < 0 {
++				cacheReady = len(l.result.Locals)
++				cacheValue = cacheReady + 1
++				l.result.Locals = append(l.result.Locals,
++					ir.Local{Name: "weak_getter_cached", Type: ir.Boolean, Global: true, Function: -1},
++					ir.Local{Name: "weak_getter_value", Type: function.Returns, Global: true, Function: -1})
++				l.result.Main = append([]ir.Statement{
++					ir.Declare{Local: cacheReady, Value: ir.BooleanConstant{Value: false}},
++					ir.Declare{Local: cacheValue, Value: fit(zeroValue(function.Returns), function.Returns)},
++				}, l.result.Main...)
++			}
++			return []ir.Statement{
++				ir.If{Condition: ir.Unary{Operator: ir.Not, Operand: ir.Read{Local: cacheReady, Of: ir.Boolean}}, Then: []ir.Statement{
++					ir.Assign{Local: cacheValue, Value: result.Value},
++					ir.Assign{Local: cacheReady, Value: ir.BooleanConstant{Value: true}},
++				}},
++				ir.Return{Value: ir.Read{Local: cacheValue, Of: function.Returns}},
++			}
++		}
+ 		for index, class := range l.result.Classes {
+ 			id := index + 1
+ 			// An incompatible layout can only reach this typed receiver through
+@@ -99,7 +120,7 @@
+ 			if class.Static || (!reaches.Unknown && !classes[id]) || holder == nil || !l.checker.IsTypeAssignableTo(l.relatedShape(holder), view) {
+ 				continue
+ 			}
+-			body, err := l.weakInstanceRead(read.node, receiver, name, id, function.Returns)
++			body, err := l.weakInstanceRead(read.node, receiver, name, id, function.Returns, cacheGetter)
+ 			if err != nil {
+ 				return err
+ 			}
+@@ -147,7 +168,7 @@
+ 	return nil
+ }
+ 
+-func (l *lowering) weakInstanceRead(node *ast.Node, object ir.Expression, name string, id int, to ir.Type) ([]ir.Statement, error) {
++func (l *lowering) weakInstanceRead(node *ast.Node, object ir.Expression, name string, id int, to ir.Type, cacheGetter func(ir.Return) []ir.Statement) ([]ir.Statement, error) {
+ 	var body []ir.Statement
+ 	class := l.result.Classes[id-1]
+ 	for _, field := range class.Fields {
+@@ -207,6 +228,9 @@
+ 	if err != nil {
+ 		return nil, err
+ 	}
++	if _, getter := value.(ir.Call); getter {
++		return append(body, cacheGetter(result)...), nil
++	}
+ 	return append(body, result), nil
+ }
+ 
