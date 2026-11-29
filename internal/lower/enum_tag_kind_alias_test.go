@@ -137,8 +137,9 @@ func TestKindAliasCheckerIgnoresLetAndOtherReference(t *testing.T) {
 }
 
 // Rule 3350 still judges every read: a module-level let written by a function called between the alias
-// and the read is stopped with 3350's words, as it is under a direct switch, though the alias itself is
-// recognized.
+// and the read is the narrowed-arm floor's, as it is under a direct switch, though the alias itself is
+// recognized. In .ts the read goes through A's checked view (#qjcwp8v), so the stale B stops loudly at
+// current.a on every backend where Node prints a undefined; in .a it's refused in 3350's words.
 func TestKindAliasKeepsRule3350(t *testing.T) {
 	t.Parallel()
 	const prefix = kindPredicateTypes + kindAliasValues + "function first(): N { return a; }\nlet current: N = first();\nfunction swap(): void { current = b; }\n"
@@ -149,10 +150,23 @@ func TestKindAliasKeepsRule3350(t *testing.T) {
 	if field := kindAliasRecognized(t, source); field != "kind" {
 		t.Fatalf("kind-alias 3350 row: recognized %q", field)
 	}
-	_, err := lowerSourceAs(t, source, ".ts")
-	var stop *NotYet
-	if !errors.As(err, &stop) || stop.What != "a read of current narrowed to A where a call may have rewritten it (current is assigned inside swap)" {
-		t.Fatalf("kind-alias rule 3350: %v", err)
+	classes, observed := narrowedArmLetClasses(t, source)
+	for backend, class := range classes {
+		if class != "STOP" {
+			t.Fatalf("kind-alias rule 3350: want the checked read to stop on every backend, got %s on %s; %s", class, backend, observed)
+		}
+	}
+	kindAliasRefusedIn3350Words(t, source, "a read of current narrowed to A where a call may have rewritten it (current is assigned inside swap)")
+}
+
+// kindAliasRefusedIn3350Words fails t unless source, lowered as .a, is refused by the narrowed-arm floor in what's words.
+func kindAliasRefusedIn3350Words(t *testing.T, source, what string) {
+	t.Helper()
+	_, err := lowerSourceAs(t, source, ".a")
+	want := ": Adamic 0.1 refuses " + what + ": the narrowing is kept across the call, which nothing proves leaves it holding; " + narrowedArmBindingFix
+	var refused *Refused
+	if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
+		t.Fatalf("kind-alias rule 3350 in .a: got %v, want a refusal ending %q", err, want)
 	}
 }
 
@@ -161,8 +175,9 @@ func TestKindAliasKeepsRule3350(t *testing.T) {
 // declares the closure in a parameter default, and Node throws reading .a of the B; Optimizer's two
 // declare it before the alias, over a parameter and over a let. Over kindPredicateTypes' open tag
 // (default_parameter, parameter_open, let_open) each read reaches the walk; over the closed NA | NB
-// (parameter, let) only 3350 is asked. Rule 3350 alone holds each, in .ts and .a, and the never-rebound
-// control lowers and prints yes natively.
+// (parameter, let) only 3350 is asked. Rule 3350 alone holds each: in .ts through the narrowed member's
+// checked view (#qjcwp8v), so each stale read stops loudly at node.a on every backend, and in .a refused in
+// 3350's words. The never-rebound control lowers and prints yes natively.
 func TestKindAliasClosureRebindKeepsRule3350(t *testing.T) {
 	t.Parallel()
 	const types = `enum K { A = 1, B = 2, C = 3 }
@@ -199,10 +214,15 @@ const nb: NB = { kind: K.B, b: 7 };
 					}
 					continue
 				}
-				_, err := lowerSourceAs(t, p.source, extension)
-				var stop *NotYet
-				if !errors.As(err, &stop) || stop.What != p.stop {
-					t.Fatalf("kind-alias closure rebind %s rule 3350 %s: %v", p.name, extension, err)
+				if extension == ".a" {
+					kindAliasRefusedIn3350Words(t, p.source, p.stop)
+					continue
+				}
+				classes, observed := narrowedArmLetClasses(t, p.source)
+				for backend, class := range classes {
+					if class != "STOP" {
+						t.Fatalf("kind-alias closure rebind %s rule 3350: want the checked read to stop on every backend, got %s on %s; %s", p.name, class, backend, observed)
+					}
 				}
 			}
 		})
