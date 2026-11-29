@@ -73,8 +73,9 @@ if false && name == "splice" && arraySpliceSpreads(node.AsCallExpression().Argum
 ```
 
 Red: `TestSpliceSpread/site_shape.ts`, and every other program with a spread, as a stop: the old per-item lowering
-reaches the spread and stops with NotYet "a SpreadElement" (site_shape.ts:20:31). `stop_representation.ts` goes red
-too, stopping at the same words, not push's.
+reaches the spread and stops with NotYet "a SpreadElement" (site_shape.ts:20:31). `stop_representation.ts` went red
+too, stopping at the same words, not push's, until #ppkjh2p stopped each function where it's seen as a named
+object, ahead of either; it stays green under this mutant now.
 
 ## M5: the removal before the packing
 

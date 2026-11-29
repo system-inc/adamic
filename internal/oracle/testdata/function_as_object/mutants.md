@@ -1,0 +1,13 @@
+# Mutants for TestFunctionSeenAsObjectStops (#ppkjh2p)
+
+## M1: the stop dropped
+
+In `internal/lower/invariance.go`'s `widenedPast`:
+
+```go
+if false && l.functionSeenAsObject(from, to) {
+```
+
+Red: `TestFunctionSeenAsObjectStops/e06.ts`, which lowers again, as on main, where the JavaScript backend printed
+`undefined` for Node's `named` and native handed clang a closure in an object slot. Run by scratch-fnv/proof.sh on
+J-8hj0c90 and J-hz367wt (Loom), each `PASS mutant M1 (the stop dropped) red`, with the test green at the head beside it.
