@@ -17,9 +17,14 @@ type allocationReachProbe struct {
 }
 
 type allocationReachWrite struct {
-	field   string
+	field    string
+	right    *ast.Node
+	operands []allocationReachOperand
+}
+
+type allocationReachOperand struct {
+	value   ir.Expression
 	written *checker.Type
-	operand ir.Expression
 }
 
 type allocationReachBuild struct {
@@ -39,8 +44,7 @@ func (l *lowering) probeReadonlyWrite(cast *ast.Node, found *widening) bool {
 	}
 	property := receiver.Parent
 	if property == nil || property.Kind != ast.KindPropertyAccessExpression ||
-		property.AsPropertyAccessExpression().Expression != receiver ||
-		property.Name().Text() != found.readonlyField {
+		property.AsPropertyAccessExpression().Expression != receiver {
 		return false
 	}
 	assign := property.Parent
@@ -54,13 +58,14 @@ func (l *lowering) probeReadonlyWrite(cast *ast.Node, found *widening) bool {
 		return false
 	}
 	site := l.program.Where(cast)
+	field := property.Name().Text()
 	if _, exists := probe.writes[site]; !exists {
-		fmt.Fprintf(os.Stderr, "allocation-reach observed site=%s field=%s source=%q\n",
-			site, found.readonlyField, sourceExpression(assign))
+		fmt.Fprintf(os.Stderr, "allocation-reach observed site=%s field=%s refused-field=%s source=%q\n",
+			site, field, found.readonlyField, sourceExpression(assign))
 	}
 	write := probe.writes[site]
-	write.field = found.readonlyField
-	write.written = l.concrete(l.checker.GetTypeAtLocation(binary.Right))
+	write.field = field
+	write.right = binary.Right
 	probe.writes[site] = write
 	// Keep the census refusal in the scan. Replay the cast only while building
 	// the measurement IR so that the operand remains available to query.
@@ -71,7 +76,8 @@ func (l *lowering) probeCastOperand(node *ast.Node, operand ir.Expression) {
 	if probe := l.allocationReach; probe != nil {
 		site := l.program.Where(node)
 		if write, ok := probe.writes[site]; ok {
-			write.operand = operand
+			written := l.concrete(l.checker.GetTypeAtLocation(write.right))
+			write.operands = append(write.operands, allocationReachOperand{operand, written})
 			probe.writes[site] = write
 		}
 	}
@@ -159,33 +165,39 @@ func (l *lowering) reportAllocationReach() {
 	sort.Strings(sites)
 	for _, site := range sites {
 		write := probe.writes[site]
-		if write.operand == nil {
+		if len(write.operands) == 0 {
 			fmt.Fprintf(os.Stderr, "allocation-reach site=%s field=%s status=unmeasured reason=operand-not-lowered\n", site, write.field)
 			continue
 		}
-		reach := graph.ReachingAllocations(write.operand)
-		status := "known and clears"
-		for _, id := range reach.Sites {
-			build := builds[id]
-			typeName := "<unavailable>"
-			wideEnough := false
-			if build.own != nil {
-				typeName = l.checker.TypeToString(build.own)
-				if property := l.checker.GetPropertyOfType(build.own, write.field); property != nil {
-					slot := l.checker.GetTypeOfSymbol(property)
-					wideEnough = l.enumAssignable(write.written, slot) && l.checker.IsTypeAssignableTo(write.written, slot)
+		unknown, clears := false, true
+		for index, operand := range write.operands {
+			reach := graph.ReachingAllocations(operand.value)
+			unknown = unknown || reach.Unknown
+			fmt.Fprintf(os.Stderr, "allocation-reach query site=%s instance=%d written=%q unknown=%t reasons=%q\n",
+				site, index+1, l.checker.TypeToString(operand.written), reach.Unknown, reach.Reasons)
+			for _, id := range reach.Sites {
+				build := builds[id]
+				typeName := "<unavailable>"
+				wideEnough := false
+				if build.own != nil {
+					typeName = l.checker.TypeToString(build.own)
+					if property := l.checker.GetPropertyOfType(build.own, write.field); property != nil {
+						slot := l.checker.GetTypeOfSymbol(property)
+						wideEnough = l.enumAssignable(operand.written, slot) && l.checker.IsTypeAssignableTo(operand.written, slot)
+					}
 				}
+				clears = clears && wideEnough
+				fmt.Fprintf(os.Stderr, "allocation-reach build site=%s instance=%d id=%d kind=%q type=%q field-wide-enough=%t\n",
+					site, index+1, id, build.kind, typeName, wideEnough)
 			}
-			if !wideEnough {
-				status = "known and stays"
-			}
-			fmt.Fprintf(os.Stderr, "allocation-reach build site=%s id=%d kind=%q type=%q field-wide-enough=%t\n",
-				site, id, build.kind, typeName, wideEnough)
 		}
-		if reach.Unknown {
+		status := "known and clears"
+		if unknown {
 			status = "unknown reach"
+		} else if !clears {
+			status = "known and stays"
 		}
-		fmt.Fprintf(os.Stderr, "allocation-reach site=%s field=%s written=%q status=%q unknown=%t reasons=%q\n",
-			site, write.field, l.checker.TypeToString(write.written), status, reach.Unknown, reach.Reasons)
+		fmt.Fprintf(os.Stderr, "allocation-reach site=%s field=%s status=%q unknown=%t\n",
+			site, write.field, status, unknown)
 	}
 }
