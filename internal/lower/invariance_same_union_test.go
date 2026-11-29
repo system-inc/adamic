@@ -35,9 +35,16 @@ console.log(String(view?.flags));
 	}
 }
 
+// The same-union skip in widened leans on every read through one arm being a checked cast or a narrowing, and a
+// narrowing a call may undo is the narrowed-arm floor's (rule 3350, #qjcwp8v): .a refuses the read, and .ts reads
+// it through the arm's checked view. The original program checks flow.mutation === true on the declared union, a
+// read 3350's stop at :12 used to hide, and now meets that older gap first in .ts, a field read through a union
+// whose members store .mutation in different representations (#svtsk2x), while .a refuses the read at :12. Its
+// assignment-narrowed form reaches the checked read: the stale Start stops loudly at flow.mutation on every
+// backend where Node prints undefined, and the honest twin, whose call writes a Mutation, agrees with Node.
 func TestInvarianceSameUnionViewDependsOnNarrowedArm(t *testing.T) {
 	t.Parallel()
-	const source = sameUnionArms + `function starts(): Flow { return { flags: 1, items: undefined, mutation: undefined }; }
+	const original = sameUnionArms + `function starts(): Flow { return { flags: 1, items: undefined, mutation: undefined }; }
 function use(start: Flow): number {
 	let flow: Flow = start;
 	const replace = (): void => { flow = starts(); };
@@ -50,14 +57,47 @@ function use(start: Flow): number {
 }
 console.log(String(use({ flags: 2, items: ["a"], mutation: true })));
 `
-	const want = "a read of flow narrowed to Mutation where a call may have rewritten it (flow is assigned inside a function)"
-	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension[1:], func(t *testing.T) {
+	assigned := func(write string) string {
+		return sameUnionArms + `function starts(): Flow { return { flags: 1, items: undefined, mutation: undefined }; }
+function mutates(): Mutation { return { flags: 2, items: ["a"], mutation: true }; }
+function use(start: Flow): string {
+	let flow: Flow = start;
+	const replace = (): void => { flow = ` + write + `; };
+	const view: Flow | undefined = flow;
+	flow = mutates();
+	replace();
+	return String(flow.mutation);
+}
+console.log(use(starts()));
+`
+	}
+	const what = "a read of flow narrowed to Mutation where a call may have rewritten it (flow is assigned inside a function)"
+	const refusal = ": Adamic 0.1 refuses " + what + ": the narrowing is kept across the call, which nothing proves leaves it holding; " + narrowedArmBindingFix
+	for _, row := range []struct{ name, source, ts, where string }{
+		{"original", original, "a field read through a union whose members store .mutation in different representations (Label as value, Mutation as boolean)", ":12:10"},
+		{"assigned stale", assigned("starts()"), "STOP", ":13:16"},
+		{"assigned honest", assigned("mutates()"), "AGREE", ":13:16"},
+	} {
+		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSourceAs(t, source, extension)
-			var stop *NotYet
-			if !errors.As(err, &stop) || stop.What != want || !strings.HasSuffix(stop.Where, "main"+extension+":12:10") {
-				t.Fatalf("got %v, want %q at the read on line 12", err, want)
+			if row.ts == "STOP" || row.ts == "AGREE" {
+				classes, observed := narrowedArmLetClasses(t, row.source)
+				for backend, class := range classes {
+					if class != row.ts {
+						t.Fatalf("want %s on every backend, got %s on %s; %s", row.ts, class, backend, observed)
+					}
+				}
+			} else {
+				_, err := lowerSourceAs(t, row.source, ".ts")
+				var stop *NotYet
+				if !errors.As(err, &stop) || stop.What != row.ts || !strings.HasSuffix(stop.Where, "main.ts:10:6") {
+					t.Fatalf("got %v, want %q at main.ts:10:6", err, row.ts)
+				}
+			}
+			_, err := lowerSourceAs(t, row.source, ".a")
+			var refused *Refused
+			if want := "main.a" + row.where + refusal; !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
+				t.Fatalf("got %v, want a refusal ending %q", err, want)
 			}
 		})
 	}
