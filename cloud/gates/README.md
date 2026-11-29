@@ -17,7 +17,7 @@ Its exit code reports and gates nothing:
 
 - **0:** it found evidence for every owed gate and row.
 - **1:** it didn't. Exit 1 is a checklist with items open, never a refusal, and the verdict names each open item.
-- **2:** the head, the map or the rows can't be read.
+- **2:** the head, the map or the rows can't be read, or the head is more than one commit on main (One head).
 
 A gate it can't read exactly, such as `stock-js-identical` or the pass ledger row, prints as owed by hand, with what
 the accepter checks.
@@ -51,8 +51,14 @@ in every output test, while `mutants-red` is triggered by added or changed `*.mu
 
 ## One head
 
-A head is one change's diff against main's tip. A merge of main into it is still one head. Two heads merged together
-are two, and the report says so. Several `--head` arguments are each reported on their own.
+A head is one commit on main: its parent is a main commit. Every recipe reads its base as `HEAD^` (`gate_base` in
+`steps.sh`), so on a head of several commits each paired gate measures the last commit alone and reads green on a
+change it never compared; family 26's census at 6d87748c measured part (b) alone (#vkg2c9v). A box lays no main ref to
+tell the two apart, so the script refuses any other head before it reads anything else, with exit 2 and
+`FAIL base: head is N commits on main; squash to one`, N counted from main's tip to the head. A merge of main into a
+head is refused too, since its `HEAD^` is the head's own commit. Until a box can name main's tip (a laid main ref or
+`LOOM_JOB_MAIN`, asked of Jobs), a head re-cuts onto main's tip as one commit. A merge on main that joins two heads is
+two, and the report says so. Several `--head` arguments are each reported on their own.
 
 ## The bootstrap
 

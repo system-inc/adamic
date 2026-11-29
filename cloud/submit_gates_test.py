@@ -717,24 +717,53 @@ class SubmitGatesTests(unittest.TestCase):
 
     def test_a_head_is_one_change(self):
         # Adamic's rule (14:33Z): a head is one change's diff against main's tip
-        first = self.commit({"README.md": "one\n"})
-        head = self.commit({"README.md": "two\n"}, parent=first)
-        self.assertTrue(self.rows(self.judge(head))["one-head"]["satisfied"], "two commits are one change")
-        # a merge of main into the head is still one head
-        moved = self.commit({"cloud/notes.md": "main moved\n"})
-        self.git("checkout", "-q", "--detach", head)
-        self.git("merge", "-q", "--no-ff", "-m", "main into the head", moved)
-        merged = self.git("rev-parse", "HEAD")
-        self.assertTrue(self.rows(self.judge(merged, main=moved))["one-head"]["satisfied"])
-        # two heads merged together are two, and the report says so
+        head = self.commit({"README.md": "one\n"})
+        self.assertTrue(self.rows(self.judge(head))["one-head"]["satisfied"], "one commit is one change")
+        # a merge on main that joins two heads is two, and the report says so
         other = self.commit({"cloud/other.md": "another head\n"})
         self.git("checkout", "-q", "--detach", head)
         self.git("merge", "-q", "--no-ff", "-m", "two heads", other)
+        pair = self.git("rev-parse", "HEAD")
+        self.git("checkout", "-q", "--detach", self.main)
+        self.git("merge", "-q", "--no-ff", "-m", "two heads onto main", pair)
         joined = self.git("rev-parse", "HEAD")
         row = self.rows(self.judge(joined))["one-head"]
         self.assertFalse(row["satisfied"], row)
         self.assertIn("merges 2 heads main doesn't hold", row["why"])
         self.assertIn("more than one head", row["why"])
+
+    def test_a_head_is_one_commit_on_main(self):
+        # Every recipe reads its base as HEAD^ (gate_base), so on a head of several commits each paired gate measures
+        # the last commit alone: family 26's census at 6d87748c measured part (b) alone (Compiler on #vkg2c9v, Nov 29).
+        # The script refuses it before anything else is read, by its count of commits past main's tip
+        one = self.commit({"internal/native/emit.go": "package native\n\nvar stacked = 1\n"})
+        self.assertEqual(self.judge(one)["commits"], 1)
+        # one commit on a main that has moved on since its cut is still one commit on main, for fresh to judge
+        moved = self.commit({"README.md": "adamic, moved past the cut\n"})
+        self.assertEqual(self.judge(one, main=moved)["commits"], 1)
+        two = self.commit({"internal/native/emit.go": "package native\n\nvar stacked = 2\n"}, parent=one)
+        three = self.commit({"internal/native/emit.go": "package native\n\nvar stacked = 3\n"}, parent=two)
+        for head, commits, main in ((two, 2, self.main), (three, 3, self.main), (three, 3, moved)):
+            with self.subTest(commits=commits, main=main[:8]):
+                with self.assertRaises(gates.Unreadable) as refused:
+                    self.judge(head, main=main)
+                self.assertEqual(str(refused.exception), f"FAIL base: head is {commits} commits on main; squash to one")
+        # a merge of main into a head reads the head's own commit as HEAD^, so it is refused too
+        self.git("checkout", "-q", "--detach", one)
+        self.git("merge", "-q", "--no-ff", "-m", "main into the head", moved)
+        merged = self.git("rev-parse", "HEAD")
+        with self.assertRaises(gates.Unreadable) as refused:
+            self.judge(merged, main=moved)
+        self.assertEqual(str(refused.exception), "FAIL base: head is 2 commits on main; squash to one")
+        # from the command line it asks nothing: exit 2, the words on stderr and no report
+        jobs = Path(self.temporary.name) / "stacked.json"
+        jobs.write_text("[]")
+        result = subprocess.run([sys.executable, "-B", str(Script), "--head", three, "--main", self.main,
+                                 "--repository", str(self.root), "--jobs", str(jobs), "--task", "v3q9ayd"],
+                                capture_output=True, text=True, env=self.environment)
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertEqual(result.stderr, "submit-gates: FAIL base: head is 3 commits on main; squash to one\n")
+        self.assertEqual(result.stdout, "")
 
     # A mutant in the machine form cloud/gates/mutants-red.sh runs: an exact patch, its one test, and its run.
     mutantsFile = "stage3/adapt/99-y/adapt.mutants.md"

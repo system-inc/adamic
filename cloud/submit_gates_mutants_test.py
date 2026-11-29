@@ -8,7 +8,9 @@ test_latent_whole_rejects_a_failing_test.
 
 Two more hold the base's history (Jobs on #system_loom_jobs, Nov 29, routed by Compiler): a recipe that reads its base
 with no `--needs History` goes red on test_every_recipe_reading_its_base_asks_for_history, and gate_base's missing parent
-read as the head's red, exit 1, goes red on test_a_missing_parent_is_the_boxs_gap_never_a_verdict.
+read as the head's red, exit 1, goes red on test_a_missing_parent_is_the_boxs_gap_never_a_verdict. And a head of
+several commits read as one, its HEAD^ the base with no refusal (Compiler on #vkg2c9v, Nov 29), goes red on
+test_a_head_is_one_commit_on_main.
 
 Each mutant is put into a copy of cloud/ in a scratch directory, so the tree is never written. A mutant is caught only when its
 test fails on an assertion (`FAIL: <test>`), never on an error: a mutant that breaks the module proves nothing about the
@@ -49,6 +51,9 @@ mutants = [
          "laid the tip alone; the recipe's ask needs --needs History\"\n\t\texit 3\n",
          "\t\tgateBase=none\n\t\tgate_abort base \"the laid history holds no HEAD^, so the head's base can't be read\"\n"),
     ], ["submit_gates_test.GateTreeTests.test_a_missing_parent_is_the_boxs_gap_never_a_verdict"]),
+    ("a head of several commits read as one", script, [
+        ("    refusal = one_commit_refusal(repository, head, main)\n    if refusal:\n        raise Unreadable(refusal)\n", ""),
+    ], [tests + "test_a_head_is_one_commit_on_main"]),
 ]
 
 

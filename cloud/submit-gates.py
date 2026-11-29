@@ -27,10 +27,13 @@ owed by hand, printed as what the accepter checks.
 It prints every owed gate and same-diff row with its evidence, or with why none was found (and for a gate the exact
 `ahra loom job` line that asks it), then a verdict naming every one it couldn't prove. Its exit code reports and gates
 nothing: 0 when it found evidence for every owed gate and row, 1 when it didn't (a checklist with items open, never a
-refusal), and 2 when the head, the map or the rows can't be read.
+refusal), and 2 when the head, the map or the rows can't be read, or the head is more than one commit on main.
 
-A head is one change's diff against main's tip: a merge of main into it is still one head, and two heads merged together
-are two, which the report says. Several --head arguments are each reported on their own.
+A head is one commit on main: its parent is a main commit, since every recipe reads its base as HEAD^ (gate_base), and
+on a head of several commits a paired gate measures the last commit alone. Any other head, a merge of main into it
+among them, is refused before anything else is read, `FAIL base: head is N commits on main; squash to one`, N counted
+from main's tip to the head (Compiler on #vkg2c9v, Nov 29). Two heads merged together are two, which the report says.
+Several --head arguments are each reported on their own.
 
 mutants-red holds one job per mutant the head's *.mutants.md declares, each its own command, cloud/gates/mutants-red.sh
 with that mutant written in, red at the head by the line the recipe prints only when the mutant's own test failed. An
@@ -1139,6 +1142,23 @@ def choice_of(rule):
     return conditions[0], then.get("requires", []), then.get("sameDiff", [])
 
 
+def one_commit_refusal(repository, head, main):
+    """Why the head isn't one commit on main, or None when its parent is a main commit (or the head is one already).
+    Every recipe reads its base as HEAD^ (cloud/gates/steps.sh, gate_base), so on a head of several commits each paired
+    gate measures the last commit alone and reads green on a change it never compared: family 26's census at 6d87748c
+    measured part (b) alone (Optimizer and Compiler on #vkg2c9v, Nov 29). A box lays no main ref to test HEAD^ by
+    (its mirror holds only the pins and the jobs' own commits), so the refusal is here, where main's tip is named."""
+    if repository.ancestor(head, main):
+        return None
+    parent = repository.git("rev-parse", "--verify", "-q", head + "^", check=False)
+    if parent.returncode != 0:
+        return f"FAIL base: head {head[:8]} has no parent, so it has no base on main"
+    if repository.ancestor(parent.stdout.decode().strip(), main):
+        return None
+    commits = repository.text("rev-list", "--count", f"{main}..{head}").strip()
+    return f"FAIL base: head is {commits} commits on main; squash to one"
+
+
 def merged_heads(repository, head, main):
     """Each merge among the head's own commits that joins two lines main doesn't hold, with those parents. A merge of
     main into the head joins one such line, so it is still one head."""
@@ -1171,6 +1191,10 @@ def judge(arguments):
     if held is not None and held != Path(__file__).read_bytes():
         raise Unreadable(f"this {ScriptPath} isn't main's at {main[:8]}: the judge runs as main holds it, "
                          f"git -C {repository.root} show {main}:{ScriptPath}")
+    # A head is one commit on main, refused before anything is read or asked when it isn't (one_commit_refusal)
+    refusal = one_commit_refusal(repository, head, main)
+    if refusal:
+        raise Unreadable(refusal)
     map_text = gate_file("diff-to-gates.json")
     if map_text is None:
         raise Unreadable(f"main {main[:8]} carries no {MapPath}; a main cut before it is read with --gates <directory> "
@@ -1199,8 +1223,8 @@ def judge(arguments):
 
     report = {"head": head, "main": main, "base": diff.base, "commits": len(diff.commits), "liveHole": arguments.live_hole,
               "fired": fired, "gates": [], "rows": [], "choices": [], "notes": notes}
-    # A head is one change's diff against main's tip (Adamic, 14:33Z): a merge of main into it is still one head, and two
-    # heads merged together are two, which the report says
+    # A head is one change's diff against main's tip (Adamic, 14:33Z), one commit on main by now: a merge on main that
+    # joins two heads is two, which the report says
     joined = merged_heads(repository, head, main)
     report["rows"].append({"name": "one-head", "rule": "a head is one change", "satisfied": not joined,
                            "why": f"one change on {diff.base[:8]}, {len(diff.commits)} commits" if not joined else "; ".join(
