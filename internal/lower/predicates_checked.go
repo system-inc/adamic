@@ -557,6 +557,27 @@ func (l *lowering) checkedPredicateTagDomainSeen(source, target *checker.Type, p
 	}
 	tag := l.fieldLiteral(target, "kind")
 	if tag == nil {
+		// Set membership registers a checked view for the true side. A false answer
+		// uses the set as a complete test, so outside members must be disjoint.
+		if !positive {
+			if tags := l.predicateKindSet(target); len(tags) != 0 {
+				for _, member := range flattenedMembers(source) {
+					if member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsVoid) != 0 ||
+						l.checker.IsTypeAssignableTo(member, target) {
+						continue
+					}
+					held := l.fieldLiteral(member, "kind")
+					if held == nil || l.tagHoldsAnyNumber(held) || accessorSymbol(l.checker.GetPropertyOfType(member, "kind")) {
+						return false
+					}
+					for _, wanted := range tags {
+						if !tagLiteralsDistinct(wanted, held) {
+							return false
+						}
+					}
+				}
+			}
+		}
 		return true
 	} // Existing reification names untagged gaps.
 	wanted, ok := predicateLiteral(tag)
@@ -727,7 +748,11 @@ func (l *lowering) checkedPredicateResult(call *ast.CallExpression, value ir.Exp
 	// every observation hands the argument on whole and its layout is safe.
 	var remainder *checker.Type
 	if falseToo && !assertion && claim.Type() != nil && !l.checkedPredicateTagDomain(source, claim.Type()) {
-		remainder = l.checkedPredicateClosedRemainder(call, index)
+		// A set whose declared source fails the domain test never takes the closed remainder, whose tag test
+		// an overlapping outside member would pass at the wrong layout.
+		if len(l.predicateKindSet(l.concrete(claim.Type()))) == 0 {
+			remainder = l.checkedPredicateClosedRemainder(call, index)
+		}
 		falseToo = remainder == nil && !l.checkedPredicateFalseWhole(call, index)
 	} else if falseToo && !assertion && claim.Type() != nil {
 		// An untagged claim judged relative to its source checks its false side by the remainder's view
