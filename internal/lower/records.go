@@ -678,6 +678,16 @@ func (l *lowering) recordStorageView(node *ast.Node) error {
 	if source == nil {
 		return nil
 	}
+	// A cast jsonObjectArmCast proves hands this slot the union's own record arm, tested at the cast, so there's no
+	// storage to view. The skip stands on the two rules that keep anything else out of that arm before the cast:
+	// the storage relation (viewSite, #2msw6t8), which stops a fixed object, a fixed result, a viewed field or an
+	// array of fixed objects entering the union, and invariant-mutable's record arm, which refuses a narrower record
+	// (Record<string, number>) or a tuple seen as the union (Language's f01 to f07 on #5tkp7ym).
+	if node.Kind == ast.KindAsExpression && l.refusal.checkedCasts[node] {
+		if proof, err := l.castProof(node); err == nil && proof.arrayArm != nil && proof.arrayArm.jsonObject {
+			return nil
+		}
+	}
 	// A .ts view may drop a named contract its reads hold (droppedContractRead); .a refuses it at the
 	// write (#bq3fvdt), in recordDeclaredKeyRefusal before this rule.
 	l.droppedContractsRead = strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".ts")
