@@ -1,0 +1,19 @@
+# Engine 1's second shape, head -6 (Performance, #db79g62): the oracle's direct-entry pin. Source after environment.sh,
+# cloud/sandboxed-job.sh, sandboxed_npm stage3/api and sandboxed_products. Never merged.
+set -u
+fail=0
+out=$(gofmt -l internal/lower internal/oracle); [ -z "$out" ] && echo "PASS gofmt" || { echo "FAIL gofmt: $out"; fail=1; }
+go vet ./internal/oracle > "$TMPDIR/vet.log" 2>&1 && echo "PASS vet" || { echo "FAIL vet"; head -20 "$TMPDIR/vet.log"; fail=1; }
+opins='^(TestIntersectionDirectEntryChecksAtTheRead|TestIntersectionPredicateEntryChecksAtTheRead|TestIntersectionTargetCast|TestIntersectionViewsAgreeWithNode|TestIntersectionViewsStopAtTheRead)$'
+go test -count=1 -v -run "$opins" ./internal/oracle > "$TMPDIR/opins.log" 2>&1; r=$?
+grep -E -- '^\s*--- (PASS|FAIL)|_test.go:[0-9]+:' "$TMPDIR/opins.log" | grep -v 'gate cache' | cut -c1-500 | head -30
+[ $r = 0 ] && echo "PASS oracle pins" || { echo "FAIL oracle pins"; fail=1; }
+echo "== mutant: castRoad without its intersection arm, on the direct entry"
+cp internal/lower/cast_proof.go "$TMPDIR/okeep"
+python3 -I -c 'import sys; p=sys.argv[1]; t=open(p).read(); o="		if !viewTarget && target.Flags()&checker.TypeFlagsIntersection != 0 {"; assert t.count(o)==1; open(p,"w").write(t.replace(o,"		if false && !viewTarget && target.Flags()&checker.TypeFlagsIntersection != 0 {"))' internal/lower/cast_proof.go
+go vet ./internal/lower > "$TMPDIR/mvet.log" 2>&1 && echo compiles || { echo "FAIL mutant doesn't compile"; fail=1; }
+go test -count=1 -v -run '^TestIntersectionDirectEntryChecksAtTheRead$' ./internal/oracle > "$TMPDIR/om.log" 2>&1
+grep -E -- '^\s*--- FAIL|_test.go:[0-9]+:' "$TMPDIR/om.log" | cut -c1-300 | head -6
+grep -qE -- '^\s*--- FAIL: TestIntersectionDirectEntryChecksAtTheRead' "$TMPDIR/om.log" && echo "PASS mutant red: the direct entry without the arm" || { echo "FAIL mutant survived"; fail=1; }
+cp "$TMPDIR/okeep" internal/lower/cast_proof.go
+[ $fail = 0 ] && echo "VERDICT PASS" || { echo "VERDICT FAIL"; false; }
