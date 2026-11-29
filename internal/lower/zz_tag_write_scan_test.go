@@ -65,33 +65,33 @@ func scanTagWrites(t *testing.T, out io.Writer, input, tag string) {
 		t.Fatalf("could not load %s", path)
 	}
 	program := compiler.NewProgram(compiler.ProgramOptions{Config: config, Host: host, SingleThreaded: core.TSTrue})
-	s := tagWriteScanner{tag: tag, out: out, dir: dir, newOnly: map[*ast.Node]bool{}}
-	if len(program.GetSourceFiles()) == 0 {
+	files := program.GetSourceFiles()
+	if len(files) == 0 {
 		t.Fatalf("no source files for %s", path)
 	}
-	for _, file := range program.GetSourceFiles() {
+	// Use one checker throughout so carrier types can be compared across files.
+	c, release := program.GetTypeCheckerForFile(context.Background(), files[0])
+	defer release()
+	s := tagWriteScanner{
+		tag: tag, dir: dir, out: out, checker: c,
+		files: map[*ast.SourceFile]bool{}, carriers: map[*checker.Type]*checker.Type{},
+		receiverCache: map[*checker.Type]bool{},
+	}
+	for _, file := range files {
+		s.files[file] = true
+		tagScanWalk(file.AsNode(), s.collectCarrier)
+	}
+	for _, file := range files {
 		s.file = file
-		c, release := program.GetTypeCheckerForFile(context.Background(), file)
-		if c != s.checker {
-			s.checker = c
-			factory := ast.NewNodeFactory(ast.NodeFactoryHooks{})
-			literal := factory.NewStringLiteral(tag, ast.TokenFlagsNone)
-			statement := factory.NewExpressionStatement(literal)
-			literal.Parent, statement.Parent = statement, file.AsNode()
-			s.tagType = c.GetTypeAtLocation(literal)
-			if s.tagType.Flags()&checker.TypeFlagsStringLiteral == 0 {
-				t.Fatal("checker did not resolve the tag name as a string literal")
-			}
-		}
 		tagScanWalk(file.AsNode(), s.visit)
-		release()
 	}
 	fmt.Fprintf(out, "TAGWRITES %d %d %d %d\n", s.byType, s.byWindow, s.byNarrowing, s.unclassified)
 }
 
 type tagWriteScanner struct {
-	tagType                                     *checker.Type
-	newOnly                                     map[*ast.Node]bool
+	files                                       map[*ast.SourceFile]bool
+	carriers                                    map[*checker.Type]*checker.Type
+	receiverCache                               map[*checker.Type]bool
 	tag, dir                                    string
 	out                                         io.Writer
 	file                                        *ast.SourceFile
@@ -107,24 +107,146 @@ func tagScanWalk(node *ast.Node, visit func(*ast.Node)) {
 	})
 }
 
-func (s *tagWriteScanner) mayCarry(t *checker.Type, source bool) bool {
-	flags := t.Flags()
-	if flags&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter) != 0 {
+func (s *tagWriteScanner) collectCarrier(node *ast.Node) {
+	var typ *checker.Type
+	switch node.Kind {
+	case ast.KindInterfaceDeclaration, ast.KindClassDeclaration, ast.KindClassExpression, ast.KindTypeAliasDeclaration:
+		if symbol := s.checker.GetSymbolOfDeclaration(node); symbol != nil {
+			typ = s.checker.GetDeclaredTypeOfSymbol(symbol)
+		}
+	case ast.KindTypeLiteral:
+		typ = s.checker.GetTypeFromTypeNode(node)
+	}
+	if typ == nil {
+		return
+	}
+	members := []*checker.Type{typ}
+	if typ.Flags()&checker.TypeFlagsUnion != 0 {
+		members = typ.Types()
+	}
+	for _, member := range members {
+		if member.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 || s.carriers[member] != nil {
+			continue
+		}
+		if property := s.checker.GetPropertyOfType(member, s.tag); property != nil {
+			tagType := s.checker.GetTypeOfSymbol(property)
+			if tagScanLiteralType(tagType) {
+				s.carriers[member] = tagType
+			}
+		}
+	}
+}
+
+func (s *tagWriteScanner) mayReceiveTag(t *checker.Type) bool {
+	if result, ok := s.receiverCache[t]; ok {
+		return result
+	}
+	result := s.checkReceiver(t)
+	s.receiverCache[t] = result
+	return result
+}
+
+func (s *tagWriteScanner) checkReceiver(t *checker.Type) bool {
+	if t.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
 		return true
 	}
-	if flags&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
+	if t.Flags()&checker.TypeFlagsTypeParameter != 0 {
+		constraint := s.checker.GetBaseConstraintOfType(t)
+		return constraint == nil || constraint == t || s.mayReceiveTag(constraint)
+	}
+	if t.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range t.Types() {
-			if s.mayCarry(member, source) {
+			if s.mayReceiveTag(member) {
+				return true
+			}
+		}
+		return false
+	}
+	if t.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection|checker.TypeFlagsNonPrimitive) == 0 {
+		return false
+	}
+	for carrier := range s.carriers {
+		if s.checker.IsTypeAssignableTo(carrier, t) {
+			return true
+		}
+	}
+	return false
+}
+
+// Sources can introduce a property even when the destination is not currently
+// a carrier. Check an explicit property or an applicable index on the source.
+func (s *tagWriteScanner) maySupplyTag(t *checker.Type) bool {
+	if t.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter) != 0 {
+		return true
+	}
+	if t.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
+		for _, member := range t.Types() {
+			if s.maySupplyTag(member) {
 				return true
 			}
 		}
 	}
-	if p := s.checker.GetPropertyOfType(t, s.tag); p != nil {
-		if source || tagScanLiteralType(s.checker.GetTypeOfSymbol(p)) {
+	return s.checker.GetPropertyOfType(t, s.tag) != nil ||
+		s.checker.GetIndexTypeOfType(t, s.checker.GetStringType()) != nil
+}
+
+func (s *tagWriteScanner) mayWriteTagValue(value, receiver *checker.Type) bool {
+	switch {
+	case value.Flags()&checker.TypeFlagsNever != 0:
+		return false
+	case value.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0:
+		return true
+	case value.Flags()&checker.TypeFlagsInstantiable != 0:
+		constraint := s.checker.GetBaseConstraintOfType(value)
+		return constraint == nil || constraint == value || s.mayWriteTagValue(constraint, receiver)
+	case value.Flags()&checker.TypeFlagsUnion != 0:
+		for _, member := range value.Types() {
+			if s.mayWriteTagValue(member, receiver) {
+				return true
+			}
+		}
+		return false
+	}
+	if len(s.carriers) == 0 {
+		return true
+	}
+	for carrier, tag := range s.carriers {
+		if s.carrierFits(carrier, receiver) && s.valueOverlapsTag(value, tag) {
 			return true
 		}
 	}
-	return checker.Checker_getApplicableIndexInfo(s.checker, t, s.tagType) != nil
+	return false
+}
+
+func (s *tagWriteScanner) carrierFits(carrier, receiver *checker.Type) bool {
+	switch {
+	case receiver.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0:
+		return true
+	case receiver.Flags()&checker.TypeFlagsTypeParameter != 0:
+		constraint := s.checker.GetBaseConstraintOfType(receiver)
+		return constraint == nil || constraint == receiver || s.carrierFits(carrier, constraint)
+	case receiver.Flags()&checker.TypeFlagsUnion != 0:
+		for _, member := range receiver.Types() {
+			if s.carrierFits(carrier, member) {
+				return true
+			}
+		}
+		return false
+	default:
+		return s.checker.IsTypeAssignableTo(carrier, receiver)
+	}
+}
+
+func (s *tagWriteScanner) valueOverlapsTag(value, tag *checker.Type) bool {
+	if tag.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, literal := range tag.Types() {
+			if s.valueOverlapsTag(value, literal) {
+				return true
+			}
+		}
+		return false
+	}
+	return s.checker.IsTypeAssignableTo(tag, value) || s.checker.IsTypeAssignableTo(value, tag)
 }
 
 func tagScanLiteralType(t *checker.Type) bool {
@@ -160,6 +282,11 @@ func (s *tagWriteScanner) visit(node *ast.Node) {
 		s.target(node, node.AsForInOrOfStatement().Initializer)
 	case ast.KindCallExpression, ast.KindNewExpression:
 		s.call(node)
+	case ast.KindSpreadAssignment, ast.KindSpreadElement:
+		if (node.Parent.Kind == ast.KindObjectLiteralExpression || node.Parent.Kind == ast.KindArrayLiteralExpression) &&
+			!ast.IsAssignmentTarget(node.Parent) {
+			s.byType++
+		}
 	}
 }
 
@@ -172,13 +299,20 @@ func (s *tagWriteScanner) target(where, target *ast.Node) {
 	case ast.KindPropertyAccessExpression:
 		p := target.AsPropertyAccessExpression()
 		if target.Name().Text() == s.tag {
-			s.write(where, p.Expression, nil, 1, s.tag)
+			s.write(where, p.Expression, nil, nil, 1, s.tag)
 		} else {
 			s.byType++
 		}
 	case ast.KindElementAccessExpression:
 		p := target.AsElementAccessExpression()
-		s.write(where, p.Expression, p.ArgumentExpression, 2, "[]")
+		var value *ast.Node
+		if where.Kind == ast.KindBinaryExpression {
+			binary := where.AsBinaryExpression()
+			if ast.SkipParentheses(binary.Left) == target && (binary.OperatorToken.Kind == ast.KindEqualsToken || ast.IsLogicalOrCoalescingAssignmentOperator(binary.OperatorToken.Kind)) {
+				value = binary.Right
+			}
+		}
+		s.write(where, p.Expression, p.ArgumentExpression, value, 2, "[]")
 	case ast.KindObjectLiteralExpression:
 		for _, property := range target.AsObjectLiteralExpression().Properties.Nodes {
 			switch property.Kind {
@@ -198,7 +332,7 @@ func (s *tagWriteScanner) target(where, target *ast.Node) {
 	}
 }
 
-func (s *tagWriteScanner) write(where, receiver, key *ast.Node, rule int, form string) {
+func (s *tagWriteScanner) write(where, receiver, key, value *ast.Node, rule int, form string) {
 	if key != nil {
 		key = ast.SkipParentheses(key)
 		if key.Kind == ast.KindStringLiteral || key.Kind == ast.KindNoSubstitutionTemplateLiteral {
@@ -210,7 +344,7 @@ func (s *tagWriteScanner) write(where, receiver, key *ast.Node, rule int, form s
 		}
 	}
 	typ := s.checker.GetTypeAtLocation(receiver)
-	if rule != 3 && !s.mayCarry(typ, false) {
+	if rule != 3 && !s.mayReceiveTag(typ) {
 		s.byType++
 		return
 	}
@@ -226,13 +360,25 @@ func (s *tagWriteScanner) write(where, receiver, key *ast.Node, rule int, form s
 		s.byWindow++
 		return
 	}
-	if typ.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
-		rule = 4
+	if value != nil && !s.mayWriteTagValue(s.checker.GetTypeAtLocation(value), typ) {
+		s.byType++
+		return
 	}
-	s.report(where, typ, rule, form)
+	reason := "tag write outside construction window"
+	if rule == 2 {
+		reason = "key may name tag and write can change it"
+	}
+	if rule == 3 {
+		reason = "source may supply tag to existing target"
+	}
+	if typ.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 && rule != 3 {
+		rule = 4
+		reason = "receiver is any or unknown"
+	}
+	s.report(where, typ, rule, form, reason)
 }
 
-func (s *tagWriteScanner) report(where *ast.Node, typ *checker.Type, rule int, form string) {
+func (s *tagWriteScanner) report(where *ast.Node, typ *checker.Type, rule int, form, reason string) {
 	s.unclassified++
 	pos := scanner.GetTokenPosOfNode(where, s.file, false)
 	line, col := scanner.GetLineAndCharacterOfPosition(s.file, pos)
@@ -241,7 +387,7 @@ func (s *tagWriteScanner) report(where *ast.Node, typ *checker.Type, rule int, f
 		file = filepath.ToSlash(rel)
 	}
 	receiverType := strings.Join(strings.Fields(s.checker.TypeToString(typ)), " ")
-	fmt.Fprintf(s.out, "TAGWRITE %s:%d:%d %d %s %s\n", file, line+1, col+1, rule, receiverType, form)
+	fmt.Fprintf(s.out, "TAGWRITE %s:%d:%d %d %s %s reason=%s\n", file, line+1, col+1, rule, receiverType, form, reason)
 }
 
 func (s *tagWriteScanner) call(where *ast.Node) {
@@ -254,9 +400,14 @@ func (s *tagWriteScanner) call(where *ast.Node) {
 			// Object literal spread creates a fresh object. A literal with
 			// spread used as an assign source is checked here by its type.
 			if len(args) != 0 && args[0].Kind != ast.KindSpreadElement {
+				target := ast.SkipOuterExpressions(args[0], ast.OEKParentheses|ast.OEKAssertions)
+				if target.Kind == ast.KindObjectLiteralExpression || target.Kind == ast.KindArrayLiteralExpression {
+					s.byType++
+					return
+				}
 				for _, source := range args[1:] {
-					if source.Kind == ast.KindSpreadElement || s.mayCarry(s.checker.GetTypeAtLocation(source), true) {
-						s.write(where, args[0], nil, 3, form)
+					if source.Kind == ast.KindSpreadElement || s.maySupplyTag(s.checker.GetTypeAtLocation(source)) {
+						s.write(where, args[0], nil, nil, 3, form)
 						return
 					}
 				}
@@ -266,61 +417,161 @@ func (s *tagWriteScanner) call(where *ast.Node) {
 		case "Object.defineProperty", "Reflect.set", "Reflect.defineProperty", "Reflect.deleteProperty":
 			if len(args) >= 2 && args[0].Kind != ast.KindSpreadElement && args[1].Kind != ast.KindSpreadElement {
 				receiver := args[0]
-				if form == "Reflect.set" && len(args) >= 4 && !s.mayCarry(s.checker.GetTypeAtLocation(receiver), false) {
+				if form == "Reflect.set" && len(args) >= 4 && !s.mayReceiveTag(s.checker.GetTypeAtLocation(receiver)) {
 					receiver = args[3]
 				}
-				s.write(where, receiver, args[1], 2, form)
+				var value *ast.Node
+				if form == "Reflect.set" && len(args) >= 3 && args[2].Kind != ast.KindSpreadElement {
+					value = args[2]
+				}
+				s.write(where, receiver, args[1], value, 2, form)
 				return
 			}
 		}
-	}
-	sig := s.checker.GetResolvedSignature(where)
-	if sig != nil && sig.Declaration() != nil && sig.Declaration().Kind == ast.KindFunctionDeclaration && sig.Declaration().Body() != nil && callee.Kind == ast.KindIdentifier {
-		return
 	}
 	var receiver *ast.Node
-	switch callee.Kind {
-	case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
+	if callee.Kind == ast.KindPropertyAccessExpression || callee.Kind == ast.KindElementAccessExpression {
 		receiver = callee.Expression()
 	}
-	// Report the first possible affected receiver per call.
-	for _, candidate := range append([]*ast.Node{receiver}, args...) {
-		if candidate == nil {
-			continue
+	apply := false
+	if name := tagScanAccessName(callee); name != nil {
+		if (name.Text() == "call" || name.Text() == "apply") && s.libraryGlobal(name) {
+			callee = ast.SkipParentheses(receiver)
+			receiver = nil
+			apply = name.Text() == "apply"
 		}
-		if candidate.Kind == ast.KindSpreadElement {
-			typ := s.checker.GetTypeAtLocation(candidate.AsSpreadElement().Expression)
-			element := s.checker.GetIndexTypeOfType(typ, s.checker.GetNumberType())
-			if element == nil || s.mayCarry(element, false) {
-				s.report(where, typ, 4, "call spread")
-				return
-			}
-			continue
-		}
-		if s.mayCarry(s.checker.GetTypeAtLocation(candidate), false) {
-			s.write(where, candidate, nil, 4, "call")
+	}
+	if typ, form := s.callReceiver(receiver, args, apply); typ != nil {
+		if s.hasCalleeBody(where, callee) {
+			s.byType++
 			return
 		}
+		s.report(where, typ, 4, form, "possibly tagged value reaches callee without a resolved program body")
 	}
 }
 
-func (s *tagWriteScanner) reflectiveCall(callee *ast.Node) string {
-	var name string
+func (s *tagWriteScanner) callReceiver(receiver *ast.Node, args []*ast.Node, apply bool) (*checker.Type, string) {
+	if receiver != nil {
+		typ := s.checker.GetTypeAtLocation(receiver)
+		if s.mayReceiveTag(typ) {
+			return typ, "call"
+		}
+	}
+	for i, arg := range args {
+		if arg.Kind == ast.KindSpreadElement {
+			typ := s.checker.GetTypeAtLocation(arg.AsSpreadElement().Expression)
+			elem := s.checker.GetIndexTypeOfType(typ, s.checker.GetNumberType())
+			if elem == nil || s.mayReceiveTag(elem) {
+				return typ, "call spread"
+			}
+			continue
+		}
+		typ := s.checker.GetTypeAtLocation(arg)
+		if apply && i == 1 {
+			elem := s.checker.GetIndexTypeOfType(typ, s.checker.GetNumberType())
+			if elem != nil && s.mayReceiveTag(elem) || typ.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
+				return typ, "apply arguments"
+			}
+		} else if s.mayReceiveTag(typ) {
+			return typ, "call"
+		}
+	}
+	return nil, ""
+}
+
+func (s *tagWriteScanner) hasCalleeBody(where, callee *ast.Node) bool {
+	typ := s.checker.GetTypeAtLocation(callee)
+	if typ.Flags()&checker.TypeFlagsUnion == 0 {
+		if callee == ast.SkipParentheses(where.Expression()) {
+			if sig := s.checker.GetResolvedSignature(where); sig != nil && s.declarationHasBody(sig.Declaration()) {
+				return true
+			}
+		}
+		symbol := s.checker.GetSymbolAtLocation(callee)
+		if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
+			symbol = s.checker.GetAliasedSymbol(symbol)
+		}
+		if symbol != nil && symbol.ValueDeclaration != nil {
+			declaration := symbol.ValueDeclaration
+			if s.declarationHasBody(declaration) {
+				return true
+			}
+			if declaration.Kind == ast.KindVariableDeclaration && declaration.Parent.Flags&ast.NodeFlagsConst != 0 {
+				init := declaration.AsVariableDeclaration().Initializer
+				if init != nil {
+					init = ast.SkipOuterExpressions(init, ast.OEKParentheses|ast.OEKAssertions)
+					if ast.IsFunctionLike(init) && s.declarationHasBody(init) {
+						return true
+					}
+				}
+			}
+		}
+	}
+	if where.Kind == ast.KindNewExpression {
+		return s.typeHasCalleeBody(typ, checker.SignatureKindConstruct)
+	}
+	return s.typeHasCalleeBody(typ, checker.SignatureKindCall)
+}
+
+func (s *tagWriteScanner) typeHasCalleeBody(typ *checker.Type, kind checker.SignatureKind) bool {
+	if typ.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, member := range typ.Types() {
+			if !s.typeHasCalleeBody(member, kind) {
+				return false
+			}
+		}
+		return true
+	}
+	signatures := s.checker.GetSignaturesOfType(typ, kind)
+	if len(signatures) == 0 {
+		return false
+	}
+	for _, sig := range signatures {
+		if !s.declarationHasBody(sig.Declaration()) {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *tagWriteScanner) declarationHasBody(node *ast.Node) bool {
+	if node == nil || !s.files[ast.GetSourceFileOfNode(node)] {
+		return false
+	}
+	if node.Body() != nil {
+		return true
+	}
+	// An overload's selected signature has no body. Its symbol can still
+	// name an implementation in the program.
+	if symbol := s.checker.GetSymbolOfDeclaration(node); symbol != nil {
+		for _, declaration := range symbol.Declarations {
+			if declaration.Body() != nil && s.files[ast.GetSourceFileOfNode(declaration)] {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func tagScanAccessName(callee *ast.Node) *ast.Node {
 	switch callee.Kind {
 	case ast.KindPropertyAccessExpression:
-		name = callee.Name().Text()
+		return callee.Name()
 	case ast.KindElementAccessExpression:
 		key := ast.SkipParentheses(callee.AsElementAccessExpression().ArgumentExpression)
-		if key.Kind != ast.KindStringLiteral && key.Kind != ast.KindNoSubstitutionTemplateLiteral {
-			return ""
+		if key.Kind == ast.KindStringLiteral || key.Kind == ast.KindNoSubstitutionTemplateLiteral {
+			return key
 		}
-		name = key.Text()
-	default:
-		return ""
 	}
-	owner := ast.SkipParentheses(callee.Expression())
-	if owner.Kind == ast.KindIdentifier && (owner.Text() == "Object" || owner.Text() == "Reflect") && s.libraryGlobal(owner) {
-		return owner.Text() + "." + name
+	return nil
+}
+
+func (s *tagWriteScanner) reflectiveCall(callee *ast.Node) string {
+	if name := tagScanAccessName(callee); name != nil {
+		owner := ast.SkipParentheses(callee.Expression())
+		if owner.Kind == ast.KindIdentifier && (owner.Text() == "Object" || owner.Text() == "Reflect") && s.libraryGlobal(owner) {
+			return owner.Text() + "." + name.Text()
+		}
 	}
 	return ""
 }
@@ -474,7 +725,7 @@ func (s *tagWriteScanner) startsWithFreshThis(owner *ast.Node) bool {
 				}
 			}
 		}
-	} else if !s.functionConstructor(owner) {
+	} else if !closedKindDeclaresThis(owner) {
 		return false
 	}
 	for _, parameter := range owner.Parameters() {
@@ -514,50 +765,6 @@ func (s *tagWriteScanner) beforeEscape(statement *ast.Node) bool {
 		init.Left.Expression().Kind == ast.KindThisKeyword && tagScanWithoutThis(init.Right) && s.constructionField(init.Left)
 }
 
-// Require a module-local function with at least one observed construction and
-// no uses except as a new callee. Casts directly around a new callee are transparent.
-func (s *tagWriteScanner) functionConstructor(owner *ast.Node) bool {
-	if owner.Kind != ast.KindFunctionDeclaration || owner.Name() == nil || !closedKindDeclaresThis(owner) ||
-		ast.HasSyntacticModifier(owner, ast.ModifierFlagsExport|ast.ModifierFlagsAsync) ||
-		!ast.IsExternalModule(s.file) {
-		return false
-	}
-	if result, seen := s.newOnly[owner]; seen {
-		return result
-	}
-	symbol := s.checker.GetSymbolAtLocation(owner.Name())
-	seenNew, otherUse := false, symbol == nil
-	tagScanWalk(s.file.AsNode(), func(node *ast.Node) {
-		if otherUse || node == owner.Name() || node.Kind != ast.KindIdentifier || ast.IsPartOfTypeNode(node) {
-			return
-		}
-		use := s.checker.GetSymbolAtLocation(node)
-		if node.Parent.Kind == ast.KindShorthandPropertyAssignment {
-			use = s.checker.GetShorthandAssignmentValueSymbol(node.Parent)
-		}
-		if use != symbol {
-			return
-		}
-		ref := node
-		for parent := ref.Parent; parent != nil; parent = ref.Parent {
-			switch parent.Kind {
-			case ast.KindParenthesizedExpression, ast.KindAsExpression, ast.KindTypeAssertionExpression, ast.KindNonNullExpression:
-				ref = parent
-				continue
-			case ast.KindNewExpression:
-				if parent.Expression() == ref {
-					seenNew = true
-					return
-				}
-			}
-			break
-		}
-		otherUse = true
-	})
-	s.newOnly[owner] = seenNew && !otherUse
-	return s.newOnly[owner]
-}
-
 func tagScanWithoutThis(expression *ast.Node) bool {
 	free := true
 	tagScanWalk(expression, func(node *ast.Node) {
@@ -585,6 +792,29 @@ for (const k in src) {
 }
 Object.assign(dst, src);
 opaque.kind = "b";
+const program = { visit(value: Tagged) {} };
+program.visit(dst);
+program.visit.call(undefined, dst);
+program.visit.apply(undefined, [dst]);
+declare function ambient(value: Tagged): void;
+ambient.apply(undefined, [dst]);
+const fresh = { ...dst };
+function Allocator(this: Tagged, kind: Tagged["kind"]) {
+    this.kind = kind;
+}
+interface MapLike<V> { [key: string]: V }
+declare const table: MapLike<string>;
+declare const key: string;
+table[key] = "a";
+dst[key] = ["incompatible"];
+function generic<T, K extends keyof T>(target: T, key: K, value: T[K]) {
+    target[key] = value;
+}
+interface NumericTag { kind: 0 | 1 }
+declare const numeric: NumericTag;
+declare const text: string;
+numeric[key] = text;
+opaque[key] = opaque[key];
 `
 	if err := os.WriteFile(path, []byte(fixture), 0600); err != nil {
 		t.Fatal(err)
@@ -593,10 +823,13 @@ opaque.kind = "b";
 	if err := os.WriteFile(config, []byte(`{"compilerOptions":{"strict":true,"target":"esnext","types":[]},"files":["fixture.ts"]}`), 0600); err != nil {
 		t.Fatal(err)
 	}
-	const want = "TAGWRITE fixture.ts:13:5 2 Tagged []\n" +
-		"TAGWRITE fixture.ts:15:1 3 Tagged Object.assign\n" +
-		"TAGWRITE fixture.ts:16:1 4 any kind\n" +
-		"TAGWRITES 0 1 1 3\n"
+	const want = "TAGWRITE fixture.ts:13:5 2 Tagged [] reason=key may name tag and write can change it\n" +
+		"TAGWRITE fixture.ts:15:1 3 Tagged Object.assign reason=source may supply tag to existing target\n" +
+		"TAGWRITE fixture.ts:16:1 4 any kind reason=receiver is any or unknown\n" +
+		"TAGWRITE fixture.ts:22:1 4 [Tagged] apply arguments reason=possibly tagged value reaches callee without a resolved program body\n" +
+		"TAGWRITE fixture.ts:33:5 2 T [] reason=key may name tag and write can change it\n" +
+		"TAGWRITE fixture.ts:39:1 4 any [] reason=receiver is any or unknown\n" +
+		"TAGWRITES 7 2 1 6\n"
 	for _, input := range []string{path, config} {
 		t.Run(filepath.Base(input), func(t *testing.T) {
 			var out bytes.Buffer
