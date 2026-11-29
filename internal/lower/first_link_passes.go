@@ -33,6 +33,15 @@ type firstLinkMainRange struct {
 // stop's site and kind, and every row after it is Suspect (#nxb3xh1). Only a context's cancellation or
 // deadline is returned.
 //
+// A judging pass may gather every stop of one run in firstLinkFindings, as checkViewWidenedReads does, so it
+// runs once rather than once for each stop (#vkfjcc1). Its stops are taken in the order it met them, each as
+// one stop is: the first as it would be alone, and every one after it Suspect, since an earlier one's trap
+// stubs code, which only takes reads away, so a run again might no longer meet it. A stop inside a unit an
+// earlier one of the same run trapped is passed over, as a run again would never meet it. A Gap, an Echo or
+// an Error is that stop's row, named in TrapJudgmentsAbandoned as it is alone, and the stops after it are still
+// taken, since the run judged past it; then the pass never runs again. Otherwise it runs again only when its
+// findings say a judgment stopped short (firstLinkFindings.rerun).
+//
 // A first-link lowering hands every whole-program pass here, stopped or not (err nil), so the checker's
 // relation budget is read after each of its runs, the first included, and once more before each run again,
 // and a pass that finds it spent is abandoned and never runs again (firstLinkBudgetSpent). The held stops
@@ -58,36 +67,56 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 		if spent() {
 			return nil
 		}
-		row, stopped := l.firstLinkRow(nil, err, name, nil, nil)
-		if !stopped {
-			return err
+		stops, rerun := []error{err}, true
+		var gathered *firstLinkFindings
+		if errors.As(err, &gathered) {
+			stops, rerun = gathered.stops, gathered.rerun
 		}
-		if row.Kind == "Error" {
-			// It names no site to place, and running the pass again could meet it again.
-			l.firstLinkRecord(row, nil)
-			l.firstLinkRewriteSkip(name, rewrites)
-			l.firstLinkJudgmentAbandon(name, rewrites, row)
+		// trapped is each unit this run's stops have trapped.
+		trapped := map[*ast.Node]bool{}
+		for index, stop := range stops {
+			row, stopped := l.firstLinkRow(nil, stop, name, nil, nil)
+			if !stopped {
+				return stop
+			}
+			row.Suspect = row.Suspect || index > 0
+			if row.Kind == "Error" {
+				// It names no site to place, and running the pass again could meet it again.
+				l.firstLinkRecord(row, nil)
+				l.firstLinkRewriteSkip(name, rewrites)
+				l.firstLinkJudgmentAbandon(name, rewrites, row)
+				rerun = false
+				continue
+			}
+			unit := l.firstLinkPassUnit(row.Site)
+			if firstLinkWithin(unit, trapped) {
+				continue
+			}
+			_, echo := l.firstLinkTrappedAt(unit)
+			switch {
+			case unit == nil || seen[row.Site]:
+				row.Kind, row.Reason = "Gap", row.Kind+": "+row.Reason
+				l.firstLinkRecord(row, nil)
+				l.firstLinkRewriteSkip(name, rewrites)
+				l.firstLinkJudgmentAbandon(name, rewrites, row)
+				rerun = false
+				continue
+			case echo:
+				row.Unit, row.Echo = l.firstLinkUnitName(unit), true
+				l.firstLinkRecord(row, nil)
+				l.firstLinkRewriteSkip(name, rewrites)
+				l.firstLinkJudgmentAbandon(name, rewrites, row)
+				rerun = false
+				continue
+			}
+			seen[row.Site] = true
+			trapped[unit] = true
+			row.Unit = l.firstLinkUnitName(unit)
+			l.firstLinkStubUnit(unit, l.firstLinkRecord(row, unit))
+		}
+		if !rerun {
 			return nil
 		}
-		unit := l.firstLinkPassUnit(row.Site)
-		_, echo := l.firstLinkTrappedAt(unit)
-		switch {
-		case unit == nil || seen[row.Site]:
-			row.Kind, row.Reason = "Gap", row.Kind+": "+row.Reason
-			l.firstLinkRecord(row, nil)
-			l.firstLinkRewriteSkip(name, rewrites)
-			l.firstLinkJudgmentAbandon(name, rewrites, row)
-			return nil
-		case echo:
-			row.Unit, row.Echo = l.firstLinkUnitName(unit), true
-			l.firstLinkRecord(row, nil)
-			l.firstLinkRewriteSkip(name, rewrites)
-			l.firstLinkJudgmentAbandon(name, rewrites, row)
-			return nil
-		}
-		seen[row.Site] = true
-		row.Unit = l.firstLinkUnitName(unit)
-		l.firstLinkStubUnit(unit, l.firstLinkRecord(row, unit))
 		if rewrites || run == nil {
 			l.firstLinkRewriteSkip(name, rewrites)
 			return nil
@@ -97,6 +126,58 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 		}
 		err = run()
 	}
+}
+
+// firstLinkFindings is every stop one run of a judging pass met, in the order it met them, which the pass
+// returns in a first-link lowering in place of its first, so firstLinkPass traps them together and runs it
+// once, not once for each (#vkfjcc1). Any other lowering returns the first alone, as it always has.
+type firstLinkFindings struct {
+	stops []error
+	// rerun is whether a judgment in the run stopped at its own first stop, so what it would have met past
+	// that is unjudged, and the pass runs again once these are trapped.
+	rerun bool
+	// found is each stop's text, so a stop a later round of the same run meets again is taken once.
+	found map[string]bool
+}
+
+// add takes stop, unless the run met it already.
+func (findings *firstLinkFindings) add(stop error) {
+	text := stop.Error()
+	if findings.found[text] {
+		return
+	}
+	if findings.found == nil {
+		findings.found = map[string]bool{}
+	}
+	findings.found[text] = true
+	findings.stops = append(findings.stops, stop)
+}
+
+// err is the findings as the pass's stop, or nil when the run met none.
+func (findings *firstLinkFindings) err() error {
+	if len(findings.stops) == 0 {
+		return nil
+	}
+	return findings
+}
+
+func (findings *firstLinkFindings) Error() string {
+	return errors.Join(findings.stops...).Error()
+}
+
+// Unwrap is the stops, so errors.As finds the first NotYet or Refused among them.
+func (findings *firstLinkFindings) Unwrap() []error {
+	return findings.stops
+}
+
+// firstLinkWithin reports whether node lies in one of units, node itself included.
+func firstLinkWithin(node *ast.Node, units map[*ast.Node]bool) bool {
+	for ancestor := node; ancestor != nil; ancestor = ancestor.Parent {
+		if units[ancestor] {
+			return true
+		}
+	}
+	return false
 }
 
 // firstLinkBudgetBaseline reads, in a first-link lowering, whether the checker's relation budget is spent

@@ -1,0 +1,83 @@
+package lower
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/system-inc/adamic/internal/javascript"
+	"github.com/system-inc/adamic/internal/load"
+	"github.com/system-inc/adamic/internal/native"
+)
+
+// widenedGatherHead is what every program here views: Lit, a Node with a say Node lacks, so a value cast to Lit
+// and read through Says is a read of a method a checked view lied about, which checkViewWidenedReads finds
+// (view_widened_method.ts).
+const widenedGatherHead = "interface Node { readonly kind: number; readonly pos: number; }\n" +
+	"interface Lit extends Node { readonly kind: 9; readonly say: () => string; }\n" +
+	"interface Says { readonly say: () => string; }\n" +
+	"const v = { kind: 9, pos: 1, say: (): string => 'five' };\n"
+
+// widenedGatherRelay is two findings of checkViewWidenedReads, the second there only through the first's unit:
+// show casts v to Lit and reads say through Says, at main.ts:5, then hands the cast value to relay, whose read of
+// say, at main.ts:6, holds it only by that call, as main hands relay a plain Says. Tail ends show's block.
+func widenedGatherRelay(tail string) string {
+	return widenedGatherHead +
+		"function show(n: Node): void { if (n.kind === 9) { const l = n as Lit; const s: Says = l; console.log(s.say()); console.log(relay(l));" + tail + " } }\n" +
+		"function relay(s: Says): string { return s.say(); }\n" +
+		"show(v);\n" +
+		"console.log(relay({ say: (): string => 'plain' }));\n"
+}
+
+// widenedGatherSays is count findings of checkViewWidenedReads, each in a function of its own: show hands the
+// cast value to say0, say1 and on, each reading say through Says.
+func widenedGatherSays(count int) string {
+	var source strings.Builder
+	source.WriteString(widenedGatherHead)
+	calls := ""
+	for index := range count {
+		fmt.Fprintf(&source, "function say%d(s: Says): string { return s.say(); }\n", index)
+		calls += fmt.Sprintf(" console.log(say%d(l));", index)
+	}
+	source.WriteString("function show(n: Node): void { if (n.kind === 9) { const l = n as Lit;" + calls + " } }\nshow(v);\n")
+	return source.String()
+}
+
+// TestViewWidenedReadsLowerAsBefore writes, when ADAMIC_VIEW_WIDENED_DUMP names a file, what a lowering other than
+// a first-link one makes of each program here and of the dispatched view's two shapes: the stop's type and text,
+// or the emitted C and JavaScript, each with its temporary directory taken out. The gate's job writes it before
+// and after a change to checkViewWidenedReads and compares them byte for byte (#vkfjcc1, Compiler's condition 2).
+// It holds nothing alone, so it's skipped otherwise.
+func TestViewWidenedReadsLowerAsBefore(t *testing.T) {
+	path := os.Getenv("ADAMIC_VIEW_WIDENED_DUMP")
+	if path == "" {
+		t.Skip("ADAMIC_VIEW_WIDENED_DUMP names no file; the gate's job sets it to compare lowering before and after a change")
+	}
+	var dump strings.Builder
+	for _, row := range []struct{ name, source string }{
+		{"relay", widenedGatherRelay("")},
+		{"says", widenedGatherSays(3)},
+		{"dispatched", dispatchedViewProgram("5", true)},
+		{"undispatched", dispatchedViewProgram("5", false)},
+	} {
+		file := writeAgreementSource(t, "main.ts", row.source)
+		loaded, err := load.Load([]string{file})
+		if err != nil {
+			t.Fatalf("%s: Load: %v", row.name, err)
+		}
+		program, err := Lower(context.Background(), loaded)
+		var lowered string
+		if err != nil {
+			lowered = fmt.Sprintf("stop %T: %s\n", err, err)
+		} else {
+			lowered = native.C(program) + "\n" + javascript.JavaScript(program) + "\n"
+		}
+		fmt.Fprintf(&dump, "== %s\n%s", row.name, strings.ReplaceAll(lowered, filepath.Dir(file)+string(filepath.Separator), ""))
+	}
+	if err := os.WriteFile(path, []byte(dump.String()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
