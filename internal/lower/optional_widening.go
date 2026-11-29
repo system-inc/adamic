@@ -375,17 +375,20 @@ func (l *lowering) optionalValue(node *ast.Node, target *checker.Type) *optional
 // the node whose lowered value enters it, and the slot's type there. A relation view keys its entry by
 // that node and views the value as that type (relation_views.go). skip is the fields a spread's later
 // properties write over, which the walk judged the spread without, and nil for any other site.
+// operand is set when the checked value is a cast but the relation starts at its operand.
 type relationSite struct {
-	value  *ast.Node
-	target *checker.Type
-	skip   map[string]bool
+	value   *ast.Node
+	operand *ast.Node
+	target  *checker.Type
+	skip    map[string]bool
 }
 
 // optionalAtSite uses the same relation sites as the other view rules, before lowering.
 // A leading spread is not proof of absence: it copies fields hidden by the source's type too.
 // It gives the relation it judged as a relationSite where that's one value entering one slot, and nil
-// where it isn't: a cast's operand related to the cast's own type (castRefusal's to judge), or a value
-// optionalValue looked inside (a conditional's arms, an arrow's body, an assignment used as a value).
+// where optionalValue looked inside a value (a conditional's arms, an arrow's body, an assignment
+// used as a value). A cast can cross on a checked view of its own type because the view checks
+// hidden optional fields at the read, as at other relation sites (rulings.md:74, #zkp356b).
 func (l *lowering) optionalAtSite(node *ast.Node) (*optionalWidening, *relationSite) {
 	if l.nodeFSFileReadOnlyArgument(node) {
 		return nil, nil
@@ -411,8 +414,13 @@ func (l *lowering) optionalAtSite(node *ast.Node) (*optionalWidening, *relationS
 		// f(node) does (#8v8112n). x as const is its operand's own literal type, and its operand is judged
 		// as itself.
 		as := node.AsAsExpression()
-		found = l.optionalValue(as.Expression, l.checker.GetTypeAtLocation(node))
-		if found == nil && !(as.Type.Kind == ast.KindTypeReference && ast.IsIdentifier(as.Type.AsTypeReferenceNode().TypeName) && as.Type.AsTypeReferenceNode().TypeName.Text() == "const") {
+		castType := l.checker.GetTypeAtLocation(node)
+		found = l.optionalValue(as.Expression, castType)
+		if found != nil {
+			if optionalValueItself(as.Expression) {
+				site = &relationSite{value: node, operand: as.Expression, target: castType}
+			}
+		} else if !(as.Type.Kind == ast.KindTypeReference && ast.IsIdentifier(as.Type.AsTypeReferenceNode().TypeName) && as.Type.AsTypeReferenceNode().TypeName.Text() == "const") {
 			var slot *checker.Type
 			found, slot = l.optionalInSlot(node)
 			site = &relationSite{value: node, target: slot}
