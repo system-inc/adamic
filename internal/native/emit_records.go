@@ -17,6 +17,21 @@ func (e *emitter) recordCall(call ir.RecordCall) string {
 		if call.OwnOnly {
 			lookup = "adamic_record_get_own"
 		}
+		if call.Returns == ir.Union {
+			// Array reads return an owned box. A record still lends its slot and we retain its reference.
+			result := e.own(ir.Union, "NULL")
+			e.line("if (%s != NULL && ((const adamic_heap *)%s)->kind == adamic_kind_array) {", args[0], args[0])
+			e.indent++
+			e.line("%s = adamic_dynamic_property_keyed((adamic_heap *)%s, %s, NULL, 0);", result, args[0], args[1])
+			e.indent--
+			e.line("} else {")
+			e.indent++
+			e.line("adamic_value *%s = %s(%s, %s);", slot, lookup, args[0], args[1])
+			e.line("if (%s != NULL) %s = adamic_retain(%s->reference);", slot, result, slot)
+			e.indent--
+			e.line("}")
+			return result
+		}
 		e.line("adamic_value *%s = %s(%s, %s);", slot, lookup, args[0], args[1])
 		if call.Returns.IsMaybe() {
 			return e.snapshot(call.Returns, maybeSlot(call.Element, slot))

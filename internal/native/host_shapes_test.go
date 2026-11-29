@@ -212,7 +212,7 @@ var hostShapeTable = []hostShapeRow{
 	{file: hostShapeRuntime + "record.c", name: "record_reference_shape", verdict: hostShapePlain, answer: "records.a", row: "show('name', "},
 	{file: hostShapeRuntime + "record.c", name: "iteration_shape", verdict: hostShapeHost, internal: "a record iterator's state, which only the emitter's loops over a record read"},
 	{file: hostShapeRuntime + "regexp.c", name: "regex_shape", verdict: hostShapeUnreachable, refusal: "regexp.a", refused: opaqueRefusal},
-	{file: hostShapeRuntime + "regexp.c", name: "match_shape", verdict: hostShapeHost, internal: "a match array's own properties, held behind the array and read only through it (union.c's keyed_array, array_reads.a)"},
+	{file: hostShapeRuntime + "regexp.c", name: "match_shape", verdict: hostShapeHost, internal: "a match array's own properties, held behind the array and read only through it by keyed lookup and own-key enumeration"},
 	{file: hostShapeRuntime + "regexp.c", name: "pair_shape", verdict: hostShapeHost, internal: "a match's indices pair: " + tupleReason},
 	// A matchAll iterator answers a run-time key read as Node's does (union.c's
 	// keyed_regexp_string_iterator, matchall_reads.a), but its in test, hasOwnProperty, Object.keys and
@@ -352,6 +352,7 @@ var hostShapeReaders = []struct {
 }{
 	{"adamic.h", "adamic_shape_check", "checks a shape's own kinds and names no key", "", ""},
 	{"class_features.c", "adamic_public_index", "a class instance's public shape, never a host's", "", ""},
+	{"construction.c", "adamic_node_array_keys", "enumerates regexp-owned match metadata reached from an array and checks each name with adamic_array_has_own_key", "", ""},
 	{"exceptions.c", "adamic_error_initialize", "marks construction tags on an error shape, never a program key lookup", "", ""},
 	{"json_decode.c", "make_object", "lays out the decoder's own plain shape", "", ""},
 	{"json_decode.c", "canonical_shape", "copies the decoder's own plain shape", "", ""},
@@ -379,7 +380,7 @@ var hostShapeReaders = []struct {
 	{"timers_impl.h", "timer_foreign_handle", "returns false at its adamic_host_shape test, host_object's own, before it reads a name, so it reads _onTimeout only as a record's key or a plain object's own field", "", ""},
 	{"union.c", "has_property", "reached past host_stop at adamic_has_property, or for an array's own properties", "", ""},
 	{"union.c", "dynamic_property", "reached past host_stop at adamic_dynamic_property, or for an array's own properties", "", ""},
-	{"union.c", "keyed_slot", "called by adamic_dynamic_property_keyed after its host_object test, by keyed_array and keyed_tuple for an array's or a tuple's own properties, or by keyed_stats for the four fields a Stats' shape holds that Node's Stats has", "", ""},
+	{"union.c", "keyed_slot", "called by adamic_dynamic_property_keyed after its host_object test, by keyed_array, adamic_array_has_own_key and keyed_tuple for an array's or a tuple's own properties, or by keyed_stats for the four fields a Stats' shape holds that Node's Stats has", "", ""},
 }
 
 // hostShapeDoors are the closed doors with no runtime reader of their own: lowering refuses the
