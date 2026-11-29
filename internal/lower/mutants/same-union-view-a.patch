@@ -1,0 +1,13 @@
+diff --git a/internal/lower/invariance.go b/internal/lower/invariance.go
+index 038adb0822..c2d1b923fb 100644
+--- a/internal/lower/invariance.go
++++ b/internal/lower/invariance.go
+@@ -682,7 +682,7 @@ func (l *lowering) sameUnionView(from, to *checker.Type) bool {
+ 	}
+ 	// The subset check makes this filter a no-op on the source.
+ 	keep := func(member *checker.Type) bool { return member.Flags()&difference == 0 }
+-	return filterUnionView(l.checker, from, keep) == filterUnionView(l.checker, to, keep)
++	return slices.Equal(filterUnionView(l.checker, from, keep).Types(), filterUnionView(l.checker, to, keep).Types())
+ }
+ 
+ func unionNullishFlags(union *checker.Type) checker.TypeFlags {

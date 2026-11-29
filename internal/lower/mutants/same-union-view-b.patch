@@ -1,0 +1,12 @@
+diff --git a/internal/lower/narrowed_nullish.go b/internal/lower/narrowed_nullish.go
+index 24907a662e..28670b9678 100644
+--- a/internal/lower/narrowed_nullish.go
++++ b/internal/lower/narrowed_nullish.go
+@@ -55,7 +55,6 @@ func (l *lowering) narrowedNullishReadGap(node *ast.Node) error {
+ func init() {
+ 	refusalRules.register(3330, "narrowedNullishReadGap", (*lowering).narrowedNullishReadGap)
+ 	refusalRules.register(3340, "narrowedNeverReadGap", (*lowering).narrowedNeverReadGap)
+-	refusalRules.register(3350, "narrowedArmReadGap", (*lowering).narrowedArmReadGap)
+ }
+ 
+ // narrowedNeverReadGap is narrowedNullishReadGap's twin for never (rulings.md:74 and :151, #v59xyph). A
