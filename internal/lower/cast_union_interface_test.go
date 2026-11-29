@@ -46,8 +46,9 @@ func TestUnionToInterfaceCastLowers(t *testing.T) {
 
 // What overlapTarget leaves refused, each by its own reason: a target no member upcasts to, and the same cast in
 // .a, refused as every downcast whose checks no proof erases. Then the members TypeScript relates to the target that
-// Adamic's relation doesn't (a readonly field seen as writable, a method's parameter, a missing optional field):
-// rules that run before castProof refuse each today, and this says which moved if one lifts.
+// Adamic's relation doesn't (a readonly field seen as writable, a method's parameter): rules that run before
+// castProof refuse each today, and this says which moved if one lifts. A missing optional field moved: it crosses on
+// its view now (TestOptionalOnlyCastsCrossOnTheirView, #zkp356b).
 func TestUnionToInterfaceCastsStayRefused(t *testing.T) {
 	t.Parallel()
 	members := "enum K { A = 1, B = 2, D = 4 } interface Named { readonly name: string } interface A extends Named { readonly kind: K.A } interface D { readonly kind: K.D; readonly d: number } "
@@ -62,7 +63,6 @@ func TestUnionToInterfaceCastsStayRefused(t *testing.T) {
 		{"a member the view could write past", "enum K { A = 1, B = 2, C = 3 } interface Holder { readonly box: { v: string } } interface A { readonly kind: K.A; readonly box: { v: string } } interface B { readonly kind: K.B; readonly box: { v: 'b' } } interface C { readonly kind: K.C; readonly c: number } function f(x: A | B | C): Holder { return x as Holder; }", ".ts", "seen as Holder, which can write string where \"b\" is read"},
 		{"tsc alone relates: readonly seen as writable", "enum K { A = 1, B = 2 } interface Named { name: string } interface A { readonly kind: K.A; name: string } interface B { readonly kind: K.B; readonly name: string } function f(x: A | B): Named { return x as Named; }", ".ts", ""},
 		{"tsc alone relates: a method's parameter", "enum K { A = 1, B = 2 } interface Handler { handle(x: string | number): void } interface A { readonly kind: K.A; handle(x: string | number): void } interface B { readonly kind: K.B; handle(x: string): void } function f(x: A | B): Handler { return x as Handler; }", ".ts", ""},
-		{"tsc alone relates: a missing optional field", "enum K { A = 1, B = 2 } interface Named { readonly name: string; readonly extra?: number } interface A { readonly kind: K.A; readonly name: string; readonly extra?: number } interface B { readonly kind: K.B; readonly name: string } function f(x: A | B): Named { return x as Named; }", ".ts", ""},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()

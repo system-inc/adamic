@@ -16,7 +16,6 @@ func TestUncheckableCastsStayRefused(t *testing.T) {
 		{"mutable widening", "function cast(x: { value: 'dog' }): { value: string } { return x as { value: string }; }"},
 		{"mutable union tag", "type A = { kind: 'a'; readonly n: number }; type B = { kind: 'b'; readonly n: number }; function f(x: A | B): A { return x as A; }"},
 		{"mutable union payload", "type A = { readonly kind: 'a'; n: 1 }; type B = { readonly kind: 'b'; n: 2 }; function f(x: A | B): A { return x as A; }"},
-		{"hidden optional field", "function cast(x: { readonly n: number }): { readonly n: number; readonly hidden?: number } { return x as { readonly n: number; readonly hidden?: number }; }"},
 		{"double assertion", "const n = ('wrong' as unknown) as number;"},
 		{"related double assertion", "function f(n: number): number { return (n as unknown) as number; }"},
 		{"primitive union", "function f(x: number | string | boolean): number { return x as number; }"},
@@ -50,6 +49,30 @@ func TestUncheckableCastsStayRefused(t *testing.T) {
 			_, err = lowerSourceAs(t, probe.source, ".ts")
 			if !errors.As(err, &refused) || !strings.Contains(err.Error(), "adamic/no-unchecked-cast") {
 				t.Fatalf(".ts: want an unchecked-cast refusal, got %v", err)
+			}
+		})
+	}
+}
+
+// A .ts cast whose only failure is an optional field the source lacks crosses on a checked view of the target
+// (rulings.md:74 built for the cast site, #zkp356b): rule 3300 records the view, and every read of the absent field
+// is checked there. Both shapes were refusals before: a structural source hiding the field, and a union member that
+// lacks it. In .a each stays refused, as every downcast whose checks no proof erases is.
+func TestOptionalOnlyCastsCrossOnTheirView(t *testing.T) {
+	t.Parallel()
+	for _, probe := range []struct{ name, source string }{
+		{"hidden optional field", "function cast(x: { readonly n: number }): { readonly n: number; readonly hidden?: number } { return x as { readonly n: number; readonly hidden?: number }; }"},
+		{"a union member missing an optional field", "enum K { A = 1, B = 2 } interface Named { readonly name: string; readonly extra?: number } interface A { readonly kind: K.A; readonly name: string; readonly extra?: number } interface B { readonly kind: K.B; readonly name: string } function f(x: A | B): Named { return x as Named; }"},
+	} {
+		t.Run(probe.name, func(t *testing.T) {
+			t.Parallel()
+			if _, err := lowerSourceAs(t, probe.source, ".ts"); err != nil {
+				t.Fatalf(".ts: want the cast to cross on its view, got %v", err)
+			}
+			_, err := lowerSourceAs(t, probe.source, ".a")
+			var refused *Refused
+			if !errors.As(err, &refused) {
+				t.Fatalf(".a: want a refusal, got %v", err)
 			}
 		})
 	}
