@@ -63,6 +63,7 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 		l.firstLinkJudgmentAbandon(name, rewrites, row)
 		return true
 	}
+	probe1343(l.result, "pass "+name+" first", nil)
 	seen := map[string]bool{}
 	for {
 		if spent() {

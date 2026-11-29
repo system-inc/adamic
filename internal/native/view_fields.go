@@ -41,7 +41,7 @@ func (e *emitter) viewFieldObject(property ir.Property, object string) string {
 	names := map[ir.Type]string{ir.Number: "number", ir.Boolean: "boolean", ir.String: "string", ir.Object: "object", ir.Array: "array", ir.Map: "Map"}
 	name, supported := names[property.Of]
 	if !supported || property.Absent || property.Method {
-		panic("compiler bug: incomplete checked field contract")
+		panic(fmt.Sprintf("compiler bug: incomplete checked field contract (probe: where %q name %q of %v absent %v method %v optional %v view %q viewtype %q object %T)", property.ViewWhere, property.Name, property.Of, property.Absent, property.Method, property.Optional, property.View, property.ViewType, property.Object))
 	}
 	if property.ViewType != "" {
 		name = property.ViewType

@@ -445,6 +445,9 @@ func unemittableCheckedViewRead(program *ir.Program, only ...func(ir.Property) b
 			return true
 		}
 		read, isProperty := node.(ir.Property)
+		if isProperty && strings.HasSuffix(read.ViewWhere, "utilitiesPublic.ts:1343:33") {
+			probe1343Read(program, read, judged(read))
+		}
 		if !isProperty || read.View == "" || read.Method && !read.Absent || viewReadOf(program, read) != viewReadChecks || !judged(read) {
 			return true
 		}
