@@ -1,6 +1,7 @@
 package lower
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -135,11 +136,45 @@ type cycleFinder struct {
 	nesting   typeNesting
 	deepest   *checker.Type
 	deepestAt *ast.Node
+
+	// gathered is every finding a first-link lowering's run of findCycles met, in the order met, which it returns
+	// in place of its first (stop); nil in any other lowering, and in a finder built outside findCycles.
+	gathered *firstLinkFindings
+}
+
+// stop takes a finding of findCycles, and says whether the caller returns it at once: any lowering but a
+// first-link one does, as it always has. A first-link one gathers it and goes on, to the next entry of the arm
+// and to the next arm, so firstLinkPass traps every finding of the run together and findCycles runs once for
+// them, where on tsc it ran 42 times, some 34 s a run (#wavembw, wall 9). Rerun says the run is left short by
+// the finding, so findCycles runs again once these are trapped: an arm that ends at its first finding, or a
+// graphTypes stop met before the graph is whole, past which the arms after it read a graph marked only in part.
+// A finding that is itself a gathered run's findings, as checkLazyViewReads could give, adds each of its own.
+func (f *cycleFinder) stop(finding error, rerun bool) bool {
+	if f.gathered == nil {
+		return true
+	}
+	var nested *firstLinkFindings
+	if errors.As(finding, &nested) {
+		for _, each := range nested.stops {
+			f.gathered.add(each)
+		}
+		rerun = rerun || nested.rerun
+	} else {
+		f.gathered.add(finding)
+	}
+	f.gathered.rerun = f.gathered.rerun || rerun
+	return false
 }
 
 // findCycles refuses the first cycle-capable slot that isn't declared Weak and has a write that isn't
-// proven not to close a cycle (fresh.go), or returns nil.
+// proven not to close a cycle (fresh.go), or returns nil. A first-link lowering gathers every finding
+// of the run instead (cycleFinder.stop), and each run of it starts from the state the first did
+// (findCyclesFromStart).
 func (l *lowering) findCycles(modules []*ast.SourceFile) error {
+	if counter := findCyclesRuns.Load(); counter != nil {
+		counter.Add(1)
+	}
+	l.findCyclesFromStart()
 	// Generated frame/Promise/reaction layouts are IR identities, never checker declarations.
 	// Only their runtime-owned protocol edges are exempt. Source types, including a class
 	// called adamic_async_frame, continue through slotsOf with no name-based escape hatch.
@@ -151,12 +186,18 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 		}
 	}
 	finder := l.cycleDiscovery(modules)
+	if l.firstLinkTraps {
+		finder.gathered = &firstLinkFindings{}
+	}
 	if finder.deepest != nil {
 		where := finder.deepestAt
 		if where == nil && len(modules) > 0 {
 			where = modules[0].AsNode()
 		}
-		return l.notYet(where, "finding cycles through a type that instantiates itself deeper at each level ("+l.checker.TypeToString(finder.deepest)+")")
+		// The walk stopped at the bound, so what it would have met past it is judged by a run again.
+		if stop := l.notYet(where, "finding cycles through a type that instantiates itself deeper at each level ("+l.checker.TypeToString(finder.deepest)+")"); finder.stop(stop, true) {
+			return stop
+		}
 	}
 	// Program membership changes ownership only after every ordinary graph check passes.
 	if err := finder.graphTypes(modules); err != nil {
@@ -174,10 +215,13 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 		}
 		if finder.reaches(hold.delegate, cycleNode{proven: hold.holder}) {
 			holder := l.checker.TypeToString(hold.holder)
-			return &Refused{
+			refusal := &Refused{
 				Where: l.program.Where(hold.node),
 				What:  l.checker.TypeToString(hold.delegate) + ", handed to Apple as a delegate the " + holder + " holds from then on, which can reach back to that " + holder + ": a cycle reference counting can't free",
 				Fix:   "hold the " + holder + " weakly where the delegate reaches it (Weak<" + holder + ">, import type { Weak } from 'adamic'), or keep the delegate apart from what it's the delegate of (adamic/cycle-capable)",
+			}
+			if finder.stop(refusal, false) {
+				return refusal
 			}
 		}
 	}
@@ -203,13 +247,19 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 				// hold the closure through what the object holds.
 				fix = "capture it weakly, const " + declared.Name + "Held: Weak<" + apple + "> = " + declared.Name + " (import type { Weak } from 'adamic'), and keep it somewhere strong, as its superview does a view; or keep it in a module-level constant, which nothing frees (adamic/cycle-capable)"
 			}
-			return &Refused{
+			refusal := &Refused{
 				Where: l.program.Where(node),
 				What:  kind + "'" + declared.Name + "', a variable a function value captures and can be reached from what it holds, so the function holds the variable and the variable holds the function: a cycle reference counting can't free",
 				Fix:   fix,
 			}
+			if finder.stop(refusal, false) {
+				return refusal
+			}
 		}
 	}
+	// The tail runs in a gathered run too. resolveCountTypes reads nothing a trap changes, and writes only where
+	// nothing is written yet, so a run again writes the same; checkLazyViewReads and the two Node ABIs judge the
+	// IR, which a trap only takes code from, and each ends at its first finding, so a run again judges past it.
 	// resolveCountTypes stops where the checker's relation budget is spent partway through its targets, which ends
 	// the lowering, or in a first link is findCycles' stop past the spent budget (firstLinkPass) (#wavembw).
 	if l.programDiscovery {
@@ -217,18 +267,37 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 			return err
 		}
 		l.programPlan = l.selectProgramMembership(finder, modules)
-		return l.checkLazyViewReads()
+		if err := l.checkLazyViewReads(); err != nil && finder.stop(err, true) {
+			return err
+		}
+		// The plan was made on a program whose findings aren't trapped yet, so a run again makes it on the program
+		// with them trapped.
+		if finder.gathered != nil && len(finder.gathered.stops) != 0 {
+			finder.gathered.rerun = true
+		}
+		return finder.findings()
 	}
 	if err := l.resolveCountTypes(modules); err != nil {
 		return err
 	}
-	if err := l.nodeProcessStorageABI(modules); err != nil {
+	if err := l.nodeProcessStorageABI(modules); err != nil && finder.stop(err, true) {
 		return err
 	}
-	if err := l.nodeFSDirectoryClosureABI(); err != nil {
+	if err := l.nodeFSDirectoryClosureABI(); err != nil && finder.stop(err, true) {
 		return err
 	}
-	return l.checkLazyViewReads()
+	if err := l.checkLazyViewReads(); err != nil && finder.stop(err, true) {
+		return err
+	}
+	return finder.findings()
+}
+
+// findings is what a run of findCycles gathered, as its stop, or nil when it gathered none or isn't gathering.
+func (f *cycleFinder) findings() error {
+	if f.gathered == nil {
+		return nil
+	}
+	return f.gathered.err()
 }
 
 // cycleDiscovery is a finder that has met every type the program uses, by findCycles' walk of every module and

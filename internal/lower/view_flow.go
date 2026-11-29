@@ -815,8 +815,8 @@ func (graph *allocationFlowGraph) follow(expression ir.Expression, allocation fu
 }
 
 // assignAllocationSites uses graph regions' numbering for programs without cycle
-// seeds too. Existing numbered programs are left unchanged.
-func assignAllocationSites(program *ir.Program) {
+// seeds too. Existing numbered programs are left unchanged. It reports whether it numbered.
+func assignAllocationSites(program *ir.Program) bool {
 	numbered := false
 	inspect := func(node any) bool {
 		value := reflect.ValueOf(node)
@@ -833,11 +833,12 @@ func assignAllocationSites(program *ir.Program) {
 		walk(function.Body, inspect)
 	}
 	if numbered {
-		return
+		return false
 	}
 	next := 0
 	program.Main = graphAllocationSites(reflect.ValueOf(program.Main), &next).Interface().([]ir.Statement)
 	for i := range program.Functions {
 		program.Functions[i].Body = graphAllocationSites(reflect.ValueOf(program.Functions[i].Body), &next).Interface().([]ir.Statement)
 	}
+	return true
 }
