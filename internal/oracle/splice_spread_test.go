@@ -19,7 +19,7 @@ import (
 // past the end; an empty spread beside the old roads; the array spread into itself; plain items mixed
 // with several spreads of numbers, strings and objects, in JavaScript's order; and an item that throws
 // after a spread, which leaves the array as it was and releases what was packed. stop_representation.ts
-// spreads functions into objects and stops in push's words. The mutants are in
+// spreads functions into objects that have a name and stops where each is seen as one (#ppkjh2p). The mutants are in
 // testdata/splice_spread/mutants.md.
 func TestSpliceSpread(t *testing.T) {
 	t.Parallel()
@@ -47,8 +47,8 @@ func TestSpliceSpread(t *testing.T) {
 			program, err := lowered(t, absolute)
 			if entry.Name() == "stop_representation.ts" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || !strings.Contains(err.Error(), "spreading elements with an incompatible representation into splice (convert the elements explicitly first)") {
-					t.Fatalf("want the spread stopped in push's words, got %v", err)
+				if !errors.As(err, &notYet) || !strings.Contains(err.Error(), "a function value of type () => number seen as { readonly name: string; }, an object type without a call signature") {
+					t.Fatalf("want each function stopped where it's seen as an object, got %v", err)
 				}
 				return
 			}

@@ -84,7 +84,7 @@ func TestViewFieldPresenceKeepsTheViewsRead(t *testing.T) {
 // A presence read Node answers through a prototype the value's own slots can't answer keeps today's compile-time
 // stop: Language's e01 to e05 (#y5n0x0j, 19:15Z: Object.prototype's toString on a Date, a class's method, Map's
 // size, a function's name, an array's length), a name a getter in the program declares, and == undefined, which
-// null answers too. Each stop's words are main f9acabd0's (J-qwqtrpq), unchanged. Mutant: presenceAnsweredOwn
+// null answers too. Each stop's words are main f9acabd0's (J-qwqtrpq), but e04's, whose function member meets #ppkjh2p's walk first and stops at the view's tag test instead. Mutant: presenceAnsweredOwn
 // answering true admits e01, which lowers, and its row goes red.
 func TestViewFieldPresenceKeepsItsCompileStops(t *testing.T) {
 	t.Parallel()
@@ -96,7 +96,7 @@ func TestViewFieldPresenceKeepsItsCompileStops(t *testing.T) {
 		{"e03", "interface Sized { readonly size: number }\nfunction sized(value: Map<string, number> | { readonly label: string }): boolean {\n\treturn (value as Sized).size !== undefined;\n}\nconsole.log(String(sized(new Map())) + \" \" + String(sized({ label: \"l\" })));\n",
 			"true false\n", "a Map or Set going where a plain object type is held"},
 		{"e04", "interface Named { readonly name: string }\nfunction named(value: (() => number) | { readonly label: string }): boolean {\n\treturn !!(value as Named).name;\n}\nfunction counter(): number {\n\treturn 1;\n}\nconsole.log(String(named(counter)) + \" \" + String(named({ label: \"l\" })));\n",
-			"true false\n", "a checked view of Named over a union held as other than an object"},
+			"true false\n", "a checked view of Named over the union (() => number) | { readonly label: string; }, whose members no literal tag tells apart"},
 		{"e05", "interface Long { readonly length: number }\nfunction long(value: readonly string[] | { readonly label: string }): boolean {\n\treturn (value as Long).length === undefined;\n}\nconsole.log(String(long([])) + \" \" + String(long({ label: \"l\" })));\n",
 			"false true\n", "a checked view of Long over a union held as other than an object"},
 		{"accessor", "class Box {\n\tget watcher(): string {\n\t\treturn 'box';\n\t}\n}\ninterface Entry { readonly watcher: string }\nfunction has(value: Entry | Date): boolean {\n\treturn !!(value as Entry).watcher;\n}\nconsole.log(new Box().watcher);\nconsole.log(String(has(new Date(5))));\n",

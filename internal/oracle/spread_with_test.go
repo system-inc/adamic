@@ -130,9 +130,8 @@ func TestSpreadWithAgrees(t *testing.T) {
 // What keeps its stop, each where and in the words it stops: a SpreadWith literal whose source may hold an accessor
 // as an own key, an object literal's, stops by the accessor registry, since adamic_object_spread_with passes over
 // an accessor that Node's spread runs and copies (spreadAccessorClass); and one whose source's view may hold a
-// library type's storage, an array, a typed array, or a function (whose own members are Function's, which
-// console.log's type shares), is refused by checkLibrarySpreads, and a Map, a Set or a Node host value stops earlier,
-// where it's passed to a plain object type, so those storages never reach the run-time stop
+// library type's storage, an array or a typed array, is refused by checkLibrarySpreads, and a Map, a Set, a Node
+// host value or a function (#ppkjh2p) stops earlier, where it's passed to a plain object type, so those storages never reach the run-time stop
 // (TestSpreadWithSourceBackstop). If a stop
 // goes missing, the program is run natively under the sanitizers and its run is part of the failure.
 func TestSpreadWithStops(t *testing.T) {
@@ -152,7 +151,7 @@ func TestSpreadWithStops(t *testing.T) {
 		{"spread_with/backstop_map.ts", "{\"size\":2,\"k\":1}\n{\"k\":1}\n", "new Map<", collection, false, false},
 		{"spread_with/backstop_set.ts", "{\"size\":2,\"k\":1}\n{\"k\":1}\n", "new Set<", collection, false, false},
 		{"spread_with/backstop_host.ts", "number\nnumber\n", "process.memoryUsage())", "a host object of type MemoryUsage seen as", false, false},
-		{"spread_with/backstop_closure.ts", "{\"length\":2,\"k\":1}\n{\"k\":1}\nend\n", "...source", library + "log", false, true},
+		{"spread_with/backstop_closure.ts", "{\"length\":2,\"k\":1}\n{\"k\":1}\nend\n", "(first: number", "a function value of type (first: number, second: number) => number seen as { readonly length: number; }, an object type without a call signature", false, false},
 	} {
 		t.Run(pin.file, func(t *testing.T) {
 			t.Parallel()
