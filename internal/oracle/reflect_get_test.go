@@ -143,6 +143,42 @@ func TestReflectGetAnswersAgreeWithNode(t *testing.T) {
 	}
 }
 
+// A run-time key reads regexp indices through match provenance, including the
+// match handed out by a lazy iterator. Restoring the test of the own "input"
+// name in dynamic_keyed.go makes regexp_match_metadata.ts fail on JavaScript
+// with a TypeError. The exec match and the single-name controls stay green.
+func TestReflectGetRegExpMatchBrand(t *testing.T) {
+	t.Parallel()
+	for _, probe := range []struct{ file, stdout string }{
+		{"regexp_match_metadata.ts", "metadata\n"},
+		{"regexp_match_exec.a", "1\nabc\nobject\ntrue\n1\n2\n"},
+		{"regexp_match_single_metadata.ts", "text\nundefined\nundefined\nmetadata\n"},
+		{"regexp_match_producers.a", "1:2\nundefined\n0:1\n2:3\ntrue\n"},
+	} {
+		t.Run(probe.file, func(t *testing.T) {
+			t.Parallel()
+			path := reflectGetFixture(t, probe.file)
+			truth := onNode(t, path)
+			if difference := disagreement(run{stdout: []byte(probe.stdout)}, truth); difference != "" {
+				t.Fatalf("source Node: %s: %s", difference, optionsBaseShown(truth))
+			}
+			program, err := lowered(t, path)
+			if err != nil {
+				t.Fatalf("propertyOf must lower: %v", err)
+			}
+			native, binary := natively(t, program)
+			for name, got := range map[string]run{"native": native, "javascript": onJavaScriptBackend(t, program)} {
+				if difference := disagreement(truth, got); difference != "" {
+					t.Errorf("%s: %s: %s", name, difference, optionsBaseShown(got))
+				}
+			}
+			if report := leaks(t, program, binary); report != "" {
+				t.Errorf("leaked: %s", report)
+			}
+		})
+	}
+}
+
 // propertyOfAnswers is what property_of.a prints on Node.
 const propertyOfAnswers = `code: "ENOENT"
 errorCode: "ENOENT"
