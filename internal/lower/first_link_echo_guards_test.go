@@ -193,3 +193,30 @@ func TestFirstLinkLiveCatchBindingIsStillJudged(t *testing.T) {
 		t.Errorf("live's stop: got %q, want its catch binding e", rows[1].Reason)
 	}
 }
+
+// forwardedCycle is a function whose callback calls a nested function, read, forwarded from the callback's own group,
+// while saved holds the callback: graphTypes' forwarded-frame refusal stops it (graph_types.go), "a nested callback
+// retains a cyclic parent environment through a forwarded frame", at the callback. tail ends make's return.
+func forwardedCycle(tail string) string {
+	return "function make(): number {\n\tlet saved: (() => number) | undefined = undefined;\n\tfunction read(): number {\n\t\treturn saved === undefined ? 0 : 1;\n\t}\n\tconst callback = (): number => read();\n\tsaved = callback;\n\treturn callback()" + tail + ";\n}\n"
+}
+
+// The cycle finder passes over a forwarded callback inside a trapped unit (#wavembw): make's Math.random traps make, so
+// its callback is never made, and findCycles met it, an Echo that abandoned the judgment, as it met getNodeSystem's
+// callback at sys.ts:367:64 on tsc.
+// Mutant (first_link_echo_guards.mutants.md): the forwarded closure's pass-over dropped, and the Echo comes back.
+func TestFirstLinkForwardedCallbackOfATrappedUnitIsPassedOver(t *testing.T) {
+	t.Parallel()
+	program, err := lowerFirstLinkTS(t, forwardedCycle(" + Math.random()")+"console.log(`${make()}`);\n", true)
+	firstLinkEchoRows(t, program, err, [][2]string{{"main.ts make", "Body"}})
+}
+
+// A live forwarded callback still stops findCycles, which traps the callback, and the rerun passes over it: make is
+// live, so its callback is judged, though trapped traps first (Compiler's condition on #nxb3xh1).
+// Mutants (first_link_echo_guards.mutants.md): the pass-over dropped, and the rerun meets the callback again, a Gap; the
+// pass-over widened to every closure once any unit is trapped, and the callback's row goes missing.
+func TestFirstLinkLiveForwardedCallbackIsStillJudged(t *testing.T) {
+	t.Parallel()
+	program, err := lowerFirstLinkTS(t, forwardedCycle("")+"function trapped(): number {\n\treturn Math.random();\n}\nconsole.log(`${make() + trapped()}`);\n", true)
+	firstLinkEchoRows(t, program, err, [][2]string{{"main.ts trapped", "Body"}, {"main.ts make.callback.anonymous_1", "findCycles"}})
+}
