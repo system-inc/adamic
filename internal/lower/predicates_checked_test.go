@@ -203,7 +203,10 @@ func TestCheckedPredicateArgumentIsRead(t *testing.T) {
 // a branch in an && operand; symbol is isValidESSymbolDeclaration, a call under && in a branch of an ||
 // operand, with a read after the || where both answers merge; alias and condition put the conditional in a
 // const and an if; false_read reads the false answer under || inside the branch, so its false side is
-// checked. Each lowers, and its false side is unobservable or checked as the row says. Mutants (in
+// checked. merged_read is the one road where a call's answer survives the conditional: each branch's false
+// answer ends at a never call, so the read after the conditional is narrowed by both branches' true answers
+// through the binder's post label, and nothing reads the false side (Lower's should on #tpym95j). Each
+// lowers, and its false side is unobservable or checked as the row says. Mutants (in
 // predicates-conditional-branch.mutants.md): the branch's return removed stops each row as read by a
 // ConditionalExpression inside a condition; the return taken for every parent kind lowers
 // TestCheckedPredicateUnreadShapesArePending's false_element_condition.
@@ -216,6 +219,7 @@ func TestCheckedPredicateConditionalBranchIsRead(t *testing.T) {
 		{"alias", `function f(n: Node, flag: boolean): string { const ok = flag ? isS(n) : false; if (ok) { return n.kind; } return 'none'; } console.log(f({ kind: 'S', s: 'x' }, true));`, "isS", "unobservable"},
 		{"condition", `function f(n: Node, flag: boolean): string { if (flag ? isS(n) : false) { return n.kind; } return 'none'; } console.log(f({ kind: 'E', e: 1 }, true));`, "isS", "unobservable"},
 		{"false_read", `function f(n: Node, flag: boolean): number { if (flag ? isS(n) || n.e > 0 : false) { return 1; } return 0; } console.log(String(f({ kind: 'E', e: 1 }, true)));`, "isS", "checked"},
+		{"merged_read", `function fail(): never { throw new Error('not a statement'); } function f(n: Node, flag: boolean): string { const v = flag ? (isS(n) || fail()) : (isS(n) || fail()); return n.s + String(v); } console.log(f({ kind: 'S', s: 'x' }, true));`, "isS", "unobservable"},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
