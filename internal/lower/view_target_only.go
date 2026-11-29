@@ -459,6 +459,10 @@ func (l *lowering) targetOnlyContractTypes(id ir.ViewContractID) []*checker.Type
 // admitTargetOnlyArrays admitted (`chain.next.push(more)`): every alias of that array holds it at the view's element
 // type, so the push writes the one element type every reader expects, and checkViewArrays lets it through where its
 // array is demanded. A push through any other expression, a local holding the field among them, keeps the stop.
+//
+// The read comes as lowering leaves it: past `if (chain.next === undefined) return`, the push's receiver is the field
+// read under defined's presence check (narrowed.go:85), ir.Defined, which hands on the same array or stops, and a read
+// held as a union is under an ir.Narrow. Both are looked through, and nothing else is.
 func targetOnlyArrayPush(program *ir.Program, node any) bool {
 	push, isPush := node.(ir.ArrayPush)
 	if !isPush {
@@ -466,11 +470,15 @@ func targetOnlyArrayPush(program *ir.Program, node any) bool {
 	}
 	array := push.Array
 	for {
-		narrowed, isNarrow := array.(ir.Narrow)
-		if !isNarrow {
-			break
+		if narrowed, isNarrow := array.(ir.Narrow); isNarrow {
+			array = narrowed.Value
+			continue
 		}
-		array = narrowed.Value
+		if checked, isDefined := array.(ir.Defined); isDefined {
+			array = checked.Value
+			continue
+		}
+		break
 	}
 	read, isRead := array.(ir.Property)
 	if !isRead || read.ViewTypeID == 0 || !program.CheckedRead(read) {

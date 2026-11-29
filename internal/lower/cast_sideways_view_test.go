@@ -49,6 +49,39 @@ func TestSidewaysViewTargetOnlyArrayLowers(t *testing.T) {
 	}
 }
 
+// targetOnlyArrayPush looks through the presence check lowering puts on a narrowed field read (ir.Defined, the receiver of
+// `chain.next.push(more)` past `if (chain.next === undefined) return`) and through an ir.Narrow, to the checked read of a
+// field whose array the gate admitted, and through nothing else. Before it looked through Defined, the oracle's
+// fixture stopped at "a checked view's array read through push (not checked yet)" (J-sjjetsh).
+func TestTargetOnlyArrayPushLooksThroughThePresenceCheck(t *testing.T) {
+	t.Parallel()
+	program := &ir.Program{
+		ViewContracts: []ir.ViewContract{
+			{Kind: ir.ViewUnion, Of: ir.Array, Undefined: true, Members: []ir.ViewContractID{2, 3}},
+			{Kind: ir.ViewArray, Of: ir.Array, ArrayTargetOnly: true, Element: 4},
+			{Kind: ir.ViewUndefined},
+			{Kind: ir.ViewObject, Of: ir.Object},
+		},
+		ViewContractTypes: map[int]ir.ViewContractID{10: 1, 11: 4},
+		CheckedFields:     map[string]bool{ir.CheckedFieldKey(11, "next"): true},
+	}
+	read := ir.Property{Object: ir.Read{Local: 0, Of: ir.Object}, Name: "next", Of: ir.Array, ViewTypeID: 10, ViewReceiverTypeID: 11}
+	for name, row := range map[string]struct {
+		array ir.Expression
+		want  bool
+	}{
+		"the read":                  {read, true},
+		"under its presence check":  {ir.Defined{Value: read, Message: "TypeError"}, true},
+		"under a narrow":            {ir.Narrow{Value: read, To: ir.Array}, true},
+		"a local holding the array": {ir.Read{Local: 1, Of: ir.Array}, false},
+		"an unchecked read":         {ir.Property{Object: read.Object, Name: "next", Of: ir.Array, ViewTypeID: 10, ViewReceiverTypeID: 12}, false},
+	} {
+		if got := targetOnlyArrayPush(program, ir.ArrayPush{Array: row.array, Value: ir.Read{Local: 2, Of: ir.Object}, Element: ir.Object}); got != row.want {
+			t.Errorf("%s: targetOnlyArrayPush %t, want %t", name, got, row.want)
+		}
+	}
+}
+
 // Language's attacks in the sideways shape. Each stops loudly, in the gate's own words: at the read of next where the
 // gate kept its mutable array out (a type the source can hold gives next another type), at the cast where a value the
 // source can hold answers next from its prototype. The mutants each row holds:
