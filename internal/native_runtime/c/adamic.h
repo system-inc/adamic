@@ -927,6 +927,7 @@ adamic_array *adamic_array_make(size_t capacity, enum adamic_ir_type element);
 enum adamic_ir_type adamic_array_scalar_element(const adamic_array *array);
 adamic_array *adamic_node_array_make(size_t capacity, enum adamic_ir_type element, const adamic_shape *extras);
 adamic_array *adamic_node_array_keys(const adamic_array *array);
+bool adamic_array_has_own_key(const adamic_array *array, const adamic_string *key);
 
 
 // Fixed-width typed arrays (typed_array.c, docs/typed-arrays.md). Constructors and

@@ -65,6 +65,10 @@ func (e *emitter) narrow(narrow ir.Narrow) string {
 		case ir.Record:
 			shape = fmt.Sprintf(" || !adamic_record_is((const adamic_object *)%s)", value)
 		}
+		if narrow.ReferencesMessage != "" {
+			e.line("if (%s == NULL || %s->kind != adamic_kind_array) {", value, value)
+			e.indent++
+		}
 		e.line("if (%s == NULL || %s == &adamic_null || %s->kind != adamic_kind_%s%s) adamic_panic(%s, %d);", value, value, value, kind, shape, cString(narrow.Message), len(narrow.Message))
 		// A record's shape names its value kind (record.c), and only a record of references holds values a
 		// Union reads as they are: a record of numbers or booleans keeps them unboxed, and reading one as a
@@ -74,6 +78,8 @@ func (e *emitter) narrow(narrow ir.Narrow) string {
 				panic("compiler bug: a references test on a narrow to other than a record")
 			}
 			e.line("if (adamic_record_values((const adamic_record *)%s) != adamic_field_reference) adamic_panic(%s, %d);", value, cString(narrow.ReferencesMessage), len(narrow.ReferencesMessage))
+			e.indent--
+			e.line("}")
 		}
 	} else if narrow.ReferencesMessage != "" {
 		panic("compiler bug: a references test on an unchecked narrow")

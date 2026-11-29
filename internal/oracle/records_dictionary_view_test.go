@@ -9,7 +9,7 @@ import (
 
 // The checked dictionary view (lower's dictionaryView, #2v3xtgm, re-ruled Nov 23): a value typed object cast to
 // MapLike<unknown> is tested at the cast, natively and on the JavaScript backend alike, for a record whose values are
-// references, which every read through the view takes as a Union as it is. These hold it against Node.
+// references or an array. These hold the checked view against Node.
 
 // dictionaryViewPath is a fixture of records_dictionary_view, absolute.
 func dictionaryViewPath(t *testing.T, name string) string {
@@ -26,9 +26,14 @@ func dictionaryViewPath(t *testing.T, name string) string {
 // Record<string, string> whose raw string pointers read as a Union as they are; and a Record<string, string |
 // undefined> whose undefined sits in a reference slot (Language's pin). Node's output is pinned so a fixture can't
 // pass by printing nothing.
+// M8 (#28ryata, cast_stop.mutants.md): remove the array bypass in native's narrow;
+// array_cast.ts, array_identity.ts and array_walk.ts stop at the cast and go red.
 func TestDictionaryViewAgreesWithNode(t *testing.T) {
 	t.Parallel()
 	for name, printed := range map[string]string{
+		"array_cast.ts":      "before\nstring\nafter\n",
+		"array_identity.ts":  "true\nfalse\ntruthy\n",
+		"array_walk.ts":      "0=number\n1=number\nlength=number\npush=function\nmissing=undefined\ntrue\nfalse\n0,1\n0=string\n1=string\nindex=number\ninput=string\ngroups=object\nindices=object\nlength=number\npush=function\nmissing=undefined\ntrue\nfalse\n0,1,index,input,groups,indices\n",
 		"walk_by_key.ts":     "import=string ./index.mjs\ntypes=object\nfiles=object\nmissing=undefined\ndone\n",
 		"string_record.ts":   "main=./index.js\ntypes=./index.d.ts\ndone\n",
 		"optional_record.ts": "a=string x\nb=undefined\ndone\n",
@@ -57,17 +62,17 @@ func TestDictionaryViewAgreesWithNode(t *testing.T) {
 	}
 }
 
-// What the view's test stops, at the cast, on both backends alike, after the line before it, a run-time NotYet where
-// Node runs on to the end: an array (Compiler's pin), an object literal's fixed object and a class instance in the
+// The cast and the computed prototype read can stop alike on both backends after the line before them.
+// Node runs on to the end in each case. A fixed object and a class instance stop in the
 // first words, a value not held as a record; a record of numbers and one of booleans in the second, a record whose
-// values aren't references. Mutants: an unchecked narrow at the cast, and the array, literal and class rows hand the
+// values aren't references. Mutants: an unchecked narrow at the cast, and the literal and class rows hand the
 // value on as Node does, or crash natively; the references test dropped, and the number and boolean rows read a
 // scalar's bits as a pointer natively; the JavaScript mark always "reference", and the number and boolean rows read
 // through on the JavaScript backend.
-func TestDictionaryViewStopsAtTheCast(t *testing.T) {
+func TestDictionaryViewStops(t *testing.T) {
 	t.Parallel()
 	for name, stop := range map[string]struct{ node, stop string }{
-		"array_cast.ts":     {"before\nstring\nafter\n", ir.DictionaryViewRecordStop},
+		"array_proto.ts":    {"before\nobject\nafter\n", "__proto__ isn't read by a run-time key yet (reading '__proto__')"},
 		"fixed_literal.ts":  {"before\nstring\nafter\n", ir.DictionaryViewRecordStop},
 		"class_instance.ts": {"before\nstring\nafter\n", ir.DictionaryViewRecordStop},
 		"number_record.ts":  {"before\nnumber\nafter\n", ir.DictionaryViewReferencesStop},

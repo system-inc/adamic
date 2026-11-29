@@ -1463,12 +1463,12 @@ func (e *emitter) valueRaw(expression ir.Expression) string {
 		return e.value(expression.Value)
 	case ir.Narrow:
 		if expression.Checked {
-			narrowed := fmt.Sprintf("adamicPlaceholderNarrow(%s, %d, %s)", e.value(expression.Value), expression.To.Present(), quote(expression.Message))
+			value := e.value(expression.Value)
 			if expression.ReferencesMessage != "" {
 				// The record's kind, as its mark names it (recordRuntime), where native reads its shape's.
-				return fmt.Sprintf("adamicRecordReferences(%s, %s)", narrowed, quote(expression.ReferencesMessage))
+				return fmt.Sprintf("adamicDictionaryView(%s, %s, %s)", value, quote(expression.Message), quote(expression.ReferencesMessage))
 			}
-			return narrowed
+			return fmt.Sprintf("adamicPlaceholderNarrow(%s, %d, %s)", value, expression.To.Present(), quote(expression.Message))
 		}
 		return e.value(expression.Value)
 	case ir.ArrayIsArray:

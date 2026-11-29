@@ -1,6 +1,5 @@
 // Compiler's pin (#2v3xtgm): an array handed on as object, cast to MapLike<unknown> as tsc casts a package.json's
-// exports (moduleSpecifiers.ts:1109). Node reads its "0" by key. The view isn't built for a value that isn't a record,
-// so both backends stop at the cast, a run-time NotYet, after the line before it.
+// exports (moduleSpecifiers.ts:1109). All three runs read its "0" by key.
 interface MapLike<T> {
     [index: string]: T;
 }
