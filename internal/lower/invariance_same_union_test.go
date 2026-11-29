@@ -283,3 +283,33 @@ type TaggedSourceArm = TagArm;
 		})
 	}
 }
+
+func TestInvarianceSameUnionViewAddedKeepsIdentity(t *testing.T) {
+	t.Parallel()
+	const source = sameUnionReadonlyArms + `type FlowA = Start | Label | Mutation;
+type FlowB = Start | Label | Mutation;
+function take(value: false | FlowB | undefined): number { return value ? value.flags : 0; }
+function hold(value: FlowA): number { return take(value); }
+`
+	const prefix = "a value of type FlowA seen as "
+	const suffix = ", whose readonly field items becomes writable: a readonly field may hold something narrower than undefined, which a write of string[] | undefined would replace"
+	for _, extension := range []string{".a", ".ts"} {
+		t.Run(extension[1:], func(t *testing.T) {
+			t.Parallel()
+			_, types := sameUnionTypes(t, source, extension)
+			flowA, flowB := types["FlowA"], types["FlowB"]
+			if flowA == flowB {
+				t.Fatal("checker interned FlowA and FlowB to one identity")
+			}
+			if !slices.Equal(flowA.Types(), flowB.Types()) {
+				t.Fatal("FlowA and FlowB must hold the same arms")
+			}
+			_, err := lowerSourceAs(t, source, extension)
+			var refusal *Refused
+			where := "main" + extension + ":8:51"
+			if !errors.As(err, &refusal) || !strings.HasPrefix(refusal.What, prefix) || !strings.HasSuffix(refusal.What, suffix) || !strings.HasSuffix(refusal.Where, where) {
+				t.Fatalf("got %v, want %q…%q at %s", err, prefix, suffix, where)
+			}
+		})
+	}
+}
