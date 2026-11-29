@@ -9,20 +9,23 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-// sidewaysLink is the head of Language's attacks on head A (#b5w3ycg N4, #d0p628g) in tsc's own shape: Related's
+// sidewaysLink is the head of Language's attacks on head A (#b5w3ycg N4, #d0p628g) in tsc's sideways shape: Related's
 // messageText is wider than Chain's and it holds a file Chain lacks, so neither type is the other's supertype and
 // `diagnostic as Chain` is castSideways' cast, which sidewaysView admits. link pushes through the handed-back next.
-const sidewaysLink = `interface Chain { readonly messageText: string; readonly code: number; next?: Chain[] }
+// It's the non-graph twin: next holds Leaf, which is no Chain, so no type reaches itself and the cycle finder's view
+// pair guard never runs (graphTypes stops at no seeds); the gate judges next at Leaf[]'s own identity.
+const sidewaysLink = `interface Leaf { readonly text: string }
+interface Chain { readonly messageText: string; readonly code: number; next?: Leaf[] }
 interface Related { readonly messageText: string | Chain; readonly code: number; readonly file: string | undefined }
-function link(diagnostic: Related, more: Chain): number {
+function link(diagnostic: Related, more: Leaf): number {
 	const chain = diagnostic as Chain;
 	if (chain.next !== undefined) chain.next.push(more);
 	return chain.next === undefined ? 0 : chain.next.length;
 }
-const extra: Chain = { messageText: "extra", code: 2 };
+const extra: Leaf = { text: "extra" };
 `
 
-// The oracle's fixture lowers: a Related with no next reads undefined, and a Linked, whose next is Chain[] exactly,
+// The oracle's fixture lowers: a Related with no next reads undefined, and a Linked, whose next is Leaf[] exactly,
 // hands its array back, which the view pushes to and reads again (internal/oracle's cast_sideways_optional.ts, held to
 // Node there). The array's contract is the one the gate admitted, its elements checked at each read.
 func TestSidewaysViewTargetOnlyArrayLowers(t *testing.T) {
@@ -33,7 +36,7 @@ func TestSidewaysViewTargetOnlyArrayLowers(t *testing.T) {
 	}
 	program, err := lowerSourceAs(t, string(source), ".ts")
 	if err != nil {
-		t.Fatalf("the sideways view of a target-only Chain[] must lower: %v", err)
+		t.Fatalf("the sideways view of a target-only Leaf[] must lower: %v", err)
 	}
 	admitted := false
 	for _, contract := range program.ViewContracts {
@@ -42,7 +45,7 @@ func TestSidewaysViewTargetOnlyArrayLowers(t *testing.T) {
 		}
 	}
 	if !admitted {
-		t.Fatal("next's Chain[] contract must be the gate's, supported and marked ArrayTargetOnly")
+		t.Fatal("next's Leaf[] contract must be the gate's, supported and marked ArrayTargetOnly")
 	}
 }
 
@@ -51,7 +54,7 @@ func TestSidewaysViewTargetOnlyArrayLowers(t *testing.T) {
 // source can hold answers next from its prototype. The mutants each row holds:
 //   - g01: the gate's world a walk of declarations, which misses the literal's inferred string[];
 //   - g02: the identity test (targetOnlyOpaque and Checker_isTypeIdenticalTo) replaced by IsTypeAssignableTo, which
-//     takes any[] for Chain[]; sub holds the same mutant without any, since SubChain[] is assignable to Chain[];
+//     takes any[] for Leaf[]; sub holds the same mutant without any, since SubLeaf[] is assignable to Leaf[];
 //   - h02 and h03: the method and accessor clause of targetOnlyHolder dropped, which reads a class's prototype member
 //     as absent (the read of next would then stop on its identity, in other words, so the words are pinned).
 func TestSidewaysViewGateStops(t *testing.T) {
@@ -67,17 +70,18 @@ console.log(String(link(carrier, extra)));
 console.log(carrier.next.map((s) => s.toUpperCase()).join(","));`, "a checked view of mutable array field next, since ", false},
 		{"g02", `interface Loose extends Related { readonly next: any[] }
 const loose: Loose = { messageText: "m", code: 1, file: undefined, next: [7] };
-console.log(String(link(loose, extra)));`, "a checked view of mutable array field next, since Loose, which can be seen as Related, holds next as any[], not as the view's own Chain[] | undefined", true},
-		{"sub", `interface SubChain extends Chain { readonly depth: number }
-interface Sub extends Related { readonly next: SubChain[] }
-const deep: SubChain = { messageText: "d", code: 3, depth: 1 };
+console.log(String(link(loose, extra)));`, "a checked view of mutable array field next, since Loose, which can be seen as Related, holds next as any[], not as the view's own Leaf[] | undefined", true},
+		{"sub", `interface SubLeaf extends Leaf { readonly depth: number }
+interface Sub extends Related { readonly next: SubLeaf[] }
+const deep: SubLeaf = { text: "d", depth: 1 };
 const sub: Sub = { messageText: "m", code: 1, file: undefined, next: [deep] };
 console.log(String(link(sub, extra)));
-console.log(String(sub.next[1].depth + 1));`, "a checked view of mutable array field next, since Sub, which can be seen as Related, holds next as SubChain[], not as the view's own Chain[] | undefined", false},
+const pushed = sub.next[1];
+console.log(String(pushed === undefined ? 0 : pushed.depth + 1));`, "a checked view of mutable array field next, since Sub, which can be seen as Related, holds next as SubLeaf[], not as the view's own Leaf[] | undefined", false},
 		{"h01", `interface Tagged extends Related { readonly next: string }
 const tagged: Tagged = { messageText: "m", code: 1, file: undefined, next: "abc" };
 console.log(String(link({ messageText: "plain", code: 2, file: undefined }, extra)));
-console.log(String(link(tagged, extra)));`, "a checked view of mutable array field next, since Tagged, which can be seen as Related, holds next as string, not as the view's own Chain[] | undefined", false},
+console.log(String(link(tagged, extra)));`, "a checked view of mutable array field next, since Tagged, which can be seen as Related, holds next as string, not as the view's own Leaf[] | undefined", false},
 		{"h02", `class Walker implements Related {
 	readonly messageText = "walker";
 	readonly code = 2;
@@ -91,7 +95,7 @@ console.log(String(link(new Walker(), extra)));`, "a checked view of Chain over 
 	readonly messageText = "lazy";
 	readonly code = 2;
 	readonly file = undefined;
-	get next(): Chain[] {
+	get next(): Leaf[] {
 		return [];
 	}
 }
@@ -107,7 +111,7 @@ console.log(String(link(new Lazy(), extra)));`, "a checked view of Chain over Re
 			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, row.words) {
 				t.Fatalf("want NotYet naming %q, got %v", row.words, err)
 			}
-			if row.name == "g01" && !strings.Contains(notYet.What, "holds next as string[], not as the view's own Chain[] | undefined") {
+			if row.name == "g01" && !strings.Contains(notYet.What, "holds next as string[], not as the view's own Leaf[] | undefined") {
 				t.Fatalf("g01 must name the literal's inferred string[]: %v", err)
 			}
 		})
@@ -193,5 +197,32 @@ console.log(String(link(plain, extra)));`, ".a")
 	var refused *Refused
 	if !errors.As(err, &refused) || !strings.Contains(refused.What, "in .a whose checks no proof erases") || !strings.Contains(refused.Fix, "as a member, each with a tag of its own") {
 		t.Fatalf("want .a's kept-check refusal naming the tag narrowing, got %v", err)
+	}
+}
+
+// tsc's own shape at utilities.ts:2485: Chain's next holds Chain, so Chain reaches itself and the program is a graph
+// program, where a view whose source and target aren't assignable either way is NotYet at the cast (viewPairGuard,
+// graph_types.go): a sideways view always is such a pair. This is the wall 2485 meets today, past the gate, and it
+// waits on the cycle finder relating a sideways pair (a ruling asked of Adamic). When that opens, this row goes red and
+// the recursive Chain[] becomes the oracle fixture's shape.
+func TestSidewaysViewRecursiveChainWaitsOnTheCycleFinder(t *testing.T) {
+	t.Parallel()
+	_, err := lowerSourceAs(t, `interface Chain { readonly messageText: string; readonly code: number; next?: Chain[] }
+interface Related { readonly messageText: string | Chain; readonly code: number; readonly file: string | undefined }
+function link(diagnostic: Related, more: Chain): string {
+	const chain = diagnostic as Chain;
+	if (chain.next === undefined) {
+		return "none";
+	}
+	chain.next.push(more);
+	return String(chain.next.length);
+}
+const first: Chain = { messageText: "first", code: 1 };
+const plain: Related = { messageText: "plain", code: 2, file: undefined };
+console.log(link(plain, first));`, ".ts")
+	const want = "a view of Related as Chain in a graph program, which the cycle finder doesn't relate yet"
+	var notYet *NotYet
+	if !errors.As(err, &notYet) || notYet.What != want {
+		t.Fatalf("want viewPairGuard's NotYet %q at the cast, got %v", want, err)
 	}
 }
