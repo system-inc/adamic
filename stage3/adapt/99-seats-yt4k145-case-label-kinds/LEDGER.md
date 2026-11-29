@@ -1,0 +1,1 @@
+- **Type-only, assert-token-kind (#yt4k145, the self-accept tier, Adamic's Nov 29 ruling):** Admit the five existing case-label node types in the private checker worker at checker.ts:20470:18, :20480:18, :20540:18, :20541:18 and :20542:18. Built by a Seats Codex lane.
