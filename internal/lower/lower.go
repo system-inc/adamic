@@ -234,6 +234,11 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 	}
 	lowering.result.Main = append(lowering.forwarderValues, lowering.result.Main...)
 	lowering.finishClassCalls()
+	if err := lowering.finishWeakHeapReads(); err != nil || lowering.firstLinkTraps {
+		if err = lowering.firstLinkPass("finishWeakHeapReads", true, err, lowering.finishWeakHeapReads); err != nil {
+			return nil, err
+		}
+	}
 	// Before certifySourceSlots and every stop: a recorded read a spread copy's stop would meet is read by name, and
 	// every other is left as main lowers it (spread_accessor_reads.go, #vjvcnnj head 3).
 	lowering.spreadAccessorReads()
@@ -1168,6 +1173,7 @@ type lowering struct {
 	spreadSources []*checker.Type
 	spreadNodes   []*ast.Node
 	classHolders  map[int]*checker.Type
+	weakHeapReads []weakHeapRead
 	// genericSpreadSites are the SpreadSites of the spreads whose source the checker types with a type
 	// parameter, or with a type that may hide a program class's instance, each with how a stop names its
 	// copy, and prototypeMemberUses the class method calls and presence tests lowering made on a

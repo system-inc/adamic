@@ -696,10 +696,12 @@ type (
 		// SlotDefined observes, as MethodTruthiness does, whether the slot holds anything but undefined,
 		// absence answering false: a presence test's (value as T).f !== undefined (viewFieldPresence).
 		SlotDefined bool
-		// NotRecord says the read runs where a storage test found neither a record nor a class instance
-		// (lower's weakFieldRead, in its fixed branch): its receiver is proven plain by its value, as
-		// PlainReceivers proves one by its type, so a bare-name entry doesn't check it (Program.CheckedRead).
+		// NotRecord says a storage test excluded records, so a bare-name
+		// checked-field entry does not apply.
 		NotRecord bool
+		// ResolvedWeakHeap marks a new class or Error branch's own slot read.
+		// Its descriptor is already resolved by the weak helper.
+		ResolvedWeakHeap bool
 	}
 
 	// ArrayLiteral makes an array. Where Spread is set, the element at that position is an array of the
