@@ -57,16 +57,23 @@ func explainPredicateChecks(output io.Writer, program *ir.Program) {
 		}
 	}
 	if len(program.PlaceholderChecks) > 0 {
-		checked, proven := 0, 0
+		checked, proven, testOnly := 0, 0, 0
 		for _, site := range program.PlaceholderChecks {
 			fmt.Fprintf(output, "%s: placeholder %s: %s at %s via %s\n", relative(site.Where), site.Origin, site.Status, site.Use, site.Path)
-			if site.Status == "checked" {
+			switch site.Status {
+			case "checked":
 				checked++
-			} else {
+			case "test-only":
+				testOnly++
+			default:
 				proven++
 			}
 		}
-		fmt.Fprintf(output, "adamic: placeholder checks: proven %d checked %d\n", proven, checked)
+		fmt.Fprintf(output, "adamic: placeholder checks: proven %d checked %d", proven, checked)
+		if testOnly != 0 {
+			fmt.Fprintf(output, " test-only %d", testOnly)
+		}
+		fmt.Fprintln(output)
 	}
 	// A brand mint is erased, so no check holds its claim: each gets its own line (rulings.md:29).
 	if len(program.BrandMints) > 0 {
