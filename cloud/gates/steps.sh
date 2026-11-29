@@ -7,10 +7,12 @@
 #   VERDICT FAIL <gate> head <sha> base <sha|none> failed: <step> ...
 #
 # The base is HEAD^, read from the tree's own history: a head is one commit on main, so its parent is the base its paired
-# gates compare against, and submit-gates.py holds that base to main's tip by the map's fresh rule. A recipe that reads
-# it asks with `--needs History` on its `# ask:` line, since a box on the node road lays the tip alone (#zx98rbc), and
-# a box that laid no parent all the same ends the job on a gap, never a verdict (gate_base). Logs go to the job's
-# scratch, outside the tree; only summaries reach stdout, so the kept tail holds the verdict.
+# gates compare against, and submit-gates.py holds that base to main's tip by the map's fresh rule. A box lays no main
+# ref to tell one commit from several by, so submit-gates.py refuses a head whose HEAD^ isn't a main commit before it
+# asks anything, `FAIL base: head is N commits on main; squash to one` (#vkg2c9v). A recipe that reads the base asks
+# with `--needs History` on its `# ask:` line, since a box on the node road lays the tip alone (#zx98rbc), and a box
+# that laid no parent all the same ends the job on a gap, never a verdict (gate_base). Logs go to the job's scratch,
+# outside the tree; only summaries reach stdout, so the kept tail holds the verdict.
 
 gateFailed=()
 gateBase=none
