@@ -1,0 +1,11 @@
+  units: base 118, head 118, both 118; only base 0, only head 0; stopping: base 10, head 10
+  unit names held a different number of times on each side, every stopping instance newly stopping: 0
+  units only in the base, failing nothing: 0
+  units only in the head with no stop, failing nothing: 0
+  units newly stopping: 0
+  units cleared: 0
+  units whose first stop moved: 1
+    moved ('src/compiler/factory/utilities.ts', 'getImportedHelpers', 'KindFunctionDeclaration', 1)
+        base: ('Refused', 'src/compiler/factory/utilities.ts:766:12', 'overload 5 of filter result U[] | undefined cannot be served by implementation result readonly T[] | undefined', 'lowering')
+        head: ('NotYet', 'src/compiler/core.ts:311:13', 'checked predicate overload target UnscopedEmitHelper', 'lowering')
+  newly stopping not allowed: 0
