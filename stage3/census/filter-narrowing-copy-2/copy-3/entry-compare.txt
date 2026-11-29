@@ -1,0 +1,37 @@
+  units: base 4593, head 4593, both 4591; only base 2, only head 2; stopping: base 365, head 365
+  unit names held a different number of times on each side, every stopping instance newly stopping: 1
+    ambiguous: ('src/compiler/core.ts', 'filter', 'KindFunctionDeclaration')
+  units only in the base, failing nothing: 2
+    only in base: ('src/compiler/core.ts', 'filter', 'KindFunctionDeclaration', 8)  first stop: None
+    only in base: ('src/compiler/core.ts', 'filter', 'KindFunctionDeclaration', 9)  first stop: None
+  units only in the head with no stop, failing nothing: 2
+    only in head: ('src/compiler/core.ts', 'filterNarrowed', 'KindFunctionDeclaration', 1)
+    only in head: ('src/compiler/core.ts', 'filterNarrowedOptional', 'KindFunctionDeclaration', 1)
+  units newly stopping: 0
+  units cleared: 0
+  units whose first stop moved: 8
+    moved ('src/compiler/commandLineParser.ts', 'convertToJson', 'KindFunctionDeclaration', 1)
+        base: ('Refused', 'src/compiler/commandLineParser.ts:2552:16', 'overload 1 of filter result U[] cannot be served by implementation result readonly T[] | undefined', 'lowering')
+        head: ('NotYet', 'src/compiler/core.ts:299:13', 'a checked predicate target whose base has no required field to check (AdamicJsonRecoveryObject)', 'lowering')
+    moved ('src/compiler/factory/utilities.ts', 'getImportedHelpers', 'KindFunctionDeclaration', 1)
+        base: ('Refused', 'src/compiler/factory/utilities.ts:766:12', 'overload 5 of filter result U[] | undefined cannot be served by implementation result readonly T[] | undefined', 'lowering')
+        head: ('NotYet', 'src/compiler/core.ts:311:13', 'checked predicate overload target UnscopedEmitHelper', 'lowering')
+    moved ('src/compiler/transformers/utilities.ts', 'getStaticPropertiesAndClassStaticBlock', 'KindFunctionDeclaration', 1)
+        base: ('Refused', 'src/compiler/transformers/utilities.ts:613:12', 'overload 3 of filter result readonly U[] cannot be served by implementation result readonly T[] | undefined', 'lowering')
+        head: ('Refused', 'src/compiler/transformers/utilities.ts:613:12', 'overload 2 of filter result readonly U[] cannot be served by implementation result readonly T[] | undefined', 'lowering')
+    moved ('src/compiler/transformers/utilities.ts', 'getStaticPropertiesAndClassStaticBlock', 'KindFunctionDeclaration', 2)
+        base: ('Refused', 'src/compiler/transformers/utilities.ts:613:12', 'overload 3 of filter result readonly U[] cannot be served by implementation result readonly T[] | undefined', 'lowering')
+        head: ('Refused', 'src/compiler/transformers/utilities.ts:613:12', 'overload 2 of filter result readonly U[] cannot be served by implementation result readonly T[] | undefined', 'lowering')
+    moved ('src/compiler/transformers/utilities.ts', 'getStaticPropertiesAndClassStaticBlock', 'KindFunctionDeclaration', 3)
+        base: ('Refused', 'src/compiler/transformers/utilities.ts:613:12', 'overload 3 of filter result readonly U[] cannot be served by implementation result readonly T[] | undefined', 'lowering')
+        head: ('Refused', 'src/compiler/transformers/utilities.ts:613:12', 'overload 2 of filter result readonly U[] cannot be served by implementation result readonly T[] | undefined', 'lowering')
+    moved ('src/compiler/utilities.ts', 'getInitializedVariables', 'KindFunctionDeclaration', 1)
+        base: ('Refused', 'src/compiler/utilities.ts:8058:12', 'overload 3 of filter result readonly U[] cannot be served by implementation result readonly T[] | undefined', 'lowering')
+        head: ('Refused', 'src/compiler/utilities.ts:8058:12', 'overload 2 of filter result readonly U[] cannot be served by implementation result readonly T[] | undefined', 'lowering')
+    moved ('src/compiler/utilitiesPublic.ts', 'getDecorators', 'KindFunctionDeclaration', 1)
+        base: ('Refused', 'src/compiler/utilitiesPublic.ts:1048:16', 'overload 7 of filter result readonly U[] | undefined cannot be served by implementation result readonly T[] | undefined', 'lowering')
+        head: ('Refused', 'src/compiler/utilitiesPublic.ts:1048:16', 'overload 5 of filter result readonly U[] | undefined cannot be served by implementation result readonly T[] | undefined', 'lowering')
+    moved ('src/compiler/utilitiesPublic.ts', 'getModifiers', 'KindFunctionDeclaration', 1)
+        base: ('Refused', 'src/compiler/utilitiesPublic.ts:1054:16', 'overload 7 of filter result readonly U[] | undefined cannot be served by implementation result readonly T[] | undefined', 'lowering')
+        head: ('Refused', 'src/compiler/utilitiesPublic.ts:1054:16', 'overload 5 of filter result readonly U[] | undefined cannot be served by implementation result readonly T[] | undefined', 'lowering')
+  newly stopping not allowed: 0
