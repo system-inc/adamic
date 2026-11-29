@@ -1,7 +1,9 @@
 package lower
 
 import (
+	"errors"
 	"reflect"
+	"strings"
 	"sync/atomic"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
@@ -90,7 +92,11 @@ func (l *lowering) withinLiterals(declared *checker.Type, allowed []*checker.Typ
 func (l *lowering) view(node *ast.Node, value ir.Expression, source, target *checker.Type) (ir.Expression, error) {
 	l.viewSources = append(l.viewSources, viewSource{source: source, target: target, entry: value, node: node})
 	if target.Flags()&checker.TypeFlagsUnion != 0 {
-		return l.legacyView(node, value, source, target)
+		result, err := l.legacyView(node, value, source, target)
+		var notYet *NotYet
+		if err == nil || !errors.As(err, &notYet) || !strings.HasPrefix(notYet.What, "checked view field ") {
+			return result, err
+		}
 	}
 	fields, err := l.viewSchema(node, source, target)
 	if err != nil {
