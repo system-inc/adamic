@@ -1,0 +1,1 @@
+- **Type-only, readonly command-line option descriptions (#b5w3ycg, Compiler's Nov 16, 2026 ruling and docs/rulings.md:97):** 99-seats-factory-readonly-discriminants-2 makes all five internal defaultValueDescription declarations readonly. The option casts in families 105, 223, 224 and 225 keep their source text, and the emitted JavaScript is identical.
