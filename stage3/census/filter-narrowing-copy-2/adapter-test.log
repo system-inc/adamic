@@ -1,0 +1,11 @@
+✔ freshResultWhenEveryElementPasses (14.703347ms)
+✔ retains passing elements in order and preserves undefined input (0.490099ms)
+✔ replays its own before and after snapshots (16383.13798ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16455.923563
