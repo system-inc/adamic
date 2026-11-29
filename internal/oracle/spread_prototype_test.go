@@ -56,10 +56,15 @@ func genericClaim(class, member string) string {
 // naming the field, the spread and the class, in .ts. c13 reads it after an untagged predicate that skips
 // weight, since its source declares it (ruling 11, #4cvdkk3): the predicate's own view takes weight into its
 // contract, so a getter of that name reaching it stops first, as the tagged c13t does on main.
-// written_after, the getter's name written after the spread, stops at the literal, since natively the
-// copy has no slot for it (main stopped its read on the same compiler bug). own_field (the class's weight an
-// own data field) and method (a class's method, which the checker drops from the spread's type) lower and agree with
-// Node.
+// written_after writes the getter's name after the spread, where a copy laid out on Sized's data shape had no slot
+// for it (main stopped its read on the same compiler bug, then stopped the literal), so finishAccessors makes it a
+// SpreadWith literal and the write lands as the copy's own key, as Node's does (#vjvcnnj's write half,
+// spreadWritesPassedGetter): it lowers and agrees. written_after_fields holds the layout seam Compiler named: the
+// copy is read by label and count after the write and passed with built to one describe that reads all three, while
+// an honest literal lays weight at slot 0 where spread_with appends it at 2, after Sized's public fields, which keep
+// the plain copy's slots (object_spread.c), so a read by a stale offset would be a wrong value or an ASan report.
+// own_field (the class's weight an own data field) and method (a class's method, which the checker drops from the
+// spread's type) lower and agree with Node.
 //
 // In .a the spread itself is refused, by Adamic's amendment of ruling 91 (#vjvcnnj), when its source's type
 // declares as a field a member a class reaching it holds on its prototype: c13b_a's getter, setter_a's setter,
@@ -142,7 +147,8 @@ func genericClaim(class, member string) string {
 // a Base whose getter Sized overrides, 20 for the Base and 30 for the Sized. read_judged_getter is a swapped
 // read the program-wide getter judgment stops (checkDynamicKeyedGetters, since Counter's total loops), and the
 // stop names the read, its receiver as written and why it's read by name.
-// Mutants: spreadCopyRead answering nil lowers c13b again (internal/lower/spread_copy_reads.mutants.md); the
+// Mutants: spreadCopyRead answering nil lowers c13b again (internal/lower/spread_copy_reads.mutants.md),
+// finishAccessors' routing of written_after dropped or widened reds the rows spread_prototype.mutants.md names, the
 // .a refusal answering nil lowers the refused .a rows, the type parameter's arm answering false lowers the
 // generic rows, the union walk dropped lowers the union rows, prototypeFree answering false refuses
 // over_refusal_a, the accessor literal's clause dropped refuses literal_with_class_a and literal_accessor_a,
@@ -159,7 +165,8 @@ func TestSpreadPrototypeField(t *testing.T) {
 		{"c13c.ts", "undefined undefined\n", spreadCopyReadStop, ""},
 		{"c13b_a.a", "number\nundefined undefined\n", "", spreadPrototypeRefusal("Sized", "weight", "getter", "Sized")},
 		{"own_field.ts", "number\nnumber 20\n", "", ""},
-		{"written_after.ts", "number\nnumber 21\n", "stage 0 can't lower writing weight after the spread in { ...built, weight: built.weight + 1 }, a spread's copy of a Sized instance, whose weight is a getter on its prototype: the copy has no slot for weight yet", ""},
+		{"written_after.ts", "number\nnumber 21\n", "", ""},
+		{"written_after_fields.ts", "t 3\nt 3 21\nt 3 20\nh 1 2\n", "", ""},
 		{"method.ts", "t\n", "", ""},
 		{"setter_a.a", "undefined undefined\n", "", spreadPrototypeRefusal("Sized", "weight", "setter", "Sized")},
 		{"method_field_a.a", "t\n", "", spreadPrototypeRefusalOf("built", heldAs("Weighs", "weigh", "a field"), "Scale", "weigh", "method", "Scale")},
