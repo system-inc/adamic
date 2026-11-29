@@ -51,28 +51,21 @@ import (
 // itself or check itself: a named predicate proven by its body, a checked one's forwarder, or a predicate
 // parameter forwarded as #jqf1drp's checked closure, so a lie stops at its own check (condition 2). That
 // reading takes the test as exactly what the caller passed and present, so like the node-test proof
-// (overload_parse_tree_node.go) the certificate is judged per call, at a direct entry only, and a call
-// is served only where nothing the test runs between a check and the return can make an element stop being
-// a TOut (overloadGuardedArrayCall):
+// (overload_parse_tree_node.go) the certificate is judged per call, at a direct entry only.
 //
-//   - nothing writes the array: the program holds no writable view of a NodeArray, no (iv-a) value (an
-//     array literal cast to MutableNodeArray and kept raw) and no MutableNodeArray or Array view of one
-//     (condition 1), and a delayed Array mutator on a readonly receiver is refused program-wide by
-//     #3cee4gb's refusal (delayedReadonlyReceiver, library_method_values.go), which this certificate reads as
-//     its support and doesn't scan again (Language's must 1, Adamic's ruling). Two more supports close the
-//     writes no cast makes, since tsc ignores readonly in relations (Language's attack, J-2tqzj0e): a readonly
-//     array seen as a structure with a writable length is refused by invariant-mutable ("whose readonly field
-//     ... becomes writable", invariance.go), and a view through a mutable number index isn't a layout stage 0
-//     lowers (records.go's dictionary-storage NotYet). The day either lowers, a view of a NodeArray, or of
-//     anything overloadGuardedMayHoldNodeArray answers, through it is writable here too, since this scan
-//     doesn't see it;
-//   - nothing changes what the test's yes read: every field the membership of TOut reads is readonly in
-//     every view the program holds (Language's must 2, condition 8), and no getter of that name is in the
-//     program (condition 4);
-//
-// and storage: the implementation's NodeArray<Node> is held as the call's NodeArray<TOut> is, read through
-// nodeArrayLayoutOf (overloadCertificateSameHeld, condition 5). Any other entry is NotYet at certificate A's
-// gate (overloadCertificateCall), which this certificate shares.
+// A call is served by its reads (road B of #y533kt6, overload_certificate_visit_nodes_reads.go): its claim
+// has a membership-only contract, and every read that uses an element as TOut, or as anything narrower than
+// Node, checks that type's membership where it hands the element out, never calling test. So nothing need
+// hold between a check and a read: a write through any view of the array or of an element, after its check
+// or during a later one, is seen at the next keyed read. The program-wide conditions that held the checks'
+// yes until the return are retired with it (Adamic's ruling on #y533kt6): no writable view of a NodeArray
+// (condition 1), #3cee4gb's delayed-mutator refusal as this certificate's support (condition 7), and the
+// claim's fields readonly in every view (condition 8). A claim the certificate names whose contract isn't
+// membership-only, of which tsc holds none (the MEMB census on #y533kt6), stops at its call. What stays is
+// that no getter of a field the membership reads is in the program (condition 4), since the read's check
+// reads that field, and storage: the implementation's NodeArray<Node> is held as the call's NodeArray<TOut>
+// is, read through nodeArrayLayoutOf (overloadCertificateSameHeld, condition 5). Any other entry is NotYet at
+// certificate A's gate (overloadCertificateCall), which this certificate shares.
 
 // overloadGuardedArrayWords opens every stop this certificate says at a call.
 const overloadGuardedArrayWords = "a call to an overload whose NodeArray result is certified by its own element checks, "
@@ -547,32 +540,15 @@ func (l *lowering) overloadGuardedArrayCall(node, overload *ast.Node, resolved *
 		return l.notYet(node, overloadGuardedArrayWords+"made with a test that may be absent")
 	}
 	// The claim at this call: its instance of TOut, and the element its predicate takes.
-	parameters := resolved.Parameters()
-	if guarded.test.parameter >= len(parameters) {
-		return l.notYet(node, overloadGuardedArrayWords+"whose test isn't found")
+	target, _, why := l.overloadGuardedClaim(guarded, resolved)
+	if why != "" {
+		return l.notYet(node, overloadGuardedArrayWords+why)
 	}
-	signatures := l.checker.GetSignaturesOfType(l.withoutUndefined(l.checker.GetTypeOfSymbol(parameters[guarded.test.parameter])), checker.SignatureKindCall)
-	if len(signatures) != 1 {
-		return l.notYet(node, overloadGuardedArrayWords+"whose test isn't one function")
-	}
-	claim := predicateOfSignature(l.checker, signatures[0])
-	takes := signatures[0].Parameters()
-	if claim == nil || claim.Type() == nil || guarded.test.claimed >= len(takes) {
-		return l.notYet(node, overloadGuardedArrayWords+"whose test claims nothing")
-	}
-	target := l.concrete(claim.Type())
-	element := l.concrete(l.checker.GetTypeOfSymbol(takes[guarded.test.claimed]))
 	fields, named := l.overloadGuardedMembership(target)
 	if !named {
 		return l.notYet(node, overloadGuardedArrayWords+"whose test's claim "+l.checker.TypeToString(target)+" reads fields the certificate can't name")
 	}
 	views := l.overloadGuardedViewsOf()
-	if views.writable != nil {
-		// Condition 1: a writable view can put a non-TOut element in an array after its check, during the
-		// later checks themselves, since each runs program code. Delayed mutators on a readonly receiver are
-		// #3cee4gb's refusal, program-wide, not this scan's (Language's must 1, Adamic's ruling).
-		return l.notYet(node, overloadGuardedArrayWords+"in a program holding a writable view of a NodeArray at "+l.program.Where(views.writable))
-	}
 	// Condition 4: a getter answers each read afresh, so the yes a check read is no fact about the next read.
 	// Judged by name across the program, which is wider than accessorReach and fails closed: a getter whose
 	// name isn't known may have any name, so it stops every claim that reads a field.
@@ -583,17 +559,34 @@ func (l *lowering) overloadGuardedArrayCall(node, overload *ast.Node, resolved *
 		if getter := views.getters[field]; getter != nil {
 			return l.notYet(node, overloadGuardedArrayWords+"whose test's claim reads "+field+", a getter's name at "+l.program.Where(getter))
 		}
-		// Condition 8 (Language's must 2): membership read from a field some view can write is a moment's
-		// answer, and a later check can write an earlier element's field.
-		if view, writable := l.overloadGuardedWritableField(views, field, element, target); writable {
-			where := l.program.Where(node)
-			if view != nil {
-				where = l.program.Where(view)
-			}
-			return l.notYet(node, overloadGuardedArrayWords+"whose test's claim reads "+field+", writable in a view the program holds at "+where)
-		}
 	}
-	return nil
+	// Road B (overload_certificate_visit_nodes_reads.go): the claim's membership is checked at every keyed
+	// read, so nothing need hold between the check and the read.
+	served, err := l.overloadGuardedReadsServe(node, target)
+	if err != nil || served {
+		return err
+	}
+	return l.notYet(node, overloadGuardedArrayWords+"whose test's claim "+l.checker.TypeToString(target)+" has no membership its reads can check from its kind alone")
+}
+
+// overloadGuardedClaim is the claim at a direct call resolved to an overload of the certificate's shape: its
+// instance of TOut and the element its predicate takes, read from resolved's own test parameter, or the words
+// that say why there's none.
+func (l *lowering) overloadGuardedClaim(guarded overloadGuardedArray, resolved *checker.Signature) (target, element *checker.Type, why string) {
+	parameters := resolved.Parameters()
+	if guarded.test.parameter >= len(parameters) {
+		return nil, nil, "whose test isn't found"
+	}
+	signatures := l.checker.GetSignaturesOfType(l.withoutUndefined(l.checker.GetTypeOfSymbol(parameters[guarded.test.parameter])), checker.SignatureKindCall)
+	if len(signatures) != 1 {
+		return nil, nil, "whose test isn't one function"
+	}
+	claim := predicateOfSignature(l.checker, signatures[0])
+	takes := signatures[0].Parameters()
+	if claim == nil || claim.Type() == nil || guarded.test.claimed >= len(takes) {
+		return nil, nil, "whose test claims nothing"
+	}
+	return l.concrete(claim.Type()), l.concrete(l.checker.GetTypeOfSymbol(takes[guarded.test.claimed])), ""
 }
 
 // overloadGuardedMembership is the fields a check of target reads, as predicateMembership reads them: none
@@ -621,103 +614,22 @@ func (l *lowering) overloadGuardedMembership(target *checker.Type) ([]string, bo
 	return fields, true
 }
 
-// overloadGuardedView is one type the program holds a value as, and where.
-type overloadGuardedView struct {
-	node *ast.Node
-	held *checker.Type
-}
-
-// overloadGuardedViews is what the certificate reads of the whole program, once: the first place it holds a
-// writable view of a NodeArray, every type a binding, a field, a cast or a declaration holds a value as, and
-// the first getter of each name, "" for one whose name isn't known.
+// overloadGuardedViews is what the certificate reads of the whole program, once: the first getter of each
+// name, "" for one whose name isn't known (condition 4).
 type overloadGuardedViews struct {
-	writable *ast.Node
-	held     []overloadGuardedView
-	getters  map[string]*ast.Node
+	getters map[string]*ast.Node
 }
 
 // overloadGuardedViewsOf walks the program's own files, as overloadCallbackOwnSlice does, once per lowering.
-// A writable view of a NodeArray is made only where a type is asserted, since a NodeArray is readonly to
-// every relation the checker runs and the invariance pass refuses a readonly view widened to a mutable one:
-// a cast or assertion to an interface over Array, construction (iv-a)'s MutableNodeArray, unless it's an
-// array literal written in place and handed straight on as a holder that can't write it
-// (overloadGuardedHandedOn), as tsc's createNodeArray hands its cast to its NodeArray result; from a
-// NodeArray, or from a source that may hold one without saying so (overloadGuardedMayHoldNodeArray), to
-// anything but a readonly holder; or to a NodeArray from a mutable array that outlives it, which an array
-// literal written in place doesn't; and where a narrowing makes one, a predicate claiming a mutable array of
-// either (Array.isArray), or instanceof Array of either. Each is the program's, whether or not it lowers, so
-// the answer never leans on the order stops come in.
+// Each getter is the program's, whether or not it lowers, so the answer never leans on the order stops come in.
 func (l *lowering) overloadGuardedViewsOf() *overloadGuardedViews {
 	if l.overloadGuardedViews != nil {
 		return l.overloadGuardedViews
 	}
-	outerMapper := l.typeMapper
-	defer func() { l.typeMapper = outerMapper }()
-	l.typeMapper = nil
 	views := &overloadGuardedViews{getters: map[string]*ast.Node{}}
-	hold := func(node *ast.Node, held *checker.Type) {
-		if held != nil {
-			views.held = append(views.held, overloadGuardedView{node: node, held: held})
-		}
-	}
-	writable := func(node *ast.Node) {
-		if views.writable == nil {
-			views.writable = node
-		}
-	}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
-		switch node.Kind {
-		case ast.KindAsExpression, ast.KindTypeAssertionExpression:
-			var expression *ast.Node
-			if node.Kind == ast.KindAsExpression {
-				expression = node.AsAsExpression().Expression
-			} else {
-				expression = node.AsTypeAssertion().Expression
-			}
-			target := l.checker.GetTypeAtLocation(node)
-			hold(node, target)
-			literal := ast.SkipParentheses(expression).Kind == ast.KindArrayLiteralExpression
-			if l.overloadGuardedWritableCast(l.checker.GetTypeAtLocation(expression), target, literal) && !(literal && l.overloadGuardedHandedOn(node)) {
-				writable(node)
-			}
-		case ast.KindCallExpression:
-			if signature := l.checker.GetResolvedSignature(node); signature != nil {
-				if claim := predicateOfSignature(l.checker, signature); claim != nil && claim.Type() != nil && claim.Kind() == checker.TypePredicateKindIdentifier && claim.ParameterIndex() >= 0 {
-					arguments := node.AsCallExpression().Arguments.Nodes
-					if index := int(claim.ParameterIndex()); index < len(arguments) {
-						argument := l.checker.GetTypeAtLocation(arguments[index])
-						nodeArray, _, _ := l.overloadGuardedArrayKinds(argument)
-						_, _, mutable := l.overloadGuardedArrayKinds(claim.Type())
-						if (nodeArray || l.overloadGuardedMayHoldNodeArray(argument, map[*checker.Type]bool{})) && mutable {
-							writable(node)
-						}
-					}
-				}
-			}
-		case ast.KindBinaryExpression:
-			binary := node.AsBinaryExpression()
-			if binary.OperatorToken.Kind == ast.KindInstanceOfKeyword && l.isLibraryGlobal(binary.Right, "Array") {
-				left := l.checker.GetTypeAtLocation(binary.Left)
-				if nodeArray, _, _ := l.overloadGuardedArrayKinds(left); nodeArray || l.overloadGuardedMayHoldNodeArray(left, map[*checker.Type]bool{}) {
-					writable(node)
-				}
-			}
-		case ast.KindVariableDeclaration, ast.KindParameter, ast.KindPropertyDeclaration, ast.KindPropertySignature, ast.KindBindingElement:
-			if name := node.Name(); name != nil && ast.IsIdentifier(name) {
-				hold(node, l.checker.GetTypeAtLocation(name))
-			} else if node.Type() != nil {
-				hold(node, l.checker.GetTypeAtLocation(node.Type()))
-			}
-		case ast.KindInterfaceDeclaration, ast.KindClassDeclaration:
-			if node.Name() != nil {
-				hold(node, l.checker.GetTypeAtLocation(node.Name()))
-			}
-		case ast.KindTypeAliasDeclaration:
-			if node.Type() != nil {
-				hold(node, l.checker.GetTypeAtLocation(node.Type()))
-			}
-		case ast.KindGetAccessor:
+		if node.Kind == ast.KindGetAccessor {
 			name, known := memberKeyText(node)
 			if !known {
 				name = ""
@@ -736,195 +648,4 @@ func (l *lowering) overloadGuardedViewsOf() *overloadGuardedViews {
 	}
 	l.overloadGuardedViews = views
 	return views
-}
-
-// overloadGuardedHandedOn is whether node, a cast, is handed straight to a holder that can't write an array:
-// through parentheses alone, the operand of a return whose function, neither async nor a generator, declares
-// a result no member of which can, or the initializer of a declaration whose annotation is such a type.
-// It's sound because the literal is fresh: written in place, it's an array nothing else has ever held, and the
-// cast's own view, the one writable view of it, is never bound, since the one holder it reaches is that result
-// or that declaration, neither of which can write it. Any later writable view of the NodeArray is another cast,
-// from a NodeArray or from a source that may hold one, which the scan flags. So an array literal cast there is a
-// construction that keeps no writable alias, not (iv-a)'s value kept raw. Anything else, an arrow's expression
-// body, satisfies, an async function or a generator, an unannotated declaration, answers false, as kept.
-func (l *lowering) overloadGuardedHandedOn(node *ast.Node) bool {
-	outer := node
-	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
-		outer = outer.Parent
-	}
-	parent := outer.Parent
-	var holder *checker.Type
-	switch {
-	case parent == nil:
-		return false
-	case parent.Kind == ast.KindReturnStatement:
-		function := ast.GetContainingFunction(parent)
-		if function == nil || function.Type() == nil || ast.HasSyntacticModifier(function, ast.ModifierFlagsAsync) || generatorDeclaration(function) {
-			return false
-		}
-		holder = l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(function))
-	case parent.Kind == ast.KindVariableDeclaration && parent.AsVariableDeclaration().Initializer == outer && parent.Type() != nil:
-		holder = l.checker.GetTypeAtLocation(parent.Type())
-	default:
-		return false
-	}
-	_, writable, mutable := l.overloadGuardedArrayKinds(holder)
-	return !writable && !mutable
-}
-
-// overloadGuardedArrayKinds reads proven's members, nullish aside and through unions and intersections:
-// whether one is a NodeArray-shaped interface, whether one is such an interface over Array, writable, and
-// whether one can write an array's elements or its length: a mutable array or tuple, such an interface, any,
-// or an object type that isn't a readonly holder (overloadGuardedReadonlyHolder).
-func (l *lowering) overloadGuardedArrayKinds(proven *checker.Type) (nodeArray, writable, mutable bool) {
-	if proven == nil {
-		return false, false, false
-	}
-	if proven.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
-		for _, member := range proven.Types() {
-			memberNodeArray, memberWritable, memberMutable := l.overloadGuardedArrayKinds(member)
-			nodeArray, writable, mutable = nodeArray || memberNodeArray, writable || memberWritable, mutable || memberMutable
-		}
-		return nodeArray, writable, mutable
-	}
-	if proven.Flags()&checker.TypeFlagsAny != 0 {
-		return false, false, true
-	}
-	if proven.Flags()&checker.TypeFlagsObject == 0 {
-		return false, false, false
-	}
-	if l.isArrayType(proven) || checker.IsTupleType(proven) {
-		return false, false, !l.overloadGuardedReadonlyHolder(proven)
-	}
-	readonly, overArray := l.overloadGuardedArrayBases(proven, map[*checker.Type]bool{})
-	if readonly || overArray {
-		return true, overArray, overArray
-	}
-	return false, false, !l.overloadGuardedReadonlyHolder(proven)
-}
-
-// overloadGuardedReadonlyHolder is whether an object type proven can't write an array's elements or length
-// held as it: lib's ReadonlyArray, a readonly tuple, or a type with no index signature and no writable
-// length. Anything else, a mutable array or a writable number index among them, can.
-func (l *lowering) overloadGuardedReadonlyHolder(proven *checker.Type) bool {
-	if l.isLibraryType(proven, "ReadonlyArray") {
-		return true
-	}
-	if checker.IsTupleType(proven) {
-		return proven.TargetTupleType().IsReadonly()
-	}
-	if l.isArrayType(proven) || len(l.checker.GetIndexInfosOfType(proven)) != 0 {
-		return false
-	}
-	length := l.checker.GetPropertyOfType(proven, "length")
-	return length == nil || l.checker.IsReadonlySymbol(length)
-}
-
-// overloadGuardedWritableCast is whether a cast from source to target makes a writable view of a NodeArray:
-// to an interface over Array, from a NodeArray, or from a source that may hold one without saying so
-// (overloadGuardedMayHoldNodeArray), to anything that can write its elements or length, or to a NodeArray
-// from a mutable array that isn't an array literal written in place, which nothing else holds.
-func (l *lowering) overloadGuardedWritableCast(source, target *checker.Type, literal bool) bool {
-	sourceNodeArray, _, sourceMutable := l.overloadGuardedArrayKinds(source)
-	sourceNodeArray = sourceNodeArray || l.overloadGuardedMayHoldNodeArray(source, map[*checker.Type]bool{})
-	targetNodeArray, targetWritable, targetMutable := l.overloadGuardedArrayKinds(target)
-	return targetWritable || sourceNodeArray && targetMutable || targetNodeArray && sourceMutable && !literal
-}
-
-// overloadGuardedMayHoldNodeArray is whether a value of type proven may be a NodeArray without its type saying so
-// (Lower's must candidate on #ytagqs5): a top type hop, `nodes as unknown` and then `as Node[]`, makes a writable
-// view the cast from a NodeArray alone never shows. So any, unknown, object, lib's ReadonlyArray and a readonly
-// tuple, either of which a NodeArray is assigned to as it is, and a type parameter whose constraint, absent or
-// read the same way, doesn't exclude one, each may. Any other object type may by either of two arms, joined so
-// they only add holders (Lower's should and her condition on #ytagqs5):
-//
-//   - -8's arm, a type with no property and no call or construct signature: {}, and an index signature alone,
-//     a string index { [k: string]: Node } among them, which no array is assignable to, since an interface
-//     has no inferable index;
-//   - assignability, by the checker, of lib's own ReadonlyArray of any (predicateReadonlyArray): ArrayLike<Node>,
-//     Iterable<Node>, { readonly length: number }, each with properties -8's arm reads as none. Of any, since a
-//     NodeArray of any element is such an array, where one of unknown would fit no holder whose element is
-//     typed, ArrayLike<Node> among them.
-//
-// A union may when a member may, an intersection when every part may, and a type met again on the walk may,
-// failing closed.
-func (l *lowering) overloadGuardedMayHoldNodeArray(proven *checker.Type, seen map[*checker.Type]bool) bool {
-	if proven == nil {
-		return false
-	}
-	if seen[proven] {
-		return true
-	}
-	seen[proven] = true
-	switch {
-	case proven.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsNonPrimitive) != 0:
-		return true
-	case proven.Flags()&checker.TypeFlagsUnion != 0:
-		for _, member := range proven.Types() {
-			if l.overloadGuardedMayHoldNodeArray(member, seen) {
-				return true
-			}
-		}
-		return false
-	case proven.Flags()&checker.TypeFlagsIntersection != 0:
-		for _, part := range proven.Types() {
-			if !l.overloadGuardedMayHoldNodeArray(part, seen) {
-				return false
-			}
-		}
-		return true
-	case proven.Flags()&checker.TypeFlagsTypeParameter != 0:
-		constraint := l.checker.GetBaseConstraintOfType(proven)
-		return constraint == nil || constraint == proven || l.overloadGuardedMayHoldNodeArray(constraint, seen)
-	case proven.Flags()&checker.TypeFlagsObject == 0:
-		return false
-	case l.isLibraryType(proven, "ReadonlyArray"), checker.IsTupleType(proven) && proven.TargetTupleType().IsReadonly():
-		return true
-	}
-	return (len(l.checker.GetPropertiesOfType(proven)) == 0 && !l.castSignatures(proven)) || l.checker.IsTypeAssignableTo(predicateReadonlyArray(l.checker, l.checker.GetAnyType(), true), proven)
-}
-
-// overloadGuardedWritableField is whether some view the program holds can write field of a value the check
-// read it on: element, the type the test takes, target's members, and every held type (overloadGuardedViewsOf)
-// one of whose members, nullish aside, declares field writable and relates to element or to one of target's
-// members by assignment either way. It answers where, nil when it's element or target itself.
-func (l *lowering) overloadGuardedWritableField(views *overloadGuardedViews, field string, element, target *checker.Type) (*ast.Node, bool) {
-	related := []*checker.Type{element}
-	if target.Flags()&checker.TypeFlagsUnion != 0 {
-		related = append(related, target.Types()...)
-	} else {
-		related = append(related, target)
-	}
-	writes := func(held *checker.Type) bool {
-		members := []*checker.Type{held}
-		if held.Flags()&checker.TypeFlagsUnion != 0 {
-			members = held.Types()
-		}
-		for _, member := range members {
-			if member.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 {
-				continue
-			}
-			property := l.checker.GetPropertyOfType(member, field)
-			if property == nil || l.checker.IsReadonlySymbol(property) {
-				continue
-			}
-			for _, other := range related {
-				if l.checker.IsTypeAssignableTo(member, other) || l.checker.IsTypeAssignableTo(other, member) {
-					return true
-				}
-			}
-		}
-		return false
-	}
-	for _, own := range related {
-		if writes(own) {
-			return nil, true
-		}
-	}
-	for _, view := range views.held {
-		if writes(view.held) {
-			return view.node, true
-		}
-	}
-	return nil, false
 }
