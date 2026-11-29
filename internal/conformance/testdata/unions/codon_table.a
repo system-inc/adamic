@@ -1,0 +1,125 @@
+// Spec: A `switch` on a union either covers every member or has a `default`
+// Expect: lowers
+//
+// Genesis's first pattern (#ewgwjk2): a closed union over a fixed table, where a missing case is a
+// compile-time error. The idiom is a switch with no default in a function whose declared result
+// excludes undefined: tsc proves the end unreachable, so nothing reads a never (rulings.md:76).
+// Removing one codon, its case and its return, fails tsc (TS2366) and so this case.
+type Base = "A" | "C" | "G" | "T";
+// A nucleotide ambiguity code is its own type, never a fifth Base.
+type Ambiguity = "N" | "R" | "Y" | "S" | "W" | "K" | "M";
+type Codon = `${Base}${Base}${Base}`;
+type AminoAcid =
+    "F" | "L" | "I" | "M" | "V" | "S" | "P" | "T" | "A" | "Y" | "H" | "Q" | "N" | "K" | "D" | "E" | "C" | "W" | "R" | "G" | "Stop";
+
+function translate(codon: Codon): AminoAcid {
+    switch (codon) {
+        case "TTT":
+        case "TTC":
+            return "F";
+        case "TTA":
+        case "TTG":
+        case "CTT":
+        case "CTC":
+        case "CTA":
+        case "CTG":
+            return "L";
+        case "ATT":
+        case "ATC":
+        case "ATA":
+            return "I";
+        case "ATG":
+            return "M";
+        case "GTT":
+        case "GTC":
+        case "GTA":
+        case "GTG":
+            return "V";
+        case "TCT":
+        case "TCC":
+        case "TCA":
+        case "TCG":
+        case "AGT":
+        case "AGC":
+            return "S";
+        case "CCT":
+        case "CCC":
+        case "CCA":
+        case "CCG":
+            return "P";
+        case "ACT":
+        case "ACC":
+        case "ACA":
+        case "ACG":
+            return "T";
+        case "GCT":
+        case "GCC":
+        case "GCA":
+        case "GCG":
+            return "A";
+        case "TAT":
+        case "TAC":
+            return "Y";
+        case "TAA":
+        case "TAG":
+        case "TGA":
+            return "Stop";
+        case "CAT":
+        case "CAC":
+            return "H";
+        case "CAA":
+        case "CAG":
+            return "Q";
+        case "AAT":
+        case "AAC":
+            return "N";
+        case "AAA":
+        case "AAG":
+            return "K";
+        case "GAT":
+        case "GAC":
+            return "D";
+        case "GAA":
+        case "GAG":
+            return "E";
+        case "TGT":
+        case "TGC":
+            return "C";
+        case "TGG":
+            return "W";
+        case "CGT":
+        case "CGC":
+        case "CGA":
+        case "CGG":
+        case "AGA":
+        case "AGG":
+            return "R";
+        case "GGT":
+        case "GGC":
+        case "GGA":
+        case "GGG":
+            return "G";
+    }
+}
+
+function describe(code: Base | Ambiguity): string {
+    switch (code) {
+        case "A":
+        case "C":
+        case "G":
+        case "T":
+            return "base " + code;
+        default:
+            return "ambiguous " + code;
+    }
+}
+
+const gene: readonly Codon[] = ["ATG", "GCC", "TGG", "AGA", "TAA"];
+let protein = "";
+for (const codon of gene) {
+    const acid = translate(codon);
+    protein = protein + (acid === "Stop" ? "*" : acid);
+}
+console.log(protein);
+console.log(describe("G"));
+console.log(describe("N"));
