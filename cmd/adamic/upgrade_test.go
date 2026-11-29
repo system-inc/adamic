@@ -1,0 +1,526 @@
+package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// Every upgrade test asks for linux amd64. The stand-in release is a shell script, so the asset's name is all the
+// platform changes, and the tests read the same on every host.
+const (
+	upgradeOperatingSystem = "linux"
+	upgradeArchitecture    = "amd64"
+	upgradeAsset           = "adamic-linux-amd64"
+)
+
+// An upgrade from 0.7.1 to 0.7.2 installs 0.7.2 beside 0.7.1 in install.sh's layout and moves the link, leaving no
+// temporary file in the root or the link's directory, and a missing link is made. Mutants: the temporary file copied
+// rather than renamed, or the link's temporary name never renamed over it, and the root or the link directory holds
+// one; the link left where it was, and it still names 0.7.1; the old version removed, and 0.7.1 is gone; the chmod
+// dropped, and the version check can't run the binary, so it exits 1.
+func TestUpgradeInstallsBesideTheOldAndMovesTheLink(t *testing.T) {
+	t.Parallel()
+	release := releaseScript("0.7.2", "")
+	releases := serveReleases(t, "v0.7.2", map[string][]byte{
+		"/releases/download/v0.7.2/" + upgradeAsset: release,
+		"/releases/download/v0.7.2/SHA256SUMS":      releaseSums(upgradeAsset, release),
+	})
+	for _, linked := range []bool{true, false} {
+		settings, previous := installedRelease(t, releases)
+		link := filepath.Join(settings.linkDirectory, "adamic")
+		if !linked {
+			if err := os.Remove(link); err != nil {
+				t.Fatal(err)
+			}
+		}
+		installed := filepath.Join(settings.root, "0.7.2", "adamic")
+		code, output, diagnostic := runUpgrade(settings)
+		want := "installed adamic 0.7.2 at " + installed + "\n" + link + " -> " + installed + "\n"
+		if code != 0 || output != want || diagnostic != "" {
+			t.Fatalf("linked %v: got exit %d, stdout %q, stderr %q; want exit 0 and stdout %q", linked, code, output, diagnostic, want)
+		}
+		if got, err := os.ReadFile(installed); err != nil || !bytes.Equal(got, release) {
+			t.Errorf("linked %v: %s holds %q (%v), want the release's bytes", linked, installed, got, err)
+		}
+		if information, err := os.Stat(installed); err != nil || information.Mode().Perm() != 0o755 {
+			t.Errorf("linked %v: %s is %v (%v), want mode 0755", linked, installed, information, err)
+		}
+		if got := linkTarget(t, link); got != installed {
+			t.Errorf("linked %v: %s names %s, want %s", linked, link, got, installed)
+		}
+		if got, err := os.ReadFile(previous); err != nil || !bytes.Equal(got, releaseScript("0.7.1", "")) {
+			t.Errorf("linked %v: 0.7.1 at %s is %q (%v), want it kept for a rollback", linked, previous, got, err)
+		}
+		assertNames(t, settings.root, "0.7.1", "0.7.2")
+		assertNames(t, filepath.Join(settings.root, "0.7.2"), "adamic")
+		assertNames(t, settings.linkDirectory, "adamic")
+	}
+}
+
+// A build at the latest release says so and changes nothing, and versions compare as numbers, so 0.7.10 is newer than
+// 0.7.9 and stays. No file is served, so an upgrade attempted would exit 1 on its download. Mutants: the equality
+// check dropped, and 0.7.1 downloads; the versions compared as strings, and 0.7.10 reads older than 0.7.9 and
+// downloads; either way nothing may be created under the test's directory.
+func TestUpgradeAtTheLatestChangesNothing(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		version, latest, want string
+	}{
+		{"0.7.1", "v0.7.1", "adamic 0.7.1 is the latest\n"},
+		{"0.7.10", "v0.7.9", "adamic 0.7.10 is newer than the latest release, 0.7.9, so nothing changed\n"},
+	} {
+		directory := t.TempDir()
+		settings := upgradeSettings{
+			releases:        serveReleases(t, test.latest, nil),
+			root:            filepath.Join(directory, "share", "adamic"),
+			linkDirectory:   filepath.Join(directory, "bin"),
+			version:         test.version,
+			operatingSystem: upgradeOperatingSystem,
+			architecture:    upgradeArchitecture,
+		}
+		code, output, diagnostic := runUpgrade(settings)
+		if code != 0 || output != test.want || diagnostic != "" {
+			t.Errorf("%s against %s: got exit %d, stdout %q, stderr %q; want exit 0 and stdout %q", test.version, test.latest, code, output, diagnostic, test.want)
+		}
+		assertNames(t, directory)
+	}
+}
+
+// A download whose sha256 isn't its SHA256SUMS line, or that has no line, is refused before anything else is done
+// with it: it is never run, nothing is added to the root, and the link still names 0.7.1. The stand-in touches a
+// marker as it runs, so a run before the check shows. Mutants: the sha256 check removed, and the mismatch installs
+// 0.7.2 and moves the link; the missing line read as an empty sum, and the refusal names a mismatch, not the missing
+// line; the binary run for its version before the check, and the marker is there; the link moved before the check,
+// and it names a file that isn't installed.
+func TestUpgradeRefusesADownloadItCannotCheck(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		name string
+		sums func(release []byte) []byte
+		want string
+	}{
+		{"mismatch", func([]byte) []byte { return releaseSums(upgradeAsset, []byte("another binary\n")) }, "sha256 mismatch for " + upgradeAsset},
+		{"no line", func(release []byte) []byte { return releaseSums("adamic-darwin-arm64", release) }, "SHA256SUMS has no line for " + upgradeAsset},
+	} {
+		marker := filepath.Join(t.TempDir(), "ran")
+		release := releaseScript("0.7.2", marker)
+		settings, previous := installedRelease(t, serveReleases(t, "v0.7.2", map[string][]byte{
+			"/releases/download/v0.7.2/" + upgradeAsset: release,
+			"/releases/download/v0.7.2/SHA256SUMS":      test.sums(release),
+		}))
+		code, output, diagnostic := runUpgrade(settings)
+		if code != 1 || output != "" || !strings.Contains(diagnostic, test.want) || !strings.Contains(diagnostic, "nothing was installed") {
+			t.Errorf("%s: got exit %d, stdout %q, stderr %q; want exit 1 and stderr naming %q", test.name, code, output, diagnostic, test.want)
+		}
+		if _, err := os.Stat(marker); err == nil {
+			t.Errorf("%s: the unchecked download was run", test.name)
+		}
+		assertUnchanged(t, settings, previous)
+	}
+}
+
+// A checked download whose --version names another version is refused, and nothing is installed or linked. Mutant:
+// the version check dropped, and 0.7.2's directory holds a binary that says it is 0.7.3, linked.
+func TestUpgradeRefusesABinaryReportingAnotherVersion(t *testing.T) {
+	t.Parallel()
+	release := releaseScript("0.7.3", "")
+	settings, previous := installedRelease(t, serveReleases(t, "v0.7.2", map[string][]byte{
+		"/releases/download/v0.7.2/" + upgradeAsset: release,
+		"/releases/download/v0.7.2/SHA256SUMS":      releaseSums(upgradeAsset, release),
+	}))
+	code, output, diagnostic := runUpgrade(settings)
+	want := `release v0.7.2's ` + upgradeAsset + ` says it is "0.7.3"; nothing was installed`
+	if code != 1 || output != "" || !strings.Contains(diagnostic, want) {
+		t.Errorf("got exit %d, stdout %q, stderr %q; want exit 1 and stderr naming %q", code, output, diagnostic, want)
+	}
+	assertUnchanged(t, settings, previous)
+}
+
+// An asset the release doesn't have, a 404, is an error naming its address and the status, and its temporary file is
+// removed. Mutants: the temporary file kept on a failure, and the root holds it; the status unchecked, and the 404's
+// body is saved and refused as a sha256 mismatch, which doesn't name the 404.
+func TestUpgradeRefusesAMissingAsset(t *testing.T) {
+	t.Parallel()
+	settings, previous := installedRelease(t, serveReleases(t, "v0.7.2", map[string][]byte{
+		"/releases/download/v0.7.2/SHA256SUMS": releaseSums(upgradeAsset, releaseScript("0.7.2", "")),
+	}))
+	code, output, diagnostic := runUpgrade(settings)
+	want := settings.releases + "/download/v0.7.2/" + upgradeAsset + " answered 404 Not Found"
+	if code != 1 || output != "" || !strings.Contains(diagnostic, want) {
+		t.Errorf("got exit %d, stdout %q, stderr %q; want exit 1 and stderr naming %q", code, output, diagnostic, want)
+	}
+	assertUnchanged(t, settings, previous)
+}
+
+// Where latest redirects to something that isn't a release tag, it is refused by name and nothing is created.
+// Mutant: the tag's shape unchecked, and the refusal names a version cut from the segment, not the segment.
+func TestUpgradeRefusesALatestThatIsNoReleaseTag(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	settings := upgradeSettings{
+		releases:        serveReleases(t, "nightly", nil),
+		root:            filepath.Join(directory, "share", "adamic"),
+		linkDirectory:   filepath.Join(directory, "bin"),
+		version:         "0.7.1",
+		operatingSystem: upgradeOperatingSystem,
+		architecture:    upgradeArchitecture,
+	}
+	code, output, diagnostic := runUpgrade(settings)
+	want := `whose last segment "nightly" isn't a release tag`
+	if code != 1 || output != "" || !strings.Contains(diagnostic, want) {
+		t.Errorf("got exit %d, stdout %q, stderr %q; want exit 1 and stderr naming %q", code, output, diagnostic, want)
+	}
+	assertNames(t, directory)
+}
+
+// A dev build has no release to compare, so it refuses in one line naming install.sh, before any request. The test
+// binary is a dev build, so the command says the same through run. Mutants: the dev-build refusal dropped, and the
+// empty version is refused as a version that isn't one, or a request reaches the server; run's upgrade case dropped,
+// and the command prints the usage and exits 2.
+func TestUpgradeRefusesADevelopmentBuild(t *testing.T) {
+	t.Parallel()
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		t.Errorf("a dev build's upgrade asked for %s", request.URL)
+		http.NotFound(writer, request)
+	}))
+	t.Cleanup(server.Close)
+	directory := t.TempDir()
+	settings := upgradeSettings{
+		releases:        server.URL + "/releases",
+		root:            filepath.Join(directory, "share", "adamic"),
+		linkDirectory:   filepath.Join(directory, "bin"),
+		version:         "",
+		operatingSystem: upgradeOperatingSystem,
+		architecture:    upgradeArchitecture,
+	}
+	want := "adamic: upgrade: " + developmentBuildRefusal + "\n"
+	code, output, diagnostic := runUpgrade(settings)
+	if code != 1 || output != "" || diagnostic != want {
+		t.Errorf("got exit %d, stdout %q, stderr %q; want exit 1 and stderr %q", code, output, diagnostic, want)
+	}
+	assertNames(t, directory)
+	if !strings.Contains(developmentBuildRefusal, "install.sh") {
+		t.Errorf("the dev-build refusal doesn't name the fix, install.sh: %q", developmentBuildRefusal)
+	}
+	// A release-stamped test binary would compare with the real latest through the command, so only a dev one runs it.
+	if releaseVersion == "" {
+		code, output, diagnostic := runGuardCommand(t, []string{"upgrade"})
+		if code != 1 || output != "" || diagnostic != want {
+			t.Errorf("adamic upgrade: got exit %d, stdout %q, stderr %q; want exit 1 and stderr %q", code, output, diagnostic, want)
+		}
+	}
+}
+
+// A platform no release carries an asset for is refused by name, before any request. Mutant: the asset check dropped,
+// and the upgrade asks the server for latest.
+func TestUpgradeRefusesAPlatformWithNoRelease(t *testing.T) {
+	t.Parallel()
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		t.Errorf("an upgrade on a platform with no release asked for %s", request.URL)
+		http.NotFound(writer, request)
+	}))
+	t.Cleanup(server.Close)
+	directory := t.TempDir()
+	settings := upgradeSettings{
+		releases:        server.URL + "/releases",
+		root:            filepath.Join(directory, "share", "adamic"),
+		linkDirectory:   filepath.Join(directory, "bin"),
+		version:         "0.7.1",
+		operatingSystem: "windows",
+		architecture:    "amd64",
+	}
+	code, output, diagnostic := runUpgrade(settings)
+	want := "there is no release for windows amd64"
+	if code != 1 || output != "" || !strings.Contains(diagnostic, want) {
+		t.Errorf("got exit %d, stdout %q, stderr %q; want exit 1 and stderr naming %q", code, output, diagnostic, want)
+	}
+	assertNames(t, directory)
+}
+
+// A file at the link's place is someone's, so the upgrade refuses rather than replace it, and installs nothing.
+// Mutants: linkReplaceable passing anything, and the link's rename replaces the file; its call before the download
+// dropped, so only the move asks, and 0.7.2 is installed in the root before the refusal.
+func TestUpgradeRefusesToReplaceAFileAtTheLink(t *testing.T) {
+	t.Parallel()
+	release := releaseScript("0.7.2", "")
+	settings, _ := installedRelease(t, serveReleases(t, "v0.7.2", map[string][]byte{
+		"/releases/download/v0.7.2/" + upgradeAsset: release,
+		"/releases/download/v0.7.2/SHA256SUMS":      releaseSums(upgradeAsset, release),
+	}))
+	link := filepath.Join(settings.linkDirectory, "adamic")
+	if err := os.Remove(link); err != nil {
+		t.Fatal(err)
+	}
+	someone := []byte("someone's own adamic\n")
+	if err := os.WriteFile(link, someone, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, output, diagnostic := runUpgrade(settings)
+	want := link + " is a file, not a link"
+	if code != 1 || output != "" || !strings.Contains(diagnostic, want) {
+		t.Errorf("got exit %d, stdout %q, stderr %q; want exit 1 and stderr naming %q", code, output, diagnostic, want)
+	}
+	information, err := os.Lstat(link)
+	if err != nil || !information.Mode().IsRegular() {
+		t.Fatalf("%s is %v (%v), want the regular file left there", link, information, err)
+	}
+	if got, err := os.ReadFile(link); err != nil || !bytes.Equal(got, someone) {
+		t.Errorf("%s holds %q (%v), want %q untouched", link, got, err, someone)
+	}
+	assertNames(t, settings.root, "0.7.1")
+	assertNames(t, settings.linkDirectory, "adamic")
+}
+
+// A version directory that already holds this release's binary, as an upgrade stopped short of the link leaves it, is
+// kept and linked; one holding anything else is someone's, and is refused and left as it is. Mutant: the existing
+// file's check dropped, and the rename replaces the other bytes and links them.
+func TestUpgradeKeepsTheSameBinaryAndRefusesAnother(t *testing.T) {
+	t.Parallel()
+	release := releaseScript("0.7.2", "")
+	releases := serveReleases(t, "v0.7.2", map[string][]byte{
+		"/releases/download/v0.7.2/" + upgradeAsset: release,
+		"/releases/download/v0.7.2/SHA256SUMS":      releaseSums(upgradeAsset, release),
+	})
+	for _, test := range []struct {
+		existing []byte
+		code     int
+	}{
+		{release, 0},
+		{[]byte("another adamic\n"), 1},
+	} {
+		settings, previous := installedRelease(t, releases)
+		installed := filepath.Join(settings.root, "0.7.2", "adamic")
+		if err := os.MkdirAll(filepath.Dir(installed), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(installed, test.existing, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		code, _, diagnostic := runUpgrade(settings)
+		if code != test.code {
+			t.Errorf("%q already installed: got exit %d, stderr %q; want exit %d", test.existing, code, diagnostic, test.code)
+		}
+		if got, err := os.ReadFile(installed); err != nil || !bytes.Equal(got, test.existing) {
+			t.Errorf("%q already installed: %s holds %q (%v), want it left as it was", test.existing, installed, got, err)
+		}
+		link := filepath.Join(settings.linkDirectory, "adamic")
+		want := previous
+		if test.code == 0 {
+			want = installed
+		}
+		if got := linkTarget(t, link); got != want {
+			t.Errorf("%q already installed: %s names %s, want %s", test.existing, link, got, want)
+		}
+		assertNames(t, settings.root, "0.7.1", "0.7.2")
+		assertNames(t, filepath.Dir(installed), "adamic")
+		assertNames(t, settings.linkDirectory, "adamic")
+	}
+}
+
+// upgrade takes one word at most, a version, so a word that isn't one is a usage error naming the form, and two words
+// print the usage, both exit 2 through the command and before the dev-build refusal. Mutants: the word's check dropped,
+// and latest or 0.7 reaches the dev-build refusal, exit 1; run matching upgrade with two words after it, and the
+// first is read as the version; the leading v not dropped, and upgradeWanted refuses v0.7.1.
+func TestUpgradeTakesAVersionAtMost(t *testing.T) {
+	t.Parallel()
+	for _, word := range []string{"latest", "0.7", "0.7.1.2", "vv0.7.1", "extra"} {
+		code, output, diagnostic := runGuardCommand(t, []string{"upgrade", word})
+		if want := upgradeVersionRefusal(word) + "\n"; code != 2 || output != "" || diagnostic != want {
+			t.Errorf("upgrade %s: got exit %d, stdout %q, stderr %q; want exit 2 and stderr %q", word, code, output, diagnostic, want)
+		}
+	}
+	code, output, diagnostic := runGuardCommand(t, []string{"upgrade", "0.7.1", "extra"})
+	if code != 2 || output != "" || diagnostic != usage+"\n" {
+		t.Errorf("upgrade 0.7.1 extra: got exit %d, stdout %q, stderr %q; want exit 2 and usage text", code, output, diagnostic)
+	}
+	for word, want := range map[string]string{"0.7.4123": "0.7.4123", "v0.7.4123": "0.7.4123"} {
+		if got, ok := upgradeWanted(word); !ok || got != want {
+			t.Errorf("upgradeWanted(%q) = %q, %v; want %q, true", word, got, ok, want)
+		}
+	}
+}
+
+// upgrade <version> installs that release, an older one here, beside the one in use and moves the link to it, which
+// is how a mind rolls back, and never asks for latest. Mutants: the version wanted ignored, and latest is asked for,
+// which fails the test; the wanted version compared as latest is, so an older one reads as nothing to do and nothing
+// is installed; the link left on 0.7.1.
+func TestUpgradeInstallsAnExactVersion(t *testing.T) {
+	t.Parallel()
+	release := releaseScript("0.7.0", "")
+	settings, previous := installedRelease(t, serveReleases(t, "", map[string][]byte{
+		"/releases/download/v0.7.0/" + upgradeAsset: release,
+		"/releases/download/v0.7.0/SHA256SUMS":      releaseSums(upgradeAsset, release),
+	}))
+	settings.wanted = "0.7.0"
+	link := filepath.Join(settings.linkDirectory, "adamic")
+	installed := filepath.Join(settings.root, "0.7.0", "adamic")
+	code, output, diagnostic := runUpgrade(settings)
+	want := "installed adamic 0.7.0 at " + installed + "\n" + link + " -> " + installed + "\n"
+	if code != 0 || output != want || diagnostic != "" {
+		t.Fatalf("got exit %d, stdout %q, stderr %q; want exit 0 and stdout %q", code, output, diagnostic, want)
+	}
+	if got, err := os.ReadFile(installed); err != nil || !bytes.Equal(got, release) {
+		t.Errorf("%s holds %q (%v), want the release's bytes", installed, got, err)
+	}
+	if got := linkTarget(t, link); got != installed {
+		t.Errorf("%s names %s, want %s", link, got, installed)
+	}
+	if _, err := os.Stat(previous); err != nil {
+		t.Errorf("0.7.1 at %s is gone (%v), want it kept", previous, err)
+	}
+	assertNames(t, settings.root, "0.7.0", "0.7.1")
+	assertNames(t, settings.linkDirectory, "adamic")
+}
+
+// upgrade <version> naming the version in use says so and changes nothing, with no request at all. Mutant: the
+// equality check dropped, and the upgrade fetches 0.7.1's files, which the server fails the test for.
+func TestUpgradeToTheVersionInUseChangesNothing(t *testing.T) {
+	t.Parallel()
+	settings, previous := installedRelease(t, serveReleases(t, "", nil))
+	wanted, ok := upgradeWanted("v0.7.1")
+	if !ok {
+		t.Fatal("upgradeWanted refused v0.7.1")
+	}
+	settings.wanted = wanted
+	code, output, diagnostic := runUpgrade(settings)
+	if want := "adamic 0.7.1 is the one in use\n"; code != 0 || output != want || diagnostic != "" {
+		t.Errorf("got exit %d, stdout %q, stderr %q; want exit 0 and stdout %q", code, output, diagnostic, want)
+	}
+	assertUnchanged(t, settings, previous)
+}
+
+// releaseScript is a stand-in release: a script whose --version's first line is a release's, naming version. A marker
+// that isn't empty is a file it makes as it runs, so a test can see whether it was ever run.
+func releaseScript(version string, marker string) []byte {
+	script := "#!/bin/sh\n"
+	if marker != "" {
+		script += "touch '" + marker + "'\n"
+	}
+	return []byte(script + "echo 'adamic " + version + " (89c1c7958a9cc358b95fa641a97cca31dd3b718d)'\necho 'go go1.27.1'\n")
+}
+
+// releaseSums is a SHA256SUMS of one line, for asset, holding body's sha256.
+func releaseSums(asset string, body []byte) []byte {
+	return []byte(fmt.Sprintf("%x  %s\n", sha256.Sum256(body), asset))
+}
+
+// serveReleases serves releases as GitHub does, on loopback: /releases/latest redirects to /releases/tag/<latest>, and
+// any other path is the file files holds at it, or 404. An empty latest is a test that must not ask for it, so a
+// request for latest fails the test, and with no files as well, any request does. It returns the releases address,
+// ADAMIC_RELEASES's form.
+func serveReleases(t *testing.T, latest string, files map[string][]byte) string {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.URL.Path == "/releases/latest" {
+			if latest == "" {
+				t.Errorf("asked for %s, which this test never needs", request.URL)
+				http.NotFound(writer, request)
+				return
+			}
+			http.Redirect(writer, request, "/releases/tag/"+latest, http.StatusFound)
+			return
+		}
+		body, ok := files[request.URL.Path]
+		if !ok {
+			if files == nil && latest == "" {
+				t.Errorf("asked for %s, and this test downloads nothing", request.URL)
+			}
+			http.NotFound(writer, request)
+			return
+		}
+		writer.Write(body)
+	}))
+	t.Cleanup(server.Close)
+	return server.URL + "/releases"
+}
+
+// installedRelease lays out what install.sh leaves for 0.7.1 under a directory of the test's own: <root>/0.7.1/adamic,
+// and <bin>/adamic linked to it. It returns the settings for an upgrade from 0.7.1 against releases, and where 0.7.1
+// is. The upgrade runs the release it downloads, a #!/bin/sh script, so a platform that can't run one skips.
+func installedRelease(t *testing.T, releases string) (upgradeSettings, string) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in release is a #!/bin/sh script, which Windows can't run")
+	}
+	directory := t.TempDir()
+	settings := upgradeSettings{
+		releases:        releases,
+		root:            filepath.Join(directory, "share", "adamic"),
+		linkDirectory:   filepath.Join(directory, "bin"),
+		version:         "0.7.1",
+		operatingSystem: upgradeOperatingSystem,
+		architecture:    upgradeArchitecture,
+	}
+	previous := filepath.Join(settings.root, "0.7.1", "adamic")
+	if err := os.MkdirAll(filepath.Dir(previous), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(previous, releaseScript("0.7.1", ""), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(settings.linkDirectory, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(previous, filepath.Join(settings.linkDirectory, "adamic")); err != nil {
+		t.Fatal(err)
+	}
+	return settings, previous
+}
+
+// assertUnchanged holds a refused upgrade to what installedRelease laid out: 0.7.1 alone in the root, its link alone
+// in the link directory, still naming it.
+func assertUnchanged(t *testing.T, settings upgradeSettings, previous string) {
+	t.Helper()
+	assertNames(t, settings.root, "0.7.1")
+	assertNames(t, filepath.Dir(previous), "adamic")
+	assertNames(t, settings.linkDirectory, "adamic")
+	if got := linkTarget(t, filepath.Join(settings.linkDirectory, "adamic")); got != previous {
+		t.Errorf("the link names %s, want 0.7.1's %s", got, previous)
+	}
+}
+
+// assertNames holds a directory to exactly the names given, sorted, so a temporary file left there shows. A directory
+// that isn't there holds nothing.
+func assertNames(t *testing.T, directory string, want ...string) {
+	t.Helper()
+	entries, err := os.ReadDir(directory)
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	names := []string{}
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+	if want == nil {
+		want = []string{}
+	}
+	if !slices.Equal(names, want) {
+		t.Errorf("%s holds %q, want %q", directory, names, want)
+	}
+}
+
+// linkTarget is what a link names.
+func linkTarget(t *testing.T, link string) string {
+	t.Helper()
+	target, err := os.Readlink(link)
+	if err != nil {
+		t.Fatalf("%s isn't a link: %v", link, err)
+	}
+	return target
+}
+
+// runUpgrade runs upgrade in this process and returns its exit code, stdout and stderr.
+func runUpgrade(settings upgradeSettings) (int, string, string) {
+	var output, diagnostic bytes.Buffer
+	code := upgrade(settings, &output, &diagnostic)
+	return code, output.String(), diagnostic.String()
+}
