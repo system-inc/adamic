@@ -1,0 +1,5 @@
+# #sm4tzrn source-readonly probe at main (Performance). Source after environment.sh and cloud/sandboxed-job.sh. Never merged.
+set -u
+go test -count=1 -v -run '^TestSourceReadonlyKindUnionProbe$' ./internal/lower > "$TMPDIR/p.log" 2>&1; r=$?
+grep -E 'PROBE|build failed|^(ok|FAIL)' "$TMPDIR/p.log" | sed 's#/run/loom-scratch/go-tmp/[^ ]*/##' | cut -c1-700
+[ $r = 0 ] && echo "VERDICT PASS probe ran" || { echo "VERDICT FAIL probe"; tail -20 "$TMPDIR/p.log"; false; }
