@@ -358,6 +358,12 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 	// Forwarded nested callbacks retain their parent frame through a path outside
 	// the direct environment ownership proof. Keep that capture cycle refused.
 	for _, closure := range f.l.closureRecords {
+		// A first-link lowering passes over a closure in a trapped unit, its own included: a closure its maker's stub
+		// replaced is never made, and one whose own body is the stub calls nothing, so neither retains the frame. A
+		// live closure still stops here, which traps it, and the rerun passes over it (#wavembw, sys.ts:367:64 on tsc).
+		if f.l.firstLinkSkips(closure.node) {
+			continue
+		}
 		function := f.l.result.Functions[closure.function]
 		if function.GraphClosure && function.ForwardedNestedParent != 0 {
 			return &Refused{
