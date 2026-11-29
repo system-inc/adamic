@@ -847,12 +847,13 @@ func (l *lowering) enumSwitchCovered(node *ast.Node) bool {
 }
 
 // narrowedCheckedViews registers the narrowed members of a narrowing the walk can't prove: the swing's open-enum
-// refinement (enumRefusal) and the narrowed-arm floor's property read across a call that may have rewritten it
-// (narrowedArmPropertyReadGap, #8nj5pn4). Each object member of observed, the type the checker narrowed the
-// reference to, is registered as a checked view of declared, its declared type, once per pair, so every read or
-// write narrowed to the member is a checked one: a value whose kind says the member while its layout is another's
-// stops there. A member the view can't hold (a getter, a callable field, a whole-object copy) stays NotYet
-// in the view's own words. The view is registered narrowing, as a predicate's is.
+// refinement (enumRefusal) and the narrowed-arm floor's property or binding read across a call that may have
+// rewritten it (narrowedArmPropertyReadGap, #8nj5pn4, and narrowedArmReadGap, #qjcwp8v). Each object member of
+// observed, the type the checker narrowed the reference to, is registered as a checked view of declared, its
+// declared type, once per pair, so every read or write narrowed to the member is a checked one: a value whose kind
+// says the member while its layout is another's stops there. A member the view can't hold (a getter, a callable
+// field, a whole-object copy) stays NotYet in the view's own words. The view is registered narrowing, as a
+// predicate's is.
 func (l *lowering) narrowedCheckedViews(node *ast.Node, declared, observed *checker.Type) error {
 	members := []*checker.Type{observed}
 	if observed.Flags()&checker.TypeFlagsUnion != 0 {

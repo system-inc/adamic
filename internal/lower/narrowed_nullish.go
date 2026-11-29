@@ -86,7 +86,18 @@ func (l *lowering) narrowedNeverReadGap(node *ast.Node) error {
 
 // narrowedArmReadGap stops a stale narrowing before a read can use the wrong layout.
 // The other twins own reads narrowed to nullish or never. A property is the same, proved by name
-// (narrowedArmPropertyReadGap).
+// (narrowedArmPropertyReadGap). The checker keeps a binding's narrowing across a call that writes it:
+//
+//	function replace(): void { flow = makeU(); }
+//	flow = makeL(); replace(); console.log(String(flow.v.length));
+//
+// Node prints undefined, since flow holds a U by the read, and native read U's number through L's string
+// slot (#h9tz4xe). Such a narrowing is a claim the walk can't prove (Adamic's ruling on #p1p7k3g), so a
+// binding narrowed to an arm whose every member is stored as an object is the floor's, as a property is
+// (narrowedArmView, Adamic's ruling on #qjcwp8v): refused in .a and, in .ts, read through a checked view of
+// its declared type, so a stale arm stops loudly at the field it lacks and an honest one reads. Any other
+// arm stays not yet: an array, Map or Set, a record, a closure, a string or a scalar isn't stored as an
+// object, so it has no checked view to read through.
 func (l *lowering) narrowedArmReadGap(node *ast.Node) error {
 	if node.Kind == ast.KindPropertyAccessExpression || node.Kind == ast.KindElementAccessExpression {
 		return l.narrowedArmPropertyReadGap(node)
@@ -132,8 +143,21 @@ func (l *lowering) narrowedArmReadGap(node *ast.Node) error {
 		}
 	}
 	name := node.Text()
-	return l.notYet(node, "a read of "+name+" narrowed to "+l.checker.TypeToString(narrowed)+" where a call may have rewritten it ("+name+" is assigned inside "+writer+")")
+	what := "a read of " + name + " narrowed to " + l.checker.TypeToString(narrowed) + " where a call may have rewritten it (" + name + " is assigned inside " + writer + ")"
+	members := []*checker.Type{narrowed}
+	if narrowed.Flags()&checker.TypeFlagsUnion != 0 {
+		members = narrowed.Types()
+	}
+	for _, member := range members {
+		if storage, known := l.representation(member); !known || storage != ir.Object {
+			return l.notYet(node, what)
+		}
+	}
+	return l.narrowedArmView(node, declared, narrowed, what, narrowedArmBindingFix)
 }
+
+// narrowedArmBindingFix is the floor's fix for a binding's read it refuses in .a.
+const narrowedArmBindingFix = "test the binding again after the call, or read it into a const before the call and narrow that"
 
 // armReadSpecializes identifies consumers whose control flow or field dispatch
 // uses the narrowed type even though the operand itself is loaded from its slot.
