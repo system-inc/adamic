@@ -21,12 +21,21 @@ type kindUnion struct {
 }
 
 // kindUnionCast is the judgment castProof makes of a plain interface source cast to a union target, after
-// interfaceCast, which takes one member, finds nothing. The target holds two or more object members, none a
-// class instance or an intersection (an intersection target is a later head), each assignable to the source
-// with no slot widened, and each holding one constant literal on the same tag field, a field the source
-// declares, every literal of one runtime type. The source's fields are tried in order, as interfaceCast tries
-// them. In .a a test every source value passes is vacuous and refused, as interfaceCast refuses it. Nil and no
-// error is a cast this judgment doesn't hold, which castProof refuses as before.
+// interfaceCast, which takes one member, finds nothing. The target holds two or more members, each an object
+// that isn't a class instance or an intersection of plain objects (viewableIntersection, tsc's
+// `RequireOrImportCall = CallExpression & { expression: Identifier; ... }`, #sm4tzrn), each assignable to the
+// source with no slot widened, and each holding one constant literal on the same tag field, a field the source
+// declares, every literal of one runtime type. An intersection member is sound on the same two legs as an
+// interface's: the tag proves the kind, and the member's view, which l.view builds from the checker's merged
+// properties as a cast to the intersection alone builds it (intersectionViewTarget), checks each field the
+// intersection refines where it's read, so a value of the right kind with the wrong layout stops at that read. Its
+// tag is fieldLiteral's read of the merged property, a literal wherever the checker's merge of the members'
+// declarations is one (`1` alone, or `number & 1`). An intersection tsc reduces to never (two tags that can't
+// meet), one holding a type parameter or any other member a view can't read field by field, and one whose merged
+// field no value holds are declined, so the cast keeps castIntersectionMember's stop (unionTargetCause). The
+// source's fields are tried in order, as interfaceCast tries them. In .a a test every source value passes is
+// vacuous and refused, as interfaceCast refuses it. Nil and no error is a cast this judgment doesn't hold, which
+// castProof refuses as before.
 func (l *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (*kindUnion, error) {
 	if source.Flags()&checker.TypeFlagsObject == 0 || target.Flags()&checker.TypeFlagsUnion == 0 || len(target.Types()) < 2 {
 		return nil, nil
@@ -36,7 +45,12 @@ func (l *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (
 	}
 	members := target.Types()
 	for _, member := range members {
-		if member.Flags()&checker.TypeFlagsObject == 0 || member.Flags()&checker.TypeFlagsIntersection != 0 || isClassInstance(member) {
+		admitted := member.Flags()&checker.TypeFlagsObject != 0 && !isClassInstance(member)
+		if member.Flags()&checker.TypeFlagsIntersection != 0 {
+			ok, neverField := l.viewableIntersection(member)
+			admitted = ok && neverField == nil
+		}
+		if !admitted {
 			return nil, nil
 		}
 		if !l.checker.IsTypeAssignableTo(member, source) || l.widened(member, source, map[[2]*checker.Type]bool{}) != nil {
@@ -89,7 +103,8 @@ func (l *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (
 // cast's own message, then each member's checked view over the same value, so a read through the result is
 // checked wherever any member's view checks that field (checkedViewReceiverField's union walk). The union is
 // never viewed whole: legacyView refuses every non-scalar field, which every tsc node has (predicates.go
-// views a union target the same way, member by member).
+// views a union target the same way, member by member). An intersection member's view is the one a cast to it
+// alone makes, over the checker's merged properties.
 func (l *lowering) kindUnionValue(node *ast.Node, value ir.Expression, source *checker.Type, proof *kindUnion, message string) (ir.Expression, error) {
 	if value.Type() != ir.Object {
 		return nil, l.notYet(node, "a checked kind cast from "+l.checker.TypeToString(source)+" whose value isn't a plain object")
