@@ -261,6 +261,9 @@ func (l *lowering) checkedPredicateUnclassifiedUse(call *ast.CallExpression) str
 			}
 		}
 	}
+	if parent != nil && parent.Kind == ast.KindArrowFunction && l.checkedInferredArrowSlot(parent) != nil {
+		return ""
+	}
 	if parent == nil || checkedPredicateCondition(parent, node) || checkedPredicateAlias(parent, node) || parent.Kind == ast.KindExpressionStatement || parent.Kind == ast.KindVoidExpression {
 		return ""
 	}
@@ -987,7 +990,10 @@ func (l *lowering) checkedPredicateClosure(declaration *ast.Node) bool {
 		return false
 	}
 	annotation := l.checkedPredicateClaimNode(declaration)
-	if annotation == nil || annotation.AsTypePredicateNode().AssertsModifier != nil || annotation.AsTypePredicateNode().Type == nil {
+	if annotation == nil {
+		return l.checkedInferredArrowSlot(declaration) != nil
+	}
+	if annotation.AsTypePredicateNode().AssertsModifier != nil || annotation.AsTypePredicateNode().Type == nil {
 		return false
 	}
 	if declaration.Body() == nil || len(declaration.TypeParameters()) != 0 || ast.HasSyntacticModifier(declaration, ast.ModifierFlagsAsync) || declaration.Kind == ast.KindFunctionExpression && declaration.AsFunctionExpression().AsteriskToken != nil {
@@ -1041,6 +1047,9 @@ func (l *lowering) checkedPredicateClosureCallee(callee, declaration *ast.Node) 
 func (l *lowering) checkedPredicateClaimed(declaration *ast.Node) *ast.Node {
 	annotation := l.checkedPredicateClaimNode(declaration)
 	if annotation == nil {
+		if l.checkedInferredArrowSlot(declaration) != nil {
+			return declaration.Parameters()[0]
+		}
 		return nil
 	}
 	name := annotation.AsTypePredicateNode().ParameterName
@@ -1078,18 +1087,25 @@ func (l *lowering) checkedPredicateClaimed(declaration *ast.Node) *ast.Node {
 // closure, checks the claim's true side before it returns: a lying true stops with the located
 // message. The false side is the walk's (#1761dah), as for a predicate's value (#vdt9f1q).
 func (l *lowering) checkedPredicateReturn(function, site *ast.Node, value ir.Expression) ([]ir.Statement, error) {
-	if !l.checkedPredicateClosure(function) {
+	inferred := l.checkedInferredArrowSlot(function)
+	if inferred == nil && !l.checkedPredicateClosure(function) {
 		return []ir.Statement{ir.Return{Value: value}}, nil
 	}
 	if value.Type() != ir.Boolean {
 		return nil, l.notYet(site, "a checked predicate with a non-boolean result")
 	}
-	parameter := l.checkedPredicateClaimed(function)
+	var parameter *ast.Node
+	var target *checker.Type
+	if inferred != nil {
+		parameter, target = function.Parameters()[0], inferred.Type()
+	} else {
+		parameter = l.checkedPredicateClaimed(function)
+		target = l.checker.GetTypeAtLocation(l.checkedPredicateClaimNode(function).AsTypePredicateNode().Type)
+	}
 	local, isLocal := l.locals[l.symbol(parameter.Name())]
 	if !isLocal {
 		return nil, l.notYet(site, "a checked predicate whose parameter isn't a local")
 	}
-	target := l.checker.GetTypeAtLocation(l.checkedPredicateClaimNode(function).AsTypePredicateNode().Type)
 	source := l.checker.GetTypeAtLocation(parameter.Name())
 	name := "an arrow"
 	if function.Kind == ast.KindFunctionExpression {
