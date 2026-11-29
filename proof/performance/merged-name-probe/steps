@@ -1,0 +1,6 @@
+# Lower's merged-name question on #db79g62, at head -6 (Performance). Source after environment.sh, cloud/sandboxed-job.sh,
+# sandboxed_npm stage3/api and sandboxed_products. Never merged.
+set -u
+go test -count=1 -v -run '^TestMergedNameProbe$' ./internal/oracle > "$TMPDIR/probe.log" 2>&1; r=$?
+grep -E 'PROBE|build failed|declared and not used|^(ok|FAIL)' "$TMPDIR/probe.log" | sed 's#/run/loom-scratch/go-tmp/[^ ]*/##' | cut -c1-700
+[ $r = 0 ] && echo "VERDICT PASS probe ran" || { echo "VERDICT FAIL probe"; tail -20 "$TMPDIR/probe.log"; false; }
