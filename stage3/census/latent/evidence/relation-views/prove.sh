@@ -5,7 +5,8 @@ set -uo pipefail
 evidence=$(cd "$(dirname "$0")" && pwd)
 cd "$(git rev-parse --show-toplevel)" || exit 1
 base=acc5ff958729b5468a5fbcf883ef43f8380556c2
-head=$(git rev-parse typescript/census-relation-views-1 2>/dev/null || git rev-parse origin/typescript/census-relation-views-1)
+head=$(git rev-parse --verify refs/heads/typescript/census-relation-views-1 2>/dev/null ||
+    git rev-parse --verify refs/remotes/origin/typescript/census-relation-views-1) || exit 2
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 failed=0
