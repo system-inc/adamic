@@ -77,6 +77,7 @@ def check_sources(root):
 
 
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--allocation-reach', action='store_true')
 parser.add_argument('--check', action='store_true')
 parser.add_argument('output', nargs='?', type=pathlib.Path)
 args = parser.parse_args()
@@ -112,6 +113,9 @@ s += '''
 func Lower(ctx context.Context, p *load.Program) (*ir.Program,error) { return nil, fmt.Errorf("scan-all: measurement only; no IR output") }
 func LowerWithOptions(ctx context.Context, p *load.Program, o Options) (*ir.Program,error) { return Lower(ctx,p) }
 '''
+if args.allocation_reach:
+    s = once(s, 'type lowering struct {', 'type lowering struct {\nallocationReach *allocationReachProbe')
+    s = once(s, 'lowering.finishClassCalls()', 'lowering.finishClassCalls()\nlowering.reportAllocationReach()')
 put('internal/lower/lower.go', s)
 refusal = out/'refusals.go.txt'
 subprocess.run(['go','run','./stage3/census/latent/refusalrewrite/cmd','-input',str(repo/'internal/lower/refusals.go'),'-output',str(refusal)],cwd=repo,check=True)
@@ -139,7 +143,34 @@ for match in refusal_preflights:
     clone = once(clone, match[0], 'scoutPhase = "refusal_scan/'+match[1]+'"\n'+match[0])
 s = head + clone
 put('internal/lower/refusals.go', s)
-put('internal/lower/scout.go', (pathlib.Path(__file__).parent/'scout.go.txt').read_text())
+scout = (pathlib.Path(__file__).parent/'scout.go.txt').read_text()
+if args.allocation_reach:
+    scout = once(scout, 'scoutScanning = true', '''scoutScanning = true
+    if l.allocationReach == nil {
+        l.allocationReach = &allocationReachProbe{writes: make(map[string]allocationReachWrite)}
+    }
+    l.allocationReach.scanning = true
+    defer func() { l.allocationReach.scanning = false }()
+''')
+    put('internal/lower/allocation_reach_probe.go', (pathlib.Path(__file__).parent/'allocation_reach.go.txt').read_text())
+    path = 'internal/lower/invariance.go'
+    anchor = 'func (l *lowering) wideningRefusal(node *ast.Node, own, contextual *checker.Type, found *widening) error {'
+    put(path, once((repo/path).read_text(), anchor, anchor+'\nif l.probeReadonlyWrite(node, found) { return nil }'))
+    path = 'internal/lower/cast.go'
+    anchor = '\tif proof.absent {\n\t\t// The absent check comes first'
+    put(path, once((repo/path).read_text(), anchor, '\tl.probeCastOperand(node, value)\n'+anchor))
+    path = 'internal/lower/expression.go'
+    source = once((repo/path).read_text(), 'return l.objectLiteral(node)',
+                  'value, err := l.objectLiteral(node)\nreturn l.probeBuild(node, value, err, "object literal")')
+    source = once(source, 'return l.newExpression(node)',
+                  'value, err := l.newExpression(node)\nreturn l.probeBuild(node, value, err, "new")')
+    put(path, source)
+    path = 'internal/ir/ir.go'
+    source = (repo/path).read_text()
+    for anchor in ('\n\tObjectLiteral struct {', '\n\tCall struct {'):
+        source = once(source, anchor, anchor+'\nProbeBuild int')
+    put(path, source)
+put('internal/lower/scout.go', scout)
 put('stage3/census/scan-all/tool/main.go', (pathlib.Path(__file__).parent/'main.go.txt').read_text())
 (out/'overlay.json').write_text(json.dumps({'Replace':replace},indent=2)+'\n')
 print(out/'overlay.json')

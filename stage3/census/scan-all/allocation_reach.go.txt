@@ -1,0 +1,191 @@
+package lower
+
+import (
+	"fmt"
+	"os"
+	"sort"
+
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
+	"github.com/system-inc/adamic/internal/ir"
+)
+
+type allocationReachProbe struct {
+	scanning bool
+	writes   map[string]allocationReachWrite
+	builds   []allocationReachBuild
+}
+
+type allocationReachWrite struct {
+	field   string
+	written *checker.Type
+	operand ir.Expression
+}
+
+type allocationReachBuild struct {
+	kind string
+	own  *checker.Type
+}
+
+// Only used by the scan-all overlay, whose public APIs do not return IR.
+func (l *lowering) probeReadonlyWrite(cast *ast.Node, found *widening) bool {
+	probe := l.allocationReach
+	if probe == nil || found.readonlyField == "" || cast.Kind != ast.KindAsExpression {
+		return false
+	}
+	receiver := cast
+	for receiver.Parent != nil && receiver.Parent.Kind == ast.KindParenthesizedExpression {
+		receiver = receiver.Parent
+	}
+	property := receiver.Parent
+	if property == nil || property.Kind != ast.KindPropertyAccessExpression ||
+		property.AsPropertyAccessExpression().Expression != receiver ||
+		property.Name().Text() != found.readonlyField {
+		return false
+	}
+	assign := property.Parent
+	if assign == nil || assign.Kind != ast.KindBinaryExpression || assign.AsBinaryExpression().Left != property {
+		return false
+	}
+	binary := assign.AsBinaryExpression()
+	switch binary.OperatorToken.Kind {
+	case ast.KindEqualsToken, ast.KindBarBarEqualsToken, ast.KindAmpersandAmpersandEqualsToken, ast.KindQuestionQuestionEqualsToken:
+	default:
+		return false
+	}
+	site := l.program.Where(cast)
+	if _, exists := probe.writes[site]; !exists {
+		fmt.Fprintf(os.Stderr, "allocation-reach observed site=%s field=%s source=%q\n",
+			site, found.readonlyField, sourceExpression(assign))
+	}
+	write := probe.writes[site]
+	write.field = found.readonlyField
+	write.written = l.concrete(l.checker.GetTypeAtLocation(binary.Right))
+	probe.writes[site] = write
+	// Keep the census refusal in the scan. Replay the cast only while building
+	// the measurement IR so that the operand remains available to query.
+	return !probe.scanning
+}
+
+func (l *lowering) probeCastOperand(node *ast.Node, operand ir.Expression) {
+	if probe := l.allocationReach; probe != nil {
+		site := l.program.Where(node)
+		if write, ok := probe.writes[site]; ok {
+			write.operand = operand
+			probe.writes[site] = write
+		}
+	}
+}
+
+func (l *lowering) probeBuild(node *ast.Node, value ir.Expression, err error, kind string) (ir.Expression, error) {
+	probe := l.allocationReach
+	if probe == nil || err != nil {
+		return value, err
+	}
+	build := allocationReachBuild{kind, l.concrete(l.checker.GetTypeAtLocation(node))}
+	id := len(probe.builds) + 1
+	switch expr := value.(type) {
+	case ir.ObjectLiteral:
+		expr.ProbeBuild = id
+		value = expr
+	case ir.Call:
+		// Only a statically identified class construction is a build site.
+		if kind != "new" {
+			return value, err
+		}
+		if _, ok := l.classes[l.symbol(ast.SkipParentheses(node.AsNewExpression().Expression))]; !ok {
+			return value, err
+		}
+		expr.ProbeBuild = id
+		value = expr
+	default:
+		return value, err
+	}
+	probe.builds = append(probe.builds, build)
+	return value, nil
+}
+
+func (l *lowering) reportAllocationReach() {
+	probe := l.allocationReach
+	if probe == nil || len(probe.writes) == 0 {
+		return
+	}
+	program := *l.result
+	program.Functions = append([]ir.Function(nil), program.Functions...)
+	assignAllocationSites(&program)
+	graph := newAllocationFlowGraph(&program)
+	builds := map[int]allocationReachBuild{}
+	remember := func(node any) bool {
+		switch literal := node.(type) {
+		case ir.ObjectLiteral:
+			if len(literal.GraphTypes) != 0 {
+				build := allocationReachBuild{kind: "IR object"}
+				if literal.ProbeBuild != 0 {
+					build = probe.builds[literal.ProbeBuild-1]
+				}
+				builds[literal.GraphTypes[len(literal.GraphTypes)-1]] = build
+			}
+		case ir.ArrayLiteral:
+			if len(literal.GraphTypes) != 0 {
+				builds[literal.GraphTypes[len(literal.GraphTypes)-1]] = allocationReachBuild{kind: "array literal"}
+			}
+		}
+		return true
+	}
+	walk(program.Main, remember)
+	for _, function := range program.Functions {
+		walk(function.Body, remember)
+	}
+	graph.entry = func(value ir.Expression) int {
+		var id int
+		switch value := value.(type) {
+		case ir.Call:
+			id = value.ProbeBuild
+		case ir.ObjectLiteral:
+			if len(value.GraphTypes) == 0 {
+				id = value.ProbeBuild
+			}
+		}
+		if id != 0 {
+			builds[id] = probe.builds[id-1]
+		}
+		return id
+	}
+
+	sites := make([]string, 0, len(probe.writes))
+	for site := range probe.writes {
+		sites = append(sites, site)
+	}
+	sort.Strings(sites)
+	for _, site := range sites {
+		write := probe.writes[site]
+		if write.operand == nil {
+			fmt.Fprintf(os.Stderr, "allocation-reach site=%s field=%s status=unmeasured reason=operand-not-lowered\n", site, write.field)
+			continue
+		}
+		reach := graph.ReachingAllocations(write.operand)
+		status := "known and clears"
+		for _, id := range reach.Sites {
+			build := builds[id]
+			typeName := "<unavailable>"
+			wideEnough := false
+			if build.own != nil {
+				typeName = l.checker.TypeToString(build.own)
+				if property := l.checker.GetPropertyOfType(build.own, write.field); property != nil {
+					slot := l.checker.GetTypeOfSymbol(property)
+					wideEnough = l.enumAssignable(write.written, slot) && l.checker.IsTypeAssignableTo(write.written, slot)
+				}
+			}
+			if !wideEnough {
+				status = "known and stays"
+			}
+			fmt.Fprintf(os.Stderr, "allocation-reach build site=%s id=%d kind=%q type=%q field-wide-enough=%t\n",
+				site, id, build.kind, typeName, wideEnough)
+		}
+		if reach.Unknown {
+			status = "unknown reach"
+		}
+		fmt.Fprintf(os.Stderr, "allocation-reach site=%s field=%s written=%q status=%q unknown=%t reasons=%q\n",
+			site, write.field, l.checker.TypeToString(write.written), status, reach.Unknown, reach.Reasons)
+	}
+}
