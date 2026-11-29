@@ -1,0 +1,46 @@
+# Engine 1's first shape (Performance, #db79g62/#eg3krrp): unbrandedCastSource. Source after environment.sh,
+# cloud/sandboxed-job.sh, sandboxed_npm stage3/api and sandboxed_products. Never merged.
+set -u
+fail=0
+P=./internal/lower
+pins='^(TestUnbrandedCastSource.*|TestUntaggedUnionCast.*|TestAbsentArm.*|TestKeepsNullishCast.*|TestCastDropsNullish.*|TestCastStopNamesItsCause|TestIntersectionFieldRefinement.*|TestStructuralViewCast.*)$'
+out=$(gofmt -l internal/lower); [ -z "$out" ] && echo "PASS gofmt" || { echo "FAIL gofmt: $out"; fail=1; }
+go vet $P > "$TMPDIR/vet.log" 2>&1 && echo "PASS vet" || { echo "FAIL vet"; head -20 "$TMPDIR/vet.log"; fail=1; }
+go test -count=1 -v -run "$pins" $P > "$TMPDIR/pins.log" 2>&1; r=$?
+grep -E -- '^\s*--- FAIL|_test.go:[0-9]+:' "$TMPDIR/pins.log" | cut -c1-400 | head -30
+echo "pins: $(grep -cE -- '^\s*--- PASS' "$TMPDIR/pins.log") passed, $(grep -cE -- '^\s*--- FAIL' "$TMPDIR/pins.log") failed"
+[ $r = 0 ] && echo "PASS pins" || { echo "FAIL pins"; fail=1; }
+cp internal/lower/cast_proof.go "$TMPDIR/keep"
+mutant() {
+	local label=$1 old=$2 new=$3 red=$4
+	echo "== mutant: $label"
+	cp "$TMPDIR/keep" internal/lower/cast_proof.go
+	python3 -I - internal/lower/cast_proof.go "$old" "$new" <<'PY' || { echo "FAIL mutant $label: not applied"; fail=1; return; }
+import sys
+path, old, new = sys.argv[1:]
+text = open(path).read()
+if text.count(old) != 1:
+    sys.exit(1)
+open(path, "w").write(text.replace(old, new))
+PY
+	go vet $P > "$TMPDIR/mvet.log" 2>&1 || { echo "FAIL mutant $label: doesn't compile"; head -5 "$TMPDIR/mvet.log"; fail=1; cp "$TMPDIR/keep" internal/lower/cast_proof.go; return; }
+	echo "compiles"
+	go test -count=1 -v -run "$pins" $P > "$TMPDIR/m.log" 2>&1
+	grep -E -- '^\s*--- FAIL' "$TMPDIR/m.log" | cut -c1-200 | head -8
+	grep -qE -- "^\s*--- FAIL: ${red}" "$TMPDIR/m.log" && echo "PASS mutant red: $label" || { echo "FAIL mutant survived: $label"; fail=1; }
+	cp "$TMPDIR/keep" internal/lower/cast_proof.go
+}
+mutant "unbranding off" '	members := castMembers(source)
+	changed := false' '	if source != nil {
+		return source
+	}
+	members := castMembers(source)
+	changed := false' 'TestUnbrandedCastSourceLowers/Declaration_\|_Expression_as_Identifier'
+mutant "the assignable test dropped" '		if !l.checker.IsTypeAssignableTo(member, target) {' '		if true {' 'TestUnbrandedCastSourceLowers/a_cast_that_only_removes_undefined'
+mutant "the chain cut to one step" '			for depth := 0; depth < 16; depth++ {' '			for depth := 0; depth < 1; depth++ {' 'TestUnbrandedCastSourceLowers/a_brand_chain_three_deep'
+mutant "the words from the unbranded source" 'return l.castStop(node, cause, written, target, field) }' 'return l.castStop(node, cause, source, target, field) }' 'TestUnbrandedCastSourceKeepsWhatsWritten/the_words_name_the_source_as_written'
+echo "== internal/lower, stage3/fixtures and internal/oracle whole"
+go test -count=1 -timeout 100m $P ./stage3/fixtures ./internal/oracle > "$TMPDIR/whole.log" 2>&1; r=$?
+grep -E -- '^(ok|FAIL)|--- FAIL|panic:' "$TMPDIR/whole.log" | cut -c1-300 | head -30
+[ $r = 0 ] && echo "PASS whole" || { echo "FAIL whole"; grep -E '_test.go:[0-9]+:' "$TMPDIR/whole.log" | grep -v 'gate cache' | cut -c1-300 | head -30; fail=1; }
+[ $fail = 0 ] && echo "VERDICT PASS" || { echo "VERDICT FAIL"; false; }
