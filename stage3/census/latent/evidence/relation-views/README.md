@@ -14,3 +14,23 @@ passes. Check that only units with recorded relation-view sites change,
 that no unit newly stops, and that the next stop is visible for the five
 sites in #zkp356b (moduleNameResolver.ts:130 and :2435, symbolWalker.ts:104,
 utilities.ts:11072 and :2014).
+
+## Workspace results
+
+- PASS Main runs the fixture without a finding, and the observer confirms
+  that the unit has no installed view.
+- FAIL Main emits the brief's literal “which no relation view checks”
+  diagnostic. The fixture reaches its return without that finding.
+- PASS Head takes the recorded view at the return, with no finding.
+- PASS Skipping the install fails `TestLatentTakesRecordedRelationView`
+  with `admit: no relation view installed` from the observer.
+- PASS The two-unit fixture leaves the sibling's view untaken in each
+  unit. Both scoped tails run without a finding.
+- PASS The scoped-tail and shared-checker guards each reject their
+  targeted mutation.
+- PASS `latent-whole`, including statecopy, overlaytext, refusalrewrite,
+  and the pass-ledger guard.
+- PASS The diff matcher fires only `every-head`. Local checks pass for
+  `format`, `touched-packages-whole`, `compilercensus`, and
+  `parallelcensus`.
+- FAIL The entry and compiler-directory tsc pairs are pending on Loom.
