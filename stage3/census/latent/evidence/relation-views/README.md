@@ -34,3 +34,44 @@ utilities.ts:11072 and :2014).
   `format`, `touched-packages-whole`, `compilercensus`, and
   `parallelcensus`.
 - FAIL The entry and compiler-directory tsc pairs are pending on Loom.
+
+## Cast follow-up
+
+The reduced `utilities.ts` cast runs with zero checker diagnostics.
+
+```ts
+interface Type { readonly flags: number; }
+interface TypeParameter extends Type { readonly isThisType?: boolean; }
+
+export function isThisTypeParameter(type: Type): boolean {
+    return !!(type.flags & 1 && (type as TypeParameter).isThisType);
+}
+```
+
+Pinned main emits this exact text at the cast (path normalized to
+`optional.ts`). The refusal scan and lowering each emit it.
+
+```text
+optional.ts:5:34: Adamic 0.1 refuses an unproven relation from Type to TypeParameter: optional field isThisType has no proven compatible presence/type; keep compatible optional fields in both views, or construct an object with explicitly compatible fields (adamic/no-optional-widening); use a proven upcast, cast a discriminated object union with unique literal or enum tags to members or a sub-union, or downcast along nominal class ancestry (adamic/no-unchecked-cast)
+```
+
+- PASS The pinned main driver emits the cast finding.
+- FAIL The head clears the finding. The head and skip-install variant
+  both emit the same two findings as pinned main.
+- FAIL The skip-install variant brings back a finding cleared by the
+  head. There is no difference to pin.
+
+The three runs used the same production compiler sources. Rule 1900
+(`castRefusal`) stops this operand-to-target relation before rule 3300.
+Even if rule 3300 reaches this shape, `optionalAtSite` supplies no
+recordable site for the operand-to-target relation. During lowering,
+`castValue` runs `castProof` before `relationViewValue` can apply a view.
+Adding a required member to `TypeParameter` made the cast take the
+structural downcast road with no finding in all three runs. Putting
+`type as Type` in a return slot declared as `TypeParameter` also had no
+finding in all three runs. That is the outgoing-slot relation that
+rule 3300 can record on an `as` expression.
+
+The original return-slot fixture remains the observer pin. Main lowers
+its value plain. Head takes the recorded view, so that unit can show
+findings from production's view registration for the first time.
