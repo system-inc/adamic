@@ -1601,6 +1601,42 @@
       "type_correct_sha256": "08994a222633f264ef774b1738969a06132a4c5ce6f573e21d47a9074fb4b734",
       "exit": 70,
       "stderr": "adamic: panic: field read failed: (type as TypeParameter).isThisType matches no member of boolean | undefined; expected boolean | undefined, found string\n"
+    },
+    "e0ed9b9e58d585e38f75284ca4a3979850ccdc75e62d2f1ef2de9cabcc28e942": {
+      "form": "checked_boundary",
+      "ruling_task": "#db79g62",
+      "ruling": "rulings.md:18 and Adamic's amendment of the descriptor row on #db79g62: a cast to an intersection of plain objects is a checked view of the checker's merged properties, its lie stopped at the read",
+      "declaration": "internal/oracle/testdata/cast_intersection_target/lie.ts:4",
+      "declared_type": "string",
+      "repair_from": "held.a = 5;",
+      "repair_to": "held.a = \"t\";",
+      "type_correct_sha256": "7cbc69319f428c83cef74c94c33dbea429460efe2b23305bdb29a8ffe51c239a",
+      "exit": 70,
+      "stderr": "adamic: panic: field read failed: seen.a is not a string; expected string, found number\n"
+    },
+    "648cc88a07f3f90f250e950fdb4bf9ebae0d057c4f84e280f4bd47d320a07514": {
+      "form": "checked_boundary",
+      "ruling_task": "#db79g62",
+      "ruling": "rulings.md:18 and Adamic's amendment of the descriptor row on #db79g62: a cast to an intersection of plain objects is a checked view of the checker's merged properties, its lie stopped at the read",
+      "declaration": "internal/oracle/testdata/cast_intersection_target/lie-required-first.ts:3",
+      "declared_type": "number",
+      "repair_from": "const value: Opt = { kind: 1 };",
+      "repair_to": "const value: Opt = { kind: 1, a: 4 };",
+      "type_correct_sha256": "79426d8f2c618bbd4afc445ebcf707fddf34516be02ba8ac2502c46f126dfba1",
+      "exit": 70,
+      "stderr": "adamic: panic: field read failed: view(value).a is not initialized; expected number, found missing\n"
+    },
+    "0f6df8f38554c5dc84d0f8c53166ba1d5a6b5b4847823cb3818408dc7f0f55e6": {
+      "form": "checked_boundary",
+      "ruling_task": "#db79g62",
+      "ruling": "rulings.md:18 and Adamic's amendment of the descriptor row on #db79g62: a cast to an intersection of plain objects is a checked view of the checker's merged properties, its lie stopped at the read",
+      "declaration": "internal/oracle/testdata/cast_intersection_target/lie-optional-first.ts:3",
+      "declared_type": "number",
+      "repair_from": "const value: Opt = { kind: 1 };",
+      "repair_to": "const value: Opt = { kind: 1, a: 4 };",
+      "type_correct_sha256": "9750060e99213f21715fae6e451f6c91119350906b25fc8bded6c9337b06f7f9",
+      "exit": 70,
+      "stderr": "adamic: panic: field read failed: view(value).a is not initialized; expected number, found missing\n"
     }
   }
 }
