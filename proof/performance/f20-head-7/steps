@@ -1,0 +1,44 @@
+# Family 20 (#sm4tzrn), an intersection member on the kind-union road, head -7 (Performance). Source after
+# environment.sh, cloud/sandboxed-job.sh, sandboxed_npm stage3/api and sandboxed_products. Never merged.
+set -u
+fail=0
+P=./internal/lower
+pins='^(TestKindUnion.*|TestIntersectionTarget.*|TestCastStopNamesItsCause|TestStructuralViewCast.*|TestJudgingPassStopsNameTheirWhereThroughStopWhere)$'
+out=$(gofmt -l internal/lower internal/oracle); [ -z "$out" ] && echo "PASS gofmt" || { echo "FAIL gofmt: $out"; gofmt -d $out | head -40; fail=1; }
+go vet $P ./internal/oracle > "$TMPDIR/vet.log" 2>&1 && echo "PASS vet" || { echo "FAIL vet"; head -20 "$TMPDIR/vet.log"; fail=1; }
+go test -count=1 -v -run "$pins" $P > "$TMPDIR/pins.log" 2>&1; r=$?
+grep -E -- '^\s*--- FAIL|_test.go:[0-9]+:' "$TMPDIR/pins.log" | cut -c1-500 | head -30
+echo "pins: $(grep -cE -- '^\s*--- PASS' "$TMPDIR/pins.log") passed, $(grep -cE -- '^\s*--- FAIL' "$TMPDIR/pins.log") failed"
+[ $r = 0 ] && echo "PASS pins" || { echo "FAIL pins"; fail=1; }
+opins='^(TestKindUnionCastIntersectionMember|TestIntersectionTargetCast|TestIntersectionDirectEntryChecksAtTheRead)$'
+go test -count=1 -v -run "$opins" ./internal/oracle > "$TMPDIR/opins.log" 2>&1; r=$?
+grep -E -- '^\s*--- (PASS|FAIL)|_test.go:[0-9]+:' "$TMPDIR/opins.log" | grep -v 'gate cache\|oracle_test.go:6' | cut -c1-500 | head -30
+[ $r = 0 ] && echo "PASS oracle pins" || { echo "FAIL oracle pins"; fail=1; }
+mutant() {
+	local label=$1 file=$2 old=$3 new=$4 pkg=$5 run=$6 red=$7
+	echo "== mutant: $label"
+	cp "$file" "$TMPDIR/mkeep"
+	python3 -I - "$file" "$old" "$new" <<'PY' || { echo "FAIL mutant $label: not applied"; fail=1; return; }
+import sys
+path, old, new = sys.argv[1:]
+text = open(path).read()
+if text.count(old) != 1:
+    sys.exit(1)
+open(path, "w").write(text.replace(old, new))
+PY
+	go vet $P > "$TMPDIR/mvet.log" 2>&1 || { echo "FAIL mutant $label: doesn't compile"; head -5 "$TMPDIR/mvet.log"; fail=1; cp "$TMPDIR/mkeep" "$file"; return; }
+	echo "compiles"
+	go test -count=1 -v -run "$run" "$pkg" > "$TMPDIR/m.log" 2>&1
+	grep -E -- '^\s*--- FAIL' "$TMPDIR/m.log" | cut -c1-200 | head -8
+	grep -qE -- "^\s*--- FAIL: ${red}" "$TMPDIR/m.log" && echo "PASS mutant red: $label" || { echo "FAIL mutant survived: $label"; fail=1; }
+	cp "$TMPDIR/mkeep" "$file"
+}
+mutant "the old intersection decline" internal/lower/cast_kind_union.go '		if member.Flags()&checker.TypeFlagsIntersection != 0 {' '		if member.Flags()&checker.TypeFlagsIntersection != 0 && false {' $P "$pins" 'TestKindUnionCastIntersectionMember/tsc.s_refined_call'
+mutant "the old intersection decline, on the oracle" internal/lower/cast_kind_union.go '		if member.Flags()&checker.TypeFlagsIntersection != 0 {' '		if member.Flags()&checker.TypeFlagsIntersection != 0 && false {' ./internal/oracle '^TestKindUnionCastIntersectionMember$' 'TestKindUnionCastIntersectionMember/honest'
+mutant "the per-member readonly test dropped" internal/lower/cast_kind_union_writes.go 'if own := l.checker.GetPropertyOfType(constituent, name); own != nil && l.checker.IsReadonlySymbol(own) {' 'if own := l.checker.GetPropertyOfType(constituent, name); false && own != nil && l.checker.IsReadonlySymbol(own) {' $P "$pins" 'TestKindUnionCastIntersectionMember/a_member.s_readonly_field_written_through_the_merge'
+mutant "the reduced-never test dropped" internal/lower/cast_proof.go '	if enumTagReducedType(l.checker, intersection).Flags()&checker.TypeFlagsNever != 0 {' '	if false && enumTagReducedType(l.checker, intersection).Flags()&checker.TypeFlagsNever != 0 {' $P "$pins" 'TestIntersectionTargetKeepsItsStops/two_literal_tags_that_can.t_meet'
+echo "== internal/lower whole"
+go test -count=1 -timeout 100m $P > "$TMPDIR/whole.log" 2>&1; r=$?
+grep -E -- '^(ok|FAIL)|--- FAIL|panic:' "$TMPDIR/whole.log" | cut -c1-300 | head -20
+[ $r = 0 ] && echo "PASS lower whole" || { echo "FAIL lower whole"; fail=1; }
+[ $fail = 0 ] && echo "VERDICT PASS" || { echo "VERDICT FAIL"; false; }
