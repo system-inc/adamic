@@ -185,15 +185,38 @@ func reportCompilerBug(code *int, output io.Writer) {
 	}
 }
 
-// writeVersion names what a bug report needs, a line each: the commit adamic was built from, the Go that built it, and
-// the clang a native build would run, resolved by toolchain.Path as internal/native's runtimeInputs resolves it. A
-// clang that can't be found or run is its own line, never a failure, since a report is most wanted where the
-// toolchain is broken.
+// releaseVersion is the version a release build is stamped with, `0.7.<block>` for the Loom block it was built from,
+// by `go build -ldflags "-X main.releaseVersion=<version>"`. A dev build leaves it empty. The release build reads the stamp back from the binary's --version before it ships, so a stamp that names
+// a variable no longer here, which go build accepts in silence, fails the release rather than shipping unversioned.
+var releaseVersion string
+
+// releaseCommit is the commit a release build names, stamped beside releaseVersion by `-X main.releaseCommit=<sha>`. go
+// build's own vcs.revision is empty wherever the tree's git isn't one it reads (a sealed build box's, an archive's), and
+// a release that says `(unknown)` can't be traced to its block, so the release build names it outright.
+var releaseCommit string
+
+// writeVersion names what a bug report needs, a line each: the version and commit adamic was built from, the Go that
+// built it, and the clang a native build would run, resolved by toolchain.Path as internal/native's runtimeInputs
+// resolves it. A clang that can't be found or run is its own line, never a failure, since a report is most wanted where
+// the toolchain is broken.
 func writeVersion(output io.Writer) {
 	information, ok := debug.ReadBuildInfo()
-	fmt.Fprintf(output, "adamic %s\n", revision(information, ok))
+	commit := releaseCommit
+	if commit == "" {
+		commit = revision(information, ok)
+	}
+	fmt.Fprintln(output, versionLine(releaseVersion, commit))
 	fmt.Fprintf(output, "go %s\n", runtime.Version())
 	fmt.Fprintln(output, clangVersion())
+}
+
+// versionLine is --version's first line: `adamic <version> (<commit>)` in a release build, so the version is its
+// second word, which an installer reads before it moves a link, and `adamic <commit>` in a dev build.
+func versionLine(version string, commit string) string {
+	if version == "" {
+		return "adamic " + commit
+	}
+	return "adamic " + version + " (" + commit + ")"
 }
 
 // revision is the commit go build stamped, with (modified) when the tree had changes, or unknown when nothing was
