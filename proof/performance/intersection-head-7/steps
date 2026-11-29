@@ -1,0 +1,21 @@
+# Engine 1's second shape, head -7 (Performance, #db79g62): the merged-name pins. Source after environment.sh,
+# cloud/sandboxed-job.sh, sandboxed_npm stage3/api and sandboxed_products. Never merged.
+set -u
+fail=0
+out=$(gofmt -l internal/lower internal/oracle); [ -z "$out" ] && echo "PASS gofmt" || { echo "FAIL gofmt: $out"; fail=1; }
+go vet ./internal/oracle > "$TMPDIR/vet.log" 2>&1 && echo "PASS vet" || { echo "FAIL vet"; head -20 "$TMPDIR/vet.log"; fail=1; }
+opins='^(TestIntersectionTargetMergedNames|TestIntersectionTargetCast|TestIntersectionDirectEntryChecksAtTheRead)$'
+go test -count=1 -v -run "$opins" ./internal/oracle > "$TMPDIR/opins.log" 2>&1; r=$?
+grep -E -- '^\s*--- (PASS|FAIL)|_test.go:[0-9]+:' "$TMPDIR/opins.log" | grep -v 'gate cache\|oracle_test.go:6' | cut -c1-400 | head -30
+[ $r = 0 ] && echo "PASS oracle pins" || { echo "FAIL oracle pins"; fail=1; }
+echo "== mutant: castRoad without its intersection arm, on the merged names"
+cp internal/lower/cast_proof.go "$TMPDIR/okeep"
+python3 -I -c 'import sys; p=sys.argv[1]; t=open(p).read(); o="		if !viewTarget && target.Flags()&checker.TypeFlagsIntersection != 0 {"; assert t.count(o)==1; open(p,"w").write(t.replace(o,"		if false && !viewTarget && target.Flags()&checker.TypeFlagsIntersection != 0 {"))' internal/lower/cast_proof.go
+go vet ./internal/lower > "$TMPDIR/mvet.log" 2>&1 && echo compiles || { echo "FAIL mutant doesn't compile"; fail=1; }
+go test -count=1 -v -run '^TestIntersectionTargetMergedNames$' ./internal/oracle > "$TMPDIR/om.log" 2>&1
+grep -E -- '^\s*--- FAIL|_test.go:[0-9]+:' "$TMPDIR/om.log" | grep -v 'gate cache' | cut -c1-300 | head -8
+for row in 'a_getter_beside_a_field' 'a_plain_field_where_one_member_declares_a_getter'; do
+	grep -qE -- "^\s*--- FAIL: TestIntersectionTargetMergedNames/${row}" "$TMPDIR/om.log" && echo "PASS mutant red: ${row}" || { echo "FAIL mutant survived: ${row}"; fail=1; }
+done
+cp "$TMPDIR/okeep" internal/lower/cast_proof.go
+[ $fail = 0 ] && echo "VERDICT PASS" || { echo "VERDICT FAIL"; false; }
