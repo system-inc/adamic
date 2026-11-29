@@ -1,6 +1,8 @@
 package lower
 
 import (
+	"fmt"
+	"os"
 	"sort"
 	"strings"
 
@@ -93,6 +95,9 @@ func (l *lowering) recordRelationView(node *ast.Node, found *optionalWidening, s
 		l.relationViews = map[*ast.Node]relationView{}
 	}
 	l.relationViews[key] = relationView{source: viewedSource, target: target, refused: node, hidden: *found, fields: fields}
+	if os.Getenv("ADAMIC_TRACE_RELATION_VIEWS") == "1" {
+		fmt.Fprintf(os.Stderr, "relation-view-recorded\t%s\t%s\tkey-is-node=%v target=%s\n", l.program.Where(node), found.property, key == node, l.checker.TypeToString(target))
+	}
 	return true
 }
 
@@ -375,6 +380,15 @@ func (l *lowering) castHasRelationView(node *ast.Node, target *checker.Type) boo
 func (l *lowering) requireOptionalCastView(node, expression *ast.Node, source, target, concreteTarget *checker.Type) error {
 	if l.castHasRelationView(node, concreteTarget) {
 		return nil
+	}
+	if os.Getenv("ADAMIC_TRACE_RELATION_VIEWS") == "1" {
+		entry, recorded := l.relationViews[ast.SkipParentheses(node)]
+		fmt.Fprintf(os.Stderr, "relation-view-missing\t%s\tentries=%d recorded=%v refused-is-node=%v target-same=%v recorded-target=%s concrete-target=%s\n", l.program.Where(node), len(l.relationViews), recorded, recorded && entry.refused == node, recorded && entry.target == concreteTarget, func() string {
+			if recorded {
+				return l.checker.TypeToString(entry.target)
+			}
+			return "-"
+		}(), l.checker.TypeToString(concreteTarget))
 	}
 	field := l.optionalRelationFailure(source, target, expression, map[[2]*checker.Type]bool{})
 	return l.notYet(node, "a cast from "+l.checker.TypeToString(source)+" to "+l.checker.TypeToString(target)+" whose only failure is an optional field the source lacks, which no relation view checks: "+field)
