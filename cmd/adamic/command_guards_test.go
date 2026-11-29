@@ -80,7 +80,7 @@ func TestVersionNamesCommitGoAndClang(t *testing.T) {
 	} else {
 		clang = "clang " + compiler + ": " + strings.TrimSpace(strings.SplitN(string(report), "\n", 2)[0])
 	}
-	want := "adamic " + revision(information, ok) + "\ngo " + runtime.Version() + "\n" + clang + "\n"
+	want := versionLine(releaseVersion, revision(information, ok)) + "\ngo " + runtime.Version() + "\n" + clang + "\n"
 	code, output, diagnostic := runGuardCommand(t, []string{"--version"})
 	if code != 0 || output != want || diagnostic != "" {
 		t.Fatalf("--version: got exit %d, stdout %q, stderr %q; want exit 0 and stdout %q", code, output, diagnostic, want)
@@ -103,6 +103,28 @@ func TestVersionWithoutClangStillExitsZero(t *testing.T) {
 	want := `clang: not found (exec: "clang": executable file not found in $PATH)`
 	if code != 0 || len(lines) != 4 || lines[2] != want || diagnostic != "" {
 		t.Fatalf("--version without clang: got exit %d, stdout %q, stderr %q; want exit 0 and a third line %q", code, output, diagnostic, want)
+	}
+}
+
+// --version's first line names a release build's version, `0.7.<block>`, as its second word, and a dev build's commit
+// alone. TestVersionNamesCommitGoAndClang holds the whole output to versionLine. Mutants: versionLine
+// ignoring its version, so a release prints `adamic <commit>`; or putting the commit second.
+func TestVersionLineNamesTheReleaseAsItsSecondWord(t *testing.T) {
+	t.Parallel()
+	commit := "89c1c7958a9cc358b95fa641a97cca31dd3b718d"
+	for _, test := range []struct {
+		version, want, second string
+	}{
+		{"0.7.4123", "adamic 0.7.4123 (" + commit + ")", "0.7.4123"},
+		{"", "adamic " + commit, commit},
+	} {
+		got := versionLine(test.version, commit)
+		if got != test.want {
+			t.Errorf("versionLine(%q, commit) = %q, want %q", test.version, got, test.want)
+		}
+		if words := strings.Fields(got); len(words) < 2 || words[1] != test.second {
+			t.Errorf("versionLine(%q, commit) = %q, whose second word isn't %q", test.version, got, test.second)
+		}
 	}
 }
 

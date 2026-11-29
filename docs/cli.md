@@ -43,7 +43,7 @@ directory (`cmd/adamic/main.go:relative`). `.a` and `.ts` are both accepted (`do
 | `js <file>` | checks, lowers and prints the program as JavaScript | stdout | `cmd/adamic/main.go:run` |
 | `build <file> -o <out>` | checks, lowers, emits C and compiles it with the runtime to a binary at `<out>` | `<out>` | `cmd/adamic/main.go:run`, `cmd/adamic/tsgo.go:buildWithNative` |
 | `--help`, `-h` | prints the usage; loads nothing | stdout | `cmd/adamic/main.go:run` |
-| `--version` | prints, a line each, `adamic <commit>` (go build's `vcs.revision`, with `(modified)` for a changed tree, or `unknown` when nothing was stamped, as under `go run`), `go <version>`, and `clang <path>: <its --version's first line>` for the clang `toolchain.Path` resolves; a clang that can't be found or run is `clang: not found (<error>)` and still exits 0; loads nothing | stdout | `cmd/adamic/main.go:run,writeVersion,revision,clangVersion` |
+| `--version` | prints, a line each, `adamic 0.7.<block> (<commit>)` in a release build, whose version names the Loom block it was built from, so the version is the second word, and `adamic <commit>` in a dev build (a release build is stamped by `-ldflags "-X main.releaseVersion=<version> -X main.releaseCommit=<sha>"`; otherwise the commit is go build's `vcs.revision`, with `(modified)` for a changed tree, or `unknown` when nothing was stamped, as under `go run`), `go <version>`, and `clang <path>: <its --version's first line>` for the clang `toolchain.Path` resolves; a clang that can't be found or run is `clang: not found (<error>)` and still exits 0; loads nothing | stdout | `cmd/adamic/main.go:run,releaseVersion,releaseCommit,writeVersion,versionLine,revision,clangVersion` |
 
 `c` and `js` take exactly one file, and may follow it with `--module-format <format>`
 (`cmd/adamic/main.go:run,renderArguments`); `types` takes one or more
@@ -131,7 +131,8 @@ working directory that can't be read.
 `TestUsageExitStatus` pins 2 and the exact usage text (`cmd/adamic/command_guards_test.go:TestUsageExitStatus`);
 `TestHelpPrintsUsageToStdout` pins `--help` and `-h` at 0 with the usage on stdout, `TestVersionNamesCommitGoAndClang`
 and `TestVersionWithoutClangStillExitsZero` pin `--version`'s three lines at 0, with a clang and without one, and
-`TestRevisionReadsTheStamp` its commit line (`cmd/adamic/command_guards_test.go:TestHelpPrintsUsageToStdout,TestVersionNamesCommitGoAndClang,TestVersionWithoutClangStillExitsZero,TestRevisionReadsTheStamp`);
+`TestVersionLineNamesTheReleaseAsItsSecondWord` the release and dev forms of its first line, and
+`TestRevisionReadsTheStamp` its commit (`cmd/adamic/command_guards_test.go:TestHelpPrintsUsageToStdout,TestVersionNamesCommitGoAndClang,TestVersionWithoutClangStillExitsZero,TestVersionLineNamesTheReleaseAsItsSecondWord,TestRevisionReadsTheStamp`);
 `TestBuildWASISanitizeTarget{Before,After}Source` pin a target refusal at 1 with its text, on a file
 that loads (`cmd/adamic/command_guards_test.go:TestBuildWASISanitizeTargetBeforeSource,TestBuildWASISanitizeTargetAfterSource,assertWASISanitizeRefusal`); `TestBuildTargetParsing` pins three malformed
 `--target`s at 2 (`cmd/adamic/target_test.go:TestBuildTargetParsing`); `TestCompilerBugExitsFour` and
