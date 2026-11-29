@@ -57,8 +57,10 @@ var castStopProbes = []struct {
 	// built now (cast_dictionary_view_test.go).
 	{"map-like dictionary", "interface MapLike<T> { [index: string]: T } function f(x: object): MapLike<number> { return x as MapLike<number>; }", false,
 		"stage 0 can't lower a checked dictionary view of MapLike<number> over object yet"},
-	{"intersection", "interface A { readonly a: number } interface B { readonly b: number } function f(x: A): A & B { return x as A & B; }", false,
-		"stage 0 can't lower a checked view of the intersection A & B over A yet"},
+	// An intersection of plain objects lowers as their merged view (cast_intersection_target_test.go, engine 1's second
+	// shape); one whose member isn't a plain object, a type parameter here, keeps this stop.
+	{"intersection", "interface A { readonly a: number } function f<T extends object>(x: A): A & T { return x as A & T; }", false,
+		"stage 0 can't lower a checked view of the intersection A & T over A yet"},
 	{"intersection with a callable", "interface A { readonly a: number } function f(x: A): A & (() => void) { return x as A & (() => void); }", true,
 		"a cast the runtime can't check: a cast from A to () => void, which asserts a call signature; prove the callable body"},
 	{"constrained type parameter", "interface A { readonly a: number } function f<T extends { readonly n: number }>(x: T): A & T { return x as A & T; }", false,
