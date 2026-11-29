@@ -2,6 +2,7 @@ package lower
 
 import (
 	"errors"
+	"sync/atomic"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/system-inc/adamic/internal/ir"
@@ -220,13 +221,24 @@ func (l *lowering) firstLinkBudgetSpent() bool {
 	return l.firstLinkOverflow != ""
 }
 
-// firstLinkOverflowNow is RelationOverflow's text for the lowering's checker now, or a test's stand-in's.
+// firstLinkOverflowNow is RelationOverflow's text for the lowering's checker now, or a test's stand-in's: the lowering's
+// own firstLinkOverflowCheck, or relationOverflowStandIn for every lowering. It's the lowering's one read of the
+// relation budget, in a first link and in countTypeTargets' asks in any lowering (countTypeBudgetSpent).
 func (l *lowering) firstLinkOverflowNow() string {
 	if l.firstLinkOverflowCheck != nil {
 		return l.firstLinkOverflowCheck()
 	}
+	if standIn := relationOverflowStandIn.Load(); standIn != nil {
+		return (*standIn)()
+	}
 	return l.program.RelationOverflow(l.checker)
 }
+
+// relationOverflowStandIn, set only by tests, stands in for RelationOverflow in firstLinkOverflowNow for every lowering
+// the package makes while it's set, so a pin plants a budget spent partway through a whole lowering, which a lowering's
+// own firstLinkOverflowCheck, set once the lowering is made, can't (#wavembw). Tests that set it aren't parallel, and no
+// parallel test runs beside a sequential one. It's nil outside those tests.
+var relationOverflowStandIn atomic.Pointer[func() string]
 
 // firstLinkRewriteSkip notes that a pass that rewrites the IR skipped its work past a stop.
 func (l *lowering) firstLinkRewriteSkip(name string, rewrites bool) {

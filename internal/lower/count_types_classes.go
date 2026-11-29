@@ -37,15 +37,39 @@ import (
 // excess-property check reads it.
 
 // countTypeClassesTally counts, while a test sets it, what countTypeTargets did: the checker's assignability answers
-// it asked for, the class pairs they should be, and the records and targets with the classes they made, so a pin holds
-// the asks to one per pair of classes. It's nil outside those tests (#mh5kdde).
+// it asked for, the class pairs they should be, the pairs the primitive prune answered without asking
+// (countTypePrimitive), and the records and targets with the classes they made, so a pin holds the asks to one per
+// pair of classes the prune left. It's nil outside those tests (#mh5kdde, #wavembw).
 var countTypeClassesTally atomic.Pointer[countTypeClassesCounts]
 
 // countTypeClassesCounts is the tally's counts, summed over every countTypeTargets the lowerings made while it was set
 // (#mh5kdde).
 type countTypeClassesCounts struct {
-	runs, asks, pairs, records, sourceClasses, targets, targetClasses atomic.Int64
+	runs, asks, pairs, pruned, records, sourceClasses, targets, targetClasses atomic.Int64
 }
+
+// countTypeBudgetEvery is how many asks countTypeTargets makes between two reads of the checker's relation budget
+// (#wavembw). On tsc's first link the matrix is 11,877 target classes by 3,860 record classes, 45.8M asks, and the
+// first 3.4M took 4 s, about 1.2 µs an ask; then the budget was spent, every ask after it overflowed, reported a TS2859
+// and deduped it against every TS2859 before it, all at one location, so the asks past the budget cost more each, and
+// the run never ended (J-59990qw).
+//
+// The lowering's own read, RelationOverflow, ranges over every relation cache, about 0.22 s on tsc, and no count of
+// asks between two such reads keeps both of what matters: under a second of reads on tsc's matrix wants 10M or more
+// asks between them, and the asks past the budget before a read sees it want a few thousand at most, since each one's
+// dedupe walks all before it. So the read every countTypeBudgetEvery asks is the last ask's own pair, whether the
+// checker cached it marked as overflowed (countTypeOverflowMark), a single lookup in the assignable relation. Once the
+// budget is spent every ask overflows, so the pair asked last is marked, and only then is RelationOverflow read, for
+// its text and the stop. 1,024 asks between reads is about 45,000 lookups over tsc's whole matrix, a few microseconds
+// each, a fraction of a second, and at most 1,024 asks past the budget before the stop, 1,024 TS2859s whose dedupe is
+// about half a million comparisons.
+const countTypeBudgetEvery = 1 << 10
+
+// countTypeBudgetWholeEvery is how many asks countTypeTargets makes between two reads of RelationOverflow itself, for
+// an overflow the last ask's mark doesn't show: a budget near its end overflows the asks that need many steps while a
+// cheap last ask still fits (#wavembw). Each ask fills the cache, so that stretch is short; this read bounds it. At
+// 16.8M asks apart, tsc's 45.8M-pair matrix reads it twice, under half a second.
+const countTypeBudgetWholeEvery = 1 << 24
 
 // resolveCountTypesCompare, set only by tests, asks the checker for the whole matrix of targets and records again
 // beside the shared answers, and panics where a target's row or a pair's relation overflow differs from its classes'
@@ -55,8 +79,13 @@ var resolveCountTypesCompare atomic.Bool
 
 // countTypeTargets fills FunctionTypeTargets for types, a target's row being every closure record whose type is
 // assignable to it, in record order, as asking each record of each target would (#mh5kdde).
-func (l *lowering) countTypeTargets(types map[int]*checker.Type) {
-	l.result.FunctionTypeTargets = map[int][]int{}
+//
+// Every countTypeBudgetEvery asks it reads whether the checker's relation budget is spent (countTypeBudgetSpent), and
+// once it is, it stops asking and returns the overflow as the lowering's stop, named at resolveCountTypes, with
+// FunctionTypeTargets left nil: no row is written, so none is read as complete, and a reader that meets no row bounds
+// a call by ClosureTargets, as it does before resolveCountTypes runs (#wavembw).
+func (l *lowering) countTypeTargets(types map[int]*checker.Type) error {
+	l.result.FunctionTypeTargets = nil
 	ids := make([]int, 0, len(types))
 	targets := make([]*checker.Type, 0, len(types))
 	for id, proven := range types {
@@ -78,18 +107,36 @@ func (l *lowering) countTypeTargets(types map[int]*checker.Type) {
 		overflows = make([][]bool, len(targetRepresentatives))
 	}
 	rows := make([][]int, len(targetRepresentatives))
+	asks := 0
 	for targetClass, target := range targetRepresentatives {
 		assignable := make([]bool, len(sourceRepresentatives))
 		if compare {
 			overflows[targetClass] = make([]bool, len(sourceRepresentatives))
 		}
+		primitive := countTypePrimitive(target)
 		for sourceClass, source := range sourceRepresentatives {
+			// An object type is never assignable to a primitive, so the answer is false without asking, as asking would
+			// give (countTypePrimitive) (#wavembw).
+			if primitive && source.Flags()&checker.TypeFlagsObject != 0 {
+				if tally != nil {
+					tally.pruned.Add(1)
+				}
+				continue
+			}
 			assignable[sourceClass] = l.checker.IsTypeAssignableTo(source, target)
+			asks++
 			if tally != nil {
 				tally.asks.Add(1)
 			}
 			if compare {
 				overflows[targetClass][sourceClass] = countTypeOverflowed(l.checker, source, target)
+			}
+			if asks%countTypeBudgetEvery == 0 {
+				if overflow := l.countTypeBudgetSpent(asks, source, target, assignable[sourceClass]); overflow != "" {
+					stop := l.relationOverflowStop(overflow)
+					stop.What = "resolveCountTypes' count targets, asked until " + stop.What
+					return stop
+				}
 			}
 		}
 		rows[targetClass] = []int{}
@@ -101,6 +148,7 @@ func (l *lowering) countTypeTargets(types map[int]*checker.Type) {
 	}
 	// Each target holds a row of its own, as each did when it built its own, so nothing written through one target's
 	// row reaches another's (#mh5kdde).
+	l.result.FunctionTypeTargets = make(map[int][]int, len(ids))
 	for index, id := range ids {
 		l.result.FunctionTypeTargets[id] = slices.Clone(rows[targetClassOf[index]])
 	}
@@ -115,7 +163,52 @@ func (l *lowering) countTypeTargets(types map[int]*checker.Type) {
 	if compare {
 		l.countTypeTargetsCompared(ids, targets, targetClassOf, sourceClassOf, overflows)
 	}
+	return nil
 }
+
+// countTypeBudgetSpent is RelationOverflow's text once the checker's relation budget is spent, or "", read after
+// countTypeTargets' asks-th ask, whether source is assignable to target, whose answer was assignable
+// (countTypeBudgetEvery says why it reads that pair). The text is the lowering's own read, firstLinkOverflowNow, which
+// is RelationOverflow in any lowering but where a test stands in for it. A stand-in, the lowering's
+// firstLinkOverflowCheck or relationOverflowStandIn, answers for the whole read, the pair's mark included, since a
+// budget a pin plants marks no pair (#wavembw).
+func (l *lowering) countTypeBudgetSpent(asks int, source, target *checker.Type, assignable bool) string {
+	standIn := l.firstLinkOverflowCheck != nil || relationOverflowStandIn.Load() != nil
+	if !standIn && asks%countTypeBudgetWholeEvery != 0 {
+		// An overflowed ask answers not assignable, so one that answered assignable didn't overflow.
+		if assignable {
+			return ""
+		}
+		// A mark that can't be read is read as one, so the whole read decides, which fails closed.
+		if overflowed, unreadable := countTypeOverflowMark(l.checker, source, target); unreadable == "" && !overflowed {
+			return ""
+		}
+	}
+	return l.firstLinkOverflowNow()
+}
+
+// countTypePrimitive is whether a count target is a primitive: a string, number, bigint, boolean or symbol, a literal
+// or unique symbol of those, an enum or an enum member, null, undefined, void or never, or a union only of those. No
+// object type is assignable to one: the relater's isRelatedToEx answers an object source against a primitive target by
+// isSimpleTypeRelatedTo alone, which relates no object to any of these, and a union of them member by member. So
+// countTypeTargets answers a closure record's object type against one false without asking, as asking would, and a
+// target whose records are all object types has its row present and empty (#wavembw). A template literal type or a
+// string mapping isn't counted, since either may hold a type variable. Any, unknown, object, {}, a type parameter, an
+// intersection and every object type aren't primitives here: a closure can be assignable to each of them.
+func countTypePrimitive(proven *checker.Type) bool {
+	flags := proven.Flags()
+	if flags&checker.TypeFlagsUnion != 0 {
+		return !slices.ContainsFunc(proven.Types(), func(member *checker.Type) bool { return !countTypePrimitive(member) })
+	}
+	return flags != 0 && flags&^countTypePrimitiveFlags == 0
+}
+
+// countTypePrimitiveFlags are the type flags of the types countTypePrimitive counts, a union's members' (#wavembw).
+const countTypePrimitiveFlags = checker.TypeFlagsString | checker.TypeFlagsStringLiteral | checker.TypeFlagsNumber |
+	checker.TypeFlagsNumberLiteral | checker.TypeFlagsBigInt | checker.TypeFlagsBigIntLiteral | checker.TypeFlagsBoolean |
+	checker.TypeFlagsBooleanLiteral | checker.TypeFlagsESSymbol | checker.TypeFlagsUniqueESSymbol | checker.TypeFlagsEnum |
+	checker.TypeFlagsEnumLiteral | checker.TypeFlagsNull | checker.TypeFlagsUndefined | checker.TypeFlagsVoid |
+	checker.TypeFlagsNever
 
 // countTypeTargetsCompared asks the checker every record of every target, as resolveCountTypes did before the
 // classes, and panics where a target's row isn't the one its class gave it, or where a record's relation to a target
@@ -418,6 +511,17 @@ func assignableRelationKey(source *checker.Type, target *checker.Type, intersect
 // where it's expected panics, since only the comparison asks and a comparison that can't read it compares nothing
 // (#mh5kdde).
 func countTypeOverflowed(typeChecker *checker.Checker, source, target *checker.Type) bool {
+	overflowed, unreadable := countTypeOverflowMark(typeChecker, source, target)
+	if unreadable != "" {
+		panic("count type classes comparison (#mh5kdde): " + unreadable + ", so an overflow can't be compared")
+	}
+	return overflowed
+}
+
+// countTypeOverflowMark is whether the checker's assignable relation holds source and target marked as overflowed, or
+// what of the relation couldn't be read, which countTypeOverflowed panics on and countTypeBudgetSpent reads as a mark
+// (#mh5kdde, #wavembw).
+func countTypeOverflowMark(typeChecker *checker.Checker, source, target *checker.Type) (overflowed bool, unreadable string) {
 	// isTypeRelatedTo relates a fresh literal's regular type, and caches the pair under that (#mh5kdde).
 	if source.Flags()&checker.TypeFlagsFreshable != 0 && source.AsLiteralType().FreshType() == source {
 		source = source.AsLiteralType().RegularType()
@@ -428,23 +532,23 @@ func countTypeOverflowed(typeChecker *checker.Checker, source, target *checker.T
 	key, _ := assignableRelationKey(source, target, checker.IntersectionStateNone, false, false)
 	relation := reflect.ValueOf(typeChecker).Elem().FieldByName("assignableRelation")
 	if !relation.IsValid() || relation.Kind() != reflect.Pointer {
-		panic("count type classes comparison (#mh5kdde): the checker's assignableRelation isn't readable, so an overflow can't be compared")
+		return false, "the checker's assignableRelation isn't readable"
 	}
 	if relation.IsNil() {
-		return false
+		return false, ""
 	}
 	results := relation.Elem().FieldByName("results")
 	if !results.IsValid() || results.Kind() != reflect.Map || results.Type().Key() != reflect.TypeOf(key) {
-		panic("count type classes comparison (#mh5kdde): the assignable relation's results aren't readable, so an overflow can't be compared")
+		return false, "the assignable relation's results aren't readable"
 	}
 	entry := results.MapIndex(reflect.ValueOf(key))
 	if !entry.IsValid() {
-		return false
+		return false, ""
 	}
 	switch entry.Kind() {
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
 	default:
-		panic("count type classes comparison (#mh5kdde): the assignable relation's result isn't a flag word, so an overflow can't be compared")
+		return false, "the assignable relation's result isn't a flag word"
 	}
-	return entry.Uint()&uint64(checker.RelationComparisonResultComplexityOverflow) != 0
+	return entry.Uint()&uint64(checker.RelationComparisonResultComplexityOverflow) != 0, ""
 }
