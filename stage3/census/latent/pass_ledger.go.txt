@@ -76,9 +76,8 @@ var latentPostLoweringSteps = []latent.PassStep{
 	{Name: "checkOptionalMemberPresence"},
 	{Name: "checkViewCopies"},
 	// checkRelationViewsTaken refuses each relation rule 3300 let cross as a checked view (rulings.md:72,
-	// #0b9xqhh) that no lowering viewed. Its entries are recorded by the refusal pass, which the census
-	// runs on a lowering of its own (latentScan), never on a unit's, so a body lowered on its own holds
-	// none and the pass is recorded as not run.
+	// #0b9xqhh) that no lowering viewed. The first-error driver installs the file's scan entries in
+	// each unit, so checking them here would refuse sites belonging to other units.
 	{Name: "checkRelationViewsTaken"},
 	{Name: "checkViewWidenedReads"},
 	// checkRangeUnionReads stops every IR expression that reads an object operand's layout raw where that operand
