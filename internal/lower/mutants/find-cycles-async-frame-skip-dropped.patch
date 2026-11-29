@@ -1,0 +1,11 @@
+--- a/internal/lower/graph_types.go
++++ b/internal/lower/graph_types.go
+@@ -122,7 +122,7 @@
+ 				// A first-link lowering passes over a variable a trapped unit declares: the unit's stub never makes
+ 				// its frame, so no cell of it is held. A live one still stops here, which traps it, and the run
+ 				// again passes over it, where it met the variable again, a Gap (#wavembw, wall 9).
+-				if f.l.firstLinkSkips(f.l.localNodes[local]) {
++				if false && f.l.firstLinkSkips(f.l.localNodes[local]) {
+ 					continue
+ 				}
+ 				refusal := &Refused{

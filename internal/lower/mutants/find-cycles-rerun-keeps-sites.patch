@@ -1,0 +1,11 @@
+--- a/internal/lower/cycles_rerun.go
++++ b/internal/lower/cycles_rerun.go
+@@ -88,7 +88,7 @@
+ 		program.Classes[index].Graph = index < len(start.graphClasses) && start.graphClasses[index]
+ 		program.Classes[index].ProgramRegion = index < len(start.programClasses) && start.programClasses[index]
+ 	}
+-	if dropped := l.resultSitings - start.sitings; dropped > 0 {
++	if dropped := l.resultSitings - start.sitings; dropped > 0 && false {
+ 		program.Main = droppedAllocationSites(reflect.ValueOf(program.Main), dropped).Interface().([]ir.Statement)
+ 		for index := range program.Functions {
+ 			program.Functions[index].Body = droppedAllocationSites(reflect.ValueOf(program.Functions[index].Body), dropped).Interface().([]ir.Statement)
