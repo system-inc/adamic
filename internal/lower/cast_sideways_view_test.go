@@ -158,7 +158,7 @@ console.log(String(link(new Lazy(), extra)));`, "a checked view of Chain over Re
 func TestSidewaysViewLeavesTheHiddenOptionalUpcastRefused(t *testing.T) {
 	t.Parallel()
 	related := `interface Related { readonly messageText: string; readonly category: number; readonly code: number }
-interface Chain { readonly messageText: string; readonly category: number; readonly code: number; readonly next?: Chain[] }
+interface Chain { readonly messageText: string; readonly category: number; readonly code: number; readonly next?: Chain[] | undefined }
 function chainOf(diagnostic: Related): Chain {
 	return { messageText: diagnostic.messageText, category: diagnostic.category, code: diagnostic.code, next: (diagnostic as Chain).next };
 }
