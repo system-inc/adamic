@@ -432,6 +432,36 @@
       "ruling_task": "#k7g6f9h",
       "lifting_task": "#n0744ek",
       "stderr": "adamic: panic: a spread of a value not stored as a plain object into an object literal isn't built yet (#k7g6f9h)\n"
+    },
+    "e97cb727cf1eb5449439c6b4ce9b1b9ef78c32391c11ef4a5b336385a0302221": {
+      "path": "internal/oracle/testdata/records_dictionary_view/array_cast.ts",
+      "ruling_task": "#2v3xtgm",
+      "lifting_task": "#28ryata",
+      "stderr": "adamic: panic: a cast to an index-signature type of a value not held as a record isn't built yet\n"
+    },
+    "4bdabb8c232c201b414b8e0f490016e714d5c3373047d083aec61677b29dae55": {
+      "path": "internal/oracle/testdata/records_dictionary_view/class_instance.ts",
+      "ruling_task": "#2v3xtgm",
+      "lifting_task": "#28ryata",
+      "stderr": "adamic: panic: a cast to an index-signature type of a value not held as a record isn't built yet\n"
+    },
+    "67469442ef585ee29cf002612c3fdbc028da0e1ca14620a5a1677d2a8e850357": {
+      "path": "internal/oracle/testdata/records_dictionary_view/fixed_literal.ts",
+      "ruling_task": "#2v3xtgm",
+      "lifting_task": "#28ryata",
+      "stderr": "adamic: panic: a cast to an index-signature type of a value not held as a record isn't built yet\n"
+    },
+    "6f721c4a6dcbe73f9ff212bef1ac0d3f1fc1cc6bcccc62ad740cfb7169fcdc9a": {
+      "path": "internal/oracle/testdata/records_dictionary_view/boolean_record.ts",
+      "ruling_task": "#2v3xtgm",
+      "lifting_task": "#28ryata",
+      "stderr": "adamic: panic: a cast to an index-signature type of a record whose values aren't held as references isn't built yet\n"
+    },
+    "9cd93fcc043afde8340ca9821c50e7f8e3083c9ed88714ae4f964e9bbe6db3b2": {
+      "path": "internal/oracle/testdata/records_dictionary_view/number_record.ts",
+      "ruling_task": "#2v3xtgm",
+      "lifting_task": "#28ryata",
+      "stderr": "adamic: panic: a cast to an index-signature type of a record whose values aren't held as references isn't built yet\n"
     }
   }
 }
