@@ -1953,6 +1953,9 @@ reads cmd/adamic-test262 internal/lower/*.go
 reads stage1/cohere/estree internal/native_runtime/c/*.[ch]
 reads stage1/cohere/markdownblocks internal/native/*.go
 reads cloud cloud/fast-gate/generated.json generated
+# cloud's TestInstallInstallsOnlyACheckedRelease and TestInstallLeavesAFileAtTheLinkAlone (cloud/install_test.go) run the
+# release installer at adamic's root, `sh ../install.sh`, so an edit to it reruns cloud (#ghinstall).
+reads cloud install.sh
 # cmd/adamic's TestDocumentedCitationsResolve (cli_doc_test.go) reads docs/cli.md and every path it cites but Go, which
 # treewalk reads: another file's lines, or that a path exists. Main 31408f80's page cites docs, cloud scripts, oracle
 # hosts, bridge/tsgo/README.md and internal/native_runtime/c's sources, each class keyed by its directory so a new
