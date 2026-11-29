@@ -204,7 +204,21 @@ func (l *lowering) kindUnionWriteHeld(part *ast.Node, proof *kindUnion, name str
 		if property == nil || property.Flags&ast.SymbolFlagsProperty == 0 {
 			return l.notYet(part, write+", where "+l.checker.TypeToString(carrier.of)+" carries "+proof.field+" "+l.checker.TypeToString(carrier.literal)+" but its layout holds no "+name)
 		}
-		if l.checker.IsReadonlySymbol(property) {
+		// The checker's merged symbol for an intersection reads writable when any member declares the field writable,
+		// so `CallExpression & { readonly expression: Identifier }` holds expression writable to IsReadonlySymbol. A
+		// member's readonly is still a promise a reader of that member leans on (a hoisted read, a shared value), so an
+		// intersection carrier declares name readonly when any member's own property of that name does (#sm4tzrn), the
+		// carrier a kind union's intersection member brings here, or an intersection alias the index files. Failing
+		// closed costs a write the merge would allow, never a promise broken.
+		readonly := l.checker.IsReadonlySymbol(property)
+		if carrier.of.Flags()&checker.TypeFlagsIntersection != 0 {
+			for _, constituent := range carrier.of.Types() {
+				if own := l.checker.GetPropertyOfType(constituent, name); own != nil && l.checker.IsReadonlySymbol(own) {
+					readonly = true
+				}
+			}
+		}
+		if readonly {
 			return l.notYet(part, write+", where "+l.checker.TypeToString(carrier.of)+" carries "+proof.field+" "+l.checker.TypeToString(carrier.literal)+" but declares "+name+" readonly")
 		}
 	}

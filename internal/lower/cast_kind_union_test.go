@@ -74,9 +74,10 @@ console.log(String(target(property).pos) + ' ' + String(target(element).end));
 }
 
 // What the kind-union road leaves stopped: in .a the cast is a check no proof erases, and its fix narrows by
-// the tag; in .a a source whose tag can only be one of the target's kinds makes the test vacuous; a target
-// holding an intersection is a later head, NotYet in .ts (Adamic's principle on #b5w3ycg, Nov 22); and a member
-// that could be written, through the source, a slot it can't hold is no checked view, refused.
+// the tag; in .a a source whose tag can only be one of the target's kinds makes the test vacuous; and a member
+// that could be written, through the source, a slot it can't hold is no checked view, refused. A member that's an
+// intersection of plain objects lowers since #sm4tzrn (TestKindUnionCastIntersectionMember), and one the road
+// turns away is pinned there.
 func TestKindUnionCastStaysRefused(t *testing.T) {
 	t.Parallel()
 	cast := "function target(node: Node): Expression { return (node as PropertyAccessExpression | ElementAccessExpression).expression; }\n"
@@ -89,7 +90,6 @@ interface PropertyAccessExpression extends Node { readonly kind: SyntaxKind.Prop
 interface ElementAccessExpression extends Node { readonly kind: SyntaxKind.ElementAccessExpression; readonly expression: Node }
 function target(node: Node): Node { return (node as PropertyAccessExpression | ElementAccessExpression).expression; }
 `, ".a", "whose tag test is vacuous"},
-		{"intersection member", kindUnionModel + "interface Extra { readonly extra: number }\nfunction target(node: Node): Expression { return (node as (PropertyAccessExpression & Extra) | ElementAccessExpression).expression; }\n", ".ts", "stage 0 can't lower a checked view of the union ElementAccessExpression | (PropertyAccessExpression & Extra) over Node, whose member PropertyAccessExpression & Extra is an intersection yet"},
 		{"widened slot", `enum SyntaxKind { Identifier = 80, Leaf = 90, Other = 91 }
 interface Node { readonly kind: SyntaxKind; parent: Node }
 interface Identifier extends Node { readonly kind: SyntaxKind.Identifier; readonly text: string }
@@ -108,6 +108,153 @@ function target(node: Node): Node { return (node as Leaf | Other).parent; }
 			}
 		})
 	}
+}
+
+// kindUnionIntersectionModel is tsc's RequireOrImportCall in small: an open kind on Node, kinded interfaces below
+// it, and a member that refines CallExpression's expression to an Identifier by an intersection.
+const kindUnionIntersectionModel = `interface Node { readonly kind: number }
+interface CallExpression extends Node { readonly kind: 1; readonly expression: Node; readonly arguments: readonly Node[] }
+interface Identifier extends Node { readonly kind: 2; readonly text: string }
+interface PropertyAccess extends Node { readonly kind: 3; readonly name: Identifier }
+type RequireCall = CallExpression & { readonly expression: Identifier };
+`
+
+// A kind union one of whose members is an intersection of plain objects (#sm4tzrn: tsc's RequireOrImportCall and
+// BindableStaticElementAccessExpression) lowers in .ts as a union of interfaces does: one tag test over exactly the
+// members' kinds, and each member's checked view, the intersection's over the checker's merged properties, so the
+// expression it refines to an Identifier is a checked read. The program agrees with Node. The member
+// TestKindUnionCastStaysRefused held NotYet as a later head until this, PropertyAccessExpression & Extra, lowers too.
+//
+// What the road still turns away keeps its stop at compile time. A write through the union of a field one member of
+// an intersection declares readonly, where the merge reads it writable since another member's is, is NotYet in the
+// write's words, as an interface carrier declaring it readonly is (kindUnionWriteHeld). A member intersected with a
+// type parameter is no plain object, and a member whose tags can't meet is one tsc reduces to never, with no field a
+// view could check: both keep castIntersectionMember's NotYet. The never member is held twice: tsc lists no property
+// of it, so fieldLiteral finds no tag and kindUnionCast takes nothing even past the gate, and dropping
+// viewableIntersection's reduced-never test alone leaves this row stopped (J-xapj6d3); that mutant reds
+// TestIntersectionTargetKeepsItsStops' "two literal tags that can't meet" instead. Mutants red here: kindUnionCast's
+// old intersection decline (both lowering rows), and kindUnionWriteHeld without its per-member readonly test ("a
+// member's readonly field written through the merge").
+func TestKindUnionCastIntersectionMember(t *testing.T) {
+	t.Parallel()
+	t.Run("tsc's refined call", func(t *testing.T) {
+		t.Parallel()
+		program := lowersAndAgreesWithNodeAs(t, kindUnionIntersectionModel+`function required(n: Node): string {
+	const x = n as RequireCall | PropertyAccess;
+	if (x.kind === 1) {
+		return x.expression.text;
+	}
+	return x.name.text;
+}
+const id: Identifier = { kind: 2, text: 'fs' };
+const joined: Identifier = { kind: 2, text: 'join' };
+const call: CallExpression = { kind: 1, expression: id, arguments: [joined] };
+const access: PropertyAccess = { kind: 3, name: joined };
+console.log(required(call) + ' ' + required(access));
+`, ".ts")
+		casts, reads := 0, 0
+		inspect := func(node any) bool {
+			switch node := node.(type) {
+			case ir.CheckedCast:
+				casts++
+				kinds := map[float64]bool{}
+				for _, allowed := range node.Allowed {
+					if constant, ok := allowed.(ir.NumberConstant); ok {
+						kinds[constant.Value] = true
+					}
+				}
+				if node.Field != "kind" || node.FieldType != ir.Number || !node.CheckedFields || len(node.Allowed) != 2 || !kinds[1] || !kinds[3] {
+					t.Errorf("the cast tests %q against %#v of type %v, checked fields %v; want kind against exactly 1 and 3", node.Field, node.Allowed, node.FieldType, node.CheckedFields)
+				}
+			case ir.Property:
+				if node.Name == "expression" {
+					reads++
+					if !program.CheckedRead(node) {
+						t.Error("x.expression through the intersection member's view isn't a checked read")
+					}
+				}
+			}
+			return true
+		}
+		walk(program.Main, inspect)
+		for _, function := range program.Functions {
+			walk(function.Body, inspect)
+		}
+		if casts != 1 || reads == 0 {
+			t.Fatalf("got %d checked casts and %d reads of expression, want 1 and some", casts, reads)
+		}
+	})
+	t.Run("the later head", func(t *testing.T) {
+		t.Parallel()
+		if _, err := lowerSourceAs(t, kindUnionModel+"interface Extra { readonly extra: number }\nfunction target(node: Node): Expression { return (node as (PropertyAccessExpression & Extra) | ElementAccessExpression).expression; }\n", ".ts"); err != nil {
+			t.Fatal(err)
+		}
+	})
+	for _, probe := range []struct{ name, source, words string }{
+		{"a member's readonly field written through the merge", `interface Node { readonly kind: number }
+interface Identifier extends Node { readonly kind: 2; readonly text: string }
+interface CallExpression extends Node { readonly kind: 1; expression: Node }
+interface PropertyAccess extends Node { readonly kind: 3; expression: Node; readonly name: Identifier }
+type FrozenCall = CallExpression & { readonly expression: Node };
+function repoint(n: Node, to: Identifier): void {
+	const v = n as FrozenCall | PropertyAccess;
+	v.expression = to;
+}
+const id: Identifier = { kind: 2, text: 'fs' };
+const call: CallExpression = { kind: 1, expression: id };
+repoint(call, id);
+console.log(String(call.expression.kind));
+`, "declares expression readonly"},
+		{"a type parameter member", kindUnionIntersectionModel + "function f<T extends object>(n: Node): Node { return n as (CallExpression & T) | PropertyAccess; }\n", "is an intersection"},
+		{"tags that can't meet", kindUnionIntersectionModel + "type Misfit = CallExpression & { readonly kind: 2 };\nfunction f(n: Node): Node { return n as Misfit | PropertyAccess; }\n", "is an intersection"},
+	} {
+		t.Run(probe.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := lowerSourceAs(t, probe.source, ".ts")
+			var notYet *NotYet
+			if !errors.As(err, &notYet) || !strings.Contains(err.Error(), probe.words) {
+				t.Fatalf("want NotYet containing %q, got %v", probe.words, err)
+			}
+		})
+	}
+	// The source side of shape 2's premise 3 (Lower's should): a field the source holds readonly that every carrier of
+	// the union's tags declares writable, written through the kind union's result with a value reaching the write. It's
+	// main's kind-union write road, not the intersection's (#b5w3ycg head 2): kindUnionWriteHeld judges the write by
+	// every declared carrier of the tags, so it lowers as the same write through two interface members or one does at
+	// main (J-wp8p9nm), and a carrier declaring the field readonly, a holder the write would break, stops it in the
+	// write's words. The view-site rule isn't on this road. In .a the downcast itself is refused.
+	readonlySource := `interface Node { readonly kind: number; readonly flags: number }
+interface Identifier extends Node { readonly kind: 2; readonly text: string }
+interface CallExpression extends Node { readonly kind: 1; flags: number; readonly expression: Node }
+interface PropertyAccess extends Node { readonly kind: 3; flags: number; readonly name: Identifier }
+type RequireCall = CallExpression & { readonly expression: Identifier };
+function mark(n: Node): void {
+	const v = n as RequireCall | PropertyAccess;
+	v.flags = 2;
+}
+const id: Identifier = { kind: 2, flags: 0, text: 'fs' };
+const call: CallExpression = { kind: 1, flags: 0, expression: id };
+`
+	t.Run("a source's readonly field written through the merge", func(t *testing.T) {
+		t.Parallel()
+		lowersAndAgreesWithNodeAs(t, readonlySource+"const frozen: Node = call;\nmark(frozen);\nconsole.log(String(frozen.flags));\n", ".ts")
+	})
+	t.Run("a holder declaring it readonly", func(t *testing.T) {
+		t.Parallel()
+		_, err := lowerSourceAs(t, readonlySource+"interface Pinned extends Node { readonly kind: 1; readonly flags: 0 }\nconst pinned: Pinned = { kind: 1, flags: 0 };\nmark(pinned);\nconsole.log(String(pinned.flags));\n", ".ts")
+		var notYet *NotYet
+		if !errors.As(err, &notYet) || !strings.Contains(err.Error(), "Pinned carries kind 1 but declares flags readonly") {
+			t.Fatalf("want the write stopped on its readonly holder, got %v", err)
+		}
+	})
+	t.Run("in .a", func(t *testing.T) {
+		t.Parallel()
+		_, err := lowerSourceAs(t, readonlySource+"mark(call);\n", ".a")
+		var refused *Refused
+		if !errors.As(err, &refused) {
+			t.Fatalf("want the downcast refused in .a, got %v", err)
+		}
+	})
 }
 
 // kindUnionWriteModel is kindUnionModel's shape with fields a write can reach.
