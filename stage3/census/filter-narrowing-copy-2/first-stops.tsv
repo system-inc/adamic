@@ -1,0 +1,467 @@
+src/compiler/core.ts:1:1 	clear	clear
+src/compiler/core.ts:18:1 	clear	clear
+src/compiler/core.ts:20:1 	clear	clear
+src/compiler/core.ts:23:1 length	clear	clear
+src/compiler/core.ts:34:1 forEach	clear	clear
+src/compiler/core.ts:51:1 forEachRight	clear	clear
+src/compiler/core.ts:68:1 firstDefined	clear	clear
+src/compiler/core.ts:83:1 firstDefinedIterator	clear	clear
+src/compiler/core.ts:94:1 reduceLeftIterator	clear	clear
+src/compiler/core.ts:107:1 zipWith	clear	clear
+src/compiler/core.ts:122:1 intersperse	clear	clear
+src/compiler/core.ts:141:1 every	clear	clear
+src/compiler/core.ts:143:1 every	clear	clear
+src/compiler/core.ts:145:1 every	clear	clear
+src/compiler/core.ts:146:1 every	clear	clear
+src/compiler/core.ts:163:1 find	clear	clear
+src/compiler/core.ts:165:1 find	clear	clear
+src/compiler/core.ts:167:1 find	clear	clear
+src/compiler/core.ts:179:1 findLast	clear	clear
+src/compiler/core.ts:181:1 findLast	clear	clear
+src/compiler/core.ts:183:1 findLast	clear	clear
+src/compiler/core.ts:199:1 findIndex	clear	clear
+src/compiler/core.ts:210:1 findLastIndex	clear	clear
+src/compiler/core.ts:221:1 contains	clear	clear
+src/compiler/core.ts:233:1 indexOfAnyCharCode	clear	clear
+src/compiler/core.ts:243:1 countWhere	clear	clear
+src/compiler/core.ts:262:1 filter	clear	clear
+src/compiler/core.ts:264:1 filter	clear	clear
+src/compiler/core.ts:266:1 filter	clear	clear
+src/compiler/core.ts:268:1 filter	clear	clear
+src/compiler/core.ts:270:1 filter	clear	clear
+src/compiler/core.ts:272:1 filter	clear	clear
+src/compiler/core.ts:274:1 filter	clear	clear
+src/compiler/core.ts:276:1 filter	clear	clear
+src/compiler/core.ts:278:1 filter	clear	clear
+src/compiler/core.ts:300:1 filterMutate	clear	clear
+src/compiler/core.ts:312:1 clear	clear	clear
+src/compiler/core.ts:317:1 map	clear	clear
+src/compiler/core.ts:319:1 map	clear	clear
+src/compiler/core.ts:321:1 map	clear	clear
+src/compiler/core.ts:333:1 mapIterator	clear	clear
+src/compiler/core.ts:343:1 sameMap	clear	clear
+src/compiler/core.ts:345:1 sameMap	clear	clear
+src/compiler/core.ts:347:1 sameMap	clear	clear
+src/compiler/core.ts:349:1 sameMap	clear	clear
+src/compiler/core.ts:351:1 sameMap	clear	clear
+src/compiler/core.ts:376:1 flatten	clear	clear
+src/compiler/core.ts:400:1 flatMap	clear	clear
+src/compiler/core.ts:419:1 flatMapNodeLists	clear	clear
+src/compiler/core.ts:433:1 flatMapToMutable	clear	clear
+src/compiler/core.ts:452:1 flatMapIterator	clear	clear
+src/compiler/core.ts:469:1 sameFlatMap	clear	clear
+src/compiler/core.ts:471:1 sameFlatMap	clear	clear
+src/compiler/core.ts:473:1 sameFlatMap	clear	clear
+src/compiler/core.ts:496:1 mapAllOrFail	clear	clear
+src/compiler/core.ts:509:1 mapDefined	clear	clear
+src/compiler/core.ts:524:1 mapDefinedIterator	clear	clear
+src/compiler/core.ts:534:1 getOrUpdate	clear	clear
+src/compiler/core.ts:544:1 tryAddToSet	clear	clear
+src/compiler/core.ts:553:1 singleIterator	clear	clear
+src/compiler/core.ts:566:1 spanMap	clear	clear
+src/compiler/core.ts:568:1 spanMap	clear	clear
+src/compiler/core.ts:570:1 spanMap	clear	clear
+src/compiler/core.ts:611:1 mapEntries	clear	clear
+src/compiler/core.ts:613:1 mapEntries	clear	clear
+src/compiler/core.ts:615:1 mapEntries	clear	clear
+src/compiler/core.ts:629:1 some	clear	clear
+src/compiler/core.ts:631:1 some	clear	clear
+src/compiler/core.ts:633:1 some	clear	clear
+src/compiler/core.ts:654:1 getRangesWhere	clear	clear
+src/compiler/core.ts:671:1 concatenate	clear	clear
+src/compiler/core.ts:673:1 concatenate	clear	clear
+src/compiler/core.ts:675:1 concatenate	clear	clear
+src/compiler/core.ts:677:1 concatenate	clear	clear
+src/compiler/core.ts:679:1 concatenate	clear	clear
+src/compiler/core.ts:681:1 concatenate	clear	clear
+src/compiler/core.ts:683:1 concatenate	clear	clear
+src/compiler/core.ts:685:1 concatenate	clear	clear
+src/compiler/core.ts:687:1 concatenate	clear	clear
+src/compiler/core.ts:693:1 selectIndex	clear	clear
+src/compiler/core.ts:698:1 indicesOf	clear	clear
+src/compiler/core.ts:702:1 deduplicateRelational	clear	clear
+src/compiler/core.ts:724:1 deduplicateEquality	clear	clear
+src/compiler/core.ts:740:1 deduplicate	clear	clear
+src/compiler/core.ts:750:1 deduplicateSorted	clear	clear
+src/compiler/core.ts:778:1 createSortedArray	clear	clear
+src/compiler/core.ts:783:1 insertSorted	clear	clear
+src/compiler/core.ts:820:1 sortAndDeduplicate	src/compiler/core.ts:753:9 lowering NotYet a value of type NonNullable<T>, an intersection whose member T isn't a plain object shape (a type parameter)	src/compiler/core.ts:753:9 lowering NotYet a value of type NonNullable<T>, an intersection whose member T isn't a plain object shape (a type parameter)
+src/compiler/core.ts:822:1 sortAndDeduplicate	clear	clear
+src/compiler/core.ts:824:1 sortAndDeduplicate	clear	clear
+src/compiler/core.ts:829:1 arrayIsEqualTo	clear	clear
+src/compiler/core.ts:852:1 compact	clear	clear
+src/compiler/core.ts:854:1 compact	clear	clear
+src/compiler/core.ts:857:1 compact	clear	clear
+src/compiler/core.ts:859:1 compact	clear	clear
+src/compiler/core.ts:861:1 compact	clear	clear
+src/compiler/core.ts:886:1 relativeComplement	clear	clear
+src/compiler/core.ts:888:1 relativeComplement	clear	clear
+src/compiler/core.ts:896:1 relativeComplement	clear	clear
+src/compiler/core.ts:946:1 append	clear	clear
+src/compiler/core.ts:948:1 append	clear	clear
+src/compiler/core.ts:950:1 append	clear	clear
+src/compiler/core.ts:951:1 append	clear	clear
+src/compiler/core.ts:972:1 combine	clear	clear
+src/compiler/core.ts:974:1 combine	clear	clear
+src/compiler/core.ts:976:1 combine	clear	clear
+src/compiler/core.ts:978:1 combine	clear	clear
+src/compiler/core.ts:990:1 toOffset	clear	clear
+src/compiler/core.ts:1006:1 addRange	clear	clear
+src/compiler/core.ts:1008:1 addRange	clear	clear
+src/compiler/core.ts:1010:1 addRange	clear	clear
+src/compiler/core.ts:1028:1 pushIfUnique	clear	clear
+src/compiler/core.ts:1043:1 appendIfUnique	clear	clear
+src/compiler/core.ts:1053:1 stableSortIndices	clear	clear
+src/compiler/core.ts:1063:1 toSorted	clear	clear
+src/compiler/core.ts:1068:1 arrayReverseIterator	clear	clear
+src/compiler/core.ts:1075:1 rangeEquals	clear	clear
+src/compiler/core.ts:1091:1 elementAt	clear	clear
+src/compiler/core.ts:1106:1 firstOrUndefined	clear	clear
+src/compiler/core.ts:1111:1 firstOrUndefinedIterator	clear	clear
+src/compiler/core.ts:1121:1 first	clear	clear
+src/compiler/core.ts:1127:1 firstIterator	clear	clear
+src/compiler/core.ts:1139:1 lastOrUndefined	clear	clear
+src/compiler/core.ts:1144:1 last	clear	clear
+src/compiler/core.ts:1154:1 singleOrUndefined	clear	clear
+src/compiler/core.ts:1165:1 single	clear	clear
+src/compiler/core.ts:1175:1 singleOrMany	clear	clear
+src/compiler/core.ts:1177:1 singleOrMany	clear	clear
+src/compiler/core.ts:1179:1 singleOrMany	clear	clear
+src/compiler/core.ts:1181:1 singleOrMany	clear	clear
+src/compiler/core.ts:1183:1 singleOrMany	clear	clear
+src/compiler/core.ts:1190:1 replaceElement	clear	clear
+src/compiler/core.ts:1209:1 binarySearch	clear	clear
+src/compiler/core.ts:1225:1 binarySearchKey	clear	clear
+src/compiler/core.ts:1251:1 reduceLeft	clear	clear
+src/compiler/core.ts:1253:1 reduceLeft	clear	clear
+src/compiler/core.ts:1255:1 reduceLeft	clear	clear
+src/compiler/core.ts:1279:1 	clear	clear
+src/compiler/core.ts:1289:1 hasProperty	clear	clear
+src/compiler/core.ts:1301:1 getProperty	clear	clear
+src/compiler/core.ts:1310:1 getOwnKeys	clear	clear
+src/compiler/core.ts:1324:1 getOwnValues	clear	clear
+src/compiler/core.ts:1336:1 arrayOf	clear	clear
+src/compiler/core.ts:1349:1 arrayFrom	clear	clear
+src/compiler/core.ts:1351:1 arrayFrom	clear	clear
+src/compiler/core.ts:1353:1 arrayFrom	clear	clear
+src/compiler/core.ts:1362:1 assign	clear	clear
+src/compiler/core.ts:1382:1 equalOwnProperties	clear	clear
+src/compiler/core.ts:1413:1 arrayToMap	clear	clear
+src/compiler/core.ts:1415:1 arrayToMap	clear	clear
+src/compiler/core.ts:1417:1 arrayToMap	clear	clear
+src/compiler/core.ts:1419:1 arrayToMap	clear	clear
+src/compiler/core.ts:1421:1 arrayToMap	clear	clear
+src/compiler/core.ts:1432:1 arrayToNumericMap	clear	clear
+src/compiler/core.ts:1434:1 arrayToNumericMap	clear	clear
+src/compiler/core.ts:1436:1 arrayToNumericMap	clear	clear
+src/compiler/core.ts:1450:1 arrayToMultiMap	clear	clear
+src/compiler/core.ts:1452:1 arrayToMultiMap	clear	clear
+src/compiler/core.ts:1454:1 arrayToMultiMap	clear	clear
+src/compiler/core.ts:1464:1 group	clear	clear
+src/compiler/core.ts:1466:1 group	clear	clear
+src/compiler/core.ts:1468:1 group	clear	clear
+src/compiler/core.ts:1470:1 group	clear	clear
+src/compiler/core.ts:1472:1 group	clear	clear
+src/compiler/core.ts:1477:1 groupBy	clear	clear
+src/compiler/core.ts:1479:1 groupBy	clear	clear
+src/compiler/core.ts:1480:1 groupBy	clear	clear
+src/compiler/core.ts:1494:1 clone	clear	clear
+src/compiler/core.ts:1511:1 extend	clear	clear
+src/compiler/core.ts:1529:1 copyProperties	clear	clear
+src/compiler/core.ts:1538:1 maybeBind	clear	clear
+src/compiler/core.ts:1543:1 MultiMap	clear	clear
+src/compiler/core.ts:1546:1 createMultiMap	clear	clear
+src/compiler/core.ts:1553:1 multiMapAddValue	clear	clear
+src/compiler/core.ts:1565:1 multiMapRemoveValue	clear	clear
+src/compiler/core.ts:1576:1 createQueue	clear	clear
+src/compiler/core.ts:1580:5 isEmpty	clear	clear
+src/compiler/core.ts:1584:5 enqueue	clear	clear
+src/compiler/core.ts:1588:5 dequeue	clear	clear
+src/compiler/core.ts:1618:1 HashedSet	clear	clear
+src/compiler/core.ts:1644:1 createSet	clear	clear
+src/compiler/core.ts:1648:5 getElementIterator	clear	clear
+src/compiler/core.ts:1772:1 isArray	clear	clear
+src/compiler/core.ts:1778:1 toArray	clear	clear
+src/compiler/core.ts:1780:1 toArray	clear	clear
+src/compiler/core.ts:1782:1 toArray	clear	clear
+src/compiler/core.ts:1791:1 isString	clear	clear
+src/compiler/core.ts:1795:1 isNumber	clear	clear
+src/compiler/core.ts:1800:1 tryCast	clear	clear
+src/compiler/core.ts:1805:1 cast	clear	clear
+src/compiler/core.ts:1816:1 noop	clear	clear
+src/compiler/core.ts:1823:1 returnFalse	clear	clear
+src/compiler/core.ts:1832:1 returnTrue	clear	clear
+src/compiler/core.ts:1841:1 returnUndefined	clear	clear
+src/compiler/core.ts:1850:1 identity	clear	clear
+src/compiler/core.ts:1857:1 toLowerCase	clear	clear
+src/compiler/core.ts:1883:1 	clear	clear
+src/compiler/core.ts:1897:1 toFileNameLowerCase	clear	clear
+src/compiler/core.ts:1908:1 notImplemented	clear	clear
+src/compiler/core.ts:1913:1 memoize	clear	clear
+src/compiler/core.ts:1929:1 memoizeOne	clear	clear
+src/compiler/core.ts:1943:1 AssertionLevel	clear	clear
+src/compiler/core.ts:1956:1 AnyFunction	clear	clear
+src/compiler/core.ts:1959:1 equateValues	clear	clear
+src/compiler/core.ts:1973:1 equateStringsCaseInsensitive	clear	clear
+src/compiler/core.ts:1988:1 equateStringsCaseSensitive	clear	clear
+src/compiler/core.ts:1993:1 compareComparableValues	clear	clear
+src/compiler/core.ts:1995:1 compareComparableValues	clear	clear
+src/compiler/core.ts:1996:1 compareComparableValues	clear	clear
+src/compiler/core.ts:2010:1 compareValues	clear	clear
+src/compiler/core.ts:2019:1 compareTextSpans	clear	clear
+src/compiler/core.ts:2024:1 maxBy	clear	clear
+src/compiler/core.ts:2032:1 min	clear	clear
+src/compiler/core.ts:2034:1 min	clear	clear
+src/compiler/core.ts:2036:1 min	clear	clear
+src/compiler/core.ts:2054:1 compareStringsCaseInsensitive	clear	clear
+src/compiler/core.ts:2075:1 compareStringsCaseInsensitiveEslintCompatible	clear	clear
+src/compiler/core.ts:2096:1 compareStringsCaseSensitive	clear	clear
+src/compiler/core.ts:2101:1 getStringComparer	clear	clear
+src/compiler/core.ts:2108:1 	clear	clear
+src/compiler/core.ts:2111:5 compareWithCallback	clear	clear
+src/compiler/core.ts:2119:5 createIntlCollatorStringComparer	clear	clear
+src/compiler/core.ts:2127:1 	clear	clear
+src/compiler/core.ts:2128:1 	clear	clear
+src/compiler/core.ts:2131:1 getUILocale	clear	clear
+src/compiler/core.ts:2136:1 setUILocale	clear	clear
+src/compiler/core.ts:2155:1 compareStringsCaseSensitiveUI	clear	clear
+src/compiler/core.ts:2161:1 compareProperties	clear	clear
+src/compiler/core.ts:2173:1 compareBooleans	clear	clear
+src/compiler/core.ts:2191:1 getSpellingSuggestion	clear	clear
+src/compiler/core.ts:2220:1 levenshteinWithMax	clear	clear
+src/compiler/core.ts:2269:1 endsWith	clear	clear
+src/compiler/core.ts:2279:1 removeSuffix	clear	clear
+src/compiler/core.ts:2284:1 tryRemoveSuffix	clear	clear
+src/compiler/core.ts:2293:1 removeMinAndVersionNumbers	clear	clear
+src/compiler/core.ts:2347:1 orderedRemoveItem	clear	clear
+src/compiler/core.ts:2362:1 orderedRemoveItemAt	clear	clear
+src/compiler/core.ts:2370:1 unorderedRemoveItemAt	clear	clear
+src/compiler/core.ts:2381:1 unorderedRemoveItem	clear	clear
+src/compiler/core.ts:2386:1 unorderedRemoveFirstItemWhere	clear	clear
+src/compiler/core.ts:2397:1 GetCanonicalFileName	clear	clear
+src/compiler/core.ts:2399:1 createGetCanonicalFileName	clear	clear
+src/compiler/core.ts:2408:1 Pattern	clear	clear
+src/compiler/core.ts:2414:1 patternText	clear	clear
+src/compiler/core.ts:2424:1 matchedText	clear	clear
+src/compiler/core.ts:2434:1 findBestPatternMatch	clear	clear
+src/compiler/core.ts:2452:1 startsWith	clear	clear
+src/compiler/core.ts:2459:1 removePrefix	clear	clear
+src/compiler/core.ts:2464:1 tryRemovePrefix	clear	clear
+src/compiler/core.ts:2469:1 isPatternMatch	clear	clear
+src/compiler/core.ts:2476:1 and	clear	clear
+src/compiler/core.ts:2481:1 orPredicate2	clear	clear
+src/compiler/core.ts:2485:1 orPredicate3	clear	clear
+src/compiler/core.ts:2489:1 or	clear	clear
+src/compiler/core.ts:2491:1 or	clear	clear
+src/compiler/core.ts:2493:1 or	clear	clear
+src/compiler/core.ts:2507:1 not	clear	clear
+src/compiler/core.ts:2512:1 assertType	clear	clear
+src/compiler/core.ts:2515:1 singleElementArray	clear	clear
+src/compiler/core.ts:2520:1 enumerateInsertsAndDeletes	clear	clear
+src/compiler/core.ts:2559:1 cartesianProduct	clear	clear
+src/compiler/core.ts:2565:1 cartesianProductWorker	clear	clear
+src/compiler/core.ts:2585:1 takeWhile	clear	clear
+src/compiler/core.ts:2587:1 takeWhile	clear	clear
+src/compiler/core.ts:2588:1 takeWhile	clear	clear
+src/compiler/core.ts:2604:1 skipWhile	clear	clear
+src/compiler/core.ts:2606:1 skipWhile	clear	clear
+src/compiler/core.ts:2608:1 skipWhile	clear	clear
+src/compiler/core.ts:2618:1 	clear	clear
+src/compiler/core.ts:2620:1 isNodeLikeSystem	clear	clear
+src/compiler/core.ts:new-300:1 filterNarrowed	clear	clear
+src/compiler/core.ts:new-310:1 filterNarrowedOptional	clear	clear
+src/compiler/commandLineParser.ts:1:1 	clear	clear
+src/compiler/commandLineParser.ts:125:1 	clear	clear
+src/compiler/commandLineParser.ts:127:1 	clear	clear
+src/compiler/commandLineParser.ts:133:1 	clear	clear
+src/compiler/commandLineParser.ts:142:1 	clear	clear
+src/compiler/commandLineParser.ts:152:1 	clear	clear
+src/compiler/commandLineParser.ts:275:1 	clear	clear
+src/compiler/commandLineParser.ts:283:1 	clear	clear
+src/compiler/commandLineParser.ts:289:1 	src/compiler/commandLineParser.ts:292:23 lowering NotYet Object enumeration of a nullable spread with synthetic absent slots	src/compiler/commandLineParser.ts:292:23 lowering NotYet Object enumeration of a nullable spread with synthetic absent slots
+src/compiler/commandLineParser.ts:364:1 	clear	clear
+src/compiler/commandLineParser.ts:573:1 	src/compiler/commandLineParser.ts:576:19 lowering NotYet Object enumeration of a nullable spread with synthetic absent slots	src/compiler/commandLineParser.ts:576:19 lowering NotYet Object enumeration of a nullable spread with synthetic absent slots
+src/compiler/commandLineParser.ts:606:1 	src/compiler/commandLineParser.ts:609:19 lowering NotYet Object enumeration of a nullable spread with synthetic absent slots	src/compiler/commandLineParser.ts:609:19 lowering NotYet Object enumeration of a nullable spread with synthetic absent slots
+src/compiler/commandLineParser.ts:638:1 	src/compiler/commandLineParser.ts:839:23 lowering NotYet Object enumeration of a nullable spread with synthetic absent slots	src/compiler/commandLineParser.ts:839:23 lowering NotYet Object enumeration of a nullable spread with synthetic absent slots
+src/compiler/commandLineParser.ts:1693:1 	clear	clear
+src/compiler/commandLineParser.ts:1699:1 	clear	clear
+src/compiler/commandLineParser.ts:1702:1 	clear	clear
+src/compiler/commandLineParser.ts:1705:1 	clear	clear
+src/compiler/commandLineParser.ts:1708:1 	clear	clear
+src/compiler/commandLineParser.ts:1711:1 	clear	clear
+src/compiler/commandLineParser.ts:1714:1 	clear	clear
+src/compiler/commandLineParser.ts:1717:1 	clear	clear
+src/compiler/commandLineParser.ts:1719:1 	clear	clear
+src/compiler/commandLineParser.ts:1723:1 	clear	clear
+src/compiler/commandLineParser.ts:1728:1 	src/compiler/commandLineParser.ts:1729:1 lowering NotYet a checked predicate target whose check would read past the depth bound (CommandLineOptionOfCustomType)	src/compiler/commandLineParser.ts:1729:1 lowering NotYet a checked predicate target whose check would read past the depth bound (CommandLineOptionOfCustomType)
+src/compiler/commandLineParser.ts:1729:1 isCommandLineOptionOfCustomType	src/compiler/commandLineParser.ts:1730:22 lowering NotYet a field read through a union whose members store .type in different representations (CommandLineOptionOfBooleanType as string, CommandLineOptionOfCustomType as value)	src/compiler/commandLineParser.ts:1730:22 lowering NotYet a field read through a union whose members store .type in different representations (CommandLineOptionOfBooleanType as string, CommandLineOptionOfCustomType as value)
+src/compiler/commandLineParser.ts:1734:1 	clear	clear
+src/compiler/commandLineParser.ts:1746:1 	clear	clear
+src/compiler/commandLineParser.ts:1789:1 	clear	clear
+src/compiler/commandLineParser.ts:1796:1 	clear	clear
+src/compiler/commandLineParser.ts:1826:1 OptionsNameMap	clear	clear
+src/compiler/commandLineParser.ts:1832:1 createOptionNameMap	clear	clear
+src/compiler/commandLineParser.ts:1845:1 	clear	clear
+src/compiler/commandLineParser.ts:1848:1 getOptionsNameMap	clear	clear
+src/compiler/commandLineParser.ts:1852:1 	clear	clear
+src/compiler/commandLineParser.ts:1859:1 	clear	clear
+src/compiler/commandLineParser.ts:1869:1 createCompilerDiagnosticForInvalidCustomType	clear	clear
+src/compiler/commandLineParser.ts:1873:1 createDiagnosticForInvalidCustomType	clear	clear
+src/compiler/commandLineParser.ts:1880:1 parseCustomTypeOption	clear	clear
+src/compiler/commandLineParser.ts:1885:1 parseListTypeOption	src/compiler/commandLineParser.ts:1906:66 refusal_scan Refused a cast the runtime can't check: a cast over CommandLineOptionOfBooleanType | CommandLineOptionOfCustomType | CommandLineOptionOfNumberType | CommandLineOptionOfStringType | TsConfigOnlyOption, whose writable field type some member can't hold every value of, so a write through the cast could break that member	src/compiler/commandLineParser.ts:1906:66 refusal_scan Refused a cast the runtime can't check: a cast over CommandLineOptionOfBooleanType | CommandLineOptionOfCustomType | CommandLineOptionOfNumberType | CommandLineOptionOfStringType | TsConfigOnlyOption, whose writable field type some member can't hold every value of, so a write through the cast could break that member
+src/compiler/commandLineParser.ts:1911:1 OptionsBase	clear	clear
+src/compiler/commandLineParser.ts:1916:1 BaseParsedCommandLine	clear	clear
+src/compiler/commandLineParser.ts:1924:1 ParseCommandLineWorkerDiagnostics	clear	clear
+src/compiler/commandLineParser.ts:1929:1 getOptionName	clear	clear
+src/compiler/commandLineParser.ts:1933:1 createUnknownOptionError	src/compiler/commandLineParser.ts:1952:65 lowering NotYet an array going where a plain object type is held	src/compiler/commandLineParser.ts:1952:65 lowering NotYet an array going where a plain object type is held
+src/compiler/commandLineParser.ts:1959:1 parseCommandLineWorker	clear	clear
+src/compiler/commandLineParser.ts:1977:5 parseStrings	src/compiler/commandLineParser.ts:1995:100 refusal_scan Refused a value of type WatchOptions seen as OptionsBase, which can write TsConfigSourceFile | CompilerOptionsValue where CompilerOptionsValue is read	src/compiler/commandLineParser.ts:1995:100 refusal_scan Refused a value of type WatchOptions seen as OptionsBase, which can write TsConfigSourceFile | CompilerOptionsValue where CompilerOptionsValue is read
+src/compiler/commandLineParser.ts:2008:5 parseResponseFile	clear	clear
+src/compiler/commandLineParser.ts:2041:1 parseOptionValue	src/compiler/commandLineParser.ts:2107:63 refusal_scan Refused a cast the runtime can't check: a cast over CommandLineOptionOfCustomType | TsConfigOnlyOption, whose writable field type some member can't hold every value of, so a write through the cast could break that member	src/compiler/commandLineParser.ts:2107:63 refusal_scan Refused a cast the runtime can't check: a cast over CommandLineOptionOfCustomType | TsConfigOnlyOption, whose writable field type some member can't hold every value of, so a write through the cast could break that member
+src/compiler/commandLineParser.ts:2121:1 	clear	clear
+src/compiler/commandLineParser.ts:2129:1 parseCommandLine	clear	clear
+src/compiler/commandLineParser.ts:2134:1 getOptionFromName	clear	clear
+src/compiler/commandLineParser.ts:2138:1 getOptionDeclarationFromName	clear	clear
+src/compiler/commandLineParser.ts:2152:1 ParsedBuildCommand	clear	clear
+src/compiler/commandLineParser.ts:2159:1 	clear	clear
+src/compiler/commandLineParser.ts:2160:1 getBuildOptionsNameMap	clear	clear
+src/compiler/commandLineParser.ts:2164:1 	clear	clear
+src/compiler/commandLineParser.ts:2169:1 	clear	clear
+src/compiler/commandLineParser.ts:2178:1 parseBuildCommand	src/compiler/commandLineParser.ts:2183:26 refusal_scan NotYet a checked view of BuildOptions over a value typed {}, which holds anything but null and undefined	src/compiler/commandLineParser.ts:2183:26 refusal_scan NotYet a checked view of BuildOptions over a value typed {}, which holds anything but null and undefined
+src/compiler/commandLineParser.ts:2208:1 getDiagnosticText	src/compiler/core.ts:1808:59 lowering NotYet a template interpolating a union with an object, an array, a map or a function in it	src/compiler/core.ts:1808:59 lowering NotYet a template interpolating a union with an object, an array, a map or a function in it
+src/compiler/commandLineParser.ts:2212:1 DiagnosticReporter	clear	clear
+src/compiler/commandLineParser.ts:2216:1 ConfigFileDiagnosticsReporter	clear	clear
+src/compiler/commandLineParser.ts:2226:1 ParseConfigFileHost	clear	clear
+src/compiler/commandLineParser.ts:2233:1 getParsedCommandLineOfConfigFile	clear	clear
+src/compiler/commandLineParser.ts:2269:1 readConfigFile	src/compiler/commandLineParser.ts:2271:12 refusal_scan NotYet a { config?: any; error?: Diagnostic | undefined; } seen as { config?: AdamicJsonRecoveryObject; error?: Diagnostic | undefined; } (fixed objects and records have different storage; copy explicitly)	src/compiler/commandLineParser.ts:2271:12 refusal_scan NotYet a { config?: any; error?: Diagnostic | undefined; } seen as { config?: AdamicJsonRecoveryObject; error?: Diagnostic | undefined; } (fixed objects and records have different storage; copy explicitly)
+src/compiler/commandLineParser.ts:2279:1 parseConfigFileTextToJson	src/compiler/commandLineParser.ts:2279:82 refusal_scan Refused a member typed any (config, declared): any has no proven type, so every read of it through a typed view is unchecked	src/compiler/commandLineParser.ts:2279:82 refusal_scan Refused a member typed any (config, declared): any has no proven type, so every read of it through a typed view is unchecked
+src/compiler/commandLineParser.ts:2292:1 readJsonConfigFile	src/compiler/commandLineParser.ts:2294:85 refusal_scan NotYet a checked view of TsConfigSourceFile over { fileName: string; parseDiagnostics: Diagnostic[]; }, which TsConfigSourceFile doesn't extend	src/compiler/commandLineParser.ts:2294:85 refusal_scan NotYet a checked view of TsConfigSourceFile over { fileName: string; parseDiagnostics: Diagnostic[]; }, which TsConfigSourceFile doesn't extend
+src/compiler/commandLineParser.ts:2298:1 tryReadFile	clear	clear
+src/compiler/commandLineParser.ts:2309:1 commandLineOptionsToMap	clear	clear
+src/compiler/commandLineParser.ts:2313:1 	clear	clear
+src/compiler/commandLineParser.ts:2319:1 	clear	clear
+src/compiler/commandLineParser.ts:2320:1 getWatchOptionsNameMap	clear	clear
+src/compiler/commandLineParser.ts:2323:1 	clear	clear
+src/compiler/commandLineParser.ts:2331:1 	clear	clear
+src/compiler/commandLineParser.ts:2332:1 getCommandLineCompilerOptionsMap	clear	clear
+src/compiler/commandLineParser.ts:2335:1 	clear	clear
+src/compiler/commandLineParser.ts:2336:1 getCommandLineWatchOptionsMap	clear	clear
+src/compiler/commandLineParser.ts:2339:1 	clear	clear
+src/compiler/commandLineParser.ts:2340:1 getCommandLineTypeAcquisitionMap	clear	clear
+src/compiler/commandLineParser.ts:2344:1 	clear	clear
+src/compiler/commandLineParser.ts:2354:1 	clear	clear
+src/compiler/commandLineParser.ts:2360:1 	clear	clear
+src/compiler/commandLineParser.ts:2366:1 	clear	clear
+src/compiler/commandLineParser.ts:2372:1 	clear	clear
+src/compiler/commandLineParser.ts:2373:1 getTsconfigRootOptionsMap	clear	clear
+src/compiler/commandLineParser.ts:2429:1 JsonConversionNotifier	clear	clear
+src/compiler/commandLineParser.ts:2440:1 AdamicJsonRecoveryValue	clear	clear
+src/compiler/commandLineParser.ts:2441:1 AdamicJsonRecoveryObject	clear	clear
+src/compiler/commandLineParser.ts:2444:1 isAdamicJsonObject	clear	clear
+src/compiler/commandLineParser.ts:2449:1 checkedAdamicJsonObject	src/compiler/commandLineParser.ts:2444:1 lowering NotYet a checked predicate target whose base has no required field to check ({ [key: string]: unknown; })	src/compiler/commandLineParser.ts:2444:1 lowering NotYet a checked predicate target whose base has no required field to check ({ [key: string]: unknown; })
+src/compiler/commandLineParser.ts:2454:1 convertConfigFileToObject	src/compiler/commandLineParser.ts:2473:24 refusal_scan NotYet a checked cast from AdamicJsonRecoveryValue | undefined to AdamicJsonRecoveryObject, which needs Array.isArray to tell AdamicJsonRecoveryValue | undefined's arrays from its other members	src/compiler/commandLineParser.ts:2473:24 refusal_scan NotYet a checked cast from AdamicJsonRecoveryValue | undefined to AdamicJsonRecoveryObject, which needs Array.isArray to tell AdamicJsonRecoveryValue | undefined's arrays from its other members
+src/compiler/commandLineParser.ts:2484:1 convertToObject	clear	clear
+src/compiler/commandLineParser.ts:2495:1 convertToJson	src/compiler/commandLineParser.ts:2503:16 refusal_scan NotYet a {} | undefined seen as AdamicJsonRecoveryValue | undefined (fixed objects and records have different storage; copy explicitly)	src/compiler/commandLineParser.ts:2503:16 refusal_scan NotYet a {} | undefined seen as AdamicJsonRecoveryValue | undefined (fixed objects and records have different storage; copy explicitly)
+src/compiler/commandLineParser.ts:2508:5 convertObjectLiteralExpressionToJson	clear	clear
+src/compiler/commandLineParser.ts:2542:5 convertArrayLiteralExpressionToJson	src/compiler/commandLineParser.ts:2552:16 lowering Refused overload 1 of filter result U[] cannot be served by implementation result readonly T[] | undefined	src/compiler/core.ts:new-303:13 lowering NotYet a checked predicate target whose base has no required field to check (AdamicJsonRecoveryObject)
+src/compiler/commandLineParser.ts:2555:5 convertPropertyValueToJson	src/compiler/commandLineParser.ts:2590:86 refusal_scan Refused a cast the runtime can't check: a cast over CommandLineOption | undefined, whose writable field type some member can't hold every value of, so a write through the cast could break that member	src/compiler/commandLineParser.ts:2590:86 refusal_scan Refused a cast the runtime can't check: a cast over CommandLineOption | undefined, whose writable field type some member can't hold every value of, so a write through the cast could break that member
+src/compiler/commandLineParser.ts:2610:5 isDoubleQuotedString	clear	clear
+src/compiler/commandLineParser.ts:2615:1 getCompilerOptionValueTypeString	src/compiler/commandLineParser.ts:2616:13 lowering NotYet a field read through a union whose members store .type in different representations (CommandLineOptionOfBooleanType as string, CommandLineOptionOfCustomType as value)	src/compiler/commandLineParser.ts:2616:13 lowering NotYet a field read through a union whose members store .type in different representations (CommandLineOptionOfBooleanType as string, CommandLineOptionOfCustomType as value)
+src/compiler/commandLineParser.ts:2623:1 isCompilerOptionsValue	src/compiler/commandLineParser.ts:2626:13 lowering NotYet a field read through a union whose members store .type in different representations (CommandLineOptionOfBooleanType as string, CommandLineOptionOfCustomType as value)	src/compiler/commandLineParser.ts:2626:13 lowering NotYet a field read through a union whose members store .type in different representations (CommandLineOptionOfBooleanType as string, CommandLineOptionOfCustomType as value)
+src/compiler/commandLineParser.ts:2639:1 TSConfig	clear	clear
+src/compiler/commandLineParser.ts:2649:1 ConvertToTSConfigHost	clear	clear
+src/compiler/commandLineParser.ts:2662:1 convertToTSConfig	src/compiler/commandLineParser.ts:2681:13 refusal_scan Refused optional property all in CompilerOptions absent from structural source object, which can hide fields	src/compiler/commandLineParser.ts:2681:13 refusal_scan Refused optional property all in CompilerOptions absent from structural source object, which can hide fields
+src/compiler/commandLineParser.ts:2718:1 optionDependsOn	clear	clear
+src/compiler/commandLineParser.ts:2722:5 optionDependsOnRecursive	clear	clear
+src/compiler/commandLineParser.ts:2731:1 optionMapToObject	src/compiler/commandLineParser.ts:2732:12 lowering Refused Object.fromEntries	src/compiler/commandLineParser.ts:2732:12 lowering Refused Object.fromEntries
+src/compiler/commandLineParser.ts:2735:1 filterSameAsDefaultInclude	clear	clear
+src/compiler/commandLineParser.ts:2742:1 matchesSpecs	clear	clear
+src/compiler/commandLineParser.ts:2759:1 getCustomTypeMapOfCommandLineOption	src/compiler/commandLineParser.ts:2760:13 lowering NotYet a field read through a union whose members store .type in different representations (CommandLineOptionOfBooleanType as string, CommandLineOptionOfCustomType as value)	src/compiler/commandLineParser.ts:2760:13 lowering NotYet a field read through a union whose members store .type in different representations (CommandLineOptionOfBooleanType as string, CommandLineOptionOfCustomType as value)
+src/compiler/commandLineParser.ts:2776:1 getNameOfCompilerOptionValue	clear	clear
+src/compiler/commandLineParser.ts:2786:1 serializeCompilerOptions	clear	clear
+src/compiler/commandLineParser.ts:2793:1 serializeWatchOptions	clear	clear
+src/compiler/commandLineParser.ts:2797:1 serializeOptionBaseObject	src/compiler/commandLineParser.ts:2812:27 refusal_scan Refused a cast the runtime can't check: a cast from TsConfigSourceFile | CompilerOptionsValue to CompilerOptionsValue, which holds a primitive no view can check	src/compiler/commandLineParser.ts:2812:27 refusal_scan Refused a cast the runtime can't check: a cast from TsConfigSourceFile | CompilerOptionsValue to CompilerOptionsValue, which holds a primitive no view can check
+src/compiler/commandLineParser.ts:2851:1 generateTSConfig	src/compiler/commandLineParser.ts:2968:67 deferred NotYet a member typed any (<1>) related to string at the argument site	src/compiler/commandLineParser.ts:2968:67 deferred NotYet a member typed any (<1>) related to string at the argument site
+src/compiler/commandLineParser.ts:2923:5 newline	clear	clear
+src/compiler/commandLineParser.ts:2927:5 emitHeader	clear	clear
+src/compiler/commandLineParser.ts:2934:5 emitOption	src/compiler/commandLineParser.ts:2952:124 refusal_scan Refused a cast the runtime can't check: a cast from string | number | boolean | MapLike<string[]> | readonly PluginImport[] | readonly ProjectReference[] | readonly (string | number)[] | TsConfigSourceFile | null | undefined to PresetValue, which holds a primitive no view can check	src/compiler/commandLineParser.ts:2952:124 refusal_scan Refused a cast the runtime can't check: a cast from string | number | boolean | MapLike<string[]> | readonly PluginImport[] | readonly ProjectReference[] | readonly (string | number)[] | TsConfigSourceFile | null | undefined to PresetValue, which holds a primitive no view can check
+src/compiler/commandLineParser.ts:2961:5 formatValueOrArray	src/compiler/commandLineParser.ts:2968:67 deferred NotYet a member typed any (<1>) related to string at the argument site	src/compiler/commandLineParser.ts:2968:67 deferred NotYet a member typed any (<1>) related to string at the argument site
+src/compiler/commandLineParser.ts:2975:5 formatSingleValue	src/compiler/commandLineParser.ts:2977:50 refusal_scan Refused a cast the runtime can't check: a cast from PresetValue to string | number, which holds a primitive no view can check	src/compiler/commandLineParser.ts:2977:50 refusal_scan Refused a cast the runtime can't check: a cast from PresetValue to string | number, which holds a primitive no view can check
+src/compiler/commandLineParser.ts:2990:1 convertToOptionsWithAbsolutePaths	src/compiler/commandLineParser.ts:2998:17 refusal_scan Refused a cast the runtime can't check: a cast from TsConfigSourceFile | CompilerOptionsValue to CompilerOptionsValue, which holds a primitive no view can check	src/compiler/commandLineParser.ts:2998:17 refusal_scan Refused a cast the runtime can't check: a cast from TsConfigSourceFile | CompilerOptionsValue to CompilerOptionsValue, which holds a primitive no view can check
+src/compiler/commandLineParser.ts:3009:1 convertToOptionValueWithAbsolutePaths	src/compiler/commandLineParser.ts:3012:28 refusal_scan NotYet a checked cast from string | number | boolean | MapLike<string[]> | readonly string[] | readonly PluginImport[] | readonly ProjectReference[] | readonly (string | number)[] to readonly string[], which needs Array.isArray to tell string | number | boolean | MapLike<string[]> | readonly string[] | readonly PluginImport[] | readonly ProjectReference[] | readonly (string | number)[]'s arrays from its other members	src/compiler/commandLineParser.ts:3012:28 refusal_scan NotYet a checked cast from string | number | boolean | MapLike<string[]> | readonly string[] | readonly PluginImport[] | readonly ProjectReference[] | readonly (string | number)[] to readonly string[], which needs Array.isArray to tell string | number | boolean | MapLike<string[]> | readonly string[] | readonly PluginImport[] | readonly ProjectReference[] | readonly (string | number)[]'s arrays from its other members
+src/compiler/commandLineParser.ts:3033:1 parseJsonConfigFileContent	src/compiler/commandLineParser.ts:3251:32 lowering Refused a cast the runtime can't check: a cast from readonly unknown[] to the mutable array T[], which a write through readonly unknown[] could break later	src/compiler/commandLineParser.ts:3251:32 lowering Refused a cast the runtime can't check: a cast from readonly unknown[] to the mutable array T[], which a write through readonly unknown[] could break later
+src/compiler/commandLineParser.ts:3044:1 parseJsonSourceFileConfigFileContent	src/compiler/commandLineParser.ts:3251:32 lowering Refused a cast the runtime can't check: a cast from readonly unknown[] to the mutable array T[], which a write through readonly unknown[] could break later	src/compiler/commandLineParser.ts:3251:32 lowering Refused a cast the runtime can't check: a cast from readonly unknown[] to the mutable array T[], which a write through readonly unknown[] could break later
+src/compiler/commandLineParser.ts:3052:1 setConfigFileInOptions	src/compiler/commandLineParser.ts:3054:99 lowering NotYet an unrestricted dictionary write that can violate named property configFile; use a literal key or a value accepted by every named property	src/compiler/commandLineParser.ts:3054:99 lowering NotYet an unrestricted dictionary write that can violate named property configFile; use a literal key or a value accepted by every named property
+src/compiler/commandLineParser.ts:3058:1 isNullOrUndefined	clear	clear
+src/compiler/commandLineParser.ts:3062:1 directoryOfCombinedPath	clear	clear
+src/compiler/commandLineParser.ts:3068:1 	clear	clear
+src/compiler/commandLineParser.ts:3079:1 parseJsonConfigFileContentWorker	src/compiler/commandLineParser.ts:3096:21 refusal_scan NotYet a checked dictionary view of CompilerOptions over OptionsBase | undefined	src/compiler/commandLineParser.ts:3096:21 refusal_scan NotYet a checked dictionary view of CompilerOptions over OptionsBase | undefined
+src/compiler/commandLineParser.ts:3129:5 getConfigFileSpecs	clear	clear
+src/compiler/commandLineParser.ts:3210:5 getFileNames	clear	clear
+src/compiler/commandLineParser.ts:3218:5 getProjectReferences	clear	clear
+src/compiler/commandLineParser.ts:3240:5 toPropValue	clear	clear
+src/compiler/commandLineParser.ts:3244:5 getSpecsFromRaw	clear	clear
+src/compiler/commandLineParser.ts:3248:5 getPropFromRaw	src/compiler/commandLineParser.ts:3251:32 refusal_scan NotYet a cast that makes a viewed readonly array writable	src/compiler/commandLineParser.ts:3251:32 refusal_scan NotYet a cast that makes a viewed readonly array writable
+src/compiler/commandLineParser.ts:3265:5 createCompilerDiagnosticOnlyIfJson	clear	clear
+src/compiler/commandLineParser.ts:3273:1 handleWatchOptionsConfigDirTemplateSubstitution	src/compiler/commandLineParser.ts:3277:12 refusal_scan NotYet a checked view of WatchOptions | undefined over a value typed {}, which holds anything but null and undefined	src/compiler/commandLineParser.ts:3277:12 refusal_scan NotYet a checked view of WatchOptions | undefined over a value typed {}, which holds anything but null and undefined
+src/compiler/commandLineParser.ts:3280:1 handleOptionConfigDirTemplateSubstitution	src/compiler/commandLineParser.ts:3299:87 refusal_scan NotYet a checked cast from TsConfigSourceFile | CompilerOptionsValue to readonly string[], which needs Array.isArray to tell TsConfigSourceFile | CompilerOptionsValue's arrays from its other members	src/compiler/commandLineParser.ts:3299:87 refusal_scan NotYet a checked cast from TsConfigSourceFile | CompilerOptionsValue to readonly string[], which needs Array.isArray to tell TsConfigSourceFile | CompilerOptionsValue's arrays from its other members
+src/compiler/commandLineParser.ts:3314:5 setOptionValue	clear	clear
+src/compiler/commandLineParser.ts:3319:1 	clear	clear
+src/compiler/commandLineParser.ts:3320:1 startsWithConfigDirTemplate	clear	clear
+src/compiler/commandLineParser.ts:3324:1 getSubstitutedPathWithConfigDirTemplate	clear	clear
+src/compiler/commandLineParser.ts:3328:1 getSubstitutedStringArrayWithConfigDirTemplate	clear	clear
+src/compiler/commandLineParser.ts:3338:1 getSubstitutedMapLikeOfStringArrayWithConfigDirTemplate	clear	clear
+src/compiler/commandLineParser.ts:3350:1 isErrorNoInputFiles	clear	clear
+src/compiler/commandLineParser.ts:3354:1 getErrorForNoInputFiles	clear	clear
+src/compiler/commandLineParser.ts:3363:1 shouldReportNoInputFiles	clear	clear
+src/compiler/commandLineParser.ts:3368:1 isSolutionConfig	src/compiler/commandLineParser.ts:3370:45 lowering NotYet a dynamic getter or method read, or a nullable field (runtime dispatch, slot tags and narrowed rereads)	src/compiler/commandLineParser.ts:3370:45 lowering NotYet a dynamic getter or method read, or a nullable field (runtime dispatch, slot tags and narrowed rereads)
+src/compiler/commandLineParser.ts:3374:1 canJsonReportNoInputFiles	src/compiler/core.ts:1290:12 lowering NotYet hasOwnProperty through an object view (an Error may be hidden by the view)	src/compiler/core.ts:1290:12 lowering NotYet hasOwnProperty through an object view (an Error may be hidden by the view)
+src/compiler/commandLineParser.ts:3383:1 updateErrorForNoInputFiles	clear	clear
+src/compiler/commandLineParser.ts:3400:1 ParsedTsconfig	clear	clear
+src/compiler/commandLineParser.ts:3411:1 isSuccessfulParsedTsconfig	clear	clear
+src/compiler/commandLineParser.ts:3415:1 ExtendsResult	clear	clear
+src/compiler/commandLineParser.ts:3429:1 parseConfig	clear	clear
+src/compiler/commandLineParser.ts:3484:5 applyExtendedConfig	clear	clear
+src/compiler/commandLineParser.ts:3517:5 assignWatchOptions	clear	clear
+src/compiler/commandLineParser.ts:3524:1 parseOwnConfigOfJson	src/compiler/commandLineParser.ts:3525:5 lowering Refused a value of type any: any has no proven type	src/compiler/commandLineParser.ts:3525:5 lowering Refused a value of type any: any has no proven type
+src/compiler/commandLineParser.ts:3545:1 getExtendsConfigPathOrArray	src/compiler/commandLineParser.ts:3570:30 lowering NotYet an array of unknown with erased element storage (retain its declared element type before reading elements)	src/compiler/commandLineParser.ts:3570:30 lowering NotYet an array of unknown with erased element storage (retain its declared element type before reading elements)
+src/compiler/commandLineParser.ts:3595:1 parseOwnConfigOfJsonSourceFile	src/compiler/commandLineParser.ts:2623:1 lowering NotYet a checked predicate target whose base has no required field to check (MapLike<string[]>)	src/compiler/commandLineParser.ts:2623:1 lowering NotYet a checked predicate target whose base has no required field to check (MapLike<string[]>)
+src/compiler/commandLineParser.ts:3625:5 onPropertySet	src/compiler/commandLineParser.ts:3642:17 refusal_scan NotYet an indexed mutation without a closed const literal origin	src/compiler/commandLineParser.ts:3642:17 refusal_scan NotYet an indexed mutation without a closed const literal origin
+src/compiler/commandLineParser.ts:3675:1 getExtendsConfigPath	src/compiler/commandLineParser.ts:3696:106 lowering NotYet a ParseConfigHost where ModuleResolutionHost goes: its field useCaseSensitiveFileNames, a boolean, is stored as boolean and read there as boolean | (() => boolean) | undefined, held as a boxed union (give it the slot's type where it's made, or copy its fields into one)	src/compiler/commandLineParser.ts:3696:106 lowering NotYet a ParseConfigHost where ModuleResolutionHost goes: its field useCaseSensitiveFileNames, a boolean, is stored as boolean and read there as boolean | (() => boolean) | undefined, held as a boxed union (give it the slot's type where it's made, or copy its fields into one)
+src/compiler/commandLineParser.ts:3709:1 ExtendedConfigCacheEntry	clear	clear
+src/compiler/commandLineParser.ts:3714:1 getExtendedConfig	src/compiler/commandLineParser.ts:3487:56 lowering NotYet a dynamic getter or method read, or a nullable field (runtime dispatch, slot tags and narrowed rereads)	src/compiler/commandLineParser.ts:3487:56 lowering NotYet a dynamic getter or method read, or a nullable field (runtime dispatch, slot tags and narrowed rereads)
+src/compiler/commandLineParser.ts:3754:1 convertCompileOnSaveOptionFromJson	clear	clear
+src/compiler/commandLineParser.ts:3762:1 convertCompilerOptionsFromJson	src/compiler/commandLineParser.ts:3783:5 lowering Refused overload 2 of convertOptionsFromJson parameter defaultOptions cannot be served by implementation parameter defaultOptions	src/compiler/commandLineParser.ts:3783:5 lowering Refused overload 2 of convertOptionsFromJson parameter defaultOptions cannot be served by implementation parameter defaultOptions
+src/compiler/commandLineParser.ts:3768:1 convertTypeAcquisitionFromJson	src/compiler/commandLineParser.ts:3796:5 lowering Refused overload 2 of convertOptionsFromJson parameter defaultOptions cannot be served by implementation parameter defaultOptions	src/compiler/commandLineParser.ts:3796:5 lowering Refused overload 2 of convertOptionsFromJson parameter defaultOptions cannot be served by implementation parameter defaultOptions
+src/compiler/commandLineParser.ts:3774:1 getDefaultCompilerOptions	clear	clear
+src/compiler/commandLineParser.ts:3781:1 convertCompilerOptionsFromJsonWorker	clear	clear
+src/compiler/commandLineParser.ts:3790:1 getDefaultTypeAcquisition	clear	clear
+src/compiler/commandLineParser.ts:3794:1 convertTypeAcquisitionFromJsonWorker	src/compiler/commandLineParser.ts:3796:87 refusal_scan Refused a value of type TypeAcquisition seen as CompilerOptions | TypeAcquisition, which can write TsConfigSourceFile | CompilerOptionsValue where CompilerOptionsValue is read	src/compiler/commandLineParser.ts:3796:87 refusal_scan Refused a value of type TypeAcquisition seen as CompilerOptions | TypeAcquisition, which can write TsConfigSourceFile | CompilerOptionsValue where CompilerOptionsValue is read
+src/compiler/commandLineParser.ts:3800:1 convertWatchOptionsFromJsonWorker	clear	clear
+src/compiler/commandLineParser.ts:3804:1 convertOptionsFromJson	clear	clear
+src/compiler/commandLineParser.ts:3805:1 convertOptionsFromJson	clear	clear
+src/compiler/commandLineParser.ts:3806:1 convertOptionsFromJson	src/compiler/commandLineParser.ts:3814:13 refusal_scan NotYet an indexed mutation without a closed const literal origin	src/compiler/commandLineParser.ts:3814:13 refusal_scan NotYet an indexed mutation without a closed const literal origin
+src/compiler/commandLineParser.ts:3823:1 createDiagnosticForNodeInSourceFileOrCompilerDiagnostic	clear	clear
+src/compiler/commandLineParser.ts:3830:1 convertJsonOption	src/compiler/commandLineParser.ts:3854:78 refusal_scan Refused a cast the runtime can't check: a cast over CommandLineOption, whose writable field type some member can't hold every value of, so a write through the cast could break that member	src/compiler/commandLineParser.ts:3854:78 refusal_scan Refused a cast the runtime can't check: a cast over CommandLineOption, whose writable field type some member can't hold every value of, so a write through the cast could break that member
+src/compiler/commandLineParser.ts:3864:1 normalizeNonListOptionValue	clear	clear
+src/compiler/commandLineParser.ts:3873:1 validateJsonOptionValue	clear	clear
+src/compiler/commandLineParser.ts:3887:1 convertJsonOptionOfCustomType	src/compiler/commandLineParser.ts:3883:102 lowering NotYet a call spreading something other than an array	src/compiler/commandLineParser.ts:3883:102 lowering NotYet a call spreading something other than an array
+src/compiler/commandLineParser.ts:3905:1 convertJsonOptionOfListType	clear	clear
+src/compiler/commandLineParser.ts:3928:1 	clear	clear
+src/compiler/commandLineParser.ts:3942:1 	clear	clear
+src/compiler/commandLineParser.ts:3955:1 getFileNamesFromConfigSpecs	clear	clear
+src/compiler/commandLineParser.ts:4045:1 isExcludedFile	clear	clear
+src/compiler/commandLineParser.ts:4067:1 invalidDotDotAfterRecursiveWildcard	clear	clear
+src/compiler/commandLineParser.ts:4082:1 matchesExclude	clear	clear
+src/compiler/commandLineParser.ts:4097:1 matchesExcludeWorker	clear	clear
+src/compiler/commandLineParser.ts:4111:1 validateSpecs	clear	clear
+src/compiler/commandLineParser.ts:4121:5 createDiagnostic	clear	clear
+src/compiler/commandLineParser.ts:4127:1 specToDiagnostic	clear	clear
+src/compiler/commandLineParser.ts:4140:1 getWildcardDirectories	src/compiler/commandLineParser.ts:4154:56 lowering NotYet RegExp with a nonconstant pattern	src/compiler/commandLineParser.ts:4154:56 lowering NotYet RegExp with a nonconstant pattern
+src/compiler/commandLineParser.ts:4196:1 CanonicalKey	clear	clear
+src/compiler/commandLineParser.ts:4197:1 toCanonicalKey	clear	clear
+src/compiler/commandLineParser.ts:4201:1 getWildcardDirectoryFromSpec	clear	clear
+src/compiler/commandLineParser.ts:4236:1 hasFileWithHigherPriorityExtension	clear	clear
+src/compiler/commandLineParser.ts:4269:1 removeWildcardFilesWithLowerPriorityExtension	clear	clear
+src/compiler/commandLineParser.ts:4290:1 convertCompilerOptionsForTelemetry	src/compiler/commandLineParser.ts:4296:28 refusal_scan NotYet a {} | undefined seen as TsConfigSourceFile | CompilerOptionsValue (fixed objects and records have different storage; copy explicitly)	src/compiler/commandLineParser.ts:4296:28 refusal_scan NotYet a {} | undefined seen as TsConfigSourceFile | CompilerOptionsValue (fixed objects and records have different storage; copy explicitly)
+src/compiler/commandLineParser.ts:4303:1 getOptionValueWithEmptyStrings	src/compiler/commandLineParser.ts:4305:13 lowering NotYet a field read through a union whose members store .type in different representations (CommandLineOptionOfBooleanType as string, CommandLineOptionOfCustomType as value)	src/compiler/commandLineParser.ts:4305:13 lowering NotYet a field read through a union whose members store .type in different representations (CommandLineOptionOfBooleanType as string, CommandLineOptionOfCustomType as value)

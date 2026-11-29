@@ -1,0 +1,1 @@
+{"pass": false, "evidence": "first-stops.tsv and after-commandLineParser.ts.jsonl.gz show the predicate stop at core.ts:303:13. Factory pair cancelled."}

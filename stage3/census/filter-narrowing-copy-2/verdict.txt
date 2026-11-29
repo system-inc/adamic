@@ -1,0 +1,7 @@
+FAIL 1. Helper lowering and first stops — first-stops.tsv and after-commandLineParser.ts.jsonl.gz show the predicate stop at core.ts:303:13. Factory pair cancelled.
+PASS 2. Stock-checker overload census — overload-comparison.json and the before/after stock-checker inventories (714 roots, scratch candidate)
+FAIL 3. Whole-lane identity observation and copying lane — identity-cancelled-observations.tar.gz contains an interrupted baseline lane. No whole-lane identity verdict or copying lane.
+PASS 4. Alias-restoring mutant — adapter-test.log and adapter-mutant.log, freshResultWhenEveryElementPasses
+FAIL 5. Stock build and bundled declaration comparison — Both scratch stock builds completed and declarations.sha256 matches. TestProduct_Stage3AdaptedTree was cancelled.
+FAIL 6. Go lane suite and full apply — before-apply.log.gz passed at main. Head apply and product-90m.log.gz were interrupted, and Go lane did not start.
+FAIL 7. Diff-selected gates — gates-attempt/selection.json selected seven sealed recipes and four hand checks. Each sealed recipe exited at the missing /opt/adamic-block/environment.sh preamble. The standalone compilercensus and parallelcensus runs passed.
