@@ -1,0 +1,12 @@
+--- a/internal/lower/predicates_checked.go
++++ b/internal/lower/predicates_checked.go
+@@ -273,9 +273,6 @@
+ 	// conditional stands. A narrowing by the call inside its branch, as under an && there, is a flow
+ 	// condition, which the direction walk reads (#tpym95j: tsc's nodeCanBeDecorated and
+ 	// isValidESSymbolDeclaration, each a branch's call in a conditional that is an && or || operand).
+-	if parent.Kind == ast.KindConditionalExpression {
+-		return ""
+-	}
+ 	for child, holder := parent, parent.Parent; holder != nil && !ast.IsFunctionLike(holder); child, holder = holder, holder.Parent {
+ 		if checkedPredicateCondition(holder, child) || checkedPredicateAlias(holder, child) {
+ 			return "read by " + describe(parent) + " inside a condition"
