@@ -32,11 +32,14 @@ type relativeRefinedField struct {
 // record is read the same way, which checks that it's an object and reads none of its structure: its
 // structure is checked as a view at its read.
 //
+// A string array or true | undefined is tested by the value's own contents at the call, never
+// trusted (rulings.md row 149, ruling 11 widened Nov 29 on #etgb12g).
+//
 // A refined field whose membership the compiler can't express leaves its target where it was, with the
 // words it had: ok is false, and the caller takes checkedPredicateTargetCause's road, by Adamic's road (a)
 // (#bbssdcy, 19:54:35Z). An optional field, a union of representations, undefined or null alone or in a
 // union (no checked read takes one, and a raw read would trust a value a checked view admitted, Lower's must
-// on #4cvdkk3), an array, a class instance,
+// on #4cvdkk3), apart from the two cases above, and an array of other elements, a class instance,
 // a callable, a dictionary, and a Map, a ReadonlyMap, a Set or a ReadonlySet, which share one
 // representation (expression.go's representation), so no read of it can tell one from another. That is
 // decided by what a membership can express, never by a name, and no collection-kind test stands in for
@@ -97,6 +100,13 @@ func (l *lowering) relativePredicateFields(source, target *checker.Type) ([]rela
 		switch {
 		case !known || declared.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull) != 0:
 			return nil, false
+		case of == ir.Array && l.isArrayType(declared) && l.elementTypeOfArray(declared).Flags() == checker.TypeFlagsString:
+			field.of = ir.Array
+		case l.relativeTrueOrUndefined(declared):
+			if l.relativePrototypeReadUnsupported(members, field.name) {
+				return nil, false
+			}
+			field.of = ir.MaybeBoolean
 		case of == ir.Number || of == ir.String || of == ir.Boolean:
 			field.of = of
 		case of == ir.Object && l.plainViewObject(declared) && !l.isLibrary(declared):
@@ -109,6 +119,44 @@ func (l *lowering) relativePredicateFields(source, target *checker.Type) ([]rela
 	return refined, true
 }
 
+func (l *lowering) relativeTrueOrUndefined(declared *checker.Type) bool {
+	if declared.Flags()&checker.TypeFlagsUnion == 0 || len(declared.Types()) != 2 {
+		return false
+	}
+	for _, member := range declared.Types() {
+		if member.Flags()&checker.TypeFlagsUndefined == 0 &&
+			(member.Flags()&checker.TypeFlagsBooleanLiteral == 0 || l.checker.TypeToString(member) != "true") {
+			return false
+		}
+	}
+	return true
+}
+
+// The keyed read still stops at class methods and some prototype properties. Keep those targets
+// pending: absence from own storage cannot stand for Node's read.
+func (l *lowering) relativePrototypeReadUnsupported(sources []*checker.Type, name string) bool {
+	// The checker supplies Object's declared names. The existing record gate also knows the legacy
+	// Object.prototype names the bundled library doesn't declare.
+	object := l.checker.GetGlobalSymbol("Object", ast.SymbolFlagsInterface, nil)
+	if object == nil || recordPrototypeName(name) {
+		return true
+	}
+	for _, member := range l.checker.GetPropertiesOfType(l.checker.GetDeclaredTypeOfSymbol(object)) {
+		if member.Name == name {
+			return true
+		}
+	}
+	for _, class := range l.declaredClasses() {
+		instance := l.enumerationAnyInstance(class, false)
+		for _, source := range sources {
+			if l.checker.IsTypeAssignableTo(instance, source) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // relativePredicateMembership is the membership of an untagged target relativePredicateFields takes, for a
 // check whose failure stops (a true side, an asserts claim, an overload's result): the value is an object,
 // and each refined field holds what the target says. The refined fields are read as the tagged road reads
@@ -117,7 +165,7 @@ func (l *lowering) relativePredicateFields(source, target *checker.Type) ([]rela
 // narrowed to the target, a refined record's structure included, is checked at the read. site is where the
 // checked reads say they failed. ok is false where relativePredicateFields leaves the target on the pin's
 // road.
-func (l *lowering) relativePredicateMembership(site, node *ast.Node, value ir.Expression, source, target *checker.Type) ([]ir.Statement, ir.Expression, bool, error) {
+func (l *lowering) relativePredicateMembership(site, node *ast.Node, value ir.Expression, source, target *checker.Type, local func(string, ir.Type) int) ([]ir.Statement, ir.Expression, bool, error) {
 	source, target = l.concrete(source), l.concrete(target)
 	if value.Type() != ir.Object || target.Flags()&checker.TypeFlagsUnion != 0 {
 		return nil, nil, false, nil
@@ -140,7 +188,19 @@ func (l *lowering) relativePredicateMembership(site, node *ast.Node, value ir.Ex
 		}
 	}
 	membership := censusCondition(value)
+	var setup []ir.Statement
 	for _, field := range refined {
+		if field.of == ir.Array || field.of == ir.MaybeBoolean {
+			matches := local("refined_matches", ir.Boolean)
+			read := ir.DynamicKeyedProperty{Object: fit(value, ir.Union), Key: ir.StringConstant{Index: l.constant(field.name)}}
+			whenPresent := l.relativeRefinedRead(read, field.of, matches, local)
+			setup = append(setup, ir.Declare{Local: matches, Value: ir.BooleanConstant{Value: false}}, ir.If{
+				Condition: membership,
+				Then:      whenPresent,
+			})
+			membership = ir.Read{Local: matches, Of: ir.Boolean}
+			continue
+		}
 		// Keyed by the target, as the view registered its fields (viewSchema), so the read is checked natively
 		// too (Program.CheckedRead) though no read in the program names the field.
 		read := ir.Property{Object: value, Name: field.name, Of: field.of, View: subject + "." + field.name, ViewType: l.checker.TypeToString(field.declared), ViewWhere: l.program.Where(site), ViewAllowed: l.viewLiterals(field.declared), ViewReceiverTypeID: l.viewFieldReceiverTypeID(nil, target), ViewTypeID: l.viewTypeID(field.declared)}
@@ -151,7 +211,31 @@ func (l *lowering) relativePredicateMembership(site, node *ast.Node, value ir.Ex
 		test := ir.Binary{Operator: ir.Equal, Left: ir.TypeOf{Value: read}, Right: ir.StringConstant{Index: l.constant(relativeTypeOf[field.of])}}
 		membership = ir.Binary{Operator: ir.And, Left: membership, Right: test}
 	}
-	return nil, membership, true, nil
+	return setup, membership, true, nil
+}
+
+func (l *lowering) relativeRefinedRead(read ir.DynamicKeyedProperty, of ir.Type, matches int, local func(string, ir.Type) int) []ir.Statement {
+	field := local("refined_value", ir.Union)
+	value := ir.Read{Local: field, Of: ir.Union}
+	setup := []ir.Statement{ir.Declare{Local: field, Value: read}}
+	if of == ir.MaybeBoolean {
+		test := ir.Binary{Operator: ir.Or,
+			Left:  ir.Binary{Operator: ir.Equal, Left: value, Right: fit(ir.BooleanConstant{Value: true}, ir.Union)},
+			Right: ir.IsUndefined{Value: value},
+		}
+		return append(setup, ir.Assign{Local: matches, Value: test})
+	}
+	// One scan per call, over the array's length. Read each element by key as a tagged value:
+	// an unboxed number is boxed by its actual storage kind, and a hole reads undefined.
+	// UnknownArray is Array.isArray, including tuples, which native holds as objects.
+	array := ir.Binary{Operator: ir.Equal, Left: ir.UnknownKind{Value: value}, Right: ir.NumberConstant{Value: ir.UnknownArray}}
+	length := ir.Narrow{Value: ir.DynamicKeyedProperty{Object: value, Key: ir.StringConstant{Index: l.constant("length")}}, To: ir.Number}
+	counter := local("array_index", ir.Number)
+	element := ir.DynamicKeyedProperty{Object: value, Key: ir.NumberToString{Value: ir.Read{Local: counter, Of: ir.Number}}}
+	test := ir.Binary{Operator: ir.Equal, Left: ir.TypeOf{Value: element}, Right: ir.StringConstant{Index: l.constant("string")}}
+	scanned := local("array_matches", ir.Boolean)
+	setup = append(setup, predicateArrayScan(scanned, counter, array, length, nil, test)...)
+	return append(setup, ir.Assign{Local: matches, Value: ir.Read{Local: scanned, Of: ir.Boolean}})
 }
 
 // relativeView registers target's checked view over source as the tagged road registers its own (the view
@@ -225,7 +309,7 @@ var relativeTypeOf = map[ir.Type]string{ir.Number: "number", ir.String: "string"
 // predicateMembershipHeld is predicateMembership for a check whose failure stops: an untagged target
 // relativePredicateMembership takes, and every other target as predicateMembership lowers it.
 func (l *lowering) predicateMembershipHeld(site, node *ast.Node, value ir.Expression, source, target *checker.Type, local func(string, ir.Type) int) ([]ir.Statement, ir.Expression, error) {
-	if setup, membership, ok, err := l.relativePredicateMembership(site, node, value, source, target); ok {
+	if setup, membership, ok, err := l.relativePredicateMembership(site, node, value, source, target, local); ok {
 		return setup, membership, err
 	}
 	return l.predicateMembership(node, value, source, target, local, 0)
