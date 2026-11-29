@@ -1,6 +1,7 @@
 package lower
 
 import (
+	"fmt"
 	"reflect"
 	"sync/atomic"
 
@@ -87,10 +88,25 @@ func (l *lowering) withinLiterals(declared *checker.Type, allowed []*checker.Typ
 // is the type the value had before the view, nil when there's none to name; what
 // it already guarantees is read honestly through a wider type (view_widened.go).
 // Value is where the view's value enters it, unless a CheckedCast wraps it.
+//
+// A union target is legacyView's while every field it reads is a scalar. One holding a field legacyView
+// can't hold, an array, an object or a field its members store differently, is the strict engine's, the
+// road below every other target takes: it builds the union's contract member by member, and a field whose
+// contract it can't build takes a descriptor of its own, refused only at a demanded read (#rgrtt32). Two
+// builders judging one target drift, so Lower ruled the hand-off on #bvrdq84: legacyView says it with a
+// typed answer, never with its words, and has registered nothing when it does, so the strict engine builds
+// the view alone. That last is held here, after this view's own source is appended above.
 func (l *lowering) view(node *ast.Node, value ir.Expression, source, target *checker.Type) (ir.Expression, error) {
 	l.viewSources = append(l.viewSources, viewSource{source: source, target: target, entry: value, node: node})
 	if target.Flags()&checker.TypeFlagsUnion != 0 {
-		return l.legacyView(node, value, source, target)
+		sources, contracts := len(l.viewSources), len(l.result.ViewContracts)
+		viewed, handOff, err := l.legacyView(node, value, source, target)
+		if !handOff {
+			return viewed, err
+		}
+		if len(l.viewSources) != sources || len(l.result.ViewContracts) != contracts {
+			return nil, fmt.Errorf("%s at %s", unionViewHandOffRegistered, l.program.Where(node))
+		}
 	}
 	fields, err := l.viewSchema(node, source, target)
 	if err != nil {
@@ -407,32 +423,40 @@ func (l *lowering) recordFreeType(declared *checker.Type) bool {
 	return !l.recordMayReach(declared)
 }
 
-func (l *lowering) legacyView(node *ast.Node, value ir.Expression, source, target *checker.Type) (ir.Expression, error) {
+// unionViewHandOffRegistered is the compiler bug of a legacyView that registered a view source or a contract
+// before handing its view to the strict engine, which would then build over checks the hand-off left behind.
+const unionViewHandOffRegistered = "compiler bug: a union target's checked view registered checks before handing the view to the strict engine"
+
+// legacyView is the checked view of a union target whose fields are scalars. Its middle answer is the hand-off
+// (view, #bvrdq84): true only where its first field loop meets a field it can't hold, given with that loop's
+// NotYet, so view builds the view with the strict engine instead. It registers nothing before that answer.
+// Every other stop is its own, with the hand-off false.
+func (l *lowering) legacyView(node *ast.Node, value ir.Expression, source, target *checker.Type) (ir.Expression, bool, error) {
 	if l.callableViewContract(target) {
-		return nil, &Refused{Where: l.program.Where(node), What: "a checked view with a callable contract", Fix: "prove the callable body rather than asserting its signature"}
+		return nil, false, &Refused{Where: l.program.Where(node), What: "a checked view with a callable contract", Fix: "prove the callable body rather than asserting its signature"}
 	}
 	// Diagnose unreifiable contracts before temporary backend limitations.
 	for _, property := range l.checker.GetPropertiesOfType(target) {
 		declared := l.checker.GetTypeOfSymbol(property)
 		if l.callableViewContract(declared) {
-			return nil, &Refused{Where: l.program.Where(node), What: "a checked view with callable field " + property.Name, Fix: "prove the callable body rather than asserting its signature"}
+			return nil, false, &Refused{Where: l.program.Where(node), What: "a checked view with callable field " + property.Name, Fix: "prove the callable body rather than asserting its signature"}
 		}
 	}
 	fields := map[string]bool{}
 	for _, property := range l.checker.GetPropertiesOfType(target) {
 		declared := l.checker.GetTypeOfSymbol(property)
 		if l.callableViewContract(declared) {
-			return nil, &Refused{Where: l.program.Where(node), What: "a checked view with callable field " + property.Name, Fix: "prove the callable body rather than asserting its signature"}
+			return nil, false, &Refused{Where: l.program.Where(node), What: "a checked view with callable field " + property.Name, Fix: "prove the callable body rather than asserting its signature"}
 		}
 		of, known := l.representation(declared)
 		if property.Flags&ast.SymbolFlagsOptional != 0 || !interfaceScalar(declared) || !known || of < ir.Number || of > ir.String {
-			return nil, l.notYet(node, "checked view field "+property.Name+" of type "+l.checker.TypeToString(declared))
+			return nil, true, l.notYet(node, "checked view field "+property.Name+" of type "+l.checker.TypeToString(declared))
 		}
 		fields[property.Name] = true
 	}
 	modules, err := l.moduleOrder(l.program.Files()[0])
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	var found error
 	var getters []*ast.Node
@@ -484,10 +508,10 @@ func (l *lowering) legacyView(node *ast.Node, value ir.Expression, source, targe
 		module.AsNode().ForEachChild(visit)
 	}
 	if found != nil {
-		return nil, found
+		return nil, false, found
 	}
 	if err := l.refuseViewElementReads(fields); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	if len(getters) != 0 {
 		l.contractGetters = append(l.contractGetters, contractGetters{origin: value, getters: getters})
@@ -500,7 +524,7 @@ func (l *lowering) legacyView(node *ast.Node, value ir.Expression, source, targe
 	for field := range fields {
 		l.markCheckedField(ir.CheckedFieldKey(int(target.Id()), field), field, free)
 	}
-	return value, nil
+	return value, false, nil
 }
 
 // Nullable receivers read the present object's contract. A generic receiver

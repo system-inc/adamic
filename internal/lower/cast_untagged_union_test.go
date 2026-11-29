@@ -102,9 +102,9 @@ func TestUntaggedUnionCastsKeepTheirStops(t *testing.T) {
 		// tsc's FlowNode does; with two members it's an upcast in TypeScript's eyes and the relation refuses it first.
 		{"a readonly field the target makes writable", "interface FlowStart { readonly flags: number; readonly antecedent: FlowStart | undefined } interface FlowLabel { readonly flags: number; antecedent: FlowStart | undefined } interface FlowUnreachable { readonly flags: number } function f(x: FlowStart | FlowLabel | FlowUnreachable): FlowLabel { return x as FlowLabel; }", ".ts", false, "whose members no literal tag tells apart"},
 		// A union target lowers where its members agree on a field's representation (TestUntaggedUnionCastLowers). A
-		// field they hold differently stops at its contract (supportsUntaggedRead), union target (b)'s, and a target
-		// tagged by a literal every member holds is the tag road's, keeping the untagged stop.
-		{"a union target whose shared field differs", "interface A { readonly a: number; readonly shared: string } interface B { readonly b: string; readonly shared: number } interface C { readonly c: boolean } function f(x: A | B | C): string { return String((x as A | B).shared); }", ".ts", false, "checked view field shared of type string | number"},
+		// field they hold differently is the strict engine's, judged member by member (TestUnionViewStrictLowers'
+		// value rows, #bvrdq84), and a target tagged by a literal every member holds is the tag road's, keeping the
+		// untagged stop.
 		{"a tagged union target", "interface A { readonly kind: 'a'; readonly shared: string } interface B { readonly kind: 'b'; readonly shared: string } interface C { readonly c: boolean } function f(x: A | B | C): string { return (x as A | B).shared; }", ".ts", false, "a checked view of A | B over the union A | B | C, whose members no literal tag tells apart"},
 		// Runtime's two questions on #axqgdck: a writable field whose type differs by arm is refused at the cast by
 		// castUnionWrites (its union type X | Y fits neither arm's slot), so no X is ever written into a B and no
@@ -116,11 +116,8 @@ func TestUntaggedUnionCastsKeepTheirStops(t *testing.T) {
 		{"in .a", members + "function f(x: A | B): A { return x as A; }", ".a", true, "in .a whose checks no proof erases"},
 		// One object cast to a union target (cause U of #eg3krrp) keeps its stop where the arm's own tests fail: a
 		// target member no narrower than the source is no downcast, and in .a the view's checks are refused as above.
+		// One whose members hold an array field lowers, the strict engine's view (TestUnionViewStrictLowers, #bvrdq84).
 		{"one object to a union target with a sideways member", "interface Base { readonly flags: number } interface A extends Base { readonly a: number } interface Z { readonly z: string } function f(x: Base): A | Z { return x as A | Z; }", ".ts", false, "a checked view of the union A | Z over Base, whose members no literal tag tells apart"},
-		// A union target whose members hold an array field this program never otherwise builds a contract for stops at that
-		// field's view contract, which isn't this arm's. (tsc's own builder.ts:1207, whose build infos hold arrays, lowers
-		// whole in the census, J-e35pfay; this small shape doesn't.)
-		{"one object to a union target holding an array field", "interface BuildInfo { readonly version: string } interface BundleInfo extends BuildInfo { readonly fileNames: readonly string[]; readonly errorCount: number } interface ProjectInfo extends BuildInfo { readonly fileNames: readonly string[]; readonly root: readonly number[]; readonly errorCount: number } function f(info: BuildInfo): number { return (info as BundleInfo | ProjectInfo).errorCount; }", ".ts", false, "checked view field fileNames of type readonly string[]"},
 		{"one object to a union target in .a", "interface Base { readonly flags: number } interface A extends Base { readonly a: number } interface B extends Base { readonly b: string } function f(x: Base): number { return (x as A | B).flags; }", ".a", true, "in .a whose checks no proof erases"},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
