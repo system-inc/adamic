@@ -2,10 +2,12 @@ package lower
 
 import (
 	"fmt"
+	"os"
 	"reflect"
 	"slices"
 	"strconv"
 	"sync/atomic"
+	"time"
 	_ "unsafe"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
@@ -68,8 +70,13 @@ func (l *lowering) countTypeTargets(types map[int]*checker.Type) {
 	for index, record := range l.closureRecords {
 		sources[index] = record.proven
 	}
+	probeClassStart := time.Now()
 	targetClassOf, targetRepresentatives := countTypeClasses(l.checker, targets)
+	probeTargetClasses := time.Since(probeClassStart).Seconds()
 	sourceClassOf, sourceRepresentatives := countTypeClasses(l.checker, sources)
+	fmt.Fprintf(os.Stderr, "COUNT targets %d target classes %d (%.1f s) records %d record classes %d (%.1f s) pairs %d\n", len(targets), len(targetRepresentatives), probeTargetClasses, len(sources), len(sourceRepresentatives), time.Since(probeClassStart).Seconds()-probeTargetClasses, len(targetRepresentatives)*len(sourceRepresentatives))
+	probeAskStart := time.Now()
+	probeAsks := 0
 	tally := countTypeClassesTally.Load()
 	compare := resolveCountTypesCompare.Load()
 	// overflows is each class pair's relation overflow, kept only for the comparison (#mh5kdde).
@@ -85,6 +92,10 @@ func (l *lowering) countTypeTargets(types map[int]*checker.Type) {
 		}
 		for sourceClass, source := range sourceRepresentatives {
 			assignable[sourceClass] = l.checker.IsTypeAssignableTo(source, target)
+			probeAsks++
+			if probeAsks%200000 == 0 {
+				fmt.Fprintf(os.Stderr, "COUNT asks %d after %.1f s, target class %d of %d\n", probeAsks, time.Since(probeAskStart).Seconds(), targetClass, len(targetRepresentatives))
+			}
 			if tally != nil {
 				tally.asks.Add(1)
 			}
@@ -99,6 +110,7 @@ func (l *lowering) countTypeTargets(types map[int]*checker.Type) {
 			}
 		}
 	}
+	fmt.Fprintf(os.Stderr, "COUNT asks done %d in %.1f s\n", probeAsks, time.Since(probeAskStart).Seconds())
 	// Each target holds a row of its own, as each did when it built its own, so nothing written through one target's
 	// row reaches another's (#mh5kdde).
 	for index, id := range ids {

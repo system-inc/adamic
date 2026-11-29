@@ -11,6 +11,8 @@ import (
 	"github.com/system-inc/adamic/internal/fresh"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/load"
+	"os"
+	"time"
 )
 
 // The cycle finder (docs/memory.md). Reference counting can't free a cycle, and Adamic has no
@@ -185,6 +187,7 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 			}
 		}
 	}
+	probeStage("cycleDiscovery start")
 	finder := l.cycleDiscovery(modules)
 	if l.firstLinkTraps {
 		finder.gathered = &firstLinkFindings{}
@@ -200,9 +203,11 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 		}
 	}
 	// Program membership changes ownership only after every ordinary graph check passes.
+	probeStage("graphTypes start")
 	if err := finder.graphTypes(modules); err != nil {
 		return err
 	}
+	probeStage("jsonReferenceReach start")
 	if err := finder.jsonReferenceReach(); err != nil {
 		return err
 	}
@@ -261,8 +266,11 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 	// nothing is written yet, so a run again writes the same; checkLazyViewReads and the two Node ABIs judge the
 	// IR, which a trap only takes code from, and each ends at its first finding, so a run again judges past it.
 	if l.programDiscovery {
+		probeStage("resolveCountTypes start")
 		l.resolveCountTypes(modules)
+		probeStage("resolveCountTypes end")
 		l.programPlan = l.selectProgramMembership(finder, modules)
+		probeStage("checkLazyViewReads start")
 		if err := l.checkLazyViewReads(); err != nil && finder.stop(err, true) {
 			return err
 		}
@@ -273,13 +281,16 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 		}
 		return finder.findings()
 	}
+	probeStage("resolveCountTypes start")
 	l.resolveCountTypes(modules)
+	probeStage("resolveCountTypes end")
 	if err := l.nodeProcessStorageABI(modules); err != nil && finder.stop(err, true) {
 		return err
 	}
 	if err := l.nodeFSDirectoryClosureABI(); err != nil && finder.stop(err, true) {
 		return err
 	}
+	probeStage("checkLazyViewReads start")
 	if err := l.checkLazyViewReads(); err != nil && finder.stop(err, true) {
 		return err
 	}
@@ -1458,4 +1469,13 @@ type cycleWriteSlot struct {
 	holder *checker.Type
 	kind   fresh.WriteKind
 	name   string
+}
+
+var probeStageAt = time.Now()
+
+// probeStage, a probe never for main, prints a findCycles stage's start with the seconds since the last one.
+func probeStage(label string) {
+	now := time.Now()
+	fmt.Fprintf(os.Stderr, "STAGE %s after %.1f s\n", label, now.Sub(probeStageAt).Seconds())
+	probeStageAt = now
 }
