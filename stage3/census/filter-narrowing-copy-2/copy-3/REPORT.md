@@ -21,3 +21,8 @@ the entry verdict before starting.
 The baseline directory run was also interrupted after sustained memory reclaim
 at the 16 GiB cgroup limit. Both directory retries wait for entry to finish
 and pass. Neither interrupted stream supplies a census verdict.
+
+The kernel killed the head entry run at the 16 GiB cgroup limit after about
+115 minutes elapsed. The exit was 137. The archived stream contains the
+checker-clean entry header and lacks a completion record. No entry comparison
+can be graded from it. The baseline entry continued by itself.
