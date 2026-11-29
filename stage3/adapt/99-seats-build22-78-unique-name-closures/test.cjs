@@ -168,7 +168,84 @@ function replaceInitializer(source, site, value) {
     return source.slice(0, site.start) + value + source.slice(site.end);
 }
 
-function checkText(before, after, site, tag) {
+function checkParameters(beforeTag, afterTag) {
+    function parameters(tag) {
+        const source = ts.createSourceFile("tag.ts", tag, ts.ScriptTarget.Latest, true);
+        const [declaration] = source.statements;
+        assert(ts.isFunctionDeclaration(declaration) && declaration.name.text === "helperString");
+        assert.equal(declaration.parameters.length, 2, "helperString parameter count");
+        const [input, args] = declaration.parameters;
+        assert.equal(input.name.getText(source), "input");
+        assert.equal(args.name.getText(source), "args");
+        assert(args.dotDotDotToken, "args is a rest parameter");
+        return [input.type.getText(source), args.type.getText(source)];
+    }
+
+    assert.deepStrictEqual(parameters(beforeTag), ["TemplateStringsArray", "string[]"], "before parameter types");
+    assert.deepStrictEqual(parameters(afterTag), ["readonly string[]", "string[]"], "after parameter types");
+    assert.deepStrictEqual(afterTag.split("\r\n").slice(1), beforeTag.split("\r\n").slice(1), "helperString lines below the first");
+    console.log("Parameter types match and helperString lines below the first match byte for byte");
+}
+
+function checkDeclaration(beforeTag, afterTag) {
+    const originalType = "input: TemplateStringsArray";
+    assert.strictEqual(beforeTag.split(originalType).length, 2, "one original helperString input type");
+    assert.strictEqual(afterTag, beforeTag.replace(originalType, "input: readonly string[]"),
+        "only helperString input type changes");
+    console.log("Only the helperString input type changes in the declaration");
+}
+
+function checkJavaScript(before, after) {
+    assert.strictEqual(transpile(ts, after.tag, "tag.ts"), transpile(ts, before.tag, "tag.ts"), "helperString JavaScript");
+    function maskInitializers(snapshot) {
+        const js = transpile(ts, snapshot.source, file);
+        const source = ts.createSourceFile("emitHelpers.js", js, ts.ScriptTarget.ES2015, true);
+        assert.equal(source.parseDiagnostics.length, 0);
+        const declarations = source.statements.filter(ts.isVariableStatement)
+            .flatMap(statement => [...statement.declarationList.declarations]);
+        const ranges = snapshot.sites.map(site => {
+            const matches = declarations.filter(node => ts.isIdentifier(node.name) && node.name.text === site.name);
+            assert.equal(matches.length, 1, site.name + " JavaScript declaration");
+            const object = matches[0].initializer;
+            assert(object && ts.isObjectLiteralExpression(object), site.name);
+            const properties = object.properties.filter(node => ts.isPropertyAssignment(node)
+                && ts.isIdentifier(node.name) && node.name.text === "text");
+            assert.equal(properties.length, 1, site.name + " JavaScript text property");
+            const value = properties[0].initializer;
+            return { start: value.getStart(source), end: value.end };
+        });
+        return ranges.sort((left, right) => right.start - left.start)
+            .reduce((text, range) => replaceInitializer(text, range, "0"), js);
+    }
+
+    assert.strictEqual(maskInitializers(after), maskInitializers(before), "emitHelpers JavaScript outside the two text initializers");
+    console.log("helperString JavaScript matches and emitHelpers JavaScript differs only at the two text initializers");
+}
+
+function moveTagAfterHelpers(source) {
+    const parsed = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+    assert.equal(parsed.parseDiagnostics.length, 0);
+    const tags = parsed.statements.filter(node => ts.isFunctionDeclaration(node)
+        && node.name?.text === "helperString");
+    const anchors = parsed.statements.filter(node => ts.isVariableStatement(node)
+        && node.declarationList.declarations.some(declaration =>
+            ts.isIdentifier(declaration.name) && declaration.name.text === "advancedAsyncSuperHelper"));
+    assert.equal(tags.length, 1, "one helperString declaration to move");
+    assert.equal(anchors.length, 1, "one advancedAsyncSuperHelper statement");
+    const [tag] = tags;
+    const [anchor] = anchors;
+    const eol = "\r\n";
+    assert.equal(source.slice(tag.end, tag.end + eol.length), eol, "helperString line ending");
+    assert.equal(source.slice(anchor.end, anchor.end + eol.length), eol, "advancedAsyncSuperHelper line ending");
+    const start = tag.getStart(parsed);
+    const end = tag.end + eol.length;
+    const destination = anchor.end + eol.length;
+    assert(end < destination, "helperString starts before the helpers");
+    return source.slice(0, start) + source.slice(end, destination)
+        + source.slice(start, end) + source.slice(destination);
+}
+
+function checkText(before, after, site, beforeTag, afterTag) {
     const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "adamic-family78-"));
     const scratchFile = path.join(scratch, file);
     try {
@@ -191,16 +268,20 @@ function checkText(before, after, site, tag) {
         const substitution = '${"_superIndex"}';
         assert.strictEqual(site.before.split(substitution).length, 2, "one original substitution");
         const returnLine = "        return result;";
-        assert.strictEqual(tag.split(returnLine).length, 2, "one return line in helperString");
-        const changedTag = tag.replace(returnLine, '        return result + "\\n";');
+        function changeBody(tag) {
+            assert.strictEqual(tag.split(returnLine).length, 2, "one return line in helperString");
+            return tag.replace(returnLine, '        return result + "\\n";');
+        }
         const afterSource = after.toString("utf8");
-        assert.strictEqual(source.split(tag).length, 2, "one tag in before snapshot");
-        assert.strictEqual(afterSource.split(tag).length, 2, "one tag in after snapshot");
+        assert.strictEqual(source.split(beforeTag).length, 2, "one tag in before snapshot");
+        assert.strictEqual(afterSource.split(afterTag).length, 2, "one tag in after snapshot");
         const cases = [
             ["partly adapted input", replaceInitializer(source, site, site.after), /partly adapted emitHelpers\.ts/],
             ["second substitution", replaceInitializer(source, site, site.before.replace(substitution, substitution + substitution)), /expected exactly one substitution/],
-            ["before-file tag drift", source.replace(tag, changedTag), /helperString: tag drift/],
-            ["after-file tag drift", afterSource.replace(tag, changedTag), /helperString: tag drift/],
+            ["before-file tag drift", source.replace(beforeTag, changeBody(beforeTag)), /helperString: tag drift/],
+            ["after-file tag drift", afterSource.replace(afterTag, changeBody(afterTag)), /helperString: tag drift/],
+            ["before-file tag type alone", source.replace(beforeTag, afterTag), /helperString: tag and sites disagree/],
+            ["after-file reverted tag type", afterSource.replace(afterTag, beforeTag), /helperString: tag and sites disagree/],
         ];
         for (const [label, text, diagnostic] of cases) {
             const input = Buffer.from(text);
@@ -211,6 +292,15 @@ function checkText(before, after, site, tag) {
             assert.match(result.stderr, diagnostic);
             assert.deepStrictEqual(fs.readFileSync(scratchFile), input, String(diagnostic));
             console.log("Refuses " + label + " (" + diagnostic.source + ") with input bytes intact");
+        }
+        fs.writeFileSync(scratchFile, moveTagAfterHelpers(source));
+        const movedAfter = Buffer.from(moveTagAfterHelpers(afterSource));
+        for (const label of ["moved declaration apply", "moved declaration replay"]) {
+            const result = run();
+            assert.ifError(result.error);
+            assert.strictEqual(result.status, 0, label + ": " + result.stderr);
+            assert.deepStrictEqual(fs.readFileSync(scratchFile), movedAfter, label);
+            console.log(label + " matches the moved after snapshot byte for byte");
         }
     } finally {
         fs.rmSync(scratch, { recursive: true, force: true });
@@ -231,9 +321,12 @@ async function main() {
     assert(before.sites.every(site => site.original), "before snapshot must hold both tags");
     assert(after.sites.every(site => !site.original), "after snapshot must hold both closures");
 
+    checkParameters(before.tag, after.tag);
+    checkDeclaration(before.tag, after.tag);
+    checkJavaScript(before, after);
     const replacements = renderHelpers(before, after);
     const printerProblem = await checkPrinter(replacements);
-    checkText(before.bytes, after.bytes, before.sites.find(site => site.name === "asyncSuperHelper"), before.tag);
+    checkText(before.bytes, after.bytes, before.sites.find(site => site.name === "asyncSuperHelper"), before.tag, after.tag);
     if (printerProblem) throw new Error(printerProblem);
 }
 
