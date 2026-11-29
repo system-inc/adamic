@@ -9,7 +9,14 @@ subtests of `TestOptionalCastFallthrough` with `ADAMIC_GATE_UNCACHED=1` and
 | M1 | RED | `flags.ts`, `kind.ts`, `package.ts`, `wider.ts` | Rule 3300 refused the optional field as absent from the structural source. |
 | M2 | RED | `write_hidden.ts` | Lowering returned no refusal for the write to `y`. |
 | M3 | RED | `flags.ts`, `kind.ts`, `package.ts`, `wider.ts` | The cast refused an unproven relation because the optional field had no proven compatible presence/type. |
-| M4 | RED | `flags.a` | The cast reached the later refusal for a downcast whose checks no proof erases. The test requires the original optional-relation refusal. |
+| M4 | RED | `flags.a` | The cast reached the missing-view NotYet. The test requires the original optional-relation refusal. |
+| M5 | RED | `no_view.ts` | Lowering returned no refusal for `inner.y`. |
+
+In `no_view.ts`, the readonly `inner` goes from `Base` to `Base | Wider`.
+Rule 3300 finds the exact `Base` member and records no view. The relation
+proof also visits `Wider` and finds its optional `y`. The parent commit
+`0ae499be` admitted the cast and printed `1` on both backends by reading
+the common field `x`.
 
 ## Exact replacements
 
@@ -39,4 +46,11 @@ M4 in `checkedAssertionSource` in `internal/lower/non_null.go`
 ```diff
 -return strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".ts")
 +return strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), "")
+```
+
+M5 in `requireOptionalCastView` in `internal/lower/relation_views.go`
+
+```diff
+-if l.castHasRelationView(node, concreteTarget) {
++if l.optionalOnlyRelationFailure(expression, target) {
 ```

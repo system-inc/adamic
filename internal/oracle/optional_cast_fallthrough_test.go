@@ -15,6 +15,7 @@ func TestOptionalCastFallthrough(t *testing.T) {
 		{name: "kind.ts", stdout: "raw\nfallback\n"},
 		{name: "package.ts", stdout: "true\nfalse\n"},
 		{name: "wider.ts", stdout: "2\nundefined\n"},
+		{name: "no_view.ts", stdout: "1\n", refusal: ":6:25: stage 0 can't lower a cast from Source to Target whose only failure is an optional field the source lacks, which no relation view checks: inner.y yet"},
 		{name: "write_hidden.ts", stdout: "2\n", refusal: ":6:5: stage 0 can't lower a write to optional field y through a checked view, where a value reaching it is built as Base without y yet"},
 		{name: "write_declared.ts", stdout: "2\n"},
 		{name: "lie.ts", stdout: "wrong\n", panic: "adamic: panic: field read failed: (type as TypeParameter).isThisType matches no member of boolean | undefined; expected boolean | undefined, found string\n"},

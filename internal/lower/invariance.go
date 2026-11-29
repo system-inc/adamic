@@ -779,6 +779,10 @@ func viewSite(node *ast.Node) bool {
 
 // refuseWidening refuses a value seen through a type that can write what it can't hold.
 func (l *lowering) refuseWidening(node *ast.Node) error {
+	return l.refuseWideningAt(node, false)
+}
+
+func (l *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) error {
 	if l.nodeFSFileReadOnlyArgument(node) || l.regexCallbackIntrinsicView(node) {
 		return nil
 	}
@@ -802,6 +806,11 @@ func (l *lowering) refuseWidening(node *ast.Node) error {
 				}
 				if allClasses || !l.checkedAssertionSource(node) || !l.optionalOnlyRelationFailure(as.Expression, target) {
 					return err
+				}
+				if !beforeRelationViews {
+					if err := l.requireOptionalCastView(node, as.Expression, source, target, l.concrete(target)); err != nil {
+						return err
+					}
 				}
 			}
 		} else {
