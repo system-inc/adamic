@@ -1,0 +1,39 @@
+package lower
+
+import (
+	"errors"
+	"strings"
+	"testing"
+)
+
+const jsonObjectArmTypes = `
+type AdamicJsonRecoveryValue = string | number | boolean | null | AdamicJsonRecoveryValue[] | AdamicJsonRecoveryObject;
+interface AdamicJsonRecoveryObject { [key: string]: AdamicJsonRecoveryValue | undefined; }
+`
+
+func TestJSONObjectArmKeepsSecondObjectStop(t *testing.T) {
+	t.Parallel()
+	_, err := lowerSourceAs(t, jsonObjectArmTypes+`
+interface Other { readonly other: number }
+function cast(value: AdamicJsonRecoveryValue | Other | undefined): AdamicJsonRecoveryObject {
+    return value as AdamicJsonRecoveryObject;
+}
+`, ".ts")
+	var notYet *NotYet
+	if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "which needs Array.isArray to tell") {
+		t.Fatalf("want castArrayArm NotYet, got %v", err)
+	}
+}
+
+func TestJSONObjectArmIsRefusedInA(t *testing.T) {
+	t.Parallel()
+	_, err := lowerSourceAs(t, jsonObjectArmTypes+`
+function cast(value: AdamicJsonRecoveryValue | undefined): AdamicJsonRecoveryObject {
+    return value as AdamicJsonRecoveryObject;
+}
+`, ".a")
+	var refused *Refused
+	if !errors.As(err, &refused) || !strings.Contains(refused.What, "in .a whose checks no proof erases") {
+		t.Fatalf("want .a's checked downcast refusal, got %v", err)
+	}
+}
