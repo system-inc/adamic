@@ -1,0 +1,13 @@
+diff --git a/internal/lower/invariance.go b/internal/lower/invariance.go
+index fa6e019c2..d7dcf8abb 100644
+--- a/internal/lower/invariance.go
++++ b/internal/lower/invariance.go
+@@ -706,7 +706,7 @@ func (l *lowering) sameUnionView(from, to *checker.Type) bool {
+ 			return false
+ 		}
+ 		for _, member := range added {
+-			if !l.unionAdditionHasNoSharedField(member, source) || !l.unionAdditionDistinguishable(member, source) {
++			if !l.unionAdditionDistinguishable(member, source) {
+ 				return false
+ 			}
+ 		}
