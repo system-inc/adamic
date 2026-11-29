@@ -2,6 +2,7 @@ package lower
 
 import (
 	"slices"
+	"strings"
 	_ "unsafe"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
@@ -72,6 +73,39 @@ type widening struct {
 	// slot's readers expect (writeHidesField, hidingWrite), so a rule that names that field's path itself
 	// (provenRelation's optionalRelationFailure) may name it first.
 	hiding bool
+
+	// functionAsObject is a function value, of type source, seen as target, an object type with no call or
+	// construct signature that tsc relates it to by its members (functionSeenAsObject, #ppkjh2p).
+	functionAsObject bool
+}
+
+// functionSeenAsObject says whether a value of type from is a function, one with a call signature and no
+// construct signature, seen as to, an object type the program declares that has properties and neither a
+// call nor a construct signature (`const fn: Named = function named() {}` with Named's readonly name: string).
+// tsc relates the two by the function's own members, name, length, call and the rest, or by fields all
+// optional, but stage 0 holds a function as a closure, and a reader of to expects an object: the JavaScript
+// backend read the closure's fields as undefined where Node reads the function's name, and native handed
+// clang a closure in an object slot (#ppkjh2p, Language's e05, e06 and e08). Every slot the invariant-mutable
+// walk judges reaches it, since widenedPast is that walk's one pair: an initializer, an assignment, an
+// argument, a return and a literal's member each relate their value here, a union target member by member
+// above, and a fresh function expression here too through freshFunctionWidened's signatureless slot. A class
+// constructor, which has a construct signature, is a value of its own (#s03ndgw), and a target a library
+// declares (Function, Object) or one with no properties ({}) is left as it was.
+func (l *lowering) functionSeenAsObject(from, to *checker.Type) bool {
+	if from.Flags()&checker.TypeFlagsObject == 0 || to.Flags()&checker.TypeFlagsObject == 0 {
+		return false
+	}
+	if len(l.checker.GetSignaturesOfType(from, checker.SignatureKindCall)) == 0 || len(l.checker.GetSignaturesOfType(from, checker.SignatureKindConstruct)) != 0 {
+		return false
+	}
+	if len(l.checker.GetSignaturesOfType(to, checker.SignatureKindCall)) != 0 || len(l.checker.GetSignaturesOfType(to, checker.SignatureKindConstruct)) != 0 {
+		return false
+	}
+	if len(l.checker.GetPropertiesOfType(to)) == 0 {
+		return false
+	}
+	symbol := to.Symbol()
+	return symbol != nil && len(symbol.Declarations) != 0 && programDeclared(symbol)
 }
 
 // widened finds the first mutable slot at which a value of type from, seen as type to, could be
@@ -235,6 +269,9 @@ func (l *lowering) widenedPast(from *checker.Type, to *checker.Type, past map[vi
 	}
 	if !l.enumAssignable(from, to) {
 		return &widening{source: from, target: to, enum: true}
+	}
+	if l.functionSeenAsObject(from, to) {
+		return &widening{source: from, target: to, functionAsObject: true}
 	}
 	if !l.structured(from) || !l.structured(to) {
 		// A class instance target is walked as any object is: its fields are slots as a literal's
@@ -1720,6 +1757,15 @@ func (l *lowering) wideningRefusal(node *ast.Node, own, contextual *checker.Type
 	}
 	if found.unfixedGeneric {
 		return l.notYet(node, "a generic function of type "+l.checker.TypeToString(found.source)+" seen as "+l.checker.TypeToString(found.target)+", which doesn't fix every type parameter it's instantiated with, so one falls back to a constraint holding any")
+	}
+	if found.functionAsObject {
+		// Adamic's ruling on #ppkjh2p: NotYet in .ts, where a view of a function's own properties could be built,
+		// and Refused in .a.
+		what := "a function value of type " + l.checker.TypeToString(found.source) + " seen as " + l.checker.TypeToString(found.target) + ", an object type without a call signature, whose properties would be read off the function"
+		if strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".a") {
+			return &Refused{Where: l.program.Where(node), What: what, Fix: "give the type the function's call signature, or hand an object holding the members it names (adamic/invariant-mutable)"}
+		}
+		return l.notYet(node, what)
 	}
 	if found.enum {
 		if enumObjectSymbol(found.target) != nil {
