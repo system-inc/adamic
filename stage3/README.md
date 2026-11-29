@@ -35,6 +35,10 @@ never runs npm, and refuses an install that isn't that lockfile's, or whose byte
 aren't the ones `api/node_modules.sha256` pins (a lockfile change regenerates it
 with `stage3/apply.sh --packages-digest > stage3/api/node_modules.sha256`);
 adapters can require("typescript").
+An adaptation that edits core.ts's filter, find or every, or utilitiesPublic.ts's
+findAncestor, puts their inline predicate arrows back behind lowering's stop until the
+body digests in `inferredArrowTscConsumers` (internal/lower/predicates_inferred_arrow_slot.go)
+are reviewed again against the edited bodies (#etgb12g cause 113).
 Record upstream findings in the adaptation's own `LEDGER.md`. See the
 [upstream ledger instructions](upstream/README.md) for the required file and
 how to generate the combined ledger.
