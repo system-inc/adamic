@@ -324,6 +324,23 @@
       "fresh": "fresh, or freshStack when submitted as a set"
     },
     {
+      "id": "typescript-source-pin",
+      "source": "Compiler on #b81yh6t (Nov 29, 04:02Z, \"the reader is right\"): a TypeScript bump always re-pins source_commit, so it always moves the sanction, and declarations-identical is red on it by design; a red sanction is read by hand, and a moved public declaration is Adamic's to approve. stage3/source.json gets its own row, declarations-identical plus every adaptation gate, since every adapter re-applies on the new tree (review-i read 28's gate-trigger.txt ran the matcher: a diff touching only stage3/source.json fired every-head alone)",
+      "triggers": [
+        {
+          "paths": "stage3/source.json"
+        }
+      ],
+      "requires": [
+        "unit-census-entry",
+        "unit-census-directory",
+        "stock-js-identical",
+        "declarations-identical",
+        "adapter-plants-red"
+      ],
+      "note": "The refreshed sanction, stage3/lane/sanctioned-api.json, rides in the same head, and Adamic approves its diff. A bump that applies also ships its re-pinned adapters, which fire adaptation too, but that's a habit the map doesn't hold (Compiler, the same ruling)."
+    },
+    {
       "id": "buildcache",
       "source": "Loom's heavy-wave rule: a buildcache change lands alone, in a buildcache hour",
       "triggers": [

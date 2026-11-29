@@ -556,6 +556,26 @@ class SubmitGatesTests(unittest.TestCase):
         quiet = self.judge(self.commit({"README.md": "adamic, quiet\n"}))
         self.assertNotIn("adapter-table-mentions", self.rows(quiet))
 
+    def test_a_typescript_pin_owes_declarations_and_every_adaptation_gate(self):
+        # Compiler on #b81yh6t, Nov 29: a bump re-pins stage3/source.json, and every adapter re-applies on the new tree,
+        # so the pin alone owes declarations-identical and the adaptation row's gates. Before its row, review-i read 28
+        # ran this matcher on that diff and every-head alone fired.
+        gates_map = json.loads((Cloud / "gates" / "diff-to-gates.json").read_text())
+        adaptation = next(rule for rule in gates_map["rules"] if rule["id"] == "adaptation")
+        pin = '{\n  "tag": "v6.0.3"\n}\n'
+        main = self.commit({"stage3/source.json": pin})
+        head = self.commit({"stage3/source.json": pin.replace("v6.0.3", "v6.0.4")}, parent=main)
+        report = self.judge(head, main=main)
+        self.assertEqual(set(report["fired"]), {"every-head", "typescript-source-pin"}, report["fired"])
+        self.assertIn("declarations-identical", self.owed(report))
+        self.assertTrue(set(adaptation["requires"]) <= self.owed(report), report["gates"])
+        # A path that isn't the pin, unrelated or only named like it, fires neither the row nor the gate
+        for path in ("README.md", "stage3/meter/source.json"):
+            with self.subTest(path=path):
+                quiet = self.judge(self.commit({path: "adamic, quiet\n"}, parent=main), main=main)
+                self.assertNotIn("typescript-source-pin", quiet["fired"])
+                self.assertNotIn("declarations-identical", self.owed(quiet))
+
     def test_buildcache_routes_alone(self):
         report = self.assertFires({"internal/buildcache/cache.go": "package buildcache\n\nvar x = 1\n"}, "buildcache")
         self.assertTrue(any("alone" in note for note in report["notes"]))
