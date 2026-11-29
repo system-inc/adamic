@@ -65,7 +65,11 @@ func (l *lowering) recordRelationView(node *ast.Node, found *optionalWidening, s
 	if relationArgument(site.value) && l.relationSlotGeneric(site.target, map[*checker.Type]bool{}) {
 		return false
 	}
-	source := l.checker.GetTypeAtLocation(site.value)
+	sourceNode := site.value
+	if site.operand != nil {
+		sourceNode = site.operand
+	}
+	source := l.checker.GetTypeAtLocation(sourceNode)
 	viewedSource, target, admitted := l.relationViewPair(source, site.target)
 	if !admitted {
 		return false

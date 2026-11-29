@@ -172,6 +172,10 @@ func (l *lowering) castRoadValue(node *ast.Node, proof castProof, value ir.Expre
 		return l.kindUnionValue(node, value, source, proof.kindUnion, message)
 	}
 	if proof.structuralView {
+		// The recorded relation view installs and verifies this cast's contract in value.
+		if entry, recorded := l.relationViews[node]; recorded && entry.refused == node && entry.target == target {
+			return value, nil
+		}
 		return l.structuralViewCast(node, value, source, target)
 	}
 	if proof.interfaceView {
