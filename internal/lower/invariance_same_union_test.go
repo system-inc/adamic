@@ -257,3 +257,29 @@ type Added = Flow[];
 		})
 	}
 }
+
+func TestInvarianceSameUnionViewRefusesArrayStoredTag(t *testing.T) {
+	t.Parallel()
+	const source = sameUnionReadonlyArms + `interface Tagged extends ReadonlyArray<number> { tag: number }
+interface TagArm { tag: number }
+type Source = Flow | TagArm;
+function take(value: Source | Flow[] | undefined): number { return value === undefined ? 0 : 1; }
+function hold(value: Source): number { return take(value); }
+type TaggedSourceArm = TagArm;
+`
+	const want = "a value of type Source seen as Flow[] | Source | undefined, whose readonly field items becomes writable: a readonly field may hold something narrower than undefined, which a write of string[] | undefined would replace"
+	for _, extension := range []string{".a", ".ts"} {
+		t.Run(extension[1:], func(t *testing.T) {
+			t.Parallel()
+			l, types := sameUnionTypes(t, source, extension)
+			if l.arrayExcludedArm(types["TaggedSourceArm"]) {
+				t.Fatal("TagArm unexpectedly excludes arrays")
+			}
+			_, err := lowerSourceAs(t, source, extension)
+			var refusal *Refused
+			if !errors.As(err, &refusal) || refusal.What != want || !strings.HasSuffix(refusal.Where, "main"+extension+":9:52") {
+				t.Fatalf("got %v, want %q at main%s:9:52", err, want, extension)
+			}
+		})
+	}
+}
