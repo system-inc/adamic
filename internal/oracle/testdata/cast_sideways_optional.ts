@@ -11,7 +11,8 @@ function link(diagnostic: Related, more: Chain): string {
 		return "none";
 	}
 	chain.next.push(more);
-	return String(chain.next.length) + " " + chain.next[chain.next.length - 1].messageText;
+	const last = chain.next[chain.next.length - 1];
+	return String(chain.next.length) + " " + (last === undefined ? "missing" : last.messageText);
 }
 const first: Chain = { messageText: "first", code: 1 };
 const plain: Related = { messageText: "plain", code: 2, file: undefined };
