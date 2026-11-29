@@ -86,6 +86,8 @@ const (
 // A SpreadWith literal's source stored as anything but a plain object or a class instance, whose own keys Node
 // copies, stops whole too, on both backends alike (Adamic, Nov 26, #k7g6f9h, under #7fg2fp3's form; lifted by
 // #n0744ek): ir.SpreadWithSourceStop says it.
+// The checked dictionary view's cast stops whole, in two forms Adamic ruled on #2v3xtgm (Nov 23 04:14Z and Nov 24
+// 09:44Z, under #7fg2fp3's form; lifted by #28ryata): ir.DictionaryViewRecordStop and DictionaryViewReferencesStop.
 var runtimeNotYetKeyless = map[string]string{
 	"an Error's own property isn't represented yet":       "#hh1cezv",
 	ir.JSONErrorWriteStop:                                 "#z4a9p9e",
@@ -97,6 +99,12 @@ var runtimeNotYetKeyless = map[string]string{
 
 	// A SpreadWith literal's source not stored as a plain object (#k7g6f9h).
 	ir.SpreadWithSourceStop: "#k7g6f9h",
+
+	// The checked dictionary view's two stops (Adamic, Nov 23 and 24, #2v3xtgm, under #7fg2fp3's form; lifted
+	// by #28ryata): object cast to MapLike<unknown> stops at the cast when the value isn't a record, and when
+	// it's a record whose values aren't held as references, on both backends alike.
+	ir.DictionaryViewRecordStop:     "#2v3xtgm",
+	ir.DictionaryViewReferencesStop: "#2v3xtgm",
 }
 
 // runtimeNotYetKeylessPrefix is what every keyless message is said after.
