@@ -238,7 +238,7 @@ func (l *lowering) predicateFalseReaches(flow *ast.FlowNode, call, reference *as
 // can't say what the checker narrows there, "" when it can. Climbing through what the checker's
 // narrowType reads through (parentheses, !, && and ||, a comparison with a boolean literal, an
 // assignment's or a comma's right side), it stops at the first other parent. A condition the walk
-// reads, a const alias, a discarded value, or a call's argument is read. Any other parent is a value
+// reads, a const alias, a discarded value, a call's argument, or a conditional's branch is read. Any other parent is a value
 // the walk reads no direction from, so it must not stand in a condition or an alias, and must be one
 // the checker narrows nothing by; anything else is named, so an unread narrowing stops as NotYet
 // instead of going unchecked.
@@ -265,6 +265,15 @@ func (l *lowering) checkedPredicateUnclassifiedUse(call *ast.CallExpression) str
 	// The checker narrows nothing through a call's argument (#6fas8b6, Lower's ruling of Oct 29). An
 	// assertion of that parameter narrows the true side only, which this call already checks.
 	if (parent.Kind == ast.KindCallExpression || parent.Kind == ast.KindNewExpression) && parent.Expression() != node {
+		return ""
+	}
+	// The checker narrows nothing by a conditional's value, its test having returned above: its narrowType
+	// and the binder's isNarrowingExpression read no ConditionalExpression, and the binder binds each branch
+	// with no flow condition of its own, so nothing past the conditional narrows by this call, wherever the
+	// conditional stands. A narrowing by the call inside its branch, as under an && there, is a flow
+	// condition, which the direction walk reads (#tpym95j: tsc's nodeCanBeDecorated and
+	// isValidESSymbolDeclaration, each a branch's call in a conditional that is an && or || operand).
+	if parent.Kind == ast.KindConditionalExpression {
 		return ""
 	}
 	for child, holder := parent, parent.Parent; holder != nil && !ast.IsFunctionLike(holder); child, holder = holder, holder.Parent {
