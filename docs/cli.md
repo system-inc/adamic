@@ -9,8 +9,8 @@ page disagree, the code is right and this page is a bug.
 
 ## Usage
 
-The binary prints this, and only this, for every usage error but the two this page names with a line of their own (a
-misordered `build`, and `--module-format commonjs`), and for `--help`. `TestDocumentedUsageIsTheCommands`
+The binary prints this, and only this, for every usage error but the three this page names with a line of their own (a
+misordered `build`, `--module-format commonjs`, and an `upgrade` word that isn't a version), and for `--help`. `TestDocumentedUsageIsTheCommands`
 (`cmd/adamic/cli_doc_test.go`) fails when this block and `usage` (`cmd/adamic/main.go:usage`) differ,
 and when `build` parses a flag the block doesn't name.
 
@@ -21,13 +21,14 @@ usage:
   adamic worker <entry.a> --out <directory> [--wasm <name>[,<name>...]]
   adamic js <file.a|file.ts> [--module-format commonjs-bundle|esm] [--explain-checks]
   adamic build [--target wasm32-wasi] [--reactor] <file.a|file.ts> -o <out> [--count] [--debug] [--sanitize] [--tsgo <archive>] [--export <name>]... [--abi-json <path>] [--module-format commonjs-bundle|esm] [--explain-checks]
+  adamic upgrade [<version>]
   adamic --help | -h
   adamic --version
 ```
 
 `--help` or `-h`, alone, prints the usage to stdout and exits 0. There is no `run`, `test` or `fix`.
-Anything else the switch doesn't match, `adamic build --help` included, prints the usage to stderr and exits 2
-(`cmd/adamic/main.go:run`).
+Anything else the switch doesn't match, `adamic build --help` and `adamic upgrade` with two words after it included,
+prints the usage to stderr and exits 2 (`cmd/adamic/main.go:run`).
 
 ## Commands
 
@@ -42,6 +43,7 @@ directory (`cmd/adamic/main.go:relative`). `.a` and `.ts` are both accepted (`do
 | `c <file>` | checks, lowers and prints the program as C11 | stdout | `cmd/adamic/main.go:run` |
 | `js <file>` | checks, lowers and prints the program as JavaScript | stdout | `cmd/adamic/main.go:run` |
 | `build <file> -o <out>` | checks, lowers, emits C and compiles it with the runtime to a binary at `<out>` | `<out>` | `cmd/adamic/main.go:run`, `cmd/adamic/tsgo.go:buildWithNative` |
+| `upgrade [<version>]` | with no version, compares this release's version with the latest release's, read from where `https://github.com/system-inc/adamic/releases/latest` redirects, as three numbers; at the latest or newer, says so and changes nothing. With a version, `0.7.4123` or `v0.7.4123`, takes that release, older or newer, which is how a mind rolls back, and never asks for latest; the version in use says `adamic <version> is the one in use` and changes nothing, and a word that isn't `<digits>.<digits>.<digits>` after one leading `v` exits 2 with one line naming the form. Otherwise downloads the release's `adamic-<os>-<arch>` (darwin arm64, linux amd64 or linux arm64; any other platform is refused by name) and its `SHA256SUMS` into a temporary file of its own in the install root, checks the sha256 before anything else, runs it once to see its `--version` name the expected version, moves it to `<root>/<version>/adamic` beside the versions already there, and renames a new link over `<bin>/adamic`, the layout `install.sh` makes, so a rollback is repointing the link. A dev build refuses, naming `install.sh`; a file or directory at `<bin>/adamic` is refused, never replaced; any refusal leaves the root and the link as they were; loads nothing | `<root>/<version>/adamic`, `<bin>/adamic`, stdout | `cmd/adamic/main.go:run`, `cmd/adamic/upgrade.go:upgradeCommand,upgradeWanted,upgradeVersionRefusal,upgrade,upgradeRelease,latestRelease,installRelease,fetch,reportedVersion,linkReplaceable,moveLink,releaseAssets,developmentBuildRefusal` |
 | `--help`, `-h` | prints the usage; loads nothing | stdout | `cmd/adamic/main.go:run` |
 | `--version` | prints, a line each, `adamic 0.7.<block> (<commit>)` in a release build, whose version names the Loom block it was built from, so the version is the second word, and `adamic <commit>` in a dev build (a release build is stamped by `-ldflags "-X main.releaseVersion=<version> -X main.releaseCommit=<sha>"`; otherwise the commit is go build's `vcs.revision`, with `(modified)` for a changed tree, or `unknown` when nothing was stamped, as under `go run`), `go <version>`, and `clang <path>: <its --version's first line>` for the clang `toolchain.Path` resolves; a clang that can't be found or run is `clang: not found (<error>)` and still exits 0; loads nothing | stdout | `cmd/adamic/main.go:run,releaseVersion,releaseCommit,writeVersion,versionLine,revision,clangVersion` |
 
@@ -117,8 +119,8 @@ Repeating `--count`, `--sanitize`, `--reactor` or `--explain-checks` is harmless
 
 | Code | Means | Returned at |
 | --- | --- | --- |
-| 0 | the command did what it says, `--help` and `--version` included, the latter even with no clang to name | `cmd/adamic/main.go:run`, `cmd/adamic/tsgo.go:buildWithNative` |
-| 1 | the program doesn't check, is refused (`Refused`) or not yet compiled (`NotYet`), a target refuses an option, a tool is missing, or clang failed | `cmd/adamic/main.go:check,compileLibrary`, `cmd/adamic/tsgo.go:buildWithNative`, `cmd/adamic/request.go:compileWASI` |
+| 0 | the command did what it says, `--help` and `--version` included, the latter even with no clang to name, and `upgrade` at the latest release, which changes nothing | `cmd/adamic/main.go:run`, `cmd/adamic/tsgo.go:buildWithNative`, `cmd/adamic/upgrade.go:upgrade` |
+| 1 | the program doesn't check, is refused (`Refused`) or not yet compiled (`NotYet`), a target refuses an option, a tool is missing, or clang failed; or an `upgrade` refused or failed, with `adamic: upgrade: <why>` on stderr | `cmd/adamic/main.go:check,compileLibrary`, `cmd/adamic/tsgo.go:buildWithNative`, `cmd/adamic/request.go:compileWASI`, `cmd/adamic/upgrade.go:upgrade` |
 | 2 | usage error | `cmd/adamic/main.go:run`, `cmd/adamic/tsgo.go:buildWithNative` |
 | 3 | the machine: the working directory can't be read, so a relative `-o` has nowhere to go. A missing or failing toolchain still exits 1 (#z1ba56x) | `cmd/adamic/tsgo.go:buildWithNativeExports` |
 | 4 | the compiler itself panicked on `run`'s goroutine: stderr gets `adamic: compiler bug: <value>` and the stack. A panic on another goroutine, such as `internal/native`'s compiles (`internal/native_runtime/library.go:CompileRuntime`, `internal/native/units.go:compileUnits`) or typescript-go's own, still ends the process with Go's 2 (#4mwb9et) | `cmd/adamic/main.go:run,reportCompilerBug` |
@@ -141,6 +143,15 @@ that loads (`cmd/adamic/command_guards_test.go:TestBuildWASISanitizeTargetBefore
 panics inside `native.Build`, and sees 4 (`cmd/adamic/compiler_bug_test.go`). `TestBuildExitsThreeWhenTheWorkingDirectoryIsGone`
 pins 3 and that the message keeps `-o` as typed, on Linux, where a removed working directory can't be read
 (`cmd/adamic/output_path_test.go:TestBuildExitsThreeWhenTheWorkingDirectoryIsGone`).
+
+`upgrade`'s exits are pinned against a release server on loopback and an install under the test's own directory,
+each by what is in the root and where the link points as well as the code: 0 for an upgrade, which keeps the old
+version and leaves no temporary file, and for a build at the latest, which creates nothing; 1 for a sha256 mismatch
+or a missing `SHA256SUMS` line, whose download never runs, a binary naming another version, a 404, a tag that isn't
+one, a platform with no release, a dev build, a file at the link's place, and another binary already at the
+version's path; 0 for `upgrade <version>` installing an older release without asking for latest, and for the
+version in use, which changes nothing; 2 for a word after `upgrade` that isn't a version, and for two words
+(`cmd/adamic/upgrade_test.go:TestUpgradeInstallsBesideTheOldAndMovesTheLink,TestUpgradeAtTheLatestChangesNothing,TestUpgradeRefusesADownloadItCannotCheck,TestUpgradeRefusesABinaryReportingAnotherVersion,TestUpgradeRefusesAMissingAsset,TestUpgradeRefusesALatestThatIsNoReleaseTag,TestUpgradeRefusesAPlatformWithNoRelease,TestUpgradeRefusesADevelopmentBuild,TestUpgradeRefusesToReplaceAFileAtTheLink,TestUpgradeKeepsTheSameBinaryAndRefusesAnother,TestUpgradeTakesAVersionAtMost,TestUpgradeInstallsAnExactVersion,TestUpgradeToTheVersionInUseChangesNothing`).
 
 ### A program it built
 
@@ -200,6 +211,17 @@ above (`internal/native_runtime/target.go:CompilerName`).
 The other `ADAMIC_BUILD_*` store settings belong to `internal/buildcache`,
 which `cmd/adamic` doesn't link (`internal/buildcache/location/location.go`'s package comment); they matter only to
 the test harness.
+
+### Read by `adamic upgrade`
+
+| Variable | Effect | Default | Code |
+| --- | --- | --- | --- |
+| `ADAMIC_INSTALL_ROOT` | the install root, a directory a version, `<root>/<version>/adamic`, as `install.sh` reads it | `$HOME/.local/share/adamic` | `cmd/adamic/upgrade.go:upgradeSettingsFromEnvironment` |
+| `ADAMIC_BIN` | the directory of the link `adamic`, as `install.sh` reads it | `$HOME/.local/bin` | `cmd/adamic/upgrade.go:upgradeSettingsFromEnvironment` |
+| `ADAMIC_RELEASES` | the releases address: `<address>/latest` redirects to the latest tag, and `<address>/download/v<version>/<file>` serves its files | `https://github.com/system-inc/adamic/releases` | `cmd/adamic/upgrade.go:upgradeSettingsFromEnvironment,releasesAddress` |
+
+With neither `ADAMIC_INSTALL_ROOT` and `ADAMIC_BIN` nor a home directory, `upgrade` refuses and names both
+(`cmd/adamic/upgrade.go:upgradeRelease`).
 
 ### Read by a program it built
 
