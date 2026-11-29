@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/system-inc/adamic/internal/ir"
 )
 
 // runtimeNotYetFixture is a primitive receiver's stop, ruled on #zhgxzjg and lifted by Runtime's #2ear8zk.
@@ -496,5 +498,40 @@ func TestRuntimeNotYetHostForwardForm(t *testing.T) {
 	}
 	if err := read(ruled, "#0sps03r"); err == nil {
 		t.Error("the message under another ruling accepted")
+	}
+}
+
+// The checked dictionary view's two stops are keyless forms of their own (Adamic's rulings on #2v3xtgm, Nov 23
+// 04:14Z and Nov 24 09:44Z, lifted by #28ryata), said whole as internal/ir's DictionaryViewRecordStop and
+// DictionaryViewReferencesStop say them, and each reads under #2v3xtgm alone. Mutant: either line dropped from
+// runtimeNotYetKeyless, and its ruled message is refused.
+func TestRuntimeNotYetDictionaryViewForms(t *testing.T) {
+	t.Parallel()
+	source, stop, list := runtimeNotYetFixture(t)
+	path := filepath.Join(t.TempDir(), "stops.json")
+	read := func(stderr, ruling string) error {
+		keyless := stop
+		keyless.Stderr, keyless.RulingTask, keyless.LiftingTask = stderr, ruling, "#28ryata"
+		writeRuntimeNotYetList(t, path, runtimeNotYetStopList{Comment: list.Comment, Stops: map[string]runtimeNotYetStop{contentHash(source): keyless}})
+		_, err := readRuntimeNotYetStops(path)
+		return err
+	}
+	for _, form := range []string{ir.DictionaryViewRecordStop, ir.DictionaryViewReferencesStop} {
+		ruled := "adamic: panic: " + form + "\n"
+		if err := read(ruled, "#2v3xtgm"); err != nil {
+			t.Errorf("the ruled message refused: %q: %v", ruled, err)
+		}
+		for name, stderr := range map[string]string{
+			"a key read after it": "adamic: panic: " + form + " (reading '0')\n",
+			"no newline":          "adamic: panic: " + form,
+			"no panic prefix":     form + "\n",
+		} {
+			if err := read(stderr, "#2v3xtgm"); err == nil {
+				t.Errorf("%s accepted: %q", name, stderr)
+			}
+		}
+		if err := read(ruled, "#0sps03r"); err == nil {
+			t.Errorf("%q under another ruling accepted", ruled)
+		}
 	}
 }
