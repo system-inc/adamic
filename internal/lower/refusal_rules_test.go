@@ -102,6 +102,8 @@ func TestRefusalRulesRunInOrder(t *testing.T) {
 		// Primitive object views are representation gaps, before optional field hiding.
 		"3290 primitiveObjectViewGap",
 		"3300 refuseOptionalWidening",
+		// A weak read of a possible Error stack has no native representation.
+		"3310 refuseWeakErrorStack",
 		"3330 narrowedNullishReadGap",
 		"3340 narrowedNeverReadGap",
 		"3350 narrowedArmReadGap",

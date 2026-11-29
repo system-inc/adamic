@@ -32,6 +32,11 @@ lowered on its own records it as not run. `checkGenericSpreadCopyReads`, after i
 and before `finishAccessors`, stops a read or call of a class's prototype member
 whose receiver may be a generic spread's copy, by the whole program's allocation
 graph (#y4gjeb8); a body lowered on its own records it as not run.
+`finishWeakHeapReads`, after `finishClassCalls`, completes each `weak_field_read`
+helper with its class-instance and Error branches, read by name (#gshbgts). It judges
+the candidate classes by the whole program's allocation graph, and an unknown reach
+keeps every class, so a body lowered on its own takes it as main does: it's scoped,
+and its compile-time stops are counted.
 
 Each independently attempted unit gets `pass_ledger` beside its status and
 instantiation metadata in the census JSONL. First-error, full and speculative
