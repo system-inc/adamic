@@ -89,7 +89,7 @@ func (l *lowering) libraryArrayMethodArguments(node, receiver *ast.Node, name st
 		if len(written) != 1 || (!ast.IsIdentifier(callback) && callback.Kind != ast.KindArrowFunction) {
 			return nil, true, l.notYet(node, "toSorted with an effectful comparator expression")
 		}
-		return l.arraySort(node, copy, element)
+		return l.arraySort(node, copy, element, name)
 	}
 	if len(written) < 1 || len(written) > 2 {
 		return nil, true, l.notYet(node, name+" with these arguments")

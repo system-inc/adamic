@@ -10,9 +10,13 @@ import (
 // Capture the callback once and adapt those slots before invoking its signature.
 // The adapter is ordinary IR, including every box and its ownership.
 func (l *lowering) adaptArrayCallback(node *ast.Node, callback ir.Expression, supplied []ir.Type) (ir.Expression, int, error) {
+	return l.adaptArrayCallbackForType(node, callback, supplied, l.checker.GetTypeAtLocation(node))
+}
+
+func (l *lowering) adaptArrayCallbackForType(node *ast.Node, callback ir.Expression, supplied []ir.Type, proven *checker.Type) (ir.Expression, int, error) {
 	// Generic function values use the signature inferred for this operand's
 	// concrete callback slot, the same signature used to lower their closure.
-	proven := l.contextualGenericType(node, l.checker.GetTypeAtLocation(node))
+	proven = l.contextualGenericType(node, proven)
 	kind := int(l.concrete(proven).Id())
 	signatures := l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)
 	if len(signatures) != 1 {

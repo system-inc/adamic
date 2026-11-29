@@ -1699,7 +1699,7 @@ func (l *lowering) arrayMethodArguments(node *ast.Node, receiver *ast.Node, name
 		return nil, true, err
 	}
 	if name == "sort" {
-		return l.arraySort(node, array, element)
+		return l.arraySort(node, array, element, name)
 	}
 	if name == "map" {
 		arguments := written
@@ -2379,7 +2379,7 @@ func (l *lowering) stringCall(node *ast.Node, receiver *ast.Node, name string) (
 
 // arraySort lowers array.sort(comparator). 0.1 requires the comparator (the default sorts numbers as
 // strings), and stage 0 takes one of the module's functions by name.
-func (l *lowering) arraySort(node *ast.Node, array ir.Expression, element ir.Type) (ir.Expression, bool, error) {
+func (l *lowering) arraySort(node *ast.Node, array ir.Expression, element ir.Type, method string) (ir.Expression, bool, error) {
 	arguments := node.AsCallExpression().Arguments.Nodes
 	if len(arguments) == 0 {
 		return nil, true, &Refused{Where: l.program.Where(node), What: "sort without a comparator", Fix: "pass one: the default compares numbers as strings, so [10, 9, 1].sort() is [1, 10, 9]"}
@@ -2395,18 +2395,44 @@ func (l *lowering) arraySort(node *ast.Node, array ir.Expression, element ir.Typ
 		if err != nil {
 			return nil, true, err
 		}
-		signatures := l.checker.GetSignaturesOfType(l.checker.GetTypeAtLocation(comparator), checker.SignatureKindCall)
+		proven := l.checker.GetTypeAtLocation(comparator)
+		optional := false
+		if method == "sort" && proven.Flags()&checker.TypeFlagsUnion != 0 && len(proven.Types()) == 2 {
+			undefined, _, present, plain := l.plainNullish(proven)
+			if plain && undefined && len(present) == 1 {
+				proven, optional = present[0], true
+			}
+		}
+		signatures := l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)
 		if callback.Type() != ir.Closure || len(signatures) != 1 {
 			return nil, true, l.notYet(comparator, "a comparator that isn't a function")
 		}
 		if returns, _ := l.representation(l.checker.GetReturnTypeOfSignature(signatures[0])); returns != ir.Number {
 			return nil, true, l.notYet(comparator, "a comparator that doesn't return a number")
 		}
-		callback, callbackType, err := l.adaptArrayCallback(comparator, callback, []ir.Type{element, element})
+		var body []ir.Statement
+		if optional {
+			// Keep receiver evaluation before the comparator, even on the stop path.
+			receiver := l.libraryLocal(l.functionIndex, "sort_receiver", ir.Array)
+			read := l.libraryLocal(l.functionIndex, "sort_comparator", ir.Closure)
+			body = []ir.Statement{
+				ir.Declare{Local: receiver.Local, Value: array},
+				ir.Declare{Local: read.Local, Value: callback},
+				ir.If{Condition: ir.IsUndefined{Value: read}, Then: []ir.Statement{
+					ir.Panic{Message: ir.StringConstant{Index: l.constant(ir.SortWithoutComparatorStop)}},
+				}},
+			}
+			array, callback = receiver, read
+		}
+		callback, callbackType, err := l.adaptArrayCallbackForType(comparator, callback, []ir.Type{element, element}, proven)
 		if err != nil {
 			return nil, true, err
 		}
-		return ir.ArraySort{Array: array, Callback: callback, Element: element, CallbackType: callbackType}, true, nil
+		result := ir.ArraySort{Array: array, Callback: callback, Element: element, CallbackType: callbackType}
+		if optional {
+			return ir.Effects{Body: body, Result: result}, true, nil
+		}
+		return result, true, nil
 	}
 	// A comparator taken by name is its set as a value, never a call the checker resolved to one overload,
 	// so an overload set with an unserved overload stops here in its whole set's words (#4czdn4q).
