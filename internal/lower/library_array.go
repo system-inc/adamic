@@ -47,6 +47,11 @@ func (l *lowering) libraryArrayMethodArguments(node, receiver *ast.Node, name st
 	case "with":
 		return l.libraryArrayWith(node, array, element)
 	case "flatMap":
+		// The callback is handed elements no read checks, so a keyed receiver stops (road B,
+		// overloadGuardedEscape).
+		if err := l.overloadGuardedEscape(node, receiver, "flatMap"); err != nil {
+			return nil, true, err
+		}
 		return l.libraryArrayFlatMap(node, array, element)
 	case "toSpliced":
 		return l.libraryArraySpliced(node, array, element)
