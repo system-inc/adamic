@@ -59,7 +59,11 @@ func genericClaim(class, member string) string {
 // written_after writes the getter's name after the spread, where a copy laid out on Sized's data shape had no
 // slot for it (main stopped its read on the same compiler bug, then stopped the literal), so finishAccessors makes
 // it a SpreadWith literal and the write lands as the copy's own key, as Node's does (#vjvcnnj's write half,
-// spreadWritesPassedGetter): it lowers and agrees. own_field (the class's weight an
+// spreadWritesPassedGetter): it lowers and agrees. written_after_fields holds the layout seam Compiler named: the
+// copy is read by label and count after the write and passed with built to one describe that reads all three,
+// while an honest literal lays weight at slot 0 where spread_with appends it at 2, after Sized's public fields,
+// which keep the plain copy's slots (object_spread.c), so a read by a stale offset would be a wrong value or an
+// ASan report. own_field (the class's weight an
 // own data field) and method (a class's method, which the checker drops from the spread's type) lower and agree with
 // Node.
 //
@@ -163,6 +167,7 @@ func TestSpreadPrototypeField(t *testing.T) {
 		{"c13b_a.a", "number\nundefined undefined\n", "", spreadPrototypeRefusal("Sized", "weight", "getter", "Sized")},
 		{"own_field.ts", "number\nnumber 20\n", "", ""},
 		{"written_after.ts", "number\nnumber 21\n", "", ""},
+		{"written_after_fields.ts", "t 3\nt 3 21\nt 3 20\nh 1 2\n", "", ""},
 		{"method.ts", "t\n", "", ""},
 		{"setter_a.a", "undefined undefined\n", "", spreadPrototypeRefusal("Sized", "weight", "setter", "Sized")},
 		{"method_field_a.a", "t\n", "", spreadPrototypeRefusalOf("built", heldAs("Weighs", "weigh", "a field"), "Scale", "weigh", "method", "Scale")},
