@@ -26,3 +26,8 @@ The kernel killed the head entry run at the 16 GiB cgroup limit after about
 115 minutes elapsed. The exit was 137. The archived stream contains the
 checker-clean entry header and lacks a completion record. No entry comparison
 can be graded from it. The baseline entry continued by itself.
+
+The baseline entry run completed with all 82 checker-reached source files.
+The candidate retry runs by itself with GOMAXPROCS=3, GOMEMLIMIT=12GiB, and
+per-unit timings. Directory sides are also queued serially and depend on a
+passing entry pair.
