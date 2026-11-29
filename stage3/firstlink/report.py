@@ -59,6 +59,7 @@ WHOLE_PROGRAM_PHASES = {
     "exceptions",
     "findCycles",
     "finishAccessors",
+    "finishWeakHeapReads",
     "layFunctionConstructorWindows",
     "unlowerable",
     "voidDiscards",
