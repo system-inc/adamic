@@ -119,7 +119,7 @@ func TestCheckedCastRunsNoCatchOrFinally(t *testing.T) {
 }
 
 func init() {
-	for _, file := range []string{"cast_enum_numeric.ts", "cast_enum_string.ts", "cast_enum_const.ts", "cast_class.a", "cast_operand_once.ts", "cast_absent_arm.ts", "cast_union_interface.ts", "cast_kind_union.ts", "cast_array_arm.ts"} {
+	for _, file := range []string{"cast_enum_numeric.ts", "cast_enum_string.ts", "cast_enum_const.ts", "cast_class.a", "cast_operand_once.ts", "cast_absent_arm.ts", "cast_union_interface.ts", "cast_kind_union.ts", "cast_array_arm.ts", "cast_sideways_optional.ts"} {
 		fixtures = append(fixtures, struct {
 			path    string
 			lowers  bool

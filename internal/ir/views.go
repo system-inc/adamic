@@ -100,6 +100,10 @@ type ViewContract struct {
 	TupleRest     ViewContractID
 	Tuple         []ViewContractID
 	Functions     []int
+	// ArrayTargetOnly is a mutable array a view hands back from a target-only field the type gate admitted (lower's
+	// admitTargetOnlyArrays, #d0p628g): every alias holds it at this contract's element type, so its elements are
+	// checked at each read as a readonly array's are, and a push straight through the field's read is admitted.
+	ArrayTargetOnly bool
 	// ProducerCertified requires immutable code identity in Functions, even when empty.
 	ProducerCertified bool
 	Parameters        []ViewContractID

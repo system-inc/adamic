@@ -943,6 +943,13 @@ type lowering struct {
 	// arrayExcludedIndexArm admitted, which checkArrayArmViews holds against every checked view once lowering is done
 	// (library_array_predicate.go).
 	arrayArmSites []arrayArmSite
+	// targetOnlyGates is targetOnlyGate's words by source, name and field type, "" where the gate holds, and
+	// targetOnlyWorld the gate's world, every type at a node of every file the program holds, found once
+	// (view_target_only.go, #b5w3ycg N4). targetOnlyArrayRefusals is the gate's words for each mutable array
+	// contract it kept out, which the field read's stop names (admitTargetOnlyArrays, #d0p628g).
+	targetOnlyGates         map[string]string
+	targetOnlyWorld         []*checker.Type
+	targetOnlyArrayRefusals map[ir.ViewContractID]string
 	// closureSpreadSites are the calls with a spread through a function value callClosure made, which
 	// checkClosureSpreadLayouts judges against every target their layouts pack for once FunctionTypeTargets
 	// is filled (arguments_length.go, #wzr4atz).

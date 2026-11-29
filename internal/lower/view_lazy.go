@@ -162,6 +162,8 @@ func (l *lowering) plainObjectIntersection(target *checker.Type) bool {
 func (l *lowering) checkLazyViewReads() error {
 	l.certifyUntaggedCallableProducers()
 	l.completeUntaggedRecursiveContracts()
+	// A target-only field's mutable array the gate admits is supported before any pass reads the contracts.
+	l.admitTargetOnlyArrays()
 	if err := l.checkViewArrays(); err != nil {
 		return err
 	}
@@ -256,7 +258,13 @@ func (l *lowering) judgeCheckedViewReads(only func(ir.Property) bool) error {
 		}
 		if demanded(receiver) {
 			if mutableViewArrayContract(program, contract, map[ir.ViewContractID]bool{}) || contract == 0 && mutableArrayFields[field] {
-				refused = &NotYet{Where: where, What: "a checked view of mutable array field " + field}
+				what := "a checked view of mutable array field " + field
+				// A target-only field the gate kept out says why (admitTargetOnlyArrays): g01's inferred string[],
+				// g02's any[].
+				if why := l.targetOnlyArrayRefusals[contract]; why != "" {
+					what += ", " + why
+				}
+				refused = &NotYet{Where: where, What: what}
 				return false
 			}
 			if strings.Contains(family, "array element") {

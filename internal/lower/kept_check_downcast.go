@@ -9,8 +9,8 @@ import (
 
 // keptCheckDowncastRefusal refuses in .a a downcast whose checks no proof erases (item 8 stage 2,
 // docs/0.1.md): a tag test against a union member, an interface view's tag test over one kind or a union of
-// kinds (kindUnionCast), or an untagged view's
-// checked reads. Each is a check the program asserts and the compiler can't prove, so .a writes it as a
+// kinds (kindUnionCast), an untagged view's checked reads, or a sideways view's (sidewaysView), whose target-only
+// fields are read by name. Each is a check the program asserts and the compiler can't prove, so .a writes it as a
 // narrowing that panics, as it writes !, and .ts keeps it a checked cast. A construction, a node array, an
 // upcast and a phantom brand are proofs castProof already erases, and a class downcast keeps its nominal
 // identity test. castRefusal (1900) runs first, so a cast no check can hold, and stage 1's vacuous tag
@@ -41,6 +41,10 @@ func (l *lowering) keptCheckDowncastRefusal(node *ast.Node) error {
 		refused.Fix = "declare " + source + " as a union with " + target + "'s members and narrow it, as .a writes !: " + l.tagNarrowing(node, proof.kindUnion.field, proof.kindUnion.literals, false) + ", " + ts
 	case proof.interfaceView && literal != nil:
 		refused.Fix = "declare " + source + " as a union with " + target + " as a member and narrow it, as .a writes !: " + l.tagNarrowing(node, proof.field, []*checker.Type{literal}, false) + ", " + ts
+	case proof.sideways:
+		// No tag tells a sideways target from its source, and an `in` test proves a name, not the target's types, so
+		// the narrowing .a can write is a union holding the target, narrowed on a tag its members don't share.
+		refused.Fix = "declare " + source + " as a union with " + target + " as a member, each with a tag of its own, and narrow it on the tag, as .a writes !, or build the value as a " + target + " so the compiler can prove it, " + ts
 	default:
 		refused.Fix = "give " + target + " a tag of its own in a discriminated union and narrow on it, as .a writes !, or build the value as a " + target + " so the compiler can prove it, " + ts
 	}

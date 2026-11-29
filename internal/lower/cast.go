@@ -145,13 +145,13 @@ func (l *lowering) keepsNullishValue(node *ast.Node, proof castProof, source, ta
 	}}, nil
 }
 
-// checksRoad is whether castRoadValue lowers the proof to a check: a view (overlap, untagged, structural or
+// checksRoad is whether castRoadValue lowers the proof to a check: a view (overlap, untagged, structural, sideways or
 // interface), a kind union's test, a tag test, or a class test. A proof that answers false is an upcast, which
 // castRoadValue gives back as the value itself. It's the one list of castRoadValue's roads, read by castRoadValue's
 // own fallback, by keepsNullishValue and by keptCheckDowncastRefusal, so a road added to castRoadValue is added here
 // and every reader sees it (Compiler's one-list ask on #eg3krrp, after #ejthypb).
 func (proof castProof) checksRoad() bool {
-	return proof.overlap || proof.untagged || proof.kindUnion != nil || proof.structuralView || proof.interfaceView || len(proof.allowed) > 0 || len(proof.classes) > 0
+	return proof.overlap || proof.untagged || proof.kindUnion != nil || proof.structuralView || proof.sideways || proof.interfaceView || len(proof.allowed) > 0 || len(proof.classes) > 0
 }
 
 // castRoadValue lowers the road a proof found over a value already lowered: the view, the tag test or the
@@ -171,6 +171,9 @@ func (l *lowering) castRoadValue(node *ast.Node, proof castProof, value ir.Expre
 	}
 	if proof.structuralView {
 		return l.structuralViewCast(node, value, source, target)
+	}
+	if proof.sideways {
+		return l.sidewaysViewCast(node, value, source, target)
 	}
 	if proof.interfaceView {
 		checked, err := l.interfaceCast(node, value, source, target)

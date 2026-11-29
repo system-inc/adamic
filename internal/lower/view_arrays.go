@@ -327,7 +327,9 @@ func elementContractCheckable(program *ir.Program, id ir.ViewContractID, seen ma
 	case ir.ViewCallable:
 		return contract.ProducerCertified
 	case ir.ViewArray:
-		return contract.ArrayReadonly && elementContractCheckable(program, contract.Element, seen)
+		// A target-only field's mutable array the gate admitted is checked at each read as a readonly one is: every
+		// alias holds it at its element type (admitTargetOnlyArrays).
+		return (contract.ArrayReadonly || contract.ArrayTargetOnly) && elementContractCheckable(program, contract.Element, seen)
 	case ir.ViewUnion:
 		// Legacy nullable pointers do not store a separate null tag. The array's
 		// reference-storage byte cannot prove which nullish value NULL meant.
@@ -382,7 +384,7 @@ func (l *lowering) checkViewArrays() error {
 	graph, viewed, unknown := l.viewedAllocations(program, true)
 	hasArrayView := false
 	for _, contract := range program.ViewContracts {
-		hasArrayView = hasArrayView || contract.Kind == ir.ViewArray && contract.ArrayReadonly
+		hasArrayView = hasArrayView || contract.Kind == ir.ViewArray && (contract.ArrayReadonly || contract.ArrayTargetOnly)
 	}
 
 	demanded := func(array ir.Expression) bool {
@@ -681,7 +683,9 @@ func (l *lowering) checkViewArrays() error {
 				refused = &NotYet{Where: check.Where, What: "an array element read in a program with legacy nullable-pointer storage"}
 			}
 		}
-		if needed && !road.handout && !road.noElement {
+		// A push straight through a target-only field's read writes the one element type every alias of its array
+		// expects (targetOnlyArrayPush); every other write through a demanded array stops.
+		if needed && !road.handout && !road.noElement && !targetOnlyArrayPush(program, node) {
 			stop(program.Source, road.member)
 		}
 		if needed && road.handout && check == nil {

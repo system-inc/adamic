@@ -863,6 +863,7 @@ var irSpecFields = map[string]irFieldPolicy{
 	"ViewContract.Key":                   {"ViewContractID", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
 	"ViewContract.MapReadonly":           {"bool", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
 	"ViewContract.ArrayReadonly":         {"bool", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
+	"ViewContract.ArrayTargetOnly":       {"bool", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
 	"ViewContract.Element":               {"ViewContractID", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
 	"ViewContract.TupleUnion":            {"bool", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
 	"ViewContract.FixedTuple":            {"bool", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},

@@ -55,6 +55,10 @@ type castProof struct {
 	// dictionaryView is a cast from object to a dictionary of unknown values (dictionaryView,
 	// cast_dictionary_view.go): a test at the cast that the value is a record whose values are references.
 	dictionaryView bool
+	// sideways is a cast to one plain object the source isn't a supertype of, whose target-only fields are each
+	// optional and pass head A's gate (sidewaysView, cast_sideways_view.go): a checked view of the target with no
+	// test at the cast (sidewaysViewCast).
+	sideways bool
 }
 
 // castRepair is the fix a refused cast names, by file kind. In .a a cast to a union member is refused too
@@ -218,7 +222,7 @@ func (l *lowering) castRefusal(node *ast.Node) error {
 		// An untagged union's cast is a view cast too: its write judgment walks past its tag, which its own test
 		// checks at the cast (untaggedWidening), so the unchecked-widening rule judges it past the slots its view
 		// checks (viewCastRefusal), never as a plain widening that would refuse the open kind it tests (#qxt10dd).
-		if proof.overlap || proof.structuralView || proof.untagged {
+		if proof.overlap || proof.structuralView || proof.untagged || proof.sideways {
 			if l.refusal.viewCasts == nil {
 				l.refusal.viewCasts = map[*ast.Node]bool{}
 			}
@@ -428,6 +432,16 @@ func (l *lowering) castRoad(node *ast.Node, source, target *checker.Type, stop f
 			detail = l.widenedWords(l.checker.GetNonNullableType(target), source)
 		case castFieldRefinement:
 			detail = l.refinedField(source, l.checker.GetNonNullableType(target))
+		case castSideways:
+			// A sideways target whose every field the read checks by name is the checked view head A admits; one the
+			// gate or a write keeps out stops in its own words, and any other keeps castSideways' (#b5w3ycg N4).
+			admitted, err := l.sidewaysView(node, source, target)
+			if admitted {
+				return castProof{sideways: true}, nil
+			}
+			if err != nil {
+				return castProof{}, err
+			}
 		}
 		return castProof{}, stop(cause, detail)
 	}

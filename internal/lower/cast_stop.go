@@ -40,7 +40,7 @@ const (
 	castUntaggedUnion // a union source whose members no literal tag tells apart
 	castUnionTarget   // an object cast to a union target that no literal tag tells apart
 	castKeepsNullish  // a target that keeps undefined or null, past keepsNullishCast's road
-	castSideways      // an object target the source isn't a supertype of
+	castSideways      // an object target the source isn't a supertype of, past sidewaysView's checked view
 	castMixedSource   // a union source holding primitives, cast to an object target
 	// NotYet under the same row by Adamic's ruling on #bbssdcy (item 19, Nov 24): a gap, not a lie, whose
 	// checked view is the untagged view road's to build.
