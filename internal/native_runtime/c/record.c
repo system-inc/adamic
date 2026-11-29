@@ -31,6 +31,10 @@ static const adamic_field_kind iteration_kinds[] = {adamic_field_reference, adam
 static const adamic_shape iteration_shape = {3, iteration_names, iteration_references, &adamic_host_methods, iteration_kinds};
 
 static adamic_map *table(const adamic_record *record) {
+	if (((const adamic_heap *)record)->kind == adamic_kind_array) {
+		static const char message[] = "compiler bug: a record of unknown value kind";
+		adamic_panic(message, sizeof message - 1);
+	}
 	return record->slots[0].reference;
 }
 
@@ -74,6 +78,7 @@ adamic_value *adamic_record_get_own(const adamic_record *record, const adamic_st
 }
 
 bool adamic_record_has_own(const adamic_record *record, const adamic_string *key) {
+	if (((const adamic_heap *)record)->kind == adamic_kind_array) return adamic_array_has_own_key((const adamic_array *)record, key);
 	return adamic_record_get_own(record, key) != NULL;
 }
 
@@ -354,6 +359,7 @@ static int compare_indices(const void *left, const void *right) {
 }
 
 adamic_array *adamic_record_keys(const adamic_record *record) {
+	if (((const adamic_heap *)record)->kind == adamic_kind_array) return adamic_node_array_keys((const adamic_array *)record);
 	const adamic_map *map = table(record);
 	adamic_array *keys = adamic_array_make(map->count, adamic_ir_Union);
 	size_t count = 0;
@@ -411,6 +417,7 @@ adamic_array *adamic_record_keys(const adamic_record *record) {
 // list kept there would be a counted edge out of the region that neither the region's tallies nor its
 // members' children name (graph_regions.c).
 adamic_array *adamic_record_for_in_keys(const adamic_record *record) {
+	if (((const adamic_heap *)record)->kind == adamic_kind_array) return adamic_node_array_keys((const adamic_array *)record);
 	adamic_map *map = table(record);
 	if (adamic_is_shared(&record->heap) || adamic_is_shared(&map->heap) || adamic_graph_is(record) || adamic_graph_is(map)) {
 		return adamic_record_keys(record);
