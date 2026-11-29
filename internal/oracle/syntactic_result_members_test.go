@@ -8,8 +8,12 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 )
 
+// TestSyntacticResultMembers holds 99-seats-scout24-syntactic-result-member-construction to Node: built member by
+// member, the overloads' every road lowers and agrees on both backends, and the old cast still stops at its words.
 func TestSyntacticResultMembers(t *testing.T) {
+	t.Parallel()
 	t.Run("construct", func(t *testing.T) {
+		t.Parallel()
 		program, path := castFixture(t, "syntactic_result_members/construct.ts")
 		node := onNode(t, path)
 		const want = "true true\ntrue true\ntrue true\ntrue false\n"
@@ -24,6 +28,7 @@ func TestSyntacticResultMembers(t *testing.T) {
 		}
 	})
 	t.Run("cast", func(t *testing.T) {
+		t.Parallel()
 		path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/syntactic_result_members/cast.ts"))
 		if err != nil {
 			t.Fatal(err)
