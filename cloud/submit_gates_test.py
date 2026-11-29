@@ -556,25 +556,43 @@ class SubmitGatesTests(unittest.TestCase):
         quiet = self.judge(self.commit({"README.md": "adamic, quiet\n"}))
         self.assertNotIn("adapter-table-mentions", self.rows(quiet))
 
-    def test_a_typescript_pin_owes_declarations_and_every_adaptation_gate(self):
-        # Compiler on #b81yh6t, Nov 29: a bump re-pins stage3/source.json, and every adapter re-applies on the new tree,
-        # so the pin alone owes declarations-identical and the adaptation row's gates. Before its row, review-i read 28
-        # ran this matcher on that diff and every-head alone fired.
-        gates_map = json.loads((Cloud / "gates" / "diff-to-gates.json").read_text())
-        adaptation = next(rule for rule in gates_map["rules"] if rule["id"] == "adaptation")
+    def test_a_typescript_pin_owes_its_censuses_declarations_and_the_lane_whole(self):
+        # Compiler on #b81yh6t and #7jwbn8y, Nov 29: a bump re-pins stage3/source.json, so the pin alone owes the new
+        # tree's stops, the moved sanction and every adapter re-applied with its own tests, and never stock-js-identical
+        # (no pin-only bump could meet it) or adapter-plants-red (it changes no adapter). Before its row, review-i read
+        # 28 ran this matcher on that diff and every-head alone fired.
         pin = '{\n  "tag": "v6.0.3"\n}\n'
         main = self.commit({"stage3/source.json": pin})
         head = self.commit({"stage3/source.json": pin.replace("v6.0.3", "v6.0.4")}, parent=main)
         report = self.judge(head, main=main)
         self.assertEqual(set(report["fired"]), {"every-head", "typescript-source-pin"}, report["fired"])
-        self.assertIn("declarations-identical", self.owed(report))
-        self.assertTrue(set(adaptation["requires"]) <= self.owed(report), report["gates"])
+        self.assertEqual(self.owed(report), {"format", "touched-packages-whole", "compilercensus", "parallelcensus",
+                                             "unit-census-entry", "unit-census-directory", "declarations-identical",
+                                             "lane-whole-sealed"}, report["gates"])
         # A path that isn't the pin, unrelated or only named like it, fires neither the row nor the gate
         for path in ("README.md", "stage3/meter/source.json"):
             with self.subTest(path=path):
                 quiet = self.judge(self.commit({path: "adamic, quiet\n"}, parent=main), main=main)
                 self.assertNotIn("typescript-source-pin", quiet["fired"])
                 self.assertNotIn("declarations-identical", self.owed(quiet))
+
+    def test_a_typescript_pin_with_an_adapter_keeps_the_adaptation_choice(self):
+        # Compiler's road 2 on #7jwbn8y: a bump that also changes an adapter fires adaptation itself, with its own gates
+        # and its choice intact, so the pin's row never cancels the value branch a JavaScript-changing adapter owes
+        pin = '{\n  "tag": "v6.0.3"\n}\n'
+        main = self.commit({"stage3/source.json": pin})
+        head = self.commit({"stage3/source.json": pin.replace("v6.0.3", "v6.0.4"),
+                            "stage3/adapt/99-y/adapt.cjs": "module.exports = 2;\n",
+                            "stage3/adapt/99-y/LEDGER.md": "# 99-y\n"}, parent=main)
+        report = self.judge(head, main=main)
+        self.assertEqual(set(report["fired"]), {"every-head", "typescript-source-pin", "adaptation"}, report["fired"])
+        self.assertTrue({"stock-js-identical", "adapter-plants-red", "lane-whole-sealed", "value-count-reached",
+                         "adaptation-value-identical"} <= self.owed(report), report["gates"])
+        self.assertIn("adapter-output-test", self.rows(report))
+        self.assertEqual([(choice["rule"], choice["identity"], choice["value"]) for choice in report["choices"]],
+                         [("adaptation", "stock-js-identical",
+                           ["value-count-reached", "adaptation-value-identical", "adapter-output-test"])],
+                         report["choices"])
 
     def test_buildcache_routes_alone(self):
         report = self.assertFires({"internal/buildcache/cache.go": "package buildcache\n\nvar x = 1\n"}, "buildcache")
