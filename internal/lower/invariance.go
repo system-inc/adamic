@@ -103,9 +103,11 @@ func (l *lowering) widenedPast(from *checker.Type, to *checker.Type, past map[vi
 		}
 	}
 	// A value held as this union admits only writes every arm accepts. Reads
-	// through one arm go through a checked cast or a narrowing, which rule 3350
-	// (narrowedArmReadGap in narrowed_nullish.go) guards against calls that undo it.
-	// Keep this premise when lifting 3350 to read the declared type (#3twb8ab).
+	// through one arm go through a checked cast or a narrowing, and a narrowing to
+	// object arms a call may undo is read through a checked view of the declared type
+	// (narrowedArmView, from narrowedArmReadGap in narrowed_nullish.go, #qjcwp8v),
+	// so a stale arm stops loudly at the field it lacks. Keep this premise when
+	// lifting the floor to read the declared type (#3twb8ab).
 	if l.sameUnionView(from, to) {
 		return nil
 	}
