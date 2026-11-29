@@ -17,3 +17,7 @@ The initial head directory run was terminated after the four concurrent
 census processes reached the workspace memory limit. Its stream lacks a
 completion record and is excluded from the comparison. The retry waits for
 the entry verdict before starting.
+
+The baseline directory run was also interrupted after sustained memory reclaim
+at the 16 GiB cgroup limit. Both directory retries wait for entry to finish
+and pass. Neither interrupted stream supplies a census verdict.
