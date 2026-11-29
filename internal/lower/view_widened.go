@@ -85,7 +85,16 @@ const (
 // Which reads it weighs is viewReadOf's (view_reads.go): a field read of the NotYet class, and a
 // whole-value reader (encodeJson), which reads every field of its value and of what that holds raw,
 // so it's NotYet when anything in it may come from a view's entry, vouched for or not.
+//
+// Any lowering but a first-link one stops at the first finding. A first-link one gathers every finding
+// of the run and goes on past each (firstLinkFindings), so firstLinkPass traps them together and the run's
+// views, entries, flow graphs and allocation sites are made once, not once for each trap: on tsc the
+// pass ran about 130 times, some 13 s each, until the door's bound (#vkfjcc1). A finding's read is
+// never marked, so a later round meets it again, and it's taken once.
 func (l *lowering) checkViewWidenedReads() error {
+	if counter := viewWidenedReadRuns.Load(); counter != nil {
+		counter.Add(1)
+	}
 	names := map[string]bool{}
 	for key := range l.result.CheckedFields {
 		// A record's field is checked under its bare name, and is no view's.
@@ -155,6 +164,24 @@ func (l *lowering) checkViewWidenedReads() error {
 	var viewed map[int]bool
 	unknown := len(l.result.ViewOrigins) == 0
 	var refused error
+	var gathered firstLinkFindings
+	// stops takes a finding, and says whether the pass stops at it: any lowering but a first-link one does,
+	// and a first-link one gathers it and goes on.
+	stops := func(stop error) bool {
+		if !l.firstLinkTraps {
+			return true
+		}
+		gathered.add(stop)
+		return false
+	}
+	// gather is stops for a finding inspect met: it's refused, and the walk ends, where the pass stops.
+	gather := func(stop error) bool {
+		if stops(stop) {
+			refused = stop
+			return false
+		}
+		return true
+	}
 	inspect := func(node any) bool {
 		if refused != nil {
 			return false
@@ -188,15 +215,13 @@ func (l *lowering) checkViewWidenedReads() error {
 			// A method read keeps its view only where readiness certifies the callable
 			// (certifiedUntaggedCallableRead), and is a plain read otherwise, so marking it would let it through
 			// unchecked. It stays NotYet until the adapter's road for it is traced.
-			refused = &NotYet{Where: read.ViewWhere, What: "a read of method " + read.Name + " through " + l.widenedThrough(read) + ", which may hold a checked view's value"}
-			return false
+			return gather(&NotYet{Where: read.ViewWhere, What: "a read of method " + read.Name + " through " + l.widenedThrough(read) + ", which may hold a checked view's value"})
 		}
 		if l.accessorNames[read.Name] {
 			// A checked read looks only at data slots, so where a getter answers the name it reads "found missing" and
 			// stops a program Node runs. That divergence is caught here, at compile time, until the checked read can call
 			// a getter (Compiler on #zpzm9ta).
-			refused = &NotYet{Where: read.ViewWhere, What: "a read of field " + read.Name + " through " + l.widenedThrough(read) + ", which may hold a checked view's value, where a getter named " + read.Name + " may answer it"}
-			return false
+			return gather(&NotYet{Where: read.ViewWhere, What: "a read of field " + read.Name + " through " + l.widenedThrough(read) + ", which may hold a checked view's value, where a getter named " + read.Name + " may answer it"})
 		}
 		// The read is checked where it's made, by name, against its own declared type: the contract viewedField gave
 		// it, which readiness keeps once CheckedRead says so. That's enough because the read's result is used at that
@@ -246,7 +271,11 @@ func (l *lowering) checkViewWidenedReads() error {
 		// reads are judged now by the same rules: what emission can't express, or an unsupported contract family,
 		// stops here with its own message, never at an emitter's compiler-bug panic.
 		if err := l.judgeCheckedViewReads(func(read ir.Property) bool { return l.result.WidenedReads[ir.WidenedReadKey(read)] }); err != nil {
-			return err
+			if stops(err) {
+				return err
+			}
+			// The judgment stops at its first, so what it would meet past that is judged by a run again.
+			gathered.rerun = true
 		}
 	}
 	// A whole-value reader reads every field of the value and of what it holds, through no view and
@@ -267,14 +296,20 @@ func (l *lowering) checkViewWidenedReads() error {
 			}
 			demanded = unknown || deepReach(graph, whole.source, func(site int) bool { return viewed[site] })
 		}
-		if demanded {
-			if whole.reader == "bind lookup" {
-				return l.notYet(whole.node, "bind through a receiver that may hold a checked view")
-			}
-			return l.notYet(whole.node, "a read of every field of a value of type "+l.checker.TypeToString(whole.copied)+" by "+whole.reader+", which may hold a checked view's value")
+		if !demanded {
+			continue
+		}
+		var stop error
+		if whole.reader == "bind lookup" {
+			stop = l.notYet(whole.node, "bind through a receiver that may hold a checked view")
+		} else {
+			stop = l.notYet(whole.node, "a read of every field of a value of type "+l.checker.TypeToString(whole.copied)+" by "+whole.reader+", which may hold a checked view's value")
+		}
+		if stops(stop) {
+			return stop
 		}
 	}
-	return nil
+	return gathered.err()
 }
 
 // widenedThrough names the type a widened read is made through, for its message.
@@ -453,6 +488,10 @@ type viewContractNames struct {
 // edge the components cross, and each name a component or a lie takes in. It's nil outside that
 // test.
 var viewContractNameSteps atomic.Pointer[atomic.Int64]
+
+// viewWidenedReadRuns, when a test sets it, counts checkViewWidenedReads' runs, so a test can hold a
+// first-link lowering to one run however many findings it traps. It's nil outside that test.
+var viewWidenedReadRuns atomic.Pointer[atomic.Int64]
 
 // viewLieCompared, set only by tests, is shown every view's lie as checkViewWidenedReads weighs it,
 // with the names it was taken from, so a test can hold both to the walk they replaced. Tests that
