@@ -174,6 +174,48 @@ func (l *lowering) castOptionalFields(source, target *checker.Type, seen map[[2]
 	return true
 }
 
+// unbrandedCastSource is the source a cast's road is judged on (Compiler's ruling on #eg3krrp, engine 1's first
+// shape on #db79g62): each member not assignable to target that phantomExtension names as a phantom over a base held
+// at the member's own representation reads as that base, down its brand chain (tsc's LeftHandSideExpression to
+// UpdateExpression to ... to Node). A phantom brand holds no field at run time, so a value held as Expression is the
+// Node it extends, and a cast from that Node is checked at least as hard: unbranding only widens what the road may
+// assume. A member assignable to target keeps its brand, so a cast that only removes undefined or null stays
+// presentCast's (`Expression | undefined` as Expression). A brand over a base held otherwise stays, since reading it as
+// its base would change which road reads the storage. Only the road sees this source: the target, the cast's words,
+// its message and every rule after the cast see the types as written. A member phantomExtension doesn't name, such as
+// tsc's Declaration, which declares symbol beside its brand, keeps its type.
+func (l *lowering) unbrandedCastSource(source, target *checker.Type) *checker.Type {
+	members := castMembers(source)
+	changed := false
+	kept := make([]*checker.Type, 0, len(members))
+	for _, member := range members {
+		if !l.checker.IsTypeAssignableTo(member, target) {
+			// A chain is as long as its interfaces; the bound only fails closed, leaving a deeper member branded.
+			for depth := 0; depth < 16; depth++ {
+				base, _ := l.phantomExtension(member)
+				if base == nil {
+					break
+				}
+				of, known := l.representation(member)
+				baseOf, baseKnown := l.representation(base)
+				if !known || !baseKnown || of != baseOf {
+					break
+				}
+				member = base
+				changed = true
+			}
+		}
+		kept = append(kept, member)
+	}
+	if !changed {
+		return source
+	}
+	if len(kept) == 1 {
+		return kept[0]
+	}
+	return l.checker.GetUnionType(kept)
+}
+
 func castMembers(proven *checker.Type) []*checker.Type {
 	if proven.Flags()&checker.TypeFlagsUnion != 0 {
 		return proven.Types()
@@ -249,9 +291,12 @@ func (l *lowering) castProof(node *ast.Node) (castProof, error) {
 	if mint := l.brandMintOf(operand, from, target); mint != nil {
 		return castProof{brandMint: mint}, l.brandMintRefusal(node, target, mint)
 	}
-	// Every exit that finds no road names its branch, and castStop words it (cast_stop.go): the source and
-	// target as written, undefined included, so an absent arm's cast reads as the program spelled it.
-	stop := func(cause castCause, field string) error { return l.castStop(node, cause, source, target, field) }
+	// The road is judged on the source with its phantom members unbranded (unbrandedCastSource), while every exit
+	// that finds none names its branch, and castStop words it (cast_stop.go), from the source and target as
+	// written, undefined included, so an absent arm's cast reads as the program spelled it.
+	written := source
+	source = l.unbrandedCastSource(source, target)
+	stop := func(cause castCause, field string) error { return l.castStop(node, cause, written, target, field) }
 	inner := ast.SkipParentheses(as.Expression)
 	if inner.Kind == ast.KindAsExpression && l.checker.GetTypeAtLocation(inner).Flags()&checker.TypeFlagsUnknown != 0 {
 		if l.overloadDefaultPair(node) {
