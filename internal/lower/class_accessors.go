@@ -310,6 +310,10 @@ func (l *lowering) finishAccessors() error {
 	if err := l.refuseReachedContractGetters(reach, names); err != nil {
 		return err
 	}
+	// Road B's whole-contract reads, by name (refuseOverloadGuardedGetters, Adamic's getter condition).
+	if err := l.refuseOverloadGuardedGetters(names); err != nil {
+		return err
+	}
 	groups := map[string][]int{}
 	for _, class := range l.result.Classes {
 		for _, accessor := range class.Accessors {

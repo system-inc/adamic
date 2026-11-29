@@ -65,6 +65,10 @@ func (l *lowering) newSet(node *ast.Node) (ir.Expression, error) {
 	if from != element {
 		return nil, l.notYet(arguments.Nodes[0], "new Set from elements held otherwise than the Set's")
 	}
+	// A Set's reads aren't an array's, so a keyed array's elements stop here (road B, overloadGuardedEscape).
+	if err := l.overloadGuardedEscape(arguments.Nodes[0], arguments.Nodes[0], "the Set constructor"); err != nil {
+		return nil, err
+	}
 	l.recordViewArrayUse(arguments.Nodes[0], values, "Set constructor")
 	lowered.Values = values
 	return lowered, nil

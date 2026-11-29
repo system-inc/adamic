@@ -10,9 +10,10 @@ import (
 	"github.com/system-inc/adamic/internal/childguard"
 )
 
-// Each mutant of the guarded-array certificate removes one of its conditions on #ytagqs5, and the pin
-// that condition holds goes red. lowered marks a pin that stops a program, which under the mutant must
-// lower outright ("got <nil>"), so its red is the condition's alone and not a stop some other road says.
+// Each mutant of the guarded-array certificate removes one of its conditions on #ytagqs5, or one part of road
+// B's checked reads on #y533kt6, and the pin that holds it goes red. lowered marks a pin that stops a program,
+// which under the mutant must lower outright ("got <nil>"), so its red is the condition's alone and not a stop
+// some other road says, and words, when set, are what the pin must say in its red.
 // Two conditions have no mutant, since no guard of the certificate's is the only one holding their rows
 // (probe J-mh34cmy): condition 2's lying test stops at its own check, which predicateArguments and the
 // checked forwarder hold (TestVisitNodesCertificateLyingTestStopsAtItsCheck), and condition 4's getter is
@@ -21,31 +22,59 @@ type visitNodesMutation struct {
 	name, file, before, after, pin string
 	rows                           []string
 	lowered                        bool
+	words                          string
 }
 
 var visitNodesMutations = []visitNodesMutation{
-	// Condition 1: the writable-view scan answers nothing.
-	{"WritableView", "internal/lower/overload_certificate_visit_nodes.go", "\tif views.writable != nil {\n", "\tif false && views.writable != nil {\n", "TestVisitNodesCertificateWritableViewStops", []string{"(iv-a)_kept_raw"}, true},
-	// Condition 1's top type hop: a source that may hold a NodeArray read as today, as none. The scan's own pin
-	// goes red; the hop programs still stop at view_arrays.go or castRefusal (probes J-v8b36r7, J-3ffrmk8),
-	// so no program lowers and lowered is false.
-	{"MayHold", "internal/lower/overload_certificate_visit_nodes.go", "\tif proven == nil {\n\t\treturn false\n\t}\n\tif seen[proven] {\n", "\tif true || proven == nil {\n\t\treturn false\n\t}\n\tif seen[proven] {\n", "TestVisitNodesCertificateScanReadsHops", []string{"(a)_through_unknown", "(b)_through_object", "(c)_through_{}", "(d)_through_a_type_parameter", "(e)_through_an_unknown_parameter"}, false},
-	// Condition 1's typed holders: the object case's property test of -8 restored, so ArrayLike<Node> and
-	// Iterable<Node>, each with properties, may hold no NodeArray. The hops never lower, so lowered is false.
-	{"Holder", "internal/lower/overload_certificate_visit_nodes.go", "\treturn (len(l.checker.GetPropertiesOfType(proven)) == 0 && !l.castSignatures(proven)) || l.checker.IsTypeAssignableTo(predicateReadonlyArray(l.checker, l.checker.GetAnyType(), true), proven)\n", "\treturn len(l.checker.GetPropertiesOfType(proven)) == 0 && !l.castSignatures(proven)\n", "TestVisitNodesCertificateScanReadsHops", []string{"through_ArrayLike<Node>", "through_Iterable<Node>"}, false},
-	// -8's arm dropped, assignability alone: an array isn't assignable to a string-index-only type, so its
-	// holder types may hold no NodeArray (Lower's condition on followup-1).
-	{"AssignableOnly", "internal/lower/overload_certificate_visit_nodes.go", "\treturn (len(l.checker.GetPropertiesOfType(proven)) == 0 && !l.castSignatures(proven)) || l.checker.IsTypeAssignableTo(predicateReadonlyArray(l.checker, l.checker.GetAnyType(), true), proven)\n", "\treturn l.checker.IsTypeAssignableTo(predicateReadonlyArray(l.checker, l.checker.GetAnyType(), true), proven)\n", "TestVisitNodesCertificateScanReadsHops", []string{"through_string_index_Node", "through_string_index_unknown"}, false},
 	// Condition 3: the guard read from any earlier statement of the block, not the one right before.
-	{"Adjacent", "internal/lower/overload_certificate_visit_nodes.go", "\treturn l.overloadGuardedLoop(implementation, guarded, test, statements[position-1], local)\n", "\tfor _, earlier := range statements[:position] {\n\t\tif l.overloadGuardedLoop(implementation, guarded, test, earlier, local) {\n\t\t\treturn true\n\t\t}\n\t}\n\treturn false\n", "TestVisitNodesCertificateLoopShape", []string{"a_statement_between"}, true},
+	{"Adjacent", "internal/lower/overload_certificate_visit_nodes.go", "\treturn l.overloadGuardedLoop(implementation, guarded, test, statements[position-1], local)\n", "\tfor _, earlier := range statements[:position] {\n\t\tif l.overloadGuardedLoop(implementation, guarded, test, earlier, local) {\n\t\t\treturn true\n\t\t}\n\t}\n\treturn false\n", "TestVisitNodesCertificateLoopShape", []string{"a_statement_between"}, true, ""},
 	// Condition 5: overloadCertificateSameHeld's NodeArray arm dropped, so a NodeArray is no collection it reads.
-	{"Storage", "internal/lower/overload_certificate_array.go", "\tif storedNodeArray || readNodeArray {\n", "\tif false && (storedNodeArray || readNodeArray) {\n", "TestVisitNodesCertificateStorage", nil, false},
+	{"Storage", "internal/lower/overload_certificate_array.go", "\tif storedNodeArray || readNodeArray {\n", "\tif false && (storedNodeArray || readNodeArray) {\n", "TestVisitNodesCertificateStorage", nil, false, ""},
 	// Condition 6: the undefined arm's return taken anywhere in its branch, not only first.
-	{"FirstStatement", "internal/lower/overload_certificate_visit_nodes.go", "len(block.Statements.Nodes) == 0 || block.Statements.Nodes[0] != statement {", "len(block.Statements.Nodes) == 0 {", "TestVisitNodesCertificateUndefinedArm", []string{"a_statement_before_the_return"}, true},
-	// Condition 7: #3cee4gb's refusal of a delayed mutator on a readonly receiver dropped.
-	{"DelayedMutator", "internal/lower/library_method_values.go", "\tif !delayedArrayLeavesReceiver[name] {\n", "\tif false && !delayedArrayLeavesReceiver[name] {\n", "TestVisitNodesCertificateDelayedMutatorStops", nil, true},
-	// Condition 8: the readonly test of the membership's fields answers no view.
-	{"ReadonlyMembership", "internal/lower/overload_certificate_visit_nodes.go", "l.overloadGuardedWritableField(views, field, element, target); writable {", "l.overloadGuardedWritableField(views, field, element, target); false && writable {", "TestVisitNodesCertificateWritableMembershipStops", []string{"a_writable_view_of_the_element"}, true},
+	{"FirstStatement", "internal/lower/overload_certificate_visit_nodes.go", "len(block.Statements.Nodes) == 0 || block.Statements.Nodes[0] != statement {", "len(block.Statements.Nodes) == 0 {", "TestVisitNodesCertificateUndefinedArm", []string{"a_statement_before_the_return"}, true, ""},
+	// #3cee4gb's refusal of a delayed mutator on a readonly receiver dropped, the certificate's condition 7
+	// until road B.
+	{"DelayedMutator", "internal/lower/library_method_values.go", "\tif !delayedArrayLeavesReceiver[name] {\n", "\tif false && !delayedArrayLeavesReceiver[name] {\n", "TestVisitNodesCertificateDelayedMutatorStops", nil, true, ""},
+	// Road B: the keyed check dropped from viewArrayElementCheck, so every handout reads raw.
+	{"ReadHook", "internal/lower/view_arrays.go", "\tif check, err := l.overloadGuardedElementCheck(node, source); err != nil || check != nil {\n", "\tif check, err := l.overloadGuardedElementCheck(node, source); false && (err != nil || check != nil) {\n", "TestVisitNodesReadsCheckEveryHandout", []string{"index", "at", "for-of", "forEach", "map", "filter", "find", "findIndex", "some", "every", "reduce", "values_in_a_for-of", "entries_in_a_for-of", "a_for-of_destructuring_an_object", "forEach_destructuring_its_parameter", "map_destructuring_its_parameter"}, false, ""},
+	// Road B: forEach's and the other visits' check dropped.
+	{"VisitHandout", "internal/lower/object.go", "\tvisit.ElementCheck, err = l.viewArrayElementCheck(node, ast.SkipParentheses(node.AsCallExpression().Expression).AsPropertyAccessExpression().Expression)\n", "\tvisit.ElementCheck, err = nil, nil\n", "TestVisitNodesReadsCheckEveryHandout", []string{"forEach", "filter", "find", "findIndex", "some", "every", "forEach_destructuring_its_parameter"}, false, ""},
+	// Road B: the for-of's check dropped, for an identifier and for an object pattern alike, which main lowers on
+	// the plain array road since 2485b9df (#rm22wzv).
+	{"ForOfHandout", "internal/lower/object.go", "\t\tlowered.ElementCheck, err = l.viewArrayElementCheck(node, iterated)\n", "\t\tlowered.ElementCheck, err = nil, nil\n", "TestVisitNodesReadsCheckEveryHandout", []string{"for-of", "a_for-of_destructuring_an_object"}, false, ""},
+	// Road B, Language's must: the key's type parameter, any and unknown clause dropped, and firstOf's own T
+	// goes unkeyed. TestVisitNodesReadsCheckAGenericReader stays green under it, since its read is lowered at
+	// the instance's Identifier (J-j38fstr, probe J-rs8wcgq).
+	{"GenericClause", "internal/lower/overload_certificate_visit_nodes_reads.go", "\tif element.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 || l.mentionsTypeParameter(element, map[*checker.Type]bool{}) {\n\t\treturn true\n\t}\n", "\tif false {\n\t\treturn true\n\t}\n", "TestVisitNodesReadsKeyATypeParameter", nil, false, "want firstOf's own T keyed by the key's type parameter clause, got it unkeyed"},
+	// Road B: a claim whose TOut is a type parameter kept out of the key, so its call misses the key.
+	{"KeyMiss", "internal/lower/overload_certificate_visit_nodes_reads.go", "\t\treturn overloadGuardedReadClaim{base: base}, true\n", "\t\treturn overloadGuardedReadClaim{}, false\n", "TestVisitNodesReadsServeAGenericCall", nil, false, ""},
+	// Road B: no claim served by its reads, so every call stops at the certificate.
+	{"MembershipOnly", "internal/lower/overload_certificate_visit_nodes_reads.go", "\tif !elementContractCheckable(l.result, id, map[ir.ViewContractID]bool{}) || !overloadGuardedMembershipOnly(l.result, id, map[ir.ViewContractID]bool{}) {\n\t\treturn false, nil\n", "\tif id != 0 || true {\n\t\treturn false, nil\n", "TestVisitNodesCertificateLowers", nil, false, ""},
+	// Road B: a claim the certificate can't name taken as named, so the intersection's call stops later, in
+	// other words.
+	{"Named", "internal/lower/overload_certificate_visit_nodes.go", "\tif !named {\n", "\tif false && !named {\n", "TestVisitNodesReadsUnnamedClaimStops", nil, false, ""},
+	// Road B: the escapes answer nothing, so a comparator, a Set and flatMap's callback take keyed elements
+	// unread.
+	{"Escape", "internal/lower/overload_certificate_visit_nodes_reads.go", "\tif len(l.overloadGuardedReadKeyOf().claims) == 0 {\n\t\treturn nil\n\t}\n", "\tif true {\n\t\treturn nil\n\t}\n", "TestVisitNodesReadsEscapesStop", []string{"a_comparator", "the_Set_constructor", "flatMap"}, true, ""},
+	// Road B: a union of arrays holding different element types stops whatever they are, as before J-7pmm509,
+	// and the union with no keyed element stops.
+	// Road B, Adamic's ruling: a keyed read whose contract isn't membership-only stops as before it, so the
+	// whole-contract read's honest row stops.
+	{"WholeContract", "internal/lower/overload_certificate_visit_nodes_reads.go", "\t\tif accessor := l.overloadGuardedAccessor(id); accessor != \"\" {\n", "\t\tif accessor := l.overloadGuardedAccessor(id); true || accessor != \"\" {\n", "TestVisitNodesReadsCheckAWholeContract", []string{"honest"}, false, ""},
+	// Road B, Adamic's getter condition: an accessor the contract's types declare passed over.
+	{"GetterDeclared", "internal/lower/overload_certificate_visit_nodes_reads.go", "\t\tif accessor := l.overloadGuardedAccessor(id); accessor != \"\" {\n", "\t\tif accessor := l.overloadGuardedAccessor(id); false && accessor != \"\" {\n", "TestVisitNodesReadsWholeContractGetterStops", []string{"an_interface_getter"}, true, ""},
+	// Road B, Adamic's getter condition: a field named like an accessor in the program passed over. The getter
+	// rows' object literal named text is held by refuseReachedContractGetters (class_accessors.go:286 at main
+	// 8ba0d981) before road B is asked, and the class row by the union member contract V3 can't build, so this
+	// mutant reds the label row alone, and GetterDeclared the interface row.
+	{"GetterNamed", "internal/lower/overload_certificate_visit_nodes_reads.go", "\t\tif name := overloadGuardedContractReads(l.result, read.contract, owned, map[ir.ViewContractID]bool{}); name != \"\" {\n", "\t\tif name := overloadGuardedContractReads(l.result, read.contract, owned, map[ir.ViewContractID]bool{}); false && name != \"\" {\n", "TestVisitNodesReadsWholeContractGetterStops", []string{"an_object_literal_getter"}, true, ""},
+	// Road B: a union's members tsc reduced to never kept, so their field-less contracts stop the honest read.
+	{"NeverMember", "internal/lower/overload_certificate_visit_nodes_reads.go", "\t\t\tnever = never && reducedNeverIntersection(target)\n", "\t\t\tnever = false && reducedNeverIntersection(target)\n", "TestVisitNodesReadsDropNeverMembers", []string{"honest"}, false, ""},
+	// Road B: a union member with no field taken as a match, so the read holding Blank lowers.
+	{"FieldlessMatch", "internal/lower/overload_certificate_visit_nodes_reads.go", "\t\tif fieldless := overloadGuardedFieldless(l.result, id, map[ir.ViewContractID]bool{}); fieldless != \"\" {\n", "\t\tif fieldless := overloadGuardedFieldless(l.result, id, map[ir.ViewContractID]bool{}); false && fieldless != \"\" {\n", "TestVisitNodesReadsFieldlessMemberStops", nil, true, ""},
+	{"MixedUnkeyed", "internal/lower/overload_certificate_visit_nodes_reads.go", "\t\t\treturn nil, false\n\t\t}\n\t}\n", "\t\t\treturn nil, true\n\t\t}\n\t}\n", "TestVisitNodesReadsMixedUnion", []string{"no_keyed_element"}, false, ""},
+	// Road B: a union's keyed element passed over, so the union holding an Identifier[] reads it unchecked.
+	{"MixedKeyed", "internal/lower/overload_certificate_visit_nodes_reads.go", "\t\t\t\tif l.overloadGuardedKeyed(l.concrete(element)) {\n", "\t\t\t\tif false && l.overloadGuardedKeyed(l.concrete(element)) {\n", "TestVisitNodesReadsMixedUnion", []string{"a_keyed_element"}, true, ""},
 }
 
 // visitNodesMutantBinary builds the named mutant's test binary, a product.
@@ -58,22 +87,6 @@ func visitNodesMutantBinary(t *testing.T, name string) string {
 	}
 	t.Fatalf("no visit-nodes mutant %s", name)
 	return ""
-}
-func TestProduct_VisitNodesWritableViewMutant(t *testing.T) {
-	t.Parallel()
-	visitNodesMutantBinary(t, "WritableView")
-}
-func TestProduct_VisitNodesMayHoldMutant(t *testing.T) {
-	t.Parallel()
-	visitNodesMutantBinary(t, "MayHold")
-}
-func TestProduct_VisitNodesHolderMutant(t *testing.T) {
-	t.Parallel()
-	visitNodesMutantBinary(t, "Holder")
-}
-func TestProduct_VisitNodesAssignableOnlyMutant(t *testing.T) {
-	t.Parallel()
-	visitNodesMutantBinary(t, "AssignableOnly")
 }
 func TestProduct_VisitNodesAdjacentMutant(t *testing.T) {
 	t.Parallel()
@@ -91,9 +104,65 @@ func TestProduct_VisitNodesDelayedMutatorMutant(t *testing.T) {
 	t.Parallel()
 	visitNodesMutantBinary(t, "DelayedMutator")
 }
-func TestProduct_VisitNodesReadonlyMembershipMutant(t *testing.T) {
+func TestProduct_VisitNodesReadHookMutant(t *testing.T) {
 	t.Parallel()
-	visitNodesMutantBinary(t, "ReadonlyMembership")
+	visitNodesMutantBinary(t, "ReadHook")
+}
+func TestProduct_VisitNodesVisitHandoutMutant(t *testing.T) {
+	t.Parallel()
+	visitNodesMutantBinary(t, "VisitHandout")
+}
+func TestProduct_VisitNodesForOfHandoutMutant(t *testing.T) {
+	t.Parallel()
+	visitNodesMutantBinary(t, "ForOfHandout")
+}
+func TestProduct_VisitNodesGenericClauseMutant(t *testing.T) {
+	t.Parallel()
+	visitNodesMutantBinary(t, "GenericClause")
+}
+func TestProduct_VisitNodesKeyMissMutant(t *testing.T) {
+	t.Parallel()
+	visitNodesMutantBinary(t, "KeyMiss")
+}
+func TestProduct_VisitNodesMembershipOnlyMutant(t *testing.T) {
+	t.Parallel()
+	visitNodesMutantBinary(t, "MembershipOnly")
+}
+func TestProduct_VisitNodesEscapeMutant(t *testing.T) {
+	t.Parallel()
+	visitNodesMutantBinary(t, "Escape")
+}
+func TestProduct_VisitNodesNamedMutant(t *testing.T) {
+	t.Parallel()
+	visitNodesMutantBinary(t, "Named")
+}
+func TestProduct_VisitNodesMixedUnkeyedMutant(t *testing.T) {
+	t.Parallel()
+	visitNodesMutantBinary(t, "MixedUnkeyed")
+}
+func TestProduct_VisitNodesMixedKeyedMutant(t *testing.T) {
+	t.Parallel()
+	visitNodesMutantBinary(t, "MixedKeyed")
+}
+func TestProduct_VisitNodesWholeContractMutant(t *testing.T) {
+	t.Parallel()
+	visitNodesMutantBinary(t, "WholeContract")
+}
+func TestProduct_VisitNodesGetterDeclaredMutant(t *testing.T) {
+	t.Parallel()
+	visitNodesMutantBinary(t, "GetterDeclared")
+}
+func TestProduct_VisitNodesGetterNamedMutant(t *testing.T) {
+	t.Parallel()
+	visitNodesMutantBinary(t, "GetterNamed")
+}
+func TestProduct_VisitNodesNeverMemberMutant(t *testing.T) {
+	t.Parallel()
+	visitNodesMutantBinary(t, "NeverMember")
+}
+func TestProduct_VisitNodesFieldlessMatchMutant(t *testing.T) {
+	t.Parallel()
+	visitNodesMutantBinary(t, "FieldlessMatch")
 }
 
 func TestVisitNodesMutantsAreCaught(t *testing.T) {
@@ -115,6 +184,9 @@ func TestVisitNodesMutantsAreCaught(t *testing.T) {
 			}
 			if m.lowered && !strings.Contains(string(stdout), "got <nil>") {
 				t.Fatalf("%s mutant turned %s red without lowering its program, so another road holds it:\n%s", m.name, m.pin, stdout)
+			}
+			if m.words != "" && !strings.Contains(string(stdout), m.words) {
+				t.Fatalf("%s mutant turned %s red without its words %q, so another road holds it:\n%s", m.name, m.pin, m.words, stdout)
 			}
 			t.Logf("%s mutant caught by %s", m.name, m.pin)
 		})
