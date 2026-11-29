@@ -666,7 +666,28 @@ func (l *lowering) structured(proven *checker.Type) bool {
 }
 
 // sameUnionView compares checker identity after instantiation and removal of
-// added nullish members. The checker retains named union origins when filtering.
+// added members. The checker retains named union origins when filtering.
+//
+// Adamic's Nov 28 ruling on #3kz65j2 amends the Nov 19 rule A on #hjkfhws.
+// A value held as a union admits only writes every arm accepts. An added arm
+// declaring none of the source arms' fields gives them no new write. The only
+// roads from the union to one arm are a checked cast, which stops loudly if
+// the view fails, and narrowing, whose reads across a call that may undo it
+// take the narrowed-arm floor (narrowedArmReadGap: a checked view of the
+// declared type for an object arm in .ts, a refusal in .a, and rule 3350's
+// NotYet for an array or scalar arm, an added one among them). Narrowing
+// cannot take a source value into an added arm it cannot be. The runtime
+// tests are typeof for primitives and Array.isArray for arrays. The typeof test stands on
+// docs/rulings.md:71 (no-optional-widening): tsc lets a primitive into an
+// object-typed arm with no cast (`const e: {} = true; const w: Weak = e`),
+// and that road stops at the {} step, so no source arm holds a value of an
+// added primitive's typeof (Language's d01 to d04 on #3kz65j2). For the
+// array test, arrayExcludedArm proves each source arm cannot be stored as an
+// array (docs/rulings.md:260).
+// An added object never qualifies in practice. Its only sound test would use
+// a literal tag. A shared tag fails the field check, and a tag only the added
+// arm declares is unreadable on the union without an in test, whose false
+// side keeps the source arms. There is no literal-tag road here.
 func (l *lowering) sameUnionView(from, to *checker.Type) bool {
 	from, to = l.concrete(from), l.concrete(to)
 	if from.Flags()&checker.TypeFlagsUnion == 0 || to.Flags()&checker.TypeFlagsUnion == 0 {
@@ -677,12 +698,102 @@ func (l *lowering) sameUnionView(from, to *checker.Type) bool {
 		return false
 	}
 	difference := sourceNullish ^ viewNullish
+	if from == to {
+		return true
+	}
+	source := from.Types()
+	var added []*checker.Type
+	for _, member := range to.Types() {
+		if member.Flags()&difference == 0 && !slices.Contains(source, member) {
+			added = append(added, member)
+		}
+	}
+	if len(added) != 0 {
+		kept := filterUnionView(l.checker, to, func(member *checker.Type) bool {
+			return member.Flags()&difference == 0 && !slices.Contains(added, member)
+		})
+		if kept != from {
+			return false
+		}
+		for _, member := range added {
+			if !l.unionAdditionHasNoSharedField(member, source) || !l.unionAdditionDistinguishable(member, source) {
+				return false
+			}
+		}
+		return true
+	}
 	if difference == 0 {
 		return from == to
 	}
 	// The subset check makes this filter a no-op on the source.
 	keep := func(member *checker.Type) bool { return member.Flags()&difference == 0 }
 	return filterUnionView(l.checker, from, keep) == filterUnionView(l.checker, to, keep)
+}
+
+// unionAdditionPrimitive gives the flags a source arm of the same typeof may carry.
+func unionAdditionPrimitive(member *checker.Type) checker.TypeFlags {
+	switch member.Flags() {
+	case checker.TypeFlagsBoolean, checker.TypeFlagsBooleanLiteral:
+		return checker.TypeFlagsBooleanLike
+	case checker.TypeFlagsNumber, checker.TypeFlagsNumberLiteral:
+		return checker.TypeFlagsNumberLike
+	case checker.TypeFlagsString, checker.TypeFlagsStringLiteral:
+		return checker.TypeFlagsStringLike
+	case checker.TypeFlagsBigInt, checker.TypeFlagsBigIntLiteral:
+		return checker.TypeFlagsBigIntLike
+	case checker.TypeFlagsESSymbol, checker.TypeFlagsUniqueESSymbol:
+		return checker.TypeFlagsESSymbolLike
+	}
+	return 0
+}
+
+func (l *lowering) unionAdditionHasNoSharedField(added *checker.Type, source []*checker.Type) bool {
+	if unionAdditionPrimitive(added) != 0 {
+		// The checker exposes boxed properties on primitive types. The added
+		// value itself has no fields.
+		return true
+	}
+	array := l.isArrayType(added)
+	for _, index := range l.checker.GetIndexInfosOfType(added) {
+		flags := index.KeyType().Flags()
+		// An array's own numeric index is checked against numeric names below.
+		if flags == checker.TypeFlagsString || (flags == checker.TypeFlagsNumber && !array) {
+			return false
+		}
+	}
+	for _, arm := range source {
+		for _, property := range l.checker.GetPropertiesOfType(arm) {
+			name := property.Name
+			if l.checker.GetPropertyOfType(added, name) != nil || (array && (name == "length" || numericPropertyName(name))) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func (l *lowering) unionAdditionDistinguishable(added *checker.Type, source []*checker.Type) bool {
+	// An unresolved arm may include values on either side of the test.
+	const unresolved = checker.TypeFlagsAnyOrUnknown | checker.TypeFlagsInstantiableNonPrimitive
+	if kind := unionAdditionPrimitive(added); kind != 0 {
+		for _, arm := range source {
+			if arm.Flags()&(kind|unresolved|checker.TypeFlagsIntersection|checker.TypeFlagsIndex) != 0 {
+				return false
+			}
+		}
+		return true
+	}
+	if l.unbranded(added) == added && !checker.IsTupleType(added) &&
+		(l.isArrayType(added) || l.isLibraryType(added, "ReadonlyArray")) {
+		for _, arm := range source {
+			if arm.Flags()&(unresolved|checker.TypeFlagsIntersection|checker.TypeFlagsNonPrimitive) != 0 ||
+				!l.arrayExcludedArm(arm) {
+				return false
+			}
+		}
+		return true
+	}
+	return false
 }
 
 func unionNullishFlags(union *checker.Type) checker.TypeFlags {
