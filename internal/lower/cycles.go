@@ -210,12 +210,18 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 			}
 		}
 	}
+	// resolveCountTypes stops where the checker's relation budget is spent partway through its targets, which ends
+	// the lowering, or in a first link is findCycles' stop past the spent budget (firstLinkPass) (#wavembw).
 	if l.programDiscovery {
-		l.resolveCountTypes(modules)
+		if err := l.resolveCountTypes(modules); err != nil {
+			return err
+		}
 		l.programPlan = l.selectProgramMembership(finder, modules)
 		return l.checkLazyViewReads()
 	}
-	l.resolveCountTypes(modules)
+	if err := l.resolveCountTypes(modules); err != nil {
+		return err
+	}
 	if err := l.nodeProcessStorageABI(modules); err != nil {
 		return err
 	}
