@@ -1,0 +1,7 @@
+PASS 1-apply
+PASS 2-stock-tsc
+PASS 3-api
+PASS 4-lane
+PASS 5-adaptation
+PASS 6-mutants
+FAIL 7-gates

@@ -38,3 +38,14 @@ and parallel census packages passed when run locally. The gate checklist
 also flagged the pre-existing emitted JavaScript hash in the brands proof
 and the absence of a landing-side mutant manifest. The mutation outputs
 are recorded here.
+
+The first full lane run failed only at the shutdown ownership deadline in
+`TestVerdictPython`. The Go wrapper passed in isolation on the head, and
+the exact Python case passed in isolation on main. The second full run
+passed all three lane packages with
+`go test -count=1 -timeout 60m -parallel 3 -p 1 ./stage3/lane/...`.
+The public API byte-comparison shard, sanctioned API freshness and
+`TestLaneCheckPython` also passed in focused runs.
+
+`results.log` holds the seven local verdicts. The sealed gate failure
+reflects the unavailable Loom environment.

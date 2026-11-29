@@ -1,0 +1,56 @@
+--- FAIL: TestVerdictPython (12.21s)
+    python_test.go:402: /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -E -S -B test_verdict.py in stage3/verdict: exit status 1
+        delayed publication: exit 3, expired receipt, zero supervisor launches
+        owner linked first: deadline claim lost, owned receipt survived until release
+        owner exit 1, no receipt, no supervisor launch: cleanup owner failed: procfs PID view does not match process handle for PID 59812
+        owner exit 1, no receipt, no launch: cleanup owner failed: the host has no pidfds (ENOSYS)
+        owner exit 1, no receipt, no launch: cleanup owner failed: the process reached its descriptor limit (EMFILE)
+        one proven child signalled through a pidfd, zero raw signals
+        paused supervisor reaped before the bound with no signal to the stale PID
+        detached child reaped, recorder forwarded SIGTERM to its own child 59819
+        leader status: pidfd_open ENOENT, release exit 2, Cannot release /tmp/tmpkzk5ihiw/actual.owner.json: status Tgid equals PID 59844; process identity cannot be proven
+        The supervisor's subtree cleanup was never verified.
+        Release recorded in /tmp/tmpdfgl9z0r/actual.owner.json
+        exit=3, no receipt or supervisor: cleanup owner refused ownership because its deadline passed
+        alive: release exit=2, state=owned
+        dead: release exit=0, state=released
+        real status: pidfd_open ENOENT, release exit 0, released by hand while thread was still alive
+        unreadable status: pidfd_open ENOENT, release exit 2, Cannot release /tmp/tmpm9x0zpw5/actual.owner.json: cannot read status for PID 59851: controlled unreadable status
+        foreign reader view: pidfd_open ENOENT, release exit 2, Cannot release /tmp/tmpka4o769u/actual.owner.json: procfs PID view does not match process handle for PID 59812
+        leader Tgid: pidfd_open ENOENT, release exit 2, Cannot release /tmp/tmpy3i89pbt/actual.owner.json: status Tgid equals PID 59851; process identity cannot be proven
+        missing Tgid: pidfd_open ENOENT, release exit 2, Cannot release /tmp/tmp8gqtydj0/actual.owner.json: status for PID 59851 has no valid Tgid
+        namespace mismatch: release exit 2, receipt owned
+        namespace unreadable: release exit 2, receipt owned
+        earlier boot: release exit 0, receipt released
+        boot unreadable: release exit 2, receipt owned
+        same scope: release exit 2, receipt owned
+        foreign procfs view: release exit 2, receipt owned
+        filtered procfs: release exit 2, receipt owned
+        ............/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 59816 is still running
+          _warn("subprocess %s is still running" % self.pid,
+        ResourceWarning: Enable tracemalloc to get the object allocation traceback
+        ...............................F...
+        ======================================================================
+        FAIL: test_cli_exits_with_cleanup_acknowledged_and_still_pending (__main__.ShutdownOwnership.test_cli_exits_with_cleanup_acknowledged_and_still_pending)
+        ----------------------------------------------------------------------
+        Traceback (most recent call last):
+          File "/workspace/scratch/arrow-function-name/stage3/verdict/test_verdict.py", line 1158, in test_cli_exits_with_cleanup_acknowledged_and_still_pending
+            self.assertLess(time.monotonic(), deadline, 'CLI did not report its bounded case')
+        AssertionError: 3009.587406249 not less than 3009.586013948 : CLI did not report its bounded case
+
+        During handling of the above exception, another exception occurred:
+
+        Traceback (most recent call last):
+          File "/workspace/scratch/arrow-function-name/stage3/verdict/test_verdict.py", line 1190, in test_cli_exits_with_cleanup_acknowledged_and_still_pending
+            self.assertLess(time.monotonic(), deadline, 'owner did not finish cleanup')
+        AssertionError: 3013.594781375 not less than 3013.58807397 : owner did not finish cleanup
+
+        ----------------------------------------------------------------------
+        Ran 47 tests in 11.863s
+
+        FAILED (failures=1)
+FAIL
+FAIL	github.com/system-inc/adamic/stage3/lane	2132.669s
+ok  	github.com/system-inc/adamic/stage3/lane/adaptedtree	943.816s
+ok  	github.com/system-inc/adamic/stage3/lane/adaptedtree/census	33.996s
+FAIL

@@ -1,0 +1,8 @@
+case: reference compiler supervisor startup/status exceeded its deadline. Cleanup owner acknowledged at 1795921731143504282 by pid 61687; liveness not proven. Receipt: /tmp/tmp7d2t2y3f/verdict/acceptance/case/reference/actual.owner.json
+exit=2, wait still pending, owner acknowledged, scratch quarantined
+owner finished the wait and both captures were closed at release
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.813s
+
+OK
