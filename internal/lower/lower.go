@@ -720,6 +720,11 @@ type lowering struct {
 	// (overload_certificate_visit_nodes.go, #ytagqs5).
 	overloadGuardedArrays map[*ast.Node]bool
 	overloadGuardedViews  *overloadGuardedViews
+	// overloadGuardedReads is road B's read key, collected once (overload_certificate_visit_nodes_reads.go).
+	overloadGuardedReads *overloadGuardedReadKey
+	// overloadGuardedFullReads are its reads checked by a whole contract, which finishAccessors judges for
+	// getters (refuseOverloadGuardedGetters).
+	overloadGuardedFullReads []overloadGuardedFullRead
 	// overloadVerdicts holds, for each overload of a function declaration's set the census judged, its
 	// verdict: censusOverload's Refused or NotYet, or nil when it's served. A set's implementation is keyed
 	// too, always nil, once its set is judged (censusOverloads, #4czdn4q).

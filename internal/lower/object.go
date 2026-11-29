@@ -2384,6 +2384,13 @@ func (l *lowering) arraySort(node *ast.Node, array ir.Expression, element ir.Typ
 	if len(arguments) == 0 {
 		return nil, true, &Refused{Where: l.program.Where(node), What: "sort without a comparator", Fix: "pass one: the default compares numbers as strings, so [10, 9, 1].sort() is [1, 10, 9]"}
 	}
+	// The comparator is handed elements no read checks, so a keyed receiver stops (road B,
+	// overloadGuardedEscape). toSorted's comparator comes here too.
+	if callee := ast.SkipParentheses(node.AsCallExpression().Expression); callee.Kind == ast.KindPropertyAccessExpression {
+		if err := l.overloadGuardedEscape(node, callee.AsPropertyAccessExpression().Expression, "a comparator"); err != nil {
+			return nil, true, err
+		}
+	}
 	comparator := ast.SkipParentheses(arguments[0])
 	function, isFunction := l.functions[l.symbol(comparator)]
 	if err := l.signatureTrap(comparator, l.symbol(comparator)); ast.IsIdentifier(comparator) && isFunction && err != nil {

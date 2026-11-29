@@ -162,7 +162,7 @@ func (l *lowering) optionalWidenedEach(source, target *checker.Type, skip map[st
 	// ParameterPropertyDeclaration field. Only a reduction tsc has already computed is read. The
 	// assignability check above computes it for every source it relates, and a source it didn't is judged
 	// as an inhabited one, which fails closed.
-	if source.Flags()&checker.TypeFlagsIntersection != 0 && source.ObjectFlags()&checker.ObjectFlagsIsNeverIntersectionComputed != 0 && source.ObjectFlags()&checker.ObjectFlagsIsNeverIntersection != 0 {
+	if reducedNeverIntersection(source) {
 		return false
 	}
 	if source.Flags()&checker.TypeFlagsUnion != 0 {
@@ -563,4 +563,12 @@ func (l *lowering) optionalNodeHostCall(call *ast.Node) bool {
 		}
 	}
 	return false
+}
+
+// reducedNeverIntersection is whether target is an intersection tsc has already reduced to never, one whose
+// discriminants conflict, so it holds no value. Only a reduction tsc computed is read: one it hasn't is an
+// inhabited intersection, which fails closed for every caller (optionalWidenedEach, and road B's union read,
+// overloadGuardedInhabited).
+func reducedNeverIntersection(target *checker.Type) bool {
+	return target.Flags()&checker.TypeFlagsIntersection != 0 && target.ObjectFlags()&checker.ObjectFlagsIsNeverIntersectionComputed != 0 && target.ObjectFlags()&checker.ObjectFlagsIsNeverIntersection != 0
 }
