@@ -691,8 +691,10 @@ func (l *lowering) checkedPredicateResult(call *ast.CallExpression, value ir.Exp
 		site.Overload = l.predicateOverloadOrdinal(implementation, declaration)
 	}
 	sourceName := "missing argument"
+	var argumentType *checker.Type
 	if index >= 0 && index < len(call.Arguments.Nodes) {
-		sourceName = l.checker.TypeToString(l.checker.GetTypeAtLocation(call.Arguments.Nodes[index]))
+		argumentType = l.checker.GetTypeAtLocation(call.Arguments.Nodes[index])
+		sourceName = l.checker.TypeToString(argumentType)
 	}
 	targetName := "truthy"
 	if claim.Type() != nil {
@@ -775,7 +777,7 @@ func (l *lowering) checkedPredicateResult(call *ast.CallExpression, value ir.Exp
 		}
 		falseToo = falseToo && !taken
 	}
-	check, err := l.checkedPredicateCheck(call.AsNode(), declaration, arguments[index], source, claim.Type(), returned, falseToo, local, message)
+	check, err := l.checkedPredicateCheck(call.AsNode(), declaration, arguments[index], source, claim.Type(), argumentType, returned, falseToo, local, message)
 	if err != nil {
 		return nil, err
 	}
@@ -830,12 +832,22 @@ func (l *lowering) recordPredicateSite(site *ir.PredicateCallCheck, assertion, p
 	l.result.PredicateChecks.Sites = append(l.result.PredicateChecks.Sites, *site)
 }
 
+// Rulings.md row 158(b), Nov 29: a checked assertion that drops only nullish arms checks definedness alone.
+func (l *lowering) checkedAssertionDropsNullish(source, target *checker.Type) bool {
+	source, target = l.concrete(source), l.concrete(target)
+	present := filterUnionView(l.checker, source, func(member *checker.Type) bool {
+		return member.Flags() != checker.TypeFlagsUndefined && member.Flags() != checker.TypeFlagsNull
+	})
+	return present != source && checker.Checker_isTypeIdenticalTo(l.checker, present, target)
+}
+
 // checkedPredicateCheck is the one check a checked predicate's claim gets, wherever it's checked: at
 // a direct call (checkedPredicateResult) and in the value a predicate becomes (functionValue). result
 // is the predicate's boolean, or nil for an asserts predicate, whose claim holds once it returns.
-// argument is the value the claim names. The true side is always checked, and the false side only
+// argument is the value the claim names, and argumentType is its type before the call.
+// The true side is always checked, and the false side only
 // where falseToo says a caller narrows on it.
-func (l *lowering) checkedPredicateCheck(node, declaration *ast.Node, argument ir.Expression, source, target *checker.Type, result ir.Expression, falseToo bool, local func(string, ir.Type) int, message func(branch string) string) ([]ir.Statement, error) {
+func (l *lowering) checkedPredicateCheck(node, declaration *ast.Node, argument ir.Expression, source, target, argumentType *checker.Type, result ir.Expression, falseToo bool, local func(string, ir.Type) int, message func(branch string) string) ([]ir.Statement, error) {
 	// The truthiness check is only an asserts claim, so a typeless non-asserts caller stops instead of silently getting an asserts check.
 	if target == nil && (result != nil || falseToo) {
 		return nil, l.notYet(node, "a checked predicate without a reifiable target")
@@ -844,6 +856,13 @@ func (l *lowering) checkedPredicateCheck(node, declaration *ast.Node, argument i
 	if target == nil {
 		membership := ir.Truthy{Value: argument}
 		return []ir.Statement{ir.If{Condition: ir.Unary{Operator: ir.Not, Operand: membership}, Then: []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(message("asserts"))}}}}}, nil
+	}
+	if result == nil && !falseToo && argumentType != nil && l.checkedAssertionDropsNullish(argumentType, target) {
+		return []ir.Statement{ir.Evaluate{Value: ir.Coalesce{
+			Value: argument,
+			Panic: ir.StringConstant{Index: l.constant(message("asserts"))},
+			Of:    argument.Type().Present(),
+		}}}, nil
 	}
 	if falseToo && !l.checkedPredicateTagDomain(source, target) {
 		return nil, l.notYet(node, "checked predicate membership over an open tag domain")
@@ -970,7 +989,7 @@ func (l *lowering) checkedPredicateValueBody(node, declaration *ast.Node, call, 
 		body = append(body, ir.Declare{Local: held, Value: call})
 		result = ir.Read{Local: held, Of: ir.Boolean}
 	}
-	check, err := l.checkedPredicateCheck(node, declaration, argument, source, target, result, false, local, message)
+	check, err := l.checkedPredicateCheck(node, declaration, argument, source, target, source, result, false, local, message)
 	if err != nil {
 		return nil, err
 	}
@@ -1123,7 +1142,7 @@ func (l *lowering) checkedPredicateReturn(function, site *ast.Node, value ir.Exp
 	}
 	held := add("result", ir.Boolean)
 	result := ir.Read{Local: held, Of: ir.Boolean}
-	check, err := l.checkedPredicateCheck(site, function, ir.Read{Local: local, Of: l.result.Locals[local].Type}, source, target, result, false, add, func(branch string) string {
+	check, err := l.checkedPredicateCheck(site, function, ir.Read{Local: local, Of: l.result.Locals[local].Type}, source, target, nil, result, false, add, func(branch string) string {
 		return fmt.Sprintf("predicate %s, declared at %s, %s branch: source %s, target %s", name, where, branch, sourceName, targetName)
 	})
 	if err != nil {

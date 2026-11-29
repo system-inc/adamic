@@ -302,7 +302,7 @@ func (l *lowering) brandedCall(call *ast.Node) error {
 			return l.notYet(call, "a checked predicate target "+target+" claimed of a spread argument")
 		}
 	}
-	return l.brandedNarrowing(call, arguments[index], claim.Type())
+	return l.brandedNarrowing(call, arguments[index], claim.Type(), claim.Kind() == checker.TypePredicateKindAssertsIdentifier)
 }
 
 // unknownInstance is a type parameter claim still holds once concreted, which the body it's judged in
@@ -425,13 +425,16 @@ func (l *lowering) brandedNarrowedRead(call, argument *ast.Node) *checker.Type {
 // no call to judge at. Whatever no road admits keeps the words it had before this rule: the first member
 // that isn't a supertype for a written argument, and the generic argument's read for one that mentions a
 // type parameter.
-func (l *lowering) brandedNarrowing(node, argument *ast.Node, claim *checker.Type) error {
+func (l *lowering) brandedNarrowing(node, argument *ast.Node, claim *checker.Type, assertion bool) error {
 	declared := l.checker.GetTypeAtLocation(argument)
 	// An argument already of the claim's own type narrows to itself, as tsc's `some(array)` claiming
 	// `readonly T[]` of a `readonly T[]` does, whatever T is instantiated at: the result adds no member or
 	// layout the argument didn't give, so there's nothing for a view to check, and it lowers as main does
 	// (Adamic's ruling on 9e4f2184's census, core.ts:1203).
 	if declared.Id() == claim.Id() {
+		return nil
+	}
+	if assertion && l.checkedAssertionDropsNullish(declared, claim) {
 		return nil
 	}
 	instance := l.concrete(claim)
