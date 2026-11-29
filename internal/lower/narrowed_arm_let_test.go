@@ -279,3 +279,54 @@ function describe(start: N): string {
 		})
 	}
 }
+
+func TestNarrowedArmLetMeasure(t *testing.T) {
+	t.Parallel()
+	const flowID = "interface FlowStart { readonly flags: number; readonly node: string | undefined }\ninterface FlowLabel { readonly flags: number; readonly id: number; readonly antecedent: FlowNode | undefined }\ntype FlowNode = FlowStart | FlowLabel;\nfunction createStart(): FlowNode { return { flags: 2, node: \"start\" }; }\nfunction createLabel(): FlowLabel { return { flags: 4, id: 7, antecedent: undefined }; }\nlet currentFlow: FlowNode = createStart();\n"
+	const flowIDRead = "function bindLoop(): string {\n\tcurrentFlow = createLabel();\n\tbindChildren();\n\treturn String(currentFlow.id);\n}\nconsole.log(bindLoop());\n"
+	const union = sameUnionArms + "function starts(): Flow { return { flags: 1, items: undefined, mutation: undefined }; }\nfunction mutates(): Mutation { return { flags: 2, items: [\"a\"], mutation: true }; }\n"
+	invariance := func(write, read string) string {
+		return union + "function use(start: Flow): string {\n\tlet flow: Flow = start;\n\tconst replace = (): void => { flow = " + write + "; };\n\tconst view: Flow | undefined = flow;\n\tflow = mutates();\n\treplace();\n\treturn " + read + ";\n}\nconsole.log(use(starts()));\n"
+	}
+	const aliasPrefix = kindPredicateTypes + kindAliasValues + "function first(): N { return a; }\nlet current: N = first();\nfunction swap(): void { current = b; }\n"
+	const aliasTypes = "enum K { A = 1, B = 2, C = 3 }\ninterface Node { readonly kind: K }\ninterface NA extends Node { readonly kind: K.A; readonly a: string }\ninterface NB extends Node { readonly kind: K.B; readonly b: number }\nconst na: NA = { kind: K.A, a: 'yes' };\nconst nb: NB = { kind: K.B, b: 7 };\n"
+	const aliasBody = "const kind = node.kind; reset(); switch (kind) { case K.A: return node.a; default: return 'x'; } }\nconsole.log(f(na, nb));\n"
+	const aliasOpenBody = "const kind = node.kind; reset(); switch (kind) { case K.A: return node.a.toFixed(0); default: return 'other'; } }\nconsole.log(show(a, b));\n"
+	for _, probe := range []struct{ name, source string }{
+		{"flow id stale", flowID + "function bindChildren(): void { currentFlow = createStart(); }\n" + flowIDRead},
+		{"flow id honest", flowID + "function bindChildren(): void { currentFlow = createLabel(); }\n" + flowIDRead},
+		{"instanceof method stale", narrowedArmLetShapes + "function show(): string { if (shape instanceof Circle) { swap(); return String(shape.area()); } return \"square\"; }\nconsole.log(show());\n"},
+		{"instanceof method honest", narrowedArmLetShapes + "function show(): string { if (shape instanceof Circle) { keep(); return String(shape.area()); } return \"square\"; }\nconsole.log(show());\n"},
+		{"tuple arm", "let pair: [\"s\", string] | [\"n\", number] = [\"s\", \"x\"];\nfunction swap(): void { pair = [\"n\", 1]; }\nfunction show(): string { if (pair[0] === \"s\") { swap(); return pair[1].toUpperCase(); } return \"n\"; }\nconsole.log(show());\n"},
+		{"invariance items stale", invariance("starts()", "String(flow.items.length)")},
+		{"invariance items honest", invariance("mutates()", "String(flow.items.length)")},
+		{"invariance mutation stale", invariance("starts()", "String(flow.mutation)")},
+		{"invariance mutation honest", invariance("mutates()", "String(flow.mutation)")},
+		{"alias keeps 3350", aliasPrefix + "function show(): string { const kind = current.kind; swap(); switch (kind) { case K.A: return `a ${current.a}`; default: return 'b'; } }\nconsole.log(show());\n"},
+		{"alias default_parameter", kindPredicateTypes + kindAliasValues + "function show(node: N, swap = (): void => { node = b; }): string { const kind = node.kind; swap(); switch (kind) { case K.A: return node.a.toFixed(0); default: return 'other'; } }\nconsole.log(show(a));\n"},
+		{"alias parameter", aliasTypes + "function f(node: NA | NB, other: NA | NB): string { const reset = () => { node = other; }; " + aliasBody},
+		{"alias let", aliasTypes + "function f(start: NA | NB, other: NA | NB): string { let node = start; const reset = () => { node = other; }; " + aliasBody},
+		{"alias parameter_open", kindPredicateTypes + kindAliasValues + "function show(node: N, other: N): string { const reset = (): void => { node = other; }; " + aliasOpenBody},
+		{"alias let_open", kindPredicateTypes + kindAliasValues + "function show(start: N, other: N): string { let node = start; const reset = (): void => { node = other; }; " + aliasOpenBody},
+		{"read number-as-string", narrowedArmString + "function replace(): void { flow = makeU(); }\nreplace();\n" + narrowedArmRead},
+		{"read three-arms-to-one", narrowedArmTagged + "let flow: U | L | undefined = makeL();\nfunction replace(): void { flow = makeU(); }\nreplace();\n" + narrowedArmRead},
+		{"read loop-back-edge", narrowedArmTagged + "function run(start: N): number {\n\tlet flow: N = start;\n\tconst replace = (): void => { flow = makeU(); };\n\tif (flow.kind !== 2) return 0;\n\tlet result = 0;\n\tfor (let i = 0; i < 2; i++) {\n\t\tresult = flow.v.length;\n\t\treplace();\n\t}\n\treturn result;\n}\nconsole.log(String(run(makeL())));\n"},
+		{"read call-after-assignment", narrowedArmTagged + "let flow: N;\nfunction replace(): void { flow = makeU(); }\nflow = makeL();\nreplace();\n" + narrowedArmRead},
+		{"read conditional-assignment-may-skip", narrowedArmTagged + "function run(c: boolean): number {\n\tlet flow: N = makeL();\n\tconst replace = (): void => { flow = makeU(); };\n\treplace();\n\tif (c) { flow = makeL(); }\n\treturn flow.v.length;\n}\nconsole.log(String(run(false)));\n"},
+	} {
+		t.Run(probe.name, func(t *testing.T) {
+			t.Parallel()
+			truth := runAgreementNode(t, writeAgreementSource(t, "main.ts", probe.source))
+			t.Logf("MEASURED %s Node: exit %d stdout %q stderr %.200q", probe.name, truth.code, truth.stdout, truth.stderr)
+			t.Logf("MEASURED %s sites %v", probe.name, narrowedArmViewedAt(t, probe.source))
+			_, err := lowerSourceAs(t, probe.source, ".ts")
+			t.Logf("MEASURED %s .ts: %v", probe.name, err)
+			if err == nil {
+				classes, observed := narrowedArmLetClasses(t, probe.source)
+				t.Logf("MEASURED %s classes %v; %s", probe.name, classes, observed)
+			}
+			_, err = lowerSourceAs(t, probe.source, ".a")
+			t.Logf("MEASURED %s .a: %v", probe.name, err)
+		})
+	}
+}
