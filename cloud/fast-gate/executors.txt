@@ -5,3 +5,5 @@ reads stage3/census/latent stage3/census/latent/replay/main.go.txt
 reads stage3/census/latent stage3/census/latent/statecopy/*.go
 reads stage3/census/latent stage3/census/latent/statementrewrite/*.go
 reads stage3/census/latent stage3/census/latent/timing/timing.go
+# The release workflow's rules test reads the workflow, so an edit of it alone reruns the test that holds its rules.
+reads cloud/release .github/workflows/release.yml
