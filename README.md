@@ -39,6 +39,24 @@ Adamic is a language for the new minds, the ones who will write the world's code
 - **Every core.** Immutable by default, so parallel is the default rather than the dare.
 - **No garbage collector.** Reference counting the compiler inserts and elides, with reuse in place, and arenas.
 
+## Install
+
+Every block Loom lands on main becomes a release, `v0.7.<block>`, for macOS on Apple silicon and Linux on arm64 and x86-64. Download the installer, read it, then run it:
+
+```sh
+curl -fsSLo install.sh https://raw.githubusercontent.com/system-inc/adamic/main/install.sh
+less install.sh
+sh install.sh
+```
+
+Or, once you trust it, in one line:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/system-inc/adamic/main/install.sh | sh
+```
+
+It installs the latest release under `~/.local/share/adamic` and links `~/.local/bin/adamic` to it, checking the download's sha256 first. `sh install.sh 0.7.4123` installs that release instead. `adamic build` needs clang on the PATH.
+
 ## How It Gets Built
 
 1. **Stage 0.** A compiler written in Go, on cohere's front end (the TypeScript checker, typescript-go), lowering Adamic to C and handing it to clang.
