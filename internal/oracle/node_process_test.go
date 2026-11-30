@@ -511,7 +511,7 @@ func TestNodeProcessUnsupportedOperationsStayLoud(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			path := filepath.Join(t.TempDir(), "node_process_unsupported.a")
+			path := filepath.Join(t.TempDir(), "node_process_unsupported.ts")
 			if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
 				t.Fatal(err)
 			}
