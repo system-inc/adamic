@@ -264,7 +264,7 @@ func (l *lowering) functionConstructorEligible(declaration *ast.Node, symbol *as
 	if symbol == nil || declaration.Name() == nil || !closedKindDeclaresThis(declaration) || !l.closedKindNewOnlyFunctions()[symbol] {
 		return nil
 	}
-	if len(declaration.TypeParameters()) != 0 || ast.HasSyntacticModifier(declaration, ast.ModifierFlagsAsync) || generatorDeclaration(declaration) {
+	if ast.HasSyntacticModifier(declaration, ast.ModifierFlagsAsync) || generatorDeclaration(declaration) {
 		return nil
 	}
 	body := declaration.Body()
