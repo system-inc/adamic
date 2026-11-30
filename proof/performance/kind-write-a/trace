@@ -1,0 +1,47 @@
+# A's head on tsc: the entry census at the head as laid, with tagFixed's trace on, printing every write that keeps
+# SyntaxKind's tag from reading as fixed, and the 25 kind-union write units' first stops (Performance, #db79g62).
+# Run with bash after the sealed opening (sandboxed_repositories, sandboxed_npm stage3/api stage3/typescript,
+# sandboxed_typescript_source). Never merged.
+set -uo pipefail
+root=$PWD; R=$TMPDIR/atr; mkdir -p "$R"
+echo "on $(hostname), $(nproc) cores, load $(cut -d' ' -f1-3 /proc/loadavg)"
+step() { local name=$1 log=$2 begun=$SECONDS; shift 2; "$@" > "$log" 2>&1; local s=$?; if [ $s -eq 0 ]; then echo "PASS $name ($((SECONDS - begun)) s)"; return 0; fi; echo "FAIL $name (exit $s)"; tail -30 "$log"; echo "VERDICT FAIL $name"; exit 1; }
+step apply "$R/apply.log" bash stage3/apply.sh "$R/adapted"
+build() {
+	python3 stage3/census/latent/make_overlay.py "$root" "$R/latent-overlay" && gofmt -w "$R"/latent-overlay/*.go &&
+	python3 stage3/meter/entry_overlay.py "$R/latent-overlay" "$R/entry-overlay" && gofmt -w "$R"/entry-overlay/*.go &&
+	go build -buildvcs=false -overlay="$R/entry-overlay/overlay.json" -o "$R/entry-census" ./stage3/census/latent/tool
+}
+step build "$R/build.log" build
+run() { LATENT_FULL=0 LATENT_ASSERT_NO_OUTPUT=1 LATENT_TAIL=1 CENSUS_MODULE_FORMAT=CommonJSBundle ADAMIC_TAG_FIXED_TRACE=1 "$R/entry-census" "$R/adapted/src/tsc/tsc.ts" "$R/out.jsonl"; }
+begun=$SECONDS
+run > "$R/census.log" 2>&1; s=$?
+echo "census exit $s, $((SECONDS - begun)) s, rows $(wc -l < "$R/out.jsonl")"
+rows=$(wc -l < "$R/out.jsonl")
+if [ "$rows" -le 1 ] || [ $s != 0 ]; then echo "FAIL census: exit $s, $rows rows, the census lowered nothing"; tail -60 "$R/census.log" | cut -c1-400; echo "VERDICT FAIL census"; exit 1; fi
+echo "== tagFixed's stops, each once"
+grep -E '^TAGFIXED ' "$R/census.log" | sed -E "s#$R/adapted/src/##" | sort | uniq -c | sort -rn | head -60
+echo "== producers reach could not follow"
+grep -E '^  producer=' "$R/census.log" | sed -E "s#$R/adapted/src/##" | sort | uniq -c | sort -rn | head -40
+echo "TAGFIXED lines $(grep -c '^TAGFIXED ' "$R/census.log"), distinct $(grep -E '^TAGFIXED ' "$R/census.log" | sort -u | wc -l)"
+python3 -I - "$R/out.jsonl" <<'PY'
+import json, sys
+rows = [json.loads(l) for l in open(sys.argv[1])]
+units, first = {}, {}
+for row in rows[1:]:
+    for u in row.get("units") or []:
+        units[u["where"]] = u
+for row in rows[1:]:
+    for f in row.get("findings") or []:
+        if f.get("phase") in ("lowering", "deferred", "prepass") and f.get("unit") in units:
+            first.setdefault(f["unit"], f)
+short = lambda w: str(w).split("/src/", 1)[-1]
+stopping = sum(1 for w in units if w in first)
+print("UNITS", len(units), "STOPPING", stopping)
+print("== units first stopping at the four kind-union writes")
+sites = ("binder.ts:3730:", "binder.ts:1031:", "binder.ts:1044:", "checker.ts:47834:", "checker.ts:8068:")
+for w, f in sorted(first.items()):
+    if any(s in short(f["where"]) for s in sites):
+        print(short(w), "->", short(f["where"]), f.get("reason", "")[:160])
+PY
+[ $s = 0 ] && echo "VERDICT OK" || echo "VERDICT FAIL census"
