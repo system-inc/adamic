@@ -127,7 +127,8 @@ func TestFunctionTypeClaimKeepsWhatTheCallCantCheck(t *testing.T) {
 	// native prints "new swapped" and Node "old swapped"; a field read counted as quiet, where native
 	// prints "new" and Node "old"; the union test dropped, where union.ts lowers.
 	for _, pending := range []struct{ name, what string }{
-		{"untagged", "predicate overload target Named"},
+		// The untagged road (#0wewj9w) moved this past "checked predicate overload target" to the narrowed read.
+		{"untagged", "main.ts:4:84: stage 0 can't lower a narrowed union member whose object tag cannot be checked with typeof; keep differently held object kinds in separately typed variables yet"},
 		{"method_order", "a checked method claim whose arguments can run code before the method is read"},
 		{"getter_order", "a checked method claim whose arguments can run code before the method is read"},
 		{"union", "a call narrowing through a union or intersection of callables"},
