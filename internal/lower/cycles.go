@@ -158,6 +158,9 @@ func (f *cycleFinder) stop(finding error, rerun bool) bool {
 	if f.gathered == nil {
 		return true
 	}
+	if w13 {
+		w13Run.noteArm(finding)
+	}
 	var nested *firstLinkFindings
 	if errors.As(finding, &nested) {
 		for _, each := range nested.stops {
@@ -175,13 +178,18 @@ func (f *cycleFinder) stop(finding error, rerun bool) bool {
 // proven not to close a cycle (fresh.go), or returns nil. A first-link lowering gathers every finding
 // of the run instead (cycleFinder.stop), and each run of it starts from the state the first did
 // (findCyclesFromStart).
-func (l *lowering) findCycles(modules []*ast.SourceFile) error {
+func (l *lowering) findCycles(modules []*ast.SourceFile) (err error) {
 	if counter := findCyclesRuns.Load(); counter != nil {
 		counter.Add(1)
 	}
 	if w13 {
 		w13FindCyclesRuns.Add(1)
-		defer func() { w13Enter("findCycles returned"); w13Print("findCycles-returned", 0) }()
+		w13Run = w13FindCyclesRun{arms: map[string]string{}, stopTexts: map[string]bool{}}
+		defer func() {
+			l.w13RunEnd(err)
+			w13Enter("findCycles returned")
+			w13Print("findCycles-returned", 0)
+		}()
 	}
 	w13Enter("findCycles: findCyclesFromStart")
 	l.findCyclesFromStart()

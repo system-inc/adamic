@@ -1,6 +1,7 @@
 package lower
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"runtime"
@@ -9,6 +10,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/system-inc/adamic/internal/ir"
 )
 
 // The wall 13 timing probe (#wavembw, never for main). With ADAMIC_W13=1, a first-link lowering prints a
@@ -189,4 +192,156 @@ func w13Print(kind string, top int) {
 	}
 	line.WriteString("\n")
 	os.Stderr.WriteString(line.String())
+}
+
+// w13FindCyclesRun is what one run of findCycles met, which w13RunEnd prints as the run returns: each gathered
+// finding's arm, by its text, the label running when cycleFinder.stop took it; whether judgeCheckedViewReads ran;
+// how many of checkViewArrays' recorded uses and casts lie in a unit trapped already, and how many of each stopped;
+// and checkViewArrays' stops, every one it met where it keeps its first, those naming program.Source alone, and how
+// many were distinct.
+type w13FindCyclesRun struct {
+	arms             map[string]string
+	judged           bool
+	uses             int
+	usesTrapped      int
+	casts            int
+	castsTrapped     int
+	useStops         int
+	useStopsTrapped  int
+	castStops        int
+	castStopsTrapped int
+	viewStops        int
+	viewUnplaced     int
+	stopTexts        map[string]bool
+}
+
+// w13Run is the run of findCycles under way, and w13Seen each finding's key by wall 12 A's rule (the pass, the
+// site and the words) that an earlier run met.
+var (
+	w13Run  w13FindCyclesRun
+	w13Seen = map[string]bool{}
+)
+
+// viewStop counts one of checkViewArrays' stops, text its site and member.
+func (run *w13FindCyclesRun) viewStop(unplaced bool, text string) {
+	if run.stopTexts == nil {
+		run.stopTexts = map[string]bool{}
+	}
+	run.viewStops++
+	if unplaced {
+		run.viewUnplaced++
+	}
+	run.stopTexts[text] = true
+}
+
+// w13ArmNow is the arm of findCycles the running label names.
+func w13ArmNow() string {
+	w13Mutex.Lock()
+	label := w13Label
+	w13Mutex.Unlock()
+	for _, arm := range []string{"checkViewArrays", "judgeCheckedViewReads", "graphTypes", "resolveCountTypes"} {
+		if strings.HasSuffix(label, arm) {
+			return arm
+		}
+	}
+	return "other"
+}
+
+// noteArm notes the arm each stop of finding came from, the first time its text is met in the run.
+func (run *w13FindCyclesRun) noteArm(finding error) {
+	if run.arms == nil {
+		run.arms = map[string]string{}
+	}
+	arm := w13ArmNow()
+	stops := []error{finding}
+	var nested *firstLinkFindings
+	if errors.As(finding, &nested) {
+		stops = nested.stops
+	}
+	for _, stop := range stops {
+		if _, held := run.arms[stop.Error()]; !held {
+			run.arms[stop.Error()] = arm
+		}
+	}
+}
+
+// w13Words is a stop's kind and words, as firstLinkRow makes a row's, or its text for any other error.
+func w13Words(stop error) (string, string) {
+	var notYet *NotYet
+	var refused *Refused
+	switch {
+	case errors.As(stop, &notYet):
+		return "NotYet", notYet.What
+	case errors.As(stop, &refused):
+		return "Refused", refused.What
+	}
+	return "Error", stop.Error()
+}
+
+// w13Short is text on one line, at most limit bytes.
+func w13Short(text string, limit int) string {
+	text = strings.ReplaceAll(text, "\n", " | ")
+	if len(text) > limit {
+		text = text[:limit]
+	}
+	return text
+}
+
+// w13Base is a site from its file's base name on.
+func w13Base(site string) string {
+	return site[strings.LastIndex(site, "/")+1:]
+}
+
+// w13RunEnd prints, as a run of findCycles returns err, one W13 RUN line for the run and one W13 FINDING line for
+// each of its findings, before firstLinkPass takes them.
+func (l *lowering) w13RunEnd(err error) {
+	run := w13FindCyclesRuns.Load()
+	var stops []error
+	direct := false
+	var gathered *firstLinkFindings
+	if errors.As(err, &gathered) {
+		stops = gathered.stops
+	} else if err != nil {
+		stops, direct = []error{err}, true
+	}
+	fmt.Fprintf(os.Stderr, "W13 RUN run=%d findings=%d direct=%t judgeCheckedViewReadsRan=%t viewArrayUses=%d usesInTrappedUnits=%d useStops=%d useStopsInTrappedUnits=%d viewArrayCasts=%d castsInTrappedUnits=%d castStops=%d castStopsInTrappedUnits=%d checkViewArraysStops=%d unplaced=%d distinct=%d\n",
+		run, len(stops), direct, w13Run.judged, w13Run.uses, w13Run.usesTrapped, w13Run.useStops, w13Run.useStopsTrapped, w13Run.casts, w13Run.castsTrapped, w13Run.castStops, w13Run.castStopsTrapped, w13Run.viewStops, w13Run.viewUnplaced, len(w13Run.stopTexts))
+	keys := []string{}
+	for _, stop := range stops {
+		arm := w13Run.arms[stop.Error()]
+		if arm == "" {
+			arm = w13ArmNow()
+			if direct {
+				arm += "(returned)"
+			}
+		}
+		site := firstLinkStopSite(stop)
+		kind, what := w13Words(stop)
+		key := "findCycles\x00" + site + "\x00" + kind + ": " + what
+		repeat := "no"
+		if w13Seen[key] {
+			repeat = "yes"
+		}
+		keys = append(keys, key)
+		trapped := "unplaceable"
+		if unit := l.firstLinkPassUnit(site); site != "" && unit != nil {
+			trapped = "no"
+			if l.firstLinkSkips(unit) {
+				trapped = "yes"
+			}
+		}
+		fmt.Fprintf(os.Stderr, "W13 FINDING run=%d arm=%s site=%s words=%s repeat=%s trappedUnit=%s\n", run, arm, w13Base(site), w13Short(kind+": "+what, 160), repeat, trapped)
+	}
+	for _, key := range keys {
+		w13Seen[key] = true
+	}
+}
+
+// w13Taken prints how firstLinkPass took one of findCycles' findings: trapped its unit, passed it over as a repeat,
+// a Gap, an Echo, and so on.
+func w13Taken(name, outcome string, row ir.Trap) {
+	if !w13 || name != "findCycles" {
+		return
+	}
+	fmt.Fprintf(os.Stderr, "W13 TAKEN run=%d outcome=%s unit=%q site=%s words=%s\n", w13FindCyclesRuns.Load(), outcome, row.Unit, w13Base(row.Site), w13Short(row.Kind+": "+row.Reason, 160))
 }
