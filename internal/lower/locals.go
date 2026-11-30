@@ -96,6 +96,7 @@ func (l *lowering) variables(list *ast.Node) ([]ir.Statement, error) {
 				l.initializing = map[int]*ast.Node{}
 			}
 			l.initializing[local] = name
+			readyBefore := l.result.Locals[local].Ready
 			if l.detachedOwnDeclaration(declaration) && l.detachedOwnMethod(initializer) {
 				value = ir.BooleanConstant{Value: true}
 			} else {
@@ -104,6 +105,13 @@ func (l *lowering) variables(list *ast.Node) ([]ir.Statement, error) {
 			delete(l.initializing, local)
 			if err != nil {
 				return nil, err
+			}
+			if ready := l.result.Locals[local].Ready; ready != 0 && readyBefore == 0 {
+				// The initializer captured its own variable (touch): its storage and readiness cell exist
+				// before the initializer runs, and initializeLocal readies it after. The storage is declared
+				// uninitialized, a cell made before its declaration runs, so a reach reads its value from the
+				// Assign that makes it ready (view_flow.go's road 7), as it does preallocateNestedBindings'.
+				statements = append(statements, ir.Declare{Local: ready - 1, Value: ir.BooleanConstant{Value: false}}, ir.Declare{Local: local, Uninitialized: true})
 			}
 		} else if !l.result.Locals[local].NamespaceVar && (l.includesUndefined(l.checker.GetTypeAtLocation(name)) || l.evolvingObject(name) != nil) {
 			// An optional declaration can be read before assignment. Its first value
@@ -281,10 +289,16 @@ func (l *lowering) touch(local int) {
 		return
 	}
 	l.result.Locals[local].Captured = true
-	if name, isInitializing := l.initializing[local]; isInitializing {
-		// const f = () => f(): the function value is made before the variable's cell is, so it has
-		// nothing to capture yet.
-		l.holdUnlowerable(l.notYet(name, "a function value that captures the variable its own initializer declares"))
+	if name, isInitializing := l.initializing[local]; isInitializing && declared.Ready == 0 {
+		// const f = () => f(): the function value is made while its own variable is in its dead zone, so
+		// the variable gets its storage and a readiness cell before the initializer runs, as a switch's
+		// lexical binding does (switchBindings), and variables declares both ahead of it. A read through
+		// the capture is checked, so a call made during the initializer throws Node's ReferenceError,
+		// and the declaration readies it once the initializer is done (#dv99xzy).
+		ready := len(l.result.Locals)
+		l.result.Locals = append(l.result.Locals, ir.Local{Name: name.Text() + "_ready", Type: ir.Boolean, Function: declared.Function})
+		l.result.Locals[local].Ready = ready + 1
+		l.touch(ready)
 	}
 	start := 0
 	for position, closure := range l.closures {
