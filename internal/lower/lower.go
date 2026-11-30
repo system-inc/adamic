@@ -520,6 +520,13 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 			return nil, err
 		}
 	}
+	// Last, once nothing more makes IR: a function-value call keyed by a count target countTypeTargets saw no call of
+	// would read no row, so one a pass after findCycles made stops here (count_types_reach.go, #wavembw).
+	if err := lowering.checkCountTargetsCalled(); err != nil || lowering.firstLinkTraps {
+		if err = lowering.firstLinkPass("checkCountTargetsCalled", false, err, lowering.checkCountTargetsCalled); err != nil {
+			return nil, err
+		}
+	}
 	// Once no pass builds or changes a view contract: each admission reads its fields' finished
 	// contracts, and only the emitters read it (finishViewStaticsAdmitted).
 	lowering.finishViewStaticsAdmitted()
@@ -582,6 +589,12 @@ type lowering struct {
 	// flowDead is every function a flow graph built during lowering took to never run (flowGraph,
 	// iterableViewFlowGraph), which checkFlowLiveness holds to that once lowering is done.
 	flowDead map[int]bool
+
+	// uncalledCountTargets is every count target countTypeTargets' last run saw no function-value call keyed by, and
+	// so gave no row, and reachedCountTargets every one whose row it cut to its calls' reach, with that reach, the
+	// functions reached at them: checkCountTargetsCalled holds the finished program to both (count_types_reach.go).
+	uncalledCountTargets map[int]bool
+	reachedCountTargets  map[int]map[int]bool
 
 	// firstLinkHelperUnits is, in a first-link lowering, the unit whose lowering made each helper, a function with no
 	// declaration, by its index (firstLinkNoteHelpers), which a trap stubs once every unit owning it is trapped
