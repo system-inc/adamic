@@ -13,7 +13,7 @@ func (l *lowering) provenRelation(where, expression *ast.Node, target *checker.T
 	refuse := func(part, fix string) error {
 		return &Refused{Where: l.program.Where(where), What: "an unproven relation from " + l.checker.TypeToString(source) + " to " + l.checker.TypeToString(target) + ": " + part, Fix: fix}
 	}
-	if !l.checker.IsTypeAssignableTo(source, target) && !l.checker.IsTypeAssignableTo(l.checker.GetWidenedType(source), target) {
+	if !probeAssignable(l.checker, source, target) && !probeAssignable(l.checker, l.checker.GetWidenedType(source), target) {
 		return refuse("the source is not assignable to the target", "use a compatible type or narrow the value before using it")
 	}
 	if found := l.freshOrWidened(expression, source, target); found != nil {
@@ -41,7 +41,7 @@ func (l *lowering) provenRelation(where, expression *ast.Node, target *checker.T
 // because every read through the view is checked, including hidden optional fields.
 func (l *lowering) optionalOnlyRelationFailure(expression *ast.Node, target *checker.Type) bool {
 	source := l.checker.GetTypeAtLocation(expression)
-	return (l.checker.IsTypeAssignableTo(source, target) || l.checker.IsTypeAssignableTo(l.checker.GetWidenedType(source), target)) &&
+	return (probeAssignable(l.checker, source, target) || probeAssignable(l.checker, l.checker.GetWidenedType(source), target)) &&
 		l.freshOrWidened(expression, source, target) == nil &&
 		l.optionalRelationFailure(source, target, expression, map[[2]*checker.Type]bool{}) != "" &&
 		l.nominalMismatch(source, target, map[[2]*checker.Type]bool{}) == nil
@@ -76,7 +76,7 @@ func (l *lowering) optionalRelationFailure(from, to *checker.Type, origin *ast.N
 	}
 	if to.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range to.Types() {
-			if l.checker.IsTypeAssignableTo(from, member) {
+			if probeAssignable(l.checker, from, member) {
 				if field := l.optionalRelationFailure(from, member, origin, seen); field != "" {
 					return field
 				}

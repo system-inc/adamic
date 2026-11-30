@@ -126,7 +126,7 @@ func (l *lowering) recordDefineValueFits(holder *checker.Type, value *ast.Node, 
 		return l.notYet(value, "Object.defineProperty of a key the record neither declares nor takes through a string index signature")
 	}
 	from := l.checker.GetTypeAtLocation(value)
-	if walk := newRecordStorageWalk(); !l.checker.IsTypeAssignableTo(from, element) || !l.sameRecordStorage(from, element, walk) {
+	if walk := newRecordStorageWalk(); !probeAssignable(l.checker, from, element) || !l.sameRecordStorage(from, element, walk) {
 		if walk.bounded {
 			return l.recordStorageBounded(value, from, element)
 		}

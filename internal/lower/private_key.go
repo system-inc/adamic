@@ -58,7 +58,7 @@ func (l *lowering) mayHoldPrivateSlot(receiver *ast.Node) bool {
 				}
 			}
 		}
-		if shape != nil && l.privateSlots(shape, 0) && l.checker.IsTypeAssignableTo(shape, view) {
+		if shape != nil && l.privateSlots(shape, 0) && probeAssignable(l.checker, shape, view) {
 			found = true
 			return true
 		}

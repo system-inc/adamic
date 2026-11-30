@@ -207,7 +207,7 @@ func (l *lowering) brandedClasses(target *checker.Type) []*checker.Type {
 	}
 	classes := []*checker.Type{}
 	for _, class := range l.declaredClasses() {
-		if l.checker.IsTypeAssignableTo(class, target) {
+		if probeAssignable(l.checker, class, target) {
 			classes = append(classes, class)
 		}
 	}
@@ -464,7 +464,7 @@ func (l *lowering) brandedNarrowing(node, argument *ast.Node, claim *checker.Typ
 				continue
 			}
 			for _, member := range members {
-				if stop == nil && !l.checker.IsTypeAssignableTo(arm, member) {
+				if stop == nil && !probeAssignable(l.checker, arm, member) {
 					stop = l.notYet(node, "a checked predicate target "+l.checker.TypeToString(arm)+" that narrows "+l.checker.TypeToString(member)+", which isn't its supertype")
 				}
 			}
@@ -720,12 +720,12 @@ func (l *lowering) brandedIntersection(read, target *checker.Type) bool {
 // Language, Nov 2). A member with an index signature, or a call or construct signature, never counts:
 // neither is a property, and either could route a read through target's id raw (Compiler, Nov 2).
 func (l *lowering) brandedSupertypeMember(member, target *checker.Type) bool {
-	if !l.checker.IsTypeAssignableTo(target, member) || len(l.checker.GetIndexInfosOfType(member)) != 0 || len(l.checker.GetSignaturesOfType(member, checker.SignatureKindCall)) != 0 || len(l.checker.GetSignaturesOfType(member, checker.SignatureKindConstruct)) != 0 {
+	if !probeAssignable(l.checker, target, member) || len(l.checker.GetIndexInfosOfType(member)) != 0 || len(l.checker.GetSignaturesOfType(member, checker.SignatureKindCall)) != 0 || len(l.checker.GetSignaturesOfType(member, checker.SignatureKindConstruct)) != 0 {
 		return false
 	}
 	for _, property := range l.checker.GetPropertiesOfType(member) {
 		own := l.checker.GetPropertyOfType(target, property.Name)
-		if own == nil || !l.checker.IsTypeAssignableTo(l.checker.GetTypeOfSymbol(own), l.checker.GetTypeOfSymbol(property)) {
+		if own == nil || !probeAssignable(l.checker, l.checker.GetTypeOfSymbol(own), l.checker.GetTypeOfSymbol(property)) {
 			return false
 		}
 	}

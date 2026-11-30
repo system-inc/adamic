@@ -363,7 +363,7 @@ func (l *lowering) libraryTagAtRunTime(receiver *ast.Node) bool {
 	}
 	view := l.concrete(l.checker.GetTypeAtLocation(receiver))
 	for _, value := range values {
-		if value.tagged && l.checker.IsTypeAssignableTo(value.shape, view) {
+		if value.tagged && probeAssignable(l.checker, value.shape, view) {
 			return true
 		}
 	}
@@ -627,7 +627,7 @@ func (l *lowering) prototypeHazardWithErrorTable(receiver *ast.Node, name string
 			return "the program's runtime shapes are not known"
 		}
 		for _, value := range values {
-			if !value.tagged && l.checker.IsTypeAssignableTo(value.shape, view) {
+			if !value.tagged && probeAssignable(l.checker, value.shape, view) {
 				return value.library + " may be hidden by the view"
 			}
 		}
@@ -648,7 +648,7 @@ func (l *lowering) prototypeHazardWithErrorTable(receiver *ast.Node, name string
 			if node.Kind == ast.KindObjectLiteralExpression {
 				related = l.checker.GetWidenedType(regularTypeOfObjectLiteral(l.checker, shape))
 			}
-			if l.checker.IsTypeAssignableTo(related, view) {
+			if probeAssignable(l.checker, related, view) {
 				// A matchAll iterator's toString and toLocaleString are Object.prototype's, which answer its own tag, read
 				// from the value at run time (libraryTagAtRunTime, #eksbz4c head T), so only its other names stop here.
 				tagRead := (name == "toString" || name == "toLocaleString") && l.isLibraryType(shape, "RegExpStringIterator")
@@ -734,7 +734,7 @@ func (l *lowering) errorMayHide(receiver *ast.Node) bool {
 		}
 		if node.Kind == ast.KindNewExpression || node.Kind == ast.KindCallExpression {
 			shape := l.checker.GetTypeAtLocation(node)
-			if l.isLibraryType(shape, errorClasses...) && l.checker.IsTypeAssignableTo(shape, view) {
+			if l.isLibraryType(shape, errorClasses...) && probeAssignable(l.checker, shape, view) {
 				made = true
 				return true
 			}
@@ -753,7 +753,7 @@ func (l *lowering) errorMayHide(receiver *ast.Node) bool {
 		return false
 	}
 	errorType := l.libraryErrorType()
-	return errorType == nil || l.checker.IsTypeAssignableTo(errorType, view)
+	return errorType == nil || probeAssignable(l.checker, errorType, view)
 }
 
 // takesRejection reports whether node hands the program a thrown value it didn't make: a catch that binds

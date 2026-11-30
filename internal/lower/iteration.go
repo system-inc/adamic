@@ -304,7 +304,7 @@ func (l *lowering) planIteration(where *ast.Node) (*iterationPlan, error) {
 				access := target.AsPropertyAccessExpression()
 				key := access.Name().Text()
 				targetType := l.checker.GetTypeAtLocation(access.Expression)
-				if (key == "next" || key == "return") && (l.checker.IsTypeAssignableTo(iterator, targetType) || l.checker.IsTypeAssignableTo(targetType, iterator)) {
+				if (key == "next" || key == "return") && (probeAssignable(l.checker, iterator, targetType) || probeAssignable(l.checker, targetType, iterator)) {
 					hazard = l.notYet(where, "replacing an iterator protocol method at runtime")
 					return true
 				}

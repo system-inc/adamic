@@ -364,7 +364,7 @@ func (l *lowering) spreadViewParts(held *checker.Type, inContext bool, source *c
 func (l *lowering) spreadPrototypeMember(view *checker.Type, parts []viewPart, classes map[*checker.Type]string) (spreadClaimedMember, bool) {
 	var found []spreadClaimedMember
 	for candidate, class := range classes {
-		if !l.checker.IsTypeAssignableTo(candidate, view) {
+		if !probeAssignable(l.checker, candidate, view) {
 			continue
 		}
 		for _, part := range parts {

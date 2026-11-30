@@ -412,7 +412,7 @@ func (l *lowering) refuseInstantiatedMutation(declaration *ast.Node) error {
 				if argumentIndex >= 0 && argumentIndex < len(call.Arguments.Nodes) && typeIndex < len(arguments) {
 					argument := call.Arguments.Nodes[argumentIndex]
 					from, to := l.concrete(l.checker.GetTypeAtLocation(argument)), arguments[typeIndex]
-					if !l.checker.IsTypeAssignableTo(from, to) {
+					if !probeAssignable(l.checker, from, to) {
 						refused = &Refused{Where: l.program.Where(argument), What: "instantiating a generic function makes a value of type " + l.checker.TypeToString(from) + " written where " + l.checker.TypeToString(to) + " is read", Fix: "make the collection readonly, or use a type parameter for the value being written (adamic/invariant-mutable)"}
 						return true
 					}
@@ -474,7 +474,7 @@ func (l *lowering) inferTypes(declared *checker.Type, instantiated *checker.Type
 			if !found {
 				known = l.concrete(member)
 			}
-			if !l.checker.IsTypeAssignableTo(known, l.concrete(instantiated)) {
+			if !probeAssignable(l.checker, known, l.concrete(instantiated)) {
 				return
 			}
 		}

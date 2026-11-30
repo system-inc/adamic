@@ -54,7 +54,7 @@ func (l *lowering) noPrimitiveFits(proven *checker.Type) bool {
 		return false
 	}
 	for _, primitive := range []*checker.Type{l.checker.GetStringType(), l.checker.GetNumberType(), l.checker.GetBooleanType(), l.checker.GetBigIntType(), l.checker.GetESSymbolType(), l.checker.GetNullType(), l.checker.GetUndefinedType()} {
-		if l.checker.IsTypeAssignableTo(primitive, proven) {
+		if probeAssignable(l.checker, primitive, proven) {
 			return false
 		}
 	}

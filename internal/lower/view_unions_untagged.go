@@ -276,7 +276,7 @@ func (l *lowering) certifyUntaggedCallableProducers() {
 			if !function.Closure || function.Receiver {
 				continue
 			}
-			if l.checker.IsTypeAssignableTo(producer.proven, target) && l.untaggedCallableABI(producer.function, *contract) && l.uniquelyAssignableCallable(producer.proven, id) {
+			if probeAssignable(l.checker, producer.proven, target) && l.untaggedCallableABI(producer.function, *contract) && l.uniquelyAssignableCallable(producer.proven, id) {
 				contract.Functions = append(contract.Functions, producer.function)
 			}
 		}

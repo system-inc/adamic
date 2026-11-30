@@ -252,7 +252,7 @@ func (l *lowering) hostBindingModelRefusal(declaration *ast.Node, row load.HostB
 		if l.checker.GetPropertyOfType(model, property.Name) != nil {
 			continue
 		}
-		if !hostBindingAbsentMembers[export][property.Name] || property.Flags&ast.SymbolFlagsOptional == 0 || !l.checker.IsTypeAssignableTo(l.checker.GetUndefinedType(), l.checker.GetTypeOfSymbol(property)) {
+		if !hostBindingAbsentMembers[export][property.Name] || property.Flags&ast.SymbolFlagsOptional == 0 || !probeAssignable(l.checker, l.checker.GetUndefinedType(), l.checker.GetTypeOfSymbol(property)) {
 			return l.notYet(declaration, subject+" whose "+property.Name+" its model export "+export+" doesn't have,")
 		}
 		absent[property.Name] = true
@@ -277,11 +277,11 @@ func (l *lowering) hostBindingModelRefusal(declaration *ast.Node, row load.HostB
 			return l.notYet(declaration, subject+" whose "+property.Name+" its model export "+export+" doesn't have,")
 		}
 		held, declared := l.checker.GetTypeOfSymbol(member), l.checker.GetTypeOfSymbol(property)
-		if !l.checker.IsTypeAssignableTo(held, declared) {
+		if !probeAssignable(l.checker, held, declared) {
 			return l.notYet(declaration, subject+" whose "+property.Name+" is typed "+l.checker.TypeToString(declared)+" where its model export "+export+"'s is "+l.checker.TypeToString(held)+",")
 		}
 	}
-	if !l.checker.IsTypeAssignableTo(model, view) {
+	if !probeAssignable(l.checker, model, view) {
 		return l.notYet(declaration, subject+" which its model export "+export+", of type "+l.checker.TypeToString(model)+", isn't assignable to,")
 	}
 	if found := l.widened(model, view, map[[2]*checker.Type]bool{}); found != nil {

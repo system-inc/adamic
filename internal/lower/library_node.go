@@ -249,7 +249,7 @@ func (l *lowering) nodeHostViewReach(own, view *checker.Type, depth int, seen ma
 	if view.Flags()&checker.TypeFlagsUnion != 0 {
 		seen[nodeHostViewPair{own, view, parameter}] = true
 		for _, member := range view.Types() {
-			if member.Flags()&checker.TypeFlagsObject == 0 || !l.checker.IsTypeAssignableTo(own, member) {
+			if member.Flags()&checker.TypeFlagsObject == 0 || !probeAssignable(l.checker, own, member) {
 				continue
 			}
 			if reached := l.nodeHostViewReach(own, member, depth, seen, parameter); reached != "" {
@@ -418,7 +418,7 @@ func (l *lowering) nodeHostSignaturesReach(own, view []*checker.Signature, depth
 		for _, call := range own {
 			called, call := checker.Checker_getCanonicalSignature(l.checker, called), checker.Checker_getCanonicalSignature(l.checker, call)
 			result, held := l.checker.GetReturnTypeOfSignature(called), l.checker.GetReturnTypeOfSignature(call)
-			if l.checker.IsTypeAssignableTo(held, result) {
+			if probeAssignable(l.checker, held, result) {
 				if reached := l.nodeHostViewReach(held, result, depth+1, seen, parameter); reached != "" {
 					return reached
 				}
@@ -566,7 +566,7 @@ func (l *lowering) nodeHostCallbackOverload(call *ast.Node, signature *checker.S
 		if argument.Kind == ast.KindSpreadElement {
 			continue
 		}
-		if !l.checker.IsTypeAssignableTo(l.checker.GetTypeAtLocation(argument), l.checker.GetTypeAtPosition(signature, index)) {
+		if !probeAssignable(l.checker, l.checker.GetTypeAtLocation(argument), l.checker.GetTypeAtPosition(signature, index)) {
 			return false
 		}
 	}

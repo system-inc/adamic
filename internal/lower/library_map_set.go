@@ -491,7 +491,7 @@ func (f *cycleFinder) libraryIteratorMade(node *ast.Node) {
 func (f *cycleFinder) libraryIteratorCaptures(proven *checker.Type) []cycleNode {
 	var held []cycleNode
 	for _, capture := range f.libraryIterators {
-		if f.l.checker.IsTypeAssignableTo(capture.iterator, proven) {
+		if probeAssignable(f.l.checker, capture.iterator, proven) {
 			held = append(held, cycleNode{proven: capture.collection})
 		}
 	}

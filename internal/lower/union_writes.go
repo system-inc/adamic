@@ -114,7 +114,7 @@ func (l *lowering) unionSlotWrite(where, target *ast.Node, value *checker.Type) 
 			if slot == nil {
 				return &Refused{Where: l.program.Where(where), What: "a write through a union to a slot " + l.checker.TypeToString(member) + " doesn't name", Fix: "narrow to one member before writing (union-write)"}
 			}
-			if !l.checker.IsTypeAssignableTo(value, slot) {
+			if !probeAssignable(l.checker, value, slot) {
 				return &Refused{Where: l.program.Where(where),
 					What: "a write through a union of " + l.checker.TypeToString(value) + " into a slot that holds " + l.checker.TypeToString(slot) + " in " + l.checker.TypeToString(member),
 					Fix:  "narrow to one member before writing, so the value fits the slot it lands in; a discriminant is written only after narrowing (union-write)"}

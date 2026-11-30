@@ -56,7 +56,7 @@ func (l *lowering) enumerationAccessorReaches(accessor *ast.Node, reach *enumera
 	// owner isn't assignable to ({ a, get g } seen as { a, g, c }).
 	for _, owner := range owners {
 		for _, read := range reach.types {
-			if l.checker.IsTypeAssignableTo(owner, read) || l.checker.IsTypeAssignableTo(read, owner) {
+			if probeAssignable(l.checker, owner, read) || probeAssignable(l.checker, read, owner) {
 				return true
 			}
 		}

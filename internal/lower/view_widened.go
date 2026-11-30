@@ -458,7 +458,7 @@ func (l *lowering) viewLie(view viewSource, contractNames *viewContractNames) vi
 		} else {
 			lie.held[property.Name] = l.checker.GetTypeOfSymbol(held)
 		}
-		if held == nil || !l.checker.IsTypeAssignableTo(l.checker.GetTypeOfSymbol(held), l.checker.GetTypeOfSymbol(property)) {
+		if held == nil || !probeAssignable(l.checker, l.checker.GetTypeOfSymbol(held), l.checker.GetTypeOfSymbol(property)) {
 			contractNames.take(contracts[property.Name], liedInside)
 		} else {
 			contractNames.take(contracts[property.Name], honest)
@@ -647,7 +647,7 @@ func viewVouched(lies []viewLie, name string, read *checker.Type, inside bool, t
 			return false
 		}
 		if held, ok := lie.held[name]; ok {
-			if read == nil || !typeChecker.IsTypeAssignableTo(held, read) {
+			if read == nil || !probeAssignable(typeChecker, held, read) {
 				return false
 			}
 			vouched = true

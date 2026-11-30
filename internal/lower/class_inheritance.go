@@ -755,7 +755,7 @@ func (l *lowering) fieldName(name *ast.Node) string {
 // Assignment to a nominal class also requires ancestry; structural compatibility alone cannot
 // provide the dynamic table an override's caller expects.
 func (l *lowering) classAssignable(from, to *checker.Type) bool {
-	return l.checker.IsTypeAssignableTo(from, to) && l.nominalMismatch(from, to, map[[2]*checker.Type]bool{}) == nil
+	return probeAssignable(l.checker, from, to) && l.nominalMismatch(from, to, map[[2]*checker.Type]bool{}) == nil
 }
 
 // Follow nominal class slots inside structural containers too. A plain object inside A[] lacks
@@ -776,7 +776,7 @@ func (l *lowering) nominalMismatch(from, to *checker.Type, seen map[[2]*checker.
 	if to.Flags()&checker.TypeFlagsUnion != 0 {
 		var failure *checker.Type
 		for _, member := range to.Types() {
-			if !l.checker.IsTypeAssignableTo(from, member) {
+			if !probeAssignable(l.checker, from, member) {
 				continue
 			}
 			if found := l.nominalMismatch(from, member, seen); found != nil {

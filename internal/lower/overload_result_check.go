@@ -70,7 +70,7 @@ func (l *lowering) narrowOverloadJudged(overload *ast.Node) bool {
 	// A narrowing, never a different result: every value the overload promises is one the implementation
 	// can produce, and the promise is one the call can check, whole or, for an Extract by kind, at each
 	// call's instance (overloadKindExtract).
-	return l.checker.IsTypeAssignableTo(to, from) && (l.overloadResultCheckable(to, map[*checker.Type]bool{}) || l.overloadKindExtract(to, from))
+	return probeAssignable(l.checker, to, from) && (l.overloadResultCheckable(to, map[*checker.Type]bool{}) || l.overloadKindExtract(to, from))
 }
 
 // overloadResultCheckable is whether predicateMembership checks promised whole at a call: undefined, a

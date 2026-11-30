@@ -150,7 +150,7 @@ func (l *lowering) optionalWidenedEach(source, target *checker.Type, skip map[st
 	}
 	// Only an accepted assignment is a widening. Function rest parameters and checked
 	// downcasts can pair unrelated types; those belong to their own relation rules.
-	if skip == nil && !l.checker.IsTypeAssignableTo(source, target) {
+	if skip == nil && !probeAssignable(l.checker, source, target) {
 		return false
 	}
 	if source == target || visited[[2]*checker.Type{source, target}] {
@@ -182,7 +182,7 @@ func (l *lowering) optionalWidenedEach(source, target *checker.Type, skip map[st
 			}
 		}
 		for _, member := range target.Types() {
-			if l.checker.IsTypeAssignableTo(source, member) {
+			if probeAssignable(l.checker, source, member) {
 				if l.optionalWidenedEach(source, member, skip, visited, constrained, each) {
 					return true
 				}

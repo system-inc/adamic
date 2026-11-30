@@ -17,7 +17,7 @@ func (l *lowering) viewsReaching(t *checker.Type) []viewSource {
 			continue
 		}
 		for _, member := range castMembers(view.target) {
-			if l.checker.IsTypeAssignableTo(member, t) {
+			if probeAssignable(l.checker, member, t) {
 				reaching = append(reaching, view)
 				break
 			}

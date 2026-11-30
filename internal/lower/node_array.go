@@ -196,7 +196,7 @@ func (l *lowering) nodeArrayTuple(proven *checker.Type) (nodeArrayTupleParts, bo
 	}
 	for _, position := range arguments[:count] {
 		position = l.concrete(position)
-		if !l.checker.IsTypeAssignableTo(position, element) || l.includesUndefined(position) || l.includesNull(position) {
+		if !probeAssignable(l.checker, position, element) || l.includesUndefined(position) || l.includesNull(position) {
 			return nodeArrayTupleParts{}, false
 		}
 		if of, known := l.representation(position); !known || of != held {
@@ -366,7 +366,7 @@ func (l *lowering) nodeArrayPositionProven(read, receiver *ast.Node, intersectio
 			return false
 		}
 		compared := l.checker.GetTypeAtLocation(right)
-		return compared.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsBooleanLiteral) != 0 && l.checker.IsTypeAssignableTo(compared, tag) && l.checker.IsTypeAssignableTo(tag, compared)
+		return compared.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsBooleanLiteral) != 0 && probeAssignable(l.checker, compared, tag) && probeAssignable(l.checker, tag, compared)
 	}
 	untouched := func(from int) bool {
 		if l.codeBetween(from, read, nil) {
