@@ -46,7 +46,7 @@ func watchOperations(program *ir.Program) map[string]int {
 
 func TestNodeWatchTscShape(t *testing.T) {
 	t.Parallel()
-	program, err := lowerSource(t, watchTscSource)
+	program, err := lowerSourceAs(t, watchTscSource, ".ts")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,12 +60,12 @@ func TestNodeWatchTscShape(t *testing.T) {
 
 func TestNodeWatchDirectForms(t *testing.T) {
 	t.Parallel()
-	program, err := lowerSource(t, `import { watch } from 'node:fs';
+	program, err := lowerSourceAs(t, `import { watch } from 'node:fs';
 const watcher = watch('.', {persistent: false}, (eventType, filename) => { console.log(eventType + (filename ?? 'none')); });
 const same = watcher.on('error', () => { console.log('error'); });
 console.log(same === watcher ? 'same' : 'other');
 watcher.close();
-watcher.close();`)
+watcher.close();`, ".ts")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ const watcher = fs.watch('.', {persistent: true}, listener);
 		{"detached on", `console.log(typeof watcher.on);`, "node:fs.FSWatcher.on used other than called on its watcher"},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
-			_, err := lowerSource(t, prefix+probe.code)
+			_, err := lowerSourceAs(t, prefix+probe.code, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || notYet.What != probe.want {
 				t.Fatalf("want exact NotYet %q, got %v", probe.want, err)
@@ -134,7 +134,7 @@ func TestNodeWatchInheritedOnStaysNotYet(t *testing.T) {
 	t.Parallel()
 	for _, probe := range inheritedOnSources {
 		t.Run(probe.name, func(t *testing.T) {
-			_, err := lowerSource(t, probe.code)
+			_, err := lowerSourceAs(t, probe.code, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, probe.want) {
 				t.Fatalf("want a NotYet naming %q, got %v", probe.want, err)
@@ -156,7 +156,7 @@ func TestNodeWatchInheritedOnMutant(t *testing.T) {
 	implementedNodeMembers[inherited] = true
 	defer delete(implementedNodeMembers, inherited)
 	for _, probe := range inheritedOnSources {
-		_, err := lowerSource(t, probe.code)
+		_, err := lowerSourceAs(t, probe.code, ".ts")
 		if probe.name == "view" {
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "names node:events.InternalEventEmitter.on, a host method its runtime shape doesn't hold") {
@@ -184,13 +184,13 @@ function listener(_eventType: string, _filename: string | null): void {}
 const watcher = fs.watch('.', {persistent: true}, listener);
 `
 	for _, probe := range []struct{ name, code, at string }{
-		{"map", `watcher.on('error', (seen: Map<string, number>) => { console.log(seen.get('x')); });`, "main.a:4:21:"},
-		{"class", "class Shape { area = 1; }\nwatcher.on('error', (seen: Shape) => { console.log(seen.area); });", "main.a:5:21:"},
-		{"primitive union", `watcher.on('error', (seen: number | boolean) => { console.log(typeof seen); });`, "main.a:4:21:"},
-		{"string union", `watcher.on('error', (seen: string | number) => { console.log(typeof seen); });`, "main.a:4:21:"},
+		{"map", `watcher.on('error', (seen: Map<string, number>) => { console.log(seen.get('x')); });`, "main.ts:4:21:"},
+		{"class", "class Shape { area = 1; }\nwatcher.on('error', (seen: Shape) => { console.log(seen.area); });", "main.ts:5:21:"},
+		{"primitive union", `watcher.on('error', (seen: number | boolean) => { console.log(typeof seen); });`, "main.ts:4:21:"},
+		{"string union", `watcher.on('error', (seen: string | number) => { console.log(typeof seen); });`, "main.ts:4:21:"},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
-			_, err := lowerSource(t, prefix+probe.code)
+			_, err := lowerSourceAs(t, prefix+probe.code, ".ts")
 			var refused *Refused
 			var notYet *NotYet
 			if !errors.As(err, &refused) && !errors.As(err, &notYet) || !strings.Contains(err.Error(), probe.at) {

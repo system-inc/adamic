@@ -37,7 +37,7 @@ console.log(String(advance(counter)));
 p.mark('x'); p.measure('x'); p.clearMarks();
 console.log(String(p.now()>=0));
 `
-	path := filepath.Join(t.TempDir(), "main.a")
+	path := filepath.Join(t.TempDir(), "main.ts")
 	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +60,7 @@ func TestNodeProcessPerformanceOptionsMutant_001(t *testing.T) {
 
 func nodeProcessPerformanceOptionsMutant(t *testing.T, shard int) {
 	source := `import {performance} from 'node:perf_hooks'; const p=performance; const m=p.measure('x',{start:0,end:0}); console.log(String(m.duration===0));`
-	path := filepath.Join(t.TempDir(), "main.a")
+	path := filepath.Join(t.TempDir(), "main.ts")
 	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func nodeProcessPerformanceOptionsMutant(t *testing.T, shard int) {
 		t.Fatalf("want explicit options ABI refusal, got %v", err)
 	}
 	truth := onNodeWith(t, inputRun{}, path)
-	mutantPath := filepath.Join(t.TempDir(), "main.a")
+	mutantPath := filepath.Join(t.TempDir(), "main.ts")
 	if err := os.WriteFile(mutantPath, []byte(strings.Replace(source, ",{start:0,end:0}", "", 1)), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestNodeProcessPerformanceMutationMutant_001(t *testing.T) {
 
 func nodeProcessPerformanceMutationMutant(t *testing.T, shard int) {
 	source := `import {performance} from 'node:perf_hooks'; const p:{now:()=>number}=performance; p.now=()=>-1; console.log(String(performance.now()===-1));`
-	path := filepath.Join(t.TempDir(), "main.a")
+	path := filepath.Join(t.TempDir(), "main.ts")
 	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
 		t.Fatal(err)
 	}

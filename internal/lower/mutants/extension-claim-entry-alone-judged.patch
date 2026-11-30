@@ -1,0 +1,13 @@
+diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
+index c1d6d9713f..6087275479 100644
+--- a/internal/lower/extension_claim.go
++++ b/internal/lower/extension_claim.go
+@@ -84,7 +84,7 @@ var typeScriptExtensions = map[string]bool{".ts": true, ".tsx": true, ".mts": tr
+ // name a unit by (modulePath), so its first stop is a row with no unit, a measurement gap, and judging goes on with
+ // the next file.
+ func (l *lowering) extensionClaims() error {
+-	for _, file := range l.program.SourceFiles() {
++	for _, file := range l.program.Files() {
+ 		if !l.firstLinkTraps {
+ 			if err := l.extensionClaimRefusal(file); err != nil {
+ 				return err

@@ -1,0 +1,14 @@
+diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
+index c1d6d9713f..ec5f6200cc 100644
+--- a/internal/lower/extension_claim.go
++++ b/internal/lower/extension_claim.go
+@@ -215,6 +215,9 @@ func extensionClaimBreak(claimed bool, specifier string) importBreak {
+ // program before Lower. Only a require() reaches here unresolved: tsc resolves require() only in a JavaScript file,
+ // and in a TypeScript file it's a call of Node's global require, so it's Node's, and the node: words.
+ func (l *lowering) moduleClaimBreak(specifier *ast.Node) importBreak {
++	if strings.HasPrefix(specifier.Text(), "adamic") {
++		return importKept
++	}
+ 	symbol := l.checker.GetSymbolAtLocation(specifier)
+ 	if symbol == nil || len(symbol.Declarations) == 0 {
+ 		return importHost

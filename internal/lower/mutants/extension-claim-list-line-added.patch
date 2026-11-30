@@ -1,0 +1,12 @@
+diff --git a/internal/lower/extension_claim_grandfathered.txt b/internal/lower/extension_claim_grandfathered.txt
+index cc9fe3952c..6b93638665 100644
+--- a/internal/lower/extension_claim_grandfathered.txt
++++ b/internal/lower/extension_claim_grandfathered.txt
+@@ -19,6 +19,7 @@ bench/holdout/revcomp.a	c08398f85ceb56be5460a9bf399af103ecd3cc828e3d12d07c1bff01
+ bench/timer_burst.a	3a5d512f8f69d34d96294ee13e48410feec832118229ce01501780f8286a1b38	#7cyxd2m
+ bench/timer_dispatch.a	48c39ba2793f3a0d60aa09fd53854614c5c1f61baffbe55e4beb164fc09b16f1	#7cyxd2m
+ cloud/reports/array-literal-never-element/host_reproducer.a	970c84bfe37253cd793a2fed9345a5b23172ba7174eebe8e130f93441ed6518a	#7cyxd2m
++internal/conformance/testdata/imports/shared.a	b2931b807536c3f85c4a339f6e09e3efd3d8e37e6fb9063a12e312f81b4a209a	#7cyxd2m
+ internal/flow/testdata/hidden_writes.a	0d72b21f83c6cff5401c7cd442a88b9ff0a1b6f8ff49470a048c66924c9ae7be	#7cyxd2m
+ internal/hostconfiguration/testdata/configuration.a	7f092908ec5a4f1a17bd8f96cd94f653cda7e36774f21cdc0de120790aa17cdb	#7cyxd2m
+ internal/load/node_fs_file_system.a	74b0ccd5fb95bf44fe9ce5206957662d5eaa7b5f44212702113704e4a98f13f1	#7cyxd2m

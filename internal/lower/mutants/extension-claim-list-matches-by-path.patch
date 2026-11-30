@@ -1,0 +1,22 @@
+diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
+index c1d6d9713f..b32584e4d5 100644
+--- a/internal/lower/extension_claim.go
++++ b/internal/lower/extension_claim.go
+@@ -57,7 +57,7 @@ var grandfatheredClaims = sync.OnceValue(func() map[string]bool {
+ 			continue
+ 		}
+ 		if fields := strings.Split(line, "\t"); len(fields) == 3 {
+-			hashes[fields[1]] = true
++			hashes[fields[0]] = true
+ 		}
+ 	}
+ 	return hashes
+@@ -123,7 +123,7 @@ func (l *lowering) extensionClaimRefusalUnder(module *ast.SourceFile, grandfathe
+ 		return nil
+ 	}
+ 	// A grandfathered .a is judged as a .ts is, so rule 1 passes over it and rule 2 still holds.
+-	claimed := strings.HasSuffix(l.program.FileName(module), ".a") && !grandfathered[claimTextHash(module.Text())]
++	claimed := strings.HasSuffix(l.program.FileName(module), ".a") && !grandfathered[l.program.FileName(module)]
+ 	var found error
+ 	var visit ast.Visitor
+ 	visit = func(node *ast.Node) bool {

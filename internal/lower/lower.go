@@ -172,6 +172,12 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 	// Before any representation is asked, so a closed range type is held one way for the whole lowering
 	// (range_types.go).
 	lowering.rangeArraysPresent()
+	// Ahead of moduleOrder, whose dynamic import() is NotYet, and of every other step that can stop: a refusal is a
+	// promise, so the claim each file's extension makes is judged first, over every file the program holds, however
+	// it was reached (extension_claim.go).
+	if err := lowering.extensionClaims(); err != nil {
+		return nil, err
+	}
 	modules, err := lowering.moduleOrder(entry)
 	if err != nil {
 		return nil, err

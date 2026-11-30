@@ -155,13 +155,13 @@ func TestOptionalWideningClassMixinConstraint(t *testing.T) {
 func TestOptionalWideningClassLibraryStats(t *testing.T) {
 	t.Parallel()
 	source := "import { statSync } from 'node:fs';\nconst stats = statSync('.');\nconst view: { size: number; x?: number } = stats;\nconsole.log(typeof view.x);\n"
-	_, err := lowerSource(t, source)
+	_, err := lowerSourceAs(t, source, ".ts")
 	var refused *Refused
-	want := "main.a:3:44: Adamic 0.1 refuses optional property x in { size: number; x?: number; } absent from structural source Stats, which can hide fields; declare x on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"
+	want := "main.ts:3:44: Adamic 0.1 refuses optional property x in { size: number; x?: number; } absent from structural source Stats, which can hide fields; declare x on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"
 	if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
 		t.Fatalf("want %s, got %v", want, err)
 	}
-	lowersAndAgreesWithNode(t, "import { statSync } from 'node:fs';\nconst stats = statSync('.');\nconst view: { size: number; x?: number } = { size: stats.size };\nconsole.log(typeof view.x);\n")
+	lowersAndAgreesWithNodeAs(t, "import { statSync } from 'node:fs';\nconst stats = statSync('.');\nconst view: { size: number; x?: number } = { size: stats.size };\nconsole.log(typeof view.x);\n", ".ts")
 }
 
 // The class optional-widening exemption relies on the nominal-class refusal:

@@ -18,9 +18,9 @@ func TestProcessEnvironmentMutationsAreRefusedInParallelWork(t *testing.T) {
 	} {
 		t.Run(one.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, `import process from 'node:process'; import {parallelMap} from 'adamic:concurrency/Parallel';
+			_, err := lowerSourceAs(t, `import process from 'node:process'; import {parallelMap} from 'adamic:concurrency/Parallel';
 const items: readonly string[] = ['ADAMIC_PARALLEL_ENV'];
-parallelMap(items, (key: string): string => {`+one.body+` return key;});`)
+parallelMap(items, (key: string): string => {`+one.body+` return key;});`, ".ts")
 			var refused *Refused
 			if !errors.As(err, &refused) || !strings.Contains(refused.What, "parallelMap work writes state another task can reach") || !strings.Contains(refused.What, "process environment") {
 				t.Fatalf("want process environment effect refusal, got %v", err)

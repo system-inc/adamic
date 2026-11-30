@@ -1,0 +1,12 @@
+diff --git a/internal/lower/extension_claim_grandfathered.txt b/internal/lower/extension_claim_grandfathered.txt
+index cc9fe3952c..ca1199b550 100644
+--- a/internal/lower/extension_claim_grandfathered.txt
++++ b/internal/lower/extension_claim_grandfathered.txt
+@@ -14,6 +14,7 @@
+ #   #jsp8baa internal/oracle   #5mxvppz internal/lower    #yyhqpz7 internal/native and internal/worker
+ #   #gsat0d0 stage3/fixtures   #7q7kb6d stage1/cohere     #7cyxd2m everything else
+ bench/holdout/knucleotide.a	eb257ea9d0ac660119c6dcfd5810b242393d6e1d56485d4802dbc5e8462921a2	#7cyxd2m
++bench/holdout/knucleotide.a	eb257ea9d0ac660119c6dcfd5810b242393d6e1d56485d4802dbc5e8462921a2	#7cyxd2m
+ bench/holdout/mandelbrot.a	46b427612c57105830fc784fcf3436584238adce64ce63ca01a14bca19877c19	#7cyxd2m
+ bench/holdout/revcomp.a	c08398f85ceb56be5460a9bf399af103ecd3cc828e3d12d07c1bff01cda328c3	#7cyxd2m
+ bench/timer_burst.a	3a5d512f8f69d34d96294ee13e48410feec832118229ce01501780f8286a1b38	#7cyxd2m

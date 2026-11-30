@@ -1,0 +1,8 @@
+// Spec: A `.a` file imports a `.a` file or an `adamic:` module, and nothing else
+// Expect: lowers
+//
+// adamic:http/Http is Adamic's own platform binding, declared in the prelude, so a `.a` imports it: the import is
+// judged by the file it resolves to, the prelude, never by its spelling (Language's ruling on #8pmeaj0).
+import type { HttpResponse } from "adamic:http/Http";
+const response: HttpResponse = { status: 200, headers: [], body: "ok" };
+console.log(`${response.status} ${response.body}`);

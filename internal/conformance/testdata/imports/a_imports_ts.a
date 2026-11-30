@@ -1,0 +1,7 @@
+// Spec: A `.a` file imports a `.a` file or an `adamic:` module, and nothing else
+// Expect: refused a `.a` can't import a `.ts`
+//
+// The import that would let an unproven file into the proven graph (#8pmeaj0). Fix: rename this file `.ts`,
+// or make the import a `.a`.
+import { legacy } from "./legacy.ts";
+console.log(legacy);
