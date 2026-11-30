@@ -147,12 +147,20 @@ func rangeUnionStopped(expression ir.Expression) []ir.Expression {
 // NotYet, at the function or the statement of Main holding it (stopWhere), since the IR keeps no node for it. A
 // program with no NodeArray layout, or none of whose types was held as a range type's Union, has no such operand,
 // and the pass reads nothing.
+//
+// Any lowering but a first-link one stops at the first finding. A first-link one gathers every finding of the run
+// and goes on past each (firstLinkFindings), so firstLinkPass traps them together and the pass runs once for them all,
+// not once for each, as checkViewWidenedReads does (#wavembw wall 12 A, Compiler's ruling). Trapping only stubs code,
+// so a run again finds nothing new where a trap took its code away, and it runs again once whenever it found
+// anything: a finding in code no trap takes away, a helper a live unit still uses (to_string_hint on tsc), is met
+// there again, and firstLinkPass counts it as a repeat passed over rather than leaving it recorded once and unseen.
 func (l *lowering) checkRangeUnionReads() error {
 	if !l.rangeUnionsHeld || !l.rangeArraysPresent() {
 		return nil
 	}
 	operands := &rangeOperands{l: l}
 	var refused error
+	var gathered firstLinkFindings
 	inspect := func(where string, site stopSite) func(node any) bool {
 		return func(node any) bool {
 			if refused != nil {
@@ -168,7 +176,12 @@ func (l *lowering) checkRangeUnionReads() error {
 			}
 			for _, operand := range stopped {
 				if operand != nil && operand.Type() == ir.Union && operands.held(operand) {
-					refused = &NotYet{Where: l.stopWhere(site), What: road + " in " + where + ", whose operand may be a range type's value held as a union, where a NodeArray may stand for it"}
+					stop := &NotYet{Where: l.stopWhere(site), What: road + " in " + where + ", whose operand may be a range type's value held as a union, where a NodeArray may stand for it"}
+					if !l.firstLinkTraps {
+						refused = stop
+						return false
+					}
+					gathered.add(stop)
 					return false
 				}
 			}
@@ -181,7 +194,13 @@ func (l *lowering) checkRangeUnionReads() error {
 	for index, function := range l.result.Functions {
 		walk(function.Body, inspect("function "+function.Name, stopSite{function: index, statement: -1}))
 	}
-	return refused
+	if refused != nil {
+		return refused
+	}
+	if len(gathered.stops) != 0 {
+		gathered.rerun = true
+	}
+	return gathered.err()
 }
 
 // rangeUnionRoad names a stopping expression for its NotYet.
