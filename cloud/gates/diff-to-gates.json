@@ -17,6 +17,7 @@
     "compilercensus": "go test ./internal/compilercensus/ whole",
     "parallelcensus": "go test ./cmd/adamic-gate/parallelcensus/ whole",
     "lower-whole": "go test ./internal/lower/ whole, products settled",
+    "lower-subpackages-whole": "go test of every package under internal/lower but internal/lower itself, whole, products settled: lower-whole runs ./internal/lower/ alone, and firstlinkphases went red in line after every gate passed (#ezmc8kq)",
     "oracle-whole": "go test ./internal/oracle/ whole, products settled (one job or its three recorded parts)",
     "native-whole-wasi": "go test ./internal/native/ whole with ADAMIC_TEST_WASI=1",
     "ir-whole": "go test ./internal/ir/ whole (its call-target census)",
@@ -78,6 +79,7 @@
       ],
       "requires": [
         "lower-whole",
+        "lower-subpackages-whole",
         "oracle-whole",
         "native-whole-wasi",
         "admission-delta",
