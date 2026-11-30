@@ -2,8 +2,6 @@ package lower
 
 import (
 	"context"
-	"errors"
-	"strings"
 	"testing"
 
 	"github.com/system-inc/adamic/internal/ir"
@@ -22,11 +20,10 @@ var tsSysPresenceMembers = []string{"tryEnableSourceMapsForHost", "setBlocking",
 // arrow called where it's written, which nests getNodeSystem and fills its own let from it and hands it
 // back, beside a setSys nothing calls; read through a barrel's namespace and handed down a chain of plain
 // calls, one from an arrow. getNodeSystem's literal has a method shorthand, createDirectory, that reads
-// the literal itself (sys.ts:1546), and that stops lowering at the literal's declaration before any
-// presence test is judged: a function value that captures the variable its own initializer declares,
-// which is #dv99xzy. This pins that stop, so the day #dv99xzy lands this goes red, and tsc's shape
-// should then lower as its twin does (TestTsSysPresenceLowers) and join the oracle's run of it.
-func TestTsSysSelfReadingLiteralStops(t *testing.T) {
+// the literal itself (sys.ts:1546). That read stopped lowering at the literal's declaration until #dv99xzy
+// gave the literal's const its storage and readiness cell before its initializer runs; now tsc's shape
+// lowers as its twin does (TestTsSysPresenceLowers), with every presence test read off its slot.
+func TestTsSysSelfReadingLiteralLowers(t *testing.T) {
 	t.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		t.Run(extension, func(t *testing.T) {
@@ -35,10 +32,14 @@ func TestTsSysSelfReadingLiteralStops(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Load: %v", err)
 			}
-			_, err = Lower(context.Background(), loaded)
-			var notYet *NotYet
-			if !errors.As(err, &notYet) || notYet.What != "a function value that captures the variable its own initializer declares" || !strings.HasSuffix(notYet.Where, "system"+extension+":41:9") {
-				t.Fatalf("want a not yet at nodeSystem's declaration (system%s:41:9), a function value that captures the variable its own initializer declares (#dv99xzy), got %v", extension, err)
+			program, err := Lower(context.Background(), loaded)
+			if err != nil {
+				t.Fatalf("want tsc's shape to lower, every presence test admitted, got %v", err)
+			}
+			for _, member := range tsSysPresenceMembers {
+				if optionalPresenceSlotReads(program, member) == 0 {
+					t.Errorf("no read of %s off its slot, want the test read as it runs, never folded", member)
+				}
 			}
 		})
 	}
