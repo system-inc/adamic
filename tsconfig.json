@@ -394,6 +394,7 @@
 		"internal/oracle/testdata/review/agree/fxspptb_oct8_nodehost_fs_zero_read.a",
 		"internal/oracle/testdata/review/agree/fxspptb_oct8_nodehost_host_directory.a",
 		"internal/oracle/testdata/review/agree/fxspptb_oct9_native_p32_fs_rm_force_undefined.a",
+		"internal/oracle/testdata/runtime_sets/closure_convention_node_host.a",
 		"internal/oracle/testdata/spread_with/backstop_host.ts",
 		"internal/oracle/testdata/static_self_construction/tsc_version_zero.ts",
 		"internal/oracle/testdata/stats_fields/fields.a",
