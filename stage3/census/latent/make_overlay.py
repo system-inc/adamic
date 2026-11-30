@@ -243,6 +243,12 @@ source = source.replace(needle, '\tif latentPieceSkipBody(declaration) { return 
 output.write_text(source)
 overlay('internal/lower/latent_progress.go', (territory / 'progress.go.txt').read_text())
 overlay('internal/lower/latent_speculative.go', (territory / 'speculative.go.txt').read_text())
+# Each site admitted on a shared empty array's obligation awaits checkSentinelWrites, which no unit lowered alone
+# runs: record it where lowering notes it, in the scan or a unit (lower.go.txt's latentAwaitSentinel).
+sentinels = (repository / 'internal/lower/sentinel_writes.go').read_text()
+needle = 'func (l *lowering) noteSentinel(obligation sentinelObligation) {'
+assert sentinels.count(needle) == 1, needle
+overlay('internal/lower/sentinel_writes.go', sentinels.replace(needle, needle + '\n l.latentAwaitSentinel(obligation)', 1))
 
 # Clean imports after every rewrite, including files subsequently extended above.
 subprocess.run(['go', 'run', str(territory / 'importclean'),
