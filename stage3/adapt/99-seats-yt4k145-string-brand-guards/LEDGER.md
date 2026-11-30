@@ -1,0 +1,1 @@
+- **JavaScript-changing at one site, remove-string-brand (#yt4k145, Adamic's Nov 29 ruling; Correctness reads, Compiler accepts):** Guard the escaped alias length at `checker.ts:9728:69`. `transformers/classFields.ts:2972:22` remains on its original cast after the ruled form stopped at mixed-type nullish coalescing. Built by a Seats Codex lane.
