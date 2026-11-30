@@ -1,0 +1,11 @@
+--- a/internal/lower/locals.go
++++ b/internal/lower/locals.go
+@@ -106,7 +106,7 @@
+ 			if err != nil {
+ 				return nil, err
+ 			}
+-			if ready := l.result.Locals[local].Ready; ready != 0 && readyBefore == 0 {
++			if ready := l.result.Locals[local].Ready; ready != 0 && (readyBefore == 0 || true) {
+ 				// The initializer captured its own variable (touch): its storage and readiness cell exist
+ 				// before the initializer runs, and initializeLocal readies it after. The storage is declared
+ 				// uninitialized, a cell made before its declaration runs, so a reach reads its value from the
