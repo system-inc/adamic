@@ -79,7 +79,10 @@ func scanTagWrites(t *testing.T, out io.Writer, input, tag string) {
 	}
 	for _, file := range files {
 		s.files[file] = true
-		tagScanWalk(file.AsNode(), s.collectCarrier)
+		tagScanWalk(file.AsNode(), func(node *ast.Node) {
+			s.collectCarrier(node)
+			s.findWritingBuiltinUse(node)
+		})
 	}
 	for _, file := range files {
 		s.file = file
@@ -89,6 +92,8 @@ func scanTagWrites(t *testing.T, out io.Writer, input, tag string) {
 }
 
 type tagWriteScanner struct {
+	builtinUse                                  *ast.Node
+	reach                                       *tagScanReach
 	files                                       map[*ast.SourceFile]bool
 	carriers                                    map[*checker.Type]*checker.Type
 	receiverCache                               map[*checker.Type]bool
@@ -368,7 +373,7 @@ func (s *tagWriteScanner) write(where, receiver, key, value *ast.Node, rule int,
 	if rule == 3 {
 		reason = "source may supply tag to existing target"
 	}
-	if form == "Object.setPrototypeOf" {
+	if form == "Object.setPrototypeOf" || form == "Reflect.setPrototypeOf" {
 		reason = "prototype change on a possibly tagged target"
 	}
 	if opaque && rule != 3 {
@@ -376,6 +381,17 @@ func (s *tagWriteScanner) write(where, receiver, key, value *ast.Node, rule int,
 		reason = "receiver is any or unknown"
 		if key != nil {
 			form += fmt.Sprintf(" receiver=%q", s.nodeText(receiver))
+		}
+	}
+	if key != nil && (rule == 2 || opaque) {
+		if s.reach == nil {
+			s.reach = newTagScanReach(s)
+		}
+		reason = s.reach.reason(receiver)
+		if reason == "no tagged allocation reaches" {
+			s.byType++
+			s.writeRow("TAGCLEAR", where, typ, rule, form, reason)
+			return
 		}
 	}
 	s.report(where, typ, rule, form, reason)
@@ -387,14 +403,23 @@ func (s *tagWriteScanner) nodeText(node *ast.Node) string {
 
 func (s *tagWriteScanner) report(where *ast.Node, typ *checker.Type, rule int, form, reason string) {
 	s.unclassified++
-	pos := scanner.GetTokenPosOfNode(where, s.file, false)
-	line, col := scanner.GetLineAndCharacterOfPosition(s.file, pos)
-	file := s.file.FileName().AsString()
+	s.writeRow("TAGWRITE", where, typ, rule, form, reason)
+}
+
+func (s *tagWriteScanner) location(where *ast.Node) string {
+	source := ast.GetSourceFileOfNode(where)
+	pos := scanner.GetTokenPosOfNode(where, source, false)
+	line, col := scanner.GetLineAndCharacterOfPosition(source, pos)
+	file := source.FileName().AsString()
 	if rel, err := filepath.Rel(s.dir, file); err == nil {
 		file = filepath.ToSlash(rel)
 	}
+	return fmt.Sprintf("%s:%d:%d", file, line+1, col+1)
+}
+
+func (s *tagWriteScanner) writeRow(prefix string, where *ast.Node, typ *checker.Type, rule int, form, reason string) {
 	receiverType := strings.Join(strings.Fields(s.checker.TypeToString(typ)), " ")
-	fmt.Fprintf(s.out, "TAGWRITE %s:%d:%d %d %s %s reason=%s\n", file, line+1, col+1, rule, receiverType, form, reason)
+	fmt.Fprintf(s.out, "%s %s %d %s %s reason=%s\n", prefix, s.location(where), rule, receiverType, form, reason)
 }
 
 func (s *tagWriteScanner) call(where *ast.Node) {
@@ -432,7 +457,22 @@ func (s *tagWriteScanner) call(where *ast.Node) {
 		}
 	}
 	if typ, form := s.callReceiver(receiver, args, apply); typ != nil {
-		opaque := s.opaqueCallee(s.checker.GetTypeAtLocation(callee))
+		ctype := s.checker.GetTypeAtLocation(callee)
+		opaque := s.opaqueCallee(ctype)
+		// A function handed in from outside the program (a host callback or an
+		// API caller's transformer) that writes kind is outside the contract,
+		// since kind is readonly in the public .d.ts. Such a function counts as
+		// non-writing. Within the program, this proof holds only while no
+		// writing builtin is used as a value.
+		if !opaque && where.Kind == ast.KindCallExpression && s.functionValue(callee, ctype) {
+			if s.builtinUse == nil {
+				s.byType++
+			} else {
+				s.report(where, typ, 4, form+fmt.Sprintf(" callee=%q", s.nodeText(callee)),
+					"writing builtin used as a value at "+s.location(s.builtinUse))
+			}
+			return
+		}
 		if !opaque && s.hasKnownCallee(where, callee) {
 			s.byType++
 			return
@@ -443,6 +483,95 @@ func (s *tagWriteScanner) call(where *ast.Node) {
 		}
 		s.report(where, typ, 4, form+fmt.Sprintf(" callee=%q", s.nodeText(callee)), reason)
 	}
+}
+
+func (s *tagWriteScanner) functionValue(callee *ast.Node, typ *checker.Type) bool {
+	if len(s.checker.GetSignaturesOfType(typ, checker.SignatureKindCall)) == 0 {
+		return false
+	}
+	if callee.Kind == ast.KindPropertyAccessExpression || callee.Kind == ast.KindElementAccessExpression {
+		return true
+	}
+	if callee.Kind != ast.KindIdentifier {
+		return false
+	}
+	if symbol := s.checker.GetSymbolAtLocation(callee); symbol != nil {
+		if symbol.Flags&ast.SymbolFlagsAlias != 0 {
+			symbol = s.checker.GetAliasedSymbol(symbol)
+		}
+		if decl := symbol.ValueDeclaration; decl != nil {
+			return decl.Kind != ast.KindFunctionDeclaration
+		}
+	}
+	return true
+}
+
+func (s *tagWriteScanner) findWritingBuiltinUse(node *ast.Node) {
+	if s.builtinUse != nil || tagScanAmbient(node) {
+		return
+	}
+	if node.Kind == ast.KindBindingElement && node.Parent.Kind == ast.KindObjectBindingPattern {
+		binding := node.AsBindingElement()
+		owner := node.Parent.Parent
+		if binding.DotDotDotToken == nil && (owner.Kind == ast.KindVariableDeclaration || owner.Kind == ast.KindParameter) {
+			if s.destructuresWritingBuiltin(owner.Initializer(), binding.PropertyName, node.Name()) {
+				s.builtinUse = node
+			}
+		}
+		return
+	}
+	if node.Kind == ast.KindBinaryExpression {
+		binary := node.AsBinaryExpression()
+		left := ast.SkipParentheses(binary.Left)
+		if binary.OperatorToken.Kind == ast.KindEqualsToken && left.Kind == ast.KindObjectLiteralExpression {
+			for _, property := range left.AsObjectLiteralExpression().Properties.Nodes {
+				if s.destructuresWritingBuiltin(binary.Right, property.Name(), nil) {
+					s.builtinUse = property
+					return
+				}
+			}
+		}
+		return
+	}
+	name := tagScanAccessName(node)
+	if name == nil || (!tagScanWritingBuiltin("Object."+name.Text()) && !tagScanWritingBuiltin("Reflect."+name.Text())) ||
+		!tagScanWritingBuiltin(s.builtinMember(node, name)) {
+		return
+	}
+	ref := node
+	for ref.Parent != nil && (ref.Parent.Kind == ast.KindParenthesizedExpression || ref.Parent.Kind == ast.KindNonNullExpression) {
+		ref = ref.Parent
+	}
+	if parent := ref.Parent; parent == nil || parent.Kind != ast.KindCallExpression || parent.Expression() != ref {
+		s.builtinUse = node
+	}
+}
+
+func (s *tagWriteScanner) destructuresWritingBuiltin(value, property, fallback *ast.Node) bool {
+	owner := tagScanUnwrap(value)
+	if owner == nil || owner.Kind != ast.KindIdentifier || (owner.Text() != "Object" && owner.Text() != "Reflect") ||
+		!s.libraryGlobal(owner) {
+		return false
+	}
+	if property == nil {
+		property = fallback
+	}
+	if property != nil && property.Kind == ast.KindComputedPropertyName {
+		property = tagScanUnwrap(property.Expression())
+		if property.Kind != ast.KindStringLiteral && property.Kind != ast.KindNoSubstitutionTemplateLiteral {
+			return false
+		}
+	}
+	return property != nil && tagScanWritingBuiltin(owner.Text()+"."+property.Text())
+}
+
+func tagScanWritingBuiltin(name string) bool {
+	switch name {
+	case "Object.assign", "Object.defineProperty", "Object.defineProperties", "Reflect.set",
+		"Reflect.defineProperty", "Object.setPrototypeOf", "Reflect.setPrototypeOf", "Reflect.deleteProperty":
+		return true
+	}
+	return false
 }
 
 func (s *tagWriteScanner) builtinWrite(where, callee *ast.Node, args []*ast.Node) bool {
@@ -467,12 +596,12 @@ func (s *tagWriteScanner) builtinWrite(where, callee *ast.Node, args []*ast.Node
 			s.byType++
 			return true
 		}
-	case "Object.setPrototypeOf":
+	case "Object.setPrototypeOf", "Reflect.setPrototypeOf":
 		if len(args) >= 2 && args[0].Kind != ast.KindSpreadElement {
 			s.write(where, args[0], nil, nil, 3, form)
 			return true
 		}
-	case "Object.defineProperty", "Reflect.set", "Reflect.defineProperty":
+	case "Object.defineProperty", "Reflect.set", "Reflect.defineProperty", "Reflect.deleteProperty":
 		if len(args) >= 2 && args[0].Kind != ast.KindSpreadElement && args[1].Kind != ast.KindSpreadElement {
 			var value *ast.Node
 			if form == "Reflect.set" && len(args) >= 3 && args[2].Kind != ast.KindSpreadElement {
@@ -649,26 +778,45 @@ func tagScanAccessName(callee *ast.Node) *ast.Node {
 	return nil
 }
 
+func (s *tagWriteScanner) builtinMember(access, name *ast.Node) string {
+	owner := ast.SkipParentheses(access.Expression())
+	if owner.Kind == ast.KindIdentifier && (owner.Text() == "Object" || owner.Text() == "Reflect") && s.libraryGlobal(owner) {
+		return owner.Text() + "." + name.Text()
+	}
+	if symbol := s.checker.GetSymbolAtLocation(name); symbol != nil {
+		for _, declaration := range symbol.Declarations {
+			if builtin := tagScanBuiltinDeclaration(declaration); builtin != "" {
+				return builtin
+			}
+		}
+	}
+	return ""
+}
+
+func tagScanBuiltinDeclaration(decl *ast.Node) string {
+	if decl == nil || decl.Name() == nil || !load.IsLibrary(ast.GetSourceFileOfNode(decl)) {
+		return ""
+	}
+	owner := decl.Parent
+	if owner.Kind == ast.KindInterfaceDeclaration && owner.Name().Text() == "ObjectConstructor" {
+		return "Object." + decl.Name().Text()
+	}
+	if owner.Kind == ast.KindModuleBlock && owner.Parent.Name().Text() == "Reflect" {
+		return "Reflect." + decl.Name().Text()
+	}
+	return ""
+}
+
 func (s *tagWriteScanner) reflectiveCall(where, callee *ast.Node) string {
 	if name := tagScanAccessName(callee); name != nil {
-		owner := ast.SkipParentheses(callee.Expression())
-		if owner.Kind == ast.KindIdentifier && (owner.Text() == "Object" || owner.Text() == "Reflect") && s.libraryGlobal(owner) {
-			return owner.Text() + "." + name.Text()
+		if builtin := s.builtinMember(callee, name); builtin != "" {
+			return builtin
 		}
 	}
 	// A typed alias of a builtin retains its declaration on the signature.
-	if len(where.Arguments()) < 2 || callee != ast.SkipParentheses(where.Expression()) {
-		return ""
-	}
-	if sig := s.checker.GetResolvedSignature(where); sig != nil {
-		decl := sig.Declaration()
-		if decl != nil && decl.Name() != nil && load.IsLibrary(ast.GetSourceFileOfNode(decl)) {
-			if owner := decl.Parent; owner.Kind == ast.KindInterfaceDeclaration && owner.Name().Text() == "ObjectConstructor" {
-				return "Object." + decl.Name().Text()
-			}
-			if owner := decl.Parent; owner.Kind == ast.KindModuleBlock && owner.Parent.Name().Text() == "Reflect" {
-				return "Reflect." + decl.Name().Text()
-			}
+	if len(where.Arguments()) >= 2 && callee == ast.SkipParentheses(where.Expression()) {
+		if sig := s.checker.GetResolvedSignature(where); sig != nil {
+			return tagScanBuiltinDeclaration(sig.Declaration())
 		}
 	}
 	return ""
@@ -920,7 +1068,13 @@ declare const loose: Function;
 loose.call(undefined, dst);
 Object.assign(table, src);
 Object.setPrototypeOf(dst, null);
-Object.assign.call(undefined, dst, src);
+export {};
+function consume(callback: (value: Tagged) => void) {
+    callback(dst);
+}
+generic({kind: "a"} as const, "kind", "a");
+const options: any = Object.create(null);
+options[key] = 42;
 `
 	if err := os.WriteFile(path, []byte(fixture), 0600); err != nil {
 		t.Fatal(err)
@@ -929,16 +1083,16 @@ Object.assign.call(undefined, dst, src);
 	if err := os.WriteFile(config, []byte(`{"compilerOptions":{"strict":true,"target":"esnext","types":[]},"files":["fixture.ts"]}`), 0600); err != nil {
 		t.Fatal(err)
 	}
-	const want = "TAGWRITE fixture.ts:13:5 2 Tagged [] reason=key may name tag and write can change it\n" +
+	const want = "TAGWRITE fixture.ts:13:5 2 Tagged [] reason=reach unknown\n" +
 		"TAGWRITE fixture.ts:15:1 3 Tagged Object.assign reason=source may supply tag to existing target\n" +
 		"TAGWRITE fixture.ts:16:1 4 any kind reason=receiver is any or unknown\n" +
-		"TAGWRITE fixture.ts:33:5 2 T [] reason=key may name tag and write can change it\n" +
-		"TAGWRITE fixture.ts:39:1 4 any [] receiver=\"opaque\" reason=receiver is any or unknown\n" +
+		"TAGWRITE fixture.ts:33:5 2 T [] reason=tagged allocation reaches receiver\n" +
+		"TAGWRITE fixture.ts:39:1 4 any [] receiver=\"opaque\" reason=reach unknown\n" +
 		"TAGWRITE fixture.ts:42:1 4 Tagged call callee=\"invoke\" reason=possibly tagged value reaches an any, unknown or Function callee\n" +
 		"TAGWRITE fixture.ts:44:1 4 Tagged call callee=\"loose\" reason=possibly tagged value reaches an any, unknown or Function callee\n" +
 		"TAGWRITE fixture.ts:46:1 3 Tagged Object.setPrototypeOf reason=prototype change on a possibly tagged target\n" +
-		"TAGWRITE fixture.ts:47:1 3 Tagged Object.assign reason=source may supply tag to existing target\n" +
-		"TAGWRITES 10 2 1 9\n"
+		"TAGCLEAR fixture.ts:53:1 4 any [] receiver=\"options\" reason=no tagged allocation reaches\n" +
+		"TAGWRITES 12 2 1 8\n"
 	for _, input := range []string{path, config} {
 		t.Run(filepath.Base(input), func(t *testing.T) {
 			var out bytes.Buffer
@@ -949,4 +1103,26 @@ Object.assign.call(undefined, dst, src);
 			t.Logf("\n%s", &out)
 		})
 	}
+
+	t.Run("builtin as value", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "fixture.ts")
+		const escaped = fixture + "declare function take(value: typeof Object.assign): void;\ntake(Object.assign);\n"
+		if err := os.WriteFile(path, []byte(escaped), 0600); err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		scanTagWrites(t, &out, path, "kind")
+		const reason = " reason=writing builtin used as a value at fixture.ts:55:6\n"
+		for _, row := range []string{
+			"TAGWRITE fixture.ts:18:1 4 Tagged call callee=\"program.visit\"" + reason,
+			"TAGWRITE fixture.ts:19:1 4 Tagged call callee=\"program.visit\"" + reason,
+			"TAGWRITE fixture.ts:20:1 4 [Tagged] apply arguments callee=\"program.visit\"" + reason,
+			"TAGWRITE fixture.ts:49:5 4 Tagged call callee=\"callback\"" + reason,
+			"TAGWRITES 7 2 1 13\n",
+		} {
+			if !strings.Contains(out.String(), row) {
+				t.Fatalf("missing %q in:\n%s", row, &out)
+			}
+		}
+	})
 }
