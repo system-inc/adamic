@@ -4,7 +4,7 @@
 # LATENT_TAIL=1. Every phase is timed. Prints CENSUS-SHA, the PHASE lines, each pass's peak memory, the table as
 # firststops.py's FS lines, and a verdict. fsdiff.py beside it reads two such logs into one diff. Ask it sealed at F16:
 #   ahra loom job 'source /opt/adamic-block/environment.sh && bash stage3/census/firststops/run.sh' --kind proof \
-#       --size F16 --ceiling 60m --at adamic@<main's sha> ...
+#       --size F16 --ceiling 90m --at adamic@<main's sha> ...
 set -u -o pipefail
 here=$(cd -- "$(dirname -- "$0")" && pwd -P)
 repository=$(cd -- "$here/../../.." && pwd -P)
