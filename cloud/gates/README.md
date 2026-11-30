@@ -43,7 +43,9 @@ which is why the accepter reads the change itself.
 
 ## The map
 
-`diff-to-gates.json` is Compiler's, copied here at version 7 (Compiler on #fj2ca6r, Nov 24, and on #hj3ajhz, Nov 26). Version 7
+`diff-to-gates.json` is Compiler's, copied here at version 8 (Compiler on #fj2ca6r, Nov 24, on #hj3ajhz, Nov 26, and
+on #bbssdcy, Nov 30). Version 8 adds `waveRecipes`, the wave census's command for each unit census pass, and its
+`wave-census` row. Version 7
 replaces `unit-census-pair` with `unit-census-entry` and `unit-census-directory`, one census pass a job. Version 6 added
 `stage1-gaps-whole` and `stage3-fixtures-whole`, aligns `green` with main's recipe, and records `exposure`.
 Adaptations owe directory-local ledgers, an owed-by-hand plant proof and table review, and an `-after` comparison
@@ -99,6 +101,41 @@ When the first two hold, each paired gate shows as passed at its base, stale by 
 the files that make it stale), overlap empty. A conflict or a shared file refuses all three and the row, naming the
 files, with a re-cut onto main's tip and every owed gate rerun. A stale admission delta whose tail doesn't list its
 programs whole, as when it admitted more than the 40 its recipe prints, is refused too.
+
+## A wave
+
+`unit-census-entry` and `unit-census-directory` have a second recipe, the wave census (Compiler, Nov 30 on #bbssdcy).
+One F64 probe job per pass runs `stage3/census/wave` over a stack of heads laid at a main commit by `prepare.sh`, and
+attributes every unit's change to the head that made it. Its command is the map's `waveRecipes` entry for the pass,
+asked with `--at adamic@<base> --probe <dir> --kind proof --size F64 --ceiling 120m --needs History`.
+
+The command is matched by its sha256 like every recipe. Loom writes its own git-laying step, naming the probe commit's
+sha, into a sealed probe's command unless the command already names `sandboxed_git` (ahra's
+`loomJobProbeSealedCommand`). The wave README's bare `bash probe/wave.sh entry` therefore hashes differently at every
+probe commit; J-87x3s1p's command is 524 bytes. The map's recipe names `sandboxed_git` in its guard, which exits 3 with
+a `GAP lay` line when the box laid no history, so Loom asks it as written and its hash is the same at every probe.
+
+A wave job holds a head's census gate in its pass when all of these hold:
+
+- Its stack names the head. The stack is the probe commit's `probe/manifest.json`, read by git at the row's `atSha`,
+  which is one commit on the wave's base.
+- The head's patch there starts at the head's parent, so the wave measured the head's own commit.
+- The probe's `wave.sh`, `wave.py`, `run.sh`, `tables.py` and `units-compare.py` are main's.
+- Its whole log is given with `--log <file>`, fetched with `ahra loom job <id> --log --sha256 <logSha256>`. A row
+  keeps only a 2 KiB tail, and the attribution's `HEAD`, `CHANGE` and `ADDED` lines are long gone from it. A log
+  counts only when its sha256 is the row's `logSha256`.
+- That log names the manifest's base and heads, ends on `TOTALS` and `VERDICT`, and attributes 0 units newly stopping
+  to the head. Newly stopping means a `CHANGE` of `newly stopping` under its `HEAD` record, or an `ADDED` unit at it
+  with a first stop.
+- The wave's base is fresh, or stale with the overlap test passing there, as a stack's paired gates are.
+
+The job exits nonzero on any unit newly stopping. That isn't enough alone, since a head below may be the one stopping,
+so a wave that exits 1 still holds a head it attributes none to. A wave that attributes a unit newly stopping to the
+head refuses the gate, naming the unit, whatever the head's own pair says. The newest wave job naming the head decides.
+A head no wave names, or one whose wave can't be read (no log, a probe whose code isn't main's), falls back to its own
+pair, and the gate's line says why the wave didn't hold it. The `wave-census` row prints the deciding job's pass, base
+and the head's place in the stack for the accept comment. Where the ruling is silent, the patch starting at the
+head's parent, which leaves a stacked child to its pair, and the probe's code held to main's are Seats' proposal to him.
 
 ## The bootstrap
 

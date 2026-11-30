@@ -14,7 +14,9 @@ test_a_head_is_one_commit_on_main. And the overlap test with its shared-file ref
 on a file main changed under it (Compiler on #vkg2c9v, Nov 29 22:24:49Z), goes red on
 test_a_stale_pair_sharing_a_file_refuses. And a stacked `--parent` child read as built on its parent with no count,
 so one two commits on its parent passes (Compiler on #etgb12g, Nov 29), goes red on
-test_a_child_two_commits_on_its_parent_refuses.
+test_a_child_two_commits_on_its_parent_refuses. And a wave job read for every head with its stack's check dropped, so
+a head the wave never named is judged by another head's attribution (Compiler, Nov 30 on #bbssdcy), goes red on
+test_a_head_the_wave_doesnt_name_falls_back_to_its_own_pair.
 
 Each mutant is put into a copy of cloud/ in a scratch directory, so the tree is never written. A mutant is caught only when its
 test fails on an assertion (`FAIL: <test>`), never on an error: a mutant that breaks the module proves nothing about the
@@ -65,6 +67,10 @@ mutants = [
     ("a stack member several commits on its parent read as one", script, [
         ('        if repository.commit(member + "^") != below:\n', '        if not repository.ancestor(below, member):\n'),
     ], [tests + "test_a_child_two_commits_on_its_parent_refuses"]),
+    ("a wave read for a head its stack doesn't name", script, [
+        ('        named = [number for number, item in enumerate(manifest["heads"], 1) if item["sha"] == head]\n',
+         '        named = [number for number, item in enumerate(manifest["heads"], 1)]\n'),
+    ], [tests + "test_a_head_the_wave_doesnt_name_falls_back_to_its_own_pair"]),
 ]
 
 
