@@ -258,11 +258,12 @@ func clangVersion() string {
 }
 
 // types checks the files as one program and prints every declaration's proven type. With lowered, the default, it
-// first lowers the program the way build does (lowerChecked, every post-lowering pass included) and prints nothing
-// unless that passes, so the cheap check refuses whatever the build refuses at lowering, in the build's words, and
-// exits as the build does; it stops before C and clang (Adamic's ruling on #yjetvn9, #2ks2fwr). Without it, which
-// --type-check-only asks for, it is a type check only, not a build check: tsc's own tree, which doesn't lower whole,
-// is checked this way.
+// first lowers each file the way build lowers it as its entry (compileLibrary, every post-lowering pass included, so
+// the two checks are one road), since stage 0 lowers a program from one entry file, and prints nothing unless every
+// one passes. So the cheap check refuses whatever the build refuses at lowering, in the build's words, and exits as
+// the build does; it stops before C and clang (Adamic's ruling on #yjetvn9, #2ks2fwr). Every file is lowered, so one
+// refusal doesn't hide the next. Without lowered, which --type-check-only asks for, it is a type check only, not a
+// build check: tsc's own tree, which doesn't lower whole, is checked this way.
 func types(paths []string, lowered bool) int {
 	program, code := check(paths)
 	if program == nil {
@@ -270,8 +271,14 @@ func types(paths []string, lowered bool) int {
 	}
 	declarations := program.Declarations(context.Background())
 	if lowered {
-		if _, code := lowerChecked(program, false, lower.ModuleFormatEcmaScript); code != 0 {
-			return code
+		refused := 0
+		for _, path := range paths {
+			if _, code := compileLibrary(path, false, false, lower.ModuleFormatEcmaScript); code != 0 {
+				refused = max(refused, code)
+			}
+		}
+		if refused != 0 {
+			return refused
 		}
 	}
 	for _, declaration := range declarations {
@@ -350,12 +357,6 @@ func compileLibrary(path string, tsgo, debug bool, format lower.ModuleFormat) (*
 	if tsgo {
 		program.EnableTSGo()
 	}
-	return lowerChecked(program, debug, format)
-}
-
-// lowerChecked lowers a checked program as every command that compiles does, printing why when it can't. A nil
-// program comes with the exit code. types lowers through it too, so its check and the build's are one road.
-func lowerChecked(program *load.Program, debug bool, format lower.ModuleFormat) (*ir.Program, int) {
 	lowered, err := lower.LowerWithOptions(context.Background(), program, loweringOptions(debug, format))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, relative("adamic: "+err.Error()))

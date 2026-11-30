@@ -34,7 +34,7 @@ func TestTypesRefusesWhatBuildRefusesAtLowering(t *testing.T) {
 func TestTypesTypeCheckOnlyDoesNotLower(t *testing.T) {
 	t.Parallel()
 	code, output, diagnostic := runGuardCommand(t, []string{"types", "--type-check-only", "testdata/types/abstract_field.a"})
-	if code != 0 || diagnostic != "" || !strings.Contains(output, "testdata/types/abstract_field.a:") || !strings.Contains(output, " Shape: ") {
+	if code != 0 || diagnostic != "" || !strings.Contains(output, "testdata/types/abstract_field.a:1:16: class Shape: Shape\n") {
 		t.Fatalf("got exit %d, stdout %q, stderr %q; want exit 0 and Shape's declaration", code, output, diagnostic)
 	}
 }
@@ -43,7 +43,23 @@ func TestTypesTypeCheckOnlyDoesNotLower(t *testing.T) {
 func TestTypesPrintsDeclarationsOfAProgramThatLowers(t *testing.T) {
 	t.Parallel()
 	code, output, diagnostic := runGuardCommand(t, []string{"types", "testdata/build_target.a"})
-	if code != 0 || diagnostic != "" || !strings.Contains(output, "testdata/build_target.a:1:") || !strings.Contains(output, " message: string") {
+	if code != 0 || diagnostic != "" || output != "testdata/build_target.a:1:7: variable message: string\n" {
 		t.Fatalf("got exit %d, stdout %q, stderr %q; want exit 0 and message's declaration", code, output, diagnostic)
+	}
+}
+
+// Stage 0 lowers a program from one entry file, so types lowers each file it's given as its own build would. Two that
+// lower print both files' declarations; one that doesn't is refused in its build's words, beside a file that lowers,
+// and nothing prints. Mutant: types lowers only the first file it is given, and the second row exits 0.
+func TestTypesLowersEveryFileAsItsOwnEntry(t *testing.T) {
+	t.Parallel()
+	code, output, diagnostic := runGuardCommand(t, []string{"types", "testdata/build_target.a", "testdata/types/second.a"})
+	if code != 0 || diagnostic != "" || !strings.Contains(output, "testdata/build_target.a:1:7: variable message: string\n") || !strings.Contains(output, "testdata/types/second.a:1:7: variable count: number\n") {
+		t.Fatalf("two that lower: got exit %d, stdout %q, stderr %q; want exit 0 and both declarations", code, output, diagnostic)
+	}
+	_, _, buildDiagnostic := runGuardCommand(t, []string{"build", "testdata/types/abstract_field.a", "-o", filepath.Join(t.TempDir(), "out")})
+	code, output, diagnostic = runGuardCommand(t, []string{"types", "testdata/build_target.a", "testdata/types/abstract_field.a"})
+	if code != 1 || output != "" || diagnostic != buildDiagnostic {
+		t.Fatalf("one refused: got exit %d, stdout %q, stderr %q; want exit 1, no stdout and the build's stderr %q", code, output, diagnostic, buildDiagnostic)
 	}
 }
