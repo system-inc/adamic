@@ -19,4 +19,6 @@ adamic_regex_compile_set adamic_regex_compile_matched(adamic_regex_parse_result 
 adamic_regex_compile_set adamic_regex_compile_union(adamic_regex_parse_result *, adamic_regex_compile_set, adamic_regex_compile_set);
 adamic_regex_compile_set adamic_regex_compile_combine(adamic_regex_parse_result *, adamic_regex_compile_set, adamic_regex_compile_set, bool);
 bool adamic_regex_compile_same(adamic_regex_compile_set, adamic_regex_compile_set);
+/* A class walk's operand set off its value stack; a NULL operand is empty. */
+adamic_regex_compile_set adamic_regex_compile_class_take(adamic_regex_stack *, const adamic_regex_parse_node *);
 #endif
