@@ -1,0 +1,10 @@
+--- a/internal/lower/first_link_traps.go
++++ b/internal/lower/first_link_traps.go
+@@ -43,7 +43,6 @@
+ 	})
+ 	l.firstLinkNoteHelpers(from, declaration)
+ 	if trapped {
+-		l.firstLinkStubPlaced(declaration, stub)
+ 		l.result.Functions[index].Body = []ir.Statement{stub}
+ 		return err
+ 	}

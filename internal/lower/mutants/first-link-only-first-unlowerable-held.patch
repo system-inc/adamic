@@ -1,0 +1,11 @@
+--- a/internal/lower/first_link_passes.go
++++ b/internal/lower/first_link_passes.go
+@@ -332,7 +332,7 @@
+ 	if l.unlowerable == nil {
+ 		l.unlowerable = stop
+ 	}
+-	if l.firstLinkTraps {
++	if l.firstLinkTraps && l.firstLinkUnlowerables == nil {
+ 		l.firstLinkUnlowerables = append(l.firstLinkUnlowerables, stop)
+ 	}
+ }

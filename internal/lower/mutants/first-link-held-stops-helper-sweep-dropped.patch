@@ -1,0 +1,10 @@
+--- a/internal/lower/first_link_passes.go
++++ b/internal/lower/first_link_passes.go
+@@ -349,7 +349,6 @@
+ 	if !l.firstLinkTraps {
+ 		return
+ 	}
+-	l.firstLinkStubHelpers()
+ 	if l.unlowerable != nil {
+ 		var kept error
+ 		for _, stop := range l.firstLinkUnlowerables {
