@@ -1,0 +1,25 @@
+package native
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/internal/native_runtime"
+)
+
+// TestUnknownElementStopWordsAreIRs holds the C runtime's spelling of the unknown[] element backstop to
+// ir.UnknownElementRepresentationStop, which the JavaScript backend quotes and the admission delta's
+// runtimeNotYetKeyless names. The runtime is a leaf that imports no compiler package, so it spells the
+// words as its own literal, and a reword on one side would split the backends (Compiler's should on
+// #v6st7tf).
+func TestUnknownElementStopWordsAreIRs(t *testing.T) {
+	t.Parallel()
+	source, err := native_runtime.Sources.ReadFile("c/view_unions_untagged.c")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `"` + ir.UnknownElementRepresentationStop + `"`; !strings.Contains(string(source), want) {
+		t.Fatalf("view_unions_untagged.c doesn't spell the unknown[] element backstop as %s", want)
+	}
+}

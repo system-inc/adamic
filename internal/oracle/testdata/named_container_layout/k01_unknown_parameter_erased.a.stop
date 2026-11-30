@@ -1,1 +1,1 @@
-internal/oracle/testdata/named_container_layout/k01_unknown_parameter_erased.a:2:21: stage 0 can't lower an array of unknown with erased element storage (retain its declared element type before reading elements) yet
+internal/oracle/testdata/named_container_layout/k01_unknown_parameter_erased.a:5:6: stage 0 can't lower a number[] where readonly unknown[] goes: its number elements are stored as number and read there as unknown, held as a boxed union (build it as the slot's type where it's made, or copy its elements into one) yet

@@ -100,6 +100,9 @@ var runtimeNotYetKeyless = map[string]string{
 	// A SpreadWith literal's source not stored as a plain object (#k7g6f9h).
 	ir.SpreadWithSourceStop: "#k7g6f9h",
 
+	// A targetless unknown[] element read cannot decode its slot (#v6st7tf).
+	ir.UnknownElementRepresentationStop: "#v6st7tf",
+
 	// The checked dictionary view's two stops (Adamic, Nov 23 and 24, #2v3xtgm, under #7fg2fp3's form; lifted
 	// by #28ryata): object cast to MapLike<unknown> stops at the cast when the value isn't a record, and when
 	// it's a record whose values aren't held as references, on both backends alike.
