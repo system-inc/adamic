@@ -355,29 +355,41 @@ func (l *lowering) countTypeTargetsCompared(ids []int, targets []*checker.Type, 
 // (countTypeFresh) (#mh5kdde).
 func countTypeClasses(typeChecker *checker.Checker, types []*checker.Type) (classOf []int, representatives []*checker.Type) {
 	classOf = make([]int, len(types))
-	buckets := map[string][]int{}
+	classer := &countTypeClasser{}
 	for index, proven := range types {
-		if countTypeFresh(proven) {
-			classOf[index] = len(representatives)
-			representatives = append(representatives, proven)
-			continue
-		}
-		shape := countTypeShape(typeChecker, proven)
-		class := -1
-		for _, held := range buckets[shape] {
-			if checker.Checker_isTypeIdenticalTo(typeChecker, representatives[held], proven) {
-				class = held
-				break
-			}
-		}
-		if class < 0 {
-			class = len(representatives)
-			representatives = append(representatives, proven)
-			buckets[shape] = append(buckets[shape], class)
-		}
-		classOf[index] = class
+		classOf[index] = classer.class(typeChecker, proven)
 	}
-	return classOf, representatives
+	return classOf, classer.representatives
+}
+
+// countTypeClasser puts types in classes one at a time, as countTypeClasses does a list, for a reader that meets its
+// types as it goes: closureLinksTo's provens (cycles.go, wall 11 on #wavembw). representatives is each class's first
+// type, and buckets the classes by countTypeShape's key.
+type countTypeClasser struct {
+	representatives []*checker.Type
+	buckets         map[string][]int
+}
+
+// class is proven's class: a new one where it's fresh (countTypeFresh), else the first class whose key is proven's
+// and whose representative the checker holds identical to it, else a new one (#mh5kdde).
+func (classer *countTypeClasser) class(typeChecker *checker.Checker, proven *checker.Type) int {
+	if countTypeFresh(proven) {
+		classer.representatives = append(classer.representatives, proven)
+		return len(classer.representatives) - 1
+	}
+	if classer.buckets == nil {
+		classer.buckets = map[string][]int{}
+	}
+	shape := countTypeShape(typeChecker, proven)
+	for _, held := range classer.buckets[shape] {
+		if checker.Checker_isTypeIdenticalTo(typeChecker, classer.representatives[held], proven) {
+			return held
+		}
+	}
+	class := len(classer.representatives)
+	classer.representatives = append(classer.representatives, proven)
+	classer.buckets[shape] = append(classer.buckets[shape], class)
+	return class
 }
 
 // countTypeCacheFlags are object flags the checker sets as it caches what it worked out about a type, not what the
