@@ -45,7 +45,7 @@ type Set struct {
 // whose set isn't here fails its build, naming the set to add.
 var Sets = []Set{
 	{nil, "dedication/dedication.a"},
-	{[]string{"ADAMIC_CLOSURE_CONVENTION"}, "internal/oracle/testdata/array_from_undefined.a"},
+	{[]string{"ADAMIC_CLOSURE_CONVENTION"}, "internal/oracle/testdata/runtime_sets/closure_convention.a"},
 	{[]string{"ADAMIC_CANONICAL_CLOSURES"}, "internal/oracle/testdata/nested_minimal.a"},
 	{[]string{"ADAMIC_CLOSURE_RECEIVERS"}, "internal/oracle/testdata/census_optional_values_receivers.a"},
 	{[]string{"ADAMIC_REGEXP_REPLACE_CALLBACK"}, "internal/oracle/testdata/regexp_replace/argument_guard.a"},
@@ -63,7 +63,7 @@ var Sets = []Set{
 	// void calls of them discarded.
 	{[]string{"ADAMIC_CANONICAL_CLOSURES", "ADAMIC_CLOSURE_RECEIVERS", "ADAMIC_CLOSURE_DISCARDS"}, "internal/oracle/testdata/tssys_presence_twin/main.a"},
 	{[]string{"ADAMIC_CLOSURE_CONVENTION", "ADAMIC_CLOSURE_DISCARDS"}, "internal/oracle/testdata/program_region/parse.a"},
-	{[]string{"ADAMIC_CLOSURE_CONVENTION", "ADAMIC_NODE_HOST"}, "internal/oracle/testdata/node_fs_directory_system.a"},
+	{[]string{"ADAMIC_CLOSURE_CONVENTION", "ADAMIC_NODE_HOST"}, "internal/oracle/testdata/runtime_sets/closure_convention_node_host.a"},
 	{[]string{"ADAMIC_CANONICAL_CLOSURES", "ADAMIC_NODE_HOST"}, "internal/oracle/testdata/host_realpath/closure.a"},
 	// fs.watch's programs: the runtime calls a listener and the watcher's on as void calls whose targets it
 	// can't know, and on gives its watcher back owned (native's emit.go).

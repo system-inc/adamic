@@ -1,0 +1,11 @@
+--- a/internal/lower/count_types_reach.go
++++ b/internal/lower/count_types_reach.go
+@@ -332,7 +332,7 @@
+ 			}
+ 		}
+ 	}
+-	if len(l.reachedCountTargets) == 0 {
++	if true || len(l.reachedCountTargets) == 0 {
+ 		return nil
+ 	}
+ 	var grown error
