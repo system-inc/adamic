@@ -289,7 +289,13 @@ func (l *lowering) touch(local int) {
 		return
 	}
 	l.result.Locals[local].Captured = true
-	if name, isInitializing := l.initializing[local]; isInitializing && declared.Ready == 0 {
+	if name, isInitializing := l.initializing[local]; isInitializing && declared.Ready == 0 && !blockScopedName(name) {
+		// var f = g(() => f)!: a var has no dead zone, so a read during its initializer gives undefined, not the
+		// ReferenceError a readiness cell would throw; it keeps the stop until it has a hoisted-undefined road of
+		// its own (Lower's must on #dv99xzy). Only an assertion var list reaches here, since variables refuses
+		// any other var, and a namespace's var is a global.
+		l.holdUnlowerable(l.notYet(name, "a function value that captures the variable its own initializer declares"))
+	} else if isInitializing && declared.Ready == 0 {
 		// const f = () => f(): the function value is made while its own variable is in its dead zone, so
 		// the variable gets its storage and a readiness cell before the initializer runs, as a switch's
 		// lexical binding does (switchBindings), and variables declares both ahead of it. A read through
@@ -312,6 +318,16 @@ func (l *lowering) touch(local int) {
 			function.Environment = append(function.Environment, local)
 		}
 	}
+}
+
+// blockScopedName is whether the variable a declaration's name declares is a let or a const, which has a dead
+// zone, rather than a var, which doesn't.
+func blockScopedName(name *ast.Node) bool {
+	declaration := name.Parent
+	if declaration == nil || declaration.Kind != ast.KindVariableDeclaration || declaration.Parent == nil {
+		return false
+	}
+	return declaration.Parent.Flags&ast.NodeFlagsBlockScoped != 0
 }
 
 // checked guards switch lexical bindings, captured cells, and globals reached before initialization.

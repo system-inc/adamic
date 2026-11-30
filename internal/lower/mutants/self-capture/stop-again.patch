@@ -1,6 +1,6 @@
 --- a/internal/lower/locals.go
 +++ b/internal/lower/locals.go
-@@ -290,10 +290,7 @@
+@@ -301,10 +301,7 @@
  		// lexical binding does (switchBindings), and variables declares both ahead of it. A read through
  		// the capture is checked, so a call made during the initializer throws Node's ReferenceError,
  		// and the declaration readies it once the initializer is done (#dv99xzy).

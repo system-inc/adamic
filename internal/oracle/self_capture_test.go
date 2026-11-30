@@ -1,10 +1,13 @@
 package oracle
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/system-inc/adamic/internal/lower"
 )
 
 // A local function value that captures the variable its own initializer declares (#dv99xzy): the variable
@@ -55,6 +58,44 @@ func TestSelfCaptureAgrees(t *testing.T) {
 	}
 	if programs != 9 {
 		t.Fatalf("%d programs in %s, want 9", programs, directory)
+	}
+}
+
+// selfCaptureVar is number_during_initializer.ts with a var, which has no dead zone: the callback reads total as
+// undefined, total + 1 is NaN, compute never reaches its catch, and Node prints NaN. A readiness cell would throw
+// there and print caught and 5, so a self-capturing var keeps its stop (Lower's must on #dv99xzy). Only an
+// assertion var list gets past variables' refusal of var, hence the !.
+const selfCaptureVar = `function compute(callback: () => number): number | undefined {
+    try {
+        return callback();
+    } catch {
+        console.log("caught");
+        return 5;
+    }
+}
+
+function early(): string {
+    var total: number = compute(() => total + 1)!;
+    return String(total);
+}
+console.log(early());
+`
+
+// A self-capturing var stops at its declaration, with the words it had before #dv99xzy, where Node prints NaN.
+// Mutant D (self-capture.mutants.md): the block-scoped test dropped, and it lowers, printing caught and 5.
+func TestSelfCaptureVarStops(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "var.ts")
+	if err := os.WriteFile(path, []byte(selfCaptureVar), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if truth := onNode(t, path); truth.exitCode != 0 || string(truth.stdout) != "NaN\n" {
+		t.Fatalf("Node: %+v", truth)
+	}
+	_, err := lowered(t, path)
+	var notYet *lower.NotYet
+	if !errors.As(err, &notYet) || notYet.What != "a function value that captures the variable its own initializer declares" {
+		t.Fatalf("want the var stopped at its declaration, got %v", err)
 	}
 }
 
