@@ -1649,6 +1649,30 @@
       "type_correct_sha256": "9750060e99213f21715fae6e451f6c91119350906b25fc8bded6c9337b06f7f9",
       "exit": 70,
       "stderr": "adamic: panic: field read failed: view(value).a is not initialized; expected number, found missing\n"
+    },
+    "6542b83c724f3e8e7e300fd5a77006445c03a78c6b2bad290b1ae51346aa6c38": {
+      "form": "checked_boundary",
+      "ruling_task": "#facf3me",
+      "ruling": "Adamic, Nov 30: the object keyword's tag test is exact, and a primitive or null stored under an object-typed key through a computed-key write stops at the weak read with its named message",
+      "declaration": "internal/oracle/testdata/records_weak_read/object_primitive.ts:3",
+      "declared_type": "string | object | undefined",
+      "repair_from": "table[\"ex\" + \"ports\"] = 42;",
+      "repair_to": "table[\"ex\" + \"ports\"] = {};",
+      "type_correct_sha256": "d5397a97fd653ea2dd4bdaad44f3bf8625493c0468f0416484b6f5e6a642bf6c",
+      "exit": 70,
+      "stderr": "adamic: panic: field read failed: r.exports is not a string | object | undefined; expected string | object | undefined, found number, which a computed-key or index-signature write may have stored\n"
+    },
+    "d7fc3a6d81ba5a88cfd188025990921864fbca39790301e289e2a376e8c33591": {
+      "form": "checked_boundary",
+      "ruling_task": "#facf3me",
+      "ruling": "Adamic, Nov 30: the object keyword's tag test is exact, and a primitive or null stored under an object-typed key through a computed-key write stops at the weak read with its named message",
+      "declaration": "internal/oracle/testdata/records_weak_read/object_null.ts:3",
+      "declared_type": "string | object | undefined",
+      "repair_from": "table[\"ex\" + \"ports\"] = stored(null);",
+      "repair_to": "table[\"ex\" + \"ports\"] = stored({});",
+      "type_correct_sha256": "1fc63c475e68f1b8857b2de9c3cb6199b7964d3e1986ad0a3b9f985c5a0576a2",
+      "exit": 70,
+      "stderr": "adamic: panic: field read failed: r.exports is not a string | object | undefined; expected string | object | undefined, found null, which a computed-key or index-signature write may have stored\n"
     }
   }
 }
