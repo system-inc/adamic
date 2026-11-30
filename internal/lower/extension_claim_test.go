@@ -1,0 +1,202 @@
+package lower
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/system-inc/adamic/internal/load"
+)
+
+// The fixes the claim's refusals give, as the ruling words them (docs/rulings.md, Modules; #8pmeaj0).
+const (
+	hostImportFix       = "rename it `.ts`, or use `adamic:<area>/<Module>`"
+	typeScriptImportFix = "a `.a` can't import a `.ts`; rename the importer `.ts` or make the import `.a`"
+	otherFileImportFix  = "a `.a` imports only `.a` files, `'adamic'` and `adamic:` modules; rename the importer `.ts` or make the import `.a`"
+)
+
+// extensionClaimOf writes modules to one directory and runs extensionClaimRefusal over entry alone, before any
+// other judging, so a form lowering stops at first, as moduleOrder stops a dynamic import() NotYet, is still
+// judged by the claim.
+func extensionClaimOf(t *testing.T, entry string, modules map[string]string) error {
+	t.Helper()
+	directory := t.TempDir()
+	for name, source := range modules {
+		if err := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	program, err := load.Load([]string{filepath.Join(directory, entry)})
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	checked, release := program.Checker(context.Background(), program.Files()[0])
+	t.Cleanup(release)
+	return (&lowering{program: program, checker: checked}).extensionClaimRefusal(program.Files()[0])
+}
+
+// Each form that names a module counts in a .a, and each is refused at its specifier with the fix for how it breaks
+// the claim: a node: module, a .ts or a file of another kind. Mutants (extension_claim.mutants.md): each of
+// importSpecifier's arms dropped, and each of extensionClaimBreak's refusals made importKept; a row goes red for each.
+func TestAnAdamicFileImportsOnlyWhatIsProven(t *testing.T) {
+	t.Parallel()
+	legacy := "export const legacy: string = 'legacy';\n"
+	for _, row := range []struct {
+		name    string
+		modules map[string]string
+		where   string
+		what    string
+		fix     string
+	}{
+		{"static", map[string]string{"main.a": "import { join } from \"node:path\";\nconsole.log(join('a', 'b'));\n"}, "main.a:1:22", "an import of \"node:path\" in a .a file", hostImportFix},
+		{"bare", map[string]string{"main.a": "import \"node:path\";\nconsole.log('bare');\n"}, "main.a:1:8", "an import of \"node:path\" in a .a file", hostImportFix},
+		{"type only", map[string]string{"main.a": "import type { ParsedPath } from \"node:path\";\nconst parsed: ParsedPath | undefined = undefined;\nconsole.log(parsed === undefined);\n"}, "main.a:1:33", "an import of \"node:path\" in a .a file", hostImportFix},
+		{"re-export", map[string]string{"main.a": "export { join } from \"node:path\";\nconsole.log('re-export');\n"}, "main.a:1:22", "an import of \"node:path\" in a .a file", hostImportFix},
+		{"type re-export", map[string]string{"main.a": "export type { ParsedPath } from \"node:path\";\nconsole.log('type re-export');\n"}, "main.a:1:33", "an import of \"node:path\" in a .a file", hostImportFix},
+		{"import-equals", map[string]string{"main.a": "import type legacy = require(\"./legacy.ts\");\nconsole.log('import-equals');\n", "legacy.ts": legacy}, "main.a:1:30", "an import of \"./legacy.ts\" in a .a file", typeScriptImportFix},
+		{"dynamic import", map[string]string{"main.a": "const loaded: Promise<unknown> = import(\"./legacy.ts\");\nconsole.log(typeof loaded);\n", "legacy.ts": legacy}, "main.a:1:41", "an import of \"./legacy.ts\" in a .a file", typeScriptImportFix},
+		{"require", map[string]string{"main.a": "const path: unknown = require(\"node:path\");\nconsole.log(typeof path);\n"}, "main.a:1:31", "an import of \"node:path\" in a .a file", hostImportFix},
+		{"a .js naming a .ts", map[string]string{"main.a": "import { legacy } from \"./legacy.js\";\nconsole.log(legacy);\n", "legacy.ts": legacy}, "main.a:1:24", "an import of \"./legacy.js\" in a .a file", otherFileImportFix},
+		{"the first in source order", map[string]string{"main.a": "import { shared } from \"./shared.a\";\nimport { legacy } from \"./legacy.ts\";\nimport { join } from \"node:path\";\nconsole.log(join(shared, legacy));\n", "shared.a": "export const shared: string = 'shared';\n", "legacy.ts": legacy}, "main.a:2:24", "an import of \"./legacy.ts\" in a .a file", typeScriptImportFix},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+			err := extensionClaimOf(t, "main.a", row.modules)
+			var refused *Refused
+			if !errors.As(err, &refused) || filepath.Base(refused.Where) != row.where || refused.What != row.what || refused.Fix != row.fix {
+				t.Fatalf("got %v, want %s: Adamic 0.1 refuses %s; %s", err, row.where, row.what, row.fix)
+			}
+		})
+	}
+}
+
+// What a .a may import, it imports: 'adamic' and a .a file, each with its extension where a file stands behind it.
+// A .ts imports anything else, node: and a .js naming a .ts among them, as tsc's own source does. Mutant: the
+// relative .a arm of extensionClaimBreak dropped, and the .a row goes red.
+func TestWhatEachExtensionMayImportIsKept(t *testing.T) {
+	t.Parallel()
+	shared := "export const shared: string = 'shared';\n"
+	for _, row := range []struct {
+		name    string
+		entry   string
+		modules map[string]string
+	}{
+		{"a .a imports adamic and a .a", "main.a", map[string]string{"main.a": "import { panic } from \"adamic\";\nimport { shared } from \"./shared.a\";\nconsole.log(shared.length > 0 ? shared : panic('empty'));\n", "shared.a": shared}},
+		{"a .ts imports node: and a .a", "main.ts", map[string]string{"main.ts": "import { join } from \"node:path\";\nimport { shared } from \"./shared.a\";\nconsole.log(join(shared, 'b'));\n", "shared.a": shared}},
+		{"a .ts imports a .js naming a .ts", "main.ts", map[string]string{"main.ts": "import { legacy } from \"./legacy.js\";\nconsole.log(legacy);\n", "legacy.ts": "export const legacy: string = 'legacy';\n"}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+			if err := extensionClaimOf(t, row.entry, row.modules); err != nil {
+				t.Fatalf("got %v, want no refusal", err)
+			}
+		})
+	}
+}
+
+// A relative import with no extension is refused in a .ts as in a .a, naming the file the checker resolved it to, as
+// a directory's index file when it named a directory. Mutant: extensionClaimBreak's extensionless arm made importKept,
+// and every row goes red.
+func TestEveryRelativeImportCarriesItsFilesExtension(t *testing.T) {
+	t.Parallel()
+	legacy := "export const legacy: string = 'legacy';\n"
+	for _, row := range []struct {
+		name    string
+		entry   string
+		modules map[string]string
+		where   string
+		fix     string
+	}{
+		{"in a .ts", "main.ts", map[string]string{"main.ts": "import { legacy } from \"./legacy\";\nconsole.log(legacy);\n", "legacy.ts": legacy}, "main.ts:1:24", "every relative import must carry its file's extension: write \"./legacy.ts\""},
+		{"in a .a", "main.a", map[string]string{"main.a": "import { legacy } from \"./legacy\";\nconsole.log(legacy);\n", "legacy.ts": legacy}, "main.a:1:24", "every relative import must carry its file's extension: write \"./legacy.ts\""},
+		{"a directory", "main.ts", map[string]string{"main.ts": "export { legacy } from \"./\";\nconsole.log('directory');\n", "index.ts": legacy}, "main.ts:1:24", "every relative import must carry its file's extension: write \"./index.ts\""},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+			err := extensionClaimOf(t, row.entry, row.modules)
+			var refused *Refused
+			if !errors.As(err, &refused) || filepath.Base(refused.Where) != row.where || refused.Fix != row.fix {
+				t.Fatalf("got %v, want %s: ...; %s", err, row.where, row.fix)
+			}
+		})
+	}
+}
+
+// How each specifier breaks the claim of the file importing it, read off the specifier alone: the virtual adamic:
+// path carries no extension and is kept, and a dot in a directory's name is no extension.
+func TestExtensionClaimBreakReadsTheSpecifier(t *testing.T) {
+	t.Parallel()
+	for _, row := range []struct {
+		claimed   bool
+		specifier string
+		want      importBreak
+	}{
+		{true, "adamic", importKept},
+		{true, "adamic:file-system/File", importKept},
+		{true, "./x.a", importKept},
+		{true, "../area/x.a", importKept},
+		{true, "node:fs", importHost},
+		{true, "fs", importHost},
+		{true, "adamic/x", importHost},
+		{true, "./x.ts", importTypeScript},
+		{true, "./x.d.ts", importTypeScript},
+		{true, "./x.tsx", importTypeScript},
+		{true, "./x.mts", importTypeScript},
+		{true, "./x.cts", importTypeScript},
+		{true, "./x.js", importOtherFile},
+		{true, "./x.json", importOtherFile},
+		{true, "./x", importExtensionless},
+		{true, "./area.v2/x", importExtensionless},
+		{true, ".", importExtensionless},
+		{true, "..", importExtensionless},
+		{true, "./", importExtensionless},
+		{false, "node:fs", importKept},
+		{false, "typescript", importKept},
+		{false, "./x.ts", importKept},
+		{false, "./x.js", importKept},
+		{false, "./x.a", importKept},
+		{false, "./x", importExtensionless},
+		{false, "../x/", importExtensionless},
+	} {
+		if got := extensionClaimBreak(row.claimed, row.specifier); got != row.want {
+			t.Errorf("extensionClaimBreak(%v, %q): got %d, want %d", row.claimed, row.specifier, got, row.want)
+		}
+	}
+}
+
+// The claim is judged where refuse judges, so Lower refuses a .a's node: import with the claim's words. Mutant:
+// refuse's extensionClaimRefusal call dropped, and this goes red (the conformance case a_imports_node.a with it).
+func TestLowerRefusesAnAdamicFilesNodeImport(t *testing.T) {
+	t.Parallel()
+	_, err := lowerSource(t, "import { join } from \"node:path\";\nconsole.log(join('a', 'b'));\n")
+	var refused *Refused
+	if !errors.As(err, &refused) || filepath.Base(refused.Where) != "main.a:1:22" || refused.Fix != hostImportFix {
+		t.Fatalf("got %v, want main.a:1:22 refused with %s", err, hostImportFix)
+	}
+}
+
+// A first-link lowering names every import that breaks the claim, each its own row trapping its statement, and judges
+// on past each: the second import is found once the first's statement is trapped. Mutants: firstLinkRefuse's list
+// without l.extensionClaimRefusal, and no row is written; extensionClaimRefusal's walk not passing over a trapped
+// unit, and the second row is the first import's again, with no unit.
+func TestFirstLinkNamesEveryImportThatBreaksTheClaim(t *testing.T) {
+	t.Parallel()
+	program, err := lowerFirstLink(t, "import { join } from \"node:path\";\nimport type { ParsedPath } from \"node:path\";\nconsole.log(join('a', 'b'));\n", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sites []string
+	for _, row := range program.Traps {
+		if row.Kind == "Refused" && row.Phase == "Refusal" && row.Fix == hostImportFix {
+			if row.Unit == "" {
+				t.Errorf("row %+v traps no unit", row)
+			}
+			sites = append(sites, filepath.Base(row.Site))
+		}
+	}
+	if len(sites) != 2 || sites[0] != "main.a:1:22" || sites[1] != "main.a:2:33" {
+		t.Fatalf("claim rows at %v, want main.a:1:22 and main.a:2:33 (every trap: %+v)", sites, program.Traps)
+	}
+}

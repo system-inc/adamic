@@ -32,7 +32,7 @@ func (l *lowering) firstLinkRefuse(module *ast.SourceFile) error {
 		}
 	}
 	// refuse's pre-checks, in its order.
-	for _, check := range []func(*ast.SourceFile) error{l.referenceRefusal, l.parallelPreflight, l.mergedFieldRulings, l.functionAnnotations, l.predicateFalseReads, l.firstLinkContracts} {
+	for _, check := range []func(*ast.SourceFile) error{l.referenceRefusal, l.extensionClaimRefusal, l.parallelPreflight, l.mergedFieldRulings, l.functionAnnotations, l.predicateFalseReads, l.firstLinkContracts} {
 		if err := l.firstLinkPrecheck(module, check); err != nil {
 			return err
 		}
