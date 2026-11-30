@@ -25,7 +25,9 @@ does the same recipe dropping a package go list can't read for any reason but bu
 another module among them, as not tested here, and one reading a build tag's drop as the platform's, so the line
 names no tag and no runner (Compiler, Nov 30 20:14:14Z on #0t7w29t), and one keeping only GoFiles, so a
 package of cgo files alone stops the gate with cgo on, and one reading no cgo constraint, so the same package
-stops it with cgo off.
+stops it with cgo off. And units-compare.py with its moved-site category dropped, so a first stop that
+moves site under the same words reads as nothing (Performance on #hj3ajhz), goes red on
+test_a_first_stop_that_moves_site_under_the_same_words_is_listed_apart.
 
 Each mutant is put into a copy of cloud/ in a scratch directory, so the tree is never written. A mutant is caught only when its
 test fails on an assertion (`FAIL: <test>`), never on an error: a mutant that breaks the module proves nothing about the
@@ -99,6 +101,9 @@ mutants = [
     ("a file ignored for cgo read as ignored for no reason", "gates/touched-packages-whole.sh", [
         ("        return 'cgo'\n", "        pass\n"),
     ], ["submit_gates_test.GateTreeTests.test_a_touched_package_the_box_cant_build_is_named_and_not_run"]),
+    ("a first stop moving site under the same words read as nothing", compare, [
+        ("and base_first[u][2] == head_first[u][2] and base_first[u][1] != head_first[u][1])", "and False)"),
+    ], ["submit_gates_test.UnitsCompareTests.test_a_first_stop_that_moves_site_under_the_same_words_is_listed_apart"]),
 ]
 
 
