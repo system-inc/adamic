@@ -59,6 +59,17 @@ func TestDictionaryViewCasts(t *testing.T) {
 		// view's own value now, so only the write keeps the NotYet.
 		{"written through a dictionary", "function f(x: object): void { (x as MapLike<unknown>)['a'] = 1; }", dictionaryViewStop},
 		{"deleted through a dictionary", "function f(x: object, k: string): void { delete (x as MapLike<unknown>)[k]; }", dictionaryViewStop},
+		// Since (a1) the view's value may be an array, which has no shape where a record's is, so a record road the use
+		// test doesn't name must never reach it (Runtime's read of 3cc5eda0, #28ryata): each library function that reads a
+		// record's values or copies it, and a spread, keeps the NotYet at the cast, handed the cast or a const it holds.
+		{"handed to Object.values", "function f(x: object): unknown[] { return Object.values(x as MapLike<unknown>); }", dictionaryViewStop},
+		{"handed to Object.entries", "function f(x: object): [string, unknown][] { return Object.entries(x as MapLike<unknown>); }", dictionaryViewStop},
+		{"handed to JSON.stringify", "function f(x: object): string | undefined { return JSON.stringify(x as MapLike<unknown>); }", dictionaryViewStop},
+		{"spread into a literal", "function f(x: object): object { return { ...(x as MapLike<unknown>) }; }", dictionaryViewStop},
+		{"copied by Object.assign", "function f(x: object): object { return Object.assign({}, x as MapLike<unknown>); }", dictionaryViewStop},
+		{"held in a const then handed to Object.values", "function f(x: object): unknown[] { const v = x as MapLike<unknown>; return Object.values(v); }", dictionaryViewStop},
+		{"held in a const then spread", "function f(x: object): object { const v = x as MapLike<unknown>; return { ...v }; }", dictionaryViewStop},
+		{"handed to a helper that stringifies", "function f(x: object): string | undefined { return g(x as MapLike<unknown>); } function g(m: MapLike<unknown>): string | undefined { return JSON.stringify(m); }", dictionaryViewStop},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
