@@ -395,6 +395,10 @@ adamic_view_union_value adamic_view_element(const adamic_view_untagged_contract 
     if (slot == NULL) { return result; }
     bool references = wanted == adamic_rep_string || wanted == adamic_rep_object || wanted == adamic_rep_array || wanted == adamic_rep_map || wanted == adamic_rep_union || wanted == adamic_rep_closure;
     const char *found = "unsupported representation";
+    // The targetless read's backstop covers any slot it cannot decode. Lower's
+    // valueSlotTags handoff guard rejects sharing nullable object storage with
+    // different null/undefined tags, so a reference slot's null pointer means undefined.
+    static const char unknown_element[] = "an unknown[] element in a representation that isn't read yet (#v6st7tf)";
     // Reference storage under a scalar contract would read a pointer as a number, so it stops here.
     // Scalar storage under a reference contract is read honestly by its own element byte below, boxed,
     // and judged by the contract (Runtime and Memory, #6wfvfhm): 7 in a number[] is a number to a
@@ -404,7 +408,11 @@ adamic_view_union_value adamic_view_element(const adamic_view_untagged_contract 
         goto failure;
     }
     if (array->references) {
-        result = adamic_view_union_heap(slot->reference);
+        const adamic_heap *held = slot->reference;
+        if (id == 0 && held != NULL && held->kind == adamic_kind_object && ((const adamic_object *)held)->tuple) {
+            adamic_panic(unknown_element, sizeof unknown_element - 1);
+        }
+        result = adamic_view_union_heap(held);
     } else if (array->element == adamic_rep_number) {
         result = (adamic_view_union_value){adamic_view_union_number, *slot};
     } else if (array->element == adamic_rep_boolean) {
@@ -413,7 +421,12 @@ adamic_view_union_value adamic_view_element(const adamic_view_untagged_contract 
         adamic_maybe_number number = adamic_maybe_number_unpack(slot->number);
         result.kind = number.present ? adamic_view_union_number : adamic_view_union_undefined;
         result.payload.number = number.number;
-    } else { result.kind = adamic_view_union_unknown; }
+    } else {
+        // Source arrays cannot currently expose an unread scalar slot here.
+        // This backstop rejects any future slot the targetless read cannot decode.
+        if (id == 0) { adamic_panic(unknown_element, sizeof unknown_element - 1); }
+        result.kind = adamic_view_union_unknown;
+    }
     found = adamic_view_union_kind_name(result.kind);
     bool matches = id == 0 || adamic_view_untagged_plain_matches(contracts, count, id, &result);
     // TypeScript's object admits every nonprimitive, including arrays/functions.

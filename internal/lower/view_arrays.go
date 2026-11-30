@@ -246,6 +246,11 @@ func (l *lowering) viewArrayElementCheck(node, source *ast.Node) (*ir.ViewElemen
 	if element == nil {
 		return nil, nil
 	}
+	element = l.concrete(element)
+	if element.Flags()&checker.TypeFlagsUnknown != 0 {
+		// An erased element needs a storage-aware read even when no checked view reaches it.
+		return &ir.ViewElementCheck{Where: l.program.Where(node), View: elementReadView(node, source), ViewType: "unknown"}, nil
+	}
 	// The key is the element type, mutable array or readonly: filter, map and slice hand a viewed readonly
 	// array's own elements to a new mutable array, so a mutable array can hold viewed elements too (Lower's seam 1
 	// on #6wfvfhm). It's scoped by what the program views (viewElementKey), so a program that views no array has
@@ -254,14 +259,10 @@ func (l *lowering) viewArrayElementCheck(node, source *ast.Node) (*ir.ViewElemen
 		// No view holds an array, so nothing can demand a check, whatever the element type.
 		return nil, nil
 	}
-	element = l.concrete(element)
 	check := &ir.ViewElementCheck{Where: l.program.Where(node), View: elementReadView(node, source), ViewType: l.checker.TypeToString(element)}
 	if !l.elementKeyed(element) {
 		// An unrelated read is marked, so checkViewArrays reads it raw rather than stopping it as unchecked.
 		check.Unrelated = true
-		return check, nil
-	}
-	if element.Flags()&checker.TypeFlagsUnknown != 0 {
 		return check, nil
 	}
 	start, getters := len(l.result.ViewContracts), len(l.contractGetters)

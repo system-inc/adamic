@@ -123,3 +123,9 @@ func (JoinEnter) Type() Type { return Boolean }
 type JoinLeave struct{}
 
 func (JoinLeave) Type() Type { return 0 }
+
+// UnknownElementRepresentationStop is the whole run-time NotYet both backends say when a read of an unknown[]
+// element with no target meets a slot it can't decode honestly: a tuple, held natively as an object that can't
+// answer Array.isArray or length as Node does, or a representation the reader doesn't know (#v6st7tf, lifted by
+// #jkq7srk).
+const UnknownElementRepresentationStop = "an unknown[] element in a representation that isn't read yet (#v6st7tf)"

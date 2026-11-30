@@ -201,6 +201,13 @@ func (l *lowering) elementsSeenAs(stored *checker.Type, viewed *checker.Type, bu
 						if literal {
 							held, heldKnown = built, true
 						}
+						// Targetless reads of readonly unknown[] decode these scalar slots
+						// before boxing. Mutable views and other destinations still need the same layout.
+						if l.isArrayType(slot) && !l.mutableContainer(slot) &&
+							viewedArguments[index].Flags()&checker.TypeFlagsUnknown != 0 &&
+							(held == ir.Number || held == ir.Boolean || held == ir.MaybeNumber) {
+							continue
+						}
 						as, asKnown := l.kept(viewedArguments[index])
 						mismatch := &elementMismatch{stored: storedArguments[index], read: viewedArguments[index], held: held, as: as}
 						switch {

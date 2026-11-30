@@ -6,7 +6,7 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-const viewArraysRuntime = `
+var viewArraysRuntime = `
 const adamicArrayStorage = new WeakMap();
 const adamicViewArray = (array, references, kind) => { adamicArrayStorage.set(array,{references,kind}); return array; };
 // Checked per read, never cached: an alias can push between reads.
@@ -19,6 +19,7 @@ const adamicViewElement = (array,index,relative,check) => {
  const fail=kind=>panic('element read failed: '+check.View+' is not a '+check.ViewType+'; expected '+check.ViewType+', found '+kind);
  if(check.Contract && storage && storage.references && !references)fail(storage.kind);
  const value=array[index];
+ if(check.Contract===0 && adamicTupleObjects.has(value))panic(` + quote(ir.UnknownElementRepresentationStop) + `);
  if(check.Contract && !adamicUntaggedPlainSelect(value,adamicArrayContracts,check.Contract,check.Where,check.ViewType,true))fail(value===null?'null':Array.isArray(value)?'array':value instanceof Map?'Map':adamicTypeOf(value));
  return value;
 };

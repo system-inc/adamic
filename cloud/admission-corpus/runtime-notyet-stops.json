@@ -468,6 +468,12 @@
       "ruling_task": "#2v3xtgm",
       "lifting_task": "#28ryata",
       "stderr": "adamic: panic: a cast to an index-signature type of a record whose values aren't held as references isn't built yet\n"
+    },
+    "3efbfb65c939e376c2e90d7ffe4e401048330943299b84b6e3661576d0227461": {
+      "path": "internal/oracle/testdata/unknown_element_read/tuple-brand.ts",
+      "ruling_task": "#v6st7tf",
+      "lifting_task": "#jkq7srk",
+      "stderr": "adamic: panic: an unknown[] element in a representation that isn't read yet (#v6st7tf)\n"
     }
   }
 }
