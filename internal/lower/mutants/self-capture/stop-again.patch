@@ -1,0 +1,14 @@
+--- a/internal/lower/locals.go
++++ b/internal/lower/locals.go
+@@ -288,10 +288,7 @@
+ 		// lexical binding does (switchBindings), and variables declares both ahead of it. A read through
+ 		// the capture is checked, so a call made during the initializer throws Node's ReferenceError,
+ 		// and the declaration readies it once the initializer is done (#dv99xzy).
+-		ready := len(l.result.Locals)
+-		l.result.Locals = append(l.result.Locals, ir.Local{Name: name.Text() + "_ready", Type: ir.Boolean, Function: declared.Function})
+-		l.result.Locals[local].Ready = ready + 1
+-		l.touch(ready)
++		l.holdUnlowerable(l.notYet(name, "a function value that captures the variable its own initializer declares"))
+ 	}
+ 	start := 0
+ 	for position, closure := range l.closures {
