@@ -1,0 +1,1 @@
+- **Type-only, #6xwsjdh's second head, the evolving empty arrays in checker.ts, executeCommandLine.ts and tsbuildPublic.ts (#6xwsjdh, Compiler's yes Nov 30 08:55:57Z and contract ruling 18:03:04Z; a reader, Diagnostics, then Compiler accepts):** Declare the measured elements for 13 checker arrays and the pretty-output array. Built by a Seats Codex lane.
