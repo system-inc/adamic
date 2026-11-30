@@ -1,4 +1,4 @@
-import { writeTextFile } from 'adamic';
+import { writeTextFile } from 'adamic:file-system/File';
 const path: [string] = ['out.txt'];
 const text: [string] = ['text'];
 writeTextFile(...path, ...text);

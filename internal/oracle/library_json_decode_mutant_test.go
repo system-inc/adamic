@@ -93,7 +93,7 @@ func runJSONDecodeValidationMutantsShard(t *testing.T, shard int) {
 				mutated = strings.Replace(mutated, `return value->kind==json_string && adamic_string_equal(value->string,type->literal);`, `return value->kind==json_string;`, 1)
 			}
 			path := filepath.Join(t.TempDir(), "mutant.a")
-			if err := os.WriteFile(path, []byte("import { decodeJson } from 'adamic';\n"+c.source), 0600); err != nil {
+			if err := os.WriteFile(path, []byte("import { decodeJson } from 'adamic:encoding/Json';\n"+c.source), 0600); err != nil {
 				t.Fatal(err)
 			}
 			p, err := lowered(t, path)
@@ -163,7 +163,7 @@ func TestJSONDecodeErrorLeakMutant(t *testing.T) {
 		t.Fatal("mutant changed nothing")
 	}
 	path := filepath.Join(t.TempDir(), "error.a")
-	if err := os.WriteFile(path, []byte(`import {decodeJson} from 'adamic'; const r=decodeJson<readonly string[]>('["half built",42]'); console.log(r.kind);`), 0600); err != nil {
+	if err := os.WriteFile(path, []byte(`import {decodeJson} from 'adamic:encoding/Json'; const r=decodeJson<readonly string[]>('["half built",42]'); console.log(r.kind);`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	p, err := lowered(t, path)
@@ -195,11 +195,11 @@ func TestJSONDecodeFieldPresenceMutants(t *testing.T) {
 		name, source string
 		mutate       func(string) string
 	}{
-		{"extra_field_kept", `const r=decodeJson<{readonly first:string}>('{"first":"one","extra":1}'); if(r.kind==='Ok') console.log(Object.keys(r.value).join(',')); else console.log(r.message);`, func(s string) string {
+		{"extra_field_kept", `const r=decodeJson<{readonly first:string}>('{"first":"one","extra":1}'); if(r.kind==='Success') console.log(Object.keys(r.value).join(',')); else console.log(r.message);`, func(s string) string {
 			s = strings.Replace(s, `adamic_object *o=make_object(count);`, `adamic_object *o=make_object(count+1);`, 1)
 			return strings.Replace(s, `o->shape=canonical_shape(o->shape);`, `((const char **)o->shape->names)[written]="extra"; ((bool *)o->shape->references)[written]=false; o->slots[written].number=1; o->shape=canonical_shape(o->shape);`, 1)
 		}},
-		{"optional_field_filled", `const r=decodeJson<{readonly first:string;readonly note?:string}>('{"first":"one"}'); if(r.kind==='Ok') console.log(Object.keys(r.value).join(',')); else console.log(r.message);`, func(s string) string {
+		{"optional_field_filled", `const r=decodeJson<{readonly first:string;readonly note?:string}>('{"first":"one"}'); if(r.kind==='Success') console.log(Object.keys(r.value).join(',')); else console.log(r.message);`, func(s string) string {
 			s = strings.Replace(s, `if (tuple || field(value,type->fields[i].name)!=NULL) { count++; }`, `if (tuple || field(value,type->fields[i].name)!=NULL || type->fields[i].optional) { count++; }`, 1)
 			return strings.Replace(s, `if (f->optional) { continue; }`, `if (f->optional) { ((const char **)o->shape->names)[written]=f->name; ((bool *)o->shape->references)[written]=true; o->slots[written++].reference=text_of("filled"); continue; }`, 1)
 		}},
@@ -207,7 +207,7 @@ func TestJSONDecodeFieldPresenceMutants(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "mutant.a")
-			if err := os.WriteFile(path, []byte("import {decodeJson} from 'adamic';\n"+c.source), 0600); err != nil {
+			if err := os.WriteFile(path, []byte("import {decodeJson} from 'adamic:encoding/Json';\n"+c.source), 0600); err != nil {
 				t.Fatal(err)
 			}
 			p, err := lowered(t, path)
@@ -244,7 +244,7 @@ func TestJSONDecodeEmptyFieldsMutant(t *testing.T) {
 				assertJSONDecodeEnumerationRefusal(t, err)
 				// Retain the empty-object descriptor witness without Object.keys, which main refuses.
 				path = filepath.Join(t.TempDir(), "empty-object.a")
-				source := "import { decodeJson } from 'adamic'; console.log(decodeJson<{}>('{}').kind);"
+				source := "import { decodeJson } from 'adamic:encoding/Json'; console.log(decodeJson<{}>('{}').kind);"
 				if err := os.WriteFile(path, []byte(source), 0600); err != nil {
 					t.Fatal(err)
 				}

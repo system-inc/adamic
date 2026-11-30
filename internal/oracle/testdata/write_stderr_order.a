@@ -1,6 +1,6 @@
 // writeTextFile to /dev/stderr after a console.log: with stdout and stderr on one pipe, the line
 // printed first is out before the file's text arrives (output_test.go).
-import { writeTextFile } from 'adamic';
+import { writeTextFile } from 'adamic:file-system/File';
 
 console.log('first');
 writeTextFile('/dev/stderr', 'second\n');

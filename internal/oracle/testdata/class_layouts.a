@@ -3,7 +3,7 @@
 // strings, arrays and objects cover this, ?., compound assignment and generic classes.
 // next is Weak: a mutable Point | undefined in a Point could close a cycle, which 0.1 refuses.
 
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 
 class Point {
     y = 0;

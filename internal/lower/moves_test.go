@@ -9,7 +9,7 @@ import (
 
 func TestMoveConsumesOnlyProvenOwner(t *testing.T) {
 	t.Parallel()
-	source := `import { parallelMap } from 'adamic';
+	source := `import { parallelMap } from 'adamic:concurrency/Parallel';
 function run(): void {
  const items = [{ value: 1 }];
  const results = parallelMap(items, (item) => { item.value += 1; return item; });
@@ -40,7 +40,7 @@ run();
 
 func TestMoveRejectsLaterSourceUse(t *testing.T) {
 	t.Parallel()
-	_, err := lowerSource(t, `import { parallelMap } from 'adamic';
+	_, err := lowerSource(t, `import { parallelMap } from 'adamic:concurrency/Parallel';
 function run(): void {
  const items = [{ value: 1 }];
  const results = parallelMap(items, (item) => { item.value += 1; return item; });

@@ -122,7 +122,7 @@ func TestConstantRecordConstructorsStayBounded(t *testing.T) {
 	for row := 0; row < 16; row++ {
 		rows = append(rows, "{"+strings.Join(fields, ",")+"}")
 	}
-	code := constantTableWitness(t, "import {panic} from 'adamic';const rows=["+strings.Join(rows, ",")+"];console.log((rows[7]??panic('missing')).field23.toString());", "", true, true)
+	code := constantTableWitness(t, "import {panic} from 'adamic:process/Panic';const rows=["+strings.Join(rows, ",")+"];console.log((rows[7]??panic('missing')).field23.toString());", "", true, true)
 	if strings.Contains(code, "adamic_record_table_") {
 		t.Fatal("wide record specialized")
 	}

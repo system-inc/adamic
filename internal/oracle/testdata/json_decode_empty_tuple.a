@@ -1,6 +1,6 @@
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 for (const text of ['[]', '[1]', '{}', 'null', '[']) {
  const decoded = decodeJson<readonly []>(text);
- if (decoded.kind === 'Ok') console.log('empty tuple Ok');
+ if (decoded.kind === 'Success') console.log('empty tuple Ok');
  else console.log(decoded.message);
 }

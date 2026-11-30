@@ -1,7 +1,7 @@
 function errorCode(error: unknown): string | undefined {
     return typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string' ? error.code : undefined;
 }
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 import { symlinkSync, unlinkSync, statSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 const root = programArguments()[0] ?? '';
 function failure(error: Error): void {

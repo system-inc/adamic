@@ -1,5 +1,5 @@
 // Expression descent follows cohere/TypeScript/tsc/internal/parser/parser.go.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { Scanner } from '../scanner/scanner.ts';
 import { Statements } from './statements.ts';
 import { Jsx } from './jsx.ts';

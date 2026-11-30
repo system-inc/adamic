@@ -1,4 +1,4 @@
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 
 // A Weak the checker narrowed to present, read after its target was freed: natively a panic, never a
 // read of freed memory; on Node the target is still there.

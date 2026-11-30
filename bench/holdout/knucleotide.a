@@ -40,7 +40,9 @@
 // file, read whole and cut into lines, and the cluster's by one worker in this process (see master).
 // `process` comes from node:process.
 import process from 'node:process';
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 
 const missing = 'k-nucleotide: a key the map was built from is missing';
 
@@ -137,7 +139,7 @@ function master(): void {
 	// handlers above are set; reading in order, the reading comes last here for the same reason. A
 	// missing argument or a file that can't be read panics with why, to stderr, exit 70.
 	const input = readTextFile(programArguments()[0] ?? panic('k-nucleotide: the input file must be the first argument'));
-	if (input.kind === 'Error') panic(input.message);
+	if (input.kind === 'Failure') panic(input.message);
 	let lineStart = 0;
 	while (lineStart < input.text.length) {
 		let lineEnd = input.text.indexOf('\n', lineStart);

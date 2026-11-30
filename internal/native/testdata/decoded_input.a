@@ -1,7 +1,9 @@
 // a-check: checked
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 const result = readTextFile(programArguments()[0] ?? panic('missing input'));
-if (result.kind === 'Error') { panic(result.message); }
+if (result.kind === 'Failure') { panic(result.message); }
 const text = result.text;
 let output = `${text.length}`;
 for (let index = 0; index < text.length; index++) {

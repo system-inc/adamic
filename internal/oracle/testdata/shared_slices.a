@@ -2,7 +2,8 @@
 // cut from is gone: built at runtime, since a constant's bytes never go away. Slices of slices, a
 // non-ASCII slice long enough for its own index read by charCodeAt in a loop and at scattered places,
 // lone surrogates at a slice's ends, trim and split, and a sweep of every slice of a text against Node.
-import { panic, utf8At, utf8Length } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { utf8At, utf8Length } from 'adamic:text/Utf8';
 
 function built(word: string, times: number): string {
 	let text = '';

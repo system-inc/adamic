@@ -22,7 +22,7 @@ import (
 //
 // Mutant: drop the ir.JSONDecode case from graphAdoptionBoundary, and the first two cases lower;
 // the first then leaks by the counted build (the probe's 45 of 51).
-const jsonDecodeGraphTree = `import { decodeJson } from 'adamic';
+const jsonDecodeGraphTree = `import { decodeJson } from 'adamic:encoding/Json';
 interface Tree {
 	name: string;
 	kids: Tree[];
@@ -37,7 +37,7 @@ func TestJSONDecodeInAGraphProgram(t *testing.T) {
 	}{
 		// The leak itself: a decoded Tree given a cycle.
 		{"decoded value on a cycle", jsonDecodeGraphTree + `const result = decodeJson<Tree>('{"name":"a","kids":[{"name":"b","kids":[]}]}');
-if (result.kind !== 'Error') {
+if (result.kind !== 'Failure') {
 	const a = result.value;
 	const b = a.kids[0];
 	if (b !== undefined) {
@@ -52,11 +52,11 @@ if (result.kind !== 'Error') {
 const y: Tree = { name: 'y' + '', kids: [x] };
 x.kids.push(y);
 const result = decodeJson<Tree>('{"name":"a","kids":[]}');
-console.log(result.kind === 'Error' ? result.message : ` + "`${result.value.name} ${x.kids.length}`" + `);
+console.log(result.kind === 'Failure' ? result.message : ` + "`${result.value.name} ${x.kids.length}`" + `);
 `, true},
 		// The same decode with no cycle anywhere seeds nothing, so the program isn't a graph program.
 		{"no graph program", jsonDecodeGraphTree + `const result = decodeJson<Tree>('{"name":"a","kids":[{"name":"b","kids":[]}]}');
-if (result.kind !== 'Error') {
+if (result.kind !== 'Failure') {
 	const b = result.value.kids[0];
 	console.log(` + "`${result.value.name} ${b === undefined ? '-' : b.name}`" + `);
 }
@@ -67,7 +67,7 @@ if (result.kind !== 'Error') {
 const y: Tree = { name: 'y' + '', kids: [x] };
 x.kids.push(y);
 const result = decodeJson<{ readonly name: string; readonly count: number }>('{"name":"a","count":2}');
-console.log(result.kind === 'Error' ? result.message : ` + "`${result.value.name} ${result.value.count} ${x.kids.length}`" + `);
+console.log(result.kind === 'Failure' ? result.message : ` + "`${result.value.name} ${result.value.count} ${x.kids.length}`" + `);
 `, false},
 	}
 	for _, c := range cases {

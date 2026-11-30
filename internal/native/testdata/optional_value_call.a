@@ -2,7 +2,7 @@
 // optional call `callback?.(...)` in the IR, since lowering doesn't make that call from source yet.
 // Run as written, the calls with undefined panic; the test compares against what the optional calls
 // print, written out by hand.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 let ran = 0;
 function note(label: string): string {

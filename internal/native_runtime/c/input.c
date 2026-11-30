@@ -197,13 +197,13 @@ static const adamic_shape error_shape = {2, error_names, both_references, NULL, 
 static const int result_types[2];
 static adamic_shape_types ok_metadata = {&ok_shape, result_types, NULL, false};
 static adamic_shape_types error_metadata = {&error_shape, result_types, NULL, false};
-static adamic_string ok_kind = ADAMIC_STRING("Ok");
-static adamic_string error_kind = ADAMIC_STRING("Error");
+static adamic_string success_kind = ADAMIC_STRING("Success");
+static adamic_string failure_kind = ADAMIC_STRING("Failure");
 
-// failure is readTextFile's and writeTextFile's { kind: 'Error', message }, the message in Adamic's
-// own words, the same on every platform: "cannot read <path>: <reason>", or "cannot write". The
-// JavaScript runtime says the same (oracle/adamic.mjs), from Node's error codes, which are these
-// errno names. What's missing when a write can't find its path is a directory, not the file.
+// failure is readTextFile's and writeTextFile's { kind: 'Failure', message }, the message in Adamic's own
+// words, the same on every platform: "cannot read <path>: <reason>", or "cannot write". The JavaScript
+// runtime says the same (oracle/adamic.mjs), from Node's error codes, which are these errno names. What's
+// missing when a write can't find its path is a directory, not the file.
 static adamic_object *failure(const adamic_string *path, int error, bool writing) {
 	static adamic_string read_prefix = ADAMIC_STRING("cannot read ");
 	static adamic_string write_prefix = ADAMIC_STRING("cannot write ");
@@ -228,7 +228,7 @@ static adamic_object *failure(const adamic_string *path, int error, bool writing
 	}
 	adamic_object *result = adamic_object_new(&error_shape);
 	adamic_register_shape_types(&error_metadata);
-	result->slots[0].reference = &error_kind;
+	result->slots[0].reference = &failure_kind;
 	result->slots[1].reference = adamic_string_concat(3, (adamic_string *const[]){writing ? &write_prefix : &read_prefix, (adamic_string *)path, reason});
 	return result;
 }
@@ -357,7 +357,7 @@ adamic_object *adamic_read_text_file(const adamic_string *path) {
 	free(bytes);
 	adamic_object *result = adamic_object_new(&ok_shape);
 	adamic_register_shape_types(&ok_metadata);
-	result->slots[0].reference = &ok_kind;
+	result->slots[0].reference = &success_kind;
 	result->slots[1].reference = text;
 	return result;
 }
@@ -435,7 +435,7 @@ adamic_object *adamic_write_text_file(const adamic_string *path, const adamic_st
 	}
 	adamic_object *result = adamic_object_new(&written_shape);
 	adamic_register_shape_types(&written_metadata);
-	result->slots[0].reference = &ok_kind;
+	result->slots[0].reference = &success_kind;
 	return result;
 }
 

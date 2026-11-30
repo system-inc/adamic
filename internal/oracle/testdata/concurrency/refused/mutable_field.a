@@ -1,4 +1,4 @@
-import { parallelMap } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
 interface Item { name: string; }
 const items: readonly Item[] = [{ name: 'a' }];
 parallelMap(items, (item) => item.name);

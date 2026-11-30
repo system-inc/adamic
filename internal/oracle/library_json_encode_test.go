@@ -86,10 +86,10 @@ func TestJSONEncodeRefusals(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				test.source = strings.TrimPrefix(string(data), "import {encodeJson} from 'adamic';\n")
+				test.source = strings.TrimPrefix(string(data), "import {encodeJson} from 'adamic:encoding/Json';\n")
 			}
 			path := filepath.Join(t.TempDir(), "probe.a")
-			if err := os.WriteFile(path, []byte("import {encodeJson} from 'adamic';\n"+test.source), 0600); err != nil {
+			if err := os.WriteFile(path, []byte("import {encodeJson} from 'adamic:encoding/Json';\n"+test.source), 0600); err != nil {
 				t.Fatal(err)
 			}
 			program, err := load.Load([]string{path})
@@ -135,7 +135,7 @@ func encodeWitnessSource(t *testing.T, name string, witness string, selectSource
 	}
 	source := strings.ReplaceAll(selected, "encodeJson<", "witnessEncodeJson<")
 	source = strings.ReplaceAll(source, "encodeJson(", "witnessEncodeJson(")
-	source = "import assert from 'node:assert/strict';\nimport {encodeJson as actualEncodeJson, decodeJson as actualDecodeJson} from 'adamic';\n" + witness + "\n" + source
+	source = "import assert from 'node:assert/strict';\nimport {encodeJson as actualEncodeJson, decodeJson as actualDecodeJson} from 'adamic:encoding/Json';\n" + witness + "\n" + source
 	encoded, err := json.Marshal(source)
 	if err != nil {
 		t.Fatal(err)
@@ -165,7 +165,7 @@ function witnessEncodeJson(value,schema) {
  witnessed++;
  if (typeof value !== 'number' || Number.isFinite(value)) {
   const decoded=actualDecodeJson(encoded,schema);
-  assert.equal(decoded.kind,'Ok','round trip');
+  assert.equal(decoded.kind,'Success','round trip');
   assert.equal(actualEncodeJson(decoded.value,schema),encoded,'stable re-encode');
  }
  return encoded;
@@ -254,11 +254,12 @@ func jsonEncodeNonfinitePinned(t *testing.T, key string) {
 		t.Fatalf("Node nonfinite pin differs: %d %q %s", truth.exitCode, truth.stdout, truth.stderr)
 	}
 	path := filepath.Join(dir, "nonfinite.a")
-	if err := os.WriteFile(path, []byte(`import {encodeJson,decodeJson,panic} from 'adamic';
+	if err := os.WriteFile(path, []byte(`import {encodeJson,decodeJson} from 'adamic:encoding/Json';
+import {panic} from 'adamic:process/Panic';
 for (const value of [`+key+`]) {
  const text=encodeJson<number>(value);
  if (text !== 'null') panic('nonfinite encoding must be null');
- if (decodeJson<number>(text).kind !== 'Error') panic('numeric decode must reject null');
+ if (decodeJson<number>(text).kind !== 'Failure') panic('numeric decode must reject null');
  console.log(text);
 }`), 0600); err != nil {
 		t.Fatal(err)

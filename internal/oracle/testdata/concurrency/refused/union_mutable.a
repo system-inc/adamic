@@ -1,4 +1,4 @@
-import { parallelMap } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
 type Item = { readonly value: number } | { value: string };
 const items: readonly Item[] = [{ value: 1 }];
 parallelMap(items, () => 1);

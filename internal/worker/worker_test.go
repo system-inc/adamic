@@ -188,17 +188,17 @@ func TestSignature(t *testing.T) {
 		name, source string
 		accepted     bool
 	}{
-		{"valid", "import type { HttpRequest, HttpResponse } from 'adamic/http'; export function handle(request: HttpRequest): HttpResponse { return { status: 200, headers: [], body: request.path }; }", true},
-		{"aliases", "import type { HttpRequest as Request, HttpResponse as Response } from 'adamic/http'; function route(request: Request): Response { return { status: 200, headers: [], body: request.path }; } export { route as handle };", true},
-		{"string", "import type { HttpRequest } from 'adamic/http'; export function handle(request: HttpRequest): string { return request.path; }", false},
+		{"valid", "import type { HttpRequest, HttpResponse } from 'adamic:http/Http'; export function handle(request: HttpRequest): HttpResponse { return { status: 200, headers: [], body: request.path }; }", true},
+		{"aliases", "import type { HttpRequest as Request, HttpResponse as Response } from 'adamic:http/Http'; function route(request: Request): Response { return { status: 200, headers: [], body: request.path }; } export { route as handle };", true},
+		{"string", "import type { HttpRequest } from 'adamic:http/Http'; export function handle(request: HttpRequest): string { return request.path; }", false},
 		{"missing", "export function other(): string { return ''; }", false},
-		{"unexported", "import type { HttpRequest, HttpResponse } from 'adamic/http'; function handle(request: HttpRequest): HttpResponse { return { status: 200, headers: [], body: '' }; }", false},
-		{"lookalike", "import type { HttpResponse } from 'adamic/http'; interface HttpRequest { readonly path: string } export function handle(request: HttpRequest): HttpResponse { return { status: 200, headers: [], body: request.path }; }", false},
-		{"response lookalike", "import type { HttpRequest } from 'adamic/http'; interface HttpResponse { readonly status: number; readonly headers: readonly { readonly name: string; readonly value: string }[]; readonly body: string } export function handle(request: HttpRequest): HttpResponse { return { status: 200, headers: [], body: request.path }; }", false},
-		{"optional", "import type { HttpRequest, HttpResponse } from 'adamic/http'; export function handle(request?: HttpRequest): HttpResponse { return { status: 200, headers: [], body: '' }; }", false},
-		{"extra", "import type { HttpRequest, HttpResponse } from 'adamic/http'; export function handle(request: HttpRequest, other: string): HttpResponse { return { status: 200, headers: [], body: other }; }", false},
-		{"generic", "import type { HttpRequest, HttpResponse } from 'adamic/http'; export function handle<T>(request: HttpRequest): HttpResponse { return { status: 200, headers: [], body: '' }; }", false},
-		{"async", "import type { HttpRequest, HttpResponse } from 'adamic/http'; export async function handle(request: HttpRequest): Promise<HttpResponse> { return { status: 200, headers: [], body: '' }; }", true},
+		{"unexported", "import type { HttpRequest, HttpResponse } from 'adamic:http/Http'; function handle(request: HttpRequest): HttpResponse { return { status: 200, headers: [], body: '' }; }", false},
+		{"lookalike", "import type { HttpResponse } from 'adamic:http/Http'; interface HttpRequest { readonly path: string } export function handle(request: HttpRequest): HttpResponse { return { status: 200, headers: [], body: request.path }; }", false},
+		{"response lookalike", "import type { HttpRequest } from 'adamic:http/Http'; interface HttpResponse { readonly status: number; readonly headers: readonly { readonly name: string; readonly value: string }[]; readonly body: string } export function handle(request: HttpRequest): HttpResponse { return { status: 200, headers: [], body: request.path }; }", false},
+		{"optional", "import type { HttpRequest, HttpResponse } from 'adamic:http/Http'; export function handle(request?: HttpRequest): HttpResponse { return { status: 200, headers: [], body: '' }; }", false},
+		{"extra", "import type { HttpRequest, HttpResponse } from 'adamic:http/Http'; export function handle(request: HttpRequest, other: string): HttpResponse { return { status: 200, headers: [], body: other }; }", false},
+		{"generic", "import type { HttpRequest, HttpResponse } from 'adamic:http/Http'; export function handle<T>(request: HttpRequest): HttpResponse { return { status: 200, headers: [], body: '' }; }", false},
+		{"async", "import type { HttpRequest, HttpResponse } from 'adamic:http/Http'; export async function handle(request: HttpRequest): Promise<HttpResponse> { return { status: 200, headers: [], body: '' }; }", true},
 	}
 	for _, fixture := range cases {
 		t.Run(fixture.name, func(t *testing.T) {
@@ -301,7 +301,7 @@ func TestEntryExports(t *testing.T) {
 	entry := filepath.Join(directory, "entry.a")
 	write(t, entry, `
 import { dependency } from './dependency.a';
-import type { HttpRequest, HttpResponse } from 'adamic/http';
+import type { HttpRequest, HttpResponse } from 'adamic:http/Http';
 let starts = 0;
 starts += 1;
 export function handle(request: HttpRequest): HttpResponse { return { status: 200, headers: [], body: dependency() + request.path }; }
@@ -325,7 +325,7 @@ func TestGenericExportRefused(t *testing.T) {
 	t.Parallel()
 	directory := t.TempDir()
 	entry := filepath.Join(directory, "entry.a")
-	write(t, entry, `import type { HttpRequest, HttpResponse } from 'adamic/http';
+	write(t, entry, `import type { HttpRequest, HttpResponse } from 'adamic:http/Http';
 export function handle(request: HttpRequest): HttpResponse { return {status: 200, headers: [], body: ''}; }
 export function identity<T>(value: T): T { return value; }`)
 	output := filepath.Join(directory, "output")
@@ -356,7 +356,7 @@ func TestDroppedExportRefused(t *testing.T) {
 			t.Parallel()
 			directory := t.TempDir()
 			entry := filepath.Join(directory, "entry.a")
-			write(t, entry, "import type { HttpRequest, HttpResponse } from 'adamic/http';\nexport function handle(request: HttpRequest): HttpResponse { return {status: 200, headers: [], body: ''}; }\n"+test.source+"\n")
+			write(t, entry, "import type { HttpRequest, HttpResponse } from 'adamic:http/Http';\nexport function handle(request: HttpRequest): HttpResponse { return {status: 200, headers: [], body: ''}; }\n"+test.source+"\n")
 			output := filepath.Join(directory, "output")
 			err := Build(entry, output)
 			if err == nil || !strings.Contains(err.Error(), test.refusal) {
@@ -375,7 +375,7 @@ func TestTypeOnlyExportsBuild(t *testing.T) {
 	directory := t.TempDir()
 	write(t, filepath.Join(directory, "shapes.a"), `export interface Shape { readonly sides: number }`)
 	entry := filepath.Join(directory, "entry.a")
-	write(t, entry, `import type { HttpRequest, HttpResponse } from 'adamic/http';
+	write(t, entry, `import type { HttpRequest, HttpResponse } from 'adamic:http/Http';
 export function handle(request: HttpRequest): HttpResponse { return {status: 200, headers: [], body: ''}; }
 export interface Point { readonly x: number }
 export type Label = string;

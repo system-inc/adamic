@@ -2,7 +2,7 @@
 // same loops in Swift (crossing.swift) and Objective-C (crossing.m). The first argument says which
 // loop, the second how many times.
 
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 import { View } from 'apple/appkit/view';
 import { Window } from 'apple/appkit/window';
 

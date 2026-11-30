@@ -3,23 +3,23 @@
 // shape it builds. A decoded object, one nested in another and an array's element each answer, and a
 // literal is the control. Node prints 1 function function true, 3 function, function, then function
 // true.
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 import { propertyOf } from './hostErrors.ts';
 
 interface Point { readonly x: number; }
 const point = decodeJson<Point>('{"x":1}');
-if (point.kind === 'Ok') {
+if (point.kind === 'Success') {
 	const objectConstructor = propertyOf(point.value, 'constructor');
 	console.log(`${point.value.x} ${typeof objectConstructor} ${typeof propertyOf(point.value, 'toString')} ${String(objectConstructor === propertyOf({}, 'constructor'))}`);
 } else console.log(point.message);
 
 interface Outer { readonly inner: { readonly y: number }; }
 const outer = decodeJson<Outer>('{"inner":{"y":3}}');
-if (outer.kind === 'Ok') console.log(`${outer.value.inner.y} ${typeof propertyOf(outer.value.inner, 'hasOwnProperty')}`);
+if (outer.kind === 'Success') console.log(`${outer.value.inner.y} ${typeof propertyOf(outer.value.inner, 'hasOwnProperty')}`);
 else console.log(outer.message);
 
 const points = decodeJson<readonly Point[]>('[{"x":5}]');
-if (points.kind === 'Ok') {
+if (points.kind === 'Success') {
 	for (const element of points.value) console.log(typeof propertyOf(element, 'valueOf'));
 } else console.log(points.message);
 

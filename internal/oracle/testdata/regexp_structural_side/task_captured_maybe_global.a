@@ -1,4 +1,4 @@
-import { parallelMap } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
 interface Maybe { test?: (text: string) => boolean }
 const v: Maybe = /a/g;
 const values: readonly string[] = ['xa', 'xa'];

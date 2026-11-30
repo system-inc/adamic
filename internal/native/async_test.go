@@ -39,7 +39,7 @@ console.log(String(version));
 
 func TestParallelCompilerSharedReferencesMatchNode(t *testing.T) {
 	t.Parallel()
-	compilerConcurrencyMatchesNode(t, "parallel.a", `import { parallelMap } from 'adamic';
+	compilerConcurrencyMatchesNode(t, "parallel.a", `import { parallelMap } from 'adamic:concurrency/Parallel';
 const lookup: ReadonlyMap<string, string> = new Map([['a', 'value-' + 'a'], ['b', 'value-' + 'b']]);
 const pick = (item: string, index: number): string => (lookup.get(item) ?? 'missing') + ':' + index;
 function summarize(item: string, index: number): string { return pick(item, index); }

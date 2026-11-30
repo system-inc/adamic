@@ -1,5 +1,6 @@
 import { handleRequest } from './service.a';
-import { programArguments, readTextFile } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 
 function serveBatch(requests: readonly string[], verify: boolean): number {
 	let checksum = 0;
@@ -13,7 +14,7 @@ function serveBatch(requests: readonly string[], verify: boolean): number {
 
 const argumentsList = programArguments();
 const input = readTextFile(argumentsList[0] ?? '');
-if (input.kind === 'Ok') {
+if (input.kind === 'Success') {
 	const requests = input.text.split('\n').slice(0, -1);
 	if (argumentsList[1] === 'warm') { serveBatch(requests, false); }
 	console.error('serve:start');

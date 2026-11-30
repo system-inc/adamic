@@ -1,10 +1,13 @@
-import { panic, programArguments, readTextFile, utf8Length } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
+import { utf8Length } from 'adamic:text/Utf8';
 import { Parser } from './parser.ts';
 import { countTree, printTree } from './nodes.ts';
 
 function run(path: string, countOnly: boolean, whole: boolean, docTypes: boolean): number {
     const source = readTextFile(path);
-    if(source.kind === 'Error') {
+    if(source.kind === 'Failure') {
         panic(source.message);
     }
     const parser = new Parser(source.text, path);
@@ -41,7 +44,7 @@ const args = programArguments();
 const first = args[0] ?? panic('usage: main.ts <file> or --manifest <file> [--count]');
 if(first === '--manifest') {
     const manifest = readTextFile(args[1] ?? panic('missing manifest'));
-    if(manifest.kind === 'Error') {
+    if(manifest.kind === 'Failure') {
         panic(manifest.message);
     }
     const countOnly = args.includes('--count');

@@ -1,5 +1,8 @@
 // File driver. --manifest runs many independent files in one process for the corpus and timings.
-import { panic, programArguments, readTextFile, utf8Length } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
+import { utf8Length } from 'adamic:text/Utf8';
 import { Scanner } from './scanner.ts';
 
 function written(text: string): string {
@@ -15,7 +18,7 @@ function written(text: string): string {
 }
 function run(path: string, mode: string, countOnly: boolean): number {
     const read = readTextFile(path);
-    if(read.kind === 'Error') {
+    if(read.kind === 'Failure') {
         panic(read.message);
     }
     // A single linear mapping makes every reported position a Go byte offset, including diagnostics.
@@ -93,7 +96,7 @@ const first =
     args[0] ?? panic('usage: main.ts <source file> [scan|regex|greater|template|jsx] or --manifest <file> [--count]');
 if(first === '--manifest') {
     const manifest = readTextFile(args[1] ?? panic('missing manifest'));
-    if(manifest.kind === 'Error') {
+    if(manifest.kind === 'Failure') {
         panic(manifest.message);
     }
     const countOnly = args[2] === '--count';

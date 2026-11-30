@@ -1,5 +1,5 @@
-import { panic } from 'adamic';
-import type { HttpRequest, HttpResponse } from 'adamic/http';
+import { panic } from 'adamic:process/Panic';
+import type { HttpRequest, HttpResponse } from 'adamic:http/Http';
 
 // Each request's try is its own. Request /a panics two async frames down, after awaits, while each
 // /b request started beside it throws an ordinary error and catches it. A /b request waits one turn

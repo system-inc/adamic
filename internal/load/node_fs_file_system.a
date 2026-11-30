@@ -1,4 +1,4 @@
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { readFileSync, openSync, writeSync, closeSync, statSync, mkdirSync, unlinkSync, utimesSync } from 'node:fs';
 
 export function writeFile(path: string, data: string, writeByteOrderMark?: boolean): void {

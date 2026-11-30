@@ -121,7 +121,7 @@ func TestJSONDecodeShapeKindMutant(t *testing.T) {
 	}
 	mutant := strings.Replace(string(original), before, "((adamic_field_kind *)o->shape->kinds)[written]=written==0?adamic_field_reference:storage_kind(schema->nodes[f->node].representation);", 1)
 	path := filepath.Join(t.TempDir(), "kind.a")
-	if err := os.WriteFile(path, []byte(`import {decodeJson} from 'adamic'; const value=decodeJson<{readonly value:boolean}>('{"value":true}'); console.log(value.kind);`), 0600); err != nil {
+	if err := os.WriteFile(path, []byte(`import {decodeJson} from 'adamic:encoding/Json'; const value=decodeJson<{readonly value:boolean}>('{"value":true}'); console.log(value.kind);`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	program, err := lowered(t, path)

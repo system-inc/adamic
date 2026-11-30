@@ -1,4 +1,5 @@
-import { decodeJson, panic } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
+import { panic } from 'adamic:process/Panic';
 interface Summary { readonly count: number; readonly sum: number }
 function numberAt(values: readonly number[], index: number): number {
  return values[index] ?? panic('stats index out of bounds');
@@ -16,7 +17,7 @@ function checked(value: number): number {
 }
 function decodeSummary(text: string): Summary {
  const parsed = decodeJson<readonly number[]>(text);
- if (parsed.kind === 'Error') panic('invalid values');
+ if (parsed.kind === 'Failure') panic('invalid values');
  return summarize(parsed.value);
 }
 function decodeResult(text: string) {

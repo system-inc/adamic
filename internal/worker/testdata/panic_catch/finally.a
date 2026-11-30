@@ -1,5 +1,5 @@
-import { panic } from 'adamic';
-import type { HttpRequest, HttpResponse } from 'adamic/http';
+import { panic } from 'adamic:process/Panic';
+import type { HttpRequest, HttpResponse } from 'adamic:http/Http';
 
 // A finally runs on every way out of its try but a panic's: /count reads how many times it ran.
 let finallies = 0;

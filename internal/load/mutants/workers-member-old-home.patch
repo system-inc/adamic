@@ -1,0 +1,12 @@
+diff --git a/internal/lower/library_workers.go b/internal/lower/library_workers.go
+--- a/internal/lower/library_workers.go
++++ b/internal/lower/library_workers.go
+@@ -14,7 +14,7 @@
+ 			continue
+ 		}
+ 		for p := d.Parent; p != nil; p = p.Parent {
+-			if p.Kind == ast.KindModuleDeclaration && p.Name().Text() == load.WorkersModule {
++			if p.Kind == ast.KindModuleDeclaration && p.Name().Text() == "adamic/workers" {
+ 				return "workers:KvNamespace." + symbol.Name
+ 			}
+ 		}

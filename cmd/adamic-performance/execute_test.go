@@ -66,7 +66,7 @@ func executeTree(t *testing.T) string {
 		}
 		contents := "console.log(42);\n"
 		if source.name == "word_count" {
-			contents = "import { parallelMap } from 'adamic';\n" + contents
+			contents = "import { parallelMap } from 'adamic:concurrency/Parallel';\n" + contents
 		}
 		if err := os.WriteFile(path, []byte(contents), 0o644); err != nil {
 			t.Fatal(err)

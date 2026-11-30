@@ -1,4 +1,4 @@
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 // boolean | undefined ?? panic: the panic is the missing case, and stops the program there.
 const answers = new Map<string, boolean>([['yes', true]]);

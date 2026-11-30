@@ -1,4 +1,4 @@
-import { parallelMap } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
 const items: readonly number[] = [1, 2, 3];
 let seen = 0;
 function record(item: number): number { seen += item; return item; }

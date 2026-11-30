@@ -141,13 +141,13 @@ func TestClosedKindDomains(t *testing.T) {
 // skipped) closes Node and Expr, and the generic rows lower.
 func TestClosedKindGenericAndDecodedBuildsStayOpen(t *testing.T) {
 	t.Parallel()
-	const types = "import { decodeJson } from 'adamic';\nenum Kind { Block = 1, Text = 2, Call = 3 }\ninterface Node { readonly kind: Kind }\ninterface Block extends Node { readonly kind: Kind.Block; readonly count: number }\ninterface Expr extends Node { readonly text: string }\nfunction isBlock(node: Node): node is Block { return node.kind === Kind.Block; }\nfunction show(body: Block | Expr): string { return isBlock(body) ? String(body.count) : body.text; }\nconst block: Block = { kind: Kind.Block, count: 2 };\nconsole.log(show(block));\n"
+	const types = "import { decodeJson } from 'adamic:encoding/Json';\nenum Kind { Block = 1, Text = 2, Call = 3 }\ninterface Node { readonly kind: Kind }\ninterface Block extends Node { readonly kind: Kind.Block; readonly count: number }\ninterface Expr extends Node { readonly text: string }\nfunction isBlock(node: Node): node is Block { return node.kind === Kind.Block; }\nfunction show(body: Block | Expr): string { return isBlock(body) ? String(body.count) : body.text; }\nconst block: Block = { kind: Kind.Block, count: 2 };\nconsole.log(show(block));\n"
 	const wrap = "function wrap<T>(kind: T, text: string): { kind: T; text: string } { return { kind, text }; }\n"
 	for _, probe := range []struct{ name, source string }{
 		{"generic literal", wrap + "const lie: Expr = wrap(Kind.Block, 'xyz');\nconsole.log(show(lie));\n"},
 		{"generic in a container", wrap + "const held: Expr[] = [];\nheld.push(wrap(Kind.Block, 'xyz'));\nfor (const lie of held) { console.log(show(lie)); }\n"},
 		{"generic in a field", wrap + "interface Holder { body: Expr }\nconst holder: Holder = { body: wrap(Kind.Text, 'ok') };\nholder.body = wrap(Kind.Block, 'xyz');\nconsole.log(show(holder.body));\n"},
-		{"decoded", "const decoded = decodeJson<Expr>('{\"kind\":1,\"text\":\"xyz\"}');\nif (decoded.kind === 'Ok') console.log(show(decoded.value));\n"},
+		{"decoded", "const decoded = decodeJson<Expr>('{\"kind\":1,\"text\":\"xyz\"}');\nif (decoded.kind === 'Success') console.log(show(decoded.value));\n"},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()

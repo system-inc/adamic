@@ -1,4 +1,4 @@
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const root = programArguments()[0] ?? '';
 function failure(error: Error): void {
     const errno: NodeJS.ErrnoException = error;

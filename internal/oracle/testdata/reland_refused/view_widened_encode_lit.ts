@@ -1,4 +1,4 @@
-import { encodeJson } from 'adamic';
+import { encodeJson } from 'adamic:encoding/Json';
 interface Node { readonly kind: number; readonly pos: number; }
 interface Lit extends Node { readonly kind: 9; readonly text: string; }
 interface HasText { readonly text: string; }

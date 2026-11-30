@@ -40,7 +40,7 @@ try {
 		encode: (await import(new URL('./json_encode.mjs', import.meta.url))).encodeJson };
 	for (const codec of [old, fast, current]) {
 		assert.deepEqual(codec.decode(body, order), old.decode(body, order));
-		assert.equal(codec.decode(body, order).kind, 'Ok');
+		assert.equal(codec.decode(body, order).kind, 'Success');
 		assert.equal(codec.encode(response, quote), responses[index].body);
 	}
 	let sink;

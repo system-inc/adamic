@@ -1,5 +1,7 @@
 // The stage-1 witness: kinds, UTF-16 positions/ends and identifier text only.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { Parser } from '../../../stage1/typescript/parser/parser.ts';
 import { written } from '../../../stage1/typescript/parser/nodes.ts';
 import type { ParseNode } from '../../../stage1/typescript/parser/nodes.ts';
@@ -15,12 +17,12 @@ function dump(nodes: readonly ParseNode[], index: number): void {
 const args = programArguments();
 const tree = args[0] ?? panic('missing tree');
 const manifest = readTextFile(args[1] ?? panic('missing manifest'));
-if(manifest.kind === 'Error') { panic(manifest.message); }
+if(manifest.kind === 'Failure') { panic(manifest.message); }
 for(const name of manifest.text.split('\n')) {
     // The stage-1 port does not recover a TypeScript parse of the JSON inputs.
     if(!name.endsWith('.ts')) { continue; }
     const source = readTextFile(`${tree}/src/compiler/${name}`);
-    if(source.kind === 'Error') { panic(source.message); }
+    if(source.kind === 'Failure') { panic(source.message); }
     const parser = new Parser(source.text, name);
     const root = parser.file();
     console.log(`file\t${written(name)}`);

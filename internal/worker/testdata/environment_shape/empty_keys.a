@@ -1,4 +1,4 @@
-import type {HttpRequest,HttpResponse} from 'adamic/http';
+import type {HttpRequest,HttpResponse} from 'adamic:http/Http';
 interface Environment {}
 export function handle(request:HttpRequest, environment:Environment):HttpResponse {
 console.log(Object.keys(environment).join(','));

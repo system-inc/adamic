@@ -1,11 +1,11 @@
 // readTextFile, each way it can end: a file read, decoded as Node decodes it, and each failure in
 // Adamic's own words. Paths are relative to this file's directory, where the oracle runs all three.
-import { readTextFile } from 'adamic';
+import { readTextFile } from 'adamic:file-system/File';
 
 function show(path: string): void {
 	const result = readTextFile(path);
 	switch (result.kind) {
-		case 'Ok': {
+		case 'Success': {
 			const units: number[] = [];
 			for (let index = 0; index < result.text.length; index += 1) {
 				units.push(result.text.charCodeAt(index));
@@ -14,7 +14,7 @@ function show(path: string): void {
 			console.log(result.text);
 			break;
 		}
-		case 'Error':
+		case 'Failure':
 			console.log(`error: ${result.message}`);
 			break;
 	}
@@ -38,5 +38,5 @@ show('reading/hello.txt\u0000ignored');
 
 // The result is a value like any other: kept, passed, compared.
 const again = readTextFile('reading/hello.txt');
-const lines = again.kind === 'Ok' ? again.text.split('\n') : ['none'];
+const lines = again.kind === 'Success' ? again.text.split('\n') : ['none'];
 console.log(`${lines.length} pieces, first ${lines[0] ?? 'missing'}`);

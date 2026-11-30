@@ -7,9 +7,13 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 )
 
+// WorkersModule is the Workers KV binding's home, the prelude's adamic: module that declares KvNamespace (prelude.d.ts).
+// Load and lowering read the module by this one name (internal/lower/library_workers.go), so the two can't drift.
+const WorkersModule = "adamic:workers/Kv"
+
 // WorkerKV is the prelude export's symbol identity, never a program's spelling.
 func WorkerKV(types *checker.Checker, t *checker.Type) bool {
-	module := types.TryFindAmbientModule("adamic/workers")
+	module := types.TryFindAmbientModule(WorkersModule)
 	if module == nil || t == nil || t.Flags()&checker.TypeFlagsObject == 0 {
 		return false
 	}
@@ -31,18 +35,18 @@ func WorkerKV(types *checker.Checker, t *checker.Type) bool {
 // skipped before any node is visited, and only a file that names it is walked: an
 // import or export declaration, an import-equals' external module reference, or an
 // import type anywhere in a type. Two spellings are not found here, and both fail
-// closed elsewhere: import("adamic/workers") as a call, which stops as a dynamic
-// import, and a declare module 'adamic/workers' augmentation, whose members no
+// closed elsewhere: import("adamic:workers/Kv") as a call, which stops as a dynamic
+// import, and a declare module 'adamic:workers/Kv' augmentation, whose members no
 // registration names.
 func (p *Program) WorkersImport() *ast.Node {
 	for _, file := range p.compiler.GetSourceFiles() {
-		if IsPrelude(file) || IsLibrary(file) || IsNodeLibrary(file) || !strings.Contains(file.Text(), "adamic/workers") {
+		if IsPrelude(file) || IsLibrary(file) || IsNodeLibrary(file) || !strings.Contains(file.Text(), WorkersModule) {
 			continue
 		}
 		var found *ast.Node
 		var visit ast.Visitor
 		visit = func(n *ast.Node) bool {
-			if n.Kind == ast.KindStringLiteral && n.Text() == "adamic/workers" {
+			if n.Kind == ast.KindStringLiteral && n.Text() == WorkersModule {
 				parent := n.Parent
 				if parent != nil && (parent.Kind == ast.KindImportDeclaration || parent.Kind == ast.KindExportDeclaration || parent.Kind == ast.KindExternalModuleReference || parent.Kind == ast.KindLiteralType && parent.Parent != nil && parent.Parent.Kind == ast.KindImportType) {
 					found = n

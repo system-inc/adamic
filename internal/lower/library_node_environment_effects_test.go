@@ -18,7 +18,7 @@ func TestProcessEnvironmentMutationsAreRefusedInParallelWork(t *testing.T) {
 	} {
 		t.Run(one.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, `import process from 'node:process'; import {parallelMap} from 'adamic';
+			_, err := lowerSource(t, `import process from 'node:process'; import {parallelMap} from 'adamic:concurrency/Parallel';
 const items: readonly string[] = ['ADAMIC_PARALLEL_ENV'];
 parallelMap(items, (key: string): string => {`+one.body+` return key;});`)
 			var refused *Refused

@@ -1,4 +1,4 @@
-import { parallelMap } from 'adamic';
-import { writeTextFile } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
+import { writeTextFile } from 'adamic:file-system/File';
 const items: readonly number[] = [1, 2, 3];
 parallelMap(items, (item) => writeTextFile('file', `${item}`));

@@ -4,13 +4,13 @@ export function decodeJson(text, schema) {
  let parsed, parseFailed = false;
  try { parsed = JSON.parse(text); } catch { parseFailed = true; /* Adamic owns the wording below. */ }
  const syntax = recognize(text);
- if (syntax !== undefined) return { kind: 'Error', message: syntax };
+ if (syntax !== undefined) return { kind: 'Failure', message: syntax };
  if (parseFailed) throw new Error('the diagnostic recognizer accepted text JSON.parse refused');
  if (schema === undefined) throw new Error('decodeJson requires its generated type descriptor');
  try {
-  return { kind: 'Ok', value: validate(parsed, schema, schema.root, '$') };
+  return { kind: 'Success', value: validate(parsed, schema, schema.root, '$') };
  } catch (error) {
-  if (typeof error === 'string') return { kind: 'Error', message: error };
+  if (typeof error === 'string') return { kind: 'Failure', message: error };
   throw error;
  }
 }
