@@ -511,6 +511,38 @@ work(make(0) as A | B | C);
 	}
 }
 
+// The only argument is narrowed by a tag test after its checked cast. Keep
+// the proof's write observable in both backends, at the same value Node sees.
+const kindUnionDirectCallerSource = kindUnionOwnModel + kindUnionOwnHonest + `function bump(n: A | B): void {
+  n.f = 5;
+}
+const n = make(0) as A | B | C;
+if (n.kind !== "c") {
+  bump(n);
+  console.log(String(n.f));
+}
+`
+
+func TestKindUnionParameterDirectCallerAgreement(t *testing.T) {
+	program := lowersAndAgreesWithNodeAs(t, kindUnionDirectCallerSource, ".ts")
+	if code, out, errs := brandedNative(t, program); code != 0 || out != "5\n" || errs != "" {
+		t.Fatalf("sanitized native exit %d, stdout %q, stderr %q; want 5, as Node prints", code, out, errs)
+	}
+}
+
+// The first call's proof cannot stand for the second direct call. The second
+// caller's declared union alone gives no evidence of a checked tag.
+func TestKindUnionParameterSecondUntestedCaller(t *testing.T) {
+	_, err := lowerSourceAs(t, kindUnionDirectCallerSource+`function another(n: A | B): void {
+    bump(n);
+}
+`, ".ts")
+	var stop *NotYet
+	if !errors.As(err, &stop) || stop.What != kindUnionOwnWhole {
+		t.Fatalf("want the original NotYet %q, got %v", kindUnionOwnWhole, err)
+	}
+}
+
 // Language's attack on the wider premise (#t2p4wyv): a receiver's narrowed union can be stale at the write, since the
 // reference behind it can be repointed between the test and the write, k06 a const holder's field rewritten by a
 // call, k07 a parameter's field, k08 the holder's field written through an alias with no call, and a predicate
@@ -522,7 +554,7 @@ work(make(0) as A | B | C);
 // with objects reach admits, so only the index stops them: a let, a parameter assigned in its function, an honest
 // predicate's narrowing, a tag test followed by a predicate that narrows nothing further (the ruling's "no predicate
 // between", kept as written: the union at the write is still A | B, so the write is judged here, never on the
-// one-member road kindUnionWrites leaves to main), and a parameter declared at the union and never tested.
+// one-member road kindUnionWrites leaves to main), and a parameter declared at the union without caller evidence.
 // Mutant: kindUnionWriteLiterals trusts the receiver's union on any reference (its kindUnionReceiverHolds gate
 // dropped), and k06 turns red, stopping at reach's words instead, as the honest rows lower.
 func TestKindUnionWriteKeepsTheWholeProofWhereTheUnionCanGoStale(t *testing.T) {
@@ -658,15 +690,6 @@ if (isAB(n)) {
 const n = make(0) as A | B | C;
 if (n.kind !== "c" && isAB(n)) {
   n.f = 5;
-  console.log(String(n.f));
-}
-`},
-		{"a parameter declared at the union", kindUnionOwnModel + kindUnionOwnHonest + `function bump(n: A | B): void {
-  n.f = 5;
-}
-const n = make(0) as A | B | C;
-if (n.kind !== "c") {
-  bump(n);
   console.log(String(n.f));
 }
 `},
