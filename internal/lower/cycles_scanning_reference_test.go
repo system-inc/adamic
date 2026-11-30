@@ -1914,6 +1914,9 @@ func scanLowerWithElementKey(key *viewElementKey, program *load.Program, typeChe
 	if err := lowering.checkViewWidenedReads(); err != nil {
 		return nil, err
 	}
+	if err := lowering.checkSentinelWrites(); err != nil {
+		return nil, err
+	}
 	if err := lowering.checkRangeUnionReads(); err != nil {
 		return nil, err
 	}

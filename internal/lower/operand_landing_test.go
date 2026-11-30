@@ -58,7 +58,9 @@ func TestOperandLandingRefused(t *testing.T) {
 		// operandLanding's KindVariableDeclaration case answering read (or a declared landing whose slot is
 		// nil judged nowhere), which lowers it. Taking its inferred type as a declared slot can't turn it
 		// green: that type is number[], and never[] seen as number[] is the same refusal.
-		{"attack", "const emptyArray: never[] = [];\nfunction pick(flag: boolean) {\n\tconst xs = flag ? [1] : emptyArray;\n\txs.push(2);\n}\npick(false);\nconst seen = emptyArray[0];\nconsole.log(typeof seen);\n", ":3:26:", operandLandingInvariant("never[]", "number[]", "number", "never")},
+		// The write reaches the shared empty array, so the refusal is checkSentinelWrites' after lowering; the
+		// program reads only emptyArray.length, so no earlier stop in an unrelated statement comes first.
+		{"attack", "const emptyArray: never[] = [];\nfunction pick(flag: boolean) {\n\tconst xs = flag ? [1] : emptyArray;\n\txs.push(2);\n}\npick(false);\nconsole.log(String(emptyArray.length));\n", ":3:26:", operandLandingInvariant("never[]", "number[]", "number", "never")},
 		// A receiver keeps the operator's type: the push writes through string[] into none. Mutant: a
 		// property access's object taken as a read landing in operandLanding.
 		{"receiver", "const none: never[] = [];\nfunction add(lists: Map<string, string[]>, k: string): void {\n\t(lists.get(k) || none).push('x');\n}\n" + operandLandingMap + "add(m, 'b');\nconsole.log(String(none.length));\n", ":3:19:", operandLandingInvariant("never[]", "string[]", "string", "never")},
