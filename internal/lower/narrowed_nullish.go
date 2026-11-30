@@ -769,6 +769,7 @@ func (l *lowering) visitBetween(from int, read *ast.Node, visit func(*ast.Node))
 type codeReach struct {
 	everything bool
 	functions  map[*ast.Node]bool
+	rejects    func(*ast.Node) bool
 }
 
 // reachBetween is what may run between from and read. A direct call of a function the program declares
@@ -801,6 +802,18 @@ func (l *lowering) reachFrom(node *ast.Node, reach *codeReach) {
 	case ast.KindCallExpression:
 		call := node.AsCallExpression()
 		callee := ast.SkipParentheses(call.Expression)
+		if reach.rejects != nil {
+			if signature := l.checker.GetResolvedSignature(node); signature != nil {
+				if implementation := l.inferredArrowDirectBody(node, signature); implementation != nil {
+					l.reachFunction(implementation, reach)
+					return
+				}
+			}
+			if !l.libraryCallRunsOnlyCallbacks(callee, call.Arguments.Nodes, reach) {
+				reach.everything = true
+			}
+			return
+		}
 		if callee.Kind == ast.KindIdentifier {
 			if symbol := l.symbol(callee); symbol != nil && len(symbol.Declarations) == 1 && symbol.Declarations[0].Kind == ast.KindFunctionDeclaration && symbol.Declarations[0].Body() != nil && !l.declaredByLibrary(symbol) {
 				l.reachFunction(symbol.Declarations[0], reach)
@@ -905,6 +918,10 @@ func (l *lowering) reachFunction(function *ast.Node, reach *codeReach) {
 		if ast.IsFunctionLike(node) {
 			l.reachFunction(node, reach)
 			return false
+		}
+		if reach.rejects != nil && reach.rejects(node) {
+			reach.everything = true
+			return true
 		}
 		l.reachFrom(node, reach)
 		node.ForEachChild(walk)

@@ -868,6 +868,11 @@ func (l *lowering) predicateArgumentProof(parameter *ast.Symbol, contract, writt
 		return failure()
 	}
 	if implementation.Type() == nil {
+		if argument == implementation {
+			if claim := l.checkedInferredArrowSlot(argument); claim != nil && checker.Checker_isTypeIdenticalTo(l.checker, claim.Type(), target) {
+				return nil
+			}
+		}
 		if !l.proveInferredPredicate(implementation, target) {
 			return failure()
 		}
