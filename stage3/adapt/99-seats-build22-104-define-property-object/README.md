@@ -92,3 +92,5 @@ order.
 ```sh
 NODE_PATH="$PWD/stage3/api/node_modules" node stage3/adapt/99-seats-build22-104-define-property-object/test.cjs <applied tree>
 ```
+
+For #py82sgy, the same argument line drops `& Readonly<TextRange>` because Adamic cannot represent the intersection with a `NodeArray`'s `TextRange`.
