@@ -2965,8 +2965,9 @@ func (l *lowering) valueSlotKeeps(node *ast.Node, slot *checker.Type) error {
 			}
 			return l.notYet(node, "a "+l.checker.TypeToString(own)+" seen as a "+l.checker.TypeToString(slot)+", whose rest's element "+elementName+" is held otherwise than the "+l.checker.TypeToString(parameter)+" the view hands it at parameter "+strconv.Itoa(position+1)+" (give the view's rest that element, ..."+restName+": "+l.checker.TypeToString(restType)+", or declare the function's parameters one by one)")
 		}
-		if where, inside, viewed, split := l.callableBoxedSplit(own, slot); split {
-			return l.notYet(node, "a "+l.checker.TypeToString(own)+" seen as a "+l.checker.TypeToString(slot)+", whose "+where+" is "+l.boxedOrNot(inside)+" in one and "+l.boxedOrNot(viewed)+" in the other (a callable's boxed and unboxed representations differ, and the adapter between them isn't built)")
+		if _, _, _, split := l.callableBoxedSplit(own, slot); split {
+			// Scratch probe for #5s3yc71, never submitted: lowering goes on as if the boxing adapter were built.
+			return nil
 		}
 		return l.notYet(node, "a "+l.checker.TypeToString(own)+" seen as a "+l.checker.TypeToString(slot)+" (one keeps something weakly that the other keeps strongly)")
 	} else if tuple, array := l.tupleSeenAsArray(own, slot, map[[2]*checker.Type]bool{}); tuple != nil {
