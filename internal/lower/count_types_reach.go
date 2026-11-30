@@ -35,15 +35,16 @@ import (
 // through by CallbackType (native's timerInvoke). A bound function's invoke and a predicate wrapper's call are
 // CallClosures in their wrappers' bodies.
 //
-// The walk's graph leaves the program as it found it. boundValueReach numbers the program's own allocation sites
-// (assignAllocationSites) and notes the functions its graph takes to never run (l.flowGraph's noteFlowDead), which
-// checkFlowLiveness holds every later pass to. This graph is built on a copy whose Main and function bodies are
-// numbered copies of the program's, as newAccessorReach's is, so no site id is written into the program's IR and
-// resultSitings doesn't move, and through newAllocationFlowGraph, which notes no function dead. In a first link,
-// findCycles runs again once its findings are trapped, and findCyclesFromStart puts back what each earlier run wrote
-// and drops the site ids earlier runs numbered (cycles_rerun.go). Since the walk writes neither, a run again starts
-// from the program that put back, and its walk is made afresh on it, as is the record of the targets it saw no call
-// of.
+// The walk's graph leaves the program's IR as it found it. boundValueReach numbers the program's own allocation sites
+// (assignAllocationSites); this graph is built on a copy whose Main and function bodies are numbered copies of the
+// program's, as newAccessorReach's is, so no site id is written into the program's IR and resultSitings doesn't
+// move. It's built through l.flowGraph like every graph lowering builds, so the functions it takes to never run are
+// noted for checkFlowLiveness: the copy shares the program's function indices, its locals and its bodies but for
+// their site ids, which no liveness reads, so those are the program's own never-running functions, the set the other
+// graphs findCycles builds over the same program note. In a first link, findCycles runs again once its findings are
+// trapped, and findCyclesFromStart puts back what each earlier run wrote and drops the site ids earlier runs numbered
+// (cycles_rerun.go). Since the walk writes no site id, a run again starts from the program that put back, and its
+// walk is made afresh on it, as is the record of the targets it saw no call of.
 
 // countTypeRule is which of the three rules a target's row follows.
 type countTypeRule int
@@ -138,11 +139,11 @@ func countTypeCalls(program *ir.Program) []countTypeCall {
 // leaves the program as it found it (the comment heading this file says how and why): ClosureTargets first, and
 // where that's Unknown the graph's reach, past any ir.Effects to its Result. visit is handed each call, its reached
 // functions and whether they're known.
-func countTypeCallsReached(program *ir.Program, visit func(call countTypeCall, functions []int, known bool)) {
+func (l *lowering) countTypeCallsReached(program *ir.Program, visit func(call countTypeCall, functions []int, known bool)) {
 	numbered := *program
 	numbered.Functions = append([]ir.Function(nil), program.Functions...)
 	assignAllocationSites(&numbered)
-	reach := closureValueReach(newAllocationFlowGraph(&numbered))
+	reach := closureValueReach(l.flowGraph(&numbered))
 	for _, call := range countTypeCalls(&numbered) {
 		bounded := numbered.ClosureTargets(ir.CallClosure{Closure: call.callee, Direct: call.direct})
 		functions, known := bounded.Functions, !bounded.Unknown
@@ -164,7 +165,7 @@ func countTypeCallsReached(program *ir.Program, visit func(call countTypeCall, f
 // countTypeReach walks every function-value call in the program and gives what each key's calls reach.
 func (l *lowering) countTypeReach() *countTypeCut {
 	cut := &countTypeCut{reached: map[int]map[int]bool{}, unknown: map[int]bool{}}
-	countTypeCallsReached(l.result, func(call countTypeCall, functions []int, known bool) {
+	l.countTypeCallsReached(l.result, func(call countTypeCall, functions []int, known bool) {
 		if cut.reached[call.key] == nil {
 			cut.reached[call.key] = map[int]bool{}
 		}
@@ -336,7 +337,7 @@ func (l *lowering) checkCountTargetsCalled() error {
 		return nil
 	}
 	var grown error
-	countTypeCallsReached(l.result, func(call countTypeCall, functions []int, known bool) {
+	l.countTypeCallsReached(l.result, func(call countTypeCall, functions []int, known bool) {
 		reached, cut := l.reachedCountTargets[call.key]
 		if grown != nil || !cut {
 			return
