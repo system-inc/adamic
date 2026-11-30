@@ -3,7 +3,7 @@
 // shape it builds. A decoded object, one nested in another and an array's element each answer, and a
 // literal is the control. Node prints 1 function function true, 3 function, function, then function
 // true.
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 import { propertyOf } from './hostErrors.ts';
 
 interface Point { readonly x: number; }

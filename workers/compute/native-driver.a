@@ -1,6 +1,9 @@
 // Test driver: the Node harness supplies HttpRequests normalized by Request/URL.
-import { decodeJson, encodeJson, panic, programArguments, readTextFile } from 'adamic';
-import type { HttpRequest } from 'adamic/http';
+import { decodeJson, encodeJson } from 'adamic:encoding/Json';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
+import type { HttpRequest } from 'adamic:http/Http';
 import { handle } from './handler.a';
 interface Observation { readonly status: number; readonly body: string; }
 const file = readTextFile(programArguments()[0] ?? panic('missing HttpRequest corpus path'));

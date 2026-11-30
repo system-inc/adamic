@@ -2,7 +2,7 @@
 // Exercise strings of lengths 1 through 300 and objects with 0 through 33 fields,
 // crossing slab classes and the malloc boundary. Keep alternate values live while
 // dropping and replacing their neighbors, including closures, maps and weak handles.
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 
 interface Packed {
 	readonly label: string;

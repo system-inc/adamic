@@ -1,4 +1,6 @@
-import { panic, programArguments, tsgoProgram, tsgoInspect, tsgoRelease } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { tsgoProgram, tsgoInspect, tsgoRelease } from 'adamic:bridge/Tsgo';
 const args = programArguments();
 const path = args[1] ?? panic('file');
 const start = Number.parseInt(args[2] ?? panic('start'), 10);

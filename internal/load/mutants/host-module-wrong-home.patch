@@ -1,0 +1,21 @@
+diff --git a/internal/load/prelude.d.ts b/internal/load/prelude.d.ts
+--- a/internal/load/prelude.d.ts
++++ b/internal/load/prelude.d.ts
+@@ -27,14 +27,13 @@
+ declare module 'adamic:encoding/Json' {
+ 	export function encodeJson<T>(value: T): string;
+ 	export function decodeJson<T>(text: string): { readonly kind: 'Ok'; readonly value: T } | { readonly kind: 'Error'; readonly message: string };
++	export function utf8Length(text: string): number;
++	export function utf8At(text: string, index: number): number;
+ }
+ 
+ // A string's UTF-8, read in place: how many bytes it is, and the byte at an index, 0 to 255. A lone
+ // surrogate is U+FFFD's bytes, as TextEncoder writes it. utf8At panics where the index isn't a byte.
+-declare module 'adamic:text/Utf8' {
+-	export function utf8Length(text: string): number;
+-	export function utf8At(text: string, index: number): number;
+-}
++declare module 'adamic:text/Utf8' {}
+ 
+ declare module 'adamic:memory/Weak' {
+ 	export interface WeakBrand {

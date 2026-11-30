@@ -148,14 +148,14 @@ func runWasmWorkerMemoryShard(t *testing.T, shard int) {
 func TestWasmPurity(t *testing.T) {
 	t.Parallel()
 	binary := wasmCompiler(t)
-	prefix := "import type { HttpRequest, HttpResponse } from 'adamic/http';\n"
+	prefix := "import type { HttpRequest, HttpResponse } from 'adamic:http/Http';\n"
 	handler := "\nexport function handle(request: HttpRequest): HttpResponse { return {status: 200, headers: [], body: 'ok'}; }\n"
 	cases := []struct{ name, source, selected, witness string }{
 		{"console", "export function compute(value: number): number { console.log(String(value)); return value; }", "compute", "calls console"},
 		{"transitive console", "function helper(): number { console.error('bad'); return 1; } export function compute(value: number): number { return helper() + value; }", "compute", "calls console"},
 		{"global read", "let state = 1; export function compute(value: number): number { return state + value; }", "compute", "accesses module global state"},
 		{"global write", "let state = 1; export function compute(value: number): number { state = value; return value; }", "compute", "accesses module global state"},
-		{"io", "import { programArguments } from 'adamic'; export function compute(value: number): number { return programArguments().length + value; }", "compute", "calls adamic I/O"},
+		{"io", "import { programArguments } from 'adamic:process/Arguments'; export function compute(value: number): number { return programArguments().length + value; }", "compute", "calls adamic I/O"},
 		{"missing", "export function other(value: number): number { return value; }", "compute", "not a top-level function"},
 		{"arrow", "export const compute = (value: number): number => value;", "compute", "not a top-level function"},
 		{"abi", "export function compute(value: number): Map<string, number> { return new Map<string, number>(); }", "compute", "compute.return"},

@@ -4,7 +4,8 @@
 // list drifted from its type ("Noon" isn't a timing) comes back as an error, a value, not a crash.
 // supplements.swift is the same app written in Swift: the two must agree (witness_test.go).
 
-import { decodeJson, programArguments } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
+import { programArguments } from 'adamic:process/Arguments';
 import { Window } from 'apple/appkit/window';
 import { RunLoop } from 'apple/corefoundation/run-loop';
 import { Url } from 'apple/foundation/url';

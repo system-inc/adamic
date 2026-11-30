@@ -476,7 +476,7 @@ console.log('before');
 		{"findLastIndex", "const index = values.findLastIndex(item => true);\n", "main.ts:9:15"},
 		{"concat", "const empty: readonly Node[] = [];\nconst copy = empty.concat(view._children);\n", "main.ts:9:14"},
 		{"JSON.stringify", "const text = JSON.stringify(view.counts);\n", "main.ts:8:14"},
-		{"encodeJson", "import { encodeJson } from 'adamic';\nconst text = encodeJson<readonly number[]>(view.counts);\n", "main.ts:9:14"},
+		{"encodeJson", "import { encodeJson } from 'adamic:encoding/Json';\nconst text = encodeJson<readonly number[]>(view.counts);\n", "main.ts:9:14"},
 		{"slice", "const copy = view._children.slice();\nconsole.log(String(copy[0]?.kind));\n", "main.ts:8:14"},
 		{"spread", "const copy = [...view._children];\nconsole.log(String(copy[0]?.kind));\n", "main.ts:8:18"},
 		{"Set constructor", "const seen = new Set(view._children);\nfor (const child of seen) {\n    console.log(String(child.kind));\n}\n", "main.ts:8:22"},

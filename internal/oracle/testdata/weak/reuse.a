@@ -1,6 +1,6 @@
 // Reviewer R's a_reuse.a (review/integrate5/weak): a target freed, then many objects of its size made
 // at once: natively the Weak reads undefined, never one of the new objects at the old address.
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 interface Box {
 	readonly label: string;
 }

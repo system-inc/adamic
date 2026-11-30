@@ -1,0 +1,11 @@
+diff --git a/internal/oracle/testdata/arguments.a b/internal/oracle/testdata/arguments.a
+--- a/internal/oracle/testdata/arguments.a
++++ b/internal/oracle/testdata/arguments.a
+@@ -1,6 +1,6 @@
+ // programArguments: the arguments after the program, decoded as Node decodes argv. The oracle passes
+ // these (input_test.go), invalid UTF-8 among them.
+-import { programArguments } from 'adamic:process/Arguments';
++import { programArguments } from 'adamic';
+ 
+ const given = programArguments();
+ console.log(`${given.length} arguments`);

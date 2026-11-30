@@ -1,7 +1,7 @@
 // controller.a with the table held weakly: no cycle.
 // want: accepted
 
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 import type { TableView } from 'apple/appkit/table-view';
 import type { TableViewDataSource } from 'apple/appkit/table-view-data-source';
 

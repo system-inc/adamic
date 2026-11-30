@@ -3,7 +3,9 @@
 // link followed and said, and every failure in Adamic's words. The oracle gives this program a
 // directory of its own as its first argument (input_test.go), holding locked, which it can list,
 // unlisted, which it can't, and closed, which it can't even enter; messages name it <dir>.
-import { fileStatus, panic, programArguments, readDirectory } from 'adamic';
+import { fileStatus, readDirectory } from 'adamic:file-system/File';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
 
 const directory = programArguments()[0] ?? panic('pass a directory to walk beside');
 

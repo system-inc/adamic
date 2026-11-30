@@ -1,4 +1,4 @@
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const root = programArguments()[0] ?? '';
 
 const date=new Date(1234567890123.75); console.log(`${date.getTime()} ${date.valueOf()}`);

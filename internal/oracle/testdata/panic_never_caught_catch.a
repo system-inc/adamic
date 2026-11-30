@@ -1,4 +1,4 @@
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 // The twin of internal/worker's TestWorkerPanicIsNeverCaught/catch: a panic inside try is never the
 // catch's to take. Node, native and the JavaScript backend each print "in the try", "no panic" and

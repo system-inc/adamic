@@ -1,4 +1,4 @@
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 function numbers(): number[] { return [1,-0,-2,3]; }
 const first = numbers(); const second = numbers(); first[0] = 99;
 console.log(first.join(',') + ':' + second.join(',') + ':' + (first === second).toString());

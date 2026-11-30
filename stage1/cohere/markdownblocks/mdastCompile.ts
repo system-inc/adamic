@@ -1,5 +1,5 @@
 // mdast-util-from-markdown and the pinned fork's complete non-MDX extensions.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { decodeString } from './decodeString.ts';
 import { identifier } from './identifier.ts';
 import type { TokenSource } from './tokenSource.ts';

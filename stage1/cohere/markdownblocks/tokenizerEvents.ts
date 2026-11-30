@@ -1,5 +1,5 @@
 // micromark/create-tokenizer: numeric token identities and owned event frames.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { InputChunkInterface } from './inputChunks.ts';
 import {
     tokenPoint,

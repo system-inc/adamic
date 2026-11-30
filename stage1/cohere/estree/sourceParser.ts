@@ -2,7 +2,7 @@ import { assertionRank, bindsBeforeAssertion } from './sourceBinary.ts';
 // ESTree-local extension of the parser at main 5d4c801. Original dependency stays unchanged.
 import { readJsx } from './jsxParser.ts';
 // Expression descent follows cohere/TypeScript/tsc/internal/parser/parser.go.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { Scanner } from '../../typescript/scanner/scanner.ts';
 import { Statements } from './sourceStatements.ts';
 import { ParseNode } from '../../typescript/parser/nodes.ts';

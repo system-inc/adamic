@@ -1,4 +1,4 @@
-import { utf8Length } from 'adamic';
+import { utf8Length } from 'adamic:text/Utf8';
 import { fencedBlock, inlineBackticks, doubleQuoted, singleQuotedToken,
     singleQuotedCapitalPhrase, jsDocGutter, blockCommentGutter,
     exampleTag, anyJsDocTag, promptLine, commandWordLine, lowercaseWord, dotBetweenLetters, uppercaseToken } from './patterns.a';

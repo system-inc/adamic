@@ -1,4 +1,4 @@
-import type { HttpRequest, HttpResponse } from 'adamic/http';
+import type { HttpRequest, HttpResponse } from 'adamic:http/Http';
 
 interface StatsInterface {
     readonly count: number;

@@ -1,6 +1,8 @@
 // File-to-stdout driver for the CSS quote sub-printer, not the full CSS formatter.
 // main.ts <file> [--single]; --batch <escaped cases> is the audit/measurement protocol.
-import { panic, programArguments, readTextFile, writeTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile, writeTextFile } from 'adamic:file-system/File';
 import { adjustStrings } from './strings.ts';
 
 function decode(text: string): string {

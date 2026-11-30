@@ -39,7 +39,7 @@
 // Adamic: an element read is `T | undefined` under noUncheckedIndexedAccess, so a read whose value is
 // used as a number carries `?? panic(outOfRange)`. Every such index is in range, so none fires. A
 // read that is only compared, as in `p[first] !== 0`, needs nothing and is left as written.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 const outOfRange = 'fannkuch: index out of range';
 

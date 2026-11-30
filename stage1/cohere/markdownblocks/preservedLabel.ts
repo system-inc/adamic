@@ -1,5 +1,5 @@
 // printMdast's shouldRemainTheSameContent branch, with preserved prose.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { DocumentArena } from './document.ts';
 import { splitText } from './splitText.ts';
 export function printPreservedLabel(arena: DocumentArena, source: string): number {

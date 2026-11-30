@@ -1,4 +1,4 @@
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 interface Item { readonly first: string; readonly second: number; readonly note?: string; }
 for (const text of ['{"extra":1,"second":2,"first":"one"}', '{"first":"old","first":"new","second":2}', '{"first":"one","second":2,"note":"yes"}', '{"first":"one","second":2}', '{"first":"one"}', '{"first":"one","second":2,"note":null}', 'null', '[]']) {
  const result = decodeJson<Item>(text);

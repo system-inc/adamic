@@ -1,5 +1,5 @@
 // Cohere print.go code blocks, with embeddedLanguageFormatting off.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { DocumentArena } from './document.ts';
 export interface CodeBlockInterface {
     readonly indented: boolean;

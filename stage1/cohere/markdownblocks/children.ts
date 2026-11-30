@@ -1,5 +1,5 @@
 // Cohere printChildren for block wrappers outside list items and the root.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { DocumentArena } from './document.ts';
 import type { ListBlockInterface } from './lists.ts';
 export function printBlockChildren(arena: DocumentArena, children: readonly ListBlockInterface[]): number {

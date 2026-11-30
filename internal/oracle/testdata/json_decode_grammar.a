@@ -1,4 +1,4 @@
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 for (const text of ['', ' ', '[1,]', '{"x":1,}', '01', '-01', 'NaN', 'Infinity', '"unterminated', '"control\ncharacter"', 'null garbage', '{', '[', '{x:1}', '{"x" 1}', '{"x":}', '[1 2]', '-', '1.', '1e', '1e+', 'tru', '"\\x"', '"\\u12xz"', '\u00a01', '\ufeff1', '\v1', '\f1', '\r\n  {"x":1\n   ?}', '"🌍" x', '"\\uD800" x']) {
  const result = decodeJson<number>(text);
  console.log(result.kind === 'Error' ? result.message : 'unexpected Ok');

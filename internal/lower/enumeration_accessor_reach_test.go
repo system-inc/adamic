@@ -124,7 +124,7 @@ console.log(String(new Temperature().celsius));
 // on an eight-core box (four checks on Golem and Pupa). Mutant WholeGraph turns it red too.
 func TestEnumerationReachUnrelatedEncodeLowers(t *testing.T) {
 	t.Parallel()
-	const main = "import { encodeJson } from 'adamic';\nimport { Temperature } from './held.a';\ninterface Point { x: number; y: number }\nconst reading: Point = { x: 3, y: 4 };\nconsole.log(encodeJson<Point>(reading));\nconsole.log(String(new Temperature().celsius));\n"
+	const main = "import { encodeJson } from 'adamic:encoding/Json';\nimport { Temperature } from './held.a';\ninterface Point { x: number; y: number }\nconst reading: Point = { x: 3, y: 4 };\nconsole.log(encodeJson<Point>(reading));\nconsole.log(String(new Temperature().celsius));\n"
 	_, program, err := enumerationReachLower(t, ".a", enumerationReachTemperature, main)
 	if err != nil {
 		t.Fatalf("enumeration reach row unrelated encode was refused: %v", err)
@@ -257,8 +257,8 @@ func TestEnumerationReachDeclaredLiteralLowers(t *testing.T) {
 func TestEnumerationReachDeepGetterRefused(t *testing.T) {
 	t.Parallel()
 	for _, row := range []struct{ name, main string }{
-		{"field", "import { encodeJson } from 'adamic';\nimport { type Inner, Gauge } from './held.a';\ninterface Outer { inner: Inner; label: string }\nconst outer: Outer = { inner: new Gauge(), label: 'g' };\nconsole.log(encodeJson<Outer>(outer));\n"},
-		{"element", "import { encodeJson } from 'adamic';\nimport { type Inner, Gauge } from './held.a';\ninterface Outer { items: Inner[] }\nconst outer: Outer = { items: [new Gauge()] };\nconsole.log(encodeJson<Outer>(outer));\n"},
+		{"field", "import { encodeJson } from 'adamic:encoding/Json';\nimport { type Inner, Gauge } from './held.a';\ninterface Outer { inner: Inner; label: string }\nconst outer: Outer = { inner: new Gauge(), label: 'g' };\nconsole.log(encodeJson<Outer>(outer));\n"},
+		{"element", "import { encodeJson } from 'adamic:encoding/Json';\nimport { type Inner, Gauge } from './held.a';\ninterface Outer { items: Inner[] }\nconst outer: Outer = { items: [new Gauge()] };\nconsole.log(encodeJson<Outer>(outer));\n"},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
@@ -272,7 +272,7 @@ func TestEnumerationReachDeepGetterRefused(t *testing.T) {
 // through the member, and stays refused.
 func TestEnumerationReachDeepUnionGetterRefused(t *testing.T) {
 	t.Parallel()
-	enumerationReachRefused(t, "deep union", enumerationReachGauge, "import { encodeJson } from 'adamic';\nimport { type Inner, Gauge } from './held.a';\ntype Shape = { kind: 'plain'; size: number } | { kind: 'held'; inner: Inner };\nconst shape: Shape = { kind: 'held', inner: new Gauge() };\nconsole.log(encodeJson<Shape>(shape));\n")
+	enumerationReachRefused(t, "deep union", enumerationReachGauge, "import { encodeJson } from 'adamic:encoding/Json';\nimport { type Inner, Gauge } from './held.a';\ntype Shape = { kind: 'plain'; size: number } | { kind: 'held'; inner: Inner };\nconst shape: Shape = { kind: 'held', inner: new Gauge() };\nconsole.log(encodeJson<Shape>(shape));\n")
 }
 
 // enumerationReachLevels is how many interfaces deep the chain row nests, one past enumerationReachDepth's
@@ -283,7 +283,7 @@ const enumerationReachLevels = enumerationReachDepth + 2
 // the unrelated getter: Level0's next is Level1, and so on to a last level holding a number.
 func enumerationReachChain() string {
 	var source strings.Builder
-	source.WriteString("import { encodeJson } from 'adamic';\nimport { Temperature } from './held.a';\n")
+	source.WriteString("import { encodeJson } from 'adamic:encoding/Json';\nimport { Temperature } from './held.a';\n")
 	for level := range enumerationReachLevels - 1 {
 		source.WriteString("interface Level" + strconv.Itoa(level) + " { next: Level" + strconv.Itoa(level+1) + " }\n")
 	}
@@ -315,7 +315,7 @@ func TestEnumerationReachUnknownKeepsProgramScan(t *testing.T) {
 		{"object", "import { Temperature } from './held.a';\nfunction count(value: object): number { return Object.values(value).length; }\nconsole.log(String(count({ a: 1 })));\nconsole.log(String(new Temperature().celsius));\n"},
 		{"empty", "import { Temperature } from './held.a';\nfunction count(value: {}): number { return Object.values(value).length; }\nconsole.log(String(count({ a: 1 })));\nconsole.log(String(new Temperature().celsius));\n"},
 		{"index", "import { Temperature } from './held.a';\nfunction count(bag: { readonly [key: string]: { label: string } }): number { return Object.values(bag).length; }\nconsole.log(String(count({ a: { label: 'x' } })));\nconsole.log(String(new Temperature().celsius));\n"},
-		{"empty interface", "import { encodeJson } from 'adamic';\nimport { Temperature } from './held.a';\ninterface Empty {}\nconsole.log(encodeJson<Empty>({}));\nconsole.log(String(new Temperature().celsius));\n"},
+		{"empty interface", "import { encodeJson } from 'adamic:encoding/Json';\nimport { Temperature } from './held.a';\ninterface Empty {}\nconsole.log(encodeJson<Empty>({}));\nconsole.log(String(new Temperature().celsius));\n"},
 		{"depth", enumerationReachChain()},
 	} {
 		t.Run(row.name, func(t *testing.T) {

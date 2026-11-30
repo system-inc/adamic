@@ -7,7 +7,8 @@
 // field, present and absent, and a number | undefined field written with a plain number and then
 // with undefined: a slot that may hold a packed maybe-number, whose byte must name the slot's
 // storage, not the value written into it.
-import { decodeJson, fileStatus } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
+import { fileStatus } from 'adamic:file-system/File';
 import { propertyOf } from './hostErrors.ts';
 
 function show(label: string, value: unknown): void {

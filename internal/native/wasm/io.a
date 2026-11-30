@@ -1,4 +1,4 @@
-import { fileStatus, readDirectory, readTextFile, writeTextFile } from 'adamic';
+import { fileStatus, readDirectory, readTextFile, writeTextFile } from 'adamic:file-system/File';
 
 const read = readTextFile('files/input.txt');
 console.log(read.kind === 'Ok' ? read.text : read.message);

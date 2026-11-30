@@ -2,7 +2,7 @@
 // loop in Swift (frame.swift): the supplements list, its rows a class of their own, rendered and
 // laid out again, as setting a State does. The first argument says how many frames.
 
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 import { Window } from 'apple/appkit/window';
 import { Host } from 'apple/swiftui/host';
 import { horizontalStack, image, list, navigationStack, section, spacer, text, type View } from 'apple/swiftui/views';

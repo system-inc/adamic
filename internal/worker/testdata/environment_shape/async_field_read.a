@@ -1,4 +1,4 @@
-import type {HttpRequest,HttpResponse} from 'adamic/http';
+import type {HttpRequest,HttpResponse} from 'adamic:http/Http';
 interface Environment {readonly ZONE:string; readonly GREETING:string}
 async function text(value:string):Promise<string> {return value;}
 export async function handle(request:HttpRequest,environment:Environment):Promise<HttpResponse> {

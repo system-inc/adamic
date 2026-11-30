@@ -1,5 +1,7 @@
 // Same arena reads through an owning accessor or a direct array element.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 class Entry {
     text: string;
     constructor(text: string) { this.text = text; }

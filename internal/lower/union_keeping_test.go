@@ -12,7 +12,7 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 )
 
-const unionKeepingPrelude = `import type { Weak } from 'adamic';
+const unionKeepingPrelude = `import type { Weak } from 'adamic:memory/Weak';
 interface Box { readonly label: string }
 type Strong = { readonly kind: 'v'; readonly v: Box } | { readonly kind: 'w'; readonly w: number };
 type Weakly = { readonly kind: 'v'; readonly v: Weak<Box> } | { readonly kind: 'w'; readonly w: number };
@@ -61,7 +61,7 @@ func TestUnionKeepingPairsAgree(t *testing.T) {
 	t.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		for _, row := range []struct{ name, source string }{
-			{"r09_control_swapped_weak", `import type { Weak } from "adamic";
+			{"r09_control_swapped_weak", `import type { Weak } from "adamic:memory/Weak";
 interface Box { readonly label: string }
 function box(): Box { return { label: "label" }; }
 interface Other { readonly size: number }
@@ -72,7 +72,7 @@ const first: First = { kind: "v", v: held };
 const second: Second = first;
 console.log(second.kind === "v" ? second.v?.label ?? "none" : "w");
 `},
-			{"r10_control_strong_same", `import type { Weak } from "adamic";
+			{"r10_control_strong_same", `import type { Weak } from "adamic:memory/Weak";
 interface Box { readonly label: string }
 function box(): Box { return { label: "label" }; }
 type Strong = { readonly kind: "v"; readonly v: Box } | { readonly kind: "w"; readonly w: number };
@@ -81,7 +81,7 @@ const strong: Strong = { kind: "v", v: box() };
 const twin: Twin = strong;
 console.log(twin.kind === "v" ? twin.v.label : "w");
 `},
-			{"weak_member_control", `import type { Weak } from 'adamic';
+			{"weak_member_control", `import type { Weak } from 'adamic:memory/Weak';
 interface A { readonly kind: 'a'; readonly label: string }
 interface C { readonly kind: 'c'; readonly label: string }
 interface Held { readonly item: Weak<A> | C }
@@ -116,7 +116,7 @@ class Range {
     [Symbol.iterator](): RangeIterator { return new RangeIterator(this.limit); }
 }
 console.log(Array.from(new Range(3)).join(','));`},
-			{"weak_union_write", `import type { Weak } from 'adamic';
+			{"weak_union_write", `import type { Weak } from 'adamic:memory/Weak';
 interface Named { readonly kind:'Named'; readonly name:string }
 interface Counted { readonly kind:'Counted'; readonly count:number }
 interface Holder { kept:Weak<Counted | Named> }
@@ -191,7 +191,7 @@ func TestUnionKeepingWeakMembers(t *testing.T) {
 	t.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		for _, row := range []struct{ name, source, from, to string }{
-			{"field", `import type { Weak } from 'adamic';
+			{"field", `import type { Weak } from 'adamic:memory/Weak';
 interface A { readonly kind: 'a'; readonly label: string }
 interface B { readonly kind: 'b'; readonly label: string }
 interface C { readonly kind: 'c'; readonly label: string }
@@ -206,7 +206,7 @@ strongA = undefined;
 strongB = undefined;
 if (viewed.item !== undefined && viewed.item.kind === 'b') console.log(viewed.item.label);
 `, "{ readonly item: Weak<A> | Weak<B> | C }", "{ readonly item: Weak<A> | B | C }"},
-			{"top", `import type { Weak } from 'adamic';
+			{"top", `import type { Weak } from 'adamic:memory/Weak';
 interface A { readonly kind: 'a'; readonly label: string }
 interface B { readonly kind: 'b'; readonly label: string }
 interface C { readonly kind: 'c'; readonly label: string }
@@ -229,7 +229,7 @@ if (viewed !== undefined && viewed.kind === 'b') console.log(viewed.label);
 				// Below the top pair the member rule must stop the field view. The
 				// top pair itself stays exempt; its program keeps the existing
 				// mixed-representation NotYet before the view is read.
-				program, err := load.Load([]string{writeAgreementSource(t, "types"+extension, `import type { Weak } from 'adamic';
+				program, err := load.Load([]string{writeAgreementSource(t, "types"+extension, `import type { Weak } from 'adamic:memory/Weak';
 interface A { readonly kind: 'a'; readonly label: string }
 interface B { readonly kind: 'b'; readonly label: string }
 interface C { readonly kind: 'c'; readonly label: string }
@@ -274,7 +274,7 @@ func TestUnionKeepingLanguageStops(t *testing.T) {
 	t.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		for _, row := range []struct{ name, source, where string }{
-			{"r01_generic_alias", `import type { Weak } from "adamic";
+			{"r01_generic_alias", `import type { Weak } from "adamic:memory/Weak";
 interface Box { readonly label: string }
 function box(): Box { return { label: "label" }; }
 type W<T extends object> = Weak<T>;
@@ -284,7 +284,7 @@ const strong: Strong = { kind: "v", v: box() };
 const viewed: Viewed = strong;
 console.log(viewed.kind === "v" ? viewed.v?.label ?? "none" : "w");
 `, ":8:24"},
-			{"r05_two_deep_union", `import type { Weak } from "adamic";
+			{"r05_two_deep_union", `import type { Weak } from "adamic:memory/Weak";
 interface Box { readonly label: string }
 function box(): Box { return { label: "label" }; }
 type Inner = { readonly kind: "a"; readonly b: Box } | { readonly kind: "c"; readonly c: number };
@@ -295,7 +295,7 @@ const strong: Strong = { kind: "v", v: { kind: "a", b: box() } };
 const viewed: Viewed = strong;
 console.log(viewed.kind === "v" && viewed.v.kind === "a" ? viewed.v.b?.label ?? "none" : "w");
 `, ":9:24"},
-			{"r07_class_member", `import type { Weak } from "adamic";
+			{"r07_class_member", `import type { Weak } from "adamic:memory/Weak";
 interface Box { readonly label: string }
 function box(): Box { return { label: "label" }; }
 class Holder {
@@ -311,7 +311,7 @@ const strong: Strong = { kind: "v", h: new Holder(box()) };
 const viewed: Viewed = strong;
 console.log(viewed.kind === "v" ? viewed.h.v?.label ?? "none" : "w");
 `, ":14:24"},
-			{"r08_function_result", `import type { Weak } from "adamic";
+			{"r08_function_result", `import type { Weak } from "adamic:memory/Weak";
 interface Box { readonly label: string }
 function box(): Box { return { label: "label" }; }
 type Strong = { readonly kind: "v"; readonly v: Box } | { readonly kind: "w"; readonly w: number };
@@ -551,7 +551,7 @@ func TestUnionKeepingMethodPropertyStop(t *testing.T) {
 	t.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		t.Run(extension, func(t *testing.T) {
-			_, err := lowerSourceAs(t, `import type { Weak } from 'adamic';
+			_, err := lowerSourceAs(t, `import type { Weak } from 'adamic:memory/Weak';
 class Box {
   readonly label: string;
   constructor(label: string) { this.label = label; }
@@ -577,7 +577,7 @@ func TestUnionKeepingClassMethodPropertyStop(t *testing.T) {
 	t.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		t.Run(extension, func(t *testing.T) {
-			_, err := lowerSourceAs(t, `import type { Weak } from 'adamic';
+			_, err := lowerSourceAs(t, `import type { Weak } from 'adamic:memory/Weak';
 class Box {
   readonly label: string;
   constructor(label: string) { this.label = label; }
@@ -605,7 +605,7 @@ func TestUnionKeepingMethodPropertyAgree(t *testing.T) {
 	t.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		t.Run(extension, func(t *testing.T) {
-			lowersAndAgreesWithNodeAs(t, `import type { Weak } from 'adamic';
+			lowersAndAgreesWithNodeAs(t, `import type { Weak } from 'adamic:memory/Weak';
 class Box {
   readonly label: string;
   constructor(label: string) { this.label = label; }
@@ -640,7 +640,7 @@ interface B { readonly kind: 'b'; readonly count: number }
 			{"this_missing", `(this: Box, n: number) => string`, `(n: number) => string`, ``, true},
 		} {
 			t.Run(row.name+extension, func(t *testing.T) {
-				source := "import type { Weak } from 'adamic';\ninterface Box { readonly label: string }\n" + row.prelude + "\ndeclare const from: " + row.from + ";\ndeclare const to: " + row.to + ";\n"
+				source := "import type { Weak } from 'adamic:memory/Weak';\ninterface Box { readonly label: string }\n" + row.prelude + "\ndeclare const from: " + row.from + ";\ndeclare const to: " + row.to + ";\n"
 				program, err := load.Load([]string{writeAgreementSource(t, "main"+extension, source)})
 				if err != nil {
 					t.Fatal(err)
@@ -714,7 +714,7 @@ func TestUnionKeepingPositiveProofViewsStop(t *testing.T) {
 	t.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		for _, row := range []struct{ name, source, where, what string }{
-			{"r5", `import type { Weak } from 'adamic';
+			{"r5", `import type { Weak } from 'adamic:memory/Weak';
 interface Box { readonly label: string }
 const owner: Box = { label: 'label' };
 class C { static v: Box = owner; }
@@ -724,7 +724,7 @@ function see(value: typeof C | { readonly kind: 'w'; readonly w: number }): void
 }
 see(C);
 `, ":6:88", `a typeof C | { readonly kind: "w"; readonly w: number; } seen as a { readonly v: Weak<Box>; } | { readonly kind: "w"; readonly w: number; }`},
-			{"r9", `import type { Weak } from 'adamic';
+			{"r9", `import type { Weak } from 'adamic:memory/Weak';
 interface Box { readonly label: string }
 const owner: Box = { label: 'label' };
 type V = { kind: 'v'; a: NonNullable<Weak<Box>> };
@@ -733,7 +733,7 @@ function see(value: V | { readonly kind: 'w'; readonly w: number }): void {
 }
 see({ kind: 'v', a: owner });
 `, ":6:17", `a non-mutable unrestricted string signature, or numeric, symbol, patterned or callable dictionary storage`},
-			{"r10", `import type { Weak } from 'adamic';
+			{"r10", `import type { Weak } from 'adamic:memory/Weak';
 interface Box { readonly label: string }
 const owner: Box = { label: 'label' };
 function see(value: readonly [Weak<Box>, Box] | { readonly kind: 'w' }): void {
@@ -741,7 +741,7 @@ function see(value: readonly [Weak<Box>, Box] | { readonly kind: 'w' }): void {
 }
 see([owner, owner]);
 `, ":5:63", `a { readonly kind: "w"; } | readonly [Weak<Box>, Box] seen as a readonly Weak<Box>[] | { readonly kind: "w"; }`},
-			{"r15", `import type { Weak } from 'adamic';
+			{"r15", `import type { Weak } from 'adamic:memory/Weak';
 interface Box { readonly label: string }
 const owner: Box = { label: 'label' };
 type Held = { readonly kind: 'v'; readonly f: (this: Box | number, n: number) => string } | { readonly kind: 'w' };
@@ -751,7 +751,7 @@ function see(value: Held): void {
 }
 console.log('control');
 `, ":7:24", `a Held seen as a Viewed`},
-			{"r16", `import type { Weak } from 'adamic';
+			{"r16", `import type { Weak } from 'adamic:memory/Weak';
 interface Box { readonly label: string }
 const owner: Box = { label: 'label' };
 class Getter { readonly kind = 'v'; get v(): Box { return owner; } }
@@ -776,7 +776,7 @@ func TestUnionKeepingSeveralCallableGuardStop(t *testing.T) {
 	t.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		t.Run(extension, func(t *testing.T) {
-			_, err := lowerSourceAs(t, `import type { Weak } from 'adamic';
+			_, err := lowerSourceAs(t, `import type { Weak } from 'adamic:memory/Weak';
 class Box {
   readonly label: string;
   constructor(label: string) { this.label = label; }
@@ -808,7 +808,7 @@ func TestUnionKeepingMissingPropertyWideningStops(t *testing.T) {
 	t.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		t.Run(extension, func(t *testing.T) {
-			_, err := lowerSourceAs(t, `import type { Weak } from 'adamic';
+			_, err := lowerSourceAs(t, `import type { Weak } from 'adamic:memory/Weak';
 interface Box { readonly label: string }
 const owner: Box = { label: 'label' };
 function see(a: { readonly kind: 'v'; readonly x: Box }): void {
@@ -835,7 +835,7 @@ func TestUnionKeepingMethodViewPropertySourceStop(t *testing.T) {
 	t.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		t.Run(extension, func(t *testing.T) {
-			_, err := lowerSourceAs(t, `import type { Weak } from 'adamic';
+			_, err := lowerSourceAs(t, `import type { Weak } from 'adamic:memory/Weak';
 interface Box { readonly label: string }
 type Strong = { readonly kind: 'v'; readonly v: Box } | { readonly kind: 'w'; readonly w: number };
 type Weakly = { readonly kind: 'v'; readonly v: Weak<Box> } | { readonly kind: 'w'; readonly w: number };
@@ -854,7 +854,7 @@ if (viewed.kind === 'read') console.log(viewed.read(make()));
 			}
 		})
 		t.Run("reverse"+extension, func(t *testing.T) {
-			_, err := lowerSourceAs(t, `import type { Weak } from 'adamic';
+			_, err := lowerSourceAs(t, `import type { Weak } from 'adamic:memory/Weak';
 interface Box { readonly label: string }
 type Strong = { readonly kind: 'v'; readonly v: Box } | { readonly kind: 'w'; readonly w: number };
 type Weakly = { readonly kind: 'v'; readonly v: Weak<Box> } | { readonly kind: 'w'; readonly w: number };
@@ -879,7 +879,7 @@ func TestUnionKeepingPromiseTypeArgumentsStop(t *testing.T) {
 	t.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		t.Run(extension, func(t *testing.T) {
-			_, err := lowerSourceAs(t, `import type { Weak } from 'adamic';
+			_, err := lowerSourceAs(t, `import type { Weak } from 'adamic:memory/Weak';
 interface Box { readonly label: string }
 type Strong = { readonly kind: 'v'; readonly v: Box } | { readonly kind: 'w'; readonly w: number };
 type Weakly = { readonly kind: 'v'; readonly v: Weak<Box> } | { readonly kind: 'w'; readonly w: number };
@@ -912,7 +912,7 @@ func TestKeepingPromiseTypeArgumentsOrdinaryStop(t *testing.T) {
 	t.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		for _, row := range []struct{ name, source, line string }{
-			{"b01", `import type { Weak } from 'adamic';
+			{"b01", `import type { Weak } from 'adamic:memory/Weak';
 interface Box { readonly label: string }
 type Strong = { readonly kind: 'v'; readonly v: Box } | { readonly kind: 'w'; readonly w: number };
 type Weakly = { readonly kind: 'v'; readonly v: Weak<Box> } | { readonly kind: 'w'; readonly w: number };
@@ -925,7 +925,7 @@ async function main(): Promise<void> {
 }
 await main();
 `, ":9:"},
-			{"b04", `import type { Weak } from 'adamic';
+			{"b04", `import type { Weak } from 'adamic:memory/Weak';
 interface Box { readonly label: string }
 type Strong = { readonly kind: 'v'; readonly v: Box } | { readonly kind: 'w'; readonly w: number };
 type Weakly = { readonly kind: 'v'; readonly v: Weak<Box> } | { readonly kind: 'w'; readonly w: number };
@@ -989,7 +989,7 @@ func TestUnionKeepingPromiseLikeMemberAnyStop(t *testing.T) {
 			name, source, where, words string
 			refused                    bool
 		}{
-			{"t1", `import type { Weak } from 'adamic';
+			{"t1", `import type { Weak } from 'adamic:memory/Weak';
 interface Box { readonly label: string }
 type Strong = { readonly kind: 'v'; readonly v: Box } | { readonly kind: 'w'; readonly w: number };
 type Weakly = { readonly kind: 'v'; readonly v: Weak<Box> } | { readonly kind: 'w'; readonly w: number };
@@ -1006,7 +1006,7 @@ async function main(): Promise<void> {
 }
 await main();
 `, ":12:15", "await of thenables", false},
-			{"t7", `import type { Weak } from 'adamic';
+			{"t7", `import type { Weak } from 'adamic:memory/Weak';
 interface Box { readonly label: string }
 type Strong = { readonly kind: 'v'; readonly v: Box } | { readonly kind: 'w'; readonly w: number };
 type Weakly = { readonly kind: 'v'; readonly v: Weak<Box> } | { readonly kind: 'w'; readonly w: number };
@@ -1021,7 +1021,7 @@ async function main(): Promise<void> {
 }
 await main();
 `, ":10:39", shapeFitPromiseStop, false},
-			{"t8", `import type { Weak } from 'adamic';
+			{"t8", `import type { Weak } from 'adamic:memory/Weak';
 interface Box { readonly label: string }
 type Strong = { readonly kind: 'v'; readonly v: Box } | { readonly kind: 'w'; readonly w: number };
 type Weakly = { readonly kind: 'v'; readonly v: Weak<Box> } | { readonly kind: 'w'; readonly w: number };
@@ -1034,7 +1034,7 @@ if (typeof viewed !== 'number') {
   viewed.then((x) => { console.log(show(x)); });
 }
 `, ":11:3", "inherited library member then read as an own field", true},
-			{"t9", `import type { Weak } from 'adamic';
+			{"t9", `import type { Weak } from 'adamic:memory/Weak';
 interface Box { readonly label: string }
 type Strong = { readonly kind: 'v'; readonly v: Box } | { readonly kind: 'w'; readonly w: number };
 type Weakly = { readonly kind: 'v'; readonly v: Weak<Box> } | { readonly kind: 'w'; readonly w: number };

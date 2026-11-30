@@ -41,8 +41,8 @@ func TestPredicateBodyProof(t *testing.T) {
 		{"recursive", `function guard(x: unknown): x is number { return guard(x); }`, "unconverged", false},
 		{"default changes input", `function guard(x: unknown = 42): x is number { return typeof x === "number"; }`, "parameter initialization", false},
 		{"empty assertion", `function guard(x: unknown): asserts x is number {}`, "normal return", false},
-		{"assertion", `import { panic } from 'adamic'; function guard(x: unknown): asserts x is number { if (typeof x !== "number") panic("number required"); }`, "", false},
-		{"disabled assertion", `import { panic } from 'adamic'; function guard(x: unknown, enabled: boolean): asserts x is number { if (enabled && typeof x !== "number") panic("number required"); }`, "normal return", false},
+		{"assertion", `import { panic } from 'adamic:process/Panic'; function guard(x: unknown): asserts x is number { if (typeof x !== "number") panic("number required"); }`, "", false},
+		{"disabled assertion", `import { panic } from 'adamic:process/Panic'; function guard(x: unknown, enabled: boolean): asserts x is number { if (enabled && typeof x !== "number") panic("number required"); }`, "normal return", false},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()

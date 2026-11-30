@@ -1,6 +1,6 @@
 // readTextFile, each way it can end: a file read, decoded as Node decodes it, and each failure in
 // Adamic's own words. Paths are relative to this file's directory, where the oracle runs all three.
-import { readTextFile } from 'adamic';
+import { readTextFile } from 'adamic:file-system/File';
 
 function show(path: string): void {
 	const result = readTextFile(path);

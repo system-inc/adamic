@@ -141,7 +141,7 @@ func TestClosedKindDomains(t *testing.T) {
 // skipped) closes Node and Expr, and the generic rows lower.
 func TestClosedKindGenericAndDecodedBuildsStayOpen(t *testing.T) {
 	t.Parallel()
-	const types = "import { decodeJson } from 'adamic';\nenum Kind { Block = 1, Text = 2, Call = 3 }\ninterface Node { readonly kind: Kind }\ninterface Block extends Node { readonly kind: Kind.Block; readonly count: number }\ninterface Expr extends Node { readonly text: string }\nfunction isBlock(node: Node): node is Block { return node.kind === Kind.Block; }\nfunction show(body: Block | Expr): string { return isBlock(body) ? String(body.count) : body.text; }\nconst block: Block = { kind: Kind.Block, count: 2 };\nconsole.log(show(block));\n"
+	const types = "import { decodeJson } from 'adamic:encoding/Json';\nenum Kind { Block = 1, Text = 2, Call = 3 }\ninterface Node { readonly kind: Kind }\ninterface Block extends Node { readonly kind: Kind.Block; readonly count: number }\ninterface Expr extends Node { readonly text: string }\nfunction isBlock(node: Node): node is Block { return node.kind === Kind.Block; }\nfunction show(body: Block | Expr): string { return isBlock(body) ? String(body.count) : body.text; }\nconst block: Block = { kind: Kind.Block, count: 2 };\nconsole.log(show(block));\n"
 	const wrap = "function wrap<T>(kind: T, text: string): { kind: T; text: string } { return { kind, text }; }\n"
 	for _, probe := range []struct{ name, source string }{
 		{"generic literal", wrap + "const lie: Expr = wrap(Kind.Block, 'xyz');\nconsole.log(show(lie));\n"},

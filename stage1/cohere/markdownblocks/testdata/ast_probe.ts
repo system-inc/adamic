@@ -1,4 +1,6 @@
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { AstArena } from '../astArena.ts';
 import { AstPreprocessor } from '../astPreprocess.ts';
 import { astInteger, readAstNode, serializeAst } from '../astProtocol.ts';

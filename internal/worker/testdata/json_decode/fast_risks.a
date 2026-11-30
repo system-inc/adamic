@@ -1,4 +1,4 @@
-import { decodeJson, encodeJson } from 'adamic';
+import { decodeJson, encodeJson } from 'adamic:encoding/Json';
 interface Value { readonly value: string; }
 interface Nested { readonly inner: Value; readonly rows: readonly Value[]; }
 interface Keys { readonly '\ud800': string; readonly '\udc00': string; readonly '🌍': string; }

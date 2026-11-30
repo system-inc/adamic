@@ -1,5 +1,5 @@
 // Precedence and required parentheses over the parser's indexed tree.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { Parser } from '../../typescript/parser/parser.ts';
 import {
     unwrapped,

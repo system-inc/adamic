@@ -1,4 +1,4 @@
-import { parallelMap } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
 function run(): void {
     const items = [{ value: 1 }];
     const observer = () => items[0]?.value;

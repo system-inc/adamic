@@ -1,4 +1,4 @@
-import { encodeJson } from 'adamic';
+import { encodeJson } from 'adamic:encoding/Json';
 class JsonWriter {
     readonly prefix: string;
     constructor(prefix: string) { this.prefix = prefix; }

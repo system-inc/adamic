@@ -144,7 +144,7 @@ func factoryHooksPrepare(t *testing.T, mutated bool) (string, string) {
     if(context.settings.read('number', '') !== '-2' || !context.settings.read('payload', '').includes('enabled')) { panic('structured option lost'); }
     console.log('factory');
     return new Rule(context);`, 1)
-	source = "import { panic } from 'adamic';\n" + source
+	source = "import { panic } from 'adamic:process/Panic';\n" + source
 	if err := os.WriteFile(module, []byte(source), 0644); err != nil {
 		t.Fatal(err)
 	}

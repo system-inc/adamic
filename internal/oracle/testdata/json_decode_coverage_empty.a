@@ -1,4 +1,4 @@
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 for (const text of ['{}', '{"ignored":{"a":[null,true,1,"x"]}}', '[]', 'null', '{"ignored":[1,]}']) {
  const r = decodeJson<{}>(text);
  console.log(r.kind === 'Error' ? r.message : Object.keys(r.value).join(','));

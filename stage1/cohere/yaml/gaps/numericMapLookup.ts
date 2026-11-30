@@ -1,5 +1,5 @@
 // Same numeric-key lookup checksum with integer or fractional key distributions.
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const args = programArguments();
 const count = Number(args[0] ?? '185');
 const fractional = args[1] === 'fractional';

@@ -13,8 +13,9 @@ if (mode === '--oracle-runtime') {
 	const runtimeUrl = new URL('../../oracle/adamic.mjs', import.meta.url).href;
 	registerHooks({
 		resolve(specifier, context, nextResolve) {
-			if (specifier === 'adamic/http') return { url: 'data:text/javascript,export{}', shortCircuit: true };
-			if (specifier === 'adamic') return { url: runtimeUrl, shortCircuit: true };
+			if (specifier === 'adamic:http/Http') return { url: 'data:text/javascript,export{}', shortCircuit: true };
+			// A source's adamic: modules, and 'adamic', the generated bridge's runtime import.
+			if (specifier === 'adamic' || specifier.startsWith('adamic:')) return { url: runtimeUrl, shortCircuit: true };
 			return nextResolve(specifier, context);
 		},
 		load(url, context, nextLoad) {

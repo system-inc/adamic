@@ -1,6 +1,7 @@
 // Cohere's CSS/SCSS composition. Native compilation is blocked by gap 1;
 // compose_main.ts and the Go oracle keep this implementation reviewable on Node.
-import { panic, utf8Length } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { utf8Length } from 'adamic:text/Utf8';
 import { parse as rawParse, Refused } from './parser.ts';
 import { parse as parseMedia } from '../mediaquery/index.ts';
 import { quote } from '../selector/nodes.ts';

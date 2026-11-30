@@ -1,4 +1,4 @@
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 interface Leaf { readonly text: string; readonly enabled: boolean; }
 interface Root { readonly rows: readonly (readonly Leaf[])[]; readonly pair: readonly [Leaf, readonly number[]]; readonly optional?: Leaf; }
 for (const text of [

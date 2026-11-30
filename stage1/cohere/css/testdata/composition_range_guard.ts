@@ -1,5 +1,5 @@
 // The same corruption on the complete composed tree, while native is blocked.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { compose } from '../compose.ts';
 import { renderTree } from '../tree.ts';
 const result = compose('é{}', false);

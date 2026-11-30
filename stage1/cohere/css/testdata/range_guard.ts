@@ -1,5 +1,5 @@
 // Mutate only the public Range, leaving every source property intact.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { parse } from '../parser.ts';
 import { render } from '../nodes.ts';
 const result = parse('é{}');

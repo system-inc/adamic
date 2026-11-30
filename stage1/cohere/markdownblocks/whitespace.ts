@@ -1,5 +1,5 @@
 // Cohere whitespace.go and the whitespace dispatch's syntax-leading override.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { DocumentArena } from './document.ts';
 export interface WhitespaceTokenInterface {
     readonly present: boolean;

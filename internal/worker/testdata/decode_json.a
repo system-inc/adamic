@@ -1,5 +1,5 @@
-import { decodeJson } from 'adamic';
-import type { HttpRequest, HttpResponse } from 'adamic/http';
+import { decodeJson } from 'adamic:encoding/Json';
+import type { HttpRequest, HttpResponse } from 'adamic:http/Http';
 
 interface Input { readonly name: string; readonly count: number; readonly note?: string; }
 export function handle(request: HttpRequest): HttpResponse {

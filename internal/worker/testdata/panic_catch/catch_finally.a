@@ -1,5 +1,5 @@
-import { panic } from 'adamic';
-import type { HttpRequest, HttpResponse } from 'adamic/http';
+import { panic } from 'adamic:process/Panic';
+import type { HttpRequest, HttpResponse } from 'adamic:http/Http';
 
 // A panic raised in the catch body skips the finally too: /count reads how many times it ran.
 let finallies = 0;

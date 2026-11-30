@@ -1,4 +1,6 @@
-import { decodeJson, readTextFile, programArguments } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
+import { readTextFile } from 'adamic:file-system/File';
+import { programArguments } from 'adamic:process/Arguments';
 import { observe } from './cases.a';
 const offset = Number.parseInt(programArguments()[1] ?? '0');
 const file = readTextFile(programArguments()[0] ?? '');

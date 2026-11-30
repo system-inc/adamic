@@ -1,5 +1,5 @@
 // Index links avoid owning parent/child cycles.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { Node } from './nodes.ts';
 import { visitorKeys } from './visitorKeys.ts';
 export class Arena {

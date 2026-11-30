@@ -1,7 +1,7 @@
 // A Wasm function whose spread may run an object literal's getter that writes a module global, the literal
 // seen through { readonly label: string }, narrower than its own type (#z6h9s7k). The getter is part of
 // what the spread runs, so compute is impure.
-import type { HttpRequest, HttpResponse } from "adamic/http";
+import type { HttpRequest, HttpResponse } from "adamic:http/Http";
 let state = 1;
 const source = {
     get value(): number {

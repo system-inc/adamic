@@ -2,7 +2,7 @@
 // Directory members of getNodeSystem. Supply the compiler's own matchFiles and cwd provider.
 import { readdirSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fileStatus } from 'adamic';
+import { fileStatus } from 'adamic:file-system/File';
 
 export interface FileSystemEntries {
     readonly files: readonly string[];

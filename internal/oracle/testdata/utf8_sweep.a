@@ -3,7 +3,8 @@
 // each of 41 7F 80 8F 90 9F A0 BF C0 FF, then each of 80 BF 41, then each of 80 41), then valid forms
 // at their edges, then sequences cut short. The file ends mid-character. Each line prints its UTF-16
 // code units, so native's decoding is held to Node's code unit by code unit.
-import { panic, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { readTextFile } from 'adamic:file-system/File';
 
 const result = readTextFile('reading/malformed.txt');
 if (result.kind === 'Error') {

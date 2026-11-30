@@ -41,7 +41,8 @@
 //   - The Go's unexported fields are #private fields, and a Matcher's are written only while enter
 //     builds a new one, as the Go writes only its copy.
 
-import { panic, utf8Length } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { utf8Length } from 'adamic:text/Utf8';
 import { compileGlob, Glob } from './glob.ts';
 import { base, clean, dir } from './path.ts';
 

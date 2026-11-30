@@ -636,7 +636,7 @@ func prepareTypeAwareAgreementAndMutants(t *testing.T) *typeAwarePlan {
 		}
 	})
 
-	partsOnly := h.write("parts-unlinked.ts", "import { tsgoTypeParts } from 'adamic'; console.log(tsgoTypeParts(1, 'source.ts', 0, 1, 'Identifier'));\n")
+	partsOnly := h.write("parts-unlinked.ts", "import { tsgoTypeParts } from 'adamic:bridge/Tsgo'; console.log(tsgoTypeParts(1, 'source.ts', 0, 1, 'Identifier'));\n")
 	expected = append(expected, "refusal/parts-unlinked")
 	add("refusal/parts-unlinked", []string{"refusal/parts-unlinked"}, func(h *harness) {
 		stage0 := typeAwareStage0(h)

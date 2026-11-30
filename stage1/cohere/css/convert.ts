@@ -1,4 +1,5 @@
-import { panic, utf8Length } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { utf8Length } from 'adamic:text/Utf8';
 import { Tree } from './tree.ts';
 import { ByteView } from './byte_view.ts';
 import type { Input, Position } from './input.ts';

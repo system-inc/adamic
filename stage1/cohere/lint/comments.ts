@@ -1,7 +1,7 @@
 // Matching reads ESLint's `/^[\s<decoration>]*term\b/iu` as JavaScript does, as cohere now compiles it:
 // JavaScript's whitespace, `iu` word boundaries and Unicode simple-fold equivalence.
 // Quoting counts UTF-8 bytes, as cohere does, rather than JS code units.
-import { utf8Length } from 'adamic';
+import { utf8Length } from 'adamic:text/Utf8';
 import { foldPoint, printable } from './unicode.ts';
 
 export function word(character: string): boolean {

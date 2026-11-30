@@ -15,7 +15,7 @@ import (
 
 func TestWorkerEnvironmentContract(t *testing.T) {
 	t.Parallel()
-	const prefix = "import type {HttpRequest,HttpResponse,HttpField} from 'adamic/http';\n"
+	const prefix = "import type {HttpRequest,HttpResponse,HttpField} from 'adamic:http/Http';\n"
 	const fix = "; found an unsupported environment contract\n  fix: use a program-declared interface with required readonly string properties"
 	cases := []struct{ name, decl, typ, field, reason string }{
 		{"valid", "interface Environment { readonly ZONE: string; readonly GREETING: string }", "Environment", "", ""},
@@ -75,7 +75,7 @@ func TestWorkerEnvironmentContract(t *testing.T) {
 
 func TestWorkerEnvironmentParameterExclusions(t *testing.T) {
 	t.Parallel()
-	const prefix = "import type {HttpRequest,HttpResponse} from 'adamic/http'; interface Environment {readonly ZONE:string}\n"
+	const prefix = "import type {HttpRequest,HttpResponse} from 'adamic:http/Http'; interface Environment {readonly ZONE:string}\n"
 	for _, source := range []string{
 		"export function handle(request:HttpRequest, environment:Environment, third:string):HttpResponse {return {status:200,headers:[],body:request.path}}",
 		"export function handle<T>(request:HttpRequest, environment:Environment):HttpResponse {return {status:200,headers:[],body:request.path}}",
@@ -99,7 +99,7 @@ func TestWorkerEnvironmentParameterExclusions(t *testing.T) {
 func TestWorkerEnvironmentFieldOrder(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "entry.a")
-	write(t, path, "import type {HttpRequest,HttpResponse} from 'adamic/http'; interface Environment {readonly ZONE:string;readonly GREETING:string} export function handle(request:HttpRequest, environment:Environment):HttpResponse{return {status:200,headers:[],body:request.path}}")
+	write(t, path, "import type {HttpRequest,HttpResponse} from 'adamic:http/Http'; interface Environment {readonly ZONE:string;readonly GREETING:string} export function handle(request:HttpRequest, environment:Environment):HttpResponse{return {status:200,headers:[],body:request.path}}")
 	p, err := load.Load([]string{path})
 	if err != nil {
 		t.Fatal(err)

@@ -4,7 +4,8 @@
 //
 // It runs the source itself, with its types stripped, and never anything Adamic lowered: an oracle
 // built from Adamic's own output would agree with Adamic's bugs. Both .ts and .a load the same way,
-// and 'adamic' resolves to the runtime beside this file.
+// and every adamic: module a source imports resolves to the runtime beside this file, as does 'adamic',
+// the JavaScript backend's runtime import (internal/javascript/javascript.go).
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { registerHooks, stripTypeScriptTypes } from 'node:module';
@@ -14,7 +15,7 @@ const runtimeUrl = new URL('./adamic.mjs', import.meta.url).href;
 
 registerHooks({
 	resolve(specifier, context, nextResolve) {
-		if (specifier === 'adamic') {
+		if (specifier === 'adamic' || specifier.startsWith('adamic:')) {
 			return { url: runtimeUrl, shortCircuit: true };
 		}
 		return nextResolve(specifier, context);

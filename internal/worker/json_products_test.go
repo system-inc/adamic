@@ -87,7 +87,7 @@ func workerJSONProduct(t *testing.T, key string, build bool) string {
 		if name == "corpus" {
 			entry = filepath.Join(root, "internal/worker/testdata/json_"+mode+"/worker.a")
 		} else {
-			source = append(source, []byte("\nimport type { HttpRequest, HttpResponse } from 'adamic/http';\nexport function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.body}; }\n")...)
+			source = append(source, []byte("\nimport type { HttpRequest, HttpResponse } from 'adamic:http/Http';\nexport function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.body}; }\n")...)
 			if err := os.WriteFile(entry, source, 0644); err != nil {
 				return err
 			}

@@ -1,4 +1,4 @@
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 // boolean | undefined, everywhere number | undefined already goes: a variable, a parameter left out
 // or given undefined, a default, a result, ??, === undefined, narrowing, and what may be missing in

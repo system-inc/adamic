@@ -118,7 +118,7 @@ func TestParallelFeatureCoverage(t *testing.T) {
 			}
 			continue
 		}
-		if !strings.Contains(source, "import { parallelMap } from 'adamic';") || !strings.Contains(source, "parallelMap(") {
+		if !strings.Contains(source, "import { parallelMap } from 'adamic:concurrency/Parallel';") || !strings.Contains(source, "parallelMap(") {
 			t.Errorf("seed %d: parallel is on by default but the program has no parallelMap", seed)
 			continue
 		}

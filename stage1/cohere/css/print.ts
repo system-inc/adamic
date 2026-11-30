@@ -2,7 +2,7 @@
 import { Tree } from './tree.ts';
 import { compose } from './compose.ts';
 import { ByteView } from './byte_view.ts';
-import { utf8Length } from 'adamic';
+import { utf8Length } from 'adamic:text/Utf8';
 import { quote } from '../selector/nodes.ts';
 import { adjustStrings, printString } from '../cssstrings/strings.ts';
 import { adjustNumbers } from '../cssnumbers/numbers.ts';

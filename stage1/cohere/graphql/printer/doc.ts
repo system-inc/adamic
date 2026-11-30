@@ -1,7 +1,7 @@
 // The subset of cohere/internal/format/doc reached by the GraphQL printer.
 // Children are indexes, preserving acyclic ownership. Width uses the JSON slice's
 // port of cohere's Unicode string-width implementation.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { stringWidth } from '../../json/width.ts';
 interface DocInterface {
     readonly kind: string;

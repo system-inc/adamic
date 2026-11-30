@@ -1,4 +1,4 @@
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 
 // The control for weak_union_narrowed.a: a Weak of one interface, narrowed, read after its target
 // was freed, through a local as that probe reads it.

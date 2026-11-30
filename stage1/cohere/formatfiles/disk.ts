@@ -1,9 +1,9 @@
 // The file system as the formatfiles Go sees it through os.Lstat, os.Stat and os.ReadFile, read with
-// 'adamic''s fileStatus, readDirectory and readTextFile; and a gitignore WorkingTree read from disk, which
-// the gitignore slice's GAPS.md waited for ("a WorkingTree read from disk can take the in-memory one's
-// place, and nothing else changes").
+// fileStatus, readDirectory and readTextFile from 'adamic:file-system/File'; and a gitignore WorkingTree
+// read from disk, which the gitignore slice's GAPS.md waited for ("a WorkingTree read from disk can take
+// the in-memory one's place, and nothing else changes").
 //
-// Two things the Go has that 'adamic' doesn't, and how they are stood in for:
+// Two things the Go has that 'adamic:file-system/File' doesn't, and how they are stood in for:
 //
 //   - os.Lstat sees a symbolic link that can't be followed, to nothing or round a loop; fileStatus
 //     follows links and calls the first no such file and the second failed (gap 1 in GAPS.md). A name
@@ -14,7 +14,7 @@
 //     readTextFile find through the link, which is what os.Stat and os.ReadFile find. A link to nothing
 //     names a stand-in with no entry.
 
-import { fileStatus, readDirectory, readTextFile } from 'adamic';
+import { fileStatus, readDirectory, readTextFile } from 'adamic:file-system/File';
 import type { Entry, WorkingTree } from '../gitignore/gitignore.ts';
 import { base, dir } from '../gitignore/path.ts';
 

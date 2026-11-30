@@ -1,5 +1,7 @@
 import 'node:process';
-import { readTextFile, programArguments, panic } from 'adamic';
+import { readTextFile } from 'adamic:file-system/File';
+import { programArguments } from 'adamic:process/Arguments';
+import { panic } from 'adamic:process/Panic';
 const first = process.cwd();
 process.stdout.write('ready\n');
 const signal = readTextFile(programArguments()[0] ?? '');

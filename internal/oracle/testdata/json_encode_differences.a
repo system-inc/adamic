@@ -1,4 +1,5 @@
-import { encodeJson, decodeJson, panic } from 'adamic';
+import { encodeJson, decodeJson } from 'adamic:encoding/Json';
+import { panic } from 'adamic:process/Panic';
 interface Pair { readonly first: string; readonly second: number; }
 const reordered: Pair = { second: 2, first: 'one' };
 const full = { first: 'one', second: 2, hidden: 'secret'.repeat(2) };

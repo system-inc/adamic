@@ -1,5 +1,5 @@
 // a-check: refused Object enumeration with getter or accessor descriptors; use own data properties for this first reflection implementation
-import { encodeJson } from 'adamic';
+import { encodeJson } from 'adamic:encoding/Json';
 interface Data { value: number }
 let calls = 0;
 const data: Data = { get value(): number { calls++; return 7; } };

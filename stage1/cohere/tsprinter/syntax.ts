@@ -1,5 +1,5 @@
 // Operator precedence and argument-shape classification, independent of document layout.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { Parser } from '../../typescript/parser/parser.ts';
 import type { ParseNode } from '../../typescript/parser/nodes.ts';
 import { stringWidth } from './width.ts';

@@ -246,13 +246,13 @@
     {
       "from": "internal/oracle/testdata/non_null_weak.a",
       "to": "internal/oracle/testdata/non_null_weak.ts",
-      "sha256": "e0259550c279249fbc3c5d3f7f082c44310df478eea2598046efdac2277fbe41",
+      "sha256": "cff8c36ba2c1cfcd60968f8370333c13d5c8cb088c6274f681a9f27122dc0774",
       "had_count_row": true
     },
     {
       "from": "internal/oracle/testdata/non_null_weak_freed.a",
       "to": "internal/oracle/testdata/non_null_weak_freed.ts",
-      "sha256": "22b590dde6763a2d157f4bbfd7f0e2d8bb76e52cd7326ee8d0c066c8b37f9567",
+      "sha256": "98d957a761987f13de78d82e195c4d35b4e0ea2d723bfeeebf2dd5b6203c2fe3",
       "had_count_row": false
     },
     {

@@ -1,6 +1,6 @@
 // #6c4swvt piece 4, Runtime's sharing seam: a readonly view of a record is an alias, never immutable data. Two
 // parallel tasks, one reading through the readonly view and one writing the record it views, must be refused.
-import { parallelMap } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
 type Bag = Record<string, number>;
 function run(): void {
     const bag: Bag = {};

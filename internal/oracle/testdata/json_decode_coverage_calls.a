@@ -1,4 +1,4 @@
-import { decodeJson as decode } from 'adamic';
+import { decodeJson as decode } from 'adamic:encoding/Json';
 function text(value: string): string { console.log(`input ${value}`); return value; }
 function read(value: string): number {
  const r = decode<number>((text(value)), /* comment */);

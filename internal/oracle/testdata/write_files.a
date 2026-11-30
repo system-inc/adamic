@@ -2,7 +2,9 @@
 // its first argument (input_test.go), with a directory in it named locked that it may not write
 // into, and compares what each run leaves there, byte for byte. Messages name the directory as <dir>,
 // since each run's is its own.
-import { panic, programArguments, readTextFile, writeTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile, writeTextFile } from 'adamic:file-system/File';
 
 const directory = programArguments()[0] ?? panic('pass a directory to write in');
 

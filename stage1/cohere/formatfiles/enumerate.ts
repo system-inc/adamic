@@ -17,7 +17,8 @@
 //     and readDirectory (walkTree and walkDirectories). Their callbacks' errors are the WalkStep union.
 //   - Go's maps (IgnoredByLayer, DeclinedExtensions) are Maps; their printing order is the driver's.
 
-import { panic, readDirectory } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { readDirectory } from 'adamic:file-system/File';
 import { compilePatterns, ExcludeFile, IgnoreFileName, newMatcher, type Matcher, type Patterns } from '../gitignore/gitignore.ts';
 import { base, clean, dir } from '../gitignore/path.ts';
 import { DiskTree, lstat, statExists, statIsDirectory, type LinkStatus } from './disk.ts';

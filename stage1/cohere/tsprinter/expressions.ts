@@ -1,5 +1,5 @@
 // Expression paths through cohere's print.go, print_binaryish.go, print_array.go and parentheses.go.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { Parser } from '../../typescript/parser/parser.ts';
 import { ParseNode } from '../../typescript/parser/nodes.ts';
 import { Documents, type SettingsOptions } from './doc.ts';

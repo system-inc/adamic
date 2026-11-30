@@ -75,7 +75,7 @@ func runWorkerEncodeJSONShard(t *testing.T, shard int) {
 				t.Fatal(err)
 			}
 			entry := filepath.Join(directory, "entry.a")
-			write(t, entry, string(source)+"\nimport type { HttpRequest, HttpResponse } from 'adamic/http';\nexport function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.body}; }\n")
+			write(t, entry, string(source)+"\nimport type { HttpRequest, HttpResponse } from 'adamic:http/Http';\nexport function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.body}; }\n")
 			generated := filepath.Join(directory, "worker")
 			if strings.HasSuffix(fixture, "_notyet.a") {
 				// The merged encoder includes a refusal fixture alongside successes.

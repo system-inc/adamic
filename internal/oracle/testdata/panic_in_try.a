@@ -1,4 +1,4 @@
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 // A panic is never caught: natively it ends the program where it stands. On Node the runtime's panic
 // throws, which the catch here would take, so after it nothing the program does is seen, and the

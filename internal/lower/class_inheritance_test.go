@@ -153,7 +153,7 @@ func TestInheritanceRejectsUnsupportedConstructorShapes(t *testing.T) {
 func TestInheritanceRefusesFalseNominalViews(t *testing.T) {
 	t.Parallel()
 	for _, probe := range []struct{ name, source string }{
-		{"weak structural", `import type { Weak } from 'adamic'; class A { value(): number { return 1; } } const weak: Weak<A> = { value: () => 2 }; console.log('ok');`},
+		{"weak structural", `import type { Weak } from 'adamic:memory/Weak'; class A { value(): number { return 1; } } const weak: Weak<A> = { value: () => 2 }; console.log('ok');`},
 		{"source union", `class A { value(): number { return 1; } } class B { value(): number { return 2; } } class C { value(): number { return 3; } } function make(flag: boolean): B | C { return flag ? new B() : new C(); } const value: A = make(true); console.log('ok');`},
 		{"target union", `class A { value(): number { return 1; } } class B { value(): number { return 2; } } const value: A | B = { value: () => 3 }; console.log('ok');`},
 		{"nested array", `class A { value(): number { return 1; } } const values: readonly A[] = [{ value: () => 2 }]; console.log('ok');`},

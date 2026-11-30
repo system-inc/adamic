@@ -1,4 +1,4 @@
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { unionFlag } from './flags.ts';
 import type { TypeFact } from './type_fact.ts';
 
