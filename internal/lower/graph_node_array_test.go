@@ -57,7 +57,7 @@ console.log(String(nodes.length + plain.length + counts.length));
 		for _, each := range selected {
 			l.result.GraphTypes[l.cycleTypeID(each)] = true
 		}
-		return (&cycleFinder{l: l, selected: selected}).graphAdoptionBoundary()
+		return (&cycleFinder{l: l, selected: selected}).graphAdoptionBoundary(false)
 	}
 	stops := func(name string, err error) {
 		var notYet *NotYet
