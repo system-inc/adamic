@@ -81,22 +81,25 @@ var resolveCountTypesCompare atomic.Bool
 // countTypeTargets fills FunctionTypeTargets for types: each target a function-value call in the IR is keyed by gets
 // the closure records whose type is assignable to it, in record order, cut to the records the allocation flow graph
 // proves reach its calls where it proves every one, and a target no call is keyed by gets no row
-// (count_types_reach.go, #wavembw). It records the targets that got none for the end of the lowering to hold
-// (checkCountTargetsCalled).
+// (count_types_reach.go, #wavembw). It records the targets that got none, and the reach the cut ones' rows were made
+// of, for the end of the lowering to hold (checkCountTargetsCalled).
 func (l *lowering) countTypeTargets(types map[int]*checker.Type) error {
 	l.result.FunctionTypeTargets = nil
-	l.uncalledCountTargets = nil
+	l.uncalledCountTargets, l.reachedCountTargets = nil, nil
 	cut := l.countTypeReach()
 	if err := l.countTypeRows(types, cut); err != nil {
 		return err
 	}
-	uncalled := map[int]bool{}
+	uncalled, reached := map[int]bool{}, map[int]map[int]bool{}
 	for id := range types {
-		if cut.rule(id) == countTypeUncalled {
+		switch cut.rule(id) {
+		case countTypeUncalled:
 			uncalled[id] = true
+		case countTypeReached:
+			reached[id] = cut.reached[id]
 		}
 	}
-	l.uncalledCountTargets = uncalled
+	l.uncalledCountTargets, l.reachedCountTargets = uncalled, reached
 	return nil
 }
 

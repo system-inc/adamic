@@ -1,11 +1,11 @@
 --- a/internal/lower/count_types_reach.go
 +++ b/internal/lower/count_types_reach.go
-@@ -296,7 +296,7 @@
- // none, which a guard reads as no target and fails open (count_types_reach.go's rule 1, #wavembw). It runs last, once
- // nothing more makes IR, and it fails closed: the stop names the function the call is in, or Main's statement.
- func (l *lowering) checkCountTargetsCalled() error {
--	if len(l.uncalledCountTargets) == 0 {
-+	if true || len(l.uncalledCountTargets) == 0 {
- 		return nil
+@@ -325,7 +325,7 @@
+ 		}
+ 		return &NotYet{Where: l.stopWhere(stopSite{function: call.function, statement: call.statement}), What: words + ", in " + inside}
  	}
- 	for _, call := range countTypeCalls(l.result) {
+-	if len(l.uncalledCountTargets) != 0 {
++	if false && len(l.uncalledCountTargets) != 0 {
+ 		for _, call := range countTypeCalls(l.result) {
+ 			if l.uncalledCountTargets[call.key] {
+ 				return stop(call, countTypeLateCallWords)

@@ -24,7 +24,8 @@ import (
 //     first, and where that's Unknown, the allocation flow graph's (closureValueReach, the form boundValueReach
 //     reads), past any ir.Effects to its Result. Only the pairs of the target's class and the reached records'
 //     classes are asked, so the row is a subset of the whole row, and it drops only records no call keyed by the
-//     target can reach.
+//     target can reach. A pass after the walk could make a call keyed by the target reach more, so
+//     checkCountTargetsCalled asks each such call's reach again over the finished program and stops where it grew.
 //  3. A target any call of which the walk can't bound keeps its whole row, every record the checker holds assignable,
 //     asked as before the cut (countTypeWhole): tsc's 849 such targets make 697 classes, about 2.70M asks.
 //
@@ -133,18 +134,16 @@ func countTypeCalls(program *ir.Program) []countTypeCall {
 	return calls
 }
 
-// countTypeReach walks every function-value call in the program and gives what each key's calls reach, by a graph of
-// its own that leaves the program as it found it (the comment heading this file says how and why).
-func (l *lowering) countTypeReach() *countTypeCut {
-	numbered := *l.result
-	numbered.Functions = append([]ir.Function(nil), l.result.Functions...)
+// countTypeCallsReached is every function-value call in program with what it reaches, by a graph of its own that
+// leaves the program as it found it (the comment heading this file says how and why): ClosureTargets first, and
+// where that's Unknown the graph's reach, past any ir.Effects to its Result. visit is handed each call, its reached
+// functions and whether they're known.
+func countTypeCallsReached(program *ir.Program, visit func(call countTypeCall, functions []int, known bool)) {
+	numbered := *program
+	numbered.Functions = append([]ir.Function(nil), program.Functions...)
 	assignAllocationSites(&numbered)
 	reach := closureValueReach(newAllocationFlowGraph(&numbered))
-	cut := &countTypeCut{reached: map[int]map[int]bool{}, unknown: map[int]bool{}}
 	for _, call := range countTypeCalls(&numbered) {
-		if cut.reached[call.key] == nil {
-			cut.reached[call.key] = map[int]bool{}
-		}
 		bounded := numbered.ClosureTargets(ir.CallClosure{Closure: call.callee, Direct: call.direct})
 		functions, known := bounded.Functions, !bounded.Unknown
 		if !known {
@@ -158,14 +157,25 @@ func (l *lowering) countTypeReach() *countTypeCut {
 			}
 			functions, known = reach(callee)
 		}
+		visit(call, functions, known)
+	}
+}
+
+// countTypeReach walks every function-value call in the program and gives what each key's calls reach.
+func (l *lowering) countTypeReach() *countTypeCut {
+	cut := &countTypeCut{reached: map[int]map[int]bool{}, unknown: map[int]bool{}}
+	countTypeCallsReached(l.result, func(call countTypeCall, functions []int, known bool) {
+		if cut.reached[call.key] == nil {
+			cut.reached[call.key] = map[int]bool{}
+		}
 		if !known {
 			cut.unknown[call.key] = true
-			continue
+			return
 		}
 		for _, function := range functions {
 			cut.reached[call.key][function] = true
 		}
-	}
+	})
 	return cut
 }
 
@@ -288,26 +298,52 @@ func (l *lowering) countTypeReachCompared(comparison *countTypeReachComparison, 
 	}
 }
 
-// countTypeLateCallWords is checkCountTargetsCalled's stop, which names the function holding the call after it.
-const countTypeLateCallWords = "a function-value call made after its function type's targets were counted"
+// countTypeLateCallWords and countTypeGrownReachWords are checkCountTargetsCalled's stops, each of which names the
+// function holding the call after it.
+const (
+	countTypeLateCallWords   = "a function-value call made after its function type's targets were counted"
+	countTypeGrownReachWords = "a function-value call whose reach grew after its function type's targets were counted"
+)
 
-// checkCountTargetsCalled stops the lowering at a function-value call keyed by a count target countTypeTargets saw no
-// call of, and so gave no row: a pass after findCycles made the call, and every reader of its key's row would read
-// none, which a guard reads as no target and fails open (count_types_reach.go's rule 1, #wavembw). It runs last, once
-// nothing more makes IR, and it fails closed: the stop names the function the call is in, or Main's statement.
+// checkCountTargetsCalled holds the finished program to what countTypeTargets' walk found, and fails closed where a
+// pass after findCycles changed it (#wavembw):
+//   - a function-value call keyed by a count target the walk saw no call of, and so gave no row, would have every
+//     reader of its key's row read none, which a guard reads as no target (rule 1);
+//   - a call keyed by a target whose row the walk cut to the closures reached at its calls must reach no more than
+//     the walk found, or its row may lack a closure it runs (rule 2). So the graph is built once more, over the
+//     finished program, as leak-free as the walk's, and each such call's reach is asked again: one now Unknown, or
+//     holding a function the walk's reach at that target's calls didn't, stops. The walk's reach, not the row, is
+//     what it's held to, since rule 2 keeps out of the row a reached closure the checker holds not assignable, which
+//     a call reaching it as it did at the walk is still right to leave out.
+//
+// It runs last, once nothing more makes IR. Each stop names the function the call is in, or Main's statement.
 func (l *lowering) checkCountTargetsCalled() error {
-	if len(l.uncalledCountTargets) == 0 {
-		return nil
-	}
-	for _, call := range countTypeCalls(l.result) {
-		if !l.uncalledCountTargets[call.key] {
-			continue
-		}
+	stop := func(call countTypeCall, words string) error {
 		inside := "the program's top level"
 		if call.function >= 0 {
 			inside = l.result.Functions[call.function].Name
 		}
-		return &NotYet{Where: l.stopWhere(stopSite{function: call.function, statement: call.statement}), What: countTypeLateCallWords + ", in " + inside}
+		return &NotYet{Where: l.stopWhere(stopSite{function: call.function, statement: call.statement}), What: words + ", in " + inside}
 	}
-	return nil
+	if len(l.uncalledCountTargets) != 0 {
+		for _, call := range countTypeCalls(l.result) {
+			if l.uncalledCountTargets[call.key] {
+				return stop(call, countTypeLateCallWords)
+			}
+		}
+	}
+	if len(l.reachedCountTargets) == 0 {
+		return nil
+	}
+	var grown error
+	countTypeCallsReached(l.result, func(call countTypeCall, functions []int, known bool) {
+		reached, cut := l.reachedCountTargets[call.key]
+		if grown != nil || !cut {
+			return
+		}
+		if !known || slices.ContainsFunc(functions, func(function int) bool { return !reached[function] }) {
+			grown = stop(call, countTypeGrownReachWords)
+		}
+	})
+	return grown
 }

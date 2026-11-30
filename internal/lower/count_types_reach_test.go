@@ -277,6 +277,34 @@ func TestCountTargetsCalledStopsALateCall(t *testing.T) {
 	}
 }
 
+// A call keyed by a target whose row countTypeTargets cut to its calls' reach, made to reach a closure the walk didn't
+// see it reach once the rows were written, stops the lowering at its end with checkCountTargetsCalled's words, naming
+// the function the call is in; the same call reaching what it did doesn't stop (#wavembw). Mutant
+// (count-types-reach.mutants.md, D): the reach asked again dropped, and the grown call is let through, its row lacking
+// the closure it now runs.
+func TestCountTargetsCalledStopsAGrownReach(t *testing.T) {
+	t.Parallel()
+	lowering, step := countTypeReachHandBuilt(t)
+	lowering.result.Functions[1].Body = []ir.Statement{countTypeReachLateCall(step)}
+	if err := lowering.countTypeTargets(map[int]*checker.Type{int(step.Id()): step}); err != nil {
+		t.Fatalf("countTypeTargets: %v", err)
+	}
+	if row := lowering.result.FunctionTypeTargets[int(step.Id())]; !slices.Equal(row, []int{0}) {
+		t.Fatalf("Step's row is %v, want the walk's reach, f's function value alone, [0]", row)
+	}
+	if err := lowering.checkCountTargetsCalled(); err != nil {
+		t.Fatalf("the call reaches what the walk found, yet checkCountTargetsCalled stopped: %v", err)
+	}
+	// A closure flow planted after the count: the call now reaches a function value the walk never saw.
+	lowering.result.Functions = append(lowering.result.Functions, ir.Function{Name: "planted_value", Parameters: []int{0}, Returns: ir.Number, Closure: true, Body: []ir.Statement{ir.Return{Value: ir.Read{Local: 0, Of: ir.Number}}}})
+	lowering.result.Functions[1].Body = []ir.Statement{ir.Evaluate{Value: ir.CallClosure{Closure: ir.MakeClosure{Function: 2}, Arguments: []ir.Expression{ir.NumberConstant{Value: 1}}, FunctionType: int(step.Id()), Returns: ir.Number}}}
+	err := lowering.checkCountTargetsCalled()
+	var gap *NotYet
+	if want := countTypeGrownReachWords + ", in caller"; !errors.As(err, &gap) || gap.What != want {
+		t.Fatalf("a call whose reach grew after the count: got %v, want a NotYet %q", err, want)
+	}
+}
+
 // countTypeReachComparing sets countTypeReachCompare for the test, comparing every row, and gives the comparison and
 // the failures it heard.
 func countTypeReachComparing(t *testing.T) (*countTypeReachComparison, func() []string) {
