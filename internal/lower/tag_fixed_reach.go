@@ -132,6 +132,13 @@ func (r *tagScanReach) index(node *ast.Node) {
 				r.writes[symbol] = append(r.writes[symbol], tagScanWrite{target, source})
 			}
 		}
+		// An import introduces a binding. Its references, including a
+		// direct call through the alias, are scanned independently. Counting
+		// the declaration as a value use hides internal callers across modules.
+		switch node.Parent.Kind {
+		case ast.KindImportSpecifier, ast.KindImportClause, ast.KindImportEqualsDeclaration:
+			return
+		}
 		if ast.IsPartOfTypeNode(node) || node.Parent.Kind == ast.KindTypeQuery {
 			return
 		}

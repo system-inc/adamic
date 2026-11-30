@@ -15,8 +15,14 @@ import (
 )
 
 type tagFixedStop struct {
-	node   *ast.Node
-	reason string
+	node      *ast.Node
+	reason    string
+	producers []tagScanProducer
+}
+
+type tagFixedReachResult struct {
+	reason    string
+	producers []tagScanProducer
 }
 
 type tagFixedKey struct {
@@ -110,7 +116,7 @@ func (l *lowering) tagFixedStops(field string, typ *checker.Type) []tagFixedStop
 	s.tag, s.tagType = field, typ
 	s.carriers = map[*checker.Type]*checker.Type{}
 	s.receiverCache = map[*checker.Type]bool{}
-	s.reachCache = map[*ast.Node]string{}
+	s.reachCache = map[*ast.Node]tagFixedReachResult{}
 	reach := *s.reach
 	reach.s = &s
 	s.reach = &reach
@@ -118,7 +124,7 @@ func (l *lowering) tagFixedStops(field string, typ *checker.Type) []tagFixedStop
 		s.collectCarrier(node)
 	}
 	for _, node := range reach.dynamic {
-		s.stops = append(s.stops, tagFixedStop{node, "dynamic scope can write the tag"})
+		s.stops = append(s.stops, tagFixedStop{node: node, reason: "dynamic scope can write the tag"})
 	}
 	for _, node := range index.effects {
 		s.visit(node)
@@ -127,18 +133,23 @@ func (l *lowering) tagFixedStops(field string, typ *checker.Type) []tagFixedStop
 	if os.Getenv("ADAMIC_TAG_FIXED_TRACE") != "" {
 		for _, stop := range s.stops {
 			fmt.Fprintf(os.Stderr, "TAGFIXED %s %s %s\n", s.location(stop.node), field, stop.reason)
+			for _, producer := range stop.producers {
+				value := []rune(s.nodeText(producer.node))
+				fmt.Fprintf(os.Stderr, "  producer=%s %q why=%s\n", s.location(producer.node), string(value[:min(80, len(value))]), producer.why)
+			}
 		}
 	}
 	return s.stops
 }
 
-func (s *tagWriteScanner) receiverReach(node *ast.Node) string {
+func (s *tagWriteScanner) receiverReach(node *ast.Node) tagFixedReachResult {
 	if reason, ok := s.reachCache[node]; ok {
 		return reason
 	}
-	reason, _ := s.reach.reason(node)
-	s.reachCache[node] = reason
-	return reason
+	reason, producers := s.reach.reason(node)
+	result := tagFixedReachResult{reason, producers}
+	s.reachCache[node] = result
+	return result
 }
 
 // Adamic's premise (#db79g62) is that the public .d.ts is the contract.
@@ -171,7 +182,7 @@ func tagFixedHasOutsideCallers(owner *ast.Node) bool {
 type tagWriteScanner struct {
 	newOnly    map[*ast.Symbol]bool
 	tagType    *checker.Type
-	reachCache map[*ast.Node]string
+	reachCache map[*ast.Node]tagFixedReachResult
 	stops      []tagFixedStop
 
 	builtinUse    *ast.Node
@@ -448,10 +459,10 @@ func (s *tagWriteScanner) write(where, receiver, key, value *ast.Node, rule int,
 	// A definite non-carrier allocation can clear any kind of write, not
 	// just an indexed write. Unknown producers never clear it.
 	reach := s.receiverReach(receiver)
-	if reach == "no tagged allocation reaches" {
+	if reach.reason == "no tagged allocation reaches" {
 		return
 	}
-	s.report(where, typ, rule, form, reason+". "+reach)
+	s.report(where, typ, rule, form, reason+". "+reach.reason, reach.producers...)
 }
 
 func (s *tagWriteScanner) nodeText(node *ast.Node) string {
@@ -459,8 +470,8 @@ func (s *tagWriteScanner) nodeText(node *ast.Node) string {
 	return file.Text()[scanner.GetTokenPosOfNode(node, file, false):node.End()]
 }
 
-func (s *tagWriteScanner) report(where *ast.Node, typ *checker.Type, rule int, form, reason string) {
-	s.stops = append(s.stops, tagFixedStop{where, fmt.Sprintf("%s: %s", form, reason)})
+func (s *tagWriteScanner) report(where *ast.Node, typ *checker.Type, rule int, form, reason string, producers ...tagScanProducer) {
+	s.stops = append(s.stops, tagFixedStop{node: where, reason: fmt.Sprintf("%s: %s", form, reason), producers: producers})
 }
 
 func (s *tagWriteScanner) location(where *ast.Node) string {
@@ -838,7 +849,7 @@ func (s *tagWriteScanner) callValueMayCarry(node *ast.Node, typ *checker.Type, u
 	if !s.mayReceiveTag(typ) {
 		return false
 	}
-	return !useReach || s.receiverReach(node) != "no tagged allocation reaches"
+	return !useReach || s.receiverReach(node).reason != "no tagged allocation reaches"
 }
 
 func (s *tagWriteScanner) opaqueCallee(typ *checker.Type) bool {

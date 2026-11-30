@@ -21,7 +21,18 @@ const option: Option = {kind: "option"};
 
 func tagFixedFixture(t *testing.T, body string) (*lowering, *checker.Type) {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "main.ts")
+	return tagFixedFixtureModules(t, body, nil)
+}
+
+func tagFixedFixtureModules(t *testing.T, body string, modules map[string]string) (*lowering, *checker.Type) {
+	t.Helper()
+	dir := t.TempDir()
+	for name, source := range modules {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(source), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	path := filepath.Join(dir, "main.ts")
 	if err := os.WriteFile(path, []byte(tagFixedModel+body), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -202,6 +213,132 @@ func TestTagFixedCompilerInternalExports(t *testing.T) {
 				row.inside+` (target as any)[key] = value; } patch(option, "kind", "option");`)
 			if l.tagFixed("kind", typ) != row.fixed {
 				t.Fatalf("fixed = %v, stops = %+v", l.tagFixed("kind", typ), l.tagFixedStops("kind", typ))
+			}
+		})
+	}
+}
+
+// Keep the core declarations and the calls through tsc's namespace barrel.
+// The callers omit ancillary compiler fields but retain the receiver producers.
+func TestTagFixedCompilerCoreCallers(t *testing.T) {
+	const support = `
+const hasOwnProperty = Object.prototype.hasOwnProperty;
+function hasProperty(object: object, key: PropertyKey): boolean {
+    return hasOwnProperty.call(object, key);
+}
+`
+	const assign = `
+/** @internal */
+export function assign<T extends object>(t: T, ...args: (T | undefined)[]): T {
+    for (const arg of args) {
+        if (arg === undefined) continue;
+        for (const p in arg) {
+            if (hasProperty(arg, p)) {
+                t[p] = arg[p];
+            }
+        }
+    }
+    return t;
+}
+`
+	const copyProperties = `
+/** @internal */
+export function copyProperties<T1 extends T2, T2>(first: T1, second: T2): void {
+    for (const id in second) {
+        if (hasOwnProperty.call(second, id)) {
+            (first as any)[id] = second[id];
+        }
+    }
+}
+`
+	const watch = `
+import { copyProperties } from "./namespace.js";
+interface System { useCaseSensitiveFileNames: boolean; }
+interface WatchHost { onWatchStatusChange?: WatchStatusReporter | undefined; }
+type WatchStatusReporter = () => void;
+interface BuilderProgram {}
+type EmitAndSemanticDiagnosticsBuilderProgram = BuilderProgram;
+type CreateProgram<T extends BuilderProgram> = () => T;
+interface ProgramHost<T extends BuilderProgram> {
+    useCaseSensitiveFileNames(): boolean;
+    createProgram: CreateProgram<T> | undefined;
+}
+interface WatchCompilerHost<T extends BuilderProgram> extends ProgramHost<T>, WatchHost {}
+function createWatchHost(_system: System, reportWatchStatus: WatchStatusReporter | undefined): WatchHost {
+    return { onWatchStatusChange: reportWatchStatus };
+}
+
+/**
+ * Creates the watch compiler host that can be extended with config file or root file names and options host
+ *
+ * @internal
+ */
+export function createProgramHost<T extends BuilderProgram = EmitAndSemanticDiagnosticsBuilderProgram>(system: System, createProgram: CreateProgram<T> | undefined): ProgramHost<T> {
+    return { useCaseSensitiveFileNames: () => system.useCaseSensitiveFileNames, createProgram };
+}
+
+function createWatchCompilerHost<T extends BuilderProgram = EmitAndSemanticDiagnosticsBuilderProgram>(system: System, createProgram: CreateProgram<T> | undefined, reportWatchStatus?: WatchStatusReporter): WatchCompilerHost<T> {
+    const result = createProgramHost(system, createProgram) as WatchCompilerHost<T>;
+    copyProperties(result, createWatchHost(system, reportWatchStatus));
+    return result;
+}
+`
+	const commandLineParser = `
+import { assign } from "./namespace.js";
+type CompilerOptionsValue = string | number | boolean | undefined;
+type CompilerOptions = Record<string, CompilerOptionsValue>;
+type TSConfig = { compilerOptions: object; include?: string[]; exclude?: string[]; };
+function serializeCompilerOptions(options: CompilerOptions, _pathOptions: object) {
+    return new Map(Object.entries(options));
+}
+
+/** @internal */
+export function optionMapToObject(optionMap: Map<string, CompilerOptionsValue>): object {
+    return Object.fromEntries(optionMap);
+}
+
+export function convertToTSConfig(options: CompilerOptions, fileSpecs: { include: string[]; exclude: string[] } | undefined) {
+    const pathOptions = {};
+    const optionMap = serializeCompilerOptions(options, pathOptions);
+    const config: TSConfig & { watchOptions?: object; } = {
+        compilerOptions: {
+            ...optionMapToObject(optionMap),
+            showConfig: undefined,
+            configFile: undefined,
+        },
+        ...(fileSpecs ? { include: fileSpecs.include, exclude: fileSpecs.exclude } : {}),
+    };
+    const impliedCompilerOptions: Record<string, CompilerOptionsValue> = {};
+    assign(config.compilerOptions, optionMapToObject(serializeCompilerOptions(impliedCompilerOptions, pathOptions)));
+    return config;
+}
+`
+	for _, row := range []struct {
+		name, helper, source, producer, why string
+	}{
+		{"copyProperties", copyProperties, watch, "", ""},
+		{"copyProperties used as a value", copyProperties, watch + `const saved = copyProperties;`, "first: T1", "parameter with untracked callers or arguments"},
+		{"assign with dynamic options", assign, commandLineParser, "...optionMapToObject(optionMap)", "KindSpreadAssignment"},
+		{"assign with known options", assign, strings.Replace(commandLineParser, "...optionMapToObject(optionMap)", "strict: true", 1), "", ""},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			l, typ := tagFixedFixtureModules(t, row.source, map[string]string{
+				"core.ts": support + row.helper, "namespace.ts": `export * from "./core.js";`,
+			})
+			stops := l.tagFixedStops("kind", typ)
+			if row.producer == "" {
+				if len(stops) != 0 {
+					t.Fatalf("want fixed tag, got %+v", stops)
+				}
+				return
+			}
+			if len(stops) != 1 || !strings.HasSuffix(stops[0].reason, "reach unknown") || len(stops[0].producers) != 1 {
+				t.Fatalf("want one reach-unknown stop with one producer, got %+v", stops)
+			}
+			producer := stops[0].producers[0]
+			scanner := l.fixedTagIndex().scanner
+			if got := scanner.nodeText(producer.node); got != row.producer || producer.why != row.why {
+				t.Fatalf("unexpected producer %q why=%s", got, producer.why)
 			}
 		})
 	}
