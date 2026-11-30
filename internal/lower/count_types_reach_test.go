@@ -125,22 +125,28 @@ console.log(String(apply(one, 1) + box.f(2)));
 
 // A target any call of which the graph can't bound keeps its whole row, every closure the checker holds assignable:
 // Step's calls are apply's through f, which reaches one, and box.f's, which reads a property the graph doesn't
-// follow, so Step's row holds one and two, as asking every record gives (count_types_reach.go's rule 3, #wavembw).
-// Mutant (count-types-reach.mutants.md, A): rule 3 narrowed to the known calls' reach, and the row loses two.
+// follow, so Step's row holds two's function value, which only box.f's call reaches, and the equality hook finds it
+// the row the whole matrix gives (countTypeRows with no cut), as it does every rule 3 row (count_types_reach.go's rule
+// 3, #wavembw). Mutant (count-types-reach.mutants.md, A): rule 3 narrowed to the known calls' reach, and the row loses
+// two's function value. Not parallel: countTypeReachCompare reaches every lowering in the package while it's set.
 func TestCountTypeReachWholeRowWhereACallIsUnbounded(t *testing.T) {
-	t.Parallel()
+	comparison, failures := countTypeReachComparing(t)
 	program := countTypeReachLowered(t, countTypeReachRuleThreeSource)
 	key := countTypeReachCallIn(t, program, "apply")
-	property, _ := countTypeReachFind(program, func(node any) bool {
-		call, isCall := node.(ir.CallClosure)
-		_, throughProperty := call.Closure.(ir.Property)
-		return isCall && throughProperty
-	})
-	if property == nil || property.(ir.CallClosure).FunctionType != key {
-		t.Fatalf("box.f's call isn't a call through a property keyed by apply's Step (%v), so Step has no unbounded call", property)
+	calls := 0
+	for _, call := range countTypeCalls(program) {
+		if call.key == key {
+			calls++
+		}
 	}
-	if row, present := countTypeReachRow(program, key); !present || !slices.Equal(row, []string{"one_value", "two_value"}) {
-		t.Errorf("Step's row is %v (present %t), want its whole row, [one_value two_value]", row, present)
+	if calls != 2 {
+		t.Fatalf("%d calls are keyed by apply's Step, want apply's and box.f's", calls)
+	}
+	if found := failures(); len(found) != 0 || comparison.compared.Load() == 0 {
+		t.Fatalf("the equality hook compared %d rows and found these wrong:\n%s", comparison.compared.Load(), strings.Join(found, "\n"))
+	}
+	if row, present := countTypeReachRow(program, key); !present || !slices.Contains(row, "one_value") || !slices.Contains(row, "two_value") {
+		t.Errorf("Step's row is %v (present %t), want its whole row, one's and two's function values among it", row, present)
 	}
 }
 
@@ -325,27 +331,43 @@ func countTypeReachComparing(t *testing.T) (*countTypeReachComparison, func() []
 	}
 }
 
-// countTypeReachCastSource passes shout, a string function, to apply as a Step through a cast from unknown, so the
-// graph reaches shout at apply's call, and the checker holds shout's type not assignable to Step (#wavembw).
-const countTypeReachCastSource = `type Step = (n: number) => number;
-function shout(s: string): string { return s + "!"; }
-function apply(f: Step, n: number): number { return f(n); }
-const loose: unknown = shout;
-console.log(String(apply(loose as Step, 1)));
-`
-
-// Rule 2 keeps a reached closure only where the checker holds it assignable: shout reaches apply's call through a cast,
-// and the row leaves it out, as the whole row does, which the equality hook holds (Performance's mutant on wall 10 head
-// 2). Mutant (count-types-reach.mutants.md, C): the filter dropped, and Step's row holds shout, which its whole row
-// doesn't. Not parallel: countTypeReachCompare reaches every lowering in the package while it's set.
+// Rule 2 keeps a reached closure only where the checker holds it assignable: in a lowering built by hand, Step's two
+// calls reach f's function value, assignable to Step, and shout's, of (s: string) => string, which isn't, and Step's
+// row holds f's alone, as the whole row does (Performance's mutant on wall 10 head 2). No source road is known to put a
+// closure into a call it isn't assignable to: a cast from unknown to a function type is refused, and method
+// bivariance passes the checker. Mutant (count-types-reach.mutants.md, C): the filter dropped, and Step's row holds
+// shout's function value too.
 func TestCountTypeReachKeepsOnlyAssignableReachedClosures(t *testing.T) {
-	comparison, failures := countTypeReachComparing(t)
-	countTypeReachLowered(t, countTypeReachCastSource)
-	if found := failures(); len(found) != 0 {
-		t.Fatalf("the comparison found rows the cut made wrong:\n%s", strings.Join(found, "\n"))
+	t.Parallel()
+	program, check, _ := viewedElementsProgram(t, writeAgreementSource(t, "main.ts", "type Step = (n: number) => number;\nfunction f(n: number): number { return n; }\nfunction shout(s: string): string { return s; }\nconst held: Step = f;\nconsole.log(String(held(1)) + shout('a'));\n"))
+	entry := program.Files()[0]
+	function := countTypeClassesDeclared(t, check, entry, ast.KindFunctionDeclaration, "f")
+	shout := countTypeClassesDeclared(t, check, entry, ast.KindFunctionDeclaration, "shout")
+	step := countTypeClassesDeclared(t, check, entry, ast.KindVariableDeclaration, "held")
+	if !check.IsTypeAssignableTo(function, step) || check.IsTypeAssignableTo(shout, step) {
+		t.Fatalf("f's %s isn't assignable to %s, or shout's %s is, so nothing here is filtered", check.TypeToString(function), check.TypeToString(step), check.TypeToString(shout))
 	}
-	if comparison.compared.Load() == 0 || comparison.filtered.Load() == 0 {
-		t.Fatalf("the comparison compared %d rows and filtered %d reached closures, want shout filtered out of Step's row", comparison.compared.Load(), comparison.filtered.Load())
+	call := func(target int) ir.Statement {
+		return ir.Evaluate{Value: ir.CallClosure{Closure: ir.MakeClosure{Function: target}, Arguments: []ir.Expression{ir.NumberConstant{Value: 1}}, FunctionType: int(step.Id()), Returns: ir.Number}}
+	}
+	result := &ir.Program{
+		Locals: []ir.Local{{Name: "n", Type: ir.Number, Function: 0}, {Name: "s", Type: ir.String, Function: 1}},
+		Functions: []ir.Function{
+			{Name: "f_value", Parameters: []int{0}, Returns: ir.Number, Closure: true, Body: []ir.Statement{ir.Return{Value: ir.Read{Local: 0, Of: ir.Number}}}},
+			{Name: "shout_value", Parameters: []int{1}, Returns: ir.String, Closure: true, Body: []ir.Statement{ir.Return{Value: ir.Read{Local: 1, Of: ir.String}}}},
+			{Name: "caller", Body: []ir.Statement{call(0), call(1)}},
+		},
+	}
+	lowering := &lowering{program: program, checker: check, result: result, this: -1, functionIndex: -1}
+	lowering.closureRecords = []closureRecord{{proven: function, function: 0}, {proven: shout, function: 1}}
+	if err := lowering.countTypeTargets(map[int]*checker.Type{int(step.Id()): step}); err != nil {
+		t.Fatalf("countTypeTargets: %v", err)
+	}
+	if reached := lowering.reachedCountTargets[int(step.Id())]; !reached[0] || !reached[1] {
+		t.Fatalf("the walk's reach at Step's calls is %v, want f's and shout's function values, 0 and 1", reached)
+	}
+	if row := lowering.result.FunctionTypeTargets[int(step.Id())]; !slices.Equal(row, []int{0}) {
+		t.Errorf("Step's row is %v, want f's function value alone, [0]: shout's isn't assignable to Step", row)
 	}
 }
 
