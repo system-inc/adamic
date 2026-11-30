@@ -434,6 +434,9 @@ func (l *lowering) inferTypes(declared *checker.Type, instantiated *checker.Type
 	if declared == nil || instantiated == nil {
 		return
 	}
+	// A NoInfer<T> stands where its T does (withoutNoInfer): the binders inside a parameter declared
+	// NoInfer<readonly T[][]> are read back through the array as T's would be (#dwr9t5a).
+	declared, instantiated = withoutNoInfer(declared), withoutNoInfer(instantiated)
 	// Optional implementation parameters and results can wrap the same generic
 	// binder that the resolved overload exposes directly. Infer from the present
 	// member; an absent argument supplies no evidence about that binder.
