@@ -45,26 +45,47 @@ func (f *cycleFinder) noteRecordCell(local int, proven *checker.Type) {
 // regions (#a9e21hc). A record a cycle's types only pass near, never written into a slot on it
 // (method_bind.a's dictionary, reached through function values), isn't on any cycle at run time, so it
 // lowers.
+//
+// A first-link run of findCycles (f.gathered) keeps every such seed and cell in recordStop, gathered
+// (firstLinkFindings), passing over a write or a cell in a unit trapped already, whose stub replaced it; any other
+// keeps the first. A write lowering didn't record has no site, so it stays a stop at the file alone, a Gap.
 func (f *cycleFinder) judgeRecordSlots() {
+	gather := f.gathered != nil
+	var gathered firstLinkFindings
 	for _, note := range f.recordSlots {
 		if !f.unselectedRecord(note.records) {
 			continue
 		}
 		what := "a record written into a graph slot, where " + f.writtenAt(note.write) + " may close a cycle through it, in a graph program: a record of a type the program's graph doesn't select can't join a graph region"
+		var stop error
 		if note.write.Site == 0 {
 			// A write lowering didn't record: still stopped, at the program, and writtenAt names its function.
-			f.recordStop = &NotYet{Where: f.l.result.Source, What: what}
+			stop = &NotYet{Where: f.l.result.Source, What: what}
+		} else {
+			if f.l.firstLinkSkips(f.l.writeSites[note.write.Site-1].node) {
+				continue
+			}
+			stop = f.l.notYet(f.l.writeSites[note.write.Site-1].node, what)
+		}
+		if !gather {
+			f.recordStop = stop
 			return
 		}
-		f.recordStop = f.l.notYet(f.l.writeSites[note.write.Site-1].node, what)
-		return
+		gathered.add(stop)
 	}
 	// A captured cell assigned again with a value that can be a record seeds a cycle through that record.
 	for _, note := range f.recordCells {
-		if f.unselectedRecord(note.records) {
-			f.recordStop = f.l.notYet(f.l.localNodes[note.local], "a record held by '"+f.l.result.Locals[note.local].Name+"', a variable a function value captures and the program assigns again, on a cycle, in a graph program: a record of a type the program's graph doesn't select can't join a graph region")
-			return
+		if f.unselectedRecord(note.records) && !f.l.firstLinkSkips(f.l.localNodes[note.local]) {
+			stop := f.l.notYet(f.l.localNodes[note.local], "a record held by '"+f.l.result.Locals[note.local].Name+"', a variable a function value captures and the program assigns again, on a cycle, in a graph program: a record of a type the program's graph doesn't select can't join a graph region")
+			if !gather {
+				f.recordStop = stop
+				return
+			}
+			gathered.add(stop)
 		}
+	}
+	if len(gathered.stops) != 0 {
+		f.recordStop = gathered.err()
 	}
 }
 

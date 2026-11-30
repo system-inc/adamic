@@ -1,0 +1,10 @@
+--- a/internal/lower/graph_types.go
++++ b/internal/lower/graph_types.go
+@@ -671,6 +671,7 @@
+ // fails only when its target holds a field that isn't a plain scalar. Gather takes every view's stop, in a
+ // first-link run of findCycles, where any other ends at the first (firstLinkFindings).
+ func (f *cycleFinder) viewPairGuard(gather bool) error {
++	gather = false
+ 	var gathered firstLinkFindings
+ 	// taken says whether stop is the guard's answer: the first, unless it gathers.
+ 	taken := func(stop error) bool {

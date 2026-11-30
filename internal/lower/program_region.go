@@ -137,9 +137,9 @@ func (l *lowering) selectProgramMembership(f *cycleFinder, modules []*ast.Source
 		}
 	}
 	if len(plan.types) != 0 && plan.refusal == nil {
-		plan.refusal = f.viewPairGuard()
+		plan.refusal = f.viewPairGuard(false)
 		if plan.refusal == nil {
-			plan.refusal = f.graphAdoptionBoundary()
+			plan.refusal = f.graphAdoptionBoundary(false)
 		}
 	}
 

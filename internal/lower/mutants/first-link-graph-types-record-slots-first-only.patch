@@ -1,0 +1,11 @@
+--- a/internal/lower/graph_records.go
++++ b/internal/lower/graph_records.go
+@@ -50,7 +50,7 @@
+ // (firstLinkFindings), passing over a write or a cell in a unit trapped already, whose stub replaced it; any other
+ // keeps the first. A write lowering didn't record has no site, so it stays a stop at the file alone, a Gap.
+ func (f *cycleFinder) judgeRecordSlots() {
+-	gather := f.gathered != nil
++	gather := false
+ 	var gathered firstLinkFindings
+ 	for _, note := range f.recordSlots {
+ 		if !f.unselectedRecord(note.records) {

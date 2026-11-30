@@ -415,15 +415,20 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 	}
 	// The view pair guard and the boundary's refusal come before a plan's stop, so a program either
 	// refuses reads the stop it always has.
-	// Each of these ends at its first stop, so a gathered run asks a run again to judge past it.
-	flows := f.graphFlows()
-	if err := f.viewPairGuard(); err != nil && f.stop(err, true) {
+	// Any lowering but a first-link one ends each of these at its first stop. A first-link run of findCycles
+	// (f.gathered) has each gather every stop it meets, each at its own site, and asks a run again once, so
+	// findCycles runs once for them rather than once for each, where on tsc each judgment's next stop took a run
+	// of its own, some 91 s a run (#wavembw wall 13, J-wq2v3gv, Compiler's ruling). The boundary's
+	// program-wide stops stay one each (graphAdoptionBoundary).
+	gather := f.gathered != nil
+	flows := f.graphFlows(gather)
+	if err := f.viewPairGuard(gather); err != nil && f.stop(err, true) {
 		return err
 	}
 	// The boundary's refusals come first, so the older record form, ObjectLiteral{Record}, keeps its own
 	// words; then a record of a type the graph doesn't select written into a graph slot on a cycle
 	// (#a9e21hc, #1vb0x5s); then a graph value through an expression the plan doesn't follow (#y7wexf5).
-	if err := f.graphAdoptionBoundary(); err != nil && f.stop(err, true) {
+	if err := f.graphAdoptionBoundary(gather); err != nil && f.stop(err, true) {
 		return err
 	}
 	if f.recordStop != nil && f.stop(f.recordStop, true) {
@@ -663,8 +668,18 @@ type viewPairStep struct {
 // finder never walks, so a cycle through it could go unnoticed: in a graph program it's NotYet,
 // failing closed (Adamic's ruling, Nov 8). A view reads its source's fields as its own, so the pair
 // is followed through same-named fields too. A view with no source names nothing to relate, and
-// fails only when its target holds a field that isn't a plain scalar.
-func (f *cycleFinder) viewPairGuard() error {
+// fails only when its target holds a field that isn't a plain scalar. Gather takes every view's stop, in a
+// first-link run of findCycles, where any other ends at the first (firstLinkFindings).
+func (f *cycleFinder) viewPairGuard(gather bool) error {
+	var gathered firstLinkFindings
+	// taken says whether stop is the guard's answer: the first, unless it gathers.
+	taken := func(stop error) bool {
+		if !gather {
+			return true
+		}
+		gathered.add(stop)
+		return false
+	}
 	for _, view := range f.l.viewSources {
 		// A first-link lowering passes over a view made inside a trapped unit: the unit's stub replaced the cast,
 		// so no value is ever seen through it. A live view still stops here, which traps it, and the run again
@@ -676,7 +691,10 @@ func (f *cycleFinder) viewPairGuard() error {
 		if view.source == nil {
 			for _, field := range f.fields(f.l.checker.GetNonNullableType(target)) {
 				if !viewPairScalarField(f.l.representation(f.l.checker.GetTypeOfSymbol(field))) {
-					return f.l.notYet(view.node, "a view with no source type of "+f.l.checker.TypeToString(target)+" in a graph program, which holds a reference field the cycle finder can't follow yet")
+					if stop := f.l.notYet(view.node, "a view with no source type of "+f.l.checker.TypeToString(target)+" in a graph program, which holds a reference field the cycle finder can't follow yet"); taken(stop) {
+						return stop
+					}
+					break
 				}
 			}
 			continue
@@ -697,9 +715,11 @@ func (f *cycleFinder) viewPairGuard() error {
 		for _, step := range failure.through {
 			what += " through " + step.name + " (" + f.l.checker.TypeToString(step.source) + " as " + f.l.checker.TypeToString(step.target) + ")"
 		}
-		return f.l.notYet(view.node, what)
+		if stop := f.l.notYet(view.node, what); taken(stop) {
+			return stop
+		}
 	}
-	return nil
+	return gathered.err()
 }
 
 // viewPairFailure is how a view of source as target fails viewPairGuard, or nil. A pair already
@@ -989,11 +1009,23 @@ func viewPairScalarField(of ir.Type, known bool) bool {
 // view (viewPairGuard). A dynamic read (DynamicProperty, DynamicKeyedProperty) stays stopped: it owns
 // nothing, but it's the stop that holds a bound closure's length, which reads 0 where Node gives the
 // target's (#0ty4971, pinned by function_bind_length_test.go), so it lifts with that fix, not here.
-func (f *cycleFinder) graphAdoptionBoundary() error {
+//
+// A first-link lowering passes over a view or an allocation graphUnplanned recorded in a unit trapped already,
+// whose stub replaced it. Gather, in a first-link run of findCycles, takes every stop with a site of its own,
+// each such view and allocation, where any other ends at the first. The dynamic-shape stop is one for the whole
+// program, at the first dynamic site lowering met, since its IR keeps no site of its own, so it stays one finding,
+// met again in every run. Past any of these the pair, NodeArray and decode stops aren't judged, as in any other
+// lowering, which ends at the first stop: on tsc they've never run in a first link, and they ask the checker's
+// relations of every site.
+func (f *cycleFinder) graphAdoptionBoundary(gather bool) error {
 	reason := ""
 	var site *ast.Node
 	decodes := false
+	var gathered firstLinkFindings
 	for _, view := range f.l.viewSources {
+		if f.l.firstLinkSkips(view.node) {
+			continue
+		}
 		for _, side := range []struct {
 			word   string
 			proven *checker.Type
@@ -1006,7 +1038,12 @@ func (f *cycleFinder) graphAdoptionBoundary() error {
 			if hosted.Flags()&(checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess) != 0 {
 				what = ", a type parameter that could be a host object's type,"
 			}
-			return f.l.notYet(view.node, "a view "+side.word+" "+f.l.checker.TypeToString(side.proven)+" holding "+f.l.checker.TypeToString(hosted)+what+" in a graph program, whose provenance the host binding holds")
+			stop := f.l.notYet(view.node, "a view "+side.word+" "+f.l.checker.TypeToString(side.proven)+" holding "+f.l.checker.TypeToString(hosted)+what+" in a graph program, whose provenance the host binding holds")
+			if !gather {
+				return stop
+			}
+			gathered.add(stop)
+			break
 		}
 	}
 	inspect := func(node any) bool {
@@ -1040,7 +1077,11 @@ func (f *cycleFinder) graphAdoptionBoundary() error {
 		if site != nil {
 			where = f.l.program.Where(site)
 		}
-		return &Refused{Where: where, What: reason, Fix: "keep records, checked ObjectCalls and dynamic shapes outside graph adoption (adamic/cycle-capable)"}
+		stop := &Refused{Where: where, What: reason, Fix: "keep records, checked ObjectCalls and dynamic shapes outside graph adoption (adamic/cycle-capable)"}
+		if !gather {
+			return stop
+		}
+		gathered.add(stop)
 	}
 	// The decoder makes its objects and arrays in the runtime with no graph plan, so in a graph program
 	// a decoded value that holds a container can be closed into a cycle outside every region and leak
@@ -1050,9 +1091,18 @@ func (f *cycleFinder) graphAdoptionBoundary() error {
 	// only through the entries array, so a pair stored alone stays counted, measured freeing 7 of 16
 	// (Memory's e3 on #y7wexf5). What else lowering makes, toSorted, toReversed, Map.groupBy and a
 	// record's values among it, graphFlows plans where it's made.
-	if len(f.l.graphUnplanned) != 0 {
-		first := f.l.graphUnplanned[0]
-		return f.l.notYet(first.node, first.what+" in a graph program, whose result lowering makes outside the program's graph regions")
+	for _, unplanned := range f.l.graphUnplanned {
+		if f.l.firstLinkSkips(unplanned.node) {
+			continue
+		}
+		stop := f.l.notYet(unplanned.node, unplanned.what+" in a graph program, whose result lowering makes outside the program's graph regions")
+		if !gather {
+			return stop
+		}
+		gathered.add(stop)
+	}
+	if len(gathered.stops) != 0 {
+		return gathered.err()
 	}
 	if site := f.unplannedPair(); site != nil {
 		what := "a Map's or a Set's [key, value] pair in a graph program, whose type the checker didn't name"
