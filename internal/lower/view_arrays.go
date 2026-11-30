@@ -390,13 +390,14 @@ func elementContractCheckable(program *ir.Program, id ir.ViewContractID, seen ma
 // findCycles, whose checkLazyViewReads asks this, runs once for them all rather than once for each, as
 // checkRangeUnionReads does (#wavembw wall 13, Compiler's ruling): on tsc's first link findCycles ran 15 times,
 // some 88 s a run, with checkViewArrays returning a stop in each (J-6q857cr). It runs again once whenever it found
-// anything, to meet what no trap took away, which firstLinkPass counts as a repeat. Two more things keep a gathered
-// run from reporting what it already reported. A recorded use or cast inside a unit trapped already is passed over
-// (firstLinkSkipsAt), as a pass over a table lowering recorded does: its code is the stub, where it stopped again
-// in every run again. And a road the walk reaches whose stop names only program.Source, no site, is that use's stop
-// again where a use of the same member stopped on the same array this run at its own site (stoppedUses), never a
-// second row that firstLinkPass can't place, a Gap that would abandon the judgment and the run again; any other is
-// gathered.
+// anything, to meet what no trap took away, which firstLinkPass counts as a repeat. A recorded use or cast inside a
+// unit trapped already is passed over (firstLinkSkipsAt), as a pass over a table lowering recorded does: its code
+// is the stub, where it stopped again in every run again. A road the walk reaches, where the IR keeps no node,
+// names in a first link the function whose body holds it, or the statement of Main, through stopWhere (walkStop),
+// so firstLinkPass traps that unit: named by the file alone it was a row no unit holds, a Gap that abandoned
+// findCycles' judgment, 19 of them on tsc (J-3shev2b, wall 14). A use's stop and the walk's in one function trap
+// the same unit, so the second is passed over as lying in a unit the run trapped. Any other lowering names the
+// file alone, as it always has.
 func (l *lowering) checkViewArrays() error {
 	if counter := viewArraysRuns.Load(); counter != nil {
 		counter.Add(1)
@@ -549,19 +550,19 @@ func (l *lowering) checkViewArrays() error {
 	stop := func(where, member string) {
 		take(&NotYet{Where: where, What: "a checked view's array read through " + member + " (not checked yet)"})
 	}
-	// stoppedUses is, in a first-link lowering, each recorded use's array that stopped at its own site this run,
-	// by its member, and unplaced is stop at program.Source for a road the walk reaches with array, passing over
-	// the one that use stopped already.
-	stoppedUses := map[string][]ir.Expression{}
-	unplaced := func(member string, array ir.Expression) {
+	// site is where the walk is: the function whose body it walks, or the statement of Main. walkStop is stop for a
+	// road the walk reaches, where the IR keeps no node: in a first link at the site's unit (stopWhere), and in any
+	// other lowering at the file alone, as it always was.
+	site := stopSite{function: -1, statement: -1}
+	walkStop := func(member string) {
+		where := program.Source
 		if l.firstLinkTraps {
-			for _, stopped := range stoppedUses[member] {
-				if reflect.DeepEqual(stopped, array) {
-					return
-				}
-			}
+			where = l.stopWhere(site)
 		}
-		stop(program.Source, member)
+		if w13 {
+			w13WalkStop(site, where, member)
+		}
+		stop(where, member)
 	}
 	for _, cast := range program.ViewArrayCasts {
 		origins := append([]ir.Expression{}, program.ViewOrigins[:cast.OriginStart]...)
@@ -589,9 +590,6 @@ func (l *lowering) checkViewArrays() error {
 	for _, use := range program.ViewArrayUses {
 		if ((!use.Whole && demanded(use.Array)) || (use.Whole && wholeDemanded(use.Array))) && !l.firstLinkSkipsAt(use.Where) {
 			stop(use.Where, use.Member)
-			if l.firstLinkTraps {
-				stoppedUses[use.Member] = append(stoppedUses[use.Member], use.Array)
-			}
 		}
 	}
 	rewrite := func(node any) any {
@@ -650,7 +648,7 @@ func (l *lowering) checkViewArrays() error {
 			array = value.Array
 			for _, other := range value.Others {
 				if demanded(other) {
-					unplaced("concat", other)
+					walkStop("concat")
 				}
 			}
 		case ir.JSONEncode:
@@ -675,25 +673,25 @@ func (l *lowering) checkViewArrays() error {
 				for _, arg := range value.Arguments {
 					if arg.Type() == ir.Array && demanded(arg) {
 						// Only an array let through the earlier Object.values/entries refusal reaches this stop; today none is.
-						unplaced("Object."+value.Method, arg)
+						walkStop("Object." + value.Method)
 					}
 				}
 			}
 			if value.Method == "keys" || value.Method == "values" || value.Method == "entries" {
 				for _, arg := range value.Arguments {
 					if elementDemanded(arg) {
-						unplaced("Object."+value.Method, arg)
+						walkStop("Object." + value.Method)
 					}
 				}
 			}
 		case ir.ObjectKeys:
 			if elementDemanded(value.Object) {
-				unplaced("Object.keys", value.Object)
+				walkStop("Object.keys")
 			}
 		case ir.ArrayLiteral:
 			for i, item := range value.Elements {
 				if i < len(value.Spread) && value.Spread[i] && demanded(item) {
-					unplaced("spread", item)
+					walkStop("spread")
 				}
 			}
 			return node
@@ -714,7 +712,7 @@ func (l *lowering) checkViewArrays() error {
 			return node
 		}
 		if whole && wholeDemanded(array) {
-			unplaced(road.member, array)
+			walkStop(road.member)
 			return node
 		}
 		if array == nil || array.Type() != ir.Array {
@@ -754,10 +752,10 @@ func (l *lowering) checkViewArrays() error {
 			take(&NotYet{Where: check.Where, What: "an array element read in a program with legacy nullable-pointer storage"})
 		}
 		if needed && !road.handout && !road.noElement {
-			unplaced(road.member, array)
+			walkStop(road.member)
 		}
 		if needed && road.handout && check == nil {
-			unplaced(road.member, array)
+			walkStop(road.member)
 		}
 		if check != nil && needed && check.Contract != 0 && !elementContractCheckable(program, check.Contract, map[ir.ViewContractID]bool{}) {
 			stop(check.Where, road.member)
@@ -785,10 +783,23 @@ func (l *lowering) checkViewArrays() error {
 		}
 		return node
 	}
-	program.Main = rewriteShapeStatements(program.Main, rewrite)
+	if l.firstLinkTraps && program.Main != nil {
+		// One statement at a time, so a stop the walk makes names the statement it lies in. A new slice, since Main
+		// may share its array with what it was appended from (forwarderValues).
+		rewritten := make([]ir.Statement, len(program.Main))
+		for index := range program.Main {
+			site = stopSite{function: -1, statement: index}
+			rewritten[index] = rewriteShapeStatements(program.Main[index:index+1], rewrite)[0]
+		}
+		program.Main = rewritten
+	} else {
+		program.Main = rewriteShapeStatements(program.Main, rewrite)
+	}
 	for i := range program.Functions {
+		site = stopSite{function: i, statement: -1}
 		program.Functions[i].Body = rewriteShapeStatements(program.Functions[i].Body, rewrite)
 	}
+	w13WalkEnd()
 	// Pure annotations must not leave checker-private symbol names in programs
 	// that have no view reads. They are dead after the ordinary reads are restored.
 	if len(program.ViewOrigins) == 0 {

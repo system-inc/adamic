@@ -94,6 +94,47 @@ func w13Findings(gathered *firstLinkFindings) {
 	}
 }
 
+// w13Walk counts the stops checkViewArrays' walk made in its run: placed by a function's body, by a statement of
+// Main, or unplaced (stopWhere's ""), each member's distinct (where, member) pairs among the unplaced.
+var w13Walk struct {
+	function, statement, unplaced int
+	unplacedMembers                map[string]int
+}
+
+// w13WalkStop counts one of the walk's stops.
+func w13WalkStop(site stopSite, where, member string) {
+	switch {
+	case where == "":
+		w13Walk.unplaced++
+		if w13Walk.unplacedMembers == nil {
+			w13Walk.unplacedMembers = map[string]int{}
+		}
+		kind := "function"
+		if site.function < 0 {
+			kind = "statement"
+		}
+		w13Walk.unplacedMembers[kind+" "+member]++
+	case site.function >= 0:
+		w13Walk.function++
+	default:
+		w13Walk.statement++
+	}
+}
+
+// w13WalkEnd prints a W13 WALK line for the run and starts the next run's count.
+func w13WalkEnd() {
+	if !w13 {
+		return
+	}
+	members := make([]string, 0, len(w13Walk.unplacedMembers))
+	for member, count := range w13Walk.unplacedMembers {
+		members = append(members, fmt.Sprintf("%s=%d", member, count))
+	}
+	sort.Strings(members)
+	fmt.Fprintf(os.Stderr, "W13 WALK findCyclesRun=%d placedByFunction=%d placedByStatement=%d unplaced=%d unplacedByKindAndMember=[%s]\n", w13FindCyclesRuns.Load(), w13Walk.function, w13Walk.statement, w13Walk.unplaced, strings.Join(members, "; "))
+	w13Walk.function, w13Walk.statement, w13Walk.unplaced, w13Walk.unplacedMembers = 0, 0, 0, nil
+}
+
 // w13Seconds is nanoseconds as seconds, to a tenth.
 func w13Seconds(nanoseconds int64) string {
 	return fmt.Sprintf("%.1fs", float64(nanoseconds)/1e9)

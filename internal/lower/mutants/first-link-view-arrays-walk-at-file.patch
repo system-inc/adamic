@@ -1,0 +1,11 @@
+--- a/internal/lower/view_arrays.go
++++ b/internal/lower/view_arrays.go
+@@ -546,7 +546,7 @@
+ 	site := stopSite{function: -1, statement: -1}
+ 	walkStop := func(member string) {
+ 		where := program.Source
+-		if l.firstLinkTraps {
++		if false {
+ 			where = l.stopWhere(site)
+ 		}
+ 		stop(where, member)
