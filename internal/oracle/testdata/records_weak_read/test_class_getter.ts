@@ -1,5 +1,5 @@
 // Language's t06 on #x71hrrs: a class whose getter answers the weak field reaches Fields by plain assignability,
-// beside a record. The read is a test, so the record's object member needs no hold, and the class instance is
+// beside a record. The record branch can hold its object member by tag, and the class instance is
 // read by name (#gshbgts). Node prints the two keys, truthy, 1 and falsy.
 type Value = object | string | number | boolean;
 interface Table { [key: string]: number | string | boolean | undefined; exports: string }
