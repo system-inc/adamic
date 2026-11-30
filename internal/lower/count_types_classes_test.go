@@ -11,11 +11,14 @@ import (
 )
 
 // countTypeClassesSource has three functions of one type, each called: their three records are identical, so one
-// source class, and their three callee types are identical, so one target class (#mh5kdde).
+// source class, and their three callee types are identical, so one target class (#mh5kdde). Each is called through
+// an object's property, a callee the allocation flow graph can't bound, so each callee type keeps its whole row and
+// every record class is asked against it (count_types_reach.go's rule 3, #wavembw).
 const countTypeClassesSource = `function increment(n: number): number { return n + 1; }
 function decrement(n: number): number { return n - 1; }
 function doubled(n: number): number { return n * 2; }
-console.log(String(increment(1) + decrement(2) + doubled(3)));
+const steps = { increment, decrement, doubled };
+console.log(String(steps.increment(1) + steps.decrement(2) + steps.doubled(3)));
 `
 
 // countTypeClassesCompareSource has two function types of one call shape, (n: number) => number and
@@ -83,8 +86,9 @@ console.log(String(box.size));
 
 // countTypeTargets asks the checker once per pair of classes. In countTypeClassesSource increment, decrement and
 // doubled are three records of one class, and typeof each, the callees, three targets of one class, so every run
-// classes away at least two records and two targets, and its asks are its source classes times its target classes,
-// less the pairs the primitive prune answers without asking (countTypePrimitive), n's number among the targets.
+// classes away at least two records and two targets, and its asks are the pairs of classes the reach cut leaves, here
+// its source classes times the classes of the callees it gives their whole rows, less the pairs the primitive prune
+// answers without asking (countTypePrimitive).
 // Were the program's records only the three, a run asks once per target class: one source class, so 1 × the target
 // classes. Mutant: the classing dropped (one class per type), in countTypeClasses
 // `if checker.Checker_isTypeIdenticalTo(typeChecker, representatives[held], proven) {` to `if false {`, and records
@@ -226,8 +230,9 @@ func TestCountTypeTargetsKeepMethodsApartFromFunctions(t *testing.T) {
 	lowering := &lowering{program: program, checker: check, result: &ir.Program{}, this: -1, functionIndex: -1}
 	// The functions' indices are the records' own: optional is 0 and rest is 1 (#mh5kdde).
 	lowering.closureRecords = []closureRecord{{proven: function, function: 0}, {proven: rest, function: 1}}
-	if err := lowering.countTypeTargets(map[int]*checker.Type{int(function.Id()): function, int(method.Id()): method}); err != nil {
-		t.Fatalf("countTypeTargets: %v", err)
+	// The whole matrix, as every target gets with no reach cut: the hand-built program holds no call (count_types_reach.go).
+	if err := lowering.countTypeRows(map[int]*checker.Type{int(function.Id()): function, int(method.Id()): method}, nil); err != nil {
+		t.Fatalf("countTypeRows: %v", err)
 	}
 	if row := lowering.result.FunctionTypeTargets[int(method.Id())]; !slices.Equal(row, []int{0, 1}) {
 		t.Errorf("the method's type %s has row %v, not optional and rest [0 1]", check.TypeToString(method), row)
