@@ -1,0 +1,11 @@
+--- a/adapt.cjs
++++ b/adapt.cjs
+@@ -331,7 +331,7 @@
+         const original = `    const afterProgramCreate = (builderProgram: EmitAndSemanticDiagnosticsBuilderProgram) => ${body};`;
+         let text = normalize(node.getText());
+         text = one(text, "})" + ": WatchCompilerHost", `}, ${parameter}): WatchCompilerHost`);
+-        const selected = "    const afterProgramCreateCallback = wrapAfterProgramCreate ? wrapAfterProgramCreate(afterProgramCreate) : afterProgramCreate;";
++        const selected = "    const afterProgramCreateCallback = wrapAfterProgramCreate ? (void afterProgramCreate, wrapAfterProgramCreate(afterProgramCreate)) : afterProgramCreate;";
+         text = one(text, "    const host:", original + "\n" + selected + "\n    const host:");
+         text = one(text, normalize(slot.getText()),
+             "afterProgramCreate: afterProgramCreateCallback");
