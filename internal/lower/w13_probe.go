@@ -98,7 +98,7 @@ func w13Findings(gathered *firstLinkFindings) {
 // Main, or unplaced (stopWhere's ""), each member's distinct (where, member) pairs among the unplaced.
 var w13Walk struct {
 	function, statement, unplaced int
-	unplacedMembers                map[string]int
+	unplacedMembers               map[string]int
 }
 
 // w13WalkStop counts one of the walk's stops.
