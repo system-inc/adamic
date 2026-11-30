@@ -1,0 +1,5 @@
+type Each = (item: string) => string;
+const pass: Each = (item) => item;
+const box: { f: Each } = { f: pass };
+const collect = (...items: string[]): string => items.map(pass).join(';');
+console.log(collect('a', 'b') + ' ' + box.f('c'));

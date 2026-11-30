@@ -1,0 +1,2 @@
+const count = (...values: number[]): number => values.length;
+console.log(String(count(1, 2, 3)));
