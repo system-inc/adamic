@@ -1,11 +1,12 @@
 package lower
 
 import (
+	"sort"
+
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/load"
-	"sort"
 )
 
 // The measurement accepts checker programs that cannot be lowered as a whole.
@@ -13,6 +14,7 @@ import (
 // As with the copied IR used by lowering's reach checks, numbering it cannot
 // affect lowering. Unsupported producers are reads with no tracked source.
 type tagScanReach struct {
+	objectUses    map[*ast.Symbol][]*ast.Node
 	usesArguments map[*ast.Node]bool
 	s             *tagWriteScanner
 	writes        map[*ast.Symbol][]tagScanWrite
@@ -24,7 +26,7 @@ type tagScanReach struct {
 
 func newTagScanReach(s *tagWriteScanner) *tagScanReach {
 	r := &tagScanReach{
-		s: s, writes: map[*ast.Symbol][]tagScanWrite{}, calls: map[*ast.Node][]*ast.Node{},
+		s: s, objectUses: map[*ast.Symbol][]*ast.Node{}, writes: map[*ast.Symbol][]tagScanWrite{}, calls: map[*ast.Node][]*ast.Node{},
 		returns: map[*ast.Node][]*ast.Node{}, escaped: map[*ast.Node]bool{}, usesArguments: map[*ast.Node]bool{},
 	}
 	for file := range s.files {
@@ -133,7 +135,12 @@ func (r *tagScanReach) index(node *ast.Node) {
 		if ast.IsPartOfTypeNode(node) || node.Parent.Kind == ast.KindTypeQuery {
 			return
 		}
-		if owner := r.function(node); owner != nil {
+		symbol := r.symbol(node)
+		if symbol != nil && symbol.ValueDeclaration != nil && symbol.ValueDeclaration.Name() != node &&
+			tagScanConstObject(symbol.ValueDeclaration) != nil {
+			r.objectUses[symbol] = append(r.objectUses[symbol], node)
+		}
+		if owner := tagScanFunctionDeclaration(symbol); owner != nil {
 			parent := node.Parent
 			if parent.Kind == ast.KindFunctionDeclaration && parent.Name() == node {
 				return
@@ -150,6 +157,102 @@ func (r *tagScanReach) index(node *ast.Node) {
 			}
 		}
 	}
+}
+
+// Only a local binding, initialized once to an object literal, is eligible
+// for the field step. Exported objects can have uses outside the scan.
+func tagScanConstObject(decl *ast.Node) *ast.Node {
+	if decl.Kind != ast.KindVariableDeclaration || decl.Parent.Kind != ast.KindVariableDeclarationList ||
+		decl.Parent.Flags&ast.NodeFlagsConst == 0 {
+		return nil
+	}
+	init := tagScanUnwrap(decl.Initializer())
+	if init == nil || init.Kind != ast.KindObjectLiteralExpression {
+		return nil
+	}
+	for owner := decl.Parent; owner != nil; owner = owner.Parent {
+		if ast.IsFunctionLike(owner) {
+			return init
+		}
+	}
+	return nil
+}
+
+func tagScanOwnField(literal *ast.Node, name string) *ast.Node {
+	var initializer *ast.Node
+	for _, property := range literal.AsObjectLiteralExpression().Properties.Nodes {
+		key := property.Name()
+		if key == nil || (key.Kind != ast.KindIdentifier && key.Kind != ast.KindStringLiteral && key.Kind != ast.KindNumericLiteral) ||
+			key.Text() == "__proto__" {
+			return nil
+		}
+		if key.Text() != name {
+			continue
+		}
+		if initializer != nil {
+			return nil
+		}
+		switch property.Kind {
+		case ast.KindPropertyAssignment:
+			initializer = property.Initializer()
+		case ast.KindShorthandPropertyAssignment:
+			if property.AsShorthandPropertyAssignment().ObjectAssignmentInitializer != nil {
+				return nil
+			}
+			initializer = key
+		default:
+			return nil
+		}
+	}
+	return initializer
+}
+
+func (r *tagScanReach) localField(read *ast.Node) *ast.Node {
+	receiver := tagScanUnwrap(read.Expression())
+	if receiver == nil || receiver.Kind != ast.KindIdentifier {
+		return nil
+	}
+	symbol := r.symbol(receiver)
+	if symbol == nil || symbol.ValueDeclaration == nil || len(symbol.Declarations) != 1 || len(r.writes[symbol]) != 0 {
+		return nil
+	}
+	literal := tagScanConstObject(symbol.ValueDeclaration)
+	if literal == nil {
+		return nil
+	}
+	for _, use := range r.objectUses[symbol] {
+		ref := use
+		for ref.Parent != nil && isTagScanCalleeWrapper(ref.Parent, ref) {
+			ref = ref.Parent
+		}
+		member := ref.Parent
+		if member == nil {
+			return nil
+		}
+		name := tagScanAccessName(member)
+		if name == nil || member.Expression() != ref || tagScanOwnField(literal, name.Text()) == nil {
+			// A bare value, dynamic key or non-data member could expose the object.
+			return nil
+		}
+		for member.Parent != nil && isTagScanCalleeWrapper(member.Parent, member) {
+			member = member.Parent
+		}
+		if ast.IsAssignmentTarget(member) {
+			return nil
+		}
+		switch parent := member.Parent; parent.Kind {
+		case ast.KindDeleteExpression, ast.KindCallExpression:
+			if parent.Expression() == member {
+				// A method call passes the object as its implicit receiver.
+				return nil
+			}
+		case ast.KindTaggedTemplateExpression:
+			if parent.AsTaggedTemplateExpression().Tag == member {
+				return nil
+			}
+		}
+	}
+	return tagScanOwnField(literal, read.Name().Text())
 }
 
 type tagScanWrite struct {
@@ -262,6 +365,10 @@ func (p *tagScanProjection) value(node *ast.Node) ir.Expression {
 			return ir.Undefined{}
 		}
 		return p.binding(node, symbol)
+	case ast.KindPropertyAccessExpression:
+		if init := p.reach.localField(node); init != nil {
+			return p.value(init)
+		}
 	case ast.KindObjectLiteralExpression, ast.KindNewExpression:
 		if p.reach.tagged(node) {
 			return ir.ObjectLiteral{Fields: []ir.Field{{Name: tagScanAllocationMarker, Value: ir.Null{}}}}
@@ -306,7 +413,7 @@ func (p *tagScanProjection) value(node *ast.Node) ir.Expression {
 				return p.unknown(node, "callee binding is reassigned")
 			}
 			if reason := p.reach.untrackedReturn(owner); reason != "" {
-				p.unknown(node, reason)
+				return p.unknown(node, reason)
 			}
 			if index, ok := p.reach.returnedParameter(owner, callee); ok && index < len(args) {
 				// Spreads before or at the parameter can shift its argument.
@@ -491,6 +598,8 @@ func (r *tagScanReach) returnedParameter(owner, callee *ast.Node) (int, bool) {
 	return 0, false
 }
 
+// Escapes affect parameter sources. A direct call to this body still has
+// exactly the return expressions below as result producers.
 func (p *tagScanProjection) result(owner *ast.Node) ir.Expression {
 	if local, exists := p.results[owner]; exists {
 		return local
@@ -503,12 +612,6 @@ func (p *tagScanProjection) result(owner *ast.Node) ir.Expression {
 		} else {
 			p.assign(local, p.value(result))
 		}
-	}
-	if reason := p.reach.untrackedReturn(owner); reason != "" {
-		p.assign(local, p.unknown(owner.Name(), reason))
-	}
-	if p.reach.escaped[owner] {
-		p.assign(local, p.unknown(owner.Name(), "function result with untracked call paths"))
 	}
 	return local
 }

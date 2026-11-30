@@ -506,6 +506,10 @@ func (s *tagWriteScanner) call(where *ast.Node) {
 		// syntax leave the same callable after removing null and undefined.
 		ctype := s.checker.GetTypeAtLocation(callee)
 		opaque := s.opaqueCallee(ctype)
+		if s.resolvedProgramCall(where, callee) {
+			s.byType++
+			return
+		}
 		checkerError := ctype.Flags()&checker.TypeFlagsAny != 0 && ctype.AsIntrinsicType().IntrinsicName() == "error"
 		if (!opaque || checkerError) && s.optionalLibraryCallee(where, callee) {
 			s.byType++
@@ -535,6 +539,24 @@ func (s *tagWriteScanner) call(where *ast.Node) {
 		}
 		s.report(where, typ, 4, form+fmt.Sprintf(" callee=%q", s.nodeText(callee)), reason)
 	}
+}
+
+// A selected program declaration is evidence even when the optional
+// continuation's expression type is a union or its member symbol is missing.
+func (s *tagWriteScanner) resolvedProgramCall(where, callee *ast.Node) bool {
+	if where.Kind != ast.KindCallExpression || callee != ast.SkipParentheses(where.Expression()) {
+		return false
+	}
+	sig := s.checker.GetResolvedSignature(where)
+	if sig == nil || sig.Declaration() == nil {
+		return false
+	}
+	decl := sig.Declaration()
+	switch decl.Kind {
+	case ast.KindFunctionDeclaration, ast.KindMethodDeclaration, ast.KindFunctionExpression, ast.KindArrowFunction:
+		return s.declarationHasBody(decl)
+	}
+	return false
 }
 
 // A continuation may carry the checker's optional marker on its receiver.
@@ -1608,5 +1630,82 @@ assign<Tagged>(tagged, "kind", "a");
 			!strings.Contains(out.String(), "TAGGENERIC core.ts:7:5 calls=2 tagged=1\n") {
 			t.Fatalf("unexpected generic escapes:\n%s", &out)
 		}
+	})
+
+	t.Run("program method and return reach", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "round8.ts")
+		const source = `interface Tagged { kind: "tag" }
+declare const tagged: Tagged;
+declare const key: string;
+class IdentifierMap {
+    get(key: Tagged): Tagged { return key; }
+}
+function callMethods(info: { map: IdentifierMap } | undefined) {
+    info?.map.get(tagged);
+    (info?.map.get)!(tagged); }
+declare function store(fn: (...args: any[]) => unknown): void;
+function createHost() { return {}; }
+store(createHost);
+const returned: any = createHost();
+returned[key] = 42;
+declare const flag: boolean;
+function createMaybe(value: any) { return flag ? value : {}; }
+store(createMaybe);
+const uncertain: any = createMaybe({});
+uncertain[key] = 42;
+function checkFields() {
+    const options = {};
+    const config = { compilerOptions: options };
+    const direct: any = config.compilerOptions;
+    direct[key] = 42;
+    const overwritten = { compilerOptions: {} };
+    overwritten.compilerOptions = {};
+    const changed: any = overwritten.compilerOptions;
+    changed[key] = 42;
+    const indexed = { compilerOptions: {} };
+    indexed[key as "compilerOptions"] = {};
+    const indexedRead: any = indexed.compilerOptions;
+    indexedRead[key] = 42;
+    const aliased = { compilerOptions: {} };
+    const alias = aliased;
+    const leaked: any = aliased.compilerOptions;
+    leaked[key] = 42;
+}
+async function createAsync() { return {}; }
+const asyncResult: any = createAsync();
+asyncResult[key] = 42;
+function fallsThrough() { if (flag) return {}; }
+const maybeResult: any = fallsThrough();
+maybeResult[key] = 42;
+export {};
+`
+		if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		scanTagWrites(t, &out, path, "kind")
+		got := out.String()
+		for _, row := range []string{
+			"TAGCLEAR round8.ts:14:1 4 any [] receiver=\"returned\" reason=no tagged allocation reaches\n",
+			"TAGWRITE round8.ts:19:1 4 any [] receiver=\"uncertain\"",
+			"why=parameter with untracked callers or arguments reason=reach unknown\n",
+			"TAGCLEAR round8.ts:24:5 4 any [] receiver=\"direct\" reason=no tagged allocation reaches\n",
+			"TAGWRITE round8.ts:28:5 4 any [] receiver=\"changed\" producer=round8.ts:27:26 \"overwritten.compilerOptions\" why=KindPropertyAccessExpression reason=reach unknown\n",
+			"TAGWRITE round8.ts:32:5 4 any [] receiver=\"indexedRead\"",
+			"TAGWRITE round8.ts:36:5 4 any [] receiver=\"leaked\"",
+			"TAGWRITE round8.ts:40:1 4 any [] receiver=\"asyncResult\"",
+			"why=async or generator result reason=reach unknown\n",
+			"TAGWRITE round8.ts:43:1 4 any [] receiver=\"maybeResult\"",
+			"why=function body does not end in a return reason=reach unknown\n",
+			"TAGWRITES 6 0 0 6\n",
+		} {
+			if !strings.Contains(got, row) {
+				t.Fatalf("missing %q in:\n%s", row, got)
+			}
+		}
+		if strings.Contains(got, "TAGWRITE round8.ts:8:") || strings.Contains(got, "TAGWRITE round8.ts:9:") {
+			t.Fatalf("resolved program method survived:\n%s", got)
+		}
+		t.Logf("\n%s", got)
 	})
 }
