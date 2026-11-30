@@ -2,7 +2,6 @@ package lower
 
 import (
 	"errors"
-	"reflect"
 	"testing"
 
 	"github.com/system-inc/adamic/internal/ir"
@@ -56,36 +55,34 @@ func TestFirstLinkRangeUnionReadsGatherEveryFinding(t *testing.T) {
 	}
 }
 
-// A helper a live unit uses too keeps its code when its maker traps (first_link_helpers.go), so its range-union
-// narrow is met again in the run again, to_string_hint's shape on tsc (a helper made by a closure, with live
-// callers, utilities.ts:8630:39): it's passed over and counted, never a Gap that abandons the judgment. other is
-// given a call of width's first helper, whose narrow names width. Mutant (first-link-range-union-gathered.mutants.md,
-// B): the run again dropped, so the helper's narrow is recorded once and never seen again, its repeat uncounted.
-func TestFirstLinkRangeUnionRepeatInALiveHelperIsCounted(t *testing.T) {
+// A helper a live unit uses too keeps its code when its maker traps (first_link_helpers.go), to_string_hint's shape
+// on tsc (a helper made by a closure, with live callers, utilities.ts:8630:39). Its range-union narrow is a stop at each
+// of its live owners (stopWheres, #wavembw wall 14, Compiler's ruling): width, which made it, and other, given a call
+// of it, both trapped in one run, the helper stubbed with them, and the run again meets nothing: no repeat, no Gap.
+// Mutant (first-link-range-union-gathered.mutants.md, B): the run again dropped, one run where it wants two.
+func TestFirstLinkRangeUnionStopInALiveHelperTrapsEveryOwner(t *testing.T) {
 	t.Parallel()
-	built, width, other, helpers, run, runs := rangeUnionGathered(t, func(width, other int, helpers []int) []int { return []int{helpers[0]} })
+	built, _, other, helpers, run, runs := rangeUnionGathered(t, func(width, other int, helpers []int) []int { return []int{helpers[0]} })
 	shared := built.result.Functions[helpers[0]]
 	held := len(built.result.Locals)
 	built.result.Locals = append(built.result.Locals, ir.Local{Name: "argument", Type: ir.Union, Function: other})
 	built.result.Functions[other].Body = append([]ir.Statement{ir.Evaluate{Value: ir.Call{Function: helpers[0], Arguments: []ir.Expression{ir.Read{Local: held, Of: ir.Union}}, Returns: shared.Returns}}}, built.result.Functions[other].Body...)
 	rows := len(built.traps)
 	if err := built.firstLinkPass("checkRangeUnionReads", false, run(), run); err != nil {
-		t.Fatalf("the pass: got %v, want its stop recorded and nil", err)
+		t.Fatalf("the pass: got %v, want its stops recorded and nil", err)
 	}
 	recorded := firstLinkLocalSites(&ir.Program{Traps: built.traps[rows:]})
-	if *runs != 2 || len(recorded) != 1 || recorded[0].Unit != "main.ts width" || recorded[0].Kind != "NotYet" {
-		t.Fatalf("got %d runs and rows %+v, want 2 runs and width's one NotYet", *runs, recorded)
+	if *runs != 2 || len(recorded) != 2 || recorded[0].Unit != "main.ts width" || recorded[1].Unit != "main.ts other" || recorded[0].Suspect || !recorded[1].Suspect {
+		t.Fatalf("got %d runs and rows %+v, want 2 runs, width's row and other's, the second Suspect", *runs, recorded)
 	}
 	if got := built.result.TrapJudgmentsAbandoned; len(got) != 0 {
-		t.Errorf("TrapJudgmentsAbandoned: got %+v, want none: a repeat is no Gap", got)
+		t.Errorf("TrapJudgmentsAbandoned: got %+v, want none", got)
 	}
-	site := built.program.Where(built.functionNodes[width])
-	want := []ir.TrapRepeatPassedOver{{Pass: "checkRangeUnionReads", Site: site, Words: built.traps[rows].Kind + ": " + built.traps[rows].Reason, Count: 1}}
-	if got := built.result.TrapRepeatsPassedOver; !reflect.DeepEqual(got, want) {
-		t.Errorf("TrapRepeatsPassedOver: got %+v, want %+v", got, want)
+	if got := built.result.TrapRepeatsPassedOver; len(got) != 0 {
+		t.Errorf("TrapRepeatsPassedOver: got %+v, want none: every owner was trapped", got)
 	}
-	if firstLinkStubBody(built.result.Functions[helpers[0]].Body) {
-		t.Error("the helper other uses too is stubbed, so this pins nothing about a live helper")
+	if !firstLinkStubBody(built.result.Functions[helpers[0]].Body) {
+		t.Errorf("the helper width and other use: got %+v, want it stubbed with them", built.result.Functions[helpers[0]].Body)
 	}
 }
 

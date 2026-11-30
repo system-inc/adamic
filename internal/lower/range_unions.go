@@ -162,6 +162,9 @@ func (l *lowering) checkRangeUnionReads() error {
 	var refused error
 	var gathered firstLinkFindings
 	var w13Uses map[int][]firstLinkHelperUse
+	// owners is where each site's stops lie (stopWheres), each read once a run: in a first link a stop in a helper's
+	// code is one at each of its live owners.
+	owners := map[stopSite][]string{}
 	inspect := func(where string, site stopSite) func(node any) bool {
 		return func(node any) bool {
 			if refused != nil {
@@ -177,18 +180,25 @@ func (l *lowering) checkRangeUnionReads() error {
 			}
 			for _, operand := range stopped {
 				if operand != nil && operand.Type() == ir.Union && operands.held(operand) {
-					stop := &NotYet{Where: l.stopWhere(site), What: road + " in " + where + ", whose operand may be a range type's value held as a union, where a NodeArray may stand for it"}
-					if !l.firstLinkTraps {
-						refused = stop
-						return false
+					wheres, read := owners[site]
+					if !read {
+						wheres = l.stopWheres(site)
+						owners[site] = wheres
 					}
-					if w13 {
-						if w13Uses == nil {
-							w13Uses = l.firstLinkHelperUses()
+					for _, at := range wheres {
+						stop := &NotYet{Where: at, What: road + " in " + where + ", whose operand may be a range type's value held as a union, where a NodeArray may stand for it"}
+						if !l.firstLinkTraps {
+							refused = stop
+							return false
 						}
-						l.w13RangeStop(site, stop, w13Uses)
+						if w13 {
+							if w13Uses == nil {
+								w13Uses = l.firstLinkHelperUses()
+							}
+							l.w13RangeStop(site, stop, w13Uses)
+						}
+						gathered.add(stop)
 					}
-					gathered.add(stop)
 					return false
 				}
 			}

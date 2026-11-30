@@ -36,8 +36,12 @@ func (l *lowering) stopWhere(site stopSite) string {
 		return l.program.Where(declaration)
 	}
 	// A helper has no declaration; its code is the unit's whose lowering made it (first_link_helpers.go), a
-	// range_field_read's checkRangeUnionReads stop on tsc, which named no site.
+	// range_field_read's checkRangeUnionReads stop on tsc, which named no site. In a first link it's its first live
+	// owner's (stopWheres).
 	if maker := l.firstLinkHelperUnits[site.function]; site.function >= 0 && maker != nil {
+		if l.firstLinkTraps {
+			return l.stopWheres(site)[0]
+		}
 		return l.program.Where(maker)
 	}
 	if site.statement >= 0 {
@@ -51,4 +55,30 @@ func (l *lowering) stopWhere(site stopSite) string {
 		return l.result.Source
 	}
 	return ""
+}
+
+// stopWheres is where a judging pass's stop at site lies, as stopWhere, but in a first-link lowering a stop in a
+// helper's code is where each of the helper's live owners lies (firstLinkHelperOwnerWheres): the unit that made it
+// may be trapped already, by an earlier pass, while a live unit still uses its code, so a stop placed there would
+// be an Echo that gives the pass's judgment up, as checkRangeUnionReads did at utilities.ts:8630:39 on tsc, where a
+// helper of formatStringFromArgs' closure has live callers (#wavembw wall 14, Compiler's ruling). A pass that gathers
+// its stops makes one at each owner, so firstLinkPass traps them all in one run and the helper is stubbed with them;
+// a pass that stops at its first takes the first live owner, through stopWhere. A helper some use of which lies in
+// no unit has no whole owner list, so its stop is unplaced, "", a Gap. A helper whose owners are all trapped,
+// stubbed already, is its maker's, as in any other lowering, which places it there.
+func (l *lowering) stopWheres(site stopSite) []string {
+	if !l.firstLinkTraps || site.node != nil && site.node.Kind != ast.KindSourceFile || site.function < 0 || l.functionNodes[site.function] != nil || l.firstLinkHelperUnits[site.function] == nil {
+		return []string{l.stopWhere(site)}
+	}
+	if _, _, _, positioned := firstLinkSite(site.where); positioned {
+		return []string{site.where}
+	}
+	wheres, placed := l.firstLinkHelperOwnerWheres(site.function)
+	if !placed {
+		return []string{""}
+	}
+	if len(wheres) == 0 {
+		return []string{l.program.Where(l.firstLinkHelperUnits[site.function])}
+	}
+	return wheres
 }

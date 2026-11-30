@@ -1,0 +1,12 @@
+--- a/internal/lower/first_link_helpers.go
++++ b/internal/lower/first_link_helpers.go
+@@ -226,9 +226,6 @@
+ 			case use.function >= 0 && l.functionNodes[use.function] != nil:
+ 				owners = append(owners, l.functionNodes[use.function])
+ 			case use.function >= 0:
+-				if !visit(use.function) {
+-					return false
+-				}
+ 			case use.statement != nil:
+ 				owners = append(owners, use.statement)
+ 			default:

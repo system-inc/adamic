@@ -35,6 +35,10 @@ const stopWhereOrFile = "a node's where, but the file alone where lowering kept 
 // where through stopWhere.
 const stopWhereFile = "the file alone: a Gap"
 
+// stopWhereOwners is the why of a stop whose where is stopWheres': stopWhere's, but in a first link, for a stop in a
+// helper's code, one stop at each of the helper's live owners, or none placed, a Gap, where some use lies in no unit.
+const stopWhereOwners = "stopWheres': each live owner of a helper's code in a first link, else stopWhere's"
+
 // stopWhereProgram is the why of a stop that names the whole program, never a unit: the checker's relation budget
 // spent, which countTypeTargets returns from findCycles (#wavembw). A first-link lowering never places it: firstLinkPass
 // reads the budget spent before it takes the pass's stop, and abandons the pass on the budget's own row, so no Gap is
@@ -185,6 +189,7 @@ var stopWhereAllowed = []struct {
 	{"union_writes.go unionSlotWrite", 2, stopWhereNode},
 	{"unknown.go inProperty", 1, stopWhereNode},
 	{"view_arrays.go checkViewArrays", 3, stopWhereRecorded},
+	{"range_unions.go checkRangeUnionReads", 1, stopWhereOwners},
 	{"view_callable_producers.go callableProducerViewRefusal", 3, stopWhereRecorded},
 	{"view_contracts.go strictViewContract", 1, stopWhereNode},
 	{"view_lazy.go judgeCheckedViewReads", 8, stopWhereOrFile},

@@ -1,0 +1,10 @@
+--- a/internal/lower/stop_where.go
++++ b/internal/lower/stop_where.go
+@@ -73,6 +73,7 @@
+ 	if _, _, _, positioned := firstLinkSite(site.where); positioned {
+ 		return []string{site.where}
+ 	}
++	return []string{l.program.Where(l.firstLinkHelperUnits[site.function])}
+ 	wheres, placed := l.firstLinkHelperOwnerWheres(site.function)
+ 	if !placed {
+ 		return []string{""}
