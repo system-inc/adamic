@@ -272,6 +272,11 @@ func (l *lowering) checkIterableViews() error {
 	if err := l.checkGeneratorArguments(); err != nil {
 		return err
 	}
+	// A collection view's keys() becomes a collection's iterator before any view below is proven, so a
+	// for-of over it, forEachKey's, sees the iterator it is (#8vcnjma).
+	if err := l.checkCollectionViews(); err != nil {
+		return err
+	}
 	var origins []iterableOrigin
 	numbered := map[iterableOrigin]int{}
 	// The sites the hook gives are positive, so no allocation's (which are negative) is one of them.
@@ -289,21 +294,7 @@ func (l *lowering) checkIterableViews() error {
 	// The proof's own graph, which lets a nested function only ever called directly take its
 	// parameters from its calls, as a module function does (onlyCalledDirectly, #qk8rztp S3c-1).
 	graph := l.iterableViewFlowGraph(l.result)
-	graph.entry = func(value ir.Expression) int {
-		switch value := value.(type) {
-		case ir.CollectionIterator:
-			return site(collectionOrigin(value))
-		case ir.IterableOf:
-			if value.Of != 0 {
-				return site(l.builtinOrigin(value))
-			}
-			return site(l.generatorOrigin(value))
-		case ir.Read, ir.Call, ir.CallClosure, ir.Conditional, ir.Box, ir.Narrow, ir.Unwrap, ir.CheckedCast:
-			// A road: the graph follows it to what it holds, or says why it can't.
-			return 0
-		}
-		return site(iterableOrigin{name: "a value made by " + strings.TrimPrefix(fmt.Sprintf("%T", value), "ir.")})
-	}
+	graph.entry = l.iterableOriginEntry(site)
 	for index, view := range l.iterableViews {
 		// A first-link lowering's trapped unit left its view here, its loop gone to the trap
 		// (first_link_units.go's firstLinkSkips).
@@ -399,6 +390,27 @@ func (l *lowering) checkIterableViews() error {
 	return nil
 }
 
+// iterableOriginEntry is the proof's entry hook, which numbers each origin by site: a collection's
+// iterator, a generator's or a built-in's IterableOf, or any other value, by its kind, where the flow
+// stops; a road it goes on through answers 0. checkIterableViews and checkCollectionViews both ask it.
+func (l *lowering) iterableOriginEntry(site func(iterableOrigin) int) func(ir.Expression) int {
+	return func(value ir.Expression) int {
+		switch value := value.(type) {
+		case ir.CollectionIterator:
+			return site(collectionOrigin(value))
+		case ir.IterableOf:
+			if value.Of != 0 {
+				return site(l.builtinOrigin(value))
+			}
+			return site(l.generatorOrigin(value))
+		case ir.Read, ir.Call, ir.CallClosure, ir.Conditional, ir.Box, ir.Narrow, ir.Unwrap, ir.CheckedCast:
+			// A road: the graph follows it to what it holds, or says why it can't.
+			return 0
+		}
+		return site(iterableOrigin{name: "a value made by " + strings.TrimPrefix(fmt.Sprintf("%T", value), "ir.")})
+	}
+}
+
 // checkGeneratorArguments holds every generator's call a call hands into an Iterable<T> parameter
 // to the one-read rule, the rest of Adamic's ruling on #qk8rztp S2c-1 (condition 3) and Lower's (a):
 // the parameter belongs to the one body the call calls (iterableCallTarget: a module function's
@@ -438,7 +450,8 @@ func (l *lowering) checkGeneratorArguments() error {
 			call, arguments = made, made.Arguments
 		}
 		for position, argument := range arguments {
-			if of, isIterable := argument.(ir.IterableOf); isIterable {
+			// A Map or a Set handed into a collection view is checkCollectionViews' (#8vcnjma).
+			if of, isIterable := argument.(ir.IterableOf); isIterable && !l.viewArgument(of) {
 				if failed = l.generatorParameter(call, position, of, views); failed != nil {
 					return false
 				}

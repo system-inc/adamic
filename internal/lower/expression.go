@@ -448,6 +448,9 @@ func (l *lowering) expression(node *ast.Node) (ir.Expression, error) {
 	// through IterableOf (#8vcnjma), so the slot isn't judged as a structural type at the top, as a
 	// library call's own argument's isn't; what it steps is judged instead (iterableBuiltinFits).
 	handed := err == nil && l.iterableBuiltin(ast.SkipParentheses(node), value)
+	// So does a Map or a Set handed straight into a parameter declared as a collection view (#8vcnjma,
+	// collection_views.go), judged member by member instead (collectionViewFits).
+	handedView := err == nil && !handed && l.collectionViewArgument(ast.SkipParentheses(node), value)
 	// Anything the check above doesn't see (a tuple inside a literal, or a union around it) is still
 	// not yet: wherever a tuple flows into an array slot, at any depth.
 	if skipped := ast.SkipParentheses(node); err == nil && skipped.Kind != ast.KindSpreadElement {
@@ -461,7 +464,11 @@ func (l *lowering) expression(node *ast.Node) (ir.Expression, error) {
 		if contextual := l.slotType(skipped); contextual != nil {
 			// The operand of a cast to the object side that Array.isArray decides is judged without its arrays,
 			// which the cast's test stops before they reach the slot (arrayArmOperandType, #9z2ksv7).
-			if stop := l.containerWhereOtherGoes(l.arrayArmOperandType(skipped), contextual, l.libraryCallArgument(skipped) || handed); stop != "" {
+			if handedView {
+				if stop := l.collectionViewFits(skipped, contextual); stop != "" {
+					return nil, l.notYet(skipped, stop)
+				}
+			} else if stop := l.containerWhereOtherGoes(l.arrayArmOperandType(skipped), contextual, l.libraryCallArgument(skipped) || handed); stop != "" {
 				return nil, l.notYet(skipped, stop)
 			}
 			if handed {
@@ -492,8 +499,8 @@ func (l *lowering) expression(node *ast.Node) (ir.Expression, error) {
 		}
 		// Wrapped once, where the argument itself is lowered: a parenthesized argument's inner
 		// expression is lowered first, and its parent is the parentheses.
-		if err == nil && handed && node.Parent != nil && node.Parent.Kind == ast.KindCallExpression {
-			return l.iterableOfBuiltin(ast.SkipParentheses(node), value)
+		if err == nil && (handed || handedView) && node.Parent != nil && node.Parent.Kind == ast.KindCallExpression {
+			return l.iterableOfBuiltin(ast.SkipParentheses(node), value, handedView)
 		}
 		return value, err
 	}
@@ -2721,6 +2728,9 @@ func (l *lowering) callClosure(node *ast.Node) (ir.Expression, error) {
 		// not retain a source signature to prove its required arguments or ABI.
 		return nil, l.notYet(node, "a call through an erased never-rest callable marker")
 	}
+	// A forEach through a collection view parameter keeps what its callback is, for the MapForEach it
+	// becomes once a Map or a Set is proven to feed the parameter (collection_views.go, #8vcnjma).
+	l.noteCollectionViewForEach(node)
 	// A hand-driven `x.next()` over an Iterable view parameter: property lets its callee past the
 	// library-member guard, and handNextView records the call for checkIterableViews to prove.
 	hand := l.handDrivenNext(node)

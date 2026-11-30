@@ -69,9 +69,10 @@ func (l *lowering) iterableBuiltinFits(node *ast.Node, contextual *checker.Type)
 // iterableOfBuiltin hands a Map, a Set or an array into an Iterable<T> parameter (iterableBuiltin):
 // IterableOf holds it, and its site keeps what a for-of over it steps, read from its own static type at
 // this call, for checkIterableViews to prove and to name. An array's use is recorded as a for-of's is,
-// so a viewed array whose elements are read unchecked stops as it would there (checkViewArrays).
-func (l *lowering) iterableOfBuiltin(node *ast.Node, value ir.Expression) (ir.Expression, error) {
-	argument := generatorArgument{node: node, generator: -1, builtin: value.Type()}
+// so a viewed array whose elements are read unchecked stops as it would there (checkViewArrays). view
+// says the parameter is a collection view's (collectionViewArgument) rather than an Iterable<T>'s.
+func (l *lowering) iterableOfBuiltin(node *ast.Node, value ir.Expression, view bool) (ir.Expression, error) {
+	argument := generatorArgument{node: node, generator: -1, builtin: value.Type(), view: view}
 	_, argument.nullable = l.iterableParameter(node)
 	switch {
 	case value.Type() == ir.Array:
