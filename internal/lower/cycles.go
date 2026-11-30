@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
@@ -101,8 +102,12 @@ type cycleFinder struct {
 	unknownWrite   int
 	// closures is closureRecords grouped by type for the closure arm (closureLinksTo), and closureQueries
 	// how many relation queries that arm has asked, which TestClosureArmRelatesEachCapturingTypeOnce reads.
-	closures       *closureGroups
-	closureQueries int
+	// closureProvens are the classes of the types that arm has related the closures to, and closureProvenClass
+	// each one's class, read once (closureGroups).
+	closures           *closureGroups
+	closureQueries     int
+	closureProvens     countTypeClasser
+	closureProvenClass map[*checker.Type]int
 	// allocationShapes and allocationUniversalNames are what mayShareAllocation reads of each type and of the
 	// global Object type, allocation graphTypes' index of its candidates and the shapes by their names, and
 	// allocationTests how many name tests that index has made (shared_allocation.go).
@@ -1036,6 +1041,18 @@ func (f *cycleFinder) reachLinks(node cycleNode) []cycleNode {
 // met: on tsc, 6,378 values times 8,318 types, 18 million queries, which spent the checker's relation
 // budget inside 30 seconds (#c0eypws). A value that captured nothing adds no link, so it's never related,
 // and values of one type are related once, by their type.
+//
+// That still asked each type of a capturing value against proven on every call, with no memo, and each arrow has a
+// type of its own: on tsc's first link, findCycles' first run asked 18.35M times over 5,019 provens, 10.78M distinct
+// pairs, and those asks added 11.5M of the 11.87M pairs graphTypes put in the checker's relation, whose budget is 16M
+// (wall 11 on #wavembw, J-4bn5gxd). So the types are put in head 1's identity classes on both sides (countTypeClasser,
+// count_types_classes.go: countTypeShape's key, the checker holding the two identical as a second guard, and a fresh
+// type a class of its own), and the checker is asked once per pair of a closure class and a proven class, the answer
+// kept for the finder's life and spread to every capture whose type is in the class. Equal keys leave assignability
+// nothing to tell apart (the argument heading count_types_classes.go), so each answer is the one asking each type
+// gives. On tsc's first link that's 5.13M class pairs, 1,299 closure classes by 3,952 proven classes (J-2tnnffd).
+// The finder is made afresh for each run of findCycles (cycleDiscovery, cycles_rerun.go), so the answers are kept
+// for one run and asked again in the next, as every other memo the finder holds is.
 type closureGroups struct {
 	// types are the distinct types of the function values that captured something, in the order first met.
 	types []*checker.Type
@@ -1044,6 +1061,13 @@ type closureGroups struct {
 	captures []closureCapture
 	// records is how many closureRecords these were grouped from.
 	records int
+	// classOf is each type's class among types (countTypeClasses), and classes each class's first type, which
+	// the checker is asked about for every type of its class.
+	classOf []int
+	classes []*checker.Type
+	// answers is, by a closure class and a proven class (cycleFinder.closureProvens), whether the closure class
+	// is assignable to the proven class, as the checker answered it.
+	answers map[[2]int]bool
 }
 
 // closureCapture is one function value that captured something: its type's index in closureGroups.types,
@@ -1053,9 +1077,14 @@ type closureCapture struct {
 	locals []int
 }
 
-// groupClosures groups the lowering's closureRecords by type (closureGroups).
+// closureLinksCompare, set only by tests, asks the checker every closure type against proven directly beside the
+// class answers in closureLinksTo, and panics where one differs, naming both types. Tests that set it aren't
+// parallel (wall 11 on #wavembw).
+var closureLinksCompare atomic.Bool
+
+// groupClosures groups the lowering's closureRecords by type (closureGroups), and the types by class.
 func groupClosures(l *lowering) *closureGroups {
-	groups := &closureGroups{records: len(l.closureRecords)}
+	groups := &closureGroups{records: len(l.closureRecords), answers: map[[2]int]bool{}}
 	groupOf := map[*checker.Type]int{}
 	for _, closure := range l.closureRecords {
 		locals := l.closureLinks(closure)
@@ -1070,24 +1099,47 @@ func groupClosures(l *lowering) *closureGroups {
 		}
 		groups.captures = append(groups.captures, closureCapture{group: group, locals: locals})
 	}
+	groups.classOf, groups.classes = countTypeClasses(l.checker, groups.types)
 	return groups
 }
 
 // closureLinksTo is the cells captured by every function value the program makes that can be seen as
-// proven, which is what a value of that function type holds, in closureRecords' order. Each distinct type
-// of a value that captured something is related to proven once (closureGroups).
+// proven, which is what a value of that function type holds, in closureRecords' order. Each class of the
+// types of values that captured something is related to proven's class once in the finder's life
+// (closureGroups).
 func (f *cycleFinder) closureLinksTo(proven *checker.Type) []cycleNode {
 	if f.closures == nil || f.closures.records != len(f.l.closureRecords) {
 		f.closures = groupClosures(f.l)
 	}
-	assignable := make([]bool, len(f.closures.types))
-	for group, closureType := range f.closures.types {
-		f.closureQueries++
-		assignable[group] = f.l.checker.IsTypeAssignableTo(closureType, proven)
+	provenClass, known := f.closureProvenClass[proven]
+	if !known {
+		if f.closureProvenClass == nil {
+			f.closureProvenClass = map[*checker.Type]int{}
+		}
+		provenClass = f.closureProvens.class(f.l.checker, proven)
+		f.closureProvenClass[proven] = provenClass
+	}
+	assignable := make([]bool, len(f.closures.classes))
+	for class, closureType := range f.closures.classes {
+		key := [2]int{class, provenClass}
+		answer, asked := f.closures.answers[key]
+		if !asked {
+			f.closureQueries++
+			answer = f.l.checker.IsTypeAssignableTo(closureType, f.closureProvens.representatives[provenClass])
+			f.closures.answers[key] = answer
+		}
+		assignable[class] = answer
+	}
+	if closureLinksCompare.Load() {
+		for group, closureType := range f.closures.types {
+			if own, shared := f.l.checker.IsTypeAssignableTo(closureType, proven), assignable[f.closures.classOf[group]]; own != shared {
+				panic(fmt.Sprintf("closure link classes comparison (#wavembw): closure type %s against %s is assignable %t asked alone, %t through its classes", f.l.checker.TypeToString(closureType), f.l.checker.TypeToString(proven), own, shared))
+			}
+		}
 	}
 	links := []cycleNode{}
 	for _, capture := range f.closures.captures {
-		if !assignable[capture.group] {
+		if !assignable[f.closures.classOf[capture.group]] {
 			continue
 		}
 		for _, local := range capture.locals {
