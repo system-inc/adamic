@@ -1,0 +1,1 @@
+- **Type-only, family 200 (#bbssdcy, Compiler's Nov 30 07:52:13Z hand-off):** 99-seats-ctc12-pattern-filter-reader removes the mutable pattern-array assertion and lets the private reader accept Type. The reader body and stock emitted JavaScript are identical.
