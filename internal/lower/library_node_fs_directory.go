@@ -4,6 +4,8 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/system-inc/adamic/internal/ir"
+	"maps"
+	"slices"
 	"strings"
 )
 
@@ -324,7 +326,13 @@ func (l *lowering) nodeFSDirectoryClosureABI() error {
 			possible := l.result.ClosureTargets(call)
 			targets := possible.Functions
 			if possible.Unknown {
-				targets = l.result.FunctionTypeTargets[call.FunctionType]
+				// A call keyed by a type resolveCountTypes never counted, such as a generic parameter's instantiated
+				// type, has no row, so any host may be what it calls, in function order (#wavembw, J-b15tndj).
+				row, resolved := l.result.FunctionTypeTargets[call.FunctionType]
+				targets = row
+				if !resolved {
+					targets = slices.Sorted(maps.Keys(hosts))
+				}
 			}
 			for _, target := range targets {
 				node, host := hosts[target]
