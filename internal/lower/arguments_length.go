@@ -251,7 +251,7 @@ func (l *lowering) resolveCountTypes(modules []*ast.SourceFile) error {
 	}
 	l.resolveStructuralMethodThunks(modules)
 	// Once per pair of identity classes of targets and records, not per pair of types (count_types_classes.go).
-	if err := l.countTypeTargets(types); err != nil {
+	if err := l.countTypeTargetsProbed(types); err != nil { // A probe, never for main (count_types_reach_probe.go).
 		return err
 	}
 	// Reader facts must remain separate from padding a virtual C signature.

@@ -319,6 +319,7 @@ const (
 //
 // It runs last, once nothing more makes IR. Each stop names the function the call is in, or Main's statement.
 func (l *lowering) checkCountTargetsCalled() error {
+	defer countTypeReachProbeEnd()() // A probe, never for main (count_types_reach_probe.go).
 	stop := func(call countTypeCall, words string) error {
 		inside := "the program's top level"
 		if call.function >= 0 {
