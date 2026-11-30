@@ -1,0 +1,6 @@
+// The closure convention's witness (runtimeproducts.Sets): a closure with a rest parameter counts its arguments
+// (ir.ClosureConventionNeeded), and nothing else here needs a runtime feature. Node prints:
+//
+//	3
+const count = (...values: number[]): number => values.length;
+console.log(String(count(1, 2, 3)));
