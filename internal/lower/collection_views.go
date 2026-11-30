@@ -202,19 +202,17 @@ func (l *lowering) noteCollectionViewForEach(node *ast.Node) {
 
 // collectionViewCall is a call of has, keys, forEach or clear through parameter, as callClosure lowers
 // one: a CallClosure through no direct target, not bound, with no spread and no `?.`, whose callee is
-// the member read as a method off the parameter's own read, bare or under the ir.Defined a required
-// structural method's read gets. Anything else that reads the parameter is no such call.
+// the member read as a method off the parameter's own read, bare or under the check a required
+// structural method's read or a non-null assertion puts around it (ir.MethodCallee). The rewrite drops
+// that check with the call, since a Map and a Set have each member. Anything else that reads the
+// parameter is no such call.
 func collectionViewCall(node any, parameter int) (ir.CallClosure, string, bool) {
 	call, isCall := node.(ir.CallClosure)
 	if !isCall || call.Direct != 0 || call.Bound || call.Optional || len(call.Spread) != 0 {
 		return ir.CallClosure{}, "", false
 	}
-	closure := call.Closure
-	if defined, isDefined := closure.(ir.Defined); isDefined {
-		closure = defined.Value
-	}
-	property, isProperty := closure.(ir.Property)
-	if !isProperty || !property.Method || property.Optional {
+	property, _, isMethod := ir.MethodCallee(call.Closure)
+	if !isMethod || property.Optional {
 		return ir.CallClosure{}, "", false
 	}
 	if read, isRead := property.Object.(ir.Read); !isRead || read.Local != parameter {

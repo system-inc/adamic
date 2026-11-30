@@ -73,7 +73,7 @@ func TestCollectionViewForEachTakesItsOrigins(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	guards, setVisits, clears, calls := 0, 0, 0, 0
+	guards, setVisits, clears, reads := 0, 0, 0, 0
 	inspect := func(node any) bool {
 		switch node := node.(type) {
 		case ir.IsMapOrSet:
@@ -84,9 +84,10 @@ func TestCollectionViewForEachTakesItsOrigins(t *testing.T) {
 			}
 		case ir.MapClear:
 			clears++
-		case ir.CallClosure:
-			if property, isProperty := node.Closure.(ir.Property); isProperty && (property.Name == "forEach" || property.Name == "clear") {
-				calls++
+		case ir.Property:
+			// A member read off the view is what a call through it would leave behind.
+			if node.Name == "forEach" || node.Name == "clear" {
+				reads++
 			}
 		}
 		return true
@@ -95,7 +96,7 @@ func TestCollectionViewForEachTakesItsOrigins(t *testing.T) {
 	for _, function := range program.Functions {
 		walk(function.Body, inspect)
 	}
-	if guards != 1 || setVisits != 1 || clears != 1 || calls != 0 {
-		t.Fatalf("%d heap-kind tests, %d Set forEach visits, %d clears and %d calls left through the view, want 1, 1, 1 and 0", guards, setVisits, clears, calls)
+	if guards != 1 || setVisits != 1 || clears != 1 || reads != 0 {
+		t.Fatalf("%d heap-kind tests, %d Set forEach visits, %d clears and %d member reads left on the view, want 1, 1, 1 and 0", guards, setVisits, clears, reads)
 	}
 }
