@@ -67,6 +67,7 @@ WHOLE_PROGRAM_PHASES = {
 NO_PASS_STOPS = "this head records no whole-program pass stops"
 TEXT_FIELDS = ("Kind", "Reason", "Fix", "Site", "Unit", "Phase")
 JUDGMENT_FIELDS = ("Pass", "Site", "Why")
+REPEAT_FIELDS = ("Pass", "Site", "Words")
 # A door whose judging pass gave up partway (#nxb3xh1, Lower's door-2) writes its report alone and exits 1 before emit.
 REPORT_ONLY = {"traps.json", "traps.md"}
 
@@ -85,6 +86,13 @@ def validate(source):
             isinstance(judgment, dict) and all(isinstance(judgment.get(key), str) for key in JUDGMENT_FIELDS)
             for judgment in abandoned):
         raise ValueError("expected a list of passes with a Site and a Why in judgments_abandoned")
+    # Each stop a gathered pass met again past its unit's trap and passed over, with its count (#wavembw wall 12 A).
+    repeats = source.get("repeats_passed_over", [])
+    if not isinstance(repeats, list) or not all(
+            isinstance(repeat, dict) and all(isinstance(repeat.get(key), str) for key in REPEAT_FIELDS)
+            and type(repeat.get("Count")) is int
+            for repeat in repeats):
+        raise ValueError("expected a list of passes with a Site, Words and a Count in repeats_passed_over")
     for index, row in enumerate(rows):
         if (not isinstance(row, dict)
                 or any(not isinstance(row.get(key), str) for key in TEXT_FIELDS)
@@ -184,7 +192,7 @@ def summarize(data, tree_root=None):
         "empty_sites": sum(row["Site"] == "" for row in rows),
         "unknown_top_level_keys": sorted(source.keys() - {
             "findings", "traps", "total", "by_phase", "by_kind", "by_reason",
-            "unplaced", "suspect", "echo", "rewrites_skipped", "judgments_abandoned",
+            "unplaced", "suspect", "echo", "rewrites_skipped", "judgments_abandoned", "repeats_passed_over",
         }),
     }
     for key in source.keys() & derived.keys():
@@ -214,6 +222,9 @@ def markdown(summary):
         "Recorded stops are measurement leads. Reproduce in ordinary mode before filing.",
         "",
     ]
+    if summary.get("repeats_passed_over"):
+        lines.extend(["While any repeat passed over stands, nothing built or run from this output counts as agreement.",
+                      ""])
     if not summary["has_whole_program_pass_stops"]:
         lines.extend([NO_PASS_STOPS, ""])
     stripped = summary["tree_root_stripped"]
@@ -236,6 +247,12 @@ def markdown(summary):
         )
         lines.extend(["", f"Judgments abandoned past a stop, in door order: {given}. "
                       "Every unit past each went unjudged, so the door emitted nothing."])
+    if summary.get("repeats_passed_over"):
+        given = "; ".join(
+            f'{cell(repeat["Pass"])} at {cell(repeat["Site"])} ({repeat["Count"]})'
+            for repeat in summary["repeats_passed_over"]
+        )
+        lines.extend(["", f"Repeats passed over, in door order: {given}."])
     for name, phase in summary["phases"].items():
         lines.extend([
             "",
