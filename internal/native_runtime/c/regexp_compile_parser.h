@@ -49,4 +49,41 @@ void adamic_regex_parse_take_memory(adamic_regex_parse_result *result, void (*ta
 void adamic_regex_parse_free(adamic_regex_parse_result *result);
 /* Compiler temporaries share this result's allocation ownership. */
 void *adamic_regex_parse_allocate(adamic_regex_parse_result *result, size_t size);
+/* The tree's walks keep their depth here, in heap frames rather than C stack
+ * frames, so a pattern nested to any depth walks in constant stack. A stack is
+ * malloc'd, doubles as it grows and is freed by its owner on every exit; it
+ * lives for one walk, so it never joins the arena that a compiled regex keeps.
+ * A failed growth sets status 2 unless an earlier failure set one first. */
+typedef struct {
+    adamic_regex_parse_result *result;
+    unsigned char *items;
+    size_t count, capacity, width;
+} adamic_regex_stack;
+void adamic_regex_stack_start(adamic_regex_stack *stack, adamic_regex_parse_result *result, size_t width);
+/* A zeroed slot on top, or NULL with status 2. */
+void *adamic_regex_stack_push(adamic_regex_stack *stack);
+/* The slot depth places below the top, or NULL past the bottom. */
+void *adamic_regex_stack_top(adamic_regex_stack *stack, size_t depth);
+void adamic_regex_stack_pop(adamic_regex_stack *stack);
+void adamic_regex_stack_free(adamic_regex_stack *stack);
+/* The recursive walks' order: a node on entry, then its left subtree, its
+ * right subtree and each child's subtree in list order, then, when the walk
+ * asks for exits, the node again on exit. mark is the caller's, zero on entry. */
+typedef struct {
+    const adamic_regex_parse_node *node, *child;
+    unsigned stage;
+    size_t mark;
+} adamic_regex_walk_frame;
+typedef struct {
+    adamic_regex_stack frames;
+    bool exits;
+} adamic_regex_walk;
+void adamic_regex_walk_start(adamic_regex_walk *walk, adamic_regex_parse_result *result, const adamic_regex_parse_node *root, bool exits);
+/* The next entry or exit, or NULL once the walk is done or its stack failed. */
+const adamic_regex_parse_node *adamic_regex_walk_next(adamic_regex_walk *walk, bool *exiting);
+/* The frame of the last node returned at depth 0, its parent's at depth 1. */
+adamic_regex_walk_frame *adamic_regex_walk_frame_at(adamic_regex_walk *walk, size_t depth);
+/* The frame follows none of its remaining edges; its exit still comes. */
+void adamic_regex_walk_close(adamic_regex_walk_frame *frame);
+void adamic_regex_walk_free(adamic_regex_walk *walk);
 #endif

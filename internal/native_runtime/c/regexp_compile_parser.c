@@ -45,6 +45,98 @@ void adamic_regex_parse_free(adamic_regex_parse_result *result) {
     }
     memset(result, 0, sizeof(*result));
 }
+void adamic_regex_stack_start(adamic_regex_stack *stack, adamic_regex_parse_result *result, size_t width) {
+    *stack = (adamic_regex_stack){.result = result, .width = width};
+}
+/* A failed growth reports 2 only when nothing failed first: a class walk can
+ * push in the same step whose leaf has just set 3 or 4, and that is the
+ * status the recursion would have reported. */
+static void *regex_stack_fail(adamic_regex_stack *stack) {
+    if (stack->result->status == 0) stack->result->status = 2;
+    return NULL;
+}
+void *adamic_regex_stack_push(adamic_regex_stack *stack) {
+    if (stack->count == stack->capacity) {
+        size_t capacity = stack->capacity == 0 ? 16 : stack->capacity * 2;
+        if (capacity < stack->capacity || capacity > SIZE_MAX / stack->width) return regex_stack_fail(stack);
+        unsigned char *items = realloc(stack->items, capacity * stack->width);
+        if (items == NULL) return regex_stack_fail(stack);
+        stack->items = items;
+        stack->capacity = capacity;
+    }
+    unsigned char *slot = stack->items + stack->count++ * stack->width;
+    memset(slot, 0, stack->width);
+    return slot;
+}
+void *adamic_regex_stack_top(adamic_regex_stack *stack, size_t depth) {
+    if (depth >= stack->count) return NULL;
+    return stack->items + (stack->count - 1 - depth) * stack->width;
+}
+void adamic_regex_stack_pop(adamic_regex_stack *stack) {
+    if (stack->count != 0) stack->count--;
+}
+void adamic_regex_stack_free(adamic_regex_stack *stack) {
+    free(stack->items);
+    stack->items = NULL;
+    stack->count = stack->capacity = 0;
+}
+/* A frame's stage: entry, then its left, right and child edges in turn, then
+ * its exit, then done. */
+enum { RegexWalkEntry, RegexWalkLeft, RegexWalkRight, RegexWalkChildren, RegexWalkExit, RegexWalkDone };
+static bool regex_walk_push(adamic_regex_walk *walk, const regex_node *node) {
+    adamic_regex_walk_frame *frame = adamic_regex_stack_push(&walk->frames);
+    if (frame == NULL) return false;
+    frame->node = node;
+    return true;
+}
+void adamic_regex_walk_start(adamic_regex_walk *walk, adamic_regex_parse_result *result, const regex_node *root, bool exits) {
+    adamic_regex_stack_start(&walk->frames, result, sizeof(adamic_regex_walk_frame));
+    walk->exits = exits;
+    if (root != NULL) regex_walk_push(walk, root);
+}
+/* The walker follows left, right and children on every node, where each
+ * recursive walk it replaces followed only the edges its node kind has. The
+ * two agree because the parser fills no other edge: a disjunction and an
+ * alternative have only children (:742-749), a group only left (:676), a
+ * quantifier only left (:707), a class only left (:610), a class character
+ * only left (:590, :603), a range left and right (:599), a class string and
+ * its alternatives only children (:558-570), a union only children (:585-594,
+ * :616), an intersection and a subtraction left and right (:638), and a
+ * negation only left (:550). A node that gains an edge must be checked
+ * against every walk on this walker. */
+const regex_node *adamic_regex_walk_next(adamic_regex_walk *walk, bool *exiting) {
+    while (walk->frames.count != 0) {
+        adamic_regex_walk_frame *frame = adamic_regex_stack_top(&walk->frames, 0);
+        const regex_node *next = NULL;
+        switch (frame->stage) {
+            case RegexWalkEntry: frame->stage = RegexWalkLeft; *exiting = false; return frame->node;
+            case RegexWalkLeft: frame->stage = RegexWalkRight; next = frame->node->left; break;
+            case RegexWalkRight: frame->stage = RegexWalkChildren; next = frame->node->right; frame->child = frame->node->children; break;
+            case RegexWalkChildren:
+                if (frame->child == NULL) { frame->stage = RegexWalkExit; break; }
+                next = frame->child;
+                frame->child = next->next;
+                break;
+            case RegexWalkExit:
+                frame->stage = RegexWalkDone;
+                if (walk->exits) { *exiting = true; return frame->node; }
+                break;
+            default: adamic_regex_stack_pop(&walk->frames); break;
+        }
+        /* The push may move every frame, so nothing reads frame after it. */
+        if (next != NULL && !regex_walk_push(walk, next)) return NULL;
+    }
+    return NULL;
+}
+adamic_regex_walk_frame *adamic_regex_walk_frame_at(adamic_regex_walk *walk, size_t depth) {
+    return adamic_regex_stack_top(&walk->frames, depth);
+}
+void adamic_regex_walk_close(adamic_regex_walk_frame *frame) {
+    if (frame->stage < RegexWalkExit) frame->stage = RegexWalkExit;
+}
+void adamic_regex_walk_free(adamic_regex_walk *walk) {
+    adamic_regex_stack_free(&walk->frames);
+}
 static regex_node *regex_parse_new(regex_parser *p, int type) {
     regex_node *node = regex_parse_allocate(p, sizeof(*node));
     if (node != NULL) node->type = type;
@@ -396,11 +488,10 @@ static void regex_parse_append(regex_node **head, regex_node ***tail, regex_node
     else **tail = node;
     *tail = &node->next;
 }
-static bool regex_parse_class_strings(regex_parser *p, regex_node *node) {
-    if (node == NULL) return false;
+static bool regex_parse_class_string_leaf(const regex_node *node) {
     switch (node->type) {
         case REGEX_PARSE_CLASS_STRING:
-            for (regex_node *a = node->children; a != NULL; a = a->next)
+            for (const regex_node *a = node->children; a != NULL; a = a->next)
                 if (a->children == NULL || a->children->next != NULL) return true;
             break;
         case REGEX_PARSE_CLASS_CHARACTER:
@@ -410,15 +501,45 @@ static bool regex_parse_class_strings(regex_parser *p, regex_node *node) {
                 return property != NULL && property->string_property;
             }
             break;
-        case REGEX_PARSE_UNION:
-            for (regex_node *child = node->children; child != NULL; child = child->next)
-                if (regex_parse_class_strings(p, child)) return true;
-            break;
-        case REGEX_PARSE_INTERSECTION: return regex_parse_class_strings(p, node->left) && regex_parse_class_strings(p, node->right);
-        case REGEX_PARSE_SUBTRACTION: return regex_parse_class_strings(p, node->left);
         default: break;
     }
     return false;
+}
+/* Whether the class may contain strings: a union holds them if any operand
+ * does, an intersection if both sides do, a subtraction if its left does. Each
+ * frame's mark is its answer so far, and a frame closes the moment its answer
+ * is settled, so operands are read in the recursion's short-circuit order. */
+static bool regex_parse_class_strings(regex_parser *p, regex_node *node) {
+    adamic_regex_walk walk;
+    adamic_regex_walk_start(&walk, p->result, node, true);
+    bool answer = false, exiting = false;
+    for (const regex_node *at; (at = adamic_regex_walk_next(&walk, &exiting)) != NULL;) {
+        adamic_regex_walk_frame *frame = adamic_regex_walk_frame_at(&walk, 0);
+        if (!exiting) {
+            if (at->type == REGEX_PARSE_UNION || at->type == REGEX_PARSE_INTERSECTION || at->type == REGEX_PARSE_SUBTRACTION) {
+                /* An intersection with no left side is false, as is the recursion's NULL. */
+                if (at->type == REGEX_PARSE_INTERSECTION && at->left == NULL) adamic_regex_walk_close(frame);
+            } else {
+                frame->mark = regex_parse_class_string_leaf(at);
+                adamic_regex_walk_close(frame);
+            }
+            continue;
+        }
+        adamic_regex_walk_frame *parent = adamic_regex_walk_frame_at(&walk, 1);
+        if (parent == NULL) { answer = frame->mark != 0; continue; }
+        if (parent->node->type == REGEX_PARSE_UNION) {
+            if (frame->mark != 0) { parent->mark = 1; adamic_regex_walk_close(parent); }
+        } else if (parent->node->type == REGEX_PARSE_INTERSECTION) {
+            /* A true left side leaves the answer to the right side. */
+            if (at == parent->node->right) parent->mark = frame->mark;
+            else if (frame->mark == 0) adamic_regex_walk_close(parent);
+        } else {
+            if (at == parent->node->left) parent->mark = frame->mark;
+            adamic_regex_walk_close(parent);
+        }
+    }
+    adamic_regex_walk_free(&walk);
+    return answer;
 }
 static regex_node *regex_parse_class_operand(regex_parser *p) {
     if (regex_parse_sets(p) && regex_parse_peek(p) == '[') {
@@ -647,63 +768,75 @@ static regex_node *regex_parse_disjunction(regex_parser *p, unsigned char stop) 
     }
     return node;
 }
-static bool regex_parse_find_name(regex_node *node, const char *name) {
-    if (node == NULL) return false;
-    if (node->type == REGEX_PARSE_GROUP && node->kind == 0 && node->name != NULL && strcmp(node->name, name) == 0) return true;
-    if (regex_parse_find_name(node->left, name) || regex_parse_find_name(node->right, name)) return true;
-    for (regex_node *child = node->children; child != NULL; child = child->next)
-        if (regex_parse_find_name(child, name)) return true;
-    return false;
+static bool regex_parse_named_capture(const regex_node *node) {
+    return node->type == REGEX_PARSE_GROUP && node->kind == 0 && node->name != NULL;
 }
-static bool regex_parse_references(regex_parser *p, regex_node *node) {
-    if (node == NULL) return true;
-    if (node->type == REGEX_PARSE_REFERENCE && node->name != NULL && !regex_parse_find_name(p->result->body, node->name)) {
-        regex_parse_fail(p, node->start, "unknown capture name", "Invalid named capture referenced");
-        return false;
+static bool regex_parse_find_name(regex_parser *p, const regex_node *root, const char *name) {
+    adamic_regex_walk walk;
+    adamic_regex_walk_start(&walk, p->result, root, false);
+    bool found = false, exiting = false;
+    for (const regex_node *node; (node = adamic_regex_walk_next(&walk, &exiting)) != NULL;)
+        if (regex_parse_named_capture(node) && strcmp(node->name, name) == 0) { found = true; break; }
+    adamic_regex_walk_free(&walk);
+    return found;
+}
+static bool regex_parse_references(regex_parser *p, const regex_node *root) {
+    adamic_regex_walk walk;
+    adamic_regex_walk_start(&walk, p->result, root, false);
+    bool known = true, exiting = false;
+    for (const regex_node *node; (node = adamic_regex_walk_next(&walk, &exiting)) != NULL;) {
+        if (node->type == REGEX_PARSE_REFERENCE && node->name != NULL && !regex_parse_find_name(p, p->result->body, node->name)) {
+            regex_parse_fail(p, node->start, "unknown capture name", "Invalid named capture referenced");
+            known = false;
+            break;
+        }
     }
-    if (!regex_parse_references(p, node->left) || !regex_parse_references(p, node->right)) return false;
-    for (regex_node *child = node->children; child != NULL; child = child->next)
-        if (!regex_parse_references(p, child)) return false;
-    return true;
+    adamic_regex_walk_free(&walk);
+    return known && p->result->status == 0;
 }
 /* For a pair of names, simultaneous occurrence is possible unless some
  * disjunction places them in different alternatives. This is the Go path-map
- * rule, computed without retaining a path allocation per capture. */
-static unsigned regex_parse_name_pair(regex_node *node, const regex_node *a, const regex_node *b, bool *disjoint) {
-    if (node == NULL) return 0;
-    unsigned found = node == a ? 1 : node == b ? 2 : 0;
-    if (node->type == REGEX_PARSE_DISJUNCTION) {
-        unsigned previous = 0;
-        for (regex_node *child = node->children; child != NULL; child = child->next) {
-            unsigned here = regex_parse_name_pair(child, a, b, disjoint);
-            if ((here == 1 && (previous & 2)) || (here == 2 && (previous & 1))) *disjoint = true;
-            previous |= here;
-        }
-        return found | previous;
+ * rule, computed without retaining a path allocation per capture. A frame's
+ * mark is what its subtree found, 1 for a and 2 for b; a disjunction's mark is
+ * what its earlier alternatives found, since a disjunction is never a or b. */
+static void regex_parse_name_pair(regex_parser *p, const regex_node *root, const regex_node *a, const regex_node *b, bool *disjoint) {
+    adamic_regex_walk walk;
+    adamic_regex_walk_start(&walk, p->result, root, true);
+    bool exiting = false;
+    for (const regex_node *node; (node = adamic_regex_walk_next(&walk, &exiting)) != NULL;) {
+        adamic_regex_walk_frame *frame = adamic_regex_walk_frame_at(&walk, 0);
+        if (!exiting) { frame->mark = node == a ? 1 : node == b ? 2 : 0; continue; }
+        adamic_regex_walk_frame *parent = adamic_regex_walk_frame_at(&walk, 1);
+        if (parent == NULL) continue;
+        size_t here = frame->mark;
+        if (parent->node->type == REGEX_PARSE_DISJUNCTION && ((here == 1 && (parent->mark & 2)) || (here == 2 && (parent->mark & 1)))) *disjoint = true;
+        parent->mark |= here;
     }
-    found |= regex_parse_name_pair(node->left, a, b, disjoint) | regex_parse_name_pair(node->right, a, b, disjoint);
-    for (regex_node *child = node->children; child != NULL; child = child->next)
-        found |= regex_parse_name_pair(child, a, b, disjoint);
-    return found;
+    adamic_regex_walk_free(&walk);
 }
-static bool regex_parse_duplicate_visit(regex_parser *p, regex_node *node, regex_node *root, regex_node *target) {
-    if (node == NULL) return true;
-    if (node->type == REGEX_PARSE_GROUP && node->kind == 0 && node->name != NULL) {
-        if (target == NULL) {
-            if (!regex_parse_duplicate_visit(p, root, root, node)) return false;
-        } else if (node != target && strcmp(node->name, target->name) == 0) {
+/* Every named capture, in walk order, is checked against every other of its
+ * name in walk order: the outer walk finds a target, the inner walk its peers. */
+static bool regex_parse_duplicates(regex_parser *p, const regex_node *root) {
+    adamic_regex_walk targets;
+    adamic_regex_walk_start(&targets, p->result, root, false);
+    bool unique = true, exiting = false;
+    for (const regex_node *target; unique && p->result->status == 0 && (target = adamic_regex_walk_next(&targets, &exiting)) != NULL;) {
+        if (!regex_parse_named_capture(target)) continue;
+        adamic_regex_walk peers;
+        adamic_regex_walk_start(&peers, p->result, root, false);
+        for (const regex_node *node; unique && p->result->status == 0 && (node = adamic_regex_walk_next(&peers, &exiting)) != NULL;) {
+            if (!regex_parse_named_capture(node) || node == target || strcmp(node->name, target->name) != 0) continue;
             bool disjoint = false;
-            regex_parse_name_pair(root, node, target, &disjoint);
+            regex_parse_name_pair(p, root, node, target, &disjoint);
             if (!disjoint) {
                 regex_parse_fail(p, 0, "duplicate capture name", "Duplicate capture group name");
-                return false;
+                unique = false;
             }
         }
+        adamic_regex_walk_free(&peers);
     }
-    if (!regex_parse_duplicate_visit(p, node->left, root, target) || !regex_parse_duplicate_visit(p, node->right, root, target)) return false;
-    for (regex_node *child = node->children; child != NULL; child = child->next)
-        if (!regex_parse_duplicate_visit(p, child, root, target)) return false;
-    return true;
+    adamic_regex_walk_free(&targets);
+    return unique && p->result->status == 0;
 }
 static bool regex_parse_flags(regex_parser *p, const unsigned char *flags, size_t length) {
     bool seen[128] = {false}, unicode = false, sets = false;
@@ -756,7 +889,7 @@ static void regex_parse_pattern(const unsigned char *pattern, size_t length,
     if (result->body == NULL) return;
     if (!regex_parse_done(&parser)) { regex_parse_fail(&parser, parser.position, "unexpected character", "Invalid escape"); return; }
     if (!regex_parse_references(&parser, result->body)) return;
-    regex_parse_duplicate_visit(&parser, result->body, result->body, NULL);
+    regex_parse_duplicates(&parser, result->body);
 }
 static void regex_parse_with_bounds(const unsigned char *pattern, size_t length,
     const unsigned char *flags, size_t flag_length, adamic_regex_parse_result *result, bool native_bounds) {

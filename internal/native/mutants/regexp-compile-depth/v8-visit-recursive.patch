@@ -1,0 +1,53 @@
+diff --git a/internal/native_runtime/c/regexp_compile_v8.c b/internal/native_runtime/c/regexp_compile_v8.c
+--- a/internal/native_runtime/c/regexp_compile_v8.c
++++ b/internal/native_runtime/c/regexp_compile_v8.c
+@@ -144,35 +144,23 @@ static bool regex_v8_term(regex_v8 *v,const regex_node *node,unsigned flags) {
+  * to restore when it is done, how many alternatives it has begun, the next
+  * alternative and the next term of the current one. */
+ typedef struct {unsigned flags;bool outer;size_t index;const regex_node *alternative,*term;} regex_v8_frame;
+-/* Terms in source order, each with the flags its groups put in force, over a
+- * heap stack. A quantifier or group hands its one child on in place, as the
+- * recursion's tail call did; only a disjunction keeps a frame. Each alternative
+- * sets later_alternative as it begins, and a finished disjunction restores the
+- * value it found, so every term sees what the recursion showed it. parser_flags
+- * follows each '(' and is never restored, as V8's parser flags are not. */
+ static bool regex_v8_visit(regex_v8 *v,const regex_node *node,unsigned flags) {
+-    regex_context *r=v->result;
+-    adamic_regex_stack disjunctions;adamic_regex_stack_start(&disjunctions,r,sizeof(regex_v8_frame));
+-    bool missing=false;
+-    while(r->status==0) {
+-        if(node==NULL){missing=true;break;}
+-        if(node->type==REGEX_PARSE_QUANTIFIER){node=node->left;continue;}
+-        if(node->type==REGEX_PARSE_GROUP){flags=regex_v8_modified(flags,node);v->parser_flags=flags;node=node->left;continue;}
+-        if(node->type==REGEX_PARSE_DISJUNCTION) {
+-            regex_v8_frame *frame=adamic_regex_stack_push(&disjunctions);if(frame==NULL)break;
+-            *frame=(regex_v8_frame){.flags=flags,.outer=v->later_alternative,.alternative=node->children};
+-        } else regex_v8_term(v,node,flags);
+-        node=NULL;
+-        while(node==NULL && r->status==0 && disjunctions.count!=0) {
+-            regex_v8_frame *frame=adamic_regex_stack_top(&disjunctions,0);
+-            if(frame->term!=NULL){node=frame->term;frame->term=node->next;flags=frame->flags;}
+-            else if(frame->alternative!=NULL){v->later_alternative=frame->outer||frame->index!=0;frame->index++;frame->term=frame->alternative->children;frame->alternative=frame->alternative->next;}
+-            else{v->later_alternative=frame->outer;adamic_regex_stack_pop(&disjunctions);}
++    regex_context *r=v->result;if(node==NULL || r->status!=0)return false;
++    switch(node->type) {
++    case REGEX_PARSE_DISJUNCTION: {
++        bool outer=v->later_alternative;size_t index=0;
++        for(const regex_node *a=node->children;a!=NULL;a=a->next,index++) {
++            v->later_alternative=outer||index!=0;
++            for(const regex_node *term=a->children;term!=NULL;term=term->next)if(!regex_v8_visit(v,term,flags)){v->later_alternative=outer;return false;}
+         }
+-        if(node==NULL)break;
++        v->later_alternative=outer;break;
+     }
+-    adamic_regex_stack_free(&disjunctions);
+-    return !missing && r->status==0;
++    case REGEX_PARSE_QUANTIFIER:return regex_v8_visit(v,node->left,flags);
++    case REGEX_PARSE_GROUP:
++        flags=regex_v8_modified(flags,node);v->parser_flags=flags;return regex_v8_visit(v,node->left,flags);
++    default:return regex_v8_term(v,node,flags);
++    }
++    return r->status==0;
+ }
+ bool adamic_regex_compile_v8_check(regex_context *result) {
+     if(result->status!=0)return false;
