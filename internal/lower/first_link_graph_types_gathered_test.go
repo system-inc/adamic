@@ -25,20 +25,26 @@ var graphGatheredPrograms = []graphGathered{
 		"function first(u: A | B | C): X { const inner = (u as A).inner; return inner; } " +
 		"function second(u: A | B | C): X { const inner = (u as A).inner; return inner; } " +
 		"console.log(String(first({ a: 1, inner: { x: { v: 4 } } }).x.v) + String(second({ a: 2, inner: { x: { v: 5 } } }).x.v) + String(link.next === link));\n"},
+	// judgeRecordSlots notes one record slot for each holder type's first slot that can close a cycle, at that
+	// slot's first unproven write (slotsOf), so first and second each write the slot of a holder type of their own:
+	// Node's r and Item's r, an Item no Node relates to.
 	{"judgeRecordSlots", "main.ts", "a record written into a graph slot", `interface Node { name: string; next: Node[]; r: Node[] | Record<string, number> }
+interface Item { tag: number; next: Item[]; r: Item[] | Record<string, string> }
 const a: Node = { name: 'a' + '', next: [], r: {} };
 const b: Node = { name: 'b' + '', next: [a], r: {} };
 a.next.push(b);
-a.r = a.next.slice();
+const c: Item = { tag: 1, next: [], r: {} };
+const d: Item = { tag: 2, next: [c], r: {} };
+c.next.push(d);
 function first(n: Node): void {
-    n.r = { k: 1 };
+    n.r = n.next.slice();
 }
-function second(n: Node): void {
-    n.r = { k: 2 };
+function second(n: Item): void {
+    n.r = n.next.slice();
 }
 first(a);
-second(b);
-console.log(a.name);
+second(c);
+console.log(a.name + String(c.tag));
 `},
 	{"graphFlows", "main.ts", "a graph value a for-of pattern takes from an array literal, which the plan doesn't follow", `interface Cell { next: Cell | undefined }
 const head: Cell = { next: undefined };
