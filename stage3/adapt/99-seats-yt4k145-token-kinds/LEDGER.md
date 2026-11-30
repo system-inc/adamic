@@ -1,0 +1,1 @@
+- **JavaScript-changing, assert-token-kind (#yt4k145, Correctness reads, Compiler accepts):** Carry tested token kinds at parser.ts:5673:63, :5856:67 and :5867:30, and annotate the JSDoc binding at :9201:27. Built by a Seats Codex lane.
