@@ -16,6 +16,10 @@ import (
 )
 
 // unionNarrowProof is why narrow's reads past its kind test are safe where the narrow isn't Checked.
+// unionNarrowArrayArm is why the array arm's kind test, which the walk adds under narrow.ReferencesMessage,
+// changes nothing these reads stand on.
+const unionNarrowArrayArm = ". The array arm, tested when narrow.ReferencesMessage, is taken only by a narrow to ir.Record (narrow panics as a compiler bug on any other), so a number or boolean box is still read only past the Checked test; and there an array passes as the record-typed value by design (#28ryata, Adamic's (a1)): every reader the dictionary view admits (internal/lower's dictionaryViewUse) dispatches on adamic_kind_array before it reads a record's field, and TestDictionaryViewCasts pins every other record road keeping the cast's NotYet"
+
 const unionNarrowProof = "a Checked narrow stops on the line above unless the heap's kind is the member's. An unchecked one stands on lowering's proof that the union is this member (ir.Narrow: by typeof, === or assignment): lower's narrowed_union_member tests typeof, and Array.isArray where the member excludes an array, before its narrow, and to_primitive.go narrows only under adamic_union_kind's arms for its member. Adamic's (b1) keeps that proof true of the layout: a type whose value can be an array or a box is held as Array or Union, never as the Object, String or scalar member this reads"
 
 // unionCoalesceTypeHolds is why the checker's type of a coalesce's value is its type at run time.
@@ -73,24 +77,24 @@ var unionLayoutListed = map[string]unionLayoutListing{
 		reason: "the record test is written into the Checked narrow's own line after `->kind != adamic_kind_object ||`, so C's short circuit reads the record flag only off an object",
 	},
 	"union.go:emitter.narrow:3": {
-		tested: "narrow.Checked",
-		reason: unionNarrowProof,
+		tested: "narrow.Checked || narrow.Checked && narrow.ReferencesMessage != \"\"",
+		reason: unionNarrowProof + unionNarrowArrayArm,
 	},
 	"union.go:emitter.narrow:4": {
-		tested: "narrow.Checked",
-		reason: unionNarrowProof,
+		tested: "narrow.Checked || narrow.Checked && narrow.ReferencesMessage != \"\"",
+		reason: unionNarrowProof + unionNarrowArrayArm,
 	},
 	"union.go:emitter.narrow:5": {
-		tested: "narrow.Checked",
-		reason: unionNarrowProof,
+		tested: "narrow.Checked || narrow.Checked && narrow.ReferencesMessage != \"\"",
+		reason: unionNarrowProof + unionNarrowArrayArm,
 	},
 	"union.go:emitter.narrow:6": {
-		tested: "narrow.Checked",
-		reason: unionNarrowProof,
+		tested: "narrow.Checked || narrow.Checked && narrow.ReferencesMessage != \"\"",
+		reason: unionNarrowProof + unionNarrowArrayArm,
 	},
 	"union.go:emitter.narrow:7": {
-		tested: "narrow.Checked",
-		reason: unionNarrowProof,
+		tested: "narrow.Checked || narrow.Checked && narrow.ReferencesMessage != \"\"",
+		reason: unionNarrowProof + unionNarrowArrayArm,
 	},
 }
 
