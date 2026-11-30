@@ -715,7 +715,7 @@ __attribute__((noinline)) static void release_last(void *value) {
 
 void adamic_release_slow(void *value) {
 	adamic_heap *last = drop_reference(value);
-	if (last != NULL) { release_last(last); }
+	if (last != NULL && 0) { release_last(last); }
 }
 
 void adamic_heap_thread_end(void) {
