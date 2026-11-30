@@ -180,6 +180,8 @@ class PrepareTests(unittest.TestCase):
         self.assertEqual([item["sha"] for item in manifest["heads"]], [self.one, self.two])
         for number, item in enumerate(manifest["heads"], 1):
             self.assertEqual(item["merge_base"], self.fork)
+            self.assertEqual(item["laid_from"], self.fork)
+            self.assertIsNone(item["laid_from_head"])
             self.assertEqual(item["paths"], ["a" if number == 1 else "b"])
             self.assertTrue(item["patch"].startswith(f"{number:02d}-"))
             data = (probe / item["patch"]).read_bytes()
@@ -201,6 +203,163 @@ class PrepareTests(unittest.TestCase):
         self.assertIn("topic/conflict does not stack with topic/one", result.stderr)
         self.assertNotIn("topic/two", result.stderr)
         self.assertFalse((self.root / "probe").exists())
+
+
+    def child(self):
+        self.git("switch", "-qc", "topic/child", "topic/one")
+        return self.commit("a", "topic child\n")
+
+    def apply_prefixes(self, manifest, expected):
+        self.git("switch", "-q", "main")
+        for item, files in zip(manifest["heads"], expected, strict=True):
+            patch = self.root / "probe" / item["patch"]
+            self.git("apply", "--cached", str(patch))
+            for file, text in files.items():
+                self.assertEqual(self.git("show", f":{file}"), text)
+
+    def test_two_head_chain_lays_child_from_parent_and_applies_both_prefixes(self):
+        child = self.child()
+        result = self.prepare("topic/one", "topic/child")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.root / "probe/manifest.json").read_text())
+        parent, member = manifest["heads"]
+        self.assertEqual((parent["laid_from"], parent["laid_from_head"]), (self.fork, None))
+        self.assertEqual((member["sha"], member["merge_base"]), (child, self.fork))
+        self.assertEqual((member["laid_from"], member["laid_from_head"]), (self.one, 1))
+        self.apply_prefixes(manifest, [{"a": "topic one"}, {"a": "topic child"}])
+
+    def test_child_lays_from_its_ancestor_across_an_independent_head(self):
+        self.child()
+        result = self.prepare("topic/one", "topic/two", "topic/child")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.root / "probe/manifest.json").read_text())
+        _, independent, child = manifest["heads"]
+        self.assertEqual((independent["laid_from"], independent["laid_from_head"]), (self.fork, None))
+        self.assertEqual((child["laid_from"], child["laid_from_head"]), (self.one, 1))
+        self.apply_prefixes(manifest, [{"a": "topic one"}, {"a": "topic one", "b": "topic two"},
+                                       {"a": "topic child", "b": "topic two"}])
+
+    def test_grandchild_lays_from_the_latest_earlier_ancestor(self):
+        child = self.child()
+        self.git("switch", "-qc", "topic/grandchild")
+        self.commit("a", "topic grandchild\n")
+        result = self.prepare("topic/one", "topic/child", "topic/grandchild")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.root / "probe/manifest.json").read_text())
+        member = manifest["heads"][-1]
+        self.assertEqual((member["laid_from"], member["laid_from_head"]), (child, 2))
+        self.apply_prefixes(manifest, [{"a": "topic one"}, {"a": "topic child"}, {"a": "topic grandchild"}])
+
+    def test_refuses_an_ancestor_listed_after_its_child(self):
+        self.child()
+        result = self.prepare("topic/child", "topic/one")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("out of order: topic/one is below topic/child but listed after it", result.stderr)
+        self.assertFalse((self.root / "probe").exists())
+
+    def test_refuses_two_incomparable_earlier_ancestors(self):
+        self.git("switch", "-qc", "topic/merge", "topic/one")
+        self.git("merge", "--no-ff", "--no-edit", "topic/two")
+        result = self.prepare("topic/one", "topic/two", "topic/merge")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("topic/merge has incomparable earlier ancestors: topic/one and topic/two", result.stderr)
+        self.assertFalse((self.root / "probe").exists())
+
+
+    def test_refuses_a_nonadjacent_ancestor_listed_after_its_child(self):
+        self.child()
+        result = self.prepare("topic/child", "topic/two", "topic/one")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("out of order: topic/one is below topic/child but listed after it", result.stderr)
+        self.assertFalse((self.root / "probe").exists())
+
+    def test_child_overlap_names_the_independent_head_without_blaming_base(self):
+        self.child()
+        self.commit("b", "child also adds b\n")
+        result = self.prepare("topic/one", "topic/two", "topic/child")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("topic/child does not stack with topic/two:", result.stderr)
+        self.assertNotIn(self.base, result.stderr)
+        self.assertFalse((self.root / "probe").exists())
+
+    def test_rebased_child_lays_from_newer_main_instead_of_merged_head(self):
+        self.git("merge", "--no-ff", "--no-edit", "topic/one")
+        self.base = self.commit("main-extra", "already in main\n")
+        self.git("update-ref", "refs/remotes/origin/main", self.base)
+        self.git("switch", "-qc", "topic/rebased")
+        self.commit("a", "rebased child\n")
+        result = self.prepare("topic/one", "topic/rebased")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.root / "probe/manifest.json").read_text())
+        child = manifest["heads"][1]
+        self.assertEqual((child["merge_base"], child["laid_from"], child["laid_from_head"]),
+                         (self.base, self.base, None))
+        self.assertEqual(child["paths"], ["a"])
+
+    def test_refuses_unrelated_earlier_head_and_main_merge_base(self):
+        self.child()
+        self.git("merge", "--no-ff", "--no-edit", "main")
+        result = self.prepare("topic/one", "topic/child")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("topic/child has unrelated patch bases: earlier head topic/one", result.stderr)
+        self.assertIn(f"main merge base {self.base}", result.stderr)
+        self.assertFalse((self.root / "probe").exists())
+
+    def test_repeated_sha_is_refused_even_when_named_differently(self):
+        result = self.prepare("topic/one", self.one)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"repeated head: {self.one} is the same commit as topic/one", result.stderr)
+        self.assertFalse((self.root / "probe").exists())
+
+    def test_pair_probe_lays_stacked_child_ancestors_in_wave_order(self):
+        self.child()
+        result = self.prepare("topic/one", "topic/two", "topic/child")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        probe = self.root / "probe"
+        manifest = json.loads((probe / "manifest.json").read_text())
+        environment = self.env
+        applied = {}
+
+        class RecordedWave(Wave):
+            def setup(self):
+                pass
+
+            def prepare(self, label, patches, independent=False):
+                directory = self.root / label
+                directory.mkdir()
+                (directory / "a").write_text("initial\n")
+                applied[label] = []
+                for number in patches:
+                    patch = probe / self.heads[number - 1]["patch"]
+                    result = subprocess.run(("git", "apply", "--allow-empty", patch),
+                                            cwd=directory, env=environment, capture_output=True, text=True)
+                    if result.returncode:
+                        raise ValueError(result.stderr)
+                    applied[label].append(number)
+                return directory, patches
+
+            def measure(self, label, products, file=None):
+                directory, patches = products
+                stop = A
+                if (directory / "b").is_file():
+                    stop = None if (directory / "a").read_text() == "topic child\n" else B
+                mode = "full" if file else "first-error"
+                return Reading(mode, {UNIT: stop}), 0
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            try:
+                result = RecordedWave(manifest, "entry", self.root).run()
+            except ValueError as error:
+                self.fail(str(error))
+            self.assertEqual(verdict(*result), 0)
+        self.assertEqual(applied["pair-02-03"], [1, 2, 3])
+        pair, = [json.loads(row.removeprefix("PAIR ")) for row in output.getvalue().splitlines()
+                 if row.startswith("PAIR ")]
+        self.assertEqual(pair["heads"], ["topic/two", "topic/child"])
+        self.assertEqual(pair["laid_heads"], ["topic/one", "topic/two", "topic/child"])
+        self.assertTrue(pair["present"])
+        self.assertIsNone(pair["pair"])
 
 
 class ReuseTests(unittest.TestCase):
@@ -434,13 +593,27 @@ class MutantTests(unittest.TestCase):
              'return kind, *(kit.position.sub(r"\\1", value) for value in (where, reason, text))',
              "return kind, where, reason, text",
              "SiteRelocationTests.test_job_sites_collapse_to_68_relocations"),
+            ("always lay from main's merge base", "prepare.py",
+             "laid_from = revisions[parent] if parent is not None else merge_base", "laid_from = merge_base",
+             "PrepareTests.test_two_head_chain_lays_child_from_parent_and_applies_both_prefixes"),
+            ("pair without prerequisite chain", "wave.py",
+             "with_ancestors(self.heads, (a, b))", "(a, b)",
+             "PrepareTests.test_pair_probe_lays_stacked_child_ancestors_in_wave_order"),
+            ("check only adjacent out-of-order heads", "prepare.py",
+             "if is_ancestor(revisions[later], sha):",
+             "if later == earlier + 1 and is_ancestor(revisions[later], sha):",
+             "PrepareTests.test_refuses_a_nonadjacent_ancestor_listed_after_its_child"),
         )
         for mutant, file, original, replacement, test in mutants:
             with self.subTest(mutant=mutant), tempfile.TemporaryDirectory() as tmp:
-                directory = Path(tmp)
-                for name in ("tables.py", "wave.py", "test_wave.py"):
+                root = Path(tmp)
+                directory = root / "stage3/census/wave"
+                directory.mkdir(parents=True)
+                for name in ("tables.py", "wave.py", "test_wave.py", "prepare.py", "prepare.sh", "wave.sh", "run.sh", "patches.py"):
                     shutil.copy2(HERE / name, directory)
-                shutil.copy2(HERE.parents[2] / "cloud/gates/units-compare.py", directory)
+                gate = root / "cloud/gates/units-compare.py"
+                gate.parent.mkdir(parents=True)
+                shutil.copy2(HERE.parents[2] / "cloud/gates/units-compare.py", gate)
                 shutil.copytree(HERE / "testdata", directory / "testdata")
                 path = directory / file
                 source = path.read_text()
@@ -450,6 +623,10 @@ class MutantTests(unittest.TestCase):
                                          f"test_wave.{test}"), cwd=directory, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertIn(f"FAIL: {test.split('.', 1)[1]} ", result.stderr)
+                if mutant == "always lay from main's merge base":
+                    self.assertIn("topic/child does not stack", result.stderr)
+                if mutant == "pair without prerequisite chain":
+                    self.assertIn("patch failed", result.stderr)
                 print(f"Mutant {mutant} failed {test}")
 
 

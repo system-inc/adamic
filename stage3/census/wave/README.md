@@ -3,9 +3,11 @@
 Prepare an ordered wave from an Adamic checkout with up-to-date `origin/main`
 and all the head commits available locally. Pass a new output directory outside
 the checkout. Preparation reads Git and uses a temporary index and object store
-to check that the patches stack. The manifest identifies the pinned base, the
-main commit used to find merge bases, and each head, patch digest and touched
-path.
+to check that the patches stack. Each patch starts at the latest earlier head
+that is its ancestor or its merge base with main, whichever is newer. The
+manifest records the starting SHA and head number alongside the patch digest
+and touched paths. List each commit once, put ancestors first, and keep each
+head's earlier ancestors and merge base on a single chain.
 
 ```bash
 bash stage3/census/wave/prepare.sh /path/to/probe <base-sha> <head-1> <head-2> ...
@@ -47,7 +49,7 @@ seven interior prefixes are needed for eight heads, with one restricted
 process per affected file per prefix. A unit whose base and stack stops agree
 is outside U, including a unit that changes and changes back. For each unit
 cleared at the stack, the runner probes every pair among its observed changing
-heads, applying just those two patches in order. If a unit clears only when
+heads, applying both patches and the heads they were laid from, in wave order. If a unit clears only when
 two heads are present and neither alone makes a visible change, the wave shows
 one clear when the second head arrives and probes no pair for that unit.
 An independent clear after a unit already cleared is also invisible.
@@ -116,3 +118,6 @@ temporary copy and requires its named test to go red.
 | Treat an added unit as missing | `test_added_stopping_unit_is_attributed_and_fails_verdict` |
 | Treat every absence as a removal | `test_unit_gone_from_untouched_file_aborts_attribution` |
 | Pair without stripping positions | `test_job_sites_collapse_to_68_relocations` |
+| Always lay from the merge base with main | `test_two_head_chain_lays_child_from_parent_and_applies_both_prefixes` |
+| Probe a pair without its prerequisite chain | `test_pair_probe_lays_stacked_child_ancestors_in_wave_order` |
+| Check only adjacent heads for out-of-order ancestry | `test_refuses_a_nonadjacent_ancestor_listed_after_its_child` |
