@@ -901,7 +901,7 @@ func (l *lowering) predicateOverloadProven(implementation, overload *ast.Node) b
 // Reification is limited to independently checkable contracts. Tagged interfaces
 // continue through the shared view checker; untagged/callable contracts are not
 // silently equated with a primitive typeof test.
-func (l *lowering) predicateMembership(node *ast.Node, value ir.Expression, source, target *checker.Type, local func(string, ir.Type) int, depth int) ([]ir.Statement, ir.Expression, error) {
+func (l *lowering) predicateMembership(node *ast.Node, value ir.Expression, source, target *checker.Type, local func(string, ir.Type) int, depth int, allowUntagged bool) ([]ir.Statement, ir.Expression, error) {
 	target = l.concrete(target)
 	source = l.concrete(source)
 	if depth > 8 {
@@ -915,7 +915,7 @@ func (l *lowering) predicateMembership(node *ast.Node, value ir.Expression, sour
 		var setup []ir.Statement
 		var result ir.Expression = ir.BooleanConstant{Value: false}
 		for _, member := range target.Types() {
-			statements, test, err := l.predicateMembership(node, value, source, member, local, depth+1)
+			statements, test, err := l.predicateMembership(node, value, source, member, local, depth+1, allowUntagged)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -1009,7 +1009,7 @@ func (l *lowering) predicateMembership(node *ast.Node, value ir.Expression, sour
 		matches := local("array_matches", ir.Boolean)
 		counter := local("array_index", ir.Number)
 		read := ir.Read{Local: counter, Of: ir.Number}
-		statements, test, err := l.predicateMembership(node, ir.ArrayIndex{Array: value, Index: read, Element: held}, element, l.elementTypeOfArray(target), local, depth+1)
+		statements, test, err := l.predicateMembership(node, ir.ArrayIndex{Array: value, Index: read, Element: held}, element, l.elementTypeOfArray(target), local, depth+1, false)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -1090,11 +1090,21 @@ func (l *lowering) predicateMembership(node *ast.Node, value ir.Expression, sour
 			return nil, censusCondition(value), nil
 		}
 	}
-	if cause := l.checkedPredicateTargetCause(target); cause != "" {
+	cause := l.checkedPredicateTargetCause(target)
+	if allowUntagged && (cause == "" || cause == checkedPredicateDepthCause) {
+		reduced := enumTagReducedType(l.checker, target)
+		object := reduced.Flags()&checker.TypeFlagsObject != 0 || (reduced.Flags()&checker.TypeFlagsIntersection != 0 && intersection)
+		if object && !isClassInstance(reduced) && !l.isArrayType(reduced) && !checker.IsTupleType(reduced) && l.checker.GetPropertyOfType(reduced, "kind") == nil {
+			return l.untaggedPredicateMembership(node, value, source, reduced, local, cause == checkedPredicateDepthCause)
+		}
+	}
+	if cause != "" {
 		return nil, nil, l.notYet(node, cause+" ("+l.checker.TypeToString(target)+")")
 	}
 	return nil, nil, l.notYet(node, "checked predicate overload target "+l.checker.TypeToString(target))
 }
+
+const checkedPredicateDepthCause = "a checked predicate target whose check would read past the depth bound"
 
 // predicateKindSet is the closed kind union that both membership and the false-side domain use.
 func (l *lowering) predicateKindSet(target *checker.Type) []*checker.Type {
@@ -1160,7 +1170,7 @@ func (l *lowering) checkedPredicateTargetCause(target *checker.Type) string {
 	}
 	for _, property := range l.checker.GetPropertiesOfType(target) {
 		if property.Flags&ast.SymbolFlagsOptional == 0 && l.untaggedRecord(l.checker.GetTypeOfSymbol(property), map[*checker.Type]bool{}) {
-			return "a checked predicate target whose check would read past the depth bound"
+			return checkedPredicateDepthCause
 		}
 	}
 	return ""
