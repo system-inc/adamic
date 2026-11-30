@@ -85,7 +85,6 @@ func scanTagWrites(t *testing.T, out io.Writer, input, tag string) {
 		})
 	}
 	for _, file := range files {
-		s.file = file
 		tagScanWalk(file.AsNode(), s.visit)
 	}
 	fmt.Fprintf(out, "TAGWRITES %d %d %d %d\n", s.byType, s.byWindow, s.byNarrowing, s.unclassified)
@@ -99,7 +98,6 @@ type tagWriteScanner struct {
 	receiverCache                               map[*checker.Type]bool
 	tag, dir                                    string
 	out                                         io.Writer
-	file                                        *ast.SourceFile
 	checker                                     *checker.Checker
 	byType, byWindow, byNarrowing, unclassified int
 }
@@ -387,7 +385,15 @@ func (s *tagWriteScanner) write(where, receiver, key, value *ast.Node, rule int,
 		if s.reach == nil {
 			s.reach = newTagScanReach(s)
 		}
-		reason = s.reach.reason(receiver)
+		var producers []tagScanProducer
+		reason, producers = s.reach.reason(receiver)
+		for _, producer := range producers {
+			excerpt := []rune(s.nodeText(producer.node))
+			if len(excerpt) > 80 {
+				excerpt = excerpt[:80]
+			}
+			form += fmt.Sprintf(" producer=%s %q why=%s", s.location(producer.node), string(excerpt), producer.why)
+		}
 		if reason == "no tagged allocation reaches" {
 			s.byType++
 			s.writeRow("TAGCLEAR", where, typ, rule, form, reason)
@@ -398,7 +404,8 @@ func (s *tagWriteScanner) write(where, receiver, key, value *ast.Node, rule int,
 }
 
 func (s *tagWriteScanner) nodeText(node *ast.Node) string {
-	return s.file.Text()[scanner.GetTokenPosOfNode(node, s.file, false):node.End()]
+	file := ast.GetSourceFileOfNode(node)
+	return file.Text()[scanner.GetTokenPosOfNode(node, file, false):node.End()]
 }
 
 func (s *tagWriteScanner) report(where *ast.Node, typ *checker.Type, rule int, form, reason string) {
@@ -427,11 +434,12 @@ func (s *tagWriteScanner) call(where *ast.Node) {
 	args := where.Arguments()
 
 	var receiver *ast.Node
-	if callee.Kind == ast.KindPropertyAccessExpression || callee.Kind == ast.KindElementAccessExpression {
-		receiver = callee.Expression()
+	access := tagScanUnwrap(callee)
+	if access.Kind == ast.KindPropertyAccessExpression || access.Kind == ast.KindElementAccessExpression {
+		receiver = access.Expression()
 	}
 	apply := false
-	if name := tagScanAccessName(callee); name != nil {
+	if name := tagScanAccessName(access); name != nil {
 		if (name.Text() == "call" || name.Text() == "apply") && s.libraryGlobal(name) {
 			callee = ast.SkipParentheses(receiver)
 			receiver = nil
@@ -457,6 +465,8 @@ func (s *tagWriteScanner) call(where *ast.Node) {
 		}
 	}
 	if typ, form := s.callReceiver(receiver, args, apply); typ != nil {
+		// The expression's type includes assertions. Optional and non-null
+		// syntax leave the same callable after removing null and undefined.
 		ctype := s.checker.GetTypeAtLocation(callee)
 		opaque := s.opaqueCallee(ctype)
 		// A function handed in from outside the program (a host callback or an
@@ -464,7 +474,7 @@ func (s *tagWriteScanner) call(where *ast.Node) {
 		// since kind is readonly in the public .d.ts. Such a function counts as
 		// non-writing. Within the program, this proof holds only while no
 		// writing builtin is used as a value.
-		if !opaque && where.Kind == ast.KindCallExpression && s.functionValue(callee, ctype) {
+		if !opaque && where.Kind == ast.KindCallExpression && s.functionValue(callee, s.checker.GetNonNullableType(ctype)) {
 			if s.builtinUse == nil {
 				s.byType++
 			} else {
@@ -489,18 +499,22 @@ func (s *tagWriteScanner) functionValue(callee *ast.Node, typ *checker.Type) boo
 	if len(s.checker.GetSignaturesOfType(typ, checker.SignatureKindCall)) == 0 {
 		return false
 	}
-	if callee.Kind == ast.KindPropertyAccessExpression || callee.Kind == ast.KindElementAccessExpression {
-		return true
-	}
-	if callee.Kind != ast.KindIdentifier {
-		return false
-	}
-	if symbol := s.checker.GetSymbolAtLocation(callee); symbol != nil {
-		if symbol.Flags&ast.SymbolFlagsAlias != 0 {
+	// Only a direct reference to a declaration with a scanned body is a
+	// direct function or method call. A callable expression can otherwise be
+	// a local, property, assertion, logical expression or another call.
+	ref := tagScanUnwrap(callee)
+	switch ref.Kind {
+	case ast.KindIdentifier, ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
+		symbol := s.checker.GetSymbolAtLocation(ref)
+		if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
 			symbol = s.checker.GetAliasedSymbol(symbol)
 		}
-		if decl := symbol.ValueDeclaration; decl != nil {
-			return decl.Kind != ast.KindFunctionDeclaration
+		if symbol != nil {
+			for _, decl := range symbol.Declarations {
+				if (decl.Kind == ast.KindFunctionDeclaration || decl.Kind == ast.KindMethodDeclaration) && s.declarationHasBody(decl) {
+					return false
+				}
+			}
 		}
 	}
 	return true
@@ -1075,6 +1089,18 @@ function consume(callback: (value: Tagged) => void) {
 generic({kind: "a"} as const, "kind", "a");
 const options: any = Object.create(null);
 options[key] = 42;
+interface Host { optional?(value: Tagged): void }
+declare const host: Host;
+host.optional?.(dst);
+declare const before: ((node: Tagged) => void) | undefined;
+declare const after: (node: Tagged) => void;
+(before || after)(dst);
+declare const raw: any;
+type F = (node: Tagged) => void;
+(raw as F)(dst);
+declare function untracked(): any;
+const unknownOptions = before ? untracked() : host.optional;
+unknownOptions[key] = 42;
 `
 	if err := os.WriteFile(path, []byte(fixture), 0600); err != nil {
 		t.Fatal(err)
@@ -1083,16 +1109,17 @@ options[key] = 42;
 	if err := os.WriteFile(config, []byte(`{"compilerOptions":{"strict":true,"target":"esnext","types":[]},"files":["fixture.ts"]}`), 0600); err != nil {
 		t.Fatal(err)
 	}
-	const want = "TAGWRITE fixture.ts:13:5 2 Tagged [] reason=reach unknown\n" +
+	const want = "TAGWRITE fixture.ts:13:5 2 Tagged [] producer=fixture.ts:5:15 \"dst: Tagged\" why=ambient variable reason=reach unknown\n" +
 		"TAGWRITE fixture.ts:15:1 3 Tagged Object.assign reason=source may supply tag to existing target\n" +
 		"TAGWRITE fixture.ts:16:1 4 any kind reason=receiver is any or unknown\n" +
 		"TAGWRITE fixture.ts:33:5 2 T [] reason=tagged allocation reaches receiver\n" +
-		"TAGWRITE fixture.ts:39:1 4 any [] receiver=\"opaque\" reason=reach unknown\n" +
+		"TAGWRITE fixture.ts:39:1 4 any [] receiver=\"opaque\" producer=fixture.ts:7:15 \"opaque: any\" why=ambient variable reason=reach unknown\n" +
 		"TAGWRITE fixture.ts:42:1 4 Tagged call callee=\"invoke\" reason=possibly tagged value reaches an any, unknown or Function callee\n" +
 		"TAGWRITE fixture.ts:44:1 4 Tagged call callee=\"loose\" reason=possibly tagged value reaches an any, unknown or Function callee\n" +
 		"TAGWRITE fixture.ts:46:1 3 Tagged Object.setPrototypeOf reason=prototype change on a possibly tagged target\n" +
 		"TAGCLEAR fixture.ts:53:1 4 any [] receiver=\"options\" reason=no tagged allocation reaches\n" +
-		"TAGWRITES 12 2 1 8\n"
+		"TAGWRITE fixture.ts:65:1 4 any [] receiver=\"unknownOptions\" producer=fixture.ts:64:33 \"untracked()\" why=KindCallExpression producer=fixture.ts:64:47 \"host.optional\" why=KindPropertyAccessExpression reason=reach unknown\n" +
+		"TAGWRITES 15 2 1 9\n"
 	for _, input := range []string{path, config} {
 		t.Run(filepath.Base(input), func(t *testing.T) {
 			var out bytes.Buffer
@@ -1112,13 +1139,13 @@ options[key] = 42;
 		}
 		var out bytes.Buffer
 		scanTagWrites(t, &out, path, "kind")
-		const reason = " reason=writing builtin used as a value at fixture.ts:55:6\n"
+		const reason = " reason=writing builtin used as a value at fixture.ts:67:6\n"
 		for _, row := range []string{
-			"TAGWRITE fixture.ts:18:1 4 Tagged call callee=\"program.visit\"" + reason,
-			"TAGWRITE fixture.ts:19:1 4 Tagged call callee=\"program.visit\"" + reason,
-			"TAGWRITE fixture.ts:20:1 4 [Tagged] apply arguments callee=\"program.visit\"" + reason,
+			"TAGWRITE fixture.ts:56:1 4 Tagged call callee=\"host.optional\"" + reason,
+			"TAGWRITE fixture.ts:59:1 4 Tagged call callee=\"before || after\"" + reason,
+			"TAGWRITE fixture.ts:62:1 4 Tagged call callee=\"raw as F\"" + reason,
 			"TAGWRITE fixture.ts:49:5 4 Tagged call callee=\"callback\"" + reason,
-			"TAGWRITES 7 2 1 13\n",
+			"TAGWRITES 9 2 1 15\n",
 		} {
 			if !strings.Contains(out.String(), row) {
 				t.Fatalf("missing %q in:\n%s", row, &out)

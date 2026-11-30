@@ -4,6 +4,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/system-inc/adamic/internal/ir"
+	"sort"
 )
 
 // The measurement accepts checker programs that cannot be lowered as a whole.
@@ -12,16 +13,16 @@ import (
 // affect lowering. Unsupported producers are reads with no tracked source.
 type tagScanReach struct {
 	s       *tagWriteScanner
-	writes  map[*ast.Symbol][]*ast.Node
+	writes  map[*ast.Symbol][]tagScanWrite
 	calls   map[*ast.Node][]*ast.Node
 	returns map[*ast.Node][]*ast.Node
 	escaped map[*ast.Node]bool
-	dynamic bool
+	dynamic []*ast.Node
 }
 
 func newTagScanReach(s *tagWriteScanner) *tagScanReach {
 	r := &tagScanReach{
-		s: s, writes: map[*ast.Symbol][]*ast.Node{}, calls: map[*ast.Node][]*ast.Node{},
+		s: s, writes: map[*ast.Symbol][]tagScanWrite{}, calls: map[*ast.Node][]*ast.Node{},
 		returns: map[*ast.Node][]*ast.Node{}, escaped: map[*ast.Node]bool{},
 	}
 	for file := range s.files {
@@ -77,7 +78,7 @@ func tagScanFunctionDeclaration(symbol *ast.Symbol) *ast.Node {
 func (r *tagScanReach) index(node *ast.Node) {
 	switch node.Kind {
 	case ast.KindWithStatement:
-		r.dynamic = true
+		r.dynamic = append(r.dynamic, node)
 	case ast.KindExportSpecifier:
 		if owner := tagScanFunctionDeclaration(r.s.checker.GetExportSpecifierLocalTargetSymbol(node)); owner != nil {
 			r.escaped[owner] = true
@@ -85,7 +86,7 @@ func (r *tagScanReach) index(node *ast.Node) {
 	case ast.KindCallExpression:
 		callee := tagScanUnwrap(node.Expression())
 		if callee.Kind == ast.KindIdentifier && callee.Text() == "eval" {
-			r.dynamic = true
+			r.dynamic = append(r.dynamic, node)
 		}
 		if owner := r.function(callee); owner != nil {
 			r.calls[owner] = append(r.calls[owner], node)
@@ -117,7 +118,7 @@ func (r *tagScanReach) index(node *ast.Node) {
 						source = binary.Right
 					}
 				}
-				r.writes[symbol] = append(r.writes[symbol], source)
+				r.writes[symbol] = append(r.writes[symbol], tagScanWrite{target, source})
 			}
 		}
 		if ast.IsPartOfTypeNode(node) || node.Parent.Kind == ast.KindTypeQuery {
@@ -142,17 +143,27 @@ func (r *tagScanReach) index(node *ast.Node) {
 	}
 }
 
+type tagScanWrite struct {
+	site, source *ast.Node
+}
+
+type tagScanProducer struct {
+	node *ast.Node
+	why  string
+}
+
 type tagScanProjection struct {
-	reach   *tagScanReach
-	program ir.Program
-	locals  map[*ast.Symbol]ir.Read
-	results map[*ast.Node]ir.Read
+	producers map[tagScanProducer]bool
+	reach     *tagScanReach
+	program   ir.Program
+	locals    map[*ast.Symbol]ir.Read
+	results   map[*ast.Node]ir.Read
 }
 
 const tagScanAllocationMarker = "tagged allocation"
 
-func (r *tagScanReach) reason(node *ast.Node) string {
-	p := &tagScanProjection{reach: r, locals: map[*ast.Symbol]ir.Read{}, results: map[*ast.Node]ir.Read{}}
+func (r *tagScanReach) reason(node *ast.Node) (string, []tagScanProducer) {
+	p := &tagScanProjection{reach: r, locals: map[*ast.Symbol]ir.Read{}, results: map[*ast.Node]ir.Read{}, producers: map[tagScanProducer]bool{}}
 	p.local() // Local zero has no producer and represents an unknown source.
 	query := p.local()
 	p.assign(query, p.value(node))
@@ -160,19 +171,40 @@ func (r *tagScanReach) reason(node *ast.Node) string {
 	graph := newAllocationFlowGraph(&p.program)
 	got := graph.ReachingAllocations(query)
 	records := graph.projectionIndex().records
-	unknown := r.dynamic || got.Unknown
+	unknown := len(r.dynamic) != 0 || got.Unknown
 	for _, site := range got.Sites {
 		literal, found := records[site]
 		if !found {
 			unknown = true
 		} else if len(literal.Fields) != 0 && literal.Fields[0].Name == tagScanAllocationMarker {
-			return "tagged allocation reaches receiver"
+			return "tagged allocation reaches receiver", nil
 		}
 	}
 	if unknown {
-		return "reach unknown"
+		for _, site := range r.dynamic {
+			p.unknown(site, "dynamic scope")
+		}
+		if len(p.producers) == 0 {
+			p.unknown(node, "allocation graph has no tracked producer")
+		}
+		producers := make([]tagScanProducer, 0, len(p.producers))
+		for producer := range p.producers {
+			producers = append(producers, producer)
+		}
+		sort.Slice(producers, func(i, j int) bool {
+			left, right := producers[i], producers[j]
+			lf, rf := ast.GetSourceFileOfNode(left.node), ast.GetSourceFileOfNode(right.node)
+			if lf != rf {
+				return lf.FileName().AsString() < rf.FileName().AsString()
+			}
+			if left.node.Pos() != right.node.Pos() {
+				return left.node.Pos() < right.node.Pos()
+			}
+			return left.why < right.why
+		})
+		return "reach unknown", producers[:min(len(producers), 20)]
 	}
-	return "no tagged allocation reaches"
+	return "no tagged allocation reaches", nil
 }
 
 func (p *tagScanProjection) local() ir.Read {
@@ -185,6 +217,14 @@ func (p *tagScanProjection) assign(local ir.Read, value ir.Expression) {
 	p.program.Main = append(p.program.Main, ir.Assign{Local: local.Local, Value: value})
 }
 
+// Record the frontier without changing its representation in the graph.
+func (p *tagScanProjection) unknown(node *ast.Node, why string) ir.Expression {
+	if node != nil {
+		p.producers[tagScanProducer{node, why}] = true
+	}
+	return ir.Read{}
+}
+
 func (p *tagScanProjection) value(node *ast.Node) ir.Expression {
 	node = tagScanUnwrap(node)
 	if node == nil {
@@ -192,16 +232,21 @@ func (p *tagScanProjection) value(node *ast.Node) ir.Expression {
 	}
 	switch node.Kind {
 	case ast.KindIdentifier:
-		return p.binding(p.reach.symbol(node))
+		return p.binding(node, p.reach.symbol(node))
 	case ast.KindObjectLiteralExpression, ast.KindNewExpression:
 		if p.reach.tagged(node) {
 			return ir.ObjectLiteral{Fields: []ir.Field{{Name: tagScanAllocationMarker, Value: ir.Null{}}}}
 		}
 		if node.Kind == ast.KindObjectLiteralExpression {
+			unsupported := false
 			for _, property := range node.AsObjectLiteralExpression().Properties.Nodes {
 				if property.Kind == ast.KindSpreadAssignment || property.Name() != nil && property.Name().Kind == ast.KindComputedPropertyName {
-					return ir.Read{}
+					p.unknown(property, property.Kind.String())
+					unsupported = true
 				}
+			}
+			if unsupported {
+				return ir.Read{}
 			}
 			return ir.ObjectLiteral{}
 		}
@@ -230,7 +275,7 @@ func (p *tagScanProjection) value(node *ast.Node) ir.Expression {
 			return p.result(owner)
 		}
 	}
-	return ir.Read{}
+	return p.unknown(node, node.Kind.String())
 }
 
 func (r *tagScanReach) tagged(node *ast.Node) bool {
@@ -257,9 +302,9 @@ func (r *tagScanReach) tagged(node *ast.Node) bool {
 	return false
 }
 
-func (p *tagScanProjection) binding(symbol *ast.Symbol) ir.Expression {
+func (p *tagScanProjection) binding(reference *ast.Node, symbol *ast.Symbol) ir.Expression {
 	if symbol == nil || symbol.ValueDeclaration == nil {
-		return ir.Read{}
+		return p.unknown(reference, "identifier without a resolved declaration")
 	}
 	if local, exists := p.locals[symbol]; exists {
 		return local
@@ -267,25 +312,37 @@ func (p *tagScanProjection) binding(symbol *ast.Symbol) ir.Expression {
 	local := p.local()
 	p.locals[symbol] = local
 	for _, write := range p.reach.writes[symbol] {
-		p.assign(local, p.value(write))
+		if write.source == nil {
+			p.assign(local, p.unknown(write.site, write.site.Kind.String()+" assignment target"))
+		} else {
+			p.assign(local, p.value(write.source))
+		}
 	}
 	decl := symbol.ValueDeclaration
 	switch decl.Kind {
 	case ast.KindVariableDeclaration:
-		p.assign(local, p.value(decl.Initializer()))
+		if init := decl.Initializer(); init != nil {
+			p.assign(local, p.value(init))
+		} else {
+			why := "variable without initializer"
+			if tagScanAmbient(decl) {
+				why = "ambient variable"
+			}
+			p.assign(local, p.unknown(decl, why))
+		}
 		list := decl.Parent
 		statement := list.Parent
-		if tagScanAmbient(decl) || len(symbol.Declarations) != 1 ||
+		if (tagScanAmbient(decl) && decl.Initializer() != nil) || len(symbol.Declarations) != 1 ||
 			statement.Kind == ast.KindForInStatement || statement.Kind == ast.KindForOfStatement ||
 			statement.Kind == ast.KindVariableStatement && list.Flags&ast.NodeFlagsConst == 0 &&
 				(statement.Parent.Kind == ast.KindSourceFile && !ast.IsExternalModule(ast.GetSourceFileOfNode(decl)) ||
 					ast.HasSyntacticModifier(statement, ast.ModifierFlagsExport)) {
-			p.assign(local, ir.Read{})
+			p.assign(local, p.unknown(decl, "variable binding with untracked writes"))
 		}
 	case ast.KindParameter:
 		p.parameter(local, decl)
 	default:
-		p.assign(local, ir.Read{})
+		p.assign(local, p.unknown(decl, decl.Kind.String()))
 	}
 	return local
 }
@@ -293,7 +350,7 @@ func (p *tagScanProjection) binding(symbol *ast.Symbol) ir.Expression {
 func (p *tagScanProjection) parameter(local ir.Read, decl *ast.Node) {
 	owner := decl.Parent
 	if owner.Kind != ast.KindFunctionDeclaration || owner.Body() == nil {
-		p.assign(local, ir.Read{})
+		p.assign(local, p.unknown(decl, "parameter of an unprojected callable"))
 		return
 	}
 	i := 0
@@ -308,7 +365,10 @@ func (p *tagScanProjection) parameter(local ir.Read, decl *ast.Node) {
 	if p.reach.escaped[owner] || ast.HasSyntacticModifier(owner, ast.ModifierFlagsExport|ast.ModifierFlagsDefault) ||
 		(owner.Parent.Kind == ast.KindSourceFile && !ast.IsExternalModule(ast.GetSourceFileOfNode(owner))) ||
 		decl.Name().Text() == "this" || decl.AsParameterDeclaration().DotDotDotToken != nil {
-		p.assign(local, ir.Read{})
+		p.assign(local, p.unknown(decl, "parameter with untracked callers or arguments"))
+	}
+	if len(p.reach.calls[owner]) == 0 && decl.Initializer() == nil {
+		p.unknown(decl, "parameter without tracked arguments")
 	}
 	if init := decl.Initializer(); init != nil {
 		p.assign(local, p.value(init))
@@ -316,12 +376,13 @@ func (p *tagScanProjection) parameter(local ir.Read, decl *ast.Node) {
 	for _, call := range p.reach.calls[owner] {
 		args := call.Arguments()
 		if i >= len(args) {
-			p.assign(local, ir.Read{})
+			p.assign(local, p.unknown(call, "call omits the projected argument"))
 			continue
 		}
 		var value *ast.Node
 		for j, arg := range args[:i+1] {
 			if arg.Kind == ast.KindSpreadElement {
+				p.unknown(arg, "spread argument")
 				break
 			}
 			if j == i {
@@ -339,12 +400,16 @@ func (p *tagScanProjection) result(owner *ast.Node) ir.Expression {
 	local := p.local()
 	p.results[owner] = local
 	for _, result := range p.reach.returns[owner] {
-		p.assign(local, p.value(result))
+		if result == nil {
+			p.assign(local, p.unknown(owner.Name(), "function can return without a value"))
+		} else {
+			p.assign(local, p.value(result))
+		}
 	}
 	body := owner.Body().AsBlock().Statements.Nodes
 	if len(body) == 0 || body[len(body)-1].Kind != ast.KindReturnStatement ||
 		p.reach.escaped[owner] || ast.HasSyntacticModifier(owner, ast.ModifierFlagsAsync) || generatorDeclaration(owner) {
-		p.assign(local, ir.Read{})
+		p.assign(local, p.unknown(owner.Name(), "function result with untracked return path"))
 	}
 	return local
 }
