@@ -504,9 +504,6 @@ func (l *lowering) functionConstructorCandidates(node *ast.Node, target *checker
 		if !l.checker.IsTypeAssignableTo(constructor.thisType, made) && !l.checker.IsTypeAssignableTo(made, constructor.thisType) {
 			continue
 		}
-		if len(signature.TypeParameters()) != 0 {
-			return nil, l.notYet(node, "a new through a generic construct signature a function constructor may answer")
-		}
 		if err := l.buildFunctionConstructor(constructor); err != nil {
 			return nil, err
 		}
