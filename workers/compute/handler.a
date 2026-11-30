@@ -1,5 +1,6 @@
-import { decodeJson, encodeJson, panic } from 'adamic';
-import type { HttpField, HttpRequest, HttpResponse } from 'adamic/http';
+import { decodeJson, encodeJson } from 'adamic:encoding/Json';
+import { panic } from 'adamic:process/Panic';
+import type { HttpField, HttpRequest, HttpResponse } from 'adamic:http/Http';
 
 interface StatsRequest { readonly values: readonly number[]; }
 interface Item { readonly sku: string; readonly quantity: number; readonly unitPriceCents: number; }
@@ -147,7 +148,7 @@ export function handle(request: HttpRequest): HttpResponse {
 	}
 	if (path === '/stats') {
 		const decoded = decodeJson<StatsRequest>(request.body);
-		if (decoded.kind === 'Error') return invalid();
+		if (decoded.kind === 'Failure') return invalid();
 		const values = decoded.value.values;
 		if (values.length < 1 || values.length > 100000) return invalid();
 		for (const value of values) { if (Number.isFinite(value) !== true) return invalid(); }
@@ -155,7 +156,7 @@ export function handle(request: HttpRequest): HttpResponse {
 	}
 	if (path === '/orders/quote') {
 		const decoded = decodeJson<Order>(request.body);
-		if (decoded.kind === 'Error') return invalid();
+		if (decoded.kind === 'Failure') return invalid();
 		const value = decoded.value;
 		if (value.items.length < 1 || value.items.length > 100) return invalid();
 		for (const entry of value.items) {
@@ -165,7 +166,7 @@ export function handle(request: HttpRequest): HttpResponse {
 		return json(encodeJson<QuoteBody>(quote(value)));
 	}
 	const decoded = decodeJson<TextRequest>(request.body);
-	if (decoded.kind === 'Error') return invalid();
+	if (decoded.kind === 'Failure') return invalid();
 	if (decoded.value.text.length > 1000000 || integer(decoded.value.limit, 1, 100) !== true) return invalid();
 	return json(encodeJson<WordsBody>(topWords(decoded.value)));
 }

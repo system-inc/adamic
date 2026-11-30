@@ -17,7 +17,7 @@
  * pass makes its working memory per call, and the traversal is unchanged.
  */
 
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { BlockIdType, EdgeType, GraphInterface } from './static_single_assignment.ts';
 
 // inRange reports whether an id is under the function's block bound, which every set is as long as.

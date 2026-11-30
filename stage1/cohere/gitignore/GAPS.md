@@ -183,7 +183,7 @@ The Go returns two results in several places: `strings.CutPrefix`'s `(after, fou
 Found when the driver began reading its cases at run time. `panic` returns `never`, so TypeScript writes the end of a function whose `switch` didn't return as `return panic(...)`. Stage 0 lowers `x ?? panic(...)`, and `panic(...)` as a statement, but not `panic(...)` as a returned value.
 
 ```ts
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 function kindOf(kind: string): number {
 	switch (kind) {
 		case 'one':

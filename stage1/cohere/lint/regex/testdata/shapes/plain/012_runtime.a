@@ -1,6 +1,6 @@
 // next/no_html_link_for_pages_routes.go:292; "\\[[^\n\r\u2028\u2029]*\\]"
 import { observe } from '../observe.a';
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const argumentsList = programArguments();
 const pattern = argumentsList[0] ?? '';
 const flags = argumentsList[1] ?? '';

@@ -2,7 +2,9 @@
 // backslash and a newline written \\ and \n, and prints clean, base and dir of each, tab separated, so
 // path_test.go can hold them to Go's path.Clean, path.Base and path.Dir.
 
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { base, clean, dir } from './path.ts';
 
 // unescape reads a line's escapes.
@@ -22,7 +24,7 @@ function unescape(line: string): string {
 
 const pathsFile = programArguments()[0] ?? panic('usage: pathsweep.ts <paths file>');
 const read = readTextFile(pathsFile);
-if (read.kind === 'Error') {
+if (read.kind === 'Failure') {
 	panic(read.message);
 }
 const lines = read.text.split('\n');

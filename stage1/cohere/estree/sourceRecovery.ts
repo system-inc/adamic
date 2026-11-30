@@ -1,5 +1,5 @@
 // List terminators and diagnostics follow typescript-go's parsing contexts.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { tokenSpelling } from './sourceGrammar.ts';
 
 interface ListDiagnosticInterface {

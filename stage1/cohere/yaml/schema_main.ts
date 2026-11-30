@@ -1,5 +1,7 @@
 // Compare fixed YAML tag tests. The input is trimmed to remove regex end-anchor differences.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { schemaTags } from './schemaTags.ts';
 function unescaped(text: string): string {
     const parts: string[] = [];
@@ -17,7 +19,7 @@ function unescaped(text: string): string {
 }
 const path = programArguments()[0] ?? panic('usage: schema_main.ts <cases>');
 const read = readTextFile(path);
-if(read.kind === 'Error') panic(read.message);
+if(read.kind === 'Failure') panic(read.message);
 const core = schemaTags('1.2');
 const legacy = schemaTags('1.1');
 let number = 0;

@@ -1,5 +1,5 @@
 // Owned command stack for the Markdown document printer.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 export interface CommandInterface {
     readonly indent: number;
     readonly mode: number;

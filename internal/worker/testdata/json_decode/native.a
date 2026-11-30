@@ -1,11 +1,13 @@
-import { decodeJson, readTextFile, programArguments } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
+import { readTextFile } from 'adamic:file-system/File';
+import { programArguments } from 'adamic:process/Arguments';
 import { observe } from './cases.a';
 const offset = Number.parseInt(programArguments()[1] ?? '0');
 const file = readTextFile(programArguments()[0] ?? '');
-if (file.kind === 'Error') console.log(file.message);
+if (file.kind === 'Failure') console.log(file.message);
 else {
 const input = decodeJson<readonly string[]>(file.text);
-if (input.kind === 'Error') console.log(input.message);
+if (input.kind === 'Failure') console.log(input.message);
 else {
 	let index = 0;
 	for (const text of input.value) {

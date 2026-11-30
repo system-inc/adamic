@@ -1,4 +1,6 @@
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { Parser } from '../../../../typescript/parser/parser.ts';
 import { Scanner } from '../../../../typescript/scanner/scanner.ts';
 import { written } from '../../../../typescript/parser/nodes.ts';
@@ -20,7 +22,7 @@ function run(row: string, countOnly: boolean): number {
     const settings = new Settings();
     settings.load(columns[1] ?? '');
     const read = readTextFile(path);
-    if(read.kind === 'Error') { panic(read.message); }
+    if(read.kind === 'Failure') { panic(read.message); }
     const source = read.text;
     const parser = new Parser(source, path);
     const root = parser.file();
@@ -52,7 +54,7 @@ function run(row: string, countOnly: boolean): number {
 }
 const args = programArguments();
 const read = readTextFile(args[0] ?? panic('missing manifest'));
-if(read.kind === 'Error') { panic(read.message); }
+if(read.kind === 'Failure') { panic(read.message); }
 const countOnly = args.includes('--count');
 let total = 0;
 let index = 0;

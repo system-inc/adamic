@@ -274,9 +274,9 @@ export function decodeJson(text, descriptor) {
 			walker = compileWorkerDecode(descriptor);
 			workerDecodeWalkers.set(descriptor, walker);
 		}
-		return { kind: 'Ok', value: walker(value, '$') };
+		return { kind: 'Success', value: walker(value, '$') };
 	} catch (error) {
 		if (!(error instanceof WorkerJsonError)) throw error;
-		return { kind: 'Error', message: error.message };
+		return { kind: 'Failure', message: error.message };
 	}
 }

@@ -1,5 +1,7 @@
 // Resolve property runs under the same contexts as Go's YAML composer.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { CSTParser } from './cstParser.ts';
 import { PropsResolver } from './propsResolver.ts';
 import { ScalarResolution } from './scalarResolution.ts';
@@ -98,7 +100,7 @@ class PropsOutline {
 }
 const path = programArguments()[0] ?? panic('usage: props_main.ts <cases>');
 const read = readTextFile(path);
-if(read.kind === 'Error') panic(read.message);
+if(read.kind === 'Failure') panic(read.message);
 let number = 0;
 for(const line of read.text.split('\n')) {
     if(line === '') continue;

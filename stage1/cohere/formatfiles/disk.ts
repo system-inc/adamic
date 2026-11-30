@@ -1,9 +1,9 @@
 // The file system as the formatfiles Go sees it through os.Lstat, os.Stat and os.ReadFile, read with
-// 'adamic''s fileStatus, readDirectory and readTextFile; and a gitignore WorkingTree read from disk, which
-// the gitignore slice's GAPS.md waited for ("a WorkingTree read from disk can take the in-memory one's
-// place, and nothing else changes").
+// fileStatus, readDirectory and readTextFile from 'adamic:file-system/File'; and a gitignore WorkingTree
+// read from disk, which the gitignore slice's GAPS.md waited for ("a WorkingTree read from disk can take
+// the in-memory one's place, and nothing else changes").
 //
-// Two things the Go has that 'adamic' doesn't, and how they are stood in for:
+// Two things the Go has that 'adamic:file-system/File' doesn't, and how they are stood in for:
 //
 //   - os.Lstat sees a symbolic link that can't be followed, to nothing or round a loop; fileStatus
 //     follows links and calls the first no such file and the second failed (gap 1 in GAPS.md). A name
@@ -14,7 +14,7 @@
 //     readTextFile find through the link, which is what os.Stat and os.ReadFile find. A link to nothing
 //     names a stand-in with no entry.
 
-import { fileStatus, readDirectory, readTextFile } from 'adamic';
+import { fileStatus, readDirectory, readTextFile } from 'adamic:file-system/File';
 import type { Entry, WorkingTree } from '../gitignore/gitignore.ts';
 import { base, dir } from '../gitignore/path.ts';
 
@@ -29,7 +29,7 @@ export interface LinkStatus {
 // lstat is os.Lstat.
 export function lstat(path: string): LinkStatus {
 	const status = fileStatus(path);
-	if (status.kind === 'Ok') {
+	if (status.kind === 'Success') {
 		return { exists: true, directory: status.type === 'directory' && !status.symbolicLink, symbolicLink: status.symbolicLink };
 	}
 	// Listed, but nothing there to follow to: a symbolic link to nothing, or round a loop of links
@@ -37,7 +37,7 @@ export function lstat(path: string): LinkStatus {
 	// is the directory refusing a look at all, which refuses os.Lstat too.
 	if (!status.message.endsWith(': permission denied')) {
 		const listing = readDirectory(dir(path));
-		if (listing.kind === 'Ok' && listing.names.includes(base(path))) {
+		if (listing.kind === 'Success' && listing.names.includes(base(path))) {
 			return { exists: true, directory: false, symbolicLink: true };
 		}
 	}
@@ -46,20 +46,20 @@ export function lstat(path: string): LinkStatus {
 
 // statExists is whether os.Stat finds something at path, following symbolic links.
 export function statExists(path: string): boolean {
-	return fileStatus(path).kind === 'Ok';
+	return fileStatus(path).kind === 'Success';
 }
 
 // statIsDirectory is whether os.Stat finds a directory at path, following symbolic links.
 export function statIsDirectory(path: string): boolean {
 	const status = fileStatus(path);
-	return status.kind === 'Ok' && status.type === 'directory';
+	return status.kind === 'Success' && status.type === 'directory';
 }
 
 // followedEntry is what a path names once its links are followed, as a gitignore Entry, or undefined
 // when it names nothing.
 function followedEntry(path: string): Entry | undefined {
 	const status = fileStatus(path);
-	if (status.kind === 'Error') {
+	if (status.kind === 'Failure') {
 		return undefined;
 	}
 	switch (status.type) {
@@ -69,7 +69,7 @@ function followedEntry(path: string): Entry | undefined {
 			return { kind: 'Other' };
 		case 'file': {
 			const read = readTextFile(path);
-			if (read.kind === 'Error') {
+			if (read.kind === 'Failure') {
 				// An ignore file that can't be read: the Go's os.ReadFile error, which no case here reaches
 				// (GAPS.md, "Not covered").
 				return { kind: 'Other' };

@@ -1,5 +1,5 @@
 // The CSS-used subset of cohere's document IR and printer. Links are arena handles.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { repeatText } from './convert.ts';
 import { wideStarts, wideEnds, emojiPatternSource, narrowEmojiPatternSource } from './print_width_data.ts';
 const emojis = new RegExp(emojiPatternSource, 'gu');

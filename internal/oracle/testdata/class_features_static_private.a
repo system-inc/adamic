@@ -1,4 +1,4 @@
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 let trace = '';
 function mark(value: string): string { trace += value; return `${value}${trace.length}`; }
 class PrivateStaticBase {

@@ -59,7 +59,7 @@ for(let index=0;index<fixtures.length;index++) {
  fs.writeFileSync(path.join(root,f.file),prefix+`const pattern = ${JSON.stringify(f.pattern)};\nconst flags = ${JSON.stringify(f.flags)};\nconst regex = new RegExp(pattern, flags);\n`+samples);
  // Runtime companion gets each string from input, so folding cannot hide the pending path.
  f.runtime_file=f.file.replace('.a','_runtime.a');
- fs.writeFileSync(path.join(root,f.runtime_file),prefix+`import { programArguments } from 'adamic';\nconst argumentsList = programArguments();\nconst pattern = argumentsList[0] ?? '';\nconst flags = argumentsList[1] ?? '';\nconst regex = new RegExp(pattern, flags);\n`+samples);
+ fs.writeFileSync(path.join(root,f.runtime_file),prefix+`import { programArguments } from 'adamic:process/Arguments';\nconst argumentsList = programArguments();\nconst pattern = argumentsList[0] ?? '';\nconst flags = argumentsList[1] ?? '';\nconst regex = new RegExp(pattern, flags);\n`+samples);
 }
 fs.writeFileSync(path.join(root,'fixtures.json'),JSON.stringify(fixtures,null,2)+'\n');
 console.log(`${fixtures.length} fixtures agree on whole matches and UTF-16 spans; ${fixtures.length} runtime companions written`);

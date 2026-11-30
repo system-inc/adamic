@@ -1,9 +1,9 @@
-import { readTextFile } from 'adamic';
+import { readTextFile } from 'adamic:file-system/File';
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 for (const path of ['reading/hello.txt', 'reading/bom.txt', 'reading/truncated.txt', 'reading/node_buffer_base64.txt']) {
  const read = readTextFile(path);
- if (read.kind === 'Ok') {
+ if (read.kind === 'Success') {
   const bytes = Buffer.from(read.text);
   console.log(bytes.toString('base64'));
   console.log(bytes.toString('hex'));

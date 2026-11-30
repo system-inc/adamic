@@ -1,5 +1,5 @@
 // A decoded allocation prints its fields, directly and held by a class field (#pmjwn79).
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 interface Point {
 	readonly x: number;
 	readonly label: string;
@@ -9,7 +9,7 @@ class Box {
 	constructor(public readonly point: Point) {}
 }
 const result = decodeJson<Point>('{"x":1,"label":"a","nested":{"ok":true}}');
-if (result.kind === 'Ok') {
+if (result.kind === 'Success') {
 	console.log(JSON.stringify(result.value) ?? '<undefined>');
 	console.log(JSON.stringify(new Box(result.value)) ?? '<undefined>');
 }

@@ -1,6 +1,6 @@
 // return panic('why') where it runs: in a method returning a string, reached through a function
 // value, with what was printed before it flushed first.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 class Registry {
 	readonly names: string[] = ['Kirk'];

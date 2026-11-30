@@ -1,4 +1,4 @@
-import { parallelMap } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
 const prepared: number[] = [];
 for (let index = 0; index < 2048; index++) { prepared.push(index); }
 const items: readonly number[] = prepared;

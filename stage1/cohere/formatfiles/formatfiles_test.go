@@ -108,8 +108,8 @@ var mutants = []mutant{
 	{
 		name: "a link to nothing taken for nothing",
 		file: "disk.ts",
-		from: "if (listing.kind === 'Ok' && listing.names.includes(base(path))) {",
-		to:   "if (listing.kind === 'Ok' && listing.names.includes(base(path)) && listing.names.length < 0) {",
+		from: "if (listing.kind === 'Success' && listing.names.includes(base(path))) {",
+		to:   "if (listing.kind === 'Success' && listing.names.includes(base(path)) && listing.names.length < 0) {",
 	},
 	// filepath.Ext of a name ending in a dot is the dot; dropping it declines o. as (none).
 	{

@@ -6,7 +6,8 @@
 // object instead (stop_host_memory_heap.a), by Adamic's ruling on #ey7aysy.
 // Its paths are relative to internal/oracle, where its test runs it; from elsewhere a read is an
 // error result instead, which answers the same.
-import { decodeJson, fileStatus, readDirectory, readTextFile, writeTextFile } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
+import { fileStatus, readDirectory, readTextFile, writeTextFile } from 'adamic:file-system/File';
 import { propertyOf } from './hostErrors.ts';
 
 function show(label: string, value: unknown): void {

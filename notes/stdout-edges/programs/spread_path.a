@@ -1,6 +1,6 @@
 // The path argument alone is a spread. The text is a plain string.
-import { writeTextFile } from 'adamic';
+import { writeTextFile } from 'adamic:file-system/File';
 
 const path: [string] = ['adamic-spread-path.txt'];
 const result = writeTextFile(...path, 'text');
-console.log(result.kind === 'Ok' ? 'ok' : result.message);
+console.log(result.kind === 'Success' ? 'ok' : result.message);

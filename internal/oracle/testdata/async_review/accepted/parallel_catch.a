@@ -1,4 +1,4 @@
-import { parallelMap } from "adamic";
+import { parallelMap } from "adamic:concurrency/Parallel";
 function work(value: number, index: number): number { throw new Error(`parallel${value + index}`); }
 async function run(): Promise<string> {
     try {

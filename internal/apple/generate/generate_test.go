@@ -358,7 +358,7 @@ func TestDelegateRefusals(t *testing.T) {
 			"refuses Owner, handed to Apple as a delegate the FixtureRecord holds from then on, which can reach back to that FixtureRecord",
 		},
 		"weak": {
-			header + "import type { Weak } from 'adamic';\nclass Owner implements FixtureTableSource {\n\treadonly record: Weak<FixtureRecord>;\n\tconstructor(record: FixtureRecord) {\n\t\tthis.record = record;\n\t}\n\tnumberOfRows(table: FixtureRecord): number {\n\t\treturn table.text.length;\n\t}\n}\nconst record = new FixtureRecord({ count: 1 });\nrecord.source = new Owner(record);\n",
+			header + "import type { Weak } from 'adamic:memory/Weak';\nclass Owner implements FixtureTableSource {\n\treadonly record: Weak<FixtureRecord>;\n\tconstructor(record: FixtureRecord) {\n\t\tthis.record = record;\n\t}\n\tnumberOfRows(table: FixtureRecord): number {\n\t\treturn table.text.length;\n\t}\n}\nconst record = new FixtureRecord({ count: 1 });\nrecord.source = new Owner(record);\n",
 			"",
 		},
 		"no protocol": {

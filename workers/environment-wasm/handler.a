@@ -1,4 +1,4 @@
-import type { HttpRequest, HttpResponse } from 'adamic/http';
+import type { HttpRequest, HttpResponse } from 'adamic:http/Http';
 interface Environment { readonly PREFIX: string; }
 export function compute(limit: number): number {
     let result = 0;

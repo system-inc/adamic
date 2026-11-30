@@ -1,5 +1,5 @@
 import type { ParseNode } from '../../../../typescript/parser/nodes.ts';
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { RuleContext } from '../../context.ts';
 export class Rule {
     readonly context: RuleContext;

@@ -24,7 +24,9 @@
 //
 //	node oracle/node.mjs stage1/cohere/suppression/main.ts stage1/cohere/suppression/sample-cases.txt
 
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { recognize, registerSubject } from './directives.ts';
 import { scanComments } from './scan.ts';
 import { build, type Directive, type Index } from './suppression.ts';
@@ -144,7 +146,7 @@ function summarize(index: Index): void {
 
 const casesPath = programArguments()[0] ?? panic('usage: main.ts <cases file>');
 const read = readTextFile(casesPath);
-if (read.kind === 'Error') {
+if (read.kind === 'Failure') {
 	panic(read.message);
 }
 

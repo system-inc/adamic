@@ -123,7 +123,7 @@ func assertPlaceholderTypedBoundary(t *testing.T, source, use string, expectedCh
 
 func TestPlaceholderWeakSlotStaysNotYet(t *testing.T) {
 	t.Parallel()
-	_, err := lowerSource(t, `import type { Weak } from 'adamic'; let value: Weak<{value:number}> = undefined!;`)
+	_, err := lowerSource(t, `import type { Weak } from 'adamic:memory/Weak'; let value: Weak<{value:number}> = undefined!;`)
 	var notYet *NotYet
 	if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "a placeholder slot holding Weak") {
 		t.Fatalf("unsupported weak placeholder: %v", err)

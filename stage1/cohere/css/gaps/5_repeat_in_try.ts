@@ -1,4 +1,4 @@
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const count = programArguments().length + 1;
 try {
     console.log('a'.repeat(count));

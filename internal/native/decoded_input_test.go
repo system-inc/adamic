@@ -28,7 +28,7 @@ int main(int argc, char **argv) {
  adamic_object *result=adamic_read_text_file(path);
  adamic_slot_cache kind_cache={0}, text_cache={0};
  adamic_string *kind=adamic_object_field(result,"kind",&kind_cache)->reference;
- assert(kind->length==2 && memcmp(kind->bytes,"Ok",2)==0);
+ assert(kind->length==7 && memcmp(kind->bytes,"Success",7)==0);
  adamic_string *text=adamic_object_field(result,"text",&text_cache)->reference;
  // The count must exist before the first public character read, including
  // a read that builds the long string's UTF-16 index and view.

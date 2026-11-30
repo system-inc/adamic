@@ -1,11 +1,13 @@
 // Native parser primitives on source text, not Go AST fixtures.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { decode, encode } from '../codec.ts';
 import { preprocess } from '../preprocess.ts';
 import { quotePrefix } from '../quotePrefix.ts';
 const args = programArguments();
 const input = readTextFile(args[0] ?? panic('usage: prefix_probe.ts <source cases>'));
-if(input.kind === 'Error') panic(input.message);
+if(input.kind === 'Failure') panic(input.message);
 for(const line of input.text.split('\n')) {
     if(line === '') continue;
     const chunks = preprocess(decode(line.slice(1)));

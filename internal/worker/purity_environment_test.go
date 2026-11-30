@@ -17,7 +17,7 @@ func TestWasmPurityRefusesEnvironmentMutations(t *testing.T) {
 		t.Run(one.operation, func(t *testing.T) {
 			t.Parallel()
 			entry := filepath.Join(t.TempDir(), "environment.a")
-			write(t, entry, `import process from 'node:process'; import type {HttpRequest,HttpResponse} from 'adamic/http';
+			write(t, entry, `import process from 'node:process'; import type {HttpRequest,HttpResponse} from 'adamic:http/Http';
 export function mutate(value: number): number {`+one.source+` return value;}
 export function handle(request: HttpRequest): HttpResponse {return {status:200,headers:[],body:'ok'};}`)
 			builds := 0

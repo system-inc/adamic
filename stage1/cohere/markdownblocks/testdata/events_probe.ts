@@ -1,4 +1,6 @@
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { encode } from '../codec.ts';
 import { inputChunks } from '../inputChunks.ts';
 import { TokenizerEvents, serializeTokenChunks, sliceTokenChunks } from '../tokenizerEvents.ts';
@@ -7,7 +9,7 @@ function pointText(point: TokenPointInterface): string {
     return `${point.line},${point.column},${point.offset},${point.index},${point.bufferIndex}`;
 }
 const input = readTextFile(programArguments()[0] ?? panic('usage: events_probe.ts <UTF-16 cases>'));
-if(input.kind === 'Error') panic(input.message);
+if(input.kind === 'Failure') panic(input.message);
 const output: string[] = [];
 for(const line of input.text.split('\n')) {
     if(line === '') continue;

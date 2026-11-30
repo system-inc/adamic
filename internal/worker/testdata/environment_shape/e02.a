@@ -1,4 +1,4 @@
-import type {HttpRequest,HttpResponse} from 'adamic/http';
+import type {HttpRequest,HttpResponse} from 'adamic:http/Http';
 interface Environment {readonly ZONE:string; readonly GREETING:string}
 interface Wide {readonly EXTRA:string}
 function wide(x:Environment): asserts x is Environment & Wide {}

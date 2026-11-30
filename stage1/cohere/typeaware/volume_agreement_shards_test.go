@@ -41,7 +41,8 @@ func volumeAgreementChanges() []struct{ name, path, from, to string } {
 	}
 }
 
-const volumeAgreementReleasedSource = `import { programArguments, tsgoProgram, tsgoInspect, tsgoRelease } from 'adamic';
+const volumeAgreementReleasedSource = `import { programArguments } from 'adamic:process/Arguments';
+import { tsgoProgram, tsgoInspect, tsgoRelease } from 'adamic:bridge/Tsgo';
 const args=programArguments(); const path=args[1] ?? ''; const program=tsgoProgram(args[0] ?? '',[path]);tsgoRelease(program);
 console.log(tsgoInspect(program,path,0,1,'Identifier','call-returns'));
 `
@@ -135,7 +136,7 @@ func volumeAgreementSource(h *volumeGuardHarness, name string) string {
 		text := string(data)
 		from := "const program = tsgoProgram(config, paths);"
 		to := `const rootsManifest = args[3] ? readTextFile(args[3]) : manifest;
-if(rootsManifest.kind === 'Error') { panic(rootsManifest.message); }
+if(rootsManifest.kind === 'Failure') { panic(rootsManifest.message); }
 const program = tsgoProgram(config, rootsManifest.text.split('\n').filter((path) => path !== ''));`
 		if strings.Count(text, from) != 1 {
 			h.t.Fatal("nonunique volume program-root adapter")

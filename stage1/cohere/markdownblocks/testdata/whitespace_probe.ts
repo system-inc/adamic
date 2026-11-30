@@ -1,10 +1,12 @@
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { whitespaceFrame } from '../whitespaceCodec.ts';
 import { printWhitespace } from '../whitespace.ts';
 import { DocumentArena } from '../document.ts';
 const args = programArguments();
 const input = readTextFile(args[0] ?? panic('usage: whitespace_probe.ts <native fixture stream>'));
-if(input.kind === 'Error') panic(input.message);
+if(input.kind === 'Failure') panic(input.message);
 const output: string[] = [];
 for(const line of input.text.split('\n')) {
     if(!line.startsWith('S\t')) continue;

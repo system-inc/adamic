@@ -1,6 +1,6 @@
 // nexus/consistency_require_constant_casing.go:437; `(Creator|Factory)$`
 import { observe } from '../observe.a';
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const argumentsList = programArguments();
 const pattern = argumentsList[0] ?? '';
 const flags = argumentsList[1] ?? '';

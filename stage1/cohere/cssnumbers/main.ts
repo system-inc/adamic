@@ -1,6 +1,8 @@
 // File-to-stdout driver for the CSS string and numeric sub-printer, not the full CSS formatter.
 // main.ts <file> [--single]; --batch <escaped cases> is the audit/measurement protocol.
-import { panic, programArguments, readTextFile, writeTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile, writeTextFile } from 'adamic:file-system/File';
 import { formatValue } from './numbers.ts';
 
 function decode(text: string): string {
@@ -34,7 +36,7 @@ const args = programArguments();
 const batch = args[0] === '--batch';
 const path = args[batch ? 1 : 0] ?? panic('usage: main.ts <file> [--single] or --batch <cases>');
 const read = readTextFile(path);
-if(read.kind === 'Error') panic(read.message);
+if(read.kind === 'Failure') panic(read.message);
 if(batch) {
     for(const line of read.text.split('\n')) {
         if(line === '') continue;
@@ -44,5 +46,5 @@ if(batch) {
 else {
     // The prelude has no raw stdout function. /dev/stdout preserves terminal newlines on Linux.
     const written = writeTextFile('/dev/stdout', formatValue(read.text, args[1] === '--single'));
-    if(written.kind === 'Error') panic(written.message);
+    if(written.kind === 'Failure') panic(written.message);
 }

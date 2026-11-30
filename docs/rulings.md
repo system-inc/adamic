@@ -534,3 +534,9 @@ Every current Refuse or Check ruling whose test column is NONE. A refusal here c
 55. Check: a fresh object literal narrowed to a class is a checked downcast.
 56. Check: a wrong-typed dynamic write into a declared record slot.
 57. Check: `.ts` initializer assertions are eager (main pins lazy).
+
+## Added since
+
+Rulings made after the sections above were laid out, appended here so every line those sections are cited by stays where it is.
+
+- **The host surface is the `adamic:` namespace, `adamic:<area>/<Module>`, one virtual module a surface with no file behind it (`'adamic:file-system/File'`, `'adamic:process/Arguments'`, `'adamic:process/Panic'`, `'adamic:encoding/Json'`, `'adamic:text/Utf8'`, `'adamic:memory/Weak'`, `'adamic:concurrency/Parallel'`, `'adamic:bridge/Tsgo'`, `'adamic:workers/Kv'`, `'adamic:http/Http'`); the `'adamic'` barrel, `'adamic/workers'` and `'adamic/http'` are retired with no alias, and an import of one is refused naming the module each of its names lives in.** Accept, Refuse. Nov 30 2026, Kirk and @system_adamic; source: #za5680j, #0t7w29t. Spec: What's in, Modules; The standard library for 0.1. Test: internal/load/host_modules_test.go:38 TestEveryHostDeclarationResolvesFromItsHomeOnly, internal/load/host_modules_test.go:99 TestRetiredHostModulesAreRefusedByName, internal/load/host_modules_test.go:132 TestNoProgramSourceImportsARetiredModule.

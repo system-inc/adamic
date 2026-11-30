@@ -26,7 +26,7 @@ func TestSynchronousBridgeTextIsUnchanged(t *testing.T) {
 
 func TestWorkerAsyncContract(t *testing.T) {
 	t.Parallel()
-	const prefix = "import type { HttpRequest, HttpResponse } from 'adamic/http';\n"
+	const prefix = "import type { HttpRequest, HttpResponse } from 'adamic:http/Http';\n"
 	const response = "{ status: 200, headers: [], body: request.path }"
 	const shape = "interface Reply { readonly status: number; readonly headers: readonly { readonly name: string; readonly value: string }[]; readonly body: string }\n"
 	cases := []struct {
@@ -71,7 +71,7 @@ func TestWorkerAsyncContract(t *testing.T) {
 			if (err == nil) != c.accepted {
 				t.Fatalf("async contract accepted=%t: %v", c.accepted, err)
 			}
-			if err != nil && c.name != "extra" && (!strings.Contains(err.Error(), "function handle(request: HttpRequest[, environment: Environment]): HttpResponse or async function handle(request: HttpRequest[, environment: Environment]): Promise<HttpResponse>") || !strings.Contains(err.Error(), "\n  fix: import type { HttpRequest, HttpResponse } from 'adamic/http'; export a synchronous handle returning HttpResponse, or an async handle returning Promise<HttpResponse>; optionally add environment: Environment with required readonly string fields")) {
+			if err != nil && c.name != "extra" && (!strings.Contains(err.Error(), "function handle(request: HttpRequest[, environment: Environment]): HttpResponse or async function handle(request: HttpRequest[, environment: Environment]): Promise<HttpResponse>") || !strings.Contains(err.Error(), "\n  fix: import type { HttpRequest, HttpResponse } from 'adamic:http/Http'; export a synchronous handle returning HttpResponse, or an async handle returning Promise<HttpResponse>; optionally add environment: Environment with required readonly string fields")) {
 				t.Fatalf("async contract diagnostic: %v", err)
 			}
 			t.Logf("accepted=%t: %v", c.accepted, err)
@@ -81,7 +81,7 @@ func TestWorkerAsyncContract(t *testing.T) {
 
 func TestWorkerAsyncWasmRefusals(t *testing.T) {
 	t.Parallel()
-	const prefix = "import type { HttpRequest, HttpResponse } from 'adamic/http';\n"
+	const prefix = "import type { HttpRequest, HttpResponse } from 'adamic:http/Http';\n"
 	const sync = "export function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.path}; }\n"
 	const async = "export async function handle(request: HttpRequest): Promise<HttpResponse> { await Promise.resolve(); return {status:200,headers:[],body:request.path}; }\n"
 	const helper = "async function later(): Promise<number> { return 1; } function compute(value: number): number { return value + 1; }\n"
@@ -118,7 +118,7 @@ func TestWorkerAsyncRejectionForms(t *testing.T) {
 		{"reject-error", `async function f(): Promise<string> { return await Promise.reject(new Error("x")); } console.log(await f());`, ""},
 		{"throw-string", `async function f(): Promise<string> { throw "x"; } console.log(await f());`, "throwing a string that isn't an Error"},
 		{"reject-number", `async function f(): Promise<string> { return await Promise.reject(1); } console.log(await f());`, "Promise rejection with a non-Error"},
-		{"panic-after-await", `import { panic } from 'adamic'; async function f(): Promise<string> { await Promise.resolve(); panic('after await'); } console.log(await f());`, ""},
+		{"panic-after-await", `import { panic } from 'adamic:process/Panic'; async function f(): Promise<string> { await Promise.resolve(); panic('after await'); } console.log(await f());`, ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -176,8 +176,8 @@ func TestWorkerAsyncWasmCommand(t *testing.T) {
 	t.Parallel()
 	compiler := workerCompilerProduct(t, nil, false)
 	for _, c := range []struct{ source, names, want string }{
-		{`import type {HttpRequest,HttpResponse} from 'adamic/http'; export async function handle(request: HttpRequest): Promise<HttpResponse> { return {status:200,headers:[],body:request.path}; }`, "missing", "worker: refused --wasm with async handle; fix: omit --wasm for an async handle"},
-		{`import type {HttpRequest,HttpResponse} from 'adamic/http'; async function later(): Promise<number> { return 1; } export function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.path}; }`, "later", `worker: refused Wasm function "later": async functions cannot cross the Wasm boundary; fix: keep it in JavaScript and omit it from --wasm`},
+		{`import type {HttpRequest,HttpResponse} from 'adamic:http/Http'; export async function handle(request: HttpRequest): Promise<HttpResponse> { return {status:200,headers:[],body:request.path}; }`, "missing", "worker: refused --wasm with async handle; fix: omit --wasm for an async handle"},
+		{`import type {HttpRequest,HttpResponse} from 'adamic:http/Http'; async function later(): Promise<number> { return 1; } export function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.path}; }`, "later", `worker: refused Wasm function "later": async functions cannot cross the Wasm boundary; fix: keep it in JavaScript and omit it from --wasm`},
 	} {
 		root := t.TempDir()
 		entry := filepath.Join(root, "entry.a")
@@ -220,7 +220,7 @@ func TestWorkerWasmRefusesAsyncArrow(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	entry, output := filepath.Join(root, "entry.a"), filepath.Join(root, "worker")
-	write(t, entry, `import type {HttpRequest,HttpResponse} from 'adamic/http';
+	write(t, entry, `import type {HttpRequest,HttpResponse} from 'adamic:http/Http';
 const later = async (value: number): Promise<number> => value;
 export function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.path}; }`)
 	// Prove this is a well-typed source, not a refusal from a malformed fixture.

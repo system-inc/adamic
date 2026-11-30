@@ -1,4 +1,4 @@
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 type Parsed = { readonly kind: 'Ok'; readonly value: number } | { readonly kind: 'Error'; readonly message: string };
 

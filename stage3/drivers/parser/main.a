@@ -1,6 +1,8 @@
 // a-check: type error TS2307
 // Run from the adapted tree root. run.sh stages this driver there.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { createSourceFile, forEachChild } from './src/compiler/parser.ts';
 import { flattenDiagnosticMessageText } from './src/compiler/program.ts';
 import { unescapeLeadingUnderscores } from './src/compiler/utilitiesPublic.ts';
@@ -84,11 +86,11 @@ function dump(node: Node): void {
 const args = programArguments();
 const tree = args[0] ?? panic('missing adapted tree');
 const manifest = readTextFile(args[1] ?? panic('missing manifest'));
-if(manifest.kind === 'Error') { panic(manifest.message); }
+if(manifest.kind === 'Failure') { panic(manifest.message); }
 for(const name of manifest.text.split('\n')) {
     if(name === '') { continue; }
     const input = readTextFile(`${tree}/src/compiler/${name}`);
-    if(input.kind === 'Error') { panic(input.message); }
+    if(input.kind === 'Failure') { panic(input.message); }
     const kind = name.endsWith('.tsx') ? ScriptKind.TSX
         : name.endsWith('.jsx') ? ScriptKind.JSX
         : name.endsWith('.js') || name.endsWith('.mjs') || name.endsWith('.cjs') ? ScriptKind.JS

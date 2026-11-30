@@ -1,5 +1,5 @@
 // yaml-unist-parser's composer options: strict, source tokens, merge, non-unique keys.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { Token } from './cst.ts';
 import type { CSTParser } from './cstParser.ts';
 import type { Props } from './props.ts';

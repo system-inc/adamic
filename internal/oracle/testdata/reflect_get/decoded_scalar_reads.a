@@ -7,7 +7,8 @@
 // field, present and absent, and a number | undefined field written with a plain number and then
 // with undefined: a slot that may hold a packed maybe-number, whose byte must name the slot's
 // storage, not the value written into it.
-import { decodeJson, fileStatus } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
+import { fileStatus } from 'adamic:file-system/File';
 import { propertyOf } from './hostErrors.ts';
 
 function show(label: string, value: unknown): void {
@@ -18,7 +19,7 @@ function show(label: string, value: unknown): void {
 }
 
 const decoded = decodeJson<{ readonly n: number; readonly b: boolean; readonly s: string }>('{"n":1,"b":true,"s":"text"}');
-if (decoded.kind === 'Ok') {
+if (decoded.kind === 'Success') {
 	for (const name of ['n', 'b', 's']) show(name, propertyOf(decoded.value, name));
 } else console.log(decoded.message);
 const literal = { count: 2, on: false };

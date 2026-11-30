@@ -455,7 +455,7 @@ func TestOwnershipObjectsAgreementRecorded(t *testing.T) {
 func TestOwnershipQueryDemandDoesNotCrossSites(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "sites.a")
-	source := "import { parallelMap } from 'adamic'; const objects = [{value: 1}]; const numbers = [1]; parallelMap(objects, item => item); parallelMap(numbers, item => item);"
+	source := "import { parallelMap } from 'adamic:concurrency/Parallel'; const objects = [{value: 1}]; const numbers = [1]; parallelMap(objects, item => item); parallelMap(numbers, item => item);"
 	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
 		t.Fatal(err)
 	}

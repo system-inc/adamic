@@ -24,7 +24,9 @@
 //
 //	node oracle/node.mjs stage1/cohere/formatfiles/main.ts <cases file>
 
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import {
 	enumerate,
 	hasOwnRepository,
@@ -134,7 +136,7 @@ function sortedKeys(counts: ReadonlyMap<string, number>): string[] {
 
 const casesPath = programArguments()[0] ?? panic('usage: main.ts <cases file>');
 const read = readTextFile(casesPath);
-if (read.kind === 'Error') {
+if (read.kind === 'Failure') {
 	panic(read.message);
 }
 

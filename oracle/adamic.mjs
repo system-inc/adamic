@@ -80,9 +80,9 @@ export function isPanic() { return false; }
 // every platform, where Node's own wording isn't. The native runtime says the same (input.c).
 export function readTextFile(path) {
 	try {
-		return { kind: 'Ok', text: readFileSync(path, 'utf8') };
+		return { kind: 'Success', text: readFileSync(path, 'utf8') };
 	} catch (error) {
-		return { kind: 'Error', message: `cannot read ${path}: ${failure(error.code, false)}` };
+		return { kind: 'Failure', message: `cannot read ${path}: ${failure(error.code, false)}` };
 	}
 }
 
@@ -91,9 +91,9 @@ export function readTextFile(path) {
 export function writeTextFile(path, text) {
 	try {
 		writeFileSync(path, text);
-		return { kind: 'Ok' };
+		return { kind: 'Success' };
 	} catch (error) {
-		return { kind: 'Error', message: `cannot write ${path}: ${failure(error.code, true)}` };
+		return { kind: 'Failure', message: `cannot write ${path}: ${failure(error.code, true)}` };
 	}
 }
 
@@ -139,9 +139,9 @@ export function utf8At(text, index) {
 // (directory.c).
 export function readDirectory(path) {
 	try {
-		return { kind: 'Ok', names: readdirSync(path) };
+		return { kind: 'Success', names: readdirSync(path) };
 	} catch (error) {
-		return { kind: 'Error', message: `cannot read directory ${path}: ${listingFailure(error.code)}` };
+		return { kind: 'Failure', message: `cannot read directory ${path}: ${listingFailure(error.code)}` };
 	}
 }
 
@@ -165,9 +165,9 @@ export function fileStatus(path) {
 		const link = lstatSync(path);
 		const status = link.isSymbolicLink() ? statSync(path) : link;
 		const type = status.isFile() ? 'file' : status.isDirectory() ? 'directory' : 'other';
-		return { kind: 'Ok', type, size: status.size, symbolicLink: link.isSymbolicLink() };
+		return { kind: 'Success', type, size: status.size, symbolicLink: link.isSymbolicLink() };
 	} catch (error) {
-		return { kind: 'Error', message: `cannot read status of ${path}: ${failure(error.code, false)}` };
+		return { kind: 'Failure', message: `cannot read status of ${path}: ${failure(error.code, false)}` };
 	}
 }
 

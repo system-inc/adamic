@@ -1,7 +1,7 @@
-// utf8Length and utf8At from 'adamic': a string's UTF-8 as TextEncoder writes it, read in place.
+// utf8Length and utf8At from 'adamic:text/Utf8': a string's UTF-8 as TextEncoder writes it, read in place.
 // ASCII, two, three and four bytes, a lone surrogate of each half (U+FFFD's bytes, though stored as
 // WTF-8), a pair made from two halves, strings made at runtime, and the empty string.
-import { utf8At, utf8Length } from 'adamic';
+import { utf8At, utf8Length } from 'adamic:text/Utf8';
 
 function bytesOf(text: string): string {
 	const bytes: number[] = [];

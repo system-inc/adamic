@@ -1,4 +1,4 @@
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 
 // A spread whose source is unique by count, while a Weak also reaches it. The source is alive
 // throughout the statement, so native and Node must agree: JavaScript copies the spread's fields

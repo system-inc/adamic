@@ -18,7 +18,7 @@
 //   - The Go's (int, string) from matchUrlStart is a UrlStart, since stage 0 doesn't lower a tuple as a
 //     value yet (gitignore's GAPS.md, gap 8).
 
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { MediaNode, newContainer, newNode } from './nodes.ts';
 import { leadingWhitespace, startsWithWhitespace, trailingWhitespace, trim } from './whitespace.ts';
 

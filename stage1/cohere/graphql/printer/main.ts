@@ -1,5 +1,7 @@
 // Format one file to stdout. --cases reads the escaped batch protocol used by the corpus test.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { format } from './printer.ts';
 import { defaults, type SettingsOptions } from './doc.ts';
 export function escaped(text: string): string {
@@ -49,7 +51,7 @@ const settings: SettingsOptions = {
 };
 const path = args[batch ? 1 : 0] ?? panic('usage: main.ts <file> | --cases <cases>');
 const read = readTextFile(path);
-if(read.kind === 'Error') {
+if(read.kind === 'Failure') {
     panic(read.message);
 }
 if(batch) {

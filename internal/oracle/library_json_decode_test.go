@@ -95,7 +95,7 @@ func TestJSONDecodeRefusals(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "probe.a")
-			if err := os.WriteFile(path, []byte("import { decodeJson } from 'adamic';\n"+c.source), 0600); err != nil {
+			if err := os.WriteFile(path, []byte("import { decodeJson } from 'adamic:encoding/Json';\n"+c.source), 0600); err != nil {
 				t.Fatal(err)
 			}
 			p, err := load.Load([]string{path})

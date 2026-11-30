@@ -14,12 +14,13 @@
 //
 // Bytes, not UTF-16 code units, as git and the Go both match bytes: `?` against `é` is false, because
 // `é` is two bytes. A Go string is its bytes, indexed as text[index]; an Adamic string's UTF-8 is read
-// the same way, in place, with utf8At and utf8Length from 'adamic', so the glob reads its pattern and
+// the same way, in place, with utf8At and utf8Length from 'adamic:text/Utf8', so the glob reads its pattern and
 // its text exactly as the Go does, a byte a number from 0 to 255. Matching walks the text once while
 // tracking every place in the pattern it could have reached, so no pattern backtracks: `*a*a*a*a*b`
 // against a long run of `a` costs one pass.
 
-import { panic, utf8At, utf8Length } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { utf8At, utf8Length } from 'adamic:text/Utf8';
 
 // glob.go: [256]bool, a set of bytes.
 type ByteSet = readonly boolean[];

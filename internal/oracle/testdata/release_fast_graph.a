@@ -2,7 +2,7 @@
 // replaces what a fresh tree holds, and reassigns the variable that held the previous tree.
 // Dropping a holder frees what it alone contained, so a tree's fields, elements, map entries,
 // and closure are released because that holder is being freed.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 interface Chain {
 	readonly tag: string;

@@ -1,5 +1,5 @@
 // Leading triple-slash pragmas follow typescript-go, including incomplete attributes.
-import { utf8Length } from 'adamic';
+import { utf8Length } from 'adamic:text/Utf8';
 import { Scanner } from '../../typescript/scanner/scanner.ts';
 import type { Arena } from './arena.ts';
 function blanks(text: string, start: number): number {

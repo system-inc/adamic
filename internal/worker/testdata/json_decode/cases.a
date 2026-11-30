@@ -1,4 +1,4 @@
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 
 interface Leaf { readonly name: string; readonly score: number; readonly flag: boolean; }
 interface Nested { readonly inner: Leaf; readonly rows: readonly Leaf[]; readonly note?: string; }
@@ -15,14 +15,14 @@ function leaf(value: Leaf): string { return `${units(value.name)}|${numeric(valu
 export function observe(which: number, text: string): string {
 	if (which === 0) {
 		const r = decodeJson<Nested>(text);
-		if (r.kind === 'Error') return `Error:${units(r.message)}`;
+		if (r.kind === 'Failure') return `Error:${units(r.message)}`;
 		let out = `Ok:${Object.keys(r.value).join(',')}|${leaf(r.value.inner)}|${units(r.value.note ?? '')}|${r.value.rows.length}`;
 		for (const row of r.value.rows) out += `|${leaf(row)}`;
 		return out;
 	}
 	if (which === 1) {
 		const r = decodeJson<readonly (readonly number[])[]>(text);
-		if (r.kind === 'Error') return `Error:${units(r.message)}`;
+		if (r.kind === 'Failure') return `Error:${units(r.message)}`;
 		let out = `Ok:${r.value.length}`;
 		for (const row of r.value) {
 			out += `|${row.length}`;
@@ -32,12 +32,12 @@ export function observe(which: number, text: string): string {
 	}
 	if (which === 2) {
 		const r = decodeJson<Tagged>(text);
-		if (r.kind === 'Error') return `Error:${units(r.message)}`;
+		if (r.kind === 'Failure') return `Error:${units(r.message)}`;
 		if (r.value.kind === 'Text') return `Ok:${Object.keys(r.value).join(',')}|${units(r.value.text)}|${units(r.value.note ?? '')}`;
 		return `Ok:${Object.keys(r.value).join(',')}|${numeric(r.value.count)}`;
 	}
 	const r = decodeJson<Optional>(text);
-	if (r.kind === 'Error') return `Error:${units(r.message)}`;
+	if (r.kind === 'Failure') return `Error:${units(r.message)}`;
 	let out = `Ok:${Object.keys(r.value).join(',')}|${numeric(r.value.required)}|${units(r.value.first ?? '')}|${r.value.enabled}|${r.value.words?.length ?? -1}`;
 	if (r.value.words !== undefined) { for (const word of r.value.words) out += `|${units(word)}`; }
 	return out;

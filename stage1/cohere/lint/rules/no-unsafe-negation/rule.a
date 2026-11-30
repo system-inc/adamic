@@ -1,5 +1,5 @@
 import type { ParseNode } from '../../../../typescript/parser/nodes.ts';
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { RuleContext } from '../../context.ts';
 import { Suggestion, SuggestionEdit } from '../../suggestions.a';
 export class Rule {

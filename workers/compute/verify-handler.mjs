@@ -80,7 +80,7 @@ try {
 		['p95-rank', 'Math.ceil(0.95 * count) - 1', 'Math.min(count - 1, Math.ceil(0.95 * count))'],
 		['flat500-cap', 'Math.min(500, subtotalCents)', '500'],
 		['declared-field-order', 'readonly count: number;\n\treadonly mean: number;', 'readonly mean: number;\n\treadonly count: number;'],
-		['decode-error-message', "if (decoded.kind === 'Error') return invalid();", "if (decoded.kind === 'Error') return error(decoded.message, 400);"],
+		['decode-error-message', "if (decoded.kind === 'Failure') return invalid();", "if (decoded.kind === 'Failure') return error(decoded.message, 400);"],
 	];
 	for (const [name, before, after] of mutants) {
 		assert.equal(original.split(before).length, name === 'decode-error-message' ? 4 : 2, 'mutant target changed');

@@ -1,5 +1,5 @@
 // Fixture transport only; production whitespace APIs take typed AST facts.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { decode } from './codec.ts';
 import type { WhitespaceFrameInterface, WhitespaceTokenInterface, CJSpaceSampleInterface } from './whitespace.ts';
 function number(value: string): number {

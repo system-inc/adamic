@@ -1,6 +1,6 @@
 // typescript/ban_tslint_comment.go:24; `^\s*tslint:(enable|disable)(?:-(line|next-line))?(:|\s|$)`
 import { observe } from '../observe.a';
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const argumentsList = programArguments();
 const pattern = argumentsList[0] ?? '';
 const flags = argumentsList[1] ?? '';

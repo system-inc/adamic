@@ -1,5 +1,5 @@
 // Cohere micromark DecodeString: escapes and bounded, semicolon-terminated references.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { upperEntityNames } from './upperEntityNames.ts';
 import { upperEntityValues } from './upperEntityValues.ts';
 import { lowerEntityNames } from './lowerEntityNames.ts';

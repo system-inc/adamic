@@ -56,14 +56,14 @@
 `count.h:adamic_counted:1`
 `directory.c:denied:1`
 `directory.c:directory_type:1`
-`directory.c:error_kind:1`
 `directory.c:failed:1`
+`directory.c:failure_kind:1`
 `directory.c:file_type:1`
 `directory.c:missing_directory:1`
 `directory.c:missing_file:1`
 `directory.c:not_directory:1`
-`directory.c:ok_kind:1`
 `directory.c:other_type:1`
+`directory.c:success_kind:1`
 # Shape metadata a result registers so a run-time key read sees a plain object: union.c's
 # adamic_register_shape_types writes next and registered once, under its lock, and nothing after.
 `directory.c:error_metadata:1`
@@ -118,12 +118,12 @@
 `input.c:argument_values:1`
 `input.c:denied:1`
 `input.c:directory:1`
-`input.c:error_kind:1`
 `input.c:failed:1`
+`input.c:failure_kind:1`
 `input.c:missing_directory:1`
 `input.c:missing_file:1`
-`input.c:ok_kind:1`
 `input.c:read_prefix:1`
+`input.c:success_kind:1`
 `input.c:write_prefix:1`
 # Shape metadata a result registers so a run-time key read sees a plain object: union.c's
 # adamic_register_shape_types writes next and registered once, under its lock, and nothing after.
@@ -458,10 +458,10 @@
 `runtime-file:json_decode.c`
 `runtime-file:json_decode.h`
 `json_decode.c:decode_shapes:1`
-# ok_kind, error_kind and root are immortal ADAMIC_STRING literals (references=0): retain and
+# success_kind, failure_kind and root are immortal ADAMIC_STRING literals (references=0): retain and
 # release leave them unchanged, so they hold no mutable shared state.
-`json_decode.c:ok_kind:1`
-`json_decode.c:error_kind:1`
+`json_decode.c:success_kind:1`
+`json_decode.c:failure_kind:1`
 `json_decode.c:root:1`
 # Shape metadata a result registers so a run-time key read sees a plain object: union.c's
 # adamic_register_shape_types writes next and registered once, under its lock, and nothing after.

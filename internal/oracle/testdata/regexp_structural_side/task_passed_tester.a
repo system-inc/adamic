@@ -1,4 +1,4 @@
-import { parallelMap } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
 interface Tester { test(text: string): boolean }
 const values: readonly Tester[] = [/a/, /a/];
 console.log(parallelMap(values, v => String(v.test('xa'))).join(','));

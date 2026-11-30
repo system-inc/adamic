@@ -1,5 +1,5 @@
 // Decode checker metadata, validating every field and graph link.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { Frames, header } from './frames.ts';
 import { TypeFact } from './type_fact.ts';
 import { Types } from './types.ts';

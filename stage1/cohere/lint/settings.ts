@@ -1,6 +1,6 @@
 // The corpus carries decoded Go options as JSON. Reuse the source parser for
 // this restricted data grammar; never execute option text.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { Parser } from '../../typescript/parser/parser.ts';
 
 export class Settings {

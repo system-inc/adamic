@@ -7,7 +7,7 @@ import { keywordTypes, unaryTypes } from './simpleTypes.ts';
 import { validTemplate } from './templateValidation.ts';
 import { literalFields, literalKinds } from './literal.ts';
 // Conversion reads indexed TypeScript nodes. Unrepresented syntax fails before output.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { Parser } from './sourceParser.ts';
 import { Scanner } from '../../typescript/scanner/scanner.ts';
 import { keywords, punctuators } from '../../typescript/scanner/tokens.ts';

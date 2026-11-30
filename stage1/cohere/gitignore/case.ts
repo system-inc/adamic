@@ -15,7 +15,7 @@
 //
 // A field writes a backslash, a tab, a newline and a carriage return as \\, \t, \n and \r.
 
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { Entry } from './gitignore.ts';
 
 // One path to decide, and whether it is a directory.

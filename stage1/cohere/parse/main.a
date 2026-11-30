@@ -1,5 +1,7 @@
 // a-check: checked
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { Parser } from '../../typescript/parser/parser.ts';
 import { Scanner } from '../../typescript/scanner/scanner.ts';
 import { ParseNode, written } from '../../typescript/parser/nodes.ts';
@@ -65,7 +67,7 @@ function run(row: string, count: boolean): number {
     const fields = row.split('\t');
     const path = fields[0] ?? panic('missing path');
     const read = readTextFile(path);
-    if(read.kind === 'Error') {
+    if(read.kind === 'Failure') {
         panic(read.message);
     }
     const source = read.text;
@@ -120,7 +122,7 @@ const args = programArguments();
 const first = args[0] ?? panic('missing path or manifest');
 if(first === '--manifest') {
     const manifest = readTextFile(args[1] ?? panic('missing manifest'));
-    if(manifest.kind === 'Error') {
+    if(manifest.kind === 'Failure') {
         panic(manifest.message);
     }
     const count = args.includes('--count');

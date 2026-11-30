@@ -1,5 +1,7 @@
 // Same arena reads through an owning accessor or a direct array element.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 class Entry {
     text: string;
     constructor(text: string) { this.text = text; }
@@ -11,7 +13,7 @@ class Entries {
 }
 const args = programArguments();
 const read = readTextFile(args[0] ?? panic('usage: arenaNodeRead.ts <file> accessor|direct <rounds>'));
-if(read.kind === 'Error') panic(read.message);
+if(read.kind === 'Failure') panic(read.message);
 const entries = new Entries(read.text);
 const nodes = entries.nodes;
 const direct = args[1] === 'direct';

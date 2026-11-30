@@ -18,7 +18,7 @@
 // without String.fromCodePoint"), and every other string is written the same way so that the output
 // is one form.
 
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { dedentBlockStringLines } from './blockString.ts';
 import { isDigit, isNameContinue, isNameStart } from './characterClasses.ts';
 import { Token, type TokenKind } from './token.ts';
