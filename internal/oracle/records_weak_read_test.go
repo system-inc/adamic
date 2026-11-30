@@ -104,21 +104,6 @@ func TestRecordLiteralMembershipStops(t *testing.T) {
 	weakReadStops(t, "literal_miss.ts", "read\n3\n", "read\n", "field read failed: options.mode is not a 1 | 2; expected 1 | 2, found number 3, which a computed-key or index-signature write may have stored")
 }
 
-// moduleNameResolver.ts's shape, packageJsonContent.exports, a field held as a Union (object | string),
-// stays NotYet at the read: recordReadDeclared makes no value check for a Union-represented field yet,
-// and through a weak type a record's values may be of any type, so a number would be read as
-// object | string. A fixed-receiver twin isn't kept: the read is NotYet by its receiver's type, whatever
-// the program passes. Mutant (e), the NotYet removed, admits the unchecked read, and this goes red.
-func TestWeakReadUnionFieldStaysNotYet(t *testing.T) {
-	t.Parallel()
-	path := weakReadPath(t, "union_field.ts")
-	_, err := lowered(t, path)
-	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) || notYet.What != recordGuardedReason || notYet.Where != path+":10:16" {
-		t.Fatalf("want NotYet %q at :10:16, got %v", recordGuardedReason, err)
-	}
-}
-
 // The same read in a .a file, of a fixed object, stays NotYet with the reason it had before, at the read:
 // its receiver's type is one a record's is assignable to. .a is to refuse a record seen as a weak type at
 // the relation, so a read that reaches here in .a would be a hole in that rule.
@@ -272,6 +257,32 @@ func TestWeakReadRoads(t *testing.T) {
 	}
 }
 
+func weakReadWithEmptyRecord(t *testing.T, program *ir.Program) {
+	t.Helper()
+	rewritten := 0
+	mutateStringExpressions(reflect.ValueOf(&program.Main).Elem(), func(expression ir.Expression) ir.Expression {
+		call, ok := expression.(ir.Call)
+		if !ok || program.Functions[call.Function].Name != "probe" {
+			return expression
+		}
+		literal, ok := call.Arguments[0].(ir.ObjectLiteral)
+		if !ok {
+			return expression
+		}
+		for _, field := range literal.Fields {
+			if !field.Absent {
+				t.Fatalf("probe argument has an own field %s", field.Name)
+			}
+		}
+		call.Arguments = []ir.Expression{ir.ObjectLiteral{Record: true}}
+		rewritten++
+		return call
+	})
+	if rewritten != 1 {
+		t.Fatalf("rewrote %d calls to probe with an empty record, want 1", rewritten)
+	}
+}
+
 // The fixtures use the enumeration record's existing structural view to pass
 // a real record to probe. For the absent key, the source relation requires a
 // declared field, so put an empty record in place of probe({}) below the language.
@@ -280,23 +291,24 @@ func TestWeakReadTestOnlyAgreesWithNode(t *testing.T) {
 	for _, probe := range []struct {
 		name      string
 		reads     int
+		unheld    int
 		absentKey bool
 	}{
-		{"negated_exports", 1, false},
-		{"guarded_exports", 1, false},
-		{"negated_scope", 1, false},
-		{"negated_imports", 1, false},
-		{"nullish_exports", 4, true},
-		{"optional_tuple", 1, false},
-		{"empty_signature", 1, false},
-		{"stored_tags", 1, true},
-		{"falsy_tags", 1, false},
-		{"explicit_undefined", 2, true},
-		{"while_imports", 1, false},
-		{"conditional_exports", 1, false},
-		{"double_negation", 1, false},
-		{"class_getter", 1, false},
-		{"class_data", 1, false},
+		{"negated_exports", 1, 0, false},
+		{"guarded_exports", 1, 0, false},
+		{"negated_scope", 1, 0, false},
+		{"negated_imports", 1, 0, false},
+		{"nullish_exports", 4, 0, true},
+		{"optional_tuple", 1, 1, false},
+		{"empty_signature", 1, 1, false},
+		{"stored_tags", 1, 0, true},
+		{"falsy_tags", 1, 0, false},
+		{"explicit_undefined", 2, 0, true},
+		{"while_imports", 1, 0, false},
+		{"conditional_exports", 1, 0, false},
+		{"double_negation", 1, 0, false},
+		{"class_getter", 1, 0, false},
+		{"class_data", 1, 0, false},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
@@ -305,7 +317,7 @@ func TestWeakReadTestOnlyAgreesWithNode(t *testing.T) {
 			if err != nil {
 				t.Fatalf("test-only weak read must lower: %v", err)
 			}
-			reads, storage, unheld := 0, 0, 0
+			reads, storage, held, unheld := 0, 0, 0, 0
 			for _, function := range program.Functions {
 				if function.Name == "weak_field_read" {
 					reads++
@@ -318,43 +330,26 @@ func TestWeakReadTestOnlyAgreesWithNode(t *testing.T) {
 				if site.Use == "weak field read storage" && site.Status == "checked" {
 					storage++
 				}
-				if site.Use == "weak field read record value" && site.Status == "test-only" {
-					unheld++
+				if site.Use == "weak field read record value" {
+					switch site.Status {
+					case "checked":
+						held++
+					case "test-only":
+						unheld++
+					}
 				}
 			}
-			if reads != probe.reads || storage != reads || unheld != reads {
-				t.Fatalf("weak reads %d, storage checks %d, test-only reads %d; want %d each", reads, storage, unheld, probe.reads)
+			if reads != probe.reads || storage != reads || unheld != probe.unheld || held != reads-probe.unheld {
+				t.Fatalf("weak reads %d, storage checks %d, held reads %d, test-only reads %d; want %d, %d, %d, %d", reads, storage, held, unheld, probe.reads, probe.reads, probe.reads-probe.unheld, probe.unheld)
 			}
 			if probe.absentKey {
-				rewritten := 0
-				mutateStringExpressions(reflect.ValueOf(&program.Main).Elem(), func(expression ir.Expression) ir.Expression {
-					call, ok := expression.(ir.Call)
-					if !ok || program.Functions[call.Function].Name != "probe" {
-						return expression
-					}
-					literal, ok := call.Arguments[0].(ir.ObjectLiteral)
-					if !ok {
-						return expression
-					}
-					for _, field := range literal.Fields {
-						if !field.Absent {
-							t.Fatalf("probe argument has an own field %s", field.Name)
-						}
-					}
-					call.Arguments = []ir.Expression{ir.ObjectLiteral{Record: true}}
-					rewritten++
-					return call
-				})
-				if rewritten != 1 {
-					t.Fatalf("rewrote %d calls to probe with an empty record, want 1", rewritten)
-				}
+				weakReadWithEmptyRecord(t, program)
 			}
 			node := onNode(t, path)
 			if node.exitCode != 0 {
 				t.Fatalf("Node: %s", weakReadShown(node))
 			}
-			// Sanitized, and checked for leaks: this is the first road that hands weak_field_read's caller
-			// a record's Union box unchecked, so a box held wrong must fail here (Emit's should on #x71hrrs).
+			// Check for leaks when a test-only read hands its caller a record's Union box unchecked.
 			native, binary := natively(t, program)
 			for backend, got := range map[string]run{
 				"native":     native,
@@ -406,6 +401,106 @@ func TestWeakReadTestOnlyKeepsOtherConsumersNotYet(t *testing.T) {
 			var notYet *lower.NotYet
 			if !errors.As(err, &notYet) || notYet.What != recordGuardedReason || notYet.Where != path+position {
 				t.Fatalf("want NotYet %q at %s, got %v", recordGuardedReason, position, err)
+			}
+		})
+	}
+}
+
+func TestWeakReadObjectFixedShapeStaysNotYet(t *testing.T) {
+	t.Parallel()
+	path := weakReadPath(t, "object_fixed_shape.ts")
+	_, err := lowered(t, path)
+	var notYet *lower.NotYet
+	if !errors.As(err, &notYet) || notYet.What != recordGuardedReason || notYet.Where != path+":5:19" {
+		t.Fatalf("want NotYet %q at :5:19, got %v", recordGuardedReason, err)
+	}
+}
+
+func weakReadPlainBackends(t *testing.T, program *ir.Program, want run) {
+	t.Helper()
+	for backend, got := range map[string]run{"plain native": released(t, program), "JavaScript": onJavaScriptBackend(t, program)} {
+		t.Logf("%s: %s", backend, weakReadShown(got))
+		if difference := disagreement(want, got); difference != "" {
+			t.Errorf("%s (%s): want %s; got %s", backend, difference, weakReadShown(want), weakReadShown(got))
+		}
+	}
+}
+
+func TestWeakReadObjectAgreesWithNode(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{
+		"object_values", "object_absent", "object_imports", "union_field",
+		"object_kept",
+		"object_returned",
+		"object_argument",
+		"object_typeof",
+		"object_or",
+		"object_coalesce",
+		"object_kept_and",
+		"object_number_equality",
+		"object_void_zero",
+		"object_alias_undefined",
+		"object_self_compare",
+		"object_shadowed_undefined",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			path := weakReadPath(t, name+".ts")
+			program, err := lowered(t, path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if name == "object_absent" {
+				weakReadWithEmptyRecord(t, program)
+			}
+			node := onNode(t, path)
+			t.Logf("Node: %s", weakReadShown(node))
+			if node.exitCode != 0 {
+				t.Fatalf("Node: %s", weakReadShown(node))
+			}
+			weakReadPlainBackends(t, program, node)
+		})
+	}
+}
+
+func TestWeakReadObjectPrimitiveStops(t *testing.T) {
+	t.Parallel()
+	path := weakReadPath(t, "object_primitive.ts")
+	program, err := lowered(t, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	node := onNode(t, path)
+	t.Logf("Node: %s", weakReadShown(node))
+	if difference := disagreement(run{stdout: []byte("number\n")}, node); difference != "" {
+		t.Fatalf("Node (%s): %s", difference, weakReadShown(node))
+	}
+	weakReadPlainBackends(t, program, run{
+		exitCode: 70,
+		stderr:   []byte("adamic: panic: field read failed: r.exports is not a string | object | undefined; expected string | object | undefined, found number, which a computed-key or index-signature write may have stored\n"),
+	})
+}
+
+func TestWeakReadObjectHeldSanitized(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{"object_values", "object_imports", "union_field", "object_kept"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			path := weakReadPath(t, name+".ts")
+			program, err := lowered(t, path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			node := onNode(t, path)
+			if node.exitCode != 0 {
+				t.Fatalf("Node: %s", weakReadShown(node))
+			}
+			native, binary := natively(t, program)
+			if difference := disagreement(node, native); difference != "" {
+				t.Errorf("native disagrees with Node (%s): Node %s; native %s", difference, weakReadShown(node), weakReadShown(native))
+			}
+			if leaked := leaks(t, program, binary); leaked != "" {
+				t.Errorf("leaks: %s", leaked)
 			}
 		})
 	}

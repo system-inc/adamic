@@ -613,8 +613,9 @@ func (l *lowering) recordReachedField(receiverTypeID int, name string) bool {
 // there, named, and is never read as a number. Class instances and Errors read by name.
 // Other heaps stop loudly by name and never reach the slot read. A nullish receiver under ?.
 // reads undefined, as the slot read does. A field held as a Union takes a membership check on
-// the record branch. Where a member has no tag that proves it, as with arrays, tuples, fixed objects
-// and the object keyword, the read stays NotYet unless only a test consumes the value: a position
+// the record branch. The object keyword holds any non-primitive by tag (Nov 30, #facf3me).
+// Where a member has no tag that proves its shape, as with arrays, tuples and fixed objects,
+// the read stays NotYet unless only a test consumes the value: a position
 // named by truthinessOnly, or === or !== against a literal null or the global undefined. The record's
 // value is then used unheld, since the test uses its own tag and contents and a key read runs no code
 // (rulings.md:117, applied on #x71hrrs). Storage and value sites are counted separately by --explain-checks.
@@ -712,6 +713,8 @@ func (l *lowering) weakFieldRead(node *ast.Node, object ir.Expression, name stri
 func weakUnionMembershipTag(member *checker.Type) string {
 	flags := member.Flags()
 	switch {
+	case flags&checker.TypeFlagsNonPrimitive != 0:
+		return "object"
 	case flags&checker.TypeFlagsNull != 0:
 		return "null"
 	case flags&checker.TypeFlagsUndefined != 0:
@@ -728,8 +731,8 @@ func weakUnionMembershipTag(member *checker.Type) string {
 }
 
 // weakUnionMembersTestable checks every member before the lowering allocates a helper.
-func weakUnionMembersTestable(here *checker.Type) bool {
-	for _, member := range here.Types() {
+func weakUnionMembersTestable(members []*checker.Type) bool {
+	for _, member := range members {
 		if weakUnionMembershipTag(member) == "" {
 			return false
 		}
@@ -741,7 +744,19 @@ func weakUnionMembersTestable(here *checker.Type) bool {
 func (l *lowering) weakUnionRecordRead(node *ast.Node, stored ir.Expression, here *checker.Type) ir.Expression {
 	here = l.concrete(here)
 	field := l.checker.GetSymbolAtLocation(node.Name())
-	if field == nil || here.Flags()&checker.TypeFlagsUnion == 0 || !weakUnionMembersTestable(here) {
+	if field == nil {
+		return nil
+	}
+	var members []*checker.Type
+	switch {
+	case here.Flags()&checker.TypeFlagsUnion != 0:
+		members = here.Types()
+	case here.Flags()&checker.TypeFlagsNonPrimitive != 0:
+		members = []*checker.Type{here}
+	default:
+		return nil
+	}
+	if !weakUnionMembersTestable(members) {
 		return nil
 	}
 	declared := l.concrete(l.checker.GetTypeOfSymbol(field))
@@ -751,7 +766,10 @@ func (l *lowering) weakUnionRecordRead(node *ast.Node, stored ir.Expression, her
 	b.body = append(b.body, ir.Declare{Local: tag, Value: ir.TypeOf{Value: value}})
 	matches := ir.Expression(ir.BooleanConstant{Value: false})
 	openNumber := l.tagHoldsAnyNumber(here)
-	for _, member := range here.Types() {
+	isTag := func(name string) ir.Expression {
+		return ir.Binary{Operator: ir.Equal, Left: b.read(tag), Right: ir.StringConstant{Index: l.constant(name)}}
+	}
+	for _, member := range members {
 		var test ir.Expression
 		name := weakUnionMembershipTag(member)
 		switch name {
@@ -763,8 +781,12 @@ func (l *lowering) weakUnionRecordRead(node *ast.Node, stored ir.Expression, her
 				continue
 			}
 			test = ir.IsUndefined{Value: value}
+		case "object":
+			nonNull := ir.Unary{Operator: ir.Not, Operand: ir.IsNull{Value: value}}
+			object := ir.Binary{Operator: ir.And, Left: isTag("object"), Right: nonNull}
+			test = ir.Binary{Operator: ir.Or, Left: object, Right: isTag("function")}
 		case "string", "number", "boolean":
-			test = ir.Binary{Operator: ir.Equal, Left: b.read(tag), Right: ir.StringConstant{Index: l.constant(name)}}
+			test = isTag(name)
 			if literal, of, known := l.literalConstant(member); known && (of != ir.Number || !openNumber) {
 				equal := ir.Binary{Operator: ir.Equal, Left: ir.Narrow{Value: value, To: of}, Right: literal}
 				test = ir.Binary{Operator: ir.And, Left: test, Right: equal}
