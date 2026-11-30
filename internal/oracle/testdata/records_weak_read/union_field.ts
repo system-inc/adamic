@@ -1,7 +1,4 @@
-// moduleNameResolver.ts's shape: packageJsonContent.exports, a union field of a weak type. The field is
-// held as a Union, and recordReadDeclared makes no value check for one yet: through the weak type a
-// record's values may be of any type, so a number would be read as object | string. The read at 10:16
-// stays NotYet until that check exists.
+// A kept weak field of type object | string has a runtime membership test (#facf3me).
 interface Table { [key: string]: number | string; total: number }
 const table: Table = { total: 2 };
 table["exports"] = "./record.js";
