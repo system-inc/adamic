@@ -96,7 +96,8 @@ func (l *lowering) functionConstructorRoads() *allocatorRoads {
 				if shaped != nil {
 					eligible = l.functionConstructorEligible(shaped, l.closedKindFunctionSymbol(shaped)) != nil
 				}
-				fmt.Fprintf(os.Stderr, "ROADPROBE getter %s at %s shape %v eligible %v\n", arrow.Parent.Name().Text(), l.program.Where(node), shaped != nil, eligible) // probe, never for landing
+				_, why := l.allocatorGetterShapeWhy(node)
+				fmt.Fprintf(os.Stderr, "ROADPROBE getter %s at %s shape %v eligible %v why %s\n", arrow.Parent.Name().Text(), l.program.Where(node), shaped != nil, eligible, why) // probe, never for landing
 			}
 			if declaration := l.allocatorGetterShape(node); declaration != nil {
 				symbol := l.closedKindFunctionSymbol(declaration)
@@ -967,3 +968,71 @@ func windowLayout(fields []ir.Field, window fresh.Window) ([]ir.Field, string) {
 	}
 	return laid, ""
 }
+
+func (l *lowering) allocatorGetterShapeWhy(cast *ast.Node) (*ast.Node, string) { // probe, never for landing
+	as := cast.AsAsExpression()
+	if as.Type == nil || (as.Type.Kind != ast.KindAnyKeyword && as.Type.Kind != ast.KindIntersectionType) || strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(cast)), ".a") {
+		return nil, "check 1"
+	}
+	operand := ast.SkipParentheses(as.Expression)
+	if !ast.IsIdentifier(operand) {
+		return nil, "check 2"
+	}
+	arrow := allocatorGetterArrowOf(cast)
+	if arrow == nil || arrow.Kind != ast.KindArrowFunction || len(arrow.Parameters()) != 0 || len(arrow.TypeParameters()) != 0 || ast.HasSyntacticModifier(arrow, ast.ModifierFlagsAsync) {
+		return nil, "check 3"
+	}
+	if body := arrow.Body(); body == nil || ast.SkipParentheses(body) != cast {
+		return nil, "check 4"
+	}
+	property := arrow.Parent
+	if property == nil || property.Kind != ast.KindPropertyAssignment || property.AsPropertyAssignment().Initializer != arrow || !ast.IsIdentifier(property.Name()) {
+		return nil, "check 5"
+	}
+	literal := property.Parent
+	if literal == nil || literal.Kind != ast.KindObjectLiteralExpression {
+		return nil, "check 6"
+	}
+	variable := literal.Parent
+	if variable == nil || variable.Kind != ast.KindVariableDeclaration || variable.AsVariableDeclaration().Initializer != literal || variable.Type() == nil || !ast.IsIdentifier(variable.Name()) {
+		return nil, "check 7"
+	}
+	list := variable.Parent
+	if list == nil || list.Flags&ast.NodeFlagsConst == 0 || list.Parent == nil || list.Parent.Kind != ast.KindVariableStatement || list.Parent.Parent == nil || list.Parent.Parent.Kind != ast.KindSourceFile {
+		return nil, "check 8"
+	}
+	member := l.checker.GetPropertyOfType(l.checker.GetTypeAtLocation(variable.Name()), property.Name().Text())
+	if member == nil {
+		return nil, "check 9"
+	}
+	getters := l.checker.GetSignaturesOfType(l.checker.GetTypeOfSymbol(member), checker.SignatureKindCall)
+	if len(getters) != 1 || len(getters[0].Parameters()) != 0 {
+		return nil, "check 10"
+	}
+	made := l.checker.GetReturnTypeOfSignature(getters[0])
+	constructs := l.checker.GetSignaturesOfType(made, checker.SignatureKindConstruct)
+	if len(constructs) != 1 || len(l.checker.GetSignaturesOfType(made, checker.SignatureKindCall)) != 0 {
+		return nil, "check 11"
+	}
+	symbol := l.valueSymbol(operand)
+	if symbol == nil {
+		return nil, "check 12"
+	}
+	var declaration *ast.Node
+	for _, candidate := range symbol.Declarations {
+		if candidate.Kind == ast.KindFunctionDeclaration {
+			if declaration != nil {
+				return nil, "check 13"
+			}
+			declaration = candidate
+		}
+	}
+	if declaration == nil || l.closedKindFunctionSymbol(declaration) != symbol || len(constructs[0].Parameters()) != len(declaration.Parameters())-1 {
+		return nil, "check 14"
+	}
+	if as.Type.Kind == ast.KindIntersectionType && !l.allocatorIntersectionCast(as.Type, symbol, made) {
+		return nil, "check 15"
+	}
+	return declaration, "ok"
+}
+
