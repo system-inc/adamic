@@ -97,7 +97,10 @@ type Program struct {
 	// Nil keeps conservative admission for hand-built IR. Count candidates remain independent.
 	StructuralMethodThunks SortedMap[int, bool]
 
-	// FunctionTypeTargets is the closed-world set for each checker function type.
+	// FunctionTypeTargets is, for each checker function type a function-value call is keyed by, the closed-world set
+	// of closure records the call can run: every one whose type is assignable to it, cut to those the allocation flow
+	// graph proves reach its calls where it bounds every one. A type no call is keyed by has none (lower's
+	// count_types_reach.go).
 	FunctionTypeTargets SortedMap[int, []int]
 	// Packed calls reserve fixed words and separate rest tails, never a count word.
 	FixedArgumentSlots int
