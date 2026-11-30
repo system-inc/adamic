@@ -22,7 +22,7 @@ run() {
 }
 begun=$SECONDS
 run base "" > "$R/census-base.log" 2>&1 & base_pid=$!
-run head "flowNode,endFlowNode" > "$R/census-head.log" 2>&1 & head_pid=$!
+run head "${KW_PASS:-flowNode,endFlowNode}" > "$R/census-head.log" 2>&1 & head_pid=$!
 wait "$base_pid"; base_status=$?
 wait "$head_pid"; head_status=$?
 for s in base head; do v=${s}_status; if [ "${!v}" -eq 0 ]; then echo "PASS census-$s (together, $((SECONDS - begun)) s)"; else echo "FAIL census-$s (exit ${!v})"; tail -30 "$R/census-$s.log"; echo "VERDICT FAIL census-$s"; exit 1; fi; done
