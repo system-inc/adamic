@@ -134,17 +134,10 @@ const n: Node = raw;
 if (isIdent(n)) console.log(n.text);
 `
 
-// A function constructor's body is the one road a `this.name = value` statement takes outside a class or a
-// function's own statements (Compiler's gate on #5qx6qv4): its instance is born as a checked view of Nd, so
-// its write of flowNode, a field that may hold undefined, is Rule C's, and the synthesized constructor lowers
-// its body through lowerFunction and statement (function_constructor.go), which marks each statement before
-// lowering it. So the held stop fires at the constructor's write, as the view walk gave it before. Mutant: the
-// mark in statements.go taken out, and the row no longer stops there.
-func TestSourceSlotPendingFunctionConstructorWriteStops(t *testing.T) {
+// A built constructor's own optional object write agrees with Node. Holding its old Rule C stop fails here.
+func TestSourceSlotPendingFunctionConstructorOwnWriteAgrees(t *testing.T) {
 	t.Parallel()
-	judgeSourceSlotPending(t, []sourceSlotPendingRow{
-		{"function constructor", sourceSlotPendingConstructor, "main.ts:6:5: stage 0 can't lower writing a checked object field that may hold undefined or null, whose checked write can't change the representation its slot holds yet"},
-	})
+	lowersAndAgreesWithNodeAs(t, sourceSlotPendingConstructor, ".ts")
 }
 
 const sourceSlotPendingConstructor = `interface FlowNode { readonly id: number }
