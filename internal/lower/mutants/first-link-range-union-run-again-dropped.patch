@@ -1,0 +1,12 @@
+--- a/internal/lower/range_unions.go
++++ b/internal/lower/range_unions.go
+@@ -197,9 +197,6 @@
+ 	if refused != nil {
+ 		return refused
+ 	}
+-	if len(gathered.stops) != 0 {
+-		gathered.rerun = true
+-	}
+ 	return gathered.err()
+ }
+ 
