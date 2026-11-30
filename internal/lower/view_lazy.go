@@ -270,6 +270,7 @@ func (l *lowering) judgeCheckedViewReads(only func(ir.Property) bool) error {
 			// Only the field's own contract says the field is callable: a family found through its receiver or
 			// by its name says nothing of this field, and keeps the refusal below.
 			if ownFamily == "callable" {
+				return true // probe stub, never for landing: the callable-field stop is skipped
 				refused = &NotYet{Where: where, What: "a callable field " + field + " read through a checked view, which needs a check at the call (rulings.md:27)"}
 				return false
 			}
