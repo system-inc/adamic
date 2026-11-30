@@ -106,6 +106,7 @@ var viewNoField = []viewReadExample{
 	{ir.IsRegExpGroups{}, "tests whether an object is a RegExp match's groups, by its shape's sentinel"},
 	{ir.ObjectTag{}, "answers an object's library tag from its shape's address or its kind, and reads no field"},
 	{ir.IsGenerator{}, "tests a view's object's heap kind"},
+	{ir.IsMapOrSet{}, "tests a view's object's heap kind"},
 	{ir.IsNull{}, "tests a reference"},
 	{ir.IsUndefined{}, "tests a reference"},
 	{ir.JSONDecode{}, "parses a string"},

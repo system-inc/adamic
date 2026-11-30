@@ -1,0 +1,19 @@
+// A program's own object with forEach and clear, handed to the collection view a Map is handed to
+// (#8vcnjma, wave 2): the object is no origin the proof names, so the view stays not yet built.
+function drain(collection: { forEach(action: (value: number, key: string) => void): void; clear(): void }): number {
+    let total = 0;
+    collection.forEach((value: number): void => {
+        total += value;
+    });
+    collection.clear();
+    return total;
+}
+const counts = new Map<string, number>([["a", 1], ["b", 2]]);
+const own = {
+    forEach(action: (value: number, key: string) => void): void {
+        action(5, "five");
+    },
+    clear(): void {},
+};
+console.log(String(drain(counts)));
+console.log(String(drain(own)));

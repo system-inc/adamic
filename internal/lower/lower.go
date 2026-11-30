@@ -831,6 +831,10 @@ type lowering struct {
 	// generatorArguments are the generators' calls handed into an Iterable<T> parameter, by
 	// IterableOf's Site (iterableOfGenerator), which checkIterableViews proves.
 	generatorArguments []generatorArgument
+	// collectionViewForEaches are the forEach calls through a collection view parameter, by their
+	// node and the function each is lowered into, what each one's callback is
+	// (noteCollectionViewForEach), which checkCollectionViews reads.
+	collectionViewForEaches map[collectionViewForEachSite]collectionViewForEach
 	// inPlaceGenerators is the function each generator written in place lowered to, by its expression
 	// and the function it's written in (inPlaceGenerator). It is this lowering's, never global: the
 	// latent census and a relower each build a fresh lowering.

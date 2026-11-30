@@ -1,0 +1,17 @@
+// An Iterable<T> parameter a Set is handed to, read once by its for-of and once more, passed on to a
+// slot typed object (#8vcnjma): a built-in goes into the parameter only where the for-of is its one
+// use, so the Set stops where it is handed in.
+function kind(value: object): string {
+    return typeof value;
+}
+function show(items: Iterable<number>): string {
+    let text = kind(items);
+    for (const value of items) {
+        text += ` ${String(value)}`;
+    }
+    return text;
+}
+const counts = new Set<number>();
+counts.add(1);
+counts.add(2);
+console.log(show(counts));

@@ -1,0 +1,1 @@
+awaits #fm3ev3p: a program's own iterable object beside a Set, stepped through its own [Symbol.iterator]

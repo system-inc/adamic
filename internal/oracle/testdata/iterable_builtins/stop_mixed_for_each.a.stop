@@ -1,0 +1,1 @@
+internal/oracle/testdata/iterable_builtins/stop_mixed_for_each.a:12:19: stage 0 can't lower a Set and a Map both passed into the parameter collection, whose keys() and forEach make what a Set's and a Map's make differently, where the runtime holds both alike (#8vcnjma) yet
