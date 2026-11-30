@@ -36,7 +36,7 @@ empty<number>(); empty<Item>();`)
 func TestEmptyArrayViewsStillRefuse(t *testing.T) {
 	t.Parallel()
 	for _, probe := range []struct{ name, source string }{
-		{"mutable never alias", `const bottom: never[] = []; const wider: number[] = bottom;`},
+		{"mutable never alias", `const bottom: never[] = []; const wider: number[] = bottom; wider.push(1);`},
 		{"generic mutable result", `const bottom: never[] = []; function unsafe<T extends {}>(input: T[] | undefined): T[] { return input ?? bottom; } unsafe<number>(undefined);`},
 		{"inferred mutable fallback", `const bottom: never[] = []; function unsafe<T extends {}>(input: T[] | undefined): readonly T[] { const result = input ?? bottom; return result; } unsafe<number>(undefined);`},
 		{"nonempty generic cast", `function unsafe<T extends {}>(): T[] { return [{}] as T[]; } unsafe<{ readonly text: string }>();`},
