@@ -424,7 +424,7 @@ func (l *lowering) w13RangeStop(site stopSite, stop error, uses map[int][]firstL
 			}
 			owners = append(owners, fmt.Sprintf("%s(trapped=%t)", short(l.firstLinkUnitName(use.statement)), trapped))
 		default:
-			owners = append(owners, "table")
+			owners = append(owners, "table:"+use.table)
 		}
 	}
 	count := len(owners)
