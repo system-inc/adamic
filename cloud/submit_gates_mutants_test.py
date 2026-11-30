@@ -18,7 +18,14 @@ test_a_child_two_commits_on_its_parent_refuses. And a wave job read for every he
 a head the wave never named is judged by another head's attribution (Compiler, Nov 30 on #bbssdcy), goes red on
 test_a_head_the_wave_doesnt_name_falls_back_to_its_own_pair. And a stacked child's wave read with only the child's
 own link checked, so a wave that left its parent out and laid it from main counts for it (Compiler, Nov 30 on #dkq37g5),
-goes red on test_a_child_whose_chain_is_incomplete_falls_back_to_its_pair.
+goes red on test_a_child_whose_chain_is_incomplete_falls_back_to_its_pair. And touched-packages-whole with its
+platform filter undone, so a touched package whose Go files are all darwin's reaches products and go test on a linux
+box (Compiler, Nov 30 on #0t7w29t), goes red on test_a_touched_package_the_box_cant_build_is_named_and_not_run, and so
+does the same recipe dropping a package go list can't read for any reason but build constraints, a directory of
+another module among them, as not tested here, and one reading a build tag's drop as the platform's, so the line
+names no tag and no runner (Compiler, Nov 30 20:14:14Z on #0t7w29t), and one keeping only GoFiles, so a
+package of cgo files alone stops the gate with cgo on, and one reading no cgo constraint, so the same package
+stops it with cgo off.
 
 Each mutant is put into a copy of cloud/ in a scratch directory, so the tree is never written. A mutant is caught only when its
 test fails on an assertion (`FAIL: <test>`), never on an error: a mutant that breaks the module proves nothing about the
@@ -76,6 +83,22 @@ mutants = [
     ("a child counted without its whole chain", script, [
         ("    if walked != chain:\n", "    if walked[0] != chain[0]:\n"),
     ], [tests + "test_a_child_whose_chain_is_incomplete_falls_back_to_its_pair"]),
+    ("a touched package the box can't build tested all the same", "gates/touched-packages-whole.sh", [
+        ("\t'D '*)\n\t\tgateDropped+=(\"$gatePackage\")\n", "\t'D '*)\n\t\tgatePackages+=(\"$gatePackage\")\n"),
+    ], ["submit_gates_test.GateTreeTests.test_a_touched_package_the_box_cant_build_is_named_and_not_run"]),
+    ("a touched package go list can't read dropped as not tested here", "gates/touched-packages-whole.sh", [
+        ("\t\tgate_abort packages \"go list $gatePackage: ${gateListed//$'\\n'/ }\"\n",
+         '\t\tgateDropped+=("$gatePackage")\n'),
+    ], ["submit_gates_test.GateTreeTests.test_a_touched_package_the_box_cant_build_is_named_and_not_run"]),
+    ("a package dropped for a build tag read as dropped for the platform", "gates/touched-packages-whole.sh", [
+        ("    if not tags:\n", "    if True:\n"),
+    ], ["submit_gates_test.GateTreeTests.test_a_touched_package_the_box_cant_build_is_named_and_not_run"]),
+    ("a package of cgo files alone read as one go list can't read", "gates/touched-packages-whole.sh", [
+        ("{{if or .GoFiles .CgoFiles .TestGoFiles .XTestGoFiles}}", "{{if or .GoFiles .TestGoFiles .XTestGoFiles}}"),
+    ], ["submit_gates_test.GateTreeTests.test_a_touched_package_the_box_cant_build_is_named_and_not_run"]),
+    ("a file ignored for cgo read as ignored for no reason", "gates/touched-packages-whole.sh", [
+        ("        return 'cgo'\n", "        pass\n"),
+    ], ["submit_gates_test.GateTreeTests.test_a_touched_package_the_box_cant_build_is_named_and_not_run"]),
 ]
 
 

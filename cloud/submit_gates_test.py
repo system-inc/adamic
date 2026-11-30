@@ -1605,6 +1605,112 @@ class GateTreeTests(unittest.TestCase):
             self.assertEqual(laid.returncode, 0, laid.stdout + laid.stderr)
             self.assertEqual(laid.stdout.splitlines(), [f"base {base}", "the recipe went on"])
 
+    def test_a_touched_package_the_box_cant_build_is_named_and_not_run(self):
+        # A codemod touched ./bench/apple's testdata, and its one Go file is darwin's, so on a linux box its go test
+        # -list stopped touched-packages-whole at setup, the box's red and never the head's (Library's red on #0t7w29t,
+        # J-r12y51n). The recipe runs whole in bash on a fixture tree with real go list for linux, its products and go
+        # test replaced: the darwin package is named on the line above the verdict and never reaches products or go
+        # test, alone or beside a package the box builds. A package whose one Go file is under a build tag is dropped
+        # the same way, as stage1/cohere/lint/rules/base-consistency-no-console's lintoracle file is (Compiler on
+        # #0t7w29t, 20:14:14Z, J-sc90d8h), its line naming the tag and who runs it with the tag, or that none does. The
+        # drop is for build constraints alone: a touched directory of another module, as bench/game is outside go.work,
+        # stops the gate at packages naming go's error, and nothing reaches products or go test
+        self.assertIsNotNone(shutil.which("go"), "go list decides what the box builds, so the test needs go on PATH")
+        stubs = f"""
+sandboxed_npm() {{ :; }}
+sandboxed_products() {{ printf 'products %s\\n' "$*" >> "$GATE_TRACE"; }}
+go() {{
+    case "$1" in
+    list) command go "$@" ;;
+    test)
+        printf 'test %s\\n' "${{*: 6}}" >> "$GATE_TRACE"
+        local package
+        for package in "${{@: 6}}"; do printf '{{"Action":"pass","Package":"%s"}}\\n' "$package"; done ;;
+    *) return 9 ;;
+    esac
+}}
+source "{Cloud / "gates" / "steps.sh"}"
+"""
+        opening, body = (Cloud / "gates" / "touched-packages-whole.sh").read_text().split("\n", 1)
+        self.assertTrue(opening.endswith(" && gate_begin touched-packages-whole || exit 1"), opening)
+        tree = {"go.mod": "module example\n\ngo 1.21\n", "README.md": "example\n",
+                "internal/kept/kept.go": "package kept\n", "bench/apple/run.go": "//go:build darwin\n\npackage main\n",
+                "bench/apple/testdata/loops.txt": "loops\n", "tools/nested/go.mod": "module nested\n\ngo 1.21\n",
+                "tools/nested/main.go": "package main\n",
+                "stage1/lint/rules/no-console/oracle.go": "//go:build lintoracle\n\npackage main\n",
+                "stage1/lint/rules/no-console/rule.ts": "export {}\n",
+                "tools/probe/probe.go": "//go:build integration\n\npackage probe\n",
+                "internal/withc/c.go": "package withc\n\n// #include <stdlib.h>\nimport \"C\"\n"}
+        apple = "# ./bench/apple: no Go files for linux (darwin), not tested here"
+        console = ("# ./stage1/lint/rules/no-console: only under build tag lintoracle, not tested here; run with it by "
+                   "stage1/cohere/lint/oracles TestProduct_LintGoOracle")
+        probe = "# ./tools/probe: only under build tag integration, not tested here; none does run it with the tag"
+        # A package of cgo files alone is go's CgoFiles while cgo is on, never its GoFiles, so it's kept and tested;
+        # with cgo off go ignores its file for cgo, and the line names that constraint
+        withc = "# ./internal/withc: no Go files for linux (cgo), not tested here"
+        # (touched files, the walk's packages, the dropped lines above the verdict, what reached products and go test,
+        # or None for a gate that stops at packages, and CGO_ENABLED)
+        for touched, packages, dropped, tested, cgo in (
+                (["bench/apple/testdata/loops.txt"], "./bench/apple", [apple], [], "1"),
+                (["stage1/lint/rules/no-console/rule.ts", "tools/probe/probe.go"],
+                 "./stage1/lint/rules/no-console ./tools/probe", [console, probe], [], "1"),
+                (["bench/apple/testdata/loops.txt", "internal/kept/kept.go"], "./bench/apple ./internal/kept", [apple],
+                 ["products ./internal/kept", "test ./internal/kept/"], "1"),
+                (["internal/kept/kept.go", "tools/nested/main.go"], "./internal/kept ./tools/nested", [], None, "1"),
+                (["internal/withc/c.go"], "./internal/withc", [], ["products ./internal/withc", "test ./internal/withc/"],
+                 "1"),
+                (["internal/withc/c.go"], "./internal/withc", [withc], [], "0")):
+            with self.subTest(touched=touched, cgo=cgo), tempfile.TemporaryDirectory(
+                    prefix="touched-packages-") as scratch:
+                scratch = Path(scratch)
+                repository = scratch / "tree"
+                for path, text in tree.items():
+                    (repository / path).parent.mkdir(parents=True, exist_ok=True)
+                    (repository / path).write_text(text)
+                gitEnvironment = {"PATH": os.environ["PATH"], "HOME": os.devnull, **sealedGit}
+
+                def git(*arguments):
+                    return subprocess.run(["git", *arguments], cwd=repository, env=gitEnvironment, capture_output=True,
+                                          text=True, check=True).stdout.strip()
+                git("init", "-q")
+                git("add", "-A")
+                git("commit", "-q", "-m", "the base")
+                base = git("rev-parse", "HEAD")
+                for path in touched:
+                    (repository / path).write_text((repository / path).read_text() + "// touched\n")
+                git("commit", "-q", "-am", "the head")
+                head = git("rev-parse", "HEAD")
+                trace = scratch / "trace"
+                trace.touch()
+                environment = {**gitEnvironment, "LOOM_JOB_SCRATCH": str(scratch), "TMPDIR": str(scratch),
+                               "GATE_TRACE": str(trace), "GOOS": "linux", "GOARCH": "amd64", "GOENV": "off",
+                               "GOFLAGS": "", "GOWORK": "off", "GOTOOLCHAIN": "local", "GOPROXY": "off",
+                               "GOCACHE": str(scratch / "go-cache"), "GOPATH": str(scratch / "go-path"), "LC_ALL": "C",
+                               "CGO_ENABLED": cgo}
+                result = subprocess.run(["bash", "-c", stubs + "gate_begin touched-packages-whole || exit 1\n" + body],
+                                        cwd=repository, env=environment, text=True, capture_output=True, timeout=120)
+                output = result.stdout + result.stderr
+                lines = result.stdout.splitlines()
+                self.assertIn(f"touched packages: {packages}", lines, output)
+                if tested is None:
+                    self.assertEqual(result.returncode, 1, output)
+                    self.assertEqual(lines[-1], f"VERDICT FAIL touched-packages-whole head {head} base {base} failed: "
+                                                "packages", output)
+                    # go's own error is named after the package, whether go list -e listed it or exited on it
+                    named = [line for line in lines if line.startswith("FAIL packages: go list ./tools/nested: ")]
+                    self.assertEqual(len(named), 1, output)
+                    self.assertTrue(named[0].removeprefix("FAIL packages: go list ./tools/nested: ").strip(), output)
+                    self.assertNotIn("not tested here", result.stdout, output)
+                    self.assertEqual(trace.read_text(), "", output)
+                    continue
+                self.assertEqual(result.returncode, 0, output)
+                self.assertEqual(lines[-len(dropped) - 1:],
+                                 dropped + [f"VERDICT PASS touched-packages-whole head {head} base {base}"], output)
+                self.assertEqual(trace.read_text().splitlines(), tested, output)
+                if not tested:
+                    self.assertIn("PASS no package this box can build holds a changed file, not tested here: "
+                                  + packages, lines, output)
+
     def test_the_census_recipes_differ_by_their_pass_alone(self):
         # One pass a job, since both no longer fit one ceiling (#hj3ajhz): the two recipes are one text but for their
         # gate's name and the pass they set, so neither drifts from the other, and each caps its census inside its ask
