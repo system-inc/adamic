@@ -53,7 +53,7 @@ func workerCommand(arguments []string) int {
 		return nil
 	}}
 	if err := worker.BuildWith(entry, output, options); err != nil {
-		fmt.Fprintln(os.Stderr, relative("adamic: "+err.Error()))
+		fmt.Fprintln(os.Stderr, "adamic: "+relative(err.Error()))
 		return 1
 	}
 	return 0

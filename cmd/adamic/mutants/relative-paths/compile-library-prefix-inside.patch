@@ -1,0 +1,13 @@
+diff --git a/cmd/adamic/main.go b/cmd/adamic/main.go
+index 81f0b1d787..752c0261c5 100644
+--- a/cmd/adamic/main.go
++++ b/cmd/adamic/main.go
+@@ -333,7 +333,7 @@ func compileLibrary(path string, tsgo, debug bool, format lower.ModuleFormat) (*
+ 	}
+ 	lowered, err := lower.LowerWithOptions(context.Background(), program, loweringOptions(debug, format))
+ 	if err != nil {
+-		fmt.Fprintln(os.Stderr, "adamic: "+relative(err.Error()))
++		fmt.Fprintln(os.Stderr, relative("adamic: "+err.Error()))
+ 		return nil, compilerErrorExit(err)
+ 	}
+ 	return lowered, 0
