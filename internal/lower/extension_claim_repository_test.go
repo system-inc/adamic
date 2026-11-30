@@ -93,7 +93,7 @@ func TestNoAdamicFileImportsNodeOrTypeScript(t *testing.T) {
 	if len(hosts) > 0 || len(typeScripts) > 0 {
 		slices.Sort(hosts)
 		slices.Sort(typeScripts)
-		t.Errorf("%d .a files import what a .a can't, %d of them both kinds; rename each `.ts`, or make its imports `.a` files, 'adamic' or `adamic:` modules\n%d import a node: module:\n\t%s\n%d import a .ts:\n\t%s",
+		t.Errorf("%d .a files import what a .a can't, %d of them both kinds; rename each `.ts`, or make its imports `.a` files or `adamic:` modules\n%d import a node: module:\n\t%s\n%d import a .ts:\n\t%s",
 			len(hosts)+len(typeScripts)-both, both, len(hosts), strings.Join(hosts, "\n\t"), len(typeScripts), strings.Join(typeScripts, "\n\t"))
 	}
 }

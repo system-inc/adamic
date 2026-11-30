@@ -14,7 +14,7 @@ import (
 const (
 	hostImportFix       = "rename it `.ts`, or use `adamic:<area>/<Module>`"
 	typeScriptImportFix = "a `.a` can't import a `.ts`; rename the importer `.ts` or make the import `.a`"
-	otherFileImportFix  = "a `.a` imports only `.a` files, `'adamic'` and `adamic:` modules; rename the importer `.ts` or make the import `.a`"
+	otherFileImportFix  = "a `.a` imports only `.a` files and `adamic:` modules; rename the importer `.ts` or make the import `.a`"
 )
 
 // extensionClaimOf writes modules to one directory and runs extensionClaimRefusal over entry alone, so each row
@@ -73,7 +73,7 @@ func TestAnAdamicFileImportsOnlyWhatIsProven(t *testing.T) {
 	}
 }
 
-// What a .a may import, it imports: 'adamic' and a .a file, each with its extension where a file stands behind it.
+// What a .a may import, it imports: Adamic's surface, adamic/http here, and a .a file with its extension.
 // A .ts imports anything else, node: and a .js naming a .ts among them, as tsc's own source does. Mutant: the
 // relative .a arm of extensionClaimBreak dropped, and the .a row goes red.
 func TestWhatEachExtensionMayImportIsKept(t *testing.T) {
@@ -84,7 +84,7 @@ func TestWhatEachExtensionMayImportIsKept(t *testing.T) {
 		entry   string
 		modules map[string]string
 	}{
-		{"a .a imports adamic and a .a", "main.a", map[string]string{"main.a": "import { panic } from \"adamic\";\nimport { shared } from \"./shared.a\";\nconsole.log(shared.length > 0 ? shared : panic('empty'));\n", "shared.a": shared}},
+		{"a .a imports adamic/http and a .a", "main.a", map[string]string{"main.a": "import type { HttpField } from \"adamic/http\";\nimport { shared } from \"./shared.a\";\nconst field: HttpField = { name: shared, value: 'b' };\nconsole.log(field.name);\n", "shared.a": shared}},
 		{"a .ts imports node: and a .a", "main.ts", map[string]string{"main.ts": "import { join } from \"node:path\";\nimport { shared } from \"./shared.a\";\nconsole.log(join(shared, 'b'));\n", "shared.a": shared}},
 		{"a .ts imports a .js naming a .ts", "main.ts", map[string]string{"main.ts": "import { legacy } from \"./legacy.js\";\nconsole.log(legacy);\n", "legacy.ts": "export const legacy: string = 'legacy';\n"}},
 	} {

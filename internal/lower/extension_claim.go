@@ -204,7 +204,7 @@ func (l *lowering) importClaimStop(specifier *ast.Node, broken importBreak) erro
 	case importTypeScript:
 		fix = "a `.a` can't import a `.ts`; rename the importer `.ts` or make the import `.a`"
 	case importOtherFile:
-		fix = "a `.a` imports only `.a` files, `'adamic'` and `adamic:` modules; rename the importer `.ts` or make the import `.a`"
+		fix = "a `.a` imports only `.a` files and `adamic:` modules; rename the importer `.ts` or make the import `.a`"
 	case importExtensionless:
 		what = "the relative import " + written + ", which names no extension"
 		fix = "every relative import must carry its file's extension: " + l.extensionWritten(specifier)

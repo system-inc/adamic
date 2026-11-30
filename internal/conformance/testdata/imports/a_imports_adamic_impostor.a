@@ -1,4 +1,4 @@
-// Spec: A `.a` file imports a `.a` file, `'adamic'` or an `adamic:` module, and nothing else
+// Spec: A `.a` file imports a `.a` file or an `adamic:` module, and nothing else
 // Expect: refused a `.a` can't import a `.ts`
 //
 // The hole a spelling would leave (#8pmeaj0): node_modules/adamic-impostor is a package whose name starts with adamic

@@ -1,4 +1,4 @@
-// Spec: A `.a` file imports a `.a` file, `'adamic'` or an `adamic:` module, and nothing else
+// Spec: A `.a` file imports a `.a` file or an `adamic:` module, and nothing else
 // Expect: lowers
 //
 // adamic/http is Adamic's own platform binding, declared in the prelude, so a `.a` imports it: the import is judged by
