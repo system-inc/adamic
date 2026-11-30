@@ -497,7 +497,7 @@ func (l *lowering) functionConstructorCandidates(node *ast.Node, target *checker
 		if len(constructor.declaration.Parameters())-1 != len(signature.Parameters()) {
 			continue
 		}
-		if !l.checker.IsTypeAssignableTo(constructor.thisType, made) && !l.checker.IsTypeAssignableTo(made, constructor.thisType) {
+		if !probeAssignable(l.checker, constructor.thisType, made) && !probeAssignable(l.checker, made, constructor.thisType) {
 			continue
 		}
 		if len(signature.TypeParameters()) != 0 {

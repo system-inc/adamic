@@ -369,7 +369,7 @@ func (l *lowering) passedAtDeclaredType(read *ast.Node, symbol *ast.Symbol) bool
 		members = declared.Types()
 	}
 	for _, member := range members {
-		if !l.checker.IsTypeAssignableTo(member, parameter) {
+		if !probeAssignable(l.checker, member, parameter) {
 			return false
 		}
 	}

@@ -371,7 +371,7 @@ func (l *lowering) containerPairJudged(value *checker.Type, target *checker.Type
 		// assignable to (undefined, for an object) never holds it.
 		stop := ""
 		for _, member := range target.Types() {
-			if !l.checker.IsTypeAssignableTo(value, member) {
+			if !probeAssignable(l.checker, value, member) {
 				continue
 			}
 			if stop = l.containerPairGoes(value, member, libraryArgument, depth+1, walk); stop == "" {

@@ -107,7 +107,7 @@ func (l *lowering) shareableWith(proven *checker.Type, path string, where *ast.N
 				visible[field.Name] = true
 			}
 			for _, shape := range shapes {
-				if shape == current || !l.checker.IsTypeAssignableTo(l.relatedShape(shape), current) {
+				if shape == current || !probeAssignable(l.checker, l.relatedShape(shape), current) {
 					continue
 				}
 				class := shape.Symbol() != nil && shape.Symbol().Flags&ast.SymbolFlagsClass != 0
@@ -149,7 +149,7 @@ func (l *lowering) shareableFunctionType(proven *checker.Type, path string, wher
 		if ast.IsPartOfTypeNode(node) || why != "" {
 			return false
 		}
-		if ast.IsFunctionLike(node) && node.Body() != nil && l.checker.IsTypeAssignableTo(l.checker.GetTypeAtLocation(node), proven) {
+		if ast.IsFunctionLike(node) && node.Body() != nil && probeAssignable(l.checker, l.checker.GetTypeAtLocation(node), proven) {
 			found = true
 			if err := proof.function(node, nil); err != nil {
 				if refused, ok := err.(*Refused); ok {

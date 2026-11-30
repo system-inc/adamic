@@ -412,7 +412,7 @@ func (l *lowering) certifySourceSlots() error {
 // (hostMemberHolder), and seeing it as read widens no mutable slot inside it (widened).
 func (l *lowering) sourceSlotHeld(read *checker.Type, slot *sourceSlot) bool {
 	holds := func(held *checker.Type) bool {
-		return l.enumAssignable(held, read) && l.checker.IsTypeAssignableTo(held, read) && l.widened(held, read, map[[2]*checker.Type]bool{}) == nil
+		return l.enumAssignable(held, read) && probeAssignable(l.checker, held, read) && l.widened(held, read, map[[2]*checker.Type]bool{}) == nil
 	}
 	for _, write := range slot.writes {
 		if !holds(write.written) {

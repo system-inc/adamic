@@ -119,7 +119,7 @@ func (l *lowering) closedKindsOf(of *checker.Type, field string) closedKindAnswe
 	}
 	kinds := []*checker.Type{}
 	for _, declared := range l.closedKindDeclaredTypes() {
-		if !l.checker.IsTypeAssignableTo(declared.of, of) {
+		if !probeAssignable(l.checker, declared.of, of) {
 			continue
 		}
 		kind := l.closedKindFieldType(declared.of, field)
@@ -180,12 +180,12 @@ func (l *lowering) closedKindReaches(built, of *checker.Type) bool {
 		}
 		built = permissive
 	}
-	if l.checker.IsTypeAssignableTo(built, of) {
+	if probeAssignable(l.checker, built, of) {
 		return true
 	}
 	if built.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range built.Types() {
-			if l.checker.IsTypeAssignableTo(member, of) {
+			if probeAssignable(l.checker, member, of) {
 				return true
 			}
 		}
@@ -650,7 +650,7 @@ func (l *lowering) closedKindSourcesFitOf(of *checker.Type, field string, kind, 
 			members = declared.of.Types()
 		}
 		for _, member := range members {
-			if !l.checker.IsTypeAssignableTo(member, of) || !holds(l.closedKindFieldType(member, field)) {
+			if !probeAssignable(l.checker, member, of) || !holds(l.closedKindFieldType(member, field)) {
 				continue
 			}
 			sources++

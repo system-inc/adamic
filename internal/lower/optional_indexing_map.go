@@ -83,7 +83,7 @@ func (l *lowering) optionalMapStructuralReceiver(receiver *ast.Node) bool {
 		}
 		if node.Kind == ast.KindObjectLiteralExpression || node.Kind == ast.KindNewExpression {
 			shape := l.checker.GetTypeAtLocation(node)
-			if l.checker.IsTypeAssignableTo(shape, view) {
+			if probeAssignable(l.checker, shape, view) {
 				representation, known := l.representation(shape)
 				member := l.checker.GetPropertyOfType(shape, "get")
 				if !known || representation != ir.Map || member == nil || !l.librarySymbol(member) {

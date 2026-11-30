@@ -191,7 +191,7 @@ func (l *lowering) countTypeRows(types map[int]*checker.Type, cut *countTypeCut)
 				}
 				continue
 			}
-			assignable[sourceClass] = l.checker.IsTypeAssignableTo(source, target)
+			assignable[sourceClass] = probeAssignable(l.checker, source, target)
 			asks++
 			if tally != nil {
 				tally.asks.Add(1)
@@ -322,7 +322,7 @@ func (l *lowering) countTypeTargetsCompared(ids []int, targets []*checker.Type, 
 			if rule == countTypeReached && !cut.reached[id][record.function] {
 				continue
 			}
-			if l.checker.IsTypeAssignableTo(record.proven, target) {
+			if probeAssignable(l.checker, record.proven, target) {
 				row = append(row, record.function)
 			}
 			if !asked[targetClassOf[index]][sourceClassOf[recordIndex]] {

@@ -29,7 +29,7 @@ func (l *lowering) newClassValue(node *ast.Node) (ir.Expression, bool, error) {
 			// Such classes currently have no first-class constructor value.
 			continue
 		}
-		if l.checker.IsTypeAssignableTo(l.checker.GetTypeOfSymbol(l.symbol(declaration.Name())), target) {
+		if probeAssignable(l.checker, l.checker.GetTypeOfSymbol(l.symbol(declaration.Name())), target) {
 			if len(declaration.TypeParameters()) != 0 {
 				return nil, true, l.notYet(node, "a generic class constructor value")
 			}

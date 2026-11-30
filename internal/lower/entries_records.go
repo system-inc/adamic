@@ -511,14 +511,14 @@ func (l *lowering) typesMayReach(receiver *checker.Type, sources []*checker.Type
 	// A record can be seen as `{}` and then as any type `{}` is assignable to, whatever its handles say
 	// (entriesRecordStorageTypes' first guard), so that's asked once of each object or intersection member.
 	if records && receiver.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) != 0 {
-		if empty := l.recordEmptyObject(); empty == nil || l.checker.IsTypeAssignableTo(empty, receiver) {
+		if empty := l.recordEmptyObject(); empty == nil || probeAssignable(l.checker, empty, receiver) {
 			return true
 		}
 	}
 	// Both ways: a record seen as a wider type, and a record narrowed to a narrower one (a predicate,
 	// a discriminant), arrive alike.
 	for _, source := range sources {
-		if source == receiver || l.checker.IsTypeAssignableTo(source, receiver) || l.checker.IsTypeAssignableTo(receiver, source) {
+		if source == receiver || probeAssignable(l.checker, source, receiver) || probeAssignable(l.checker, receiver, source) {
 			return true
 		}
 	}

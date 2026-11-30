@@ -103,12 +103,12 @@ func (l *lowering) primitiveObjectView(node *ast.Node, source, target *checker.T
 	}
 	if target.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range target.Types() {
-			if member.Flags()&flags != 0 && l.checker.IsTypeAssignableTo(source, member) {
+			if member.Flags()&flags != 0 && probeAssignable(l.checker, source, member) {
 				return nil
 			}
 		}
 		for _, member := range target.Types() {
-			if l.checker.IsTypeAssignableTo(source, member) {
+			if probeAssignable(l.checker, source, member) {
 				if err := l.primitiveObjectView(node, source, member); err != nil {
 					return err
 				}

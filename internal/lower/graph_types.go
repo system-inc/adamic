@@ -527,7 +527,7 @@ func (f *cycleFinder) graphLinks(node cycleNode) []cycleNode {
 		if len(f.l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) > 0 {
 			for symbol := range f.l.statics {
 				actual := f.l.checker.GetTypeOfSymbol(symbol)
-				if f.l.checker.IsTypeAssignableTo(actual, proven) {
+				if probeAssignable(f.l.checker, actual, proven) {
 					links = append(links, cycleNode{proven: actual})
 				}
 			}
@@ -556,7 +556,7 @@ func (f *cycleFinder) graphLinks(node cycleNode) []cycleNode {
 			links = append(links, cycleNode{proven: shape})
 		}
 		for _, accessor := range f.l.accessorCaptures {
-			if f.l.checker.IsTypeAssignableTo(accessor.holder, proven) {
+			if probeAssignable(f.l.checker, accessor.holder, proven) {
 				for _, local := range f.l.result.Functions[accessor.function].Environment {
 					links = append(links, cycleNode{cell: local + 1})
 				}
@@ -850,7 +850,7 @@ func (f *cycleFinder) viewPairMembers(present, viewed *checker.Type, follow func
 		// stop a graph program. Lower's exception: a field the view can write, typed so its source's
 		// field can't hold what the view writes, takes a closure no flow into the source's slot names.
 		if f.viewPairFunction(nestedSource) || f.viewPairFunction(nestedTarget) {
-			if !f.l.checker.IsReadonlySymbol(field) && field.Flags&ast.SymbolFlagsMethod == 0 && !f.l.checker.IsTypeAssignableTo(nestedTarget, nestedSource) {
+			if !f.l.checker.IsReadonlySymbol(field) && field.Flags&ast.SymbolFlagsMethod == 0 && !probeAssignable(f.l.checker, nestedTarget, nestedSource) {
 				return &viewPairFailure{function: field.Name}
 			}
 			continue
@@ -1099,7 +1099,7 @@ func (f *cycleFinder) unplannedPair() *graphPairSite {
 		}
 		judged[site.pair] = true
 		for _, held := range f.selected {
-			if f.l.checker.IsTypeAssignableTo(site.pair, held) {
+			if probeAssignable(f.l.checker, site.pair, held) {
 				return site
 			}
 		}
@@ -1175,7 +1175,7 @@ func (f *cycleFinder) unplannedNodeArray() *graphNodeArraySite {
 			return site
 		}
 		for _, held := range f.selected {
-			if f.l.checker.IsTypeAssignableTo(site.array, held) {
+			if probeAssignable(f.l.checker, site.array, held) {
 				return site
 			}
 		}

@@ -123,7 +123,7 @@ func (a *factoryAnalysis) typed(value *ast.Node, field string) bool {
 	}
 	visit(value)
 	actual := a.checker.GetTypeAtLocation(value)
-	return !forged && interfaceScalar(actual) && interfaceScalar(wanted) && actual.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter) == 0 && a.checker.IsTypeAssignableTo(actual, wanted)
+	return !forged && interfaceScalar(actual) && interfaceScalar(wanted) && actual.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter) == 0 && probeAssignable(a.checker, actual, wanted)
 }
 
 func (a *factoryAnalysis) expression(node *ast.Node, state *factoryState) {

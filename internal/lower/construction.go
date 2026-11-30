@@ -51,7 +51,7 @@ func (l *lowering) constructionCast(node *ast.Node) bool {
 		}
 		actual := l.checker.GetTypeAtLocation(value)
 		wanted := l.checker.GetTypeOfSymbol(field)
-		if !interfaceScalar(actual) || !l.checker.IsTypeAssignableTo(actual, wanted) {
+		if !interfaceScalar(actual) || !probeAssignable(l.checker, actual, wanted) {
 			return false
 		}
 	}

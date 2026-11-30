@@ -227,7 +227,7 @@ func (l *lowering) widenedPast(from *checker.Type, to *checker.Type, past map[vi
 		}
 		taken := false
 		for _, member := range members {
-			if !l.checker.IsTypeAssignableTo(from, member) {
+			if !probeAssignable(l.checker, from, member) {
 				continue
 			}
 			taken = true
@@ -302,7 +302,7 @@ func (l *lowering) widenedPast(from *checker.Type, to *checker.Type, past map[vi
 		if fromReadonly && !toReadonly {
 			return &widening{source: from, target: to}
 		}
-		if !toReadonly && !l.checker.IsTypeAssignableTo(target, source) {
+		if !toReadonly && !probeAssignable(l.checker, target, source) {
 			return &widening{source: source, target: target}
 		}
 		if !toReadonly && l.writeHidesField(target, source) {
@@ -321,7 +321,7 @@ func (l *lowering) widenedPast(from *checker.Type, to *checker.Type, past map[vi
 			}
 			source := l.checker.GetReturnTypeOfSignature(fromSignatures[0])
 			target := l.checker.GetReturnTypeOfSignature(toSignatures[0])
-			if !l.checker.IsTypeAssignableTo(source, target) {
+			if !probeAssignable(l.checker, source, target) {
 				return &widening{source: source, target: target}
 			}
 			return l.widened(source, target, visited)
@@ -405,7 +405,7 @@ func (l *lowering) widenedParameters(from *checker.Signature, to *checker.Signat
 	// void` is related Error to Error (#6xzs6gj).
 	for position := range anyRelatedPositions(from, to) {
 		takes, given := l.callableParameterTypeAt(from, position), l.callableParameterTypeAt(to, position)
-		if !l.enumAssignable(given, takes) || !l.checker.IsTypeAssignableTo(given, takes) {
+		if !l.enumAssignable(given, takes) || !probeAssignable(l.checker, given, takes) {
 			// tsc relates a method's parameters both ways (method bivariance), so a method taking
 			// a Dog can be seen as one taking any Animal, and handed a Cat.
 			return &widening{source: takes, target: given, parameter: true}
@@ -428,7 +428,7 @@ func (l *lowering) widenedProperties(from *checker.Type, to *checker.Type, skip 
 			continue
 		}
 		source, target := l.checker.GetTypeOfSymbol(inside), l.checker.GetTypeOfSymbol(viewed)
-		if viewed.Flags&ast.SymbolFlagsMethod == 0 && inside.Flags&ast.SymbolFlagsMethod != 0 && !l.hostDeclaredSymbol(inside) && !fresh && !l.checker.IsReadonlySymbol(viewed) && (!l.enumAssignable(target, source) || !l.checker.IsTypeAssignableTo(target, source) || l.writeHidesField(target, source)) {
+		if viewed.Flags&ast.SymbolFlagsMethod == 0 && inside.Flags&ast.SymbolFlagsMethod != 0 && !l.hostDeclaredSymbol(inside) && !fresh && !l.checker.IsReadonlySymbol(viewed) && (!l.enumAssignable(target, source) || !probeAssignable(l.checker, target, source) || l.writeHidesField(target, source)) {
 			// A method seen as a writable field is a slot the view writes: tsc admits
 			// `const view: { fail: () => void } = { fail(): never { ... } }`, and view.fail = () => {} then
 			// puts a returning function where the method's type promises never. A write to the method
@@ -485,7 +485,7 @@ func (l *lowering) widenedProperties(from *checker.Type, to *checker.Type, skip 
 			// enters, is the same field.
 			return &widening{source: source, target: target, readonlyField: viewed.Name}
 		}
-		if !fresh && !l.checker.IsReadonlySymbol(viewed) && (!l.enumAssignable(target, source) || !l.checker.IsTypeAssignableTo(target, source)) {
+		if !fresh && !l.checker.IsReadonlySymbol(viewed) && (!l.enumAssignable(target, source) || !probeAssignable(l.checker, target, source)) {
 			return &widening{source: source, target: target}
 		}
 		if !fresh && !l.checker.IsReadonlySymbol(viewed) && l.writeHidesField(target, source) {
@@ -570,7 +570,7 @@ func (l *lowering) widenedArguments(from *checker.Type, to *checker.Type, mutabl
 	}
 	for index := 0; index < len(fromArguments) && index < len(toArguments); index++ {
 		source, target := fromArguments[index], toArguments[index]
-		if mutable && (!l.enumAssignable(target, source) || !l.checker.IsTypeAssignableTo(target, source)) {
+		if mutable && (!l.enumAssignable(target, source) || !probeAssignable(l.checker, target, source)) {
 			return &widening{source: source, target: target}
 		}
 		if mutable && l.writeHidesField(target, source) {
@@ -955,7 +955,7 @@ func (l *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) er
 			return nil
 		}
 		source, target := l.checker.GetTypeAtLocation(as.Expression), l.checker.GetTypeAtLocation(node)
-		if l.checker.IsTypeAssignableTo(source, target) || l.checker.IsTypeAssignableTo(l.checker.GetWidenedType(source), target) {
+		if probeAssignable(l.checker, source, target) || probeAssignable(l.checker, l.checker.GetWidenedType(source), target) {
 			if err := l.provenRelation(node, as.Expression, target); err != nil {
 				allClasses := true
 				for _, member := range slices.Concat(castMembers(l.concrete(source)), castMembers(l.concrete(target))) {
@@ -1139,7 +1139,7 @@ func (l *lowering) literalSlotMembers(literal *ast.Node, slot *checker.Type) []*
 			continue
 		}
 		objects = append(objects, member)
-		if l.checker.IsTypeAssignableTo(own, member) {
+		if probeAssignable(l.checker, own, member) {
 			members = append(members, member)
 		}
 	}
@@ -1201,7 +1201,7 @@ func (l *lowering) literalSetterRefusal(member *ast.Node) error {
 	}
 	takes := l.checker.GetTypeOfSymbol(parameters[0])
 	for _, slot := range slots {
-		if !l.enumAssignable(slot, takes) || !l.checker.IsTypeAssignableTo(slot, takes) || l.writeHidesField(slot, takes) {
+		if !l.enumAssignable(slot, takes) || !probeAssignable(l.checker, slot, takes) || l.writeHidesField(slot, takes) {
 			return &Refused{Where: l.program.Where(member), What: "a setter of " + key + " taking " + l.checker.TypeToString(takes) + " seen as the property " + key + ": " + l.checker.TypeToString(slot) + ", so a write through it can hand the setter what it can't take", Fix: "take " + l.checker.TypeToString(slot) + " in the setter, or make " + key + " readonly in the type it's seen as, which can't write (adamic/invariant-mutable)"}
 		}
 		if found := l.widened(slot, takes, map[[2]*checker.Type]bool{}); found != nil {
@@ -1271,7 +1271,7 @@ func (l *lowering) literalMethodRefusal(method *ast.Node, slots []*checker.Type)
 			result := l.checker.GetReturnTypeOfSignature(slotSignatures[0])
 			if l.censusNeverRestSignature(slotSignatures[0]) {
 				// Handed nothing it can take, so only what it returns is a view (widened's census branch).
-				if source := l.checker.GetReturnTypeOfSignature(judged); !l.checker.IsTypeAssignableTo(source, result) {
+				if source := l.checker.GetReturnTypeOfSignature(judged); !probeAssignable(l.checker, source, result) {
 					return l.wideningRefusal(method, own, member, &widening{source: source, target: result})
 				}
 			} else if found := l.widenedParameters(judged, slotSignatures[0], map[[2]*checker.Type]bool{}); found != nil {
@@ -1310,7 +1310,7 @@ func (l *lowering) methodSlotMembers(own *checker.Type, slot *checker.Type) []*c
 		if len(l.checker.GetSignaturesOfType(member, checker.SignatureKindCall)) > 0 {
 			callable = append(callable, member)
 		}
-		if l.checker.IsTypeAssignableTo(own, member) {
+		if probeAssignable(l.checker, own, member) {
 			assignable = append(assignable, member)
 		}
 	}
@@ -1838,7 +1838,7 @@ func (l *lowering) memberLiteralSlotWidened(node *ast.Node, object *ast.Node, ow
 		if l.openEnumTagDecomposed(own, slot) && !l.takenWhole(l.checker.GetTypeAtLocation(object), literal) {
 			return slot, &widening{source: own, target: slot, enum: true}
 		}
-		if !l.checker.IsTypeAssignableTo(own, slot) {
+		if !probeAssignable(l.checker, own, slot) {
 			continue
 		}
 		if found := l.freshOrWidened(node, own, slot); found != nil {
@@ -1852,7 +1852,7 @@ func (l *lowering) memberLiteralSlotWidened(node *ast.Node, object *ast.Node, ow
 // of type from goes in as that member, never by tsc decomposing the union.
 func (l *lowering) takenWhole(from, union *checker.Type) bool {
 	return slices.ContainsFunc(union.Types(), func(member *checker.Type) bool {
-		return member.Flags()&checker.TypeFlagsPrimitive == 0 && l.checker.IsTypeAssignableTo(from, member)
+		return member.Flags()&checker.TypeFlagsPrimitive == 0 && probeAssignable(l.checker, from, member)
 	})
 }
 

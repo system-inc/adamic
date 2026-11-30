@@ -35,11 +35,11 @@ func (l *lowering) enumAssignable(from, to *checker.Type) bool {
 	}
 	if l.numericEnum(l.enumIdentity(to)) {
 		if !l.openEnumSlot(to) {
-			return !l.openNumericEnumType(from) && from.Flags()&checker.TypeFlagsNumberLiteral != 0 && l.checker.IsTypeAssignableTo(from, to)
+			return !l.openNumericEnumType(from) && from.Flags()&checker.TypeFlagsNumberLiteral != 0 && probeAssignable(l.checker, from, to)
 		}
 		return from.Flags()&(checker.TypeFlagsNumberLike|checker.TypeFlagsNever) != 0
 	}
-	return from.Flags()&checker.TypeFlagsEnumLike != 0 && l.enumIdentity(from) == l.enumIdentity(to) && l.checker.IsTypeAssignableTo(from, to)
+	return from.Flags()&checker.TypeFlagsEnumLike != 0 && l.enumIdentity(from) == l.enumIdentity(to) && probeAssignable(l.checker, from, to)
 }
 
 // The whole declaration is open; a member-specific literal is a smaller promise. openNumericEnumType is

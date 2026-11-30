@@ -249,11 +249,14 @@ func (l *lowering) resolveCountTypes(modules []*ast.SourceFile) error {
 			types[int(proven.Id())] = proven
 		}
 	}
+	l.w11Checkpoint("count targets collected")
 	l.resolveStructuralMethodThunks(modules)
 	// Once per pair of identity classes of targets and records, not per pair of types (count_types_classes.go).
+	l.w11Checkpoint("resolveStructuralMethodThunks")
 	if err := l.countTypeTargets(types); err != nil {
 		return err
 	}
+	l.w11Checkpoint("countTypeTargets")
 	// Reader facts must remain separate from padding a virtual C signature.
 	for changed := true; changed; {
 		changed = false
@@ -622,7 +625,7 @@ func (l *lowering) resolveStructuralMethodThunks(modules []*ast.SourceFile) {
 							actuals := append([]*checker.Type{l.localTypes[local]}, l.localAlso[local]...)
 							actuals = append(actuals, actualReceivers[index]...)
 							for _, actual := range actuals {
-								if actual == nil || finder.template(receiver) || finder.template(actual) || l.checker.IsTypeAssignableTo(actual, receiver) {
+								if actual == nil || finder.template(receiver) || finder.template(actual) || probeAssignable(l.checker, actual, receiver) {
 									l.result.StructuralMethodThunks[index] = true
 								}
 							}

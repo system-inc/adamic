@@ -175,6 +175,7 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 		counter.Add(1)
 	}
 	l.findCyclesFromStart()
+	l.w11Checkpoint("start")
 	// Generated frame/Promise/reaction layouts are IR identities, never checker declarations.
 	// Only their runtime-owned protocol edges are exempt. Source types, including a class
 	// called adamic_async_frame, continue through slotsOf with no name-based escape hatch.
@@ -186,6 +187,7 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 		}
 	}
 	finder := l.cycleDiscovery(modules)
+	l.w11Checkpoint("cycleDiscovery")
 	if l.firstLinkTraps {
 		finder.gathered = &firstLinkFindings{}
 	}
@@ -203,9 +205,11 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 	if err := finder.graphTypes(modules); err != nil {
 		return err
 	}
+	l.w11Checkpoint("graphTypes")
 	if err := finder.jsonReferenceReach(); err != nil {
 		return err
 	}
+	l.w11Checkpoint("jsonReferenceReach")
 	// A delegate is held by the Apple object it's handed to, a slot no declaration shows and no write
 	// can be proven fresh into, since Apple keeps it past the call: one that can reach back to its
 	// holder is a cycle.
@@ -225,6 +229,7 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 			}
 		}
 	}
+	l.w11Checkpoint("delegateHolds")
 	for local, declared := range l.result.Locals {
 		if !declared.Captured || declared.Global {
 			continue
@@ -262,14 +267,18 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 	// IR, which a trap only takes code from, and each ends at its first finding, so a run again judges past it.
 	// resolveCountTypes stops where the checker's relation budget is spent partway through its targets, which ends
 	// the lowering, or in a first link is findCycles' stop past the spent budget (firstLinkPass) (#wavembw).
+	l.w11Checkpoint("capturedLocals")
 	if l.programDiscovery {
 		if err := l.resolveCountTypes(modules); err != nil {
 			return err
 		}
+		l.w11Checkpoint("resolveCountTypes")
 		l.programPlan = l.selectProgramMembership(finder, modules)
+		l.w11Checkpoint("selectProgramMembership")
 		if err := l.checkLazyViewReads(); err != nil && finder.stop(err, true) {
 			return err
 		}
+		l.w11Checkpoint("checkLazyViewReads")
 		// The plan was made on a program whose findings aren't trapped yet, so a run again makes it on the program
 		// with them trapped.
 		if finder.gathered != nil && len(finder.gathered.stops) != 0 {
@@ -280,15 +289,19 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 	if err := l.resolveCountTypes(modules); err != nil {
 		return err
 	}
+	l.w11Checkpoint("resolveCountTypes")
 	if err := l.nodeProcessStorageABI(modules); err != nil && finder.stop(err, true) {
 		return err
 	}
+	l.w11Checkpoint("nodeProcessStorageABI")
 	if err := l.nodeFSDirectoryClosureABI(); err != nil && finder.stop(err, true) {
 		return err
 	}
+	l.w11Checkpoint("nodeFSDirectoryClosureABI")
 	if err := l.checkLazyViewReads(); err != nil && finder.stop(err, true) {
 		return err
 	}
+	l.w11Checkpoint("checkLazyViewReads")
 	return finder.findings()
 }
 
@@ -985,7 +998,7 @@ func (f *cycleFinder) reachLinks(node cycleNode) []cycleNode {
 		if f.l.isLibraryType(proven, "Function") || len(f.l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) > 0 {
 			for symbol := range f.l.statics {
 				actual := f.l.checker.GetTypeOfSymbol(symbol)
-				if f.l.checker.IsTypeAssignableTo(actual, proven) {
+				if probeAssignable(f.l.checker, actual, proven) {
 					links = append(links, cycleNode{proven: actual})
 				}
 			}
@@ -1006,7 +1019,7 @@ func (f *cycleFinder) reachLinks(node cycleNode) []cycleNode {
 			}
 		}
 		for _, accessor := range f.l.accessorCaptures {
-			if f.l.checker.IsTypeAssignableTo(accessor.holder, proven) {
+			if probeAssignable(f.l.checker, accessor.holder, proven) {
 				for _, local := range f.l.result.Functions[accessor.function].Environment {
 					links = append(links, cycleNode{cell: local + 1})
 				}
@@ -1023,7 +1036,7 @@ func (f *cycleFinder) reachLinks(node cycleNode) []cycleNode {
 		// A value seen as this type may be any object type the program has that can be seen as
 		// it, with fields this type doesn't show.
 		for _, shape := range f.shapeCandidates(proven) {
-			if shape != proven && f.l.checker.IsTypeAssignableTo(shape, proven) {
+			if shape != proven && probeAssignable(f.l.checker, shape, proven) {
 				links = append(links, cycleNode{proven: shape})
 			}
 		}
@@ -1083,7 +1096,7 @@ func (f *cycleFinder) closureLinksTo(proven *checker.Type) []cycleNode {
 	assignable := make([]bool, len(f.closures.types))
 	for group, closureType := range f.closures.types {
 		f.closureQueries++
-		assignable[group] = f.l.checker.IsTypeAssignableTo(closureType, proven)
+		assignable[group] = probeAssignable(f.l.checker, closureType, proven)
 	}
 	links := []cycleNode{}
 	for _, capture := range f.closures.captures {
@@ -1108,7 +1121,7 @@ func (f *cycleFinder) deriveRelated(one *checker.Type, other *checker.Type) bool
 	// (the census): the relation judges a fresh type for excess properties, so { name, back } as Named would
 	// otherwise never be what a value seen as Named reaches (#sbvnh96).
 	one, other = f.l.relatedShape(one), f.l.relatedShape(other)
-	return f.l.checker.IsTypeAssignableTo(one, other) || f.l.checker.IsTypeAssignableTo(other, one)
+	return probeAssignable(f.l.checker, one, other) || probeAssignable(f.l.checker, other, one)
 }
 
 // viewAlsoOf is the source types a checked view can hand out as proven that the finder doesn't relate to it

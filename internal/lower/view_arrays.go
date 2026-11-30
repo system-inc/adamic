@@ -226,7 +226,7 @@ func (l *lowering) elementKeyed(element *checker.Type) bool {
 	}
 	related := false
 	for _, viewed := range key.order {
-		if l.checker.IsTypeAssignableTo(viewed, element) || l.checker.IsTypeAssignableTo(element, viewed) {
+		if probeAssignable(l.checker, viewed, element) || probeAssignable(l.checker, element, viewed) {
 			related = true
 			break
 		}

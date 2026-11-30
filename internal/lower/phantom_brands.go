@@ -74,7 +74,7 @@ func (l *lowering) phantomAssignable(from, to *checker.Type) bool {
 	if from.Flags()&brandablePrimitiveFlags == 0 || to.Flags()&brandablePrimitiveFlags == 0 {
 		return false
 	}
-	return l.checker.IsTypeAssignableTo(from, to)
+	return probeAssignable(l.checker, from, to)
 }
 
 func (l *lowering) hasPhantom(proven *checker.Type) bool {

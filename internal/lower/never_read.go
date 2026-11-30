@@ -177,7 +177,7 @@ func (l *lowering) neverMakingAlong(read *ast.Node, declared *checker.Type, flow
 	asked := false // Whether the step past which the type stops being never was asked for, placed or not.
 	for flow != nil {
 		after := predicateFlowType(l.checker, read, declared, declared, nil, flow)
-		if l.checker.IsTypeAssignableTo(declared, after) {
+		if probeAssignable(l.checker, declared, after) {
 			earliest := l.neverStepAt(read, previous)
 			if earliest == nil {
 				return nil
@@ -379,7 +379,7 @@ func (l *lowering) enumSwitchScrutineeGap(scrutinee *ast.Node) error {
 	if declared == nil || data == nil || data.FlowNode == nil {
 		return stop
 	}
-	if l.checker.IsTypeAssignableTo(declared, l.checker.GetTypeAtLocation(node)) {
+	if probeAssignable(l.checker, declared, l.checker.GetTypeAtLocation(node)) {
 		return nil
 	}
 	if node.Kind == ast.KindIdentifier {

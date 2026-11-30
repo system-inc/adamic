@@ -293,7 +293,7 @@ func (l *lowering) declaredField(literal *ast.Node, name string) ir.Type {
 		made := l.checker.GetTypeAtLocation(literal)
 		var shared ir.Type
 		for _, member := range contextual.Types() {
-			if !l.checker.IsTypeAssignableTo(made, member) {
+			if !probeAssignable(l.checker, made, member) {
 				continue
 			}
 			field := l.checker.GetPropertyOfType(member, name)

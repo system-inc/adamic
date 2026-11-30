@@ -38,7 +38,7 @@ func (l *lowering) enumerationProven(node *ast.Node, element *checker.Type, dept
 			}
 		}
 		for _, field := range l.checker.GetPropertiesOfType(l.checker.GetTypeAtLocation(node)) {
-			if field.Flags&ast.SymbolFlagsOptional != 0 || (!l.enumAssignable(l.checker.GetTypeOfSymbol(field), element) || !l.checker.IsTypeAssignableTo(l.checker.GetTypeOfSymbol(field), element)) {
+			if field.Flags&ast.SymbolFlagsOptional != 0 || (!l.enumAssignable(l.checker.GetTypeOfSymbol(field), element) || !probeAssignable(l.checker, l.checker.GetTypeOfSymbol(field), element)) {
 				return false
 			}
 		}

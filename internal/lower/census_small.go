@@ -488,7 +488,7 @@ func (l *lowering) censusRemainder(instantiated *checker.Type, known []*checker.
 	for _, member := range instantiated.Types() {
 		taken := false
 		for _, other := range known {
-			taken = taken || l.checker.IsTypeAssignableTo(member, other)
+			taken = taken || probeAssignable(l.checker, member, other)
 		}
 		if !taken {
 			kept = append(kept, member)

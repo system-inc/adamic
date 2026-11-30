@@ -173,7 +173,7 @@ func (l *lowering) boundArgumentsRefusal(binding typeArgumentBinding) (judged bo
 		// as they judge only what tsc accepted. One it doesn't is a place the type parameter is taken in,
 		// not given out, a parameter of a callback (value: TIn) => value is TOut, and the binding is judged
 		// by its other arguments, or as its type argument when it has none.
-		if !l.checker.IsTypeAssignableTo(regularTypeOfObjectLiteral(l.checker, l.checker.GetTypeAtLocation(argument)), slot) {
+		if !probeAssignable(l.checker, regularTypeOfObjectLiteral(l.checker, l.checker.GetTypeAtLocation(argument)), slot) {
 			continue
 		}
 		if !boundItself(place, binding.parameter) {
@@ -276,7 +276,7 @@ func (l *lowering) judgeBoundObject(literal *ast.Node, target *checker.Type) err
 	}
 	taken := false
 	for _, member := range l.definedMembers(l.checker.GetNonNullableType(target)) {
-		if !l.checker.IsTypeAssignableTo(regularTypeOfObjectLiteral(l.checker, own), member) {
+		if !probeAssignable(l.checker, regularTypeOfObjectLiteral(l.checker, own), member) {
 			continue
 		}
 		taken = true

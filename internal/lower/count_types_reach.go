@@ -258,7 +258,7 @@ func (l *lowering) countTypeReachCompared(comparison *countTypeReachComparison, 
 			if primitive && source.Flags()&checker.TypeFlagsObject != 0 {
 				continue
 			}
-			answered[sourceClass] = l.checker.IsTypeAssignableTo(source, target)
+			answered[sourceClass] = probeAssignable(l.checker, source, target)
 		}
 		whole[class] = answered
 	}

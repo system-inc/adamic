@@ -41,7 +41,7 @@ func (l *lowering) brandMintOf(operand *ast.Node, source, target *checker.Type) 
 	if base == nil {
 		return nil
 	}
-	if !l.checker.IsTypeAssignableTo(source, base) || !l.castAssignableAt(operand, source, base) {
+	if !probeAssignable(l.checker, source, base) || !l.castAssignableAt(operand, source, base) {
 		return nil
 	}
 	return &brandMint{base: base, members: members}

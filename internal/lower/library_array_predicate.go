@@ -284,7 +284,7 @@ func (l *lowering) indexValueAdmitsNoCallable(value *checker.Type, seen map[*che
 		// A member with no signature still takes a function where Function's own members meet it ({ length: number },
 		// a weak type naming name or call), by the checker's relation; no Function to ask fails closed.
 		function := l.libraryFunctionType()
-		return function != nil && !l.checker.IsTypeAssignableTo(function, value)
+		return function != nil && !probeAssignable(l.checker, function, value)
 	}
 	return true
 }

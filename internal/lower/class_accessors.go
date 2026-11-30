@@ -602,7 +602,7 @@ func (l *lowering) spreadGetters(literal ir.ObjectLiteral) []int {
 	seen := map[int]bool{}
 	for index := range l.result.Classes {
 		holder := l.classHolders[index+1]
-		if viewed != nil && holder != nil && !l.checker.IsTypeAssignableTo(l.relatedShape(holder), viewed) {
+		if viewed != nil && holder != nil && !probeAssignable(l.checker, l.relatedShape(holder), viewed) {
 			continue
 		}
 		for class := index + 1; class != 0; class = l.result.Classes[class-1].Base {
@@ -640,7 +640,7 @@ func (l *lowering) spreadAccessorClass(literal ir.ObjectLiteral) string {
 		// (J-5e03qs3's accessor_literal.ts). An object literal with accessors counts whatever the view, failing
 		// closed.
 		holder := l.classHolders[index+1]
-		if viewed != nil && holder != nil && !l.result.Classes[index].Literal && !l.checker.IsTypeAssignableTo(holder, viewed) {
+		if viewed != nil && holder != nil && !l.result.Classes[index].Literal && !probeAssignable(l.checker, holder, viewed) {
 			continue
 		}
 		public := map[string]bool{}

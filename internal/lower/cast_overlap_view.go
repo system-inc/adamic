@@ -46,7 +46,7 @@ func (l *lowering) viewCastRefusal(node *ast.Node) error {
 	}
 	as := node.AsAsExpression()
 	source, target := l.checker.GetTypeAtLocation(as.Expression), l.checker.GetTypeAtLocation(node)
-	if l.checker.IsTypeAssignableTo(source, target) || l.checker.IsTypeAssignableTo(l.checker.GetWidenedType(source), target) {
+	if probeAssignable(l.checker, source, target) || probeAssignable(l.checker, l.checker.GetWidenedType(source), target) {
 		return l.refuseWideningAt(node, true)
 	}
 	slots := l.viewCastEnumSlots(node, source, target)
@@ -199,7 +199,7 @@ func (l *lowering) walkViewCastSlots(walk *viewCastSlotWalk, from, to *checker.T
 			if member.Flags()&checker.TypeFlagsPrimitive != 0 {
 				continue
 			}
-			if l.checker.IsTypeAssignableTo(from, member) {
+			if probeAssignable(l.checker, from, member) {
 				l.walkViewCastSlots(walk, from, member, unfollowed)
 			} else if l.structured(from) {
 				l.walkViewCastFields(walk, from, member, unfollowed, false)
@@ -260,7 +260,7 @@ func (l *lowering) walkViewCastFields(walk *viewCastSlotWalk, from, to *checker.
 			switch {
 			case through && l.viewCastOpenEnum(source, slot):
 				walk.in[named] = true
-			case !through || !l.enumAssignable(source, slot) || !l.checker.IsTypeAssignableTo(source, slot):
+			case !through || !l.enumAssignable(source, slot) || !probeAssignable(l.checker, source, slot):
 				// A visit widened would refuse for more than the enum, or one a write through the view reaches.
 				walk.out[named] = true
 			}

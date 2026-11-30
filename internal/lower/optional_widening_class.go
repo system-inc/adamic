@@ -159,7 +159,7 @@ func (l *lowering) noteOptionalClasses() {
 		}
 		for symbol := range types {
 			if unbounded || constructor == nil || constructor.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 ||
-				l.checker.IsTypeAssignableTo(l.checker.GetTypeOfSymbol(symbol), constructor) ||
+				probeAssignable(l.checker, l.checker.GetTypeOfSymbol(symbol), constructor) ||
 				l.program.RelationOverflow(l.checker) != "" {
 				hierarchy.unknown[symbol] = true
 			}

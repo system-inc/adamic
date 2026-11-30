@@ -107,7 +107,7 @@ func (l *lowering) spreadPassedMembers(written *checker.Type, members map[string
 	if l.mentionsTypeParameter(written, map[*checker.Type]bool{}) {
 		constraint := l.checker.GetBaseConstraintOfType(written)
 		for _, class := range l.declaredClasses() {
-			if constraint == nil || l.checker.IsTypeAssignableTo(class, constraint) {
+			if constraint == nil || probeAssignable(l.checker, class, constraint) {
 				l.prototypeMembers(class, members)
 			}
 		}

@@ -53,7 +53,7 @@ func (l *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (
 		if !admitted {
 			return nil, nil
 		}
-		if !l.checker.IsTypeAssignableTo(member, source) || l.widened(member, source, map[[2]*checker.Type]bool{}) != nil {
+		if !probeAssignable(l.checker, member, source) || l.widened(member, source, map[[2]*checker.Type]bool{}) != nil {
 			return nil, nil
 		}
 	}
