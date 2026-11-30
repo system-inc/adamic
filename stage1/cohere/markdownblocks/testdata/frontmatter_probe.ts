@@ -1,5 +1,7 @@
 // Parser-stage probe, not a whole-document formatter or a production driver.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { parseFrontMatter } from '../frontmatter.ts';
 import { decode, encode } from '../codec.ts';
 const args = programArguments();

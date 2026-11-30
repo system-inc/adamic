@@ -1,7 +1,7 @@
 // The holder proof across calls (docs/memory.md): a helper's push into a parameter can't be proven
 // inside the helper, so it's judged at each call, where the caller knows it made the parent and
 // hasn't let it escape.
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 
 interface Node {
 	readonly kind: string;

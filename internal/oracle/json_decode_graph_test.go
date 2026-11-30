@@ -22,7 +22,7 @@ import (
 //
 // Mutant: drop the ir.JSONDecode case from graphAdoptionBoundary, and the first two cases lower;
 // the first then leaks by the counted build (the probe's 45 of 51).
-const jsonDecodeGraphTree = `import { decodeJson } from 'adamic';
+const jsonDecodeGraphTree = `import { decodeJson } from 'adamic:encoding/Json';
 interface Tree {
 	name: string;
 	kids: Tree[];

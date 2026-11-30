@@ -190,7 +190,7 @@ func TestNodeBufferUnionSlotLowers(t *testing.T) {
 		{"union into its own type", "let held: string | Buffer = '';\nfunction keep(value: string | Buffer): void { held = value; }\nkeep(Buffer.from('a'));\nfunction show(): void { console.log(typeof held); }\nshow();"},
 		// Buffer | undefined and Buffer | null hold no scalar, so they're no nodeBufferUnion: each is the
 		// nullable Buffer it was before, revcomp's `line ?? panic(...)` into a Buffer parameter among them.
-		{"nullable Buffer into a Buffer parameter", "import { panic } from 'adamic';\nlet held: Buffer | undefined = Buffer.from('a');\nfunction takes(bytes: Buffer): number { return bytes.length; }\nfunction show(): void { console.log(`${takes(held ?? panic('x'))}`); }\nshow();"},
+		{"nullable Buffer into a Buffer parameter", "import { panic } from 'adamic:process/Panic';\nlet held: Buffer | undefined = Buffer.from('a');\nfunction takes(bytes: Buffer): number { return bytes.length; }\nfunction show(): void { console.log(`${takes(held ?? panic('x'))}`); }\nshow();"},
 		{"nullable Buffer into a nullable Buffer parameter", "let held: Buffer | undefined = Buffer.from('a');\nfunction takes(bytes: Buffer | undefined): number { return bytes === undefined ? -1 : bytes.length; }\nfunction show(): void { console.log(`${takes(held)}`); }\nshow();"},
 	} {
 		t.Run(probe.name, func(t *testing.T) {

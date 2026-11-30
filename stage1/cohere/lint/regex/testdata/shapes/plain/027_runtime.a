@@ -1,6 +1,6 @@
 // react/no_unstable_nested_components.go:303; `^use[A-Z0-9].*$`
 import { observe } from '../observe.a';
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const argumentsList = programArguments();
 const pattern = argumentsList[0] ?? '';
 const flags = argumentsList[1] ?? '';

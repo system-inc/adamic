@@ -1,5 +1,5 @@
-import { panic } from 'adamic';
-import type { HttpRequest, HttpResponse } from 'adamic/http';
+import { panic } from 'adamic:process/Panic';
+import type { HttpRequest, HttpResponse } from 'adamic:http/Http';
 
 // A panic inside try, a call of panic or a check the compiler inserted, is never the catch's to take:
 // the bridge answers 500. An ordinary error is still the catch's.

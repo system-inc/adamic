@@ -1,4 +1,4 @@
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 
 interface Leaf { readonly name: string; readonly score: number; readonly flag: boolean; }
 interface Nested { readonly inner: Leaf; readonly rows: readonly Leaf[]; readonly note?: string; }

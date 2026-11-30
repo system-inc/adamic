@@ -1,4 +1,6 @@
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { encode, decode } from '../codec.ts';
 import { MdastCompiler } from '../mdastCompile.ts';
 import { TokenSource } from '../tokenSource.ts';

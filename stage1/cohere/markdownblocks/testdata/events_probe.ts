@@ -1,4 +1,6 @@
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { encode } from '../codec.ts';
 import { inputChunks } from '../inputChunks.ts';
 import { TokenizerEvents, serializeTokenChunks, sliceTokenChunks } from '../tokenizerEvents.ts';

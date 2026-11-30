@@ -1,4 +1,5 @@
-import { encodeJson, decodeJson, panic } from 'adamic';
+import { encodeJson, decodeJson } from 'adamic:encoding/Json';
+import { panic } from 'adamic:process/Panic';
 for (const value of [0, 0.1 + 0.2, 1e21, 5e-324, -0, 9007199254740993, -1e-7, 1.7976931348623157e308]) {
  const text = encodeJson<number>(value);
  console.log(text);

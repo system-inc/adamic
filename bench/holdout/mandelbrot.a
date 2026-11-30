@@ -36,7 +36,7 @@
 // Stage 0 writes a Uint8Array's bytes as they are (#vndytkn).
 // Adamic: `process` is imported from node:process, as every Adamic program reaches it.
 import process from 'node:process';
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 // Adamic: `var` becomes `let`, and the untyped declarations get their type.
 let bit = 0;

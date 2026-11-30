@@ -1,4 +1,6 @@
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { OptionsJson } from '../options_json.ts';
 import { Parser } from '../../../../typescript/parser/parser.ts';
 import { ParseNode, written } from '../../../../typescript/parser/nodes.ts';

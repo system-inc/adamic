@@ -1,4 +1,4 @@
-import { utf8Length } from 'adamic';
+import { utf8Length } from 'adamic:text/Utf8';
 import type { RuleContext } from '../../context.ts';
 import { forFile, FileCommentCache } from '../../helpers/comments/for_file.ts';
 import { messageUnusedLabel } from './messages.a';

@@ -346,6 +346,9 @@ func (p *Program) formatDiagnostic(diagnostic *ast.Diagnostic) string {
 	}
 	message := starCollision(diagnostic)
 	if message == "" {
+		message = retiredModule(diagnostic, p.compiler)
+	}
+	if message == "" {
 		message = diagnostic.Localize(english)
 	}
 	fmt.Fprintf(&builder, "error TS%d: %s", diagnostic.Code(), message)

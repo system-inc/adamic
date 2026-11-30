@@ -1,5 +1,6 @@
 // Go blanks comment bytes, rather than UTF-16 units, to preserve byte positions.
-import { panic, utf8Length } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { utf8Length } from 'adamic:text/Utf8';
 import type { Arena } from './arena.ts';
 import { absent, childValue, stringValue } from './values.ts';
 import { locStart, locEnd, shouldAddContentEnd } from './location.ts';

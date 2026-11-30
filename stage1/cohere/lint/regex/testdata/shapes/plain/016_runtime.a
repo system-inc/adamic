@@ -1,6 +1,6 @@
 // nexus/consistency_no_ambiguous_identifier.go:19; `^[a-z]$`
 import { observe } from '../observe.a';
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const argumentsList = programArguments();
 const pattern = argumentsList[0] ?? '';
 const flags = argumentsList[1] ?? '';

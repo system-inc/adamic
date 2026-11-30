@@ -32,7 +32,7 @@
  * in eliminate.ts, which construct runs. Recursion into nested functions is each IR's own, around this.
  */
 
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { eliminateRedundantPhis } from './eliminate.ts';
 import { edgesOf } from './graph.ts';
 import { withPhiOperand } from './phi.ts';

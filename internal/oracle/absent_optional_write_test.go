@@ -65,7 +65,7 @@ func TestAbsentOptionalWriteIsNotYetWhateverSpellsTheType(t *testing.T) {
 			})
 		}
 	}
-	const decoded = "import { decodeJson } from 'adamic';\n" + mut
+	const decoded = "import { decodeJson } from 'adamic:encoding/Json';\n" + mut
 	for _, probe := range []struct{ name, source string }{
 		{"decoded", decoded + "const r = decodeJson<Mut>('{}');\nif (r.kind === 'Ok') {\n\tconst v = r.value;\n\tv.name = 'w';\n\tconsole.log(String(v.name));\n}\n"},
 		{"decoded_other", decoded + "interface Other { name?: string; }\nconst r = decodeJson<Mut>('{}');\nif (r.kind === 'Ok') {\n\tconst o: Other = r.value;\n\to.name = 'w';\n\tconsole.log(String(o.name));\n}\n"},

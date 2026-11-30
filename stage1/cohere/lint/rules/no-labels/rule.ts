@@ -1,4 +1,4 @@
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { RuleContext } from '../../context.ts';
 import type { ParseNode } from '../../../../typescript/parser/nodes.ts';
 import { messageUnexpectedLabel, messageUnexpectedLabelInBreak, messageUnexpectedLabelInContinue } from './messages.ts';

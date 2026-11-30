@@ -1,4 +1,4 @@
-import { parallelMap } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
 interface Item { readonly values: Set<string>; }
 const items: readonly Item[] = [{ values: new Set(['a']) }];
 parallelMap(items, (item) => item.values.size);

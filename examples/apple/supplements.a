@@ -4,7 +4,8 @@
 // Build it with `adamic build examples/apple/supplements.a -o supplements`, then
 // `./supplements [https://.../supplements.json]`.
 
-import { decodeJson, programArguments } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
+import { programArguments } from 'adamic:process/Arguments';
 import { Url } from 'apple/foundation/url';
 import { UrlSession } from 'apple/foundation/url-session';
 import { run } from 'apple/swiftui/app';

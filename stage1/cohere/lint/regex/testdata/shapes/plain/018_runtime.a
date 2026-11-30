@@ -1,6 +1,6 @@
 // nexus/consistency_no_return_void.go:104; `^(function|class|let|async)\b`
 import { observe } from '../observe.a';
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const argumentsList = programArguments();
 const pattern = argumentsList[0] ?? '';
 const flags = argumentsList[1] ?? '';

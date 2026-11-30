@@ -1,7 +1,7 @@
 // number | undefined where stage 0 couldn't hold it before: a Map's values, reduce's result, and an
 // array sorted with undefined among its elements, which JavaScript puts at the end without ever
 // passing one to the comparator.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 const scores = new Map<string, number | undefined>([['Kirk', 42], ['Ahra', undefined]]);
 scores.set('Ken', undefined);

@@ -1,7 +1,7 @@
 // A string past V8's longest made in a function leaves it, and its caller's catch takes the RangeError:
 // directly, through a function value map calls, through parallelMap's work, whose throw comes back
 // through the pool to the caller, and through a finally that runs on the way out.
-import { parallelMap } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
 
 const half = 'ab'.repeat(2 ** 27);
 

@@ -1,5 +1,5 @@
 // Preorder mapAst with replacement-aware parent paths, without recursive closures.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { AstArena } from './astArena.ts';
 export class AstWalk {
     readonly arena: AstArena;

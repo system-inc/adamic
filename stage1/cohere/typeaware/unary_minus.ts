@@ -1,5 +1,6 @@
 // The checker supplies constrained union parts; the rule decision stays in Adamic.
-import { panic, tsgoTypeParts } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { tsgoTypeParts } from 'adamic:bridge/Tsgo';
 import type { Parser } from '../../typescript/parser/parser.ts';
 import type { Scanner } from '../../typescript/scanner/scanner.ts';
 import { Finding } from '../lint/finding.ts';

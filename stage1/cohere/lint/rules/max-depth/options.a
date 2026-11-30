@@ -1,4 +1,4 @@
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 // Captured options are cohere's decoded MaxDepthSettings, not the config's union.
 export function integer(value: string): number {

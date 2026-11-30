@@ -157,7 +157,7 @@ func TestAdamicFilesImportEachOther(t *testing.T) {
 
 func TestThePreludeDeclaresConsoleAndPanic(t *testing.T) {
 	t.Parallel()
-	paths := writeProgram(t, [2]string{"main.ts", `import { panic } from 'adamic';
+	paths := writeProgram(t, [2]string{"main.ts", `import { panic } from 'adamic:process/Panic';
 const ages = new Map<string, number>([['Kirk', 42]]);
 const age = ages.get('Kirk') ?? panic('no age');
 console.log(` + "`${age}`" + `);

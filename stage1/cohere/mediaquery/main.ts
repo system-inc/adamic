@@ -19,7 +19,9 @@
 //
 //	node oracle/node.mjs stage1/cohere/mediaquery/main.ts stage1/cohere/mediaquery/sample-cases.txt
 
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { parse } from './index.ts';
 import type { MediaNode } from './nodes.ts';
 

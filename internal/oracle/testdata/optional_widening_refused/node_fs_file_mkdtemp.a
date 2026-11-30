@@ -1,4 +1,4 @@
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 import { mkdtempSync, statSync, existsSync, rmSync } from 'node:fs';
 const root = programArguments()[0] ?? '';
 function failure(error: Error): void {

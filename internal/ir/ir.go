@@ -1277,31 +1277,31 @@ type (
 		Result Type
 	}
 
-	// ReadTextFile is readTextFile(Path) from 'adamic': the file's bytes decoded as UTF-8 the way
+	// ReadTextFile is readTextFile(Path) from 'adamic:file-system/File': the file's bytes decoded as UTF-8 the way
 	// Node's readFileSync(path, 'utf8') decodes them, in { kind: 'Ok', text }, or what went wrong in
 	// { kind: 'Error', message }, a message in Adamic's own words.
 	ReadTextFile struct{ Path Expression }
 
-	// ProgramArguments is programArguments() from 'adamic': a new array of the arguments after the
+	// ProgramArguments is programArguments() from 'adamic:process/Arguments': a new array of the arguments after the
 	// program, as process.argv.slice(2) is.
 	ProgramArguments struct{}
 
-	// Utf8Length is utf8Length(Text) from 'adamic', and Utf8At utf8At(Text, Index): the text's UTF-8,
+	// Utf8Length is utf8Length(Text) from 'adamic:text/Utf8', and Utf8At utf8At(Text, Index): the text's UTF-8,
 	// read in place.
 	Utf8Length struct{ Text Expression }
 	Utf8At     struct{ Text, Index Expression }
 
-	// WriteTextFile is writeTextFile(Path, Text) from 'adamic': the file made or emptied, then Text
+	// WriteTextFile is writeTextFile(Path, Text) from 'adamic:file-system/File': the file made or emptied, then Text
 	// written as UTF-8 the way Node's writeFileSync(path, text) writes it (a lone surrogate as U+FFFD),
 	// in { kind: 'Ok' }, or what went wrong in { kind: 'Error', message }.
 	WriteTextFile struct{ Path, Text Expression }
 
-	// ReadDirectory is readDirectory(Path) from 'adamic': { kind: 'Ok', names }, the names as Node's
+	// ReadDirectory is readDirectory(Path) from 'adamic:file-system/File': { kind: 'Ok', names }, the names as Node's
 	// readdirSync gives them on the same machine (sorted by their bytes, without . and ..), or
 	// { kind: 'Error', message }.
 	ReadDirectory struct{ Path Expression }
 
-	// FileStatus is fileStatus(Path) from 'adamic': { kind: 'Ok', type, size, symbolicLink }, the type
+	// FileStatus is fileStatus(Path) from 'adamic:file-system/File': { kind: 'Ok', type, size, symbolicLink }, the type
 	// and size of what Path names, a symbolic link followed, and whether Path is itself one, or
 	// { kind: 'Error', message }.
 	FileStatus struct{ Path Expression }

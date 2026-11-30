@@ -28,7 +28,7 @@
  * undefined where the Go's last result is false.
  */
 
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { edgesOf } from './graph.ts';
 import type { BlockIdType, GraphInterface, IdentifierIdType, PlaceVisitorType } from './static_single_assignment.ts';
 

@@ -1,4 +1,7 @@
-import { panic, programArguments, readTextFile, tsgoProgram, tsgoRelease } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
+import { tsgoProgram, tsgoRelease } from 'adamic:bridge/Tsgo';
 import { written } from '../../../typescript/parser/nodes.ts';
 import { Parser } from '../../../typescript/parser/parser.ts';
 import { Scanner } from '../../../typescript/scanner/scanner.ts';

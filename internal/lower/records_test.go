@@ -40,7 +40,7 @@ func TestRecordRefusals(t *testing.T) {
 		source, reason string
 		notYet         bool
 	}{
-		{`import type {Weak} from 'adamic'; interface Item {name:string} const r:Record<string,Weak<Item>>={};`, "slot representation", true},
+		{`import type {Weak} from 'adamic:memory/Weak'; interface Item {name:string} const r:Record<string,Weak<Item>>={};`, "slot representation", true},
 		{`function show(r:Record<string,number>|null):void {console.log(String(JSON.stringify(r)));}`, "JSON.stringify a union containing containers", true},
 		{`interface R { readonly [key:string]:number } const r:R={};`, "signature", true},
 		{`interface R { [key:number]:number } const r:R={};`, "signature", true},

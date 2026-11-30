@@ -1,4 +1,4 @@
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 interface Type { id: string; peer: Weak<Type>; }
 function run(): void {
  const roots: Type[] = [];

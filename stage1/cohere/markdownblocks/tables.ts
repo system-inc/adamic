@@ -1,5 +1,5 @@
 // Cohere table.go, preserved prose layout. Cell and row widths are computed natively.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { stringWidth } from './width.ts';
 import { printDocument, type DocumentArena } from './document.ts';
 export interface TableCellInterface {

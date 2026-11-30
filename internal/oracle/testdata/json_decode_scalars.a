@@ -1,4 +1,4 @@
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 for (const text of ['0.1', '-0', '1e400', '123456789012345678901234567890', '5e-324', '1.7976931348623157e308', '9007199254740993']) {
  const result = decodeJson<number>(text);
  if (result.kind === 'Ok') console.log(`${result.value.toPrecision(17)} ${1 / result.value}`);

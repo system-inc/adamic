@@ -1,4 +1,4 @@
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 interface Branch { readonly children: readonly Branch[]; }
 for (const depth of [0, 1, 63, 64, 65]) {
  const text = '{"children":['.repeat(depth) + '{"children":[]}' + ']}'.repeat(depth);

@@ -18,7 +18,9 @@
 //
 //	node oracle/node.mjs stage1/cohere/values/main.ts stage1/cohere/values/sample-cases.txt
 
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { parse } from './values.ts';
 import { hasNodes, keysOf, type Position, type Source, type ValueNode, type ValueTree } from './nodes.ts';
 

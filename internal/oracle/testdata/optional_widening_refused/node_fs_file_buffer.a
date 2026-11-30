@@ -1,6 +1,6 @@
 import { readFile } from '../../../load/node_fs_file_system.a';
 import { readFileSync, openSync, closeSync } from 'node:fs';
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const root = programArguments()[0] ?? '';
 for (const name of ['file', 'utf8', 'bom', 'bad']) {
     const bytes = readFileSync(root + '/' + name);

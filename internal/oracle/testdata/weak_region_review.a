@@ -1,4 +1,4 @@
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 interface Tree { readonly label: string; child: Tree | undefined; parent: Weak<Tree>; }
 function run(index: number): void {
  const root: Tree = { label: `root${index}`, child: undefined, parent: undefined };

@@ -1,4 +1,4 @@
-import { parallelMap } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
 interface Ring { readonly value: number; next: Ring | undefined; }
 const items: readonly number[] = Array.from({ length: 4096 }, (_unused, index) => index);
 const results = parallelMap(items, (item: number): number => {

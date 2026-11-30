@@ -1,6 +1,6 @@
 // nexus/consistency_require_matching_return_type.go:88; `^return\s+undefined;$`
 import { observe } from '../observe.a';
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const argumentsList = programArguments();
 const pattern = argumentsList[0] ?? '';
 const flags = argumentsList[1] ?? '';

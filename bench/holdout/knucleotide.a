@@ -40,7 +40,9 @@
 // file, read whole and cut into lines, and the cluster's by one worker in this process (see master).
 // `process` comes from node:process.
 import process from 'node:process';
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 
 const missing = 'k-nucleotide: a key the map was built from is missing';
 

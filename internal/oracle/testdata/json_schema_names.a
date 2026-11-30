@@ -1,6 +1,6 @@
 // The JavaScript backend hoists each JSON schema into a module constant named adamicJsonSchema_N.
 // User bindings with those exact names must not collide with them.
-import { decodeJson, encodeJson } from 'adamic';
+import { decodeJson, encodeJson } from 'adamic:encoding/Json';
 
 interface Point {
 	readonly x: number;

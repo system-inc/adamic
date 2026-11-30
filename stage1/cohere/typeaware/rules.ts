@@ -1,5 +1,6 @@
 // Default production cohere judgments. The external library supplies facts only.
-import { panic, tsgoInspect } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { tsgoInspect } from 'adamic:bridge/Tsgo';
 import type { Parser } from '../../typescript/parser/parser.ts';
 import type { Scanner } from '../../typescript/scanner/scanner.ts';
 import type { ParseNode } from '../../typescript/parser/nodes.ts';

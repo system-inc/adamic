@@ -2,7 +2,7 @@
 // Cohere's parser.go, postcss-selector-parser 2.2.3 dist/parser.js.
 // Lossless defaults only, as Prettier calls it. Methods are callee first;
 // parentheses and parse share one recursion (GraphQL's forward-method gap).
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { convertSourceIndexes, SelectorNode } from './nodes.ts';
 import { Source } from './source.ts';
 import { type Token, tokenize } from './tokenize.ts';

@@ -4,7 +4,9 @@ import { printLeaf } from '../leaves.ts';
 import { printRoot, type RootChildInterface } from '../root.ts';
 import { printHeading, printParagraph, printSentence, type SentenceChildInterface } from '../structure.ts';
 // Component driver: Go AST/doc fixtures supply unported blocks, not production Markdown input.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { decode, encode } from '../codec.ts';
 import { DocumentArena, printDocument } from '../document.ts';
 import { printList, type ListBlockInterface, type ListItemInterface } from '../lists.ts';

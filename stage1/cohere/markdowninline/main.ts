@@ -1,6 +1,8 @@
 // File-to-stdout driver for a selected Markdown leaf printer.
 // main.ts <file> <mode>; --batch <escaped cases> is the audit/measurement protocol.
-import { panic, programArguments, readTextFile, writeTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile, writeTextFile } from 'adamic:file-system/File';
 import { formatLeaf } from './inline.ts';
 
 function decode(text: string): string {

@@ -39,7 +39,9 @@
 // reaches them.
 import process from 'node:process';
 import { Buffer } from 'node:buffer';
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 
 const stdout = process.stdout;
 // Adamic: `const stdin = process.stdin` goes with stdin; stdinRead below takes its place.

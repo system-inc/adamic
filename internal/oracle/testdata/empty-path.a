@@ -1,4 +1,4 @@
-import { readDirectory, fileStatus } from 'adamic';
+import { readDirectory, fileStatus } from 'adamic:file-system/File';
 const listing = readDirectory('');
 console.log(listing.kind === 'Error' ? listing.message : 'listed a directory');
 const status = fileStatus('');

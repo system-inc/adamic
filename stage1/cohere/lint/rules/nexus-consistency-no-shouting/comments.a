@@ -1,7 +1,7 @@
 import type { RuleContext } from '../../context.ts';
 import type { ParseNode } from '../../../../typescript/parser/nodes.ts';
 import { isSpace } from '../../../../typescript/scanner/characters.ts';
-import { utf8Length } from 'adamic';
+import { utf8Length } from 'adamic:text/Utf8';
 import { isLineBreak } from '../../../../typescript/scanner/characters.ts';
 
 function lineIndex(lines: readonly number[], position: number): number {

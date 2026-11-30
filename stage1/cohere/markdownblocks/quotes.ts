@@ -1,5 +1,5 @@
 // Cohere blockquote construction and its child-block spacing on explicit AST facts.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { DocumentArena } from './document.ts';
 import type { ListBlockInterface } from './lists.ts';
 function inline(kind: string): boolean {

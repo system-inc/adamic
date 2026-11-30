@@ -293,7 +293,7 @@ func (g *generator) program() *Program {
 		for _, part := range section {
 			add(part)
 		}
-		program.Block.Statements = append([]*Statement{statement("import { parallelMap } from 'adamic';")}, program.Block.Statements...)
+		program.Block.Statements = append([]*Statement{statement("import { parallelMap } from 'adamic:concurrency/Parallel';")}, program.Block.Statements...)
 	}
 
 	for range 6 + g.random.IntN(14) {

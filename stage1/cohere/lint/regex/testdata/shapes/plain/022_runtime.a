@@ -1,6 +1,6 @@
 // nexus/localization_no_untranslated_value.go:426; `^[a-z]{2,3}(?:[-_][A-Za-z0-9]+)*$`
 import { observe } from '../observe.a';
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const argumentsList = programArguments();
 const pattern = argumentsList[0] ?? '';
 const flags = argumentsList[1] ?? '';

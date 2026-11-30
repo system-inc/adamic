@@ -1,7 +1,7 @@
 // A parallel demo for Kirk (#sp4m5ex): 1,000 tasks, each counting the primes in its own range of 10,000
 // numbers, fanned out across the cores by parallelMap, Adamic's scoped fork-join. Each task shares
 // nothing, so the compiler proves it safe to run on any core. serial.a is the same work in one loop.
-import { parallelMap } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
 
 function isPrime(n: number): boolean {
 	if (n < 2) {

@@ -71,7 +71,7 @@ export function driverSource(entry, directory) {
   };
   return `import { handleRequest } from ${JSON.stringify(relative(entry))};
 import { ResponseChecksum, readCorpus } from ${JSON.stringify(relative(path.join(here, 'checksum.a')))};
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const argumentsList = programArguments();
 const requests = readCorpus(argumentsList[0] ?? '');
 const iterations = Number(argumentsList[1] ?? '0');

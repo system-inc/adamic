@@ -1,4 +1,5 @@
-import { encodeJson, decodeJson, panic } from 'adamic';
+import { encodeJson, decodeJson } from 'adamic:encoding/Json';
+import { panic } from 'adamic:process/Panic';
 type Shape = { readonly kind: 'Circle'; readonly radius: number } | { readonly kind: 'Box'; readonly width: number; readonly label?: string };
 const shapes: readonly Shape[] = [{ kind: 'Circle', radius: 1.5 }, { kind: 'Box', width: 3, label: 'box' }];
 const text = encodeJson<readonly Shape[]>(shapes);

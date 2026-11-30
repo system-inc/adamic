@@ -1,5 +1,5 @@
 // Cohere printRoot and root child spacing, including paired ignore ranges.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { DocumentArena } from './document.ts';
 export interface RootChildInterface {
     readonly doc: number;

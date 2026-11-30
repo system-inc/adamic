@@ -1,4 +1,5 @@
-import { panic, type Weak } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import type { Weak } from 'adamic:memory/Weak';
 
 // A tree whose children are strong and whose parent pointers are weak, so the parent and its children
 // are no cycle: when the last strong reference to the root goes, the whole tree is freed. A Weak reads

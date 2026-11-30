@@ -14,7 +14,9 @@
 //
 //	node oracle/node.mjs stage1/cohere/graphql/main.ts stage1/cohere/graphql/sample-cases.txt
 
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { type GraphNode, parse } from './parser.ts';
 
 // unescapeOf is what an escape's letter stands for.

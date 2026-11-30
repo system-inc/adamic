@@ -1,4 +1,4 @@
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 for (let repeat = 0; repeat < 3; repeat++) {
  const number = decodeJson<{ readonly data: number }>('{"data":2}');
  const text = decodeJson<{ readonly data: string }>('{"data":"allocated"}');

@@ -1,5 +1,5 @@
 // Ordered Thompson threads retain Go regexp's first-alternative and greedy priority.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { WidthInstructionInterface } from './widthTables.ts';
 export function inRanges(code: number, ranges: readonly number[]): boolean {
     let low = 0;

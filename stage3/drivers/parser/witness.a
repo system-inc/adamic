@@ -1,5 +1,7 @@
 // The stage-1 witness: kinds, UTF-16 positions/ends and identifier text only.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { Parser } from '../../../stage1/typescript/parser/parser.ts';
 import { written } from '../../../stage1/typescript/parser/nodes.ts';
 import type { ParseNode } from '../../../stage1/typescript/parser/nodes.ts';

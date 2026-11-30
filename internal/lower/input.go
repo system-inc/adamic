@@ -11,7 +11,7 @@ import (
 var inputFunctions = []string{"readTextFile", "writeTextFile", "utf8Length", "utf8At", "readDirectory", "fileStatus", "programArguments"}
 
 // input lowers the program's doors in from outside, opened in 0.2: readTextFile(path) and
-// programArguments() from 'adamic', the door out, writeTextFile(path, text), and what a walk of the
+// programArguments() from their adamic: modules, the door out, writeTextFile(path, text), and what a walk of the
 // file system needs, readDirectory(path) and fileStatus(path). isInput is false for any other call.
 func (l *lowering) input(node *ast.Node) (ir.Expression, bool, error) {
 	if value, found, err := l.nodeHost(node); found {

@@ -1,5 +1,5 @@
 // Test transport projects every field the preprocessing passes read or write.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { AstArena, AstNodeInterface } from './astArena.ts';
 import { AstWalk } from './astWalk.ts';
 import { decode, encode } from './codec.ts';
