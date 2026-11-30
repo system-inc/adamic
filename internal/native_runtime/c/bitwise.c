@@ -11,8 +11,15 @@
 #include <math.h>
 #include <stdint.h>
 
-// to_uint32 is ToUint32.
+// to_uint32 is ToUint32. Inside int64's range, C's conversion truncates toward zero exactly, and the low 32 bits
+// of the int64, read unsigned, are the value modulo 2^32: the same answer without trunc or fmod, which were most
+// of sha256.a's time (#jwm9r60, 3.8 to 8.6 MB/s). NaN fails both comparisons and takes the specification's road.
+// The mutants (internal/oracle/testdata/bitwise_wide/wide.mutants.md): the range test dropped, widened to 2^64, or an
+// int32 conversion in place of the int64 one, each red on TestBitwiseWideValuesAgreeWithNode.
 static uint32_t to_uint32(double value) {
+	if (value > -9223372036854775808.0 && value < 9223372036854775808.0) {
+		return (uint32_t)(uint64_t)(int64_t)value;
+	}
 	if (!isfinite(value)) {
 		return 0;
 	}
