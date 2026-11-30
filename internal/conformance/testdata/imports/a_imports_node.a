@@ -2,5 +2,5 @@
 // Expect: refused rename it `.ts`, or use `adamic:
 //
 // A file that imports Node is `.ts` (#8pmeaj0).
-import { argv } from "node:process";
-console.log(String(argv.length));
+import { join } from "node:path";
+console.log(join("a", "b"));
