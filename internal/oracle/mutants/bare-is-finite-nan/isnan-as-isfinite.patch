@@ -1,0 +1,14 @@
+diff --git a/internal/lower/object.go b/internal/lower/object.go
+index 84770a829a..ef99430811 100644
+--- a/internal/lower/object.go
++++ b/internal/lower/object.go
+@@ -1288,6 +1288,9 @@ func (l *lowering) globalNumberTest(node *ast.Node, name string) (ir.Expression,
+ 			return nil, true, l.notYet(written[0], name+" of a non-number, which coerces it first")
+ 		}
+ 	}
++	if name == "isNaN" {
++		name = "isFinite"
++	}
+ 	return l.numberCall(node, name)
+ }
+ 

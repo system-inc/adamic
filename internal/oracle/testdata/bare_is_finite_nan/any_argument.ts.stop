@@ -1,0 +1,1 @@
+NotYet internal/oracle/testdata/bare_is_finite_nan/any_argument.ts:3:22: isNaN of a non-number, which coerces it first
