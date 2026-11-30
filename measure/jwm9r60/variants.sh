@@ -20,7 +20,7 @@ restore() {
 }
 node --disable-warning=ExperimentalWarning oracle/node.mjs "$K/edges.a" > "$T/edges.node" 2>&1 || { cat "$T/edges.node"; echo "FAIL edges on Node"; exit 1; }
 reference=$(node "$K/node_hash.mjs" hash "$size")
-variants=(main A B)
+variants=(main A B C)
 for variant in "${variants[@]}"; do
 	if [ "$variant" != main ]; then python3 -I "$K/variant.py" "$variant" || { restore; echo "FAIL apply $variant"; exit 1; }; fi
 	go build -o "$T/adamic-$variant" ./cmd/adamic > "$T/build-$variant.log" 2>&1; code=$?

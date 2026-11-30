@@ -29,6 +29,67 @@ fast = """static uint32_t to_uint32(double value) {
 bitwise = open(bitwise_path).read()
 bitwise = replace_once(bitwise, slow, fast, bitwise_path)
 
+if variant == "C":
+    # The fast road inline at every use, the specification's road one cold call away in bitwise.c.
+    header = open(header_path).read()
+    declarations = """double adamic_bitwise_and(double left, double right);
+double adamic_bitwise_or(double left, double right);
+double adamic_bitwise_xor(double left, double right);
+double adamic_bitwise_not(double value);
+double adamic_shift_left(double left, double right);
+double adamic_shift_right(double left, double right);
+double adamic_shift_right_unsigned(double left, double right);
+"""
+    inline = """__attribute__((cold, noinline)) uint32_t adamic_to_uint32_slow(double value);
+static inline uint32_t adamic_to_uint32_bits(double value) {
+	if (__builtin_expect(value > -9223372036854775808.0 && value < 9223372036854775808.0, 1)) {
+		return (uint32_t)(uint64_t)(int64_t)value;
+	}
+	return adamic_to_uint32_slow(value);
+}
+static inline double adamic_signed_value_bits(uint32_t bits) {
+	return bits >= 0x80000000u ? (double)bits - 4294967296.0 : (double)bits;
+}
+static inline unsigned adamic_shift_count_bits(double count) {
+	return (unsigned)(adamic_to_uint32_bits(count) & 31u);
+}
+static inline double adamic_bitwise_and(double left, double right) { return adamic_signed_value_bits(adamic_to_uint32_bits(left) & adamic_to_uint32_bits(right)); }
+static inline double adamic_bitwise_or(double left, double right) { return adamic_signed_value_bits(adamic_to_uint32_bits(left) | adamic_to_uint32_bits(right)); }
+static inline double adamic_bitwise_xor(double left, double right) { return adamic_signed_value_bits(adamic_to_uint32_bits(left) ^ adamic_to_uint32_bits(right)); }
+static inline double adamic_bitwise_not(double value) { return adamic_signed_value_bits(~adamic_to_uint32_bits(value)); }
+static inline double adamic_shift_left(double left, double right) { return adamic_signed_value_bits((uint32_t)(adamic_to_uint32_bits(left) << adamic_shift_count_bits(right))); }
+static inline double adamic_shift_right(double left, double right) {
+	uint32_t bits = adamic_to_uint32_bits(left);
+	unsigned count = adamic_shift_count_bits(right);
+	uint32_t shifted = bits >> count;
+	if ((bits & 0x80000000u) != 0 && count > 0) { shifted |= ~(UINT32_MAX >> count); }
+	return adamic_signed_value_bits(shifted);
+}
+static inline double adamic_shift_right_unsigned(double left, double right) { return (double)(adamic_to_uint32_bits(left) >> adamic_shift_count_bits(right)); }
+"""
+    header = replace_once(header, declarations, inline, header_path)
+    open(header_path, "w").write(header)
+    slow_c = """// The specification's road for a value outside int64's range: NaN and the infinities are 0, anything else
+// truncated and taken modulo 2^32.
+#include "adamic.h"
+
+#include <math.h>
+#include <stdint.h>
+
+uint32_t adamic_to_uint32_slow(double value) {
+	if (!isfinite(value)) {
+		return 0;
+	}
+	double modulo = fmod(trunc(value), 4294967296.0);
+	if (modulo < 0) {
+		modulo += 4294967296.0;
+	}
+	return (uint32_t)modulo;
+}
+"""
+    open(bitwise_path, "w").write(slow_c)
+    print("variant C applied")
+    sys.exit(0)
 if variant == "A":
     open(bitwise_path, "w").write(bitwise)
 elif variant == "B":
