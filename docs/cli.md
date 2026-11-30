@@ -16,7 +16,7 @@ and when `build` parses a flag the block doesn't name.
 
 ```text
 usage:
-  adamic types <file.a|file.ts>...
+  adamic types [--type-check-only] <file.a|file.ts>...
   adamic c <file.a|file.ts> [--module-format commonjs-bundle|esm] [--explain-checks]
   adamic worker <entry.a> --out <directory> [--wasm <name>[,<name>...]]
   adamic js <file.a|file.ts> [--module-format commonjs-bundle|esm] [--explain-checks]
@@ -39,7 +39,7 @@ directory (`cmd/adamic/main.go:relative`). `.a` and `.ts` are both accepted (`do
 
 | Command | Does | Writes | Code |
 | --- | --- | --- | --- |
-| `types <file>...` | checks one or more files and prints every declaration's proven type as `file:line:column: kind name: type` | stdout | `cmd/adamic/main.go:run` |
+| `types <file>...` | checks one or more files as one program, lowers each file as `build` lowers it as its entry (`compileLibrary`, every post-lowering pass included), since stage 0 lowers a program from one entry file, and, only when that passes, prints every declaration's proven type as `file:line:column: kind name: type`. A program `build` refuses at lowering is refused here in the build's words, with its exit 1, and nothing is printed; it stops before C and clang, so it costs the check and lowering only (#2ks2fwr: 0.08 s against the build's 0.97 s on Genesis) | stdout | `cmd/adamic/main.go:run,types,compileLibrary`, `cmd/adamic/types_test.go:TestTypesRefusesWhatBuildRefusesAtLowering,TestTypesLowersEveryFileAsItsOwnEntry` |
 | `c <file>` | checks, lowers and prints the program as C11 | stdout | `cmd/adamic/main.go:run` |
 | `js <file>` | checks, lowers and prints the program as JavaScript | stdout | `cmd/adamic/main.go:run` |
 | `build <file> -o <out>` | checks, lowers, emits C and compiles it with the runtime to a binary at `<out>` | `<out>` | `cmd/adamic/main.go:run`, `cmd/adamic/tsgo.go:buildWithNative` |
@@ -48,8 +48,8 @@ directory (`cmd/adamic/main.go:relative`). `.a` and `.ts` are both accepted (`do
 | `--version` | prints, a line each, `adamic 0.7.<block> (<commit>)` in a release build, whose version names the Loom block it was built from, so the version is the second word, and `adamic <commit>` in a dev build (a release build is stamped by `-ldflags "-X main.releaseVersion=<version> -X main.releaseCommit=<sha>"`; otherwise the commit is go build's `vcs.revision`, with `(modified)` for a changed tree, or `unknown` when nothing was stamped, as under `go run`), `go <version>`, and `clang <path>: <its --version's first line>` for the clang `toolchain.Path` resolves; a clang that can't be found or run is `clang: not found (<error>)` and still exits 0; loads nothing | stdout | `cmd/adamic/main.go:run,releaseVersion,releaseCommit,writeVersion,versionLine,revision,clangVersion` |
 
 `c` and `js` take exactly one file, and may follow it with `--module-format <format>`
-(`cmd/adamic/main.go:run,renderArguments`); `types` takes one or more
-(`cmd/adamic/main.go:run`). A program that uses the tsgo checker library can't be printed:
+(`cmd/adamic/main.go:run,renderArguments`); `types` takes one or more, after `--type-check-only` when it's given,
+which must come first (`cmd/adamic/main.go:run`). A program that uses the tsgo checker library can't be printed:
 `c` says `adamic: tsgo requires a native build with --tsgo <archive>` and `js` says
 `adamic: tsgo is an external native checker library; JavaScript is not supported`, both exit 1
 (`cmd/adamic/main.go:run`).
@@ -86,6 +86,7 @@ usage error.
 | `--export <name>` | `build`, wasm32-wasi only | exports only the named functions, and implies `--reactor`; repeats, one name each. A name that isn't a crossing export exits 1 | `cmd/adamic/tsgo.go:buildWithNative`, `cmd/adamic/exports.go:exportSignatures,compileExports` |
 | `--abi-json <path>` | `build`, wasm32-wasi only | after a successful build, writes the export table (`{"version": 1, "exports": [...]}`) as JSON at `<path>`, which Workers generates its bindings from | `cmd/adamic/tsgo.go:buildWithNative`, `docs/wasm-abi.md` |
 | `--module-format commonjs-bundle\|esm` | `c`, `js`, `build` | the module format the program is declared in, a build input `internal/lowered`'s key holds with every other lowering option. `commonjs-bundle` declares one bundled image of CommonJS modules, as tsc ships as `_tsc.js`: every `.ts` module's `__filename` and `__dirname` are the running image's real path and its directory (in JavaScript, the emitted module's path and its directory), never a module's own; a `.a` file keeps them NotYet, and wasm32-wasi refuses them by name. `esm`, the default, keeps them NotYet everywhere (`docs/rulings.md:211`). A plain `commonjs` exits 2 saying it isn't a format Adamic builds and to use `commonjs-bundle`; any other value, a second `--module-format` or a missing value is a usage error | `cmd/adamic/main.go:renderArguments,loweringOptions,moduleFormatRefusals`, `cmd/adamic/tsgo.go:buildWithNativeExports`, `internal/lower/library_node_commonjs.go:lowering.nodeCommonJSModuleValuesBound` |
+| `--type-check-only` | `types`, first | a type check only, not a build check: prints every declaration's proven type without lowering, so a program `build` would refuse at lowering can pass it. It is what checks tsc's own tree, which doesn't lower whole | `cmd/adamic/main.go:run,types`, `cmd/adamic/types_test.go:TestTypesTypeCheckOnlyDoesNotLower` |
 | `--explain-checks` | `c`, `js`, `build` | writes every predicate-overload and non-null check site, proven or checked, and their totals to stderr; stdout is unchanged | `cmd/adamic/checks.go:explainPredicateChecks,explainNonNullChecks` |
 
 `--count` and `--sanitize` may be combined (`internal/native_runtime/target.go:ValidateOptions` refuses neither).
