@@ -4,4 +4,4 @@
 // A package whose module is a `.d.ts` is a claim nobody proved, so a `.a` can't import it (Language's ruling on
 // #8pmeaj0): node_modules/declared-package declares its value and defines nothing.
 import { value } from "declared-package";
-console.log(value);
+console.log(value.toFixed(1));

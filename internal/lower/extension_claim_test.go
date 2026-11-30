@@ -52,7 +52,7 @@ func TestAnAdamicFileImportsOnlyWhatIsProven(t *testing.T) {
 	}{
 		{"static", map[string]string{"main.a": "import { join } from \"node:path\";\nconsole.log(join('a', 'b'));\n"}, "main.a:1:22", "an import of \"node:path\" in a .a file", hostImportFix},
 		{"bare", map[string]string{"main.a": "import \"node:path\";\nconsole.log('bare');\n"}, "main.a:1:8", "an import of \"node:path\" in a .a file", hostImportFix},
-		{"type only", map[string]string{"main.a": "import type { ParsedPath } from \"node:path\";\nconst parsed: ParsedPath | undefined = undefined;\nconsole.log(parsed === undefined);\n"}, "main.a:1:33", "an import of \"node:path\" in a .a file", hostImportFix},
+		{"type only", map[string]string{"main.a": "import type { ParsedPath } from \"node:path\";\nconst parsed: ParsedPath | undefined = undefined;\nconsole.log(parsed === undefined ? 'none' : 'parsed');\n"}, "main.a:1:33", "an import of \"node:path\" in a .a file", hostImportFix},
 		{"re-export", map[string]string{"main.a": "export { join } from \"node:path\";\nconsole.log('re-export');\n"}, "main.a:1:22", "an import of \"node:path\" in a .a file", hostImportFix},
 		{"type re-export", map[string]string{"main.a": "export type { ParsedPath } from \"node:path\";\nconsole.log('type re-export');\n"}, "main.a:1:33", "an import of \"node:path\" in a .a file", hostImportFix},
 		{"import-equals", map[string]string{"main.a": "import type legacy = require(\"./legacy.ts\");\nconsole.log('import-equals');\n", "legacy.ts": legacy}, "main.a:1:30", "an import of \"./legacy.ts\" in a .a file", typeScriptImportFix},
@@ -212,7 +212,7 @@ func TestFirstLinkNamesEveryImportThatBreaksTheClaim(t *testing.T) {
 func TestAnAdamicFileReachedOnlyByTypeIsJudged(t *testing.T) {
 	t.Parallel()
 	_, err := lowerModules(t, map[string]string{
-		"main.ts": "import type { Shape } from \"./shape.a\";\nconst shape: Shape = { side: 1 };\nconsole.log(shape.side);\n",
+		"main.ts": "import type { Shape } from \"./shape.a\";\nconst shape: Shape = { side: 1 };\nconsole.log(shape.side.toFixed(0));\n",
 		"shape.a": "import { join } from \"node:path\";\nexport interface Shape { readonly side: number; }\nexport const joined: string = join('a', 'b');\n",
 	})
 	var refused *Refused

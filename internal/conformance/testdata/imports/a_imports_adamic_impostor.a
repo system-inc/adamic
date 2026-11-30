@@ -5,4 +5,4 @@
 // and whose module is a `.d.ts`. The claim judges the file an import resolves to, so it's refused as any package's
 // `.d.ts` is, and a compiler that admitted by the specifier's prefix would let it through.
 import { value } from "adamic-impostor";
-console.log(value);
+console.log(value.toFixed(1));
