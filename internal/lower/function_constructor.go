@@ -518,20 +518,25 @@ func (l *lowering) functionConstructorCandidates(node *ast.Node, target *checker
 // can't bound a call through a property (ClosureTargets is Unknown there), and the allocator's seal is what
 // names the getter that runs.
 func allocatorGetterCall(value ir.Expression, allocators map[int]map[string]int) (int, int, bool) {
+	receiver, name, ok := propertyClosureCall(value)
+	if !ok {
+		return 0, 0, false
+	}
+	constructor, isField := allocators[receiver][name]
+	return receiver, constructor, isField
+}
+
+func propertyClosureCall(value ir.Expression) (int, string, bool) {
 	call, isCall := value.(ir.CallClosure)
 	if !isCall || len(call.Arguments) != 0 || call.Optional || call.Bound {
-		return 0, 0, false
+		return 0, "", false
 	}
 	property, _, isMethod := ir.MethodCallee(call.Closure)
 	if !isMethod || property.Optional {
-		return 0, 0, false
+		return 0, "", false
 	}
 	read, isRead := property.Object.(ir.Read)
-	if !isRead {
-		return 0, 0, false
-	}
-	constructor, isField := allocators[read.Local][property.Name]
-	return read.Local, constructor, isField
+	return read.Local, property.Name, isRead
 }
 
 // functionConstructorUnsealed is the NotYet a new through an allocator the program writes, aliases or hands on
@@ -750,12 +755,14 @@ func (l *lowering) checkFunctionConstructorRoads() error {
 			fillReads[read.Local]++
 		}
 	}
-	bare := map[int]bool{}
+	plainDeclares, otherDeclares := map[int]int{}, map[int]int{}
 	running(func(node any) bool {
 		switch value := node.(type) {
 		case ir.Declare:
-			if caches[value.Local] && declares[value.Local] == 1 && value.Value == nil && !value.Uninitialized {
-				bare[value.Local] = true
+			if value.Value == nil && !value.Uninitialized {
+				plainDeclares[value.Local]++
+			} else if value.Value != nil {
+				otherDeclares[value.Local]++
 			}
 		case ir.Coalesce:
 			read, isRead := value.Value.(ir.Read)
@@ -787,8 +794,11 @@ func (l *lowering) checkFunctionConstructorRoads() error {
 	// test, which takes the getter, and a filled cache holds a truthy constructor and never takes
 	// the fallback again. classConstructorValue lowers ?? to the same Coalesce as ||, since
 	// the only falsy values a constructor cache can hold are nullish.
+	// The collector in view_flow.go skips a preallocated Uninitialized Declare with
+	// no value, so it adds no source. TestFunctionConstructorLexicalCacheDeadZone
+	// pins the binding's dead zone before its plain declaration runs.
 	for cache := range caches {
-		if !bare[cache] || reads[cache] != fillReads[cache] {
+		if plainDeclares[cache] != 1 || otherDeclares[cache] != 0 || reads[cache] != fillReads[cache] {
 			continue
 		}
 		for index, source := range graph.sources[cache+1] {
