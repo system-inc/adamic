@@ -47,8 +47,10 @@ func TestCollectionViewsLower(t *testing.T) {
 // A collection view stops wherever its road isn't the one built (#8vcnjma, wave 2): a Set and a Map
 // through one forEachKey, whose keys() makes a SetIterator of one and a MapIterator of the other, or
 // through one forEach, which hands a Set's value twice and a Map's value and key, where natively both
-// share one heap kind; a program's own object beside a Map, an origin the proof doesn't name; and the
-// parameter read other than as a member's receiver.
+// share one heap kind; a program's own object beside a Map, an origin the proof doesn't name; two
+// forEach calls through one view whose callbacks differ in type, which the rewrite, pairing calls with
+// their records by order alone, won't guess at; and the parameter read other than as a member's
+// receiver.
 func TestCollectionViewsStopOffTheirRoad(t *testing.T) {
 	t.Parallel()
 	const both = "a Set and a Map both passed into the parameter"
@@ -56,6 +58,7 @@ func TestCollectionViewsStopOffTheirRoad(t *testing.T) {
 		{"a Set and a Map through forEachKey", collectionViewForEachKey + "console.log(String(forEachKey(new Set<string>(['a']), (name: string): string | undefined => name)));\nconsole.log(String(forEachKey(new Map<string, number>([['b', 1]]), (name: string): string | undefined => name)));", both + " map, whose keys() and forEach"},
 		{"a Set and a Map through forEach", collectionViewDrain + "console.log(drain(new Set<string>(['a'])) + drain(new Map<string, string>([['k', 'v']])));", both + " collection, whose keys() and forEach"},
 		{"a program's own object", collectionViewDrain + "const own = { forEach(action: (value: string, key: string) => void): void { action('o', 'p'); }, clear(): void {} };\nconsole.log(drain(new Map<string, string>([['k', 'v']])) + drain(own));", "a Map passed into the parameter collection, a collection view whose other origins its proof can't name"},
+		{"two forEach calls with callbacks of different types", "function both(collection: { forEach(action: (value: string, key: string) => void): void }): string { const seen: string[] = []; collection.forEach((value: string): void => { seen.push(value); }); collection.forEach((value: string, key: string): void => { seen.push(key); }); return seen.join(' '); }\nconsole.log(both(new Map<string, string>([['k', `v${'w'}`]])));", "forEach through a collection view called with callbacks of different types (#8vcnjma)"},
 		{"the parameter read otherwise", "function keep(collection: { clear(): void }, into: { clear(): void }[]): void { into.push(collection); collection.clear(); }\nkeep(new Set<string>(['a']), []);", "a Set passed into the parameter collection, which its function uses other than by size, has, keys, forEach and clear"},
 	} {
 		t.Run(probe.name, func(t *testing.T) {

@@ -433,6 +433,15 @@ func (l *lowering) rewriteCollectionView(view *collectionView) error {
 		}
 	}
 	slices.SortFunc(forEaches, func(left, right collectionViewForEachSite) int { return left.node.Pos() - right.node.Pos() })
+	// The IR keeps no node to match a call to its record by, only the walk's order, so a function's
+	// forEach calls through one view must all take callbacks alike: then no order hands a call another's
+	// callback type or result, and any other function stops here, never a guess.
+	for _, at := range forEaches[min(1, len(forEaches)):] {
+		first, other := l.collectionViewForEaches[forEaches[0]], l.collectionViewForEaches[at]
+		if other.callbackType != first.callbackType || other.returns != first.returns {
+			return l.notYet(at.node, "forEach through a collection view called with callbacks of different types (#8vcnjma)")
+		}
+	}
 	read := ir.Read{Local: view.parameter, Of: ir.Object}
 	collection := ir.Narrow{Value: ir.Box{Value: read}, To: ir.Map}
 	next := 0
