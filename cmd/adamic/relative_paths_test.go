@@ -1,0 +1,83 @@
+package main
+
+import (
+	"bytes"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+// A lowering refusal names its file as the command was typed, relative to the working directory, as docs/cli.md
+// promises (#vr4g8tk). A var is refused by lowering ("use const or let"), so `adamic c refused.a` run beside the file
+// stops there. Mutant (cmd/adamic/relative-paths.mutants.md, A): compileLibrary shortening "adamic: "+err again,
+// which never matches the working directory, so the absolute path comes back.
+func TestLoweringRefusalNamesTheFileAsTyped(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	if err := os.WriteFile(filepath.Join(directory, "refused.a"), []byte("var total: number = 1;\nconsole.log(String(total));\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	command := exec.Command(os.Args[0], "-test.run=^TestExplainChecksDriver$", "--", "c", "refused.a")
+	command.Dir = directory
+	command.Env = append(os.Environ(), "ADAMIC_EXPLAIN_TEST_DRIVER=1")
+	var output, diagnostic bytes.Buffer
+	command.Stdout, command.Stderr = &output, &diagnostic
+	code := 0
+	if err := command.Run(); err != nil {
+		exit, ok := err.(*exec.ExitError)
+		if !ok {
+			t.Fatal(err)
+		}
+		code = exit.ExitCode()
+	}
+	text := diagnostic.String()
+	if code != 1 || !strings.HasPrefix(text, "adamic: refused.a:1:") || !strings.Contains(text, "use const or let") || strings.Contains(text, directory) {
+		t.Fatalf("adamic c refused.a from its own directory: exit %d, stderr %q; want exit 1 and the refusal at refused.a:1, with no absolute path", code, text)
+	}
+}
+
+// relative shortens only a text that starts with the working directory, so no call in this package hands it a text
+// that starts with a prefix instead: "adamic: " goes outside the call. Mutant (relative-paths.mutants.md, B): worker's
+// build error shortened with its prefix inside, which no test runs through the command.
+func TestRelativeIsNeverHandedAPrefixedText(t *testing.T) {
+	t.Parallel()
+	files, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range files {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		set := token.NewFileSet()
+		file, err := parser.ParseFile(set, path, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ast.Inspect(file, func(node ast.Node) bool {
+			call, ok := node.(*ast.CallExpr)
+			if !ok || len(call.Args) != 1 {
+				return true
+			}
+			if name, ok := call.Fun.(*ast.Ident); !ok || name.Name != "relative" {
+				return true
+			}
+			sum, ok := call.Args[0].(*ast.BinaryExpr)
+			if !ok || sum.Op != token.ADD {
+				return true
+			}
+			if literal, ok := sum.X.(*ast.BasicLit); ok && literal.Kind == token.STRING {
+				if text, err := strconv.Unquote(literal.Value); err == nil && text != "" {
+					t.Errorf("%s: relative is handed a text starting %q, which it never shortens; put the prefix outside the call", set.Position(call.Pos()), text)
+				}
+			}
+			return true
+		})
+	}
+}

@@ -359,14 +359,15 @@ func compileLibrary(path string, tsgo, debug bool, format lower.ModuleFormat) (*
 	}
 	lowered, err := lower.LowerWithOptions(context.Background(), program, loweringOptions(debug, format))
 	if err != nil {
-		fmt.Fprintln(os.Stderr, relative("adamic: "+err.Error()))
+		fmt.Fprintln(os.Stderr, "adamic: "+relative(err.Error()))
 		return nil, compilerErrorExit(err)
 	}
 	return lowered, 0
 }
 
 // relative shortens a path under the working directory, so output reads the way the command was
-// typed. Anything else passes through unchanged.
+// typed. Anything else passes through unchanged, so a text that starts with a prefix ("adamic: ") is
+// never shortened: the prefix goes outside the call (#vr4g8tk).
 func relative(text string) string {
 	workingDirectory, err := os.Getwd()
 	if err != nil {
