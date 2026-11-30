@@ -312,7 +312,7 @@ func (l *lowering) predicateMembershipHeld(site, node *ast.Node, value ir.Expres
 	if setup, membership, ok, err := l.relativePredicateMembership(site, node, value, source, target, local); ok {
 		return setup, membership, err
 	}
-	return l.predicateMembership(node, value, source, target, local, 0)
+	return l.predicateMembership(node, value, source, target, local, 0, true)
 }
 
 // isLibrary is whether t is declared by TypeScript's or Node's own declarations, or the prelude.

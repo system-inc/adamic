@@ -73,31 +73,32 @@ show({ kind: 7 } as Node);`)
 	})
 }
 
-// An untagged target no cheap check can establish is NotYet under its own cause, which the meter files
-// with the casts the runtime can't check, group 10 (#c7w6j0y, Adamic's ruling): a base with no required
-// field, as CompilerOptions has only optional fields and an index signature, and a required field holding
-// untagged records, as the build infos do. An untagged target of primitive fields is rule 3's, a
-// structural check not built yet, and keeps the old reason, as does a branded supertype, which the tag-set
-// rule takes. Mutants: the cause dropped, which puts the first two back under the old reason; untaggedRecord's
-// visited set dropped, which never returns on the recursive alias.
+// An untagged intersection whose base has no required field keeps its
+// original stop. The other targets now have a shallow membership at the call.
 func TestCheckedPredicateTargetCause(t *testing.T) {
 	t.Parallel()
 	for _, probe := range []struct{ name, types, target, want string }{
 		{"options", `interface Options { outFile?: string; strict?: boolean; [option: string]: string | boolean | string[] | undefined; }`, `Options & { readonly types: string[] }`, "a checked predicate target whose base has no required field to check (Options & { readonly types: string[]; })"},
-		{"build info", `interface Diagnostic { readonly file: string; readonly start: number; } interface Info { readonly version: string; readonly diagnostics: readonly Diagnostic[]; }`, `Info`, "a checked predicate target whose check would read past the depth bound (Info)"},
-		{"primitive fields", `interface Referenced { readonly file: string; readonly index: number; }`, `Referenced`, "checked predicate overload target Referenced"},
-		{"string array", `interface Plain { readonly version: string; readonly root: readonly string[]; readonly errors: true | undefined; }`, `Plain`, "checked predicate overload target Plain"},
+		{"build info", `interface Diagnostic { readonly file: string; readonly start: number; } interface Info { readonly version: string; readonly diagnostics: readonly Diagnostic[]; }`, `Info`, ""},
+		{"primitive fields", `interface Referenced { readonly file: string; readonly index: number; }`, `Referenced`, ""},
+		{"string array", `interface Plain { readonly version: string; readonly root: readonly string[]; readonly errors: true | undefined; }`, `Plain`, ""},
 		// A recursive alias ends its walk on the second visit (Compiler's must): Json's array holds Json.
-		{"recursive alias", `type Json = string | number | Json[]; interface Tree { readonly value: Json; }`, `Tree`, "checked predicate overload target Tree"},
+		{"recursive alias", `type Json = string | number | Json[]; interface Tree { readonly value: Json; }`, `Tree`, ""},
 		// Anonymous parts alone are their own base, so their required fields count (Lower's should).
-		{"anonymous parts", `type Pair = { readonly a: string } & { readonly b: number };`, `Pair`, "checked predicate overload target Pair"},
+		{"anonymous parts", `type Pair = { readonly a: string } & { readonly b: number };`, `Pair`, ""},
 		// A library type isn't an untagged record: Map's check isn't a matter of depth.
-		{"library field", `interface Index { readonly names: Map<string, number>; }`, `Index`, "checked predicate overload target Index"},
+		{"library field", `interface Index { readonly names: Map<string, number>; }`, `Index`, ""},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
 			source := probe.types + "\nfunction isTarget(value: object): value is " + probe.target + " { return value !== null; }\nfunction show(value: object): void { if (isTarget(value)) { console.log(\"yes\"); } else { console.log(\"no\"); } }\nshow({ version: \"1\" });"
 			_, err := lowerTypeScriptAssertionSource(t, source)
+			if probe.want == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
 			var pending *NotYet
 			if !errors.As(err, &pending) || !strings.Contains(err.Error(), probe.want) {
 				t.Fatalf("want NotYet with %q, got %v", probe.want, err)
