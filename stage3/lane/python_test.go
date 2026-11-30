@@ -450,6 +450,11 @@ func TestFirstStopsDiffPython(t *testing.T) {
 	runPython(t, "stage3/census/firststops", "test_fsdiff")
 }
 
+func TestFirstStopsVsFirstLinkPython(t *testing.T) {
+	t.Parallel()
+	runPython(t, "stage3/census/firststops", "test_vsfirstlink")
+}
+
 func TestWaveCensusPython(t *testing.T) {
 	t.Parallel()
 	runPython(t, "stage3/census/wave", "test_wave")
