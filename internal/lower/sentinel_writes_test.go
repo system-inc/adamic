@@ -1,0 +1,77 @@
+package lower
+
+import (
+	"errors"
+	"strings"
+	"testing"
+)
+
+const sentinelPrelude = `interface AuditSymbol { symbol: string }
+interface AuditType { type: number }
+const shared: never[] = [] as never[];
+`
+
+const sentinelHolders = `const symbols: AuditSymbol[] = shared;
+const types: AuditType[] = shared;
+`
+
+const sentinelRead = "console.log(`${symbols === shared}:${types === shared}:${symbols.length}:${types.length}`);\n"
+
+const sentinelPush = `types.push({ type: 7 });
+`
+
+func TestSentinelWriteRefused(t *testing.T) {
+	t.Parallel()
+	_, err := lowerTypeScriptAssertionSource(t, sentinelPrelude+sentinelHolders+sentinelPush+sentinelRead)
+	assertSentinelRefusal(t, err, ":4:32:", "AuditSymbol[]", "AuditSymbol", "array write reaches sentinel allocation")
+}
+
+func TestSentinelWithoutWriteAgrees(t *testing.T) {
+	t.Parallel()
+	program := lowersAndAgreesWithNodeAs(t, sentinelPrelude+sentinelHolders+sentinelRead, ".ts")
+	accessorReachNative(t, program, "true:true:0:0\n")
+}
+
+func TestSentinelEntryReturnRefused(t *testing.T) {
+	t.Parallel()
+	_, err := lowerTypeScriptAssertionSource(t, sentinelPrelude+"export function getTypes(): AuditType[] { return shared; }\n")
+	assertSentinelRefusal(t, err, ":4:50:", "AuditType[]", "AuditType", "array may leave the program")
+}
+
+func TestSentinelDoesNotHideNullishArmRefusal(t *testing.T) {
+	t.Parallel()
+	_, err := lowerTypeScriptAssertionSource(t, sentinelPrelude+`interface NarrowAuditType extends AuditType { extra: number }
+function pick(x: NarrowAuditType[] | undefined): AuditType[] { return x ?? shared; }
+`)
+	var sentinel *sentinelWriteRefusal
+	var refused *Refused
+	if errors.As(err, &sentinel) || !errors.As(err, &refused) || !strings.Contains(refused.What, "can write AuditType where NarrowAuditType is read") {
+		t.Fatalf("want the independent refusal of the left operand, got %v", err)
+	}
+}
+
+func TestSentinelIgnoresTypedArrayWrite(t *testing.T) {
+	t.Parallel()
+	source := sentinelPrelude + `const types: AuditType[] = shared;
+const bytes = new Uint8Array(1);
+bytes[0] = 7;
+` + "console.log(`${types.length}:${bytes[0]}`);\n"
+	program := lowersAndAgreesWithNodeAs(t, source, ".ts")
+	accessorReachNative(t, program, "0:7\n")
+}
+
+func assertSentinelRefusal(t *testing.T, err error, location, view, element, reason string) {
+	t.Helper()
+	var sentinel *sentinelWriteRefusal
+	var refused *Refused
+	if !errors.As(err, &sentinel) || !errors.As(err, &refused) {
+		t.Fatalf("want sentinel refusal, got %v", err)
+	}
+	if sentinel.reason != reason {
+		t.Fatalf("sentinel reason = %q, want %q", sentinel.reason, reason)
+	}
+	want := "main.ts" + location + operandLandingInvariant("never[]", view, element, "never")
+	if !strings.HasSuffix(err.Error(), want) {
+		t.Fatalf("got %v, want it to end with %q", err, want)
+	}
+}

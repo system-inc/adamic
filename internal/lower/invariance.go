@@ -38,7 +38,8 @@ import (
 // widening is a view refused: the parts of the source and the target at the slot where the target can
 // write what the source can't read.
 type widening struct {
-	source, target *checker.Type
+	source, target         *checker.Type
+	arraySource, arrayView *checker.Type
 
 	// readonlyField names a readonly field seen as a writable one, when that's the slot.
 	readonlyField string
@@ -571,7 +572,11 @@ func (l *lowering) widenedArguments(from *checker.Type, to *checker.Type, mutabl
 	for index := 0; index < len(fromArguments) && index < len(toArguments); index++ {
 		source, target := fromArguments[index], toArguments[index]
 		if mutable && (!l.enumAssignable(target, source) || !l.checker.IsTypeAssignableTo(target, source)) {
-			return &widening{source: source, target: target}
+			found := &widening{source: source, target: target}
+			if source.Flags()&checker.TypeFlagsNever != 0 && l.checker.IsArrayType(from) && l.checker.IsArrayType(to) && target.Flags()&checker.TypeFlagsTypeParameter == 0 {
+				found.arraySource, found.arrayView = from, to
+			}
+			return found
 		}
 		if mutable && l.writeHidesField(target, source) {
 			return l.hidingWrite(source, target, visited)
@@ -948,6 +953,7 @@ func (l *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) er
 	}
 	var own, contextual *checker.Type
 	var found *widening
+	var obligations []sentinelObligation
 	switch {
 	case node.Kind == ast.KindAsExpression:
 		as := node.AsAsExpression()
@@ -1104,7 +1110,20 @@ func (l *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) er
 		if read {
 			found = l.readWidened(node, own, contextual)
 		} else {
-			found = l.freshOrWidened(node, own, contextual)
+			found = l.freshOrWidenedWithSentinels(node, own, contextual, func(leaf *ast.Node, from *checker.Type, mismatch *widening) bool {
+				if !beforeRelationViews || mismatch.arraySource == nil || mismatch.arraySource != from || mismatch.arrayView != l.withoutUndefined(contextual) {
+					return false
+				}
+				declaration := l.sentinelDeclaration(leaf)
+				if declaration == nil {
+					return false
+				}
+				obligations = append(obligations, sentinelObligation{
+					site: node, declaration: declaration, view: contextual, leaf: leaf,
+					refusal: l.wideningRefusal(node, own, contextual, mismatch),
+				})
+				return true
+			})
 		}
 		if found == nil && node.Parent != nil && node.Parent.Kind == ast.KindPropertyAssignment && node.Parent.AsPropertyAssignment().Initializer == node {
 			if name := node.Parent.Name(); name != nil && (ast.IsIdentifier(name) || ast.IsStringLiteral(name) || ast.IsNumericLiteral(name)) {
@@ -1115,6 +1134,9 @@ func (l *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) er
 		}
 	}
 	if found == nil {
+		for _, obligation := range obligations {
+			l.noteSentinel(obligation)
+		}
 		return nil
 	}
 	return l.wideningRefusal(node, own, contextual, found)
@@ -1942,6 +1964,10 @@ func (l *lowering) wideningRefusal(node *ast.Node, own, contextual *checker.Type
 // (freshFunctionWidened), and so is the copy a native map makes with such a callback
 // (freshContainerWidened).
 func (l *lowering) freshOrWidened(node *ast.Node, own *checker.Type, contextual *checker.Type) *widening {
+	return l.freshOrWidenedWithSentinels(node, own, contextual, nil)
+}
+
+func (l *lowering) freshOrWidenedWithSentinels(node *ast.Node, own *checker.Type, contextual *checker.Type, accept func(*ast.Node, *checker.Type, *widening) bool) *widening {
 	node = ast.SkipParentheses(node)
 	own = l.contextualGenericType(node, own)
 	// A numeric enum read narrowed to never has a non-returning IR check at this exact site.
@@ -1992,7 +2018,7 @@ func (l *lowering) freshOrWidened(node *ast.Node, own *checker.Type, contextual 
 		// Either branch is the value: each judged as it is.
 		conditional := node.AsConditionalExpression()
 		for _, branch := range []*ast.Node{conditional.WhenTrue, conditional.WhenFalse} {
-			if found := l.freshOrWidened(branch, l.checker.GetTypeAtLocation(branch), contextual); found != nil {
+			if found := l.freshOrWidenedWithSentinels(branch, l.checker.GetTypeAtLocation(branch), contextual, accept); found != nil {
 				if found.viewed == nil {
 					found.viewed = l.checker.GetTypeAtLocation(branch)
 				}
@@ -2014,7 +2040,7 @@ func (l *lowering) freshOrWidened(node *ast.Node, own *checker.Type, contextual 
 			// a fresh one keeps its freshness (#r11wppy). The left keeps its own type: no truthy
 			// narrowing is invented for it, so a left that refuses on its own still refuses.
 			for _, operand := range []*ast.Node{binary.Left, binary.Right} {
-				if found := l.freshOrWidened(operand, l.checker.GetTypeAtLocation(operand), contextual); found != nil {
+				if found := l.freshOrWidenedWithSentinels(operand, l.checker.GetTypeAtLocation(operand), contextual, accept); found != nil {
 					if found.viewed == nil {
 						found.viewed = l.checker.GetTypeAtLocation(operand)
 					}
@@ -2052,7 +2078,11 @@ func (l *lowering) freshOrWidened(node *ast.Node, own *checker.Type, contextual 
 	}
 	visited := map[[2]*checker.Type]bool{}
 	if !l.freshValue(node) {
-		return l.widened(own, contextual, visited)
+		found := l.widened(own, contextual, visited)
+		if found != nil && accept != nil && accept(node, own, found) {
+			return nil
+		}
+		return found
 	}
 	return l.freshContainerWidened(own, contextual, l.freshMapCallback(node), visited)
 }
