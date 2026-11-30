@@ -9,11 +9,11 @@
 
 // Input, opened in 0.2 (docs/0.1.md). A failure is a value: 0.2 has no exceptions yet.
 declare module 'adamic:file-system/File' {
-	export function readTextFile(path: string): { readonly kind: 'Ok'; readonly text: string } | { readonly kind: 'Error'; readonly message: string };
-	export function writeTextFile(path: string, text: string): { readonly kind: 'Ok' } | { readonly kind: 'Error'; readonly message: string };
+	export function readTextFile(path: string): { readonly kind: 'Success'; readonly text: string } | { readonly kind: 'Failure'; readonly message: string };
+	export function writeTextFile(path: string, text: string): { readonly kind: 'Success' } | { readonly kind: 'Failure'; readonly message: string };
 	// The file system a walk needs: a directory's names in Node's order, and what a path names.
-	export function readDirectory(path: string): { readonly kind: 'Ok'; readonly names: readonly string[] } | { readonly kind: 'Error'; readonly message: string };
-	export function fileStatus(path: string): { readonly kind: 'Ok'; readonly type: 'file' | 'directory' | 'other'; readonly size: number; readonly symbolicLink: boolean } | { readonly kind: 'Error'; readonly message: string };
+	export function readDirectory(path: string): { readonly kind: 'Success'; readonly names: readonly string[] } | { readonly kind: 'Failure'; readonly message: string };
+	export function fileStatus(path: string): { readonly kind: 'Success'; readonly type: 'file' | 'directory' | 'other'; readonly size: number; readonly symbolicLink: boolean } | { readonly kind: 'Failure'; readonly message: string };
 }
 
 declare module 'adamic:process/Arguments' {
@@ -26,7 +26,7 @@ declare module 'adamic:process/Panic' {
 
 declare module 'adamic:encoding/Json' {
 	export function encodeJson<T>(value: T): string;
-	export function decodeJson<T>(text: string): { readonly kind: 'Ok'; readonly value: T } | { readonly kind: 'Error'; readonly message: string };
+	export function decodeJson<T>(text: string): { readonly kind: 'Success'; readonly value: T } | { readonly kind: 'Failure'; readonly message: string };
 }
 
 // A string's UTF-8, read in place: how many bytes it is, and the byte at an index, 0 to 255. A lone
