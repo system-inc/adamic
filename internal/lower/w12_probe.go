@@ -14,6 +14,7 @@ import (
 	"reflect"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -198,35 +199,17 @@ func (l *lowering) w12FlowLiveness() {
 		}
 	}
 	sort.Ints(named)
-	fmt.Fprintf(os.Stderr, "W12 FLOWDEAD %d functions taken never to run are named now, the first 20 printed\n", len(named))
-	if len(named) > 20 {
-		named = named[:20]
+	fmt.Fprintf(os.Stderr, "W12 FLOWDEAD %d functions taken never to run are named now, the first 40 printed\n", len(named))
+	if len(named) > 40 {
+		named = named[:40]
 	}
-	// referrers is, for each printed function, what refers to it, found in one walk of the program.
+	// referrers is, for each printed function, the paths of the fields that name it, by runningFunctions' own
+	// field set and offsets (w12NamedBy).
 	printed := map[int]bool{}
 	for _, function := range named {
 		printed[function] = true
 	}
-	referrers := map[int][]string{}
-	note := func(from func() string) func(int) {
-		return func(referred int) {
-			if printed[referred] && len(referrers[referred]) < 12 {
-				referrers[referred] = append(referrers[referred], from())
-			}
-		}
-	}
-	for statement, held := range l.result.Main {
-		firstLinkFunctionReferences(reflect.ValueOf(held), "", map[uintptr]bool{}, note(func() string { return fmt.Sprintf("Main statement %d", statement) }))
-	}
-	for other := range l.result.Functions {
-		value := reflect.ValueOf(l.result.Functions[other])
-		for field := 0; field < value.NumField(); field++ {
-			name := value.Type().Field(field).Name
-			firstLinkFunctionReferences(value.Field(field), name, map[uintptr]bool{}, note(func() string {
-				return fmt.Sprintf("function %d %q's %s", other, l.result.Functions[other].Name, name)
-			}))
-		}
-	}
+	referrers := w12NamedBy(l.result, printed)
 	for _, function := range named {
 		where := "no declaration"
 		if declaration := l.functionNodes[function]; declaration != nil {
@@ -257,4 +240,100 @@ func w12Cut(text string, size int) string {
 		return text[:size] + "..."
 	}
 	return text
+}
+
+// w12NamedBy is, for each function in targets, the paths of up to 12 fields that name it, walked as
+// runningFunctions walks the program: every field functionReferenceFields lists, with its offset, anywhere a
+// struct the program holds can be, a shared pointer walked once.
+func w12NamedBy(program *ir.Program, targets map[int]bool) map[int][]string {
+	found := map[int][]string{}
+	path := []string{"Program"}
+	hit := func(held int64, offset int) {
+		function := held - int64(offset)
+		if function >= 0 && function <= int64(^uint(0)>>1) && targets[int(function)] && len(found[int(function)]) < 12 {
+			found[int(function)] = append(found[int(function)], strings.Join(path, ""))
+		}
+	}
+	var record func(reflect.Value, int)
+	record = func(value reflect.Value, offset int) {
+		switch value.Kind() {
+		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+			hit(value.Int(), offset)
+		case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+			if held := value.Uint(); held <= uint64(len(program.Functions)+offset) {
+				hit(int64(held), offset)
+			}
+		case reflect.Slice, reflect.Array:
+			for index := 0; index < value.Len(); index++ {
+				path = append(path, "["+strconv.Itoa(index)+"]")
+				record(value.Index(index), offset)
+				path = path[:len(path)-1]
+			}
+		case reflect.Map:
+			entries := value.MapRange()
+			for entries.Next() {
+				path = append(path, fmt.Sprintf("[%v]", entries.Key()))
+				record(entries.Key(), offset)
+				record(entries.Value(), offset)
+				path = path[:len(path)-1]
+			}
+		}
+	}
+	type pointer struct {
+		of      reflect.Type
+		address uintptr
+	}
+	seen := map[pointer]bool{}
+	var visit func(reflect.Value)
+	visit = func(value reflect.Value) {
+		switch value.Kind() {
+		case reflect.Interface:
+			if !value.IsNil() {
+				path = append(path, "("+value.Elem().Type().Name()+")")
+				visit(value.Elem())
+				path = path[:len(path)-1]
+			}
+		case reflect.Pointer:
+			if value.IsNil() || seen[pointer{value.Type(), value.Pointer()}] {
+				return
+			}
+			seen[pointer{value.Type(), value.Pointer()}] = true
+			visit(value.Elem())
+		case reflect.Slice, reflect.Array:
+			if holdsProgram(value.Type().Elem()) {
+				for index := 0; index < value.Len(); index++ {
+					path = append(path, "["+strconv.Itoa(index)+"]")
+					visit(value.Index(index))
+					path = path[:len(path)-1]
+				}
+			}
+		case reflect.Map:
+			if holdsProgram(value.Type().Key()) || holdsProgram(value.Type().Elem()) {
+				entries := value.MapRange()
+				for entries.Next() {
+					path = append(path, fmt.Sprintf("[%v]", entries.Key()))
+					visit(entries.Key())
+					visit(entries.Value())
+					path = path[:len(path)-1]
+				}
+			}
+		case reflect.Struct:
+			structure := value.Type()
+			for index := 0; index < structure.NumField(); index++ {
+				field := structure.Field(index)
+				if offset, names := functionReferenceFields[structure.Name()+"."+field.Name]; names {
+					path = append(path, "."+field.Name)
+					record(value.Field(index), offset)
+					path = path[:len(path)-1]
+				}
+				if holdsProgram(field.Type) {
+					path = append(path, "."+field.Name)
+					visit(value.Field(index))
+					path = path[:len(path)-1]
+				}
+			}
+		}
+	}
+	visit(reflect.ValueOf(program).Elem())
+	return found
 }
