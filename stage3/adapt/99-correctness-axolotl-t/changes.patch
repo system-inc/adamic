@@ -52,7 +52,7 @@
 +                            Debug.assert(typeof targetFormatter === "function", "Expected a debug type formatter.");
 +                            return `${sourceText} -> ${Reflect.apply(targetFormatter, target, [])}`;
 +                        },
-@@ -827,3 +855,11 @@
+@@ -827,3 +855,15 @@
 -                case TypeMapKind.Composite:
 -                    return `m1: ${(this.mapper1 as unknown as DebugTypeMapper).__debugToString().split("\n").join("\n    ")}
 -m2: ${(this.mapper2 as unknown as DebugTypeMapper).__debugToString().split("\n").join("\n    ")}`;
@@ -60,14 +60,18 @@
 +                    const mapper1: object = this.mapper1;
 +                    const mapper1Formatter = typeof mapper1 === "object" && mapper1 !== null && "__debugToString" in mapper1 ? mapper1.__debugToString : undefined;
 +                    Debug.assert(typeof mapper1Formatter === "function", "Expected a debug mapper formatter.");
-+                    const text1 = `${Reflect.apply(mapper1Formatter, mapper1, []).split("\n").join("\n    ")}`;
++                    const mapper1Text: unknown = Reflect.apply(mapper1Formatter, mapper1, []);
++                    Debug.assert(typeof mapper1Text === "string", "Expected a debug mapper string.");
++                    const text1 = `${mapper1Text.split("\n").join("\n    ")}`;
 +                    const mapper2: object = this.mapper2;
 +                    const mapper2Formatter = typeof mapper2 === "object" && mapper2 !== null && "__debugToString" in mapper2 ? mapper2.__debugToString : undefined;
 +                    Debug.assert(typeof mapper2Formatter === "function", "Expected a debug mapper formatter.");
++                    const mapper2Text: unknown = Reflect.apply(mapper2Formatter, mapper2, []);
++                    Debug.assert(typeof mapper2Text === "string", "Expected a debug mapper string.");
 +                    return `m1: ${text1}
-+m2: ${Reflect.apply(mapper2Formatter, mapper2, []).split("\n").join("\n    ")}`;
++m2: ${mapper2Text.split("\n").join("\n    ")}`;
 +                }
-@@ -942 +978,6 @@
+@@ -942 +982,6 @@
 -            return !!(f.flags & FlowFlags.Label) && !!(f as FlowLabel).antecedent;
 +            if (!(f.flags & FlowFlags.Label)) return false;
 +            const value: object = f;
