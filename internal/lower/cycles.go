@@ -1033,31 +1033,10 @@ func (f *cycleFinder) reachLinks(node cycleNode) []cycleNode {
 			}
 		}
 		// A value seen as this type may be any object type the program has that can be seen as
-		// it, with fields this type doesn't show. mayBeSeenAs asks first, and only by the two types' names: it says
-		// no only where both are plain and the shape lacks a name the node requires, a pair the checker's relation
-		// refuses too, so the ask it saves was "not assignable" already and the reach stays exact. Every shape it
-		// can't read by its names, a generic, a callable, a union or anything else not plain, answers maybe, and the
-		// checker decides as before (wall 11 on #wavembw: on tsc's first link this road asked 12M of the 16M pairs
-		// the relation budget holds).
+		// it, with fields this type doesn't show.
 		for _, shape := range f.shapeCandidates(proven) {
-			if shape == proven {
-				continue
-			}
-			// The cut check, a probe never for main (w11_probe.go): every pair asked of the checker beside
-			// mayBeSeenAs, linked by the checker's answer alone, as before the prefilter.
-			if w11CutOn {
-				if w11CutCheck(f.l.checker, shape, proven, f.mayBeSeenAs(shape, proven), probeAssignable(f.l.checker, shape, proven)) {
-					links = append(links, cycleNode{proven: shape})
-				}
-				continue
-			}
-			if !f.mayBeSeenAs(shape, proven) {
-				w11Dropped.Add(1)
-				continue
-			}
-			f.shapeAsks++
-			w11ShapeAsks.Add(1)
-			if probeAssignable(f.l.checker, shape, proven) {
+			// The probe counts this road's asks (w11_probe.go); head 3's skip is withdrawn, so it asks as main does.
+			if shape != proven && w11ShapeAsk() && probeAssignable(f.l.checker, shape, proven) {
 				links = append(links, cycleNode{proven: shape})
 			}
 		}
@@ -1142,6 +1121,18 @@ func (f *cycleFinder) deriveRelated(one *checker.Type, other *checker.Type) bool
 	// (the census): the relation judges a fresh type for excess properties, so { name, back } as Named would
 	// otherwise never be what a value seen as Named reaches (#sbvnh96).
 	one, other = f.l.relatedShape(one), f.l.relatedShape(other)
+	maybe := f.mayShareAllocation(one, other)
+	w11RelatedAsk(maybe)
+	// The cut check, a probe never for main (w11_probe.go): every pair asked of the checker beside the prefilter,
+	// answered by the checker alone, as before it.
+	if w11CutOn {
+		return w11CutCheck(f.l.checker, one, other, maybe, probeAssignable(f.l.checker, one, other) || probeAssignable(f.l.checker, other, one))
+	}
+	// A pair mayShareAllocation refuses is plain both ways with neither holding the other's required names, which
+	// the checker refuses both ways too.
+	if !maybe {
+		return false
+	}
 	return probeAssignable(f.l.checker, one, other) || probeAssignable(f.l.checker, other, one)
 }
 
