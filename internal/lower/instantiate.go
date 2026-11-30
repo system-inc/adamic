@@ -48,12 +48,28 @@ func (l *lowering) closureNodeOf(function int) *ast.Node {
 }
 
 // concrete is a type as the instantiation being lowered makes it: its type parameters, and those of
-// every instantiation it's inside, replaced by what they stand for.
+// every instantiation it's inside, replaced by what they stand for, and a NoInfer<T> read as its T.
 func (l *lowering) concrete(proven *checker.Type) *checker.Type {
-	if l.typeMapper == nil || proven == nil {
-		return proven
+	if proven == nil {
+		return nil
 	}
-	return instantiateType(l.checker, proven, l.typeMapper)
+	if l.typeMapper != nil {
+		proven = instantiateType(l.checker, proven, l.typeMapper)
+	}
+	return withoutNoInfer(proven)
+}
+
+// withoutNoInfer is T for a NoInfer<T>, and any other type as it is. NoInfer is only an inference marker:
+// the checker holds it as a substitution type whose constraint is unknown (isNoInferType), types every
+// use of it as T, and gives it no representation of its own, so a NoInfer<T> is stored, read and judged
+// as T (#dwr9t5a). It's kept around a T that could hold a type variable, an object type included
+// (isNoInferTargetType), so instantiating NoInfer<S> at S = Symbol still gives NoInfer<Symbol>. An array
+// of them is unwrapped where its element passes through concrete, as kept's representation does.
+func withoutNoInfer(proven *checker.Type) *checker.Type {
+	for proven.Flags()&checker.TypeFlagsSubstitution != 0 && proven.AsSubstitutionType().SubstConstraint().Flags()&checker.TypeFlagsUnknown != 0 {
+		proven = proven.AsSubstitutionType().BaseType()
+	}
+	return proven
 }
 
 // classNodeFor is where a class type's class is declared, to point at.
