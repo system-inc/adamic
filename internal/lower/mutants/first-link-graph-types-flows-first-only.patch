@@ -1,0 +1,10 @@
+--- a/internal/lower/graph_flow.go
++++ b/internal/lower/graph_flow.go
+@@ -127,6 +127,7 @@
+ // holds no graph value and isn't followed (#x490w4a). Gather, in a first-link run of findCycles, returns every
+ // stop, by place and words, the least first, where any other returns the least alone (firstLinkFindings).
+ func (f *cycleFinder) graphFlows(gather bool) error {
++	gather = false
+ 	program := f.l.result
+ 	next := 0
+ 	program.Main = graphAllocationSites(reflect.ValueOf(program.Main), &next).Interface().([]ir.Statement)

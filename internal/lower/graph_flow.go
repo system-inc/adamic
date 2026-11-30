@@ -2,8 +2,10 @@ package lower
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
+	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
@@ -122,8 +124,9 @@ func graphUnknownWriters(node any, unknown map[int]string) {
 // with a value collect doesn't follow is NotYet at the local the same way (#hny64km). An argument
 // passed to a function value whose targets are Unknown is followed too, quietly: it plans what it
 // reaches and never stops (#41vb71c). One whose every type can't reach a graph type (mayReachGraph)
-// holds no graph value and isn't followed (#x490w4a).
-func (f *cycleFinder) graphFlows() error {
+// holds no graph value and isn't followed (#x490w4a). Gather, in a first-link run of findCycles, returns every
+// stop, by place and words, the least first, where any other returns the least alone (firstLinkFindings).
+func (f *cycleFinder) graphFlows(gather bool) error {
 	program := f.l.result
 	next := 0
 	program.Main = graphAllocationSites(reflect.ValueOf(program.Main), &next).Interface().([]ir.Statement)
@@ -441,10 +444,15 @@ func (f *cycleFinder) graphFlows() error {
 		}
 		return f.l.program.Where(node)
 	}
-	// The stop reported is the least by place and words, so it doesn't hang on map order.
+	// The stop reported is the least by place and words, so it doesn't hang on map order. every is each stop
+	// met, by its place and words, which a gathering run returns in that order.
 	var stopped *NotYet
+	every := map[[2]string]*NotYet{}
 	stop := func(at graphDemand, what string) {
 		failure := &NotYet{Where: where(at), What: what}
+		if gather {
+			every[[2]string{failure.Where, failure.What}] = failure
+		}
 		if stopped == nil || failure.Where < stopped.Where || failure.Where == stopped.Where && failure.What < stopped.What {
 			stopped = failure
 		}
@@ -506,6 +514,18 @@ func (f *cycleFinder) graphFlows() error {
 		for _, expression := range sources[node] {
 			follow(expression, graphDemand{node: node}, true)
 		}
+	}
+	if gather && len(every) != 0 {
+		var gathered firstLinkFindings
+		for _, key := range slices.SortedFunc(maps.Keys(every), func(a, b [2]string) int {
+			if a[0] != b[0] {
+				return strings.Compare(a[0], b[0])
+			}
+			return strings.Compare(a[1], b[1])
+		}) {
+			gathered.add(every[key])
+		}
+		return gathered.err()
 	}
 	if stopped != nil {
 		return stopped

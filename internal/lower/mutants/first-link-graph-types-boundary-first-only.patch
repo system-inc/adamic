@@ -1,0 +1,10 @@
+--- a/internal/lower/graph_types.go
++++ b/internal/lower/graph_types.go
+@@ -1018,6 +1018,7 @@
+ // lowering, which ends at the first stop: on tsc they've never run in a first link, and they ask the checker's
+ // relations of every site.
+ func (f *cycleFinder) graphAdoptionBoundary(gather bool) error {
++	gather = false
+ 	reason := ""
+ 	var site *ast.Node
+ 	decodes := false
