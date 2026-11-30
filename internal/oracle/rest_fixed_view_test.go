@@ -21,9 +21,9 @@ import (
 // one, a rest function seen through a program view with no rest is NotYet at that view
 // (restHiddenByView), so a string rest through string parameters (r3) stops too. Each stop is pinned by
 // its kind and line:col, never by another rule's words. The neighbors keep theirs: an unknown rest (r1,
-// r4) still stops in its body, a fixed unknown through a string view (r5) lowers and agrees with Node
-// on release, sanitized native and the JavaScript backend, and an optional unknown through a number
-// view (r6) still stops at its view. Mutants: the rest judgment dropped from sameKeeping lowers r2
+// r4) stops at its view, since its body's element read lowers (#v6st7tf), a fixed unknown through a
+// string view (r5) lowers and agrees with Node on release, sanitized native and the JavaScript backend,
+// and an optional unknown through a number view (r6) still stops at its view. Mutants: the rest judgment dropped from sameKeeping lowers r2
 // again, and clang refuses its C; restHiddenByView answering false lowers r17 again, into UBSan's
 // mismatched function pointer.
 func TestRestThroughFixedView(t *testing.T) {
@@ -32,10 +32,10 @@ func TestRestThroughFixedView(t *testing.T) {
 	// Each program's NotYet as line:col, "refused:line:col" where 0.1 refuses it, "" where it lowers and
 	// agrees, or "loud" where it lowers and natively stops at run time, exit 70 with no sanitizer report.
 	stops := map[string]string{
-		"r1_unknown_rest":                    ":1:50",
+		"r1_unknown_rest":                    ":2:49",
 		"r2_union_rest":                      ":2:49",
 		"r3_same_rest_control":               ":2:49",
-		"r4_unknown_tail_after_head":         ":1:77",
+		"r4_unknown_tail_after_head":         ":2:61",
 		"r5_fixed_unknown_through_string":    "",
 		"r6_optional_unknown_through_number": ":2:39",
 

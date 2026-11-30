@@ -212,6 +212,43 @@ func (l *lowering) unknownView(node *ast.Node, own, contextual *checker.Type) er
 	return nil
 }
 
+// unknownElementView judges an array handed to an array whose element is unknown as each of its elements
+// viewed as unknown, since the read of an unknown[] element (#v6st7tf) hands each one out as an unknown that
+// later reads (JSON.stringify, Array.isArray, a run-time key) take by its own storage. So an element gets the
+// checks unknownView gives a value, and a tuple anywhere in an element's reach stops here: natively a tuple is
+// an object that can't answer Array.isArray, length or JSON.stringify as Node does (Language's musts on
+// #v6st7tf, a JSON of a held object's tuple field stopping at run time). A tuple itself handed where the array
+// goes stops for the same reason. The read's run-time backstop (ir.UnknownElementRepresentationStop) stays
+// behind this, for any slot the read can't decode.
+func (l *lowering) unknownElementView(node *ast.Node, slot *checker.Type) error {
+	slot = l.concrete(l.checker.GetNonNullableType(slot))
+	if !l.isArrayType(slot) || l.concrete(l.elementTypeOfArray(slot)).Flags()&checker.TypeFlagsUnknown == 0 {
+		return nil
+	}
+	own := l.concrete(l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(node)))
+	members := []*checker.Type{own}
+	if own.Flags()&checker.TypeFlagsUnion != 0 {
+		members = own.Types()
+	}
+	for _, member := range members {
+		member = l.concrete(member)
+		if checker.IsTupleType(member) || !l.isArrayType(member) {
+			if l.reaches(member, checker.IsTupleType, map[*checker.Type]bool{}) {
+				return l.notYet(node, "a tuple in an element read out of readonly unknown[] (array presence metadata)")
+			}
+			continue
+		}
+		element := l.elementTypeOfArray(member)
+		if l.reaches(element, checker.IsTupleType, map[*checker.Type]bool{}) {
+			return l.notYet(node, "a tuple in an element read out of readonly unknown[] (array presence metadata)")
+		}
+		if err := l.unknownView(node, element, l.elementTypeOfArray(slot)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // reaches says whether a value of this type is, or reaches through its fields, its index signatures'
 // values, its elements or a union's members, an object type found says yes to. The walk follows the
 // reach, not only the value's own fields, because an unknown hands out what it holds one read at a
