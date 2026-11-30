@@ -1,6 +1,7 @@
 // Command adamic is the Adamic compiler, stage 0.
 //
-//	adamic types <file.a|file.ts>...        check, and print every declaration's proven type
+//	adamic types <file.a|file.ts>...        check and lower as build does, and print every declaration's proven type
+//	adamic types --type-check-only <file>... a type check only, not a build check: print the types without lowering
 //	adamic c <file.a|file.ts>               print the program as C
 //	adamic js <file.a|file.ts>              print the program as JavaScript
 //	adamic worker <entry.a> --out <dir>    generate a Cloudflare Worker
@@ -38,7 +39,7 @@ import (
 )
 
 const usage = `usage:
-  adamic types <file.a|file.ts>...
+  adamic types [--type-check-only] <file.a|file.ts>...
   adamic c <file.a|file.ts> [--module-format commonjs-bundle|esm] [--explain-checks]
   adamic worker <entry.a> --out <directory> [--wasm <name>[,<name>...]]
   adamic js <file.a|file.ts> [--module-format commonjs-bundle|esm] [--explain-checks]
@@ -97,15 +98,10 @@ func run(arguments []string) (code int) {
 		return upgradeCommand(arguments[1:])
 	case len(arguments) >= 2 && arguments[0] == "worker":
 		return workerCommand(arguments[1:])
+	case len(arguments) >= 3 && arguments[0] == "types" && arguments[1] == "--type-check-only":
+		return types(arguments[2:], false)
 	case len(arguments) >= 2 && arguments[0] == "types":
-		program, code := check(arguments[1:])
-		if program == nil {
-			return code
-		}
-		for _, declaration := range program.Declarations(context.Background()) {
-			fmt.Printf("%s:%d:%d: %s %s: %s\n", relative(declaration.File), declaration.Line, declaration.Column, declaration.Kind, declaration.Name, declaration.Type)
-		}
-		return 0
+		return types(arguments[1:], true)
 	case len(arguments) >= 2 && arguments[0] == "c":
 		path, format, refusal, ok := renderArguments(arguments[1:])
 		if refusal != "" {
@@ -261,6 +257,29 @@ func clangVersion() string {
 	return fmt.Sprintf("clang %s: %s", compiler, strings.TrimSpace(first))
 }
 
+// types checks the files as one program and prints every declaration's proven type. With lowered, the default, it
+// first lowers the program the way build does (lowerChecked, every post-lowering pass included) and prints nothing
+// unless that passes, so the cheap check refuses whatever the build refuses at lowering, in the build's words, and
+// exits as the build does; it stops before C and clang (Adamic's ruling on #yjetvn9, #2ks2fwr). Without it, which
+// --type-check-only asks for, it is a type check only, not a build check: tsc's own tree, which doesn't lower whole,
+// is checked this way.
+func types(paths []string, lowered bool) int {
+	program, code := check(paths)
+	if program == nil {
+		return code
+	}
+	declarations := program.Declarations(context.Background())
+	if lowered {
+		if _, code := lowerChecked(program, false, lower.ModuleFormatEcmaScript); code != 0 {
+			return code
+		}
+	}
+	for _, declaration := range declarations {
+		fmt.Printf("%s:%d:%d: %s %s: %s\n", relative(declaration.File), declaration.Line, declaration.Column, declaration.Kind, declaration.Name, declaration.Type)
+	}
+	return 0
+}
+
 // check loads a program, printing why when it can't. A nil program comes with the exit code.
 func check(paths []string) (*load.Program, int) {
 	return checkWithLoader(paths, load.Load)
@@ -331,6 +350,12 @@ func compileLibrary(path string, tsgo, debug bool, format lower.ModuleFormat) (*
 	if tsgo {
 		program.EnableTSGo()
 	}
+	return lowerChecked(program, debug, format)
+}
+
+// lowerChecked lowers a checked program as every command that compiles does, printing why when it can't. A nil
+// program comes with the exit code. types lowers through it too, so its check and the build's are one road.
+func lowerChecked(program *load.Program, debug bool, format lower.ModuleFormat) (*ir.Program, int) {
 	lowered, err := lower.LowerWithOptions(context.Background(), program, loweringOptions(debug, format))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, relative("adamic: "+err.Error()))

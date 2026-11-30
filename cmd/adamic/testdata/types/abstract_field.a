@@ -1,0 +1,8 @@
+abstract class Shape {
+    abstract name: string;
+}
+class Square extends Shape {
+    name = "square";
+}
+const shape: Shape = new Square();
+console.log(shape.name);
