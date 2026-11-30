@@ -169,11 +169,18 @@ func kindTagKey(typeChecker *checker.Checker, field string, literal *checker.Typ
 	return "", false
 }
 
+// Measurement hooks for TestKindWriteScout. This instrumentation is never merged.
+var kindWriteScoutPass string
+var kindWriteScoutTrace func(string)
+
 // kindUnionWriteHeld judges the named write part, of name, through the cast proof's union by the ruling's fourth
 // condition: nil admits it to main's checked-write road. Every carrier of the literals that can reach the write is
 // asked (kindUnionWriteLiterals), the cast's own members among them, since a member written inline in the cast is no
 // declared type the index holds.
 func (l *lowering) kindUnionWriteHeld(part *ast.Node, proof *kindUnion, name string) error {
+	if kindWriteScoutPass != "" && name == kindWriteScoutPass {
+		return nil
+	}
 	type carrier struct {
 		of, literal *checker.Type
 	}
@@ -258,11 +265,25 @@ func (l *lowering) kindUnionWriteLiterals(part *ast.Node, proof *kindUnion) []*c
 	for _, member := range castMembers(held) {
 		literal := l.fieldLiteral(member, proof.field)
 		if literal == nil || !slices.Contains(proof.literals, literal) {
+			if kindWriteScoutTrace != nil {
+				kindWriteScoutTrace("receiver member has no own literal in the proof: " + l.checker.TypeToString(member))
+			}
 			return proof.literals
 		}
 		own[literal] = true
 	}
 	if !l.kindUnionReceiverHolds(receiver, held, proof.field) {
+		if kindWriteScoutTrace != nil {
+			reason := "kindUnionReceiverHolds false; no expression cast"
+			if receiver.Kind == ast.KindAsExpression {
+				reason = "kindUnionReceiverHolds false; receiver is an expression cast"
+				source := l.concrete(l.checker.GetTypeAtLocation(receiver.AsAsExpression().Expression))
+				if source.Flags()&checker.TypeFlagsObject == 0 {
+					reason += "; source would fail kindUnionCast Object gate (flags 0x" + strconv.FormatUint(uint64(source.Flags()), 16) + ", type " + l.checker.TypeToString(source) + ")"
+				}
+			}
+			kindWriteScoutTrace(reason)
+		}
 		return proof.literals
 	}
 	var literals []*checker.Type
