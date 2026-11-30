@@ -1,0 +1,34 @@
+// #jwm9r60: sha256.a over the inputs that walk its padding's edges, one line each, `<length> <digest>`. Every input
+// but "abc" and NIST's 448-bit message is filled by one rule: byte i of an input of length n is
+// (i * 31 + n * 7 + 11) & 255. internal/oracle/sha256_test.go builds the same inputs in Go and holds every line to Go's
+// crypto/sha256 and Node's createHash.
+import { sha256 } from './sha256.a';
+
+function filled(length: number): Uint8Array {
+	const bytes = new Uint8Array(length);
+	for (let index = 0; index < length; index++) {
+		bytes[index] = (index * 31 + length * 7 + 11) & 255;
+	}
+	return bytes;
+}
+
+function fromText(text: string): Uint8Array {
+	const bytes = new Uint8Array(text.length);
+	for (let index = 0; index < text.length; index++) {
+		bytes[index] = text.charCodeAt(index);
+	}
+	return bytes;
+}
+
+function show(bytes: Uint8Array): void {
+	console.log(`${bytes.length} ${sha256(bytes)}`);
+}
+
+show(filled(0));
+show(filled(1));
+show(fromText('abc'));
+// Around one block's padding: 55 is the longest tail one block holds, 56 to 63 need a second, 64 is a whole block.
+for (const length of [55, 56, 57, 63, 64, 65, 119, 120, 127, 128, 129, 1000, 3000000]) {
+	show(filled(length));
+}
+show(fromText('abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq'));
