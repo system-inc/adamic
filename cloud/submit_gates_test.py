@@ -1930,6 +1930,25 @@ class UnitsCompareTests(unittest.TestCase):
         self.assertEqual([unit[1] for unit in result["newly"]], ["second", "third"])
         self.assertEqual([unit[1] for unit in result["cleared"]], ["first"])
 
+    def test_a_first_stop_that_moves_site_under_the_same_words_is_listed_apart(self):
+        # Performance on #hj3ajhz: engine 1's A moved binder.ts:3730's 14 units to binder.ts:3743 under the same words,
+        # and the pass read 0 cleared and 0 moved. The unit reads as moved site and fails nothing; a change of words
+        # still reads as moved; and a stop that kept its site and its words is neither
+        def side(tree, where, reason):
+            return [{"file": f"{tree}/src/a.ts",
+                     "units": [{"where": f"{tree}/src/a.ts:1:1", "name": "f", "kind": "function"}],
+                     "findings": [{"unit": f"{tree}/src/a.ts:1:1", "phase": "lowering", "kind": "NotYet",
+                                   "where": f"{tree}/src/a.ts:{where}", "reason": reason}]}]
+        for head, moved, movedSite in ((side("/head", "43:5", "a reason"), [], ["f"]),
+                                       (side("/head", "43:5", "another reason"), ["f"], []),
+                                       (side("/head", "30:5", "a reason"), [], [])):
+            with self.subTest(head=head[0]["findings"][0]):
+                result = unitsCompare.compare(side("/base", "30:5", "a reason"), head, "/base", "/head")
+                self.assertEqual([unit[1] for unit in result["moved"]], moved)
+                self.assertEqual([unit[1] for unit in result["moved_site"]], movedSite)
+                self.assertEqual(result["newly"], [])
+                self.assertEqual(result["cleared"], [])
+
     def test_a_newly_stopping_unit_is_allowed_by_its_line(self):
         unit, unique = ("src/a.ts", "third", "function", 1), {("src/a.ts", "third")}
         self.assertIsNone(unitsCompare.allowed(unit, "adapt: a change\n\nnothing named", unique))
