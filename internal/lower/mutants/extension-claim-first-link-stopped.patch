@@ -1,0 +1,13 @@
+diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
+index bb9e7f44e6..2fe14de62f 100644
+--- a/internal/lower/extension_claim.go
++++ b/internal/lower/extension_claim.go
+@@ -85,7 +85,7 @@ var typeScriptExtensions = map[string]bool{".ts": true, ".tsx": true, ".mts": tr
+ // the next file.
+ func (l *lowering) extensionClaims() error {
+ 	for _, file := range l.program.SourceFiles() {
+-		if !l.firstLinkTraps {
++		if true {
+ 			if err := l.extensionClaimRefusal(file); err != nil {
+ 				return err
+ 			}
