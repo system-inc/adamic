@@ -1,0 +1,250 @@
+package oracle
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/internal/wasitest"
+)
+
+// The runtime pattern compiler recurses once per nested group, so how deep a directories pattern each target holds is
+// its stack's (Runtime's ruling on #vt5112a, Nov 30): a target agrees with Node in the gate only as deep as it holds.
+// Depth here is wildcardDirectoryPattern's, the path components between /work and the last, each one optional group.
+// Measured at 590a9aab: wasm32's 128 KiB stack holds 40 and not 50 (J-pbd7y3t), the sanitized build 1,500 and not
+// 2,000 (J-7w4bmm4), and the release build every depth to 4,000.
+const (
+	wildcardWASIDepth      = 40
+	wildcardSanitizedDepth = 1500
+)
+
+// wildcardBackends runs program on every backend a wildcard constructor reaches whose stack holds a pattern depth
+// deep: the release build always; the sanitized build and the JavaScript backend to wildcardSanitizedDepth; and
+// wasm32-wasi to wildcardWASIDepth, when ADAMIC_ORACLE_WASI opts in, since the emitter links the runtime pattern compiler
+// there too. adamic_regex_wildcard_new borrows its pattern and flags and hands back adamic_regex_compile_new's owned
+// object, so a clean run must also let go of everything it made.
+func wildcardBackends(t *testing.T, program *ir.Program, clean bool, depth int) map[string]run {
+	t.Helper()
+	backends := map[string]run{"native": releasedUncached(t, program)}
+	if depth > wildcardSanitizedDepth {
+		return backends
+	}
+	sanitized, leaked, comparable := nativelyCheckingLeaks(t, program, clean)
+	if leaked != "" {
+		t.Errorf("leaks: %s", leaked)
+	}
+	if comparable {
+		backends["sanitized"] = sanitized
+	}
+	backends["js"] = onJavaScriptBackend(t, program)
+	if depth <= wildcardWASIDepth && wasitest.Leg(t, "ADAMIC_ORACLE_WASI", "wildcard RegExp on wasm32-wasi") {
+		backends["wasi"] = onWASI(t, native.C(program))
+	}
+	return backends
+}
+
+// wildcardDifference is a backend's disagreement with Node, with both runs' exit codes and output, so a leg that
+// crashes or stops says how; "" when they agree.
+func wildcardDifference(name string, truth, got run) string {
+	diff := disagreement(truth, got)
+	if diff == "" {
+		return ""
+	}
+	clip := func(text []byte) []byte {
+		if len(text) > 4096 {
+			return append(text[:4096:4096], "..."...)
+		}
+		return text
+	}
+	return fmt.Sprintf("%s: %s\nnode: exit %d, stdout %q, stderr %q\n%s: exit %d, stdout %q, stderr %q", name, diff,
+		truth.exitCode, clip(truth.stdout), clip(truth.stderr), name, got.exitCode, clip(got.stdout), clip(got.stderr))
+}
+
+func wildcardFixture(t *testing.T, body string) string {
+	t.Helper()
+	const owner = `export function getRegexFromPattern(pattern: string, useCaseSensitiveFileNames: boolean): RegExp {
+    return new RegExp(pattern, useCaseSensitiveFileNames ? "" : "i");
+}
+`
+	return writeWildcardFixture(t, "utilities.ts", owner+body)
+}
+
+func writeWildcardFixture(t *testing.T, name, source string) string {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), "src", "compiler", name)
+	if err := os.MkdirAll(filepath.Dir(file), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte(source), 0600); err != nil {
+		t.Fatal(err)
+	}
+	return file
+}
+
+func wildcardDirectoryPattern(depth int) string {
+	const last = `(?:/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))(?:[^./][^/]*)?`
+	return "^(?:(?:(?:(?:/work" + strings.Repeat("(?:/a", depth) + last + strings.Repeat(")?", depth+3) + "))$"
+}
+
+// Each row is held on every target as deep as it holds (wildcardBackends): the deepest wasm32 holds, the deepest the
+// sanitized build holds, and 2,000, the deepest Node itself answers in the gate, on the release build alone.
+func TestWildcardRegExpAgreement(t *testing.T) {
+	for _, depth := range []int{wildcardWASIDepth, wildcardSanitizedDepth, 2000} {
+		t.Run(strconv.Itoa(depth), func(t *testing.T) {
+			path := wildcardFixture(t, fmt.Sprintf(`
+console.log(String(getRegexFromPattern(%s, false).test("/work")));
+const match = getRegexFromPattern("(^(?:/work/A)$)$", false).exec("/work/a");
+if (match !== null) {
+    console.log(String(match.length));
+    console.log(match[0] ?? "missing full match");
+    console.log(match[1] ?? "missing capture");
+    console.log(String(match.index));
+}
+`, strconv.Quote(wildcardDirectoryPattern(depth))))
+			truth := onNode(t, path)
+			if truth.exitCode != 0 || string(truth.stdout) != "true\n2\n/work/a\n/work/a\n0\n" {
+				t.Fatalf("Node: %+v", truth)
+			}
+			program, err := lowered(t, path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for name, got := range wildcardBackends(t, program, true, depth) {
+				if diff := wildcardDifference(name, truth, got); diff != "" {
+					t.Error(diff)
+				}
+			}
+		})
+	}
+}
+
+// Past its stack, wasm32 traps, loudly: a nonzero exit and a trap message, never Node's true and never a hang (Runtime's
+// ruling on #vt5112a, Nov 30). Node answers true here, so this pins a ruled divergence, a resource limit of one target
+// that announces itself. It holds because wasm32's stack sits below its data (-Wl,--stack-first, #e0mcpzy): with the
+// stack above the data, as at 590a9aab, an overflow wrote into the statics and this depth hung until the deadline.
+func TestWildcardRegExpWASIStackTrap(t *testing.T) {
+	wasitest.Require(t, "ADAMIC_ORACLE_WASI")
+	const depth = 100
+	path := wildcardFixture(t, fmt.Sprintf("console.log(String(getRegexFromPattern(%s, false).test(\"/work\")));\n", strconv.Quote(wildcardDirectoryPattern(depth))))
+	program, err := lowered(t, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := onWASI(t, native.C(program))
+	if got.exitCode <= 0 || len(got.stdout) != 0 || !strings.Contains(string(got.stderr), "RuntimeError: ") {
+		t.Fatalf("wasm32 at depth %d: exit %d, stdout %q, stderr %q; want a trap: a positive exit, no output, and a RuntimeError", depth, got.exitCode, got.stdout, got.stderr)
+	}
+}
+
+func TestWildcardRegExpProbePatterns(t *testing.T) {
+	data, err := os.ReadFile("testdata/regexp_wildcard/patterns.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []struct {
+		Pattern string
+		Paths   []string
+	}
+	if err := json.Unmarshal(data, &cases); err != nil {
+		t.Fatal(err)
+	}
+	var body strings.Builder
+	for _, row := range cases {
+		for _, input := range row.Paths {
+			for _, sensitive := range []bool{true, false} {
+				fmt.Fprintf(&body, "console.log(String(getRegexFromPattern(%s, %t).test(%s)));\n",
+					strconv.Quote(row.Pattern), sensitive, strconv.Quote(input))
+			}
+		}
+	}
+	path := wildcardFixture(t, body.String())
+	truth := onNode(t, path)
+	if truth.exitCode != 0 {
+		t.Fatalf("Node: exit %d, %s", truth.exitCode, truth.stderr)
+	}
+	program, err := lowered(t, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, got := range wildcardBackends(t, program, true, 0) {
+		if diff := wildcardDifference(name, truth, got); diff != "" {
+			t.Error(diff)
+		}
+	}
+}
+
+func TestWildcardRegExpStop(t *testing.T) {
+	for _, row := range []struct{ name, pattern string }{
+		{"backreference", `(^(?:/work/a\1)$)$`}, {"decimal-escape", `a\1`}, {"named-group", `(?<name>a)`}, {"unicode-escape", `\u0061`},
+		{"counted-quantifier", `a{2}`}, {"lookbehind", `(?<=a)b`},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			path := wildcardFixture(t, fmt.Sprintf("console.log(\"before\");\nconsole.log(String(getRegexFromPattern(%s, true).test(\"a\")));\n", strconv.Quote(row.pattern)))
+			truth := onNode(t, path)
+			if truth.exitCode != 0 || !strings.HasPrefix(string(truth.stdout), "before\n") {
+				t.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+			}
+			program, err := lowered(t, path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for name, got := range wildcardBackends(t, program, false, 0) {
+				if got.exitCode != 70 || string(got.stdout) != "before\n" || string(got.stderr) != "adamic: panic: "+ir.WildcardRegExpStop+"\n" {
+					t.Errorf("%s: exit %d, stdout %q, stderr %q", name, got.exitCode, got.stdout, got.stderr)
+				}
+			}
+		})
+	}
+}
+
+func TestWildcardRegExpCommandLineProducer(t *testing.T) {
+	owner, err := os.ReadFile("testdata/regexp_wildcard/commandLineParser.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := writeWildcardFixture(t, "commandLineParser.ts", string(owner)+`
+const directories = getWildcardDirectories({
+    validatedIncludeSpecs: ["src", "IGNORED"],
+    validatedExcludeSpecs: ["^(?:(?:/work/ignored))(?:$|/)"],
+}, "/work", false);
+console.log(Object.keys(directories).join(","));
+`)
+	truth := onNode(t, path)
+	if truth.exitCode != 0 || string(truth.stdout) != "/work/src\n" {
+		t.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+	}
+	program, err := lowered(t, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, got := range wildcardBackends(t, program, true, 0) {
+		if diff := wildcardDifference(name, truth, got); diff != "" {
+			t.Error(diff)
+		}
+	}
+}
+
+func TestWildcardRegExpNativeDeep(t *testing.T) {
+	// V8 aborts with out of memory (exit 134) when matching this producer output. Test only the release build's answer,
+	// so this never launches that Node run; the sanitized build and wasm32 overflow their stacks well before it
+	// (wildcardBackends).
+	if os.Getenv("ADAMIC_WILDCARD_DEEP") == "" {
+		t.Skip("set ADAMIC_WILDCARD_DEEP=1 to check native true at 4,000 components (V8 aborts with out of memory, exit 134)")
+	}
+	path := wildcardFixture(t, fmt.Sprintf("console.log(String(getRegexFromPattern(%s, false).test(\"/work\")));\n", strconv.Quote(wildcardDirectoryPattern(4000))))
+	program, err := lowered(t, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := releasedUncached(t, program)
+	if got.exitCode != 0 || string(got.stdout) != "true\n" {
+		t.Fatalf("native: exit %d, stdout %q, stderr %q; V8 aborts with out of memory (exit 134)", got.exitCode, got.stdout, got.stderr)
+	}
+	t.Log("native matched true at 4,000 components; V8 aborts with out of memory (exit 134)")
+}

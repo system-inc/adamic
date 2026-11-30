@@ -1,0 +1,13 @@
+diff --git a/internal/lower/regexp_wildcard.go b/internal/lower/regexp_wildcard.go
+index 84b30267df..95a37ce885 100644
+--- a/internal/lower/regexp_wildcard.go
++++ b/internal/lower/regexp_wildcard.go
+@@ -6,7 +6,7 @@ import (
+ )
+ 
+ var wildcardRegExpProducers = map[string]struct{ file, digest string }{
+-	"getRegexFromPattern":    {"utilities.ts", "105331b7ee226acb2a986888ba27efdb8e95e186d424d20a023d53afe0360d2a"},
++	"getRegexFromPattern":    {"utilities.ts", "6970f3f2fd00cb6f42efab150a3c5450e8f259c95b4b82e4be955be9ad33baa7"},
+ 	"getWildcardDirectories": {"commandLineParser.ts", "6970f3f2fd00cb6f42efab150a3c5450e8f259c95b4b82e4be955be9ad33baa7"},
+ }
+ 

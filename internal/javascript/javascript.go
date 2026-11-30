@@ -359,6 +359,9 @@ func JavaScriptWith(program *ir.Program, options Options) string {
 		// where a default would let a catch take a panic.
 		code = "import { isPanic as adamicIsPanic } from " + runtimeImport + ";\n" + code
 	}
+	if strings.Contains(code, "adamicWildcardRegExp(") {
+		code = wildcardRegExpRuntime() + code
+	}
 	if strings.Contains(code, "adamicWatchFileListener(") {
 		code = nodeWatchFileRuntime + code
 	}
@@ -1084,6 +1087,9 @@ func (e *emitter) valueRaw(expression ir.Expression) string {
 		}
 		return "Promise." + name + "(" + value + ")"
 	case ir.RegExpNew:
+		if expression.Wildcard {
+			return "adamicWildcardRegExp(" + e.values(expression.Arguments) + ")"
+		}
 		if expression.Arguments != nil {
 			return "new RegExp(" + e.values(expression.Arguments) + ")"
 		}

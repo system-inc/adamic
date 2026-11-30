@@ -67,7 +67,7 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 	emitter.reuse = planReuse(program, lending)
 	emitter.regions = planRegions(program)
 	var builder strings.Builder
-	regexCallbacks, nodeHost := false, false
+	regexCallbacks, wildcardRegex, nodeHost := false, false, false
 	// A void call whose targets are Unknown or disagree reads the closure's discard, which only a
 	// program that makes a closure returning a reference needs: anywhere else every closure's is nothing.
 	flaggedDiscard, referenceClosure := false, false
@@ -86,6 +86,8 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 				// watcher's on is a closure the runtime makes, whose watcher comes back owned (node_fs_watch_impl.h).
 				flaggedDiscard, referenceClosure = true, true
 			}
+		case ir.RegExpNew:
+			wildcardRegex = wildcardRegex || call.Wildcard
 		case ir.CallClosure:
 			flaggedDiscard = flaggedDiscard || call.Returns == 0 && program.ClosureDiscard(call) == ir.DiscardFlagged
 		case ir.ArrayVisit:
@@ -102,6 +104,9 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 		}
 	})
 	emitter.closureDiscards = flaggedDiscard && referenceClosure
+	if wildcardRegex {
+		builder.WriteString("#define ADAMIC_REGEXP_RUNTIME_COMPILER 1\n")
+	}
 	if regexCallbacks {
 		builder.WriteString("#define ADAMIC_REGEXP_REPLACE_CALLBACK 1\n")
 	}
