@@ -34,10 +34,12 @@ var w11Last atomic.Int64
 // probeAssignable is typeChecker.IsTypeAssignableTo, which, while the probe runs, prints the first ask whose pair the
 // checker caches marked as overflowed.
 func probeAssignable(typeChecker *checker.Checker, source, target *checker.Type) bool {
-	assignable := typeChecker.IsTypeAssignableTo(source, target)
 	if !w11On {
-		return assignable
+		return typeChecker.IsTypeAssignableTo(source, target)
 	}
+	before := w11Pairs(typeChecker)
+	assignable := typeChecker.IsTypeAssignableTo(source, target)
+	w11Attribute(before, w11Pairs(typeChecker))
 	asks := w11Asks.Add(1)
 	if assignable || w11Fired.Load() {
 		return assignable
@@ -69,15 +71,11 @@ func (l *lowering) w11Checkpoint(stage string) {
 		seconds = float64(now-last) / 1e9
 	}
 	spent := l.firstLinkOverflowNow()
-	pairs := -1
-	if relation := reflect.ValueOf(l.checker).Elem().FieldByName("assignableRelation"); relation.IsValid() && relation.Kind() == reflect.Pointer && !relation.IsNil() {
-		if results := relation.Elem().FieldByName("results"); results.IsValid() && results.Kind() == reflect.Map {
-			pairs = results.Len()
-		}
-	}
+	pairs := w11Pairs(l.checker)
 	fmt.Fprintf(os.Stderr, "W11 %s spent=%t seconds=%.3f pairs=%d asks=%d overflow=%q\n", stage, spent != "", seconds, pairs, w11Asks.Load(), w11Cut(spent))
 	fmt.Fprintf(os.Stderr, "W11 %s road asked=%d related asks=%d dropped=%d cut pairs=%d refused=%d missed=%d planted=%d caught=%d\n", stage, w11ShapeAsks.Load(), w11RelatedAsks.Load(), w11Dropped.Load(), w11CutPairs.Load(), w11CutRefused.Load(), w11CutMissed.Load(), w11CutPlanted.Load(), w11CutCaught.Load())
 	fmt.Fprintf(os.Stderr, "W11 CALLERS %s %s\n", stage, w11CallerCounts())
+	w11PrintAsks(stage, pairs)
 	// The checkpoint's own read isn't the next stage's.
 	w11Last.Store(time.Now().UnixNano())
 }
@@ -209,3 +207,134 @@ func w11CallerCounts() string {
 	}
 	return strings.Join(parts, " ")
 }
+
+// w11Pairs is the size of the checker's assignable relation's results, or -1 where it can't be read. The two fields
+// are found by name once (w11RelationField, w11ResultsField) and read by index after, since it's asked twice per ask.
+func w11Pairs(typeChecker *checker.Checker) int {
+	w11FieldsOnce.Do(func() {
+		if field, found := reflect.TypeOf(typeChecker).Elem().FieldByName("assignableRelation"); found && field.Type.Kind() == reflect.Pointer && field.Type.Elem().Kind() == reflect.Struct {
+			if results, found := field.Type.Elem().FieldByName("results"); found && results.Type.Kind() == reflect.Map {
+				w11RelationField, w11ResultsField = field.Index, results.Index
+			}
+		}
+	})
+	if w11RelationField == nil {
+		return -1
+	}
+	relation := reflect.ValueOf(typeChecker).Elem().FieldByIndex(w11RelationField)
+	if relation.IsNil() {
+		return -1
+	}
+	return relation.Elem().FieldByIndex(w11ResultsField).Len()
+}
+
+var (
+	w11FieldsOnce                     sync.Once
+	w11RelationField, w11ResultsField []int
+)
+
+// w11AskKey is an ask's attribution: the nearest function in internal/lower past probeAssignable, and its caller.
+type w11AskKey struct {
+	function, caller string
+}
+
+// w11AskCount is one attribution's asks and the pairs they added to the assignable relation since the last
+// checkpoint.
+type w11AskCount struct {
+	asks, pairs int64
+}
+
+// w11AskTable is every attribution's counts since the last checkpoint, w11AskOf an ask's attribution by its stack's
+// first 8 return addresses, so a stack is symbolized once, and w11AskPairs the pairs every attributed ask added.
+var (
+	w11AskLock  sync.Mutex
+	w11AskTable = map[w11AskKey]*w11AskCount{}
+	w11AskOf    = map[[8]uintptr]w11AskKey{}
+	w11AskPairs int64
+)
+
+// w11Attribute adds one ask and the pairs it added to the attribution of the stack that asked.
+func w11Attribute(before, after int) {
+	var stack [8]uintptr
+	// Skip runtime.Callers, w11Attribute and probeAssignable: stack[0] is probeAssignable's caller.
+	runtime.Callers(3, stack[:])
+	w11AskLock.Lock()
+	defer w11AskLock.Unlock()
+	key, known := w11AskOf[stack]
+	if !known {
+		key = w11AskKeyOf(stack[:])
+		w11AskOf[stack] = key
+	}
+	count := w11AskTable[key]
+	if count == nil {
+		count = &w11AskCount{}
+		w11AskTable[key] = count
+	}
+	count.asks++
+	if before >= 0 && after >= 0 {
+		count.pairs += int64(after - before)
+		w11AskPairs += int64(after - before)
+	}
+}
+
+// w11AskKeyOf is the nearest frame in internal/lower that isn't probeAssignable or a method value wrapper, and the
+// next frame past it that isn't a wrapper either.
+func w11AskKeyOf(stack []uintptr) w11AskKey {
+	frames := runtime.CallersFrames(stack)
+	key := w11AskKey{function: "unknown", caller: "unknown"}
+	found := false
+	for {
+		frame, more := frames.Next()
+		name := frame.Function[strings.LastIndex(frame.Function, "/")+1:]
+		thin := name == "" || strings.HasSuffix(name, "-fm") || strings.HasSuffix(name, ".probeAssignable")
+		if !thin {
+			short := strings.TrimPrefix(strings.TrimPrefix(name, "lower."), "(*cycleFinder).")
+			switch {
+			case !found && strings.HasPrefix(name, "lower."):
+				key.function, found = short, true
+			case found:
+				key.caller = short
+				return key
+			}
+		}
+		if !more {
+			return key
+		}
+	}
+}
+
+// w11PrintAsks prints the 30 attributions that added the most pairs since the last checkpoint, and the totals beside
+// the relation's own growth, then resets the table.
+func w11PrintAsks(stage string, pairs int) {
+	w11AskLock.Lock()
+	defer w11AskLock.Unlock()
+	keys := make([]w11AskKey, 0, len(w11AskTable))
+	asks := int64(0)
+	for key, count := range w11AskTable {
+		keys = append(keys, key)
+		asks += count.asks
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		if w11AskTable[keys[i]].pairs != w11AskTable[keys[j]].pairs {
+			return w11AskTable[keys[i]].pairs > w11AskTable[keys[j]].pairs
+		}
+		return w11AskTable[keys[i]].asks > w11AskTable[keys[j]].asks
+	})
+	grown := int64(-1)
+	if pairs >= 0 && w11AskStagePairs >= 0 {
+		grown = int64(pairs - w11AskStagePairs)
+	}
+	fmt.Fprintf(os.Stderr, "W11 ASKS %s total asks=%d attributed pairs=%d relation grew=%d callers=%d\n", stage, asks, w11AskPairs, grown, len(keys))
+	for index, key := range keys {
+		if index == 30 {
+			break
+		}
+		fmt.Fprintf(os.Stderr, "W11 ASKS %s %s <- %s asks=%d pairs=%d\n", stage, key.function, key.caller, w11AskTable[key].asks, w11AskTable[key].pairs)
+	}
+	w11AskTable = map[w11AskKey]*w11AskCount{}
+	w11AskPairs = 0
+	w11AskStagePairs = pairs
+}
+
+// w11AskStagePairs is the relation's size at the last checkpoint, -1 before the first.
+var w11AskStagePairs = -1
