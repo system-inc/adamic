@@ -23,6 +23,11 @@ import (
 // since the trap runs first and never returns. A function inside a unit trapped already lowers as that
 // unit's stub, without lowering, and records no second row. Each helper the body's lowering made is noted as
 // the function's, stopped or not (first_link_helpers.go).
+//
+// A body whose unit was trapped while it lowered, by a stop in a body it lowered on the way, an instance of its
+// own generic declaration it instantiated among them, ends as the stub too: lowerBody writes the function whole
+// as it returns, over the stub the trap put there while it ran, so its own index and every function lowered
+// while it ran inside a trapped unit are stubbed again here (#wavembw, wall 12).
 func (l *lowering) firstLinkBody(index int, declaration *ast.Node, pending signed) error {
 	if stub, trapped := l.firstLinkTrappedAt(declaration); trapped {
 		if l.functionNodes == nil {
@@ -38,24 +43,43 @@ func (l *lowering) firstLinkBody(index int, declaration *ast.Node, pending signe
 	})
 	l.firstLinkNoteHelpers(from, declaration)
 	if trapped {
-		l.firstLinkStubInside(from, declaration, stub)
+		l.firstLinkStubPlaced(declaration, stub)
 		l.result.Functions[index].Body = []ir.Statement{stub}
+		return err
+	}
+	if stub, trappedSince := l.firstLinkTrappedAt(declaration); trappedSince {
+		l.result.Functions[index].Body = []ir.Statement{stub}
+		for lowered := from; lowered < len(l.result.Functions); lowered++ {
+			if inside := l.functionNodes[lowered]; inside != nil {
+				if stub, trapped := l.firstLinkTrappedAt(inside); trapped {
+					l.result.Functions[lowered].Body = []ir.Statement{stub}
+				}
+			}
+		}
 	}
 	return err
 }
 
-// firstLinkStubInside stubs, for a unit that just trapped, every function lowered from a declaration inside it
-// from from on, while the unit lowered: a nested function declaration, hoisted and lowered before the statement
-// that stopped, a closure, a class's methods. Its code is the unit's, and the trap's stub replaced only the unit's
-// own body, so a whole-program pass over the IR met it as live and its stop was an Echo that abandoned the
-// judgment: checkAccessorSpreads in transformRoot's copyFileReferenceAsSynthetic and checkViewWidenedReads in
-// emitDetachedComments' isPinnedCommentLocal on tsc (#nxb3xh1). A pass's trap stubs the same functions
-// (firstLinkStubUnit); a helper is stubbed by its owners (first_link_helpers.go).
-func (l *lowering) firstLinkStubInside(from int, unit *ast.Node, stub ir.Panic) {
-	for index := from; index < len(l.result.Functions); index++ {
-		if declaration := l.functionNodes[index]; declaration != nil {
-			l.firstLinkStubDeclared(index, declaration, unit, stub)
-		}
+// firstLinkStubPlaced stubs, for a unit that just trapped, every function lowered so far from a declaration inside
+// it, the walk a pass's trap makes too (firstLinkStubUnit): a nested function declaration, hoisted and lowered
+// before the statement that stopped, a closure, a class's methods, and every instance of a generic declared in it.
+// Its code is the unit's, and the trap's stub replaced only the unit's own body, so a whole-program pass over the IR
+// met it as live and its stop was an Echo that abandoned the judgment: checkAccessorSpreads in transformRoot's
+// copyFileReferenceAsSynthetic and checkViewWidenedReads in emitDetachedComments' isPinnedCommentLocal on tsc
+// (#nxb3xh1).
+//
+// A body's or a statement's trap stubbed only what its own lowering made, from the index it began at, so an instance
+// of a generic lowered whole before another instance of the same declaration trapped kept its real body inside a
+// trapped unit (#wavembw, wall 12 D): live code no trap stands for, which a run reached as if it were judged, and
+// which a whole-program pass met as an Echo that abandoned its judgment, checkCountTargetsCalled in every_3436, an
+// instance of core.ts's every, on tsc's first link (J-dk2y46k). The pin's shape is pick<number>, whose own
+// recursion is a memo hit, so it lowers whole as pick_0, then pick<string>, whose recursion grows until
+// maximumGenericDepth refuses it in a body, which traps pick with pick_0 already made
+// (first_link_body_trap_stubs_test.go). A body still lowering writes itself whole as it returns, so firstLinkBody
+// stubs it again then. A helper is stubbed by its owners (first_link_helpers.go).
+func (l *lowering) firstLinkStubPlaced(unit *ast.Node, stub ir.Panic) {
+	for index, declaration := range l.functionNodes {
+		l.firstLinkStubDeclared(index, declaration, unit, stub)
 	}
 }
 
@@ -101,7 +125,7 @@ func (l *lowering) firstLinkStatement(node *ast.Node) ([]ir.Statement, error) {
 	})
 	l.firstLinkNoteHelpers(from, node)
 	if trapped {
-		l.firstLinkStubInside(from, node, stub)
+		l.firstLinkStubPlaced(node, stub)
 		return []ir.Statement{stub}, nil
 	}
 	return statements, err

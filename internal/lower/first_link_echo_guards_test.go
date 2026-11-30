@@ -101,7 +101,7 @@ func TestFirstLinkUnlowerableInATrappedUnitIsPassedOver(t *testing.T) {
 }
 
 // A function declared in a unit and lowered before the unit's body stopped, a hoisted nested declaration, is the
-// unit's code, so the unit's trap stubs it too (firstLinkStubInside), and no pass meets it as live (#nxb3xh1). copy,
+// unit's code, so the unit's trap stubs it too (firstLinkStubPlaced), and no pass meets it as live (#nxb3xh1). copy,
 // hoisted in outer, spreads a parameter in a program with a static constructor object, then Math.random traps
 // outer: checkAccessorSpreads met copy's spread, inside the trapped outer, an Echo, as it met
 // copyFileReferenceAsSynthetic's in transformRoot on tsc, and checkViewWidenedReads isPinnedCommentLocal's read in
