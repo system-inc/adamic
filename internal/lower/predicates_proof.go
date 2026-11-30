@@ -1203,6 +1203,10 @@ func (l *lowering) untaggedRecord(t *checker.Type, visited map[*checker.Type]boo
 // its flow region. This includes aliases of the boolean result and continuation
 // flows after return/throw; lexical then/else scanning would miss those reads.
 func (l *lowering) predicateUseDirections(call *ast.CallExpression) predicateTruth {
+	return l.predicateUseDirectionsWithReads(call, nil)
+}
+
+func (l *lowering) predicateUseDirectionsWithReads(call *ast.CallExpression, observeFalse func(*ast.Node)) predicateTruth {
 	claim := predicateOfSignature(l.checker, l.checker.GetResolvedSignature(call.AsNode()))
 	if claim == nil || int(claim.ParameterIndex()) < 0 || int(claim.ParameterIndex()) >= len(call.Arguments.Nodes) {
 		return predicateEither
@@ -1225,12 +1229,12 @@ func (l *lowering) predicateUseDirections(call *ast.CallExpression) predicateTru
 	}
 	var directions predicateTruth
 	for _, argument := range references {
-		directions |= l.predicateReferenceDirections(call, argument)
+		directions |= l.predicateReferenceDirections(call, argument, observeFalse)
 	}
 	return directions
 }
 
-func (l *lowering) predicateReferenceDirections(call *ast.CallExpression, argument *ast.Node) predicateTruth {
+func (l *lowering) predicateReferenceDirections(call *ast.CallExpression, argument *ast.Node, observeFalse func(*ast.Node)) predicateTruth {
 	if argument.Kind != ast.KindIdentifier && argument.Kind != ast.KindPropertyAccessExpression && argument.Kind != ast.KindElementAccessExpression && argument.Kind != ast.KindThisKeyword {
 		// Temporary values cannot be narrowed by a later reference read.
 		return 0
@@ -1259,6 +1263,9 @@ func (l *lowering) predicateReferenceDirections(call *ast.CallExpression, argume
 						unclaimed := predicateFlowType(l.checker, node, declared, declared, nil, without)
 						if !checker.Checker_isTypeIdenticalTo(l.checker, actual, unclaimed) {
 							directions |= direction
+							if direction == predicateFalse && observeFalse != nil {
+								observeFalse(node)
+							}
 						}
 					}
 				}
