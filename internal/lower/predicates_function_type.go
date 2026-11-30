@@ -120,7 +120,8 @@ func (l *lowering) checkedFunctionTypeCall(node *ast.Node, closure ir.Expression
 		}
 	}
 	name := sourceExpression(expression.Expression)
-	sourceName := l.checker.TypeToString(l.checker.GetTypeAtLocation(expression.Arguments.Nodes[index]))
+	argumentType := l.checker.GetTypeAtLocation(expression.Arguments.Nodes[index])
+	sourceName := l.checker.TypeToString(argumentType)
 	targetName := "truthy"
 	if claim.Type() != nil {
 		targetName = l.checker.TypeToString(claim.Type())
@@ -177,7 +178,7 @@ func (l *lowering) checkedFunctionTypeCall(node *ast.Node, closure ir.Expression
 		returned = ir.Read{Local: result, Of: ir.Boolean}
 	}
 	source := l.checker.GetTypeOfSymbol(resolved.Parameters()[index])
-	check, err := l.checkedPredicateCheck(node, node, arguments[index], source, claim.Type(), returned, directions&predicateFalse != 0, local, func(branch string) string {
+	check, err := l.checkedPredicateCheck(node, node, arguments[index], source, claim.Type(), argumentType, returned, directions&predicateFalse != 0, local, func(branch string) string {
 		return fmt.Sprintf("predicate %s at %s %s branch: source %s, target %s", name, site.Where, branch, sourceName, targetName)
 	})
 	if err != nil {
