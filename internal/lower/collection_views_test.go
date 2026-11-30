@@ -17,22 +17,27 @@ const collectionViewDrain = "function drain(collection: { forEach(action: (value
 const collectionViewForEachKey = "interface ReadonlyCollection<K> { readonly size: number; has(key: K): boolean; keys(): IterableIterator<K>; }\nfunction forEachKey<K, T>(map: ReadonlyCollection<K>, callback: (key: K) => T | undefined): T | undefined { const iterator = map.keys(); for (const key of iterator) { const result = callback(key); if (result) { return result; } } return undefined; }\n"
 
 // A Map or a Set handed straight into a program function's collection view parameter lowers
-// (#8vcnjma, wave 2): a Map and a Set through { forEach; clear }, the same members declared optional
-// and called through a non-null assertion, whose Coalesce ir.MethodCallee reads through, a Set
-// through forEachKey's ReadonlyCollection<K>, whose keys() a for-of steps, and size and has through one. The oracle holds
+// (#8vcnjma, wave 2): a Map and a Set through { forEach; clear }, a Set through forEachKey's
+// ReadonlyCollection<K>, whose keys() a for-of steps, and size and has through one. In a .ts program,
+// since .a refuses `!`, the same members declared optional and called through a non-null assertion,
+// whose Coalesce ir.MethodCallee reads through. The oracle holds
 // what they run to (internal/oracle/testdata/iterable_builtins); this holds that they lower at all.
 func TestCollectionViewsLower(t *testing.T) {
 	t.Parallel()
-	for _, probe := range []struct{ name, source string }{
-		{"a Map through { forEach; clear }", collectionViewDrain + "console.log(drain(new Map<string, string>([['k', `v${'w'}`]])));"},
-		{"a Set through { forEach; clear }", collectionViewDrain + "console.log(drain(new Set<string>([`a${'b'}`])));"},
-		{"a Set through forEachKey", collectionViewForEachKey + "const names = new Set<string>([`a${'b'}`, 'c']);\nconsole.log(String(forEachKey(names, (name: string): string | undefined => name === 'c' ? name : undefined)));"},
-		{"non-null asserted members", "function drain(collection: { forEach?(action: (value: number, key: string) => void): void; clear?(): void }): number { let total = 0; collection.forEach!((value: number): void => { total += value; }); collection.clear!(); return total; }\nconsole.log(String(drain(new Map<string, number>([['a', 1], ['b', 2]]))));"},
-		{"size and has", "interface ReadonlyCollection<K> { readonly size: number; has(key: K): boolean; keys(): IterableIterator<K>; }\nfunction both(map: ReadonlyCollection<string>): boolean { return map.size === 2 && map.has(`a${'b'}`); }\nconsole.log(String(both(new Set<string>(['ab', 'c'])) && both(new Map<string, number>([['ab', 1], ['d', 2]]))));"},
+	for _, probe := range []struct{ name, source, extension string }{
+		{"non-null asserted members, in .ts", "function drain(collection: { forEach?(action: (value: number, key: string) => void): void; clear?(): void }): number { let total = 0; collection.forEach!((value: number): void => { total += value; }); collection.clear!(); return total; }\nconsole.log(String(drain(new Map<string, number>([['a', 1], ['b', 2]]))));", ".ts"},
+		{"a Map through { forEach; clear }", collectionViewDrain + "console.log(drain(new Map<string, string>([['k', `v${'w'}`]])));", ""},
+		{"a Set through { forEach; clear }", collectionViewDrain + "console.log(drain(new Set<string>([`a${'b'}`])));", ""},
+		{"a Set through forEachKey", collectionViewForEachKey + "const names = new Set<string>([`a${'b'}`, 'c']);\nconsole.log(String(forEachKey(names, (name: string): string | undefined => name === 'c' ? name : undefined)));", ""},
+		{"size and has", "interface ReadonlyCollection<K> { readonly size: number; has(key: K): boolean; keys(): IterableIterator<K>; }\nfunction both(map: ReadonlyCollection<string>): boolean { return map.size === 2 && map.has(`a${'b'}`); }\nconsole.log(String(both(new Set<string>(['ab', 'c'])) && both(new Map<string, number>([['ab', 1], ['d', 2]]))));", ""},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
-			if _, err := lowerSource(t, probe.source); err != nil {
+			extension := probe.extension
+			if extension == "" {
+				extension = ".a"
+			}
+			if _, err := lowerSourceAs(t, probe.source, extension); err != nil {
 				t.Fatalf("want it to lower, got %v", err)
 			}
 		})

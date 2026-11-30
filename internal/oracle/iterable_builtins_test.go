@@ -40,7 +40,8 @@ var iterableBuiltinStops = map[string]string{
 // forEachKey handed a ReadonlySet, whose keys() its for-of steps, with size and has beside it; a Map
 // gaining keys inside its own forEach, visited as Node visits them; and a Set through a view that
 // declares forEach's callback as (value, key), handed each value twice as Node hands it; and a Map
-// through a view whose forEach and clear are optional, called through a non-null assertion, whose check
+// through a view whose forEach and clear are optional, called through a non-null assertion in a .ts
+// program, since .a refuses `!`, whose check
 // the rewrite reads through (ir.MethodCallee) and drops with the call. Three stay not
 // yet built, each in its words: forEachKey handed a Set and a Map, whose keys() differ by a tag the
 // runtime's map doesn't hold, so a set flag on it would lift that stop; one forEach view handed a Set
@@ -55,7 +56,8 @@ func TestIterableBuiltins(t *testing.T) {
 	}
 	programs := 0
 	for _, entry := range entries {
-		if filepath.Ext(entry.Name()) != ".a" {
+		// A .ts program holds what .a refuses, a non-null assertion (asserted_members.ts).
+		if extension := filepath.Ext(entry.Name()); extension != ".a" && extension != ".ts" {
 			continue
 		}
 		programs++

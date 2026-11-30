@@ -2,7 +2,7 @@
 // non-null assertion (#8vcnjma, wave 2): the assertion's check is a Coalesce around the member read,
 // which the rewrite reads through (ir.MethodCallee) and drops with the call, since a Map has both
 // members. forEach hands each value and key in insertion order, and clear empties the Map the caller
-// holds, as Node's do.
+// holds, as Node's do. It is .ts, since .a refuses the non-null assertion.
 function drain(collection: { forEach?(action: (value: number, key: string) => void): void; clear?(): void }): string {
     const seen: string[] = [];
     collection.forEach!((value: number, key: string): void => {
