@@ -1,0 +1,17 @@
+# Engine 1's fixed-tag scan over the adapted tsc tree (Performance, #db79g62). Run with bash after the sealed opening
+# (sandboxed_repositories, sandboxed_npm stage3/api stage3/typescript, sandboxed_typescript_source). Never merged.
+set -uo pipefail
+root=$PWD; R=$TMPDIR/scan; mkdir -p "$R"
+echo "on $(hostname), $(nproc) cores"
+bash stage3/apply.sh "$R/adapted" > "$R/apply.log" 2>&1 || { echo "FAIL apply"; tail -30 "$R/apply.log"; echo "VERDICT FAIL apply"; exit 1; }
+echo "PASS apply"
+entry="$R/adapted/src/tsc/tsc.ts"
+[ -f "$entry" ] || { echo "FAIL no entry at $entry"; ls "$R/adapted/src" | head; exit 1; }
+ADAMIC_TAG_WRITE_SCAN="$entry" go test ./internal/lower -run '^TestTagWriteScan$' -count=1 -v -timeout 60m > "$R/scan.log" 2>&1; r=$?
+grep -E '^\s*(TAGWRITE|TAGWRITES) ' "$R/scan.log" | sed -E 's/^\s+//; s#'"$R"'/adapted/##' > "$R/writes.txt"
+echo "exit $r, lines $(wc -l < "$R/writes.txt")"
+grep '^TAGWRITES ' "$R/writes.txt"
+grep "^TAGWRITE " "$R/writes.txt" | head -300
+echo "SHA256 $(sha256sum < "$R/writes.txt" | cut -c1-64)"
+echo "BEGIN-WRITES"; gzip -9c "$R/writes.txt" | base64 -w 0; echo; echo "END-WRITES"
+[ $r = 0 ] && echo "VERDICT OK" || { tail -30 "$R/scan.log"; echo "VERDICT FAIL scan"; false; }
