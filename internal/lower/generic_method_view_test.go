@@ -117,17 +117,16 @@ view.setMaxListeners("x");
 watcher.close();
 `},
 	} {
-		for _, extension := range []string{".a", ".ts"} {
-			t.Run(row.name+extension, func(t *testing.T) {
-				t.Parallel()
-				_, err := lowerSourceAs(t, row.source, extension)
-				if err == nil {
-					t.Fatal("lowered, but the host is handed a parameter wider than its own")
-				}
-				if want := "a function taking number seen as one taking string | number"; !strings.Contains(err.Error(), want) {
-					t.Fatalf("got %q, want %q", err, want)
-				}
-			})
-		}
+		// The row imports node:fs, and a .a imports no node: module, so it's a .ts program.
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := lowerSourceAs(t, row.source, ".ts")
+			if err == nil {
+				t.Fatal("lowered, but the host is handed a parameter wider than its own")
+			}
+			if want := "a function taking number seen as one taking string | number"; !strings.Contains(err.Error(), want) {
+				t.Fatalf("got %q, want %q", err, want)
+			}
+		})
 	}
 }
