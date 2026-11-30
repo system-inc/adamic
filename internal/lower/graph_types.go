@@ -422,18 +422,22 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 	// program-wide stops stay one each (graphAdoptionBoundary).
 	gather := f.gathered != nil
 	flows := f.graphFlows(gather)
+	w13Enter("findCycles: graphTypes: viewPairGuard")
 	if err := f.viewPairGuard(gather); err != nil && f.stop(err, true) {
 		return err
 	}
 	// The boundary's refusals come first, so the older record form, ObjectLiteral{Record}, keeps its own
 	// words; then a record of a type the graph doesn't select written into a graph slot on a cycle
 	// (#a9e21hc, #1vb0x5s); then a graph value through an expression the plan doesn't follow (#y7wexf5).
+	w13Enter("findCycles: graphTypes: graphAdoptionBoundary")
 	if err := f.graphAdoptionBoundary(gather); err != nil && f.stop(err, true) {
 		return err
 	}
+	w13Enter("findCycles: graphTypes: judgeRecordSlots")
 	if f.recordStop != nil && f.stop(f.recordStop, true) {
 		return f.recordStop
 	}
+	w13Enter("findCycles: graphTypes: graphFlows")
 	if flows != nil && f.stop(flows, true) {
 		return flows
 	}

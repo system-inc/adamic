@@ -239,7 +239,7 @@ func w13ArmNow() string {
 	w13Mutex.Lock()
 	label := w13Label
 	w13Mutex.Unlock()
-	for _, arm := range []string{"checkViewArrays", "judgeCheckedViewReads", "graphTypes", "resolveCountTypes"} {
+	for _, arm := range []string{"viewPairGuard", "graphAdoptionBoundary", "judgeRecordSlots", "graphFlows", "checkViewArrays", "judgeCheckedViewReads", "graphTypes", "resolveCountTypes"} {
 		if strings.HasSuffix(label, arm) {
 			return arm
 		}
@@ -307,6 +307,7 @@ func (l *lowering) w13RunEnd(err error) {
 	fmt.Fprintf(os.Stderr, "W13 RUN run=%d findings=%d direct=%t judgeCheckedViewReadsRan=%t viewArrayUses=%d usesInTrappedUnits=%d useStops=%d useStopsInTrappedUnits=%d viewArrayCasts=%d castsInTrappedUnits=%d castStops=%d castStopsInTrappedUnits=%d checkViewArraysStops=%d unplaced=%d distinct=%d\n",
 		run, len(stops), direct, w13Run.judged, w13Run.uses, w13Run.usesTrapped, w13Run.useStops, w13Run.useStopsTrapped, w13Run.casts, w13Run.castsTrapped, w13Run.castStops, w13Run.castStopsTrapped, w13Run.viewStops, w13Run.viewUnplaced, len(w13Run.stopTexts))
 	keys := []string{}
+	slotKeys := []string{}
 	for _, stop := range stops {
 		arm := w13Run.arms[stop.Error()]
 		if arm == "" {
@@ -330,11 +331,54 @@ func (l *lowering) w13RunEnd(err error) {
 				trapped = "yes"
 			}
 		}
-		fmt.Fprintf(os.Stderr, "W13 FINDING run=%d arm=%s site=%s words=%s repeat=%s trappedUnit=%s\n", run, arm, w13Base(site), w13Short(kind+": "+what, 160), repeat, trapped)
+		unitName := "-"
+		if unit := l.firstLinkPassUnit(site); site != "" && unit != nil {
+			unitName = l.firstLinkUnitName(unit)
+			unitName = unitName[strings.LastIndex(unitName, "/")+1:]
+		}
+		slot, slotSeen := w13RecordSlots[stop.Error()], "-"
+		if slot != "" {
+			slotSeen = "no"
+			if w13SlotsSeen[slot] {
+				slotSeen = "yes"
+			}
+			slotKeys = append(slotKeys, slot)
+		}
+		fmt.Fprintf(os.Stderr, "W13 FINDING run=%d arm=%s sub=%s site=%s unit=%q slot=%q slotSeenBefore=%s repeat=%s trappedUnit=%s words=%s\n", run, arm, w13Sub(arm, what), w13Base(site), unitName, slot, slotSeen, repeat, trapped, w13Short(kind+": "+what, 200))
 	}
 	for _, key := range keys {
 		w13Seen[key] = true
 	}
+	for _, slot := range slotKeys {
+		w13SlotsSeen[slot] = true
+	}
+}
+
+// w13RecordSlots is each record-slot stop's slot, by its text: the write's kind, field and holder, or the cell; and
+// w13SlotsSeen each slot an earlier run's finding named.
+var (
+	w13RecordSlots = map[string]string{}
+	w13SlotsSeen   = map[string]bool{}
+)
+
+// w13Sub is the graphTypes sub-judgment a finding of arm with words what came from, the boundary's by its words.
+func w13Sub(arm, what string) string {
+	if arm != "graphAdoptionBoundary" {
+		return arm
+	}
+	for _, sub := range []struct{ words, name string }{
+		{"a dynamic-shape object", "dynamicShape"},
+		{"whose provenance the host binding holds", "hostView"},
+		{"whose result lowering makes outside", "unplanned"},
+		{"[key, value] pair", "unplannedPair"},
+		{"a NodeArray on a cycle", "nodeArray"},
+		{"decodeJson<", "decode"},
+	} {
+		if strings.Contains(what, sub.words) {
+			return sub.name
+		}
+	}
+	return "boundaryOther"
 }
 
 // w13Taken prints how firstLinkPass took one of findCycles' findings: trapped its unit, passed it over as a repeat,

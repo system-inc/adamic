@@ -299,7 +299,6 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) (err error) {
 		if finder.gathered != nil && len(finder.gathered.stops) != 0 {
 			finder.gathered.rerun = true
 		}
-		w13Findings(finder.gathered)
 		return finder.findings()
 	}
 	w13Enter("findCycles: resolveCountTypes")
@@ -316,7 +315,6 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) (err error) {
 	if err := l.checkLazyViewReads(); err != nil && finder.stop(err, true) {
 		return err
 	}
-	w13Findings(finder.gathered)
 	return finder.findings()
 }
 
