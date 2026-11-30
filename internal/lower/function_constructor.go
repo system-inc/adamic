@@ -1028,6 +1028,13 @@ func (l *lowering) allocatorGetterShapeWhy(cast *ast.Node) (*ast.Node, string) {
 		}
 	}
 	if declaration == nil || l.closedKindFunctionSymbol(declaration) != symbol || len(constructs[0].Parameters()) != len(declaration.Parameters())-1 {
+		if raw := l.checker.GetSymbolAtLocation(operand); raw != nil { // probe, never for landing
+			resolved := "nil"
+			if symbol != nil {
+				resolved = fmt.Sprintf("function %v value %v alias %v decls %d", symbol.Flags&ast.SymbolFlagsFunction != 0, symbol.Flags&ast.SymbolFlagsValue != 0, symbol.Flags&ast.SymbolFlagsAlias != 0, len(symbol.Declarations))
+			}
+			fmt.Fprintf(os.Stderr, "ROADPROBE check14 %s raw alias %v function %v decls %d; resolved %s; declaration found %v\n", operand.Text(), raw.Flags&ast.SymbolFlagsAlias != 0, raw.Flags&ast.SymbolFlagsFunction != 0, len(raw.Declarations), resolved, declaration != nil)
+		}
 		return nil, "check 14"
 	}
 	if as.Type.Kind == ast.KindIntersectionType && !l.allocatorIntersectionCast(as.Type, symbol, made) {
