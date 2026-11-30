@@ -1,0 +1,1 @@
+awaits #xsz58fz: the global isNaN read as a value, not called, stops as reading isNaN until it lowers as parseFloat's value reads do

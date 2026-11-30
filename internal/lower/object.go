@@ -1029,10 +1029,10 @@ func refusedRandom(l *lowering, node *ast.Node) error {
 
 // builtin lowers a call that a lowering of its own takes ahead of an ordinary call: a host value's
 // (process, node:fs, Buffer), a library global's or member's (Math, Object, JSON, Number, Reflect.get,
-// Array.isArray and Array.from, Date.now, Intl.Collator's compare, parseInt and parseFloat), a library
-// method on an array, map, set, string or number, a RegExp's, a method the program declares
-// (userMethodCall, detachedOwnCall), and input. isBuiltin is false for any call none of them take,
-// which its callers lower as an ordinary call.
+// Array.isArray and Array.from, Date.now, Intl.Collator's compare, parseInt, parseFloat, isNaN and
+// isFinite), a library method on an array, map, set, string or number, a RegExp's, a method the program
+// declares (userMethodCall, detachedOwnCall), and input. isBuiltin is false for any call none of them
+// take, which its callers lower as an ordinary call.
 func (l *lowering) builtin(node *ast.Node) (ir.Expression, bool, error) {
 	l.inspectorRecordBuiltUse(node)
 	if value, known, err := l.processValue(node); known {
@@ -1093,6 +1093,13 @@ func (l *lowering) builtin(node *ast.Node) (ir.Expression, bool, error) {
 	}
 	// The global parseInt and parseFloat are Number's, the same functions.
 	if l.isLibraryGlobal(callee, "parseInt") || l.isLibraryGlobal(callee, "parseFloat") {
+		return l.numberCall(node, callee.Text())
+	}
+	// The global isNaN and isFinite are Number's on a number (#8dytqgc). On anything else JavaScript
+	// coerces first, as Number(x) does, so isNaN('x') is true where Number.isNaN('x') is false, but no
+	// program hands them one: lib types their parameter number, and a value typed any is refused when
+	// it's read (refuseAnyValue). numberCall's stop of a non-number argument stands guard all the same.
+	if l.isLibraryGlobal(callee, "isNaN") || l.isLibraryGlobal(callee, "isFinite") {
 		return l.numberCall(node, callee.Text())
 	}
 	if callee.Kind != ast.KindPropertyAccessExpression {
