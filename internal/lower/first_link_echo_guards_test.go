@@ -66,8 +66,9 @@ func TestFirstLinkRangeUnionStopInAHelperTrapsItsMaker(t *testing.T) {
 	}
 }
 
-// firstLinkEchoRows holds a first-link lowering to its rows: no Echo among them, no judgment abandoned, and each
-// row's unit and phase as want gives them, in order.
+// firstLinkEchoRows holds a first-link lowering to its rows: no Echo among them, no judgment abandoned, no stop met
+// again and passed over (TrapRepeatsPassedOver, #wavembw wall 12 A), and each row's unit and phase as want gives
+// them, in order.
 func firstLinkEchoRows(t *testing.T, program *ir.Program, err error, want [][2]string) {
 	t.Helper()
 	if err != nil {
@@ -83,6 +84,9 @@ func firstLinkEchoRows(t *testing.T, program *ir.Program, err error, want [][2]s
 	}
 	if len(program.TrapJudgmentsAbandoned) != 0 {
 		t.Errorf("TrapJudgmentsAbandoned: got %+v, want none", program.TrapJudgmentsAbandoned)
+	}
+	if len(program.TrapRepeatsPassedOver) != 0 {
+		t.Errorf("TrapRepeatsPassedOver: got %+v, want none", program.TrapRepeatsPassedOver)
 	}
 }
 
@@ -136,7 +140,8 @@ func TestFirstLinkCapturedVariableOfATrappedUnitIsPassedOver(t *testing.T) {
 // relay, live too, hands it what trapped hands relay before Math.random traps trapped. Once live traps, the pass runs
 // again and meets c inside a trapped unit, which the pass-over passes over, so the pass judges on.
 // Mutants (first_link_echo_guards.mutants.md): the pass-over widened to every captured variable once any unit is
-// trapped, and live's stop goes missing; the pass-over dropped, and the rerun's c is a Gap.
+// trapped, and live's stop goes missing; the pass-over dropped, and the rerun meets c again, a repeat the gathered
+// pass passes over and counts (a Gap before #wavembw wall 12 A).
 func TestFirstLinkLiveCapturedVariableIsStillJudged(t *testing.T) {
 	t.Parallel()
 	program, err := lowerFirstLinkTS(t, "function live(c: unknown): number {\n\tconst read = (): unknown => c;\n\treturn read() === undefined ? 0 : 1;\n}\nfunction relay(d: unknown): number {\n\treturn live(d);\n}\nfunction trapped(b: unknown): number {\n\treturn relay(b) + Math.random();\n}\nconsole.log(`${relay(0) + trapped(0)}`);\n", true)
@@ -164,7 +169,8 @@ func TestFirstLinkLooseInitOfATrappedUnitIsPassedOver(t *testing.T) {
 // and still stops findCycles there, where trapped hands copy a Holder of its own before Math.random traps trapped.
 // Once copy traps, the pass runs again and meets the spread inside a trapped unit, which the pass-over passes over.
 // Mutants (first_link_echo_guards.mutants.md): the pass-over widened to every initialization once any unit is
-// trapped, and copy's stop goes missing; the pass-over dropped, and the rerun's spread is a Gap.
+// trapped, and copy's stop goes missing; the pass-over dropped, and the rerun meets the spread again, a repeat the
+// gathered pass passes over and counts (a Gap before #wavembw wall 12 A).
 func TestFirstLinkLiveLooseInitIsStillJudged(t *testing.T) {
 	t.Parallel()
 	program, err := lowerFirstLinkTS(t, looseHolder+"function copy(holder: Holder): Holder {\n    return { ...holder };\n}\nfunction trapped(): number {\n    return copy({ x: 2, data: 0 }).x + Math.random();\n}\nconsole.log(String(copy({ x: 1, data: 0 }).x + trapped()));\n", true)
@@ -213,8 +219,9 @@ func TestFirstLinkForwardedCallbackOfATrappedUnitIsPassedOver(t *testing.T) {
 
 // A live forwarded callback still stops findCycles, which traps the callback, and the rerun passes over it: make is
 // live, so its callback is judged, though trapped traps first (Compiler's condition on #nxb3xh1).
-// Mutants (first-link-forwarded-frame.mutants.md): the pass-over dropped, and the rerun meets the callback again, a Gap; the
-// pass-over widened to every closure once any unit is trapped, and the callback's row goes missing.
+// Mutants (first-link-forwarded-frame.mutants.md): the pass-over dropped, and the rerun meets the callback again, a
+// repeat the gathered pass passes over and counts (a Gap before #wavembw wall 12 A); the pass-over widened to every
+// closure once any unit is trapped, and the callback's row goes missing.
 func TestFirstLinkLiveForwardedCallbackIsStillJudged(t *testing.T) {
 	t.Parallel()
 	program, err := lowerFirstLinkTS(t, forwardedCycle("")+"function trapped(): number {\n\treturn Math.random();\n}\nconsole.log(`${make() + trapped()}`);\n", true)

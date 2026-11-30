@@ -41,8 +41,11 @@ type firstLinkMainRange struct {
 // earlier one of the same run trapped is passed over, as a run again would never meet it. A Gap, an Echo or
 // an Error is that stop's row, named in TrapJudgmentsAbandoned as it is alone, and the stops after it are still
 // taken; then the pass never runs again. A gathered run judged past that stop, so there its entry marks the
-// pass's rows after it Suspect, not code left unjudged: it warns more than it must, never less. Otherwise the
-// pass runs again only when its findings say a judgment stopped short (firstLinkFindings.rerun).
+// pass's rows after it Suspect, not code left unjudged: it warns more than it must, never less. A gathered stop at
+// a site the pass recorded in an earlier run is no Gap (#wavembw wall 12 A): met with the same words, it's passed
+// over and counted in Program.TrapRepeatsPassedOver, and every row after it is Suspect; met with other words, it's
+// recorded as its unit's row. Otherwise the pass runs again only when its findings say a judgment stopped short
+// (firstLinkFindings.rerun) and the run recorded a stop it hadn't before.
 //
 // A first-link lowering hands every whole-program pass here, stopped or not (err nil), so the checker's
 // relation budget is read after each of its runs, the first included, and once more before each run again,
@@ -65,15 +68,20 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 		return true
 	}
 	seen := map[string]bool{}
+	// recorded is, for a gathered pass, each stop it recorded in an earlier run, by its site and its words.
+	recorded := map[string]bool{}
 	for {
 		if spent() {
 			return nil
 		}
 		stops, rerun := []error{err}, true
 		var gathered *firstLinkFindings
-		if errors.As(err, &gathered) {
+		isGathered := errors.As(err, &gathered)
+		if isGathered {
 			stops, rerun = gathered.stops, gathered.rerun
 		}
+		// recordedNew is whether this run of a gathered pass recorded a stop it hadn't before.
+		recordedNew := false
 		// trapped is each unit this run's stops have trapped.
 		trapped := map[*ast.Node]bool{}
 		for index, stop := range stops {
@@ -94,6 +102,24 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 			if firstLinkWithin(unit, trapped) {
 				continue
 			}
+			words := row.Kind + ": " + row.Reason
+			key := row.Site + "\x00" + words
+			// A gathered pass that meets a stop again, at a site it recorded in an earlier run with the same words,
+			// passes it over (#wavembw wall 12 A, Compiler's ruling): a finding the program's shared types make, a
+			// dynamic-shape object in a graph program on tsc, is met wherever its type is, so its unit's trap can't
+			// take it away, and taking it as a Gap abandoned the judgment of every unit past it. It's counted, and
+			// every row after it is Suspect (firstLinkRepeatPassedOver). The key is the site and the words both: a
+			// new finding at a recorded site is recorded, as the unit's own row, its unit trapped already.
+			if isGathered && seen[row.Site] && unit != nil {
+				if recorded[key] {
+					l.firstLinkRepeatPassedOver(name, row.Site, words)
+					continue
+				}
+				recorded[key], recordedNew = true, true
+				row.Unit = l.firstLinkUnitName(unit)
+				l.firstLinkRecord(row, nil)
+				continue
+			}
 			_, echo := l.firstLinkTrappedAt(unit)
 			switch {
 			case unit == nil || seen[row.Site]:
@@ -112,9 +138,14 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 				continue
 			}
 			seen[row.Site] = true
+			recorded[key], recordedNew = true, true
 			trapped[unit] = true
 			row.Unit = l.firstLinkUnitName(unit)
 			l.firstLinkStubUnit(unit, l.firstLinkRecord(row, unit))
+		}
+		// A gathered run that recorded nothing new met only what earlier runs recorded, so a run again would too.
+		if isGathered && !recordedNew {
+			rerun = false
 		}
 		if !rerun {
 			return nil
@@ -247,6 +278,19 @@ func (l *lowering) firstLinkRewriteSkip(name string, rewrites bool) {
 	}
 	l.firstLinkRewriteSkipped = true
 	l.result.TrapRewritesSkipped = append(l.result.TrapRewritesSkipped, name)
+}
+
+// firstLinkRepeatPassedOver counts a stop a gathered pass met again and passed over (Program.TrapRepeatsPassedOver),
+// once for each time, and makes every row after it Suspect.
+func (l *lowering) firstLinkRepeatPassedOver(name, site, words string) {
+	l.firstLinkRepeatPassed = true
+	for index, repeat := range l.result.TrapRepeatsPassedOver {
+		if repeat.Pass == name && repeat.Site == site && repeat.Words == words {
+			l.result.TrapRepeatsPassedOver[index].Count++
+			return
+		}
+	}
+	l.result.TrapRepeatsPassedOver = append(l.result.TrapRepeatsPassedOver, ir.TrapRepeatPassedOver{Pass: name, Site: site, Words: words, Count: 1})
 }
 
 // firstLinkJudgmentAbandon notes that a pass that only judges the IR gave up past row, its stop: a Gap, an
