@@ -2,6 +2,7 @@ package lower
 
 import (
 	"reflect"
+	"slices"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
@@ -95,6 +96,27 @@ var sourceSlotNamedKinds = map[reflect.Type]bool{
 	reflect.TypeOf(ir.Labeled{}):         true,
 }
 
+// isFunctionConstructorWrite reports whether target is a recorded write of an admitted
+// function constructor. Rule C does not treat it as a checked-view write: the slot is
+// laid at the written property's declared type, and eligibility excludes aliases of this.
+// It also takes that nothing on the prototype chain can intercept or refuse the write while
+// the body runs, which stands on three rules (Language on #v74rtjf): a constructor whose
+// prototype the program touches is no candidate (closedKindNewOnlyFunctions);
+// no-optional-widening refuses a view of Object.prototype that holds the field; and
+// Object.freeze on a shape not proven by a plain literal is NotYet, as Object.defineProperty
+// is refused. Lifting either of the last two must ask this question again.
+func (l *lowering) isFunctionConstructorWrite(target *ast.Node) bool {
+	if target.Kind != ast.KindPropertyAccessExpression || ast.SkipParentheses(target.AsPropertyAccessExpression().Expression).Kind != ast.KindThisKeyword {
+		return false
+	}
+	declaration := ast.GetContainingFunction(target)
+	if declaration == nil || declaration.Kind != ast.KindFunctionDeclaration {
+		return false
+	}
+	constructor := l.functionConstructorRoads().constructors[l.closedKindFunctionSymbol(declaration)]
+	return constructor != nil && slices.Contains(constructor.writes, target)
+}
+
 // recordSourceSlotWrite records target, an object field write through a checked view whose stop is
 // stop, as written for certifySourceSlots, and gives back nil where it was, or the stop to give. Only the
 // whole left side of a plain `=` statement is recorded (hostMemberAssignment): a compound, a logical or a
@@ -107,6 +129,9 @@ var sourceSlotNamedKinds = map[reflect.Type]bool{
 // (checkSourceSlotPending, Adamic's ruling on #rgrtt32). A fresh object or array literal is made as the slot
 // it's written into (freshOrWidened), so it's recorded as the field's own type.
 func (l *lowering) recordSourceSlotWrite(target *ast.Node, field *ast.Symbol, stop error) error {
+	if l.isFunctionConstructorWrite(target) {
+		return nil
+	}
 	if l.sourceSlotsJudged {
 		return stop
 	}
@@ -159,6 +184,9 @@ const sourceSlotNullishWrite = "writing undefined or null into a checked field, 
 // `&&=` can store their right side, and arithmetic or `++`/`--` stores a number or a string; a write whose
 // value this can't name (a destructuring or a for-in or for-of target) stops where the field may hold either.
 func (l *lowering) sourceSlotScalarWrite(target *ast.Node, field *ast.Symbol) error {
+	if l.isFunctionConstructorWrite(target) {
+		return nil
+	}
 	// The indexed walk asks every keyed access (viewSiteAccesses), a read among them, and a read writes nothing.
 	if !ast.IsAssignmentTarget(target) {
 		return nil
