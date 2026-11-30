@@ -51,7 +51,11 @@ to the head that made it. Its command is the map's waveRecipes, matched by sha25
 probe commit's manifest, read by git. A wave job naming the head holds the gate when its whole log, given with --log and
 held to the row's logSha256, attributes 0 units newly stopping to the head, its probe's code is main's, and its base, the
 wave's, is fresh or passes stale as a pair's does (judge_wave). One attributing a unit newly stopping to the head refuses
-the gate, naming the unit. A head no wave names falls back to its own pair.
+the gate, naming the unit. A head no wave names falls back to its own pair. A stacked --parent child counts a wave only
+when the wave lays the stack cumulatively, each head on the one below, and its manifest names the child's whole parent
+chain in order; the child is judged by its own attribution, and an out-of-order or incomplete chain falls back to its
+pair (Compiler, Nov 30 on #dkq37g5). The probe's code is every script main's stage3/census/wave/prepare.py lists in its
+SCRIPTS, read by Python's parser, and units-compare.py, each held to main's bytes, and the probe holds nothing else.
 
 mutants-red holds one job per mutant the head's *.mutants.md declares, each its own command, cloud/gates/mutants-red.sh
 with that mutant written in, red at the head by the line the recipe prints only when the mutant's own test failed. An
@@ -70,6 +74,7 @@ only ride the head's own commit.
 """
 
 import argparse
+import ast
 from datetime import datetime
 import fnmatch
 import hashlib
@@ -82,7 +87,7 @@ import sys
 
 
 MapPath = "cloud/gates/diff-to-gates.json"
-MapVersion = 8
+MapVersion = 9
 ShaPattern = re.compile(r"[0-9a-f]{40}\Z")
 
 # The map's definitions this script reads, word for word. A changed definition is a changed rule, so the script refuses
@@ -125,11 +130,12 @@ PairedGates = ("admission-delta", "unit-census-entry", "unit-census-directory")
 StackDepth = 5
 # The unit census gates a wave job also holds (Compiler, Nov 30 on #bbssdcy), each by the pass its map recipe runs
 WaveGates = {"unit-census-entry": "entry", "unit-census-directory": "directory"}
-# The wave's code as stage3/census/wave/prepare.py copies it into the probe, each beside where main's tip holds it: the
-# probe's copies are the judge, so a wave job counts only when every one is main's
-WaveScripts = {"wave.sh": "stage3/census/wave/wave.sh", "wave.py": "stage3/census/wave/wave.py",
-               "run.sh": "stage3/census/wave/run.sh", "tables.py": "stage3/census/wave/tables.py",
-               "units-compare.py": "cloud/gates/units-compare.py"}
+# The wave's code: stage3/census/wave/prepare.py copies every name its SCRIPTS tuple holds from its own directory into
+# the probe, and cloud/gates/units-compare.py beside them (wave_scripts). The probe's copies are the judge, so a wave job
+# counts only when every one is main's and its probe holds nothing prepare doesn't lay.
+WaveDirectory = "stage3/census/wave/"
+WavePrepare = WaveDirectory + "prepare.py"
+WaveComparator = "units-compare.py"
 # The lines stage3/census/wave/wave.py prints that the script reads whole: its opening (main), and its last two
 # (verdict). Its HEAD, CHANGE and ADDED records are JSON after their word, read in wave_attribution.
 WaveOpening = re.compile(r"WAVE base=([0-9a-f]{40}) pass=(entry|directory) scratch=.+\Z")
@@ -1185,19 +1191,106 @@ def wave_attribution(log, manifest, selected):
     return {"heads": heads, "newly": newly, "totals": last[0], "verdict": last[1]}, None
 
 
+def wave_scripts(source):
+    """The names main's stage3/census/wave/prepare.py copies into a probe from its own directory, (names, None), or
+    (None, why) when they can't be read, and no wave job counts. They're its one `SCRIPTS = (...)` at the top level, a
+    tuple of plain file names, read by Python's own parser and never run: a script prepare starts copying is checked
+    against main's bytes the day it lands, where a list kept here would miss it (patches.py, Correctness' #xdth0wm).
+    Any other assignment to SCRIPTS anywhere in the file refuses, since its tuple might then not be what prepare copies."""
+    if source is None:
+        return None, f"main holds no {WavePrepare}, so the code a probe lays can't be read"
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, ValueError) as error:
+        return None, f"main's {WavePrepare} doesn't parse ({error})"
+    assigned = [node for node in ast.walk(tree) if isinstance(node, (ast.Assign, ast.AugAssign, ast.AnnAssign))
+                and any(isinstance(target, ast.Name) and target.id == "SCRIPTS"
+                        for target in (node.targets if isinstance(node, ast.Assign) else [node.target]))]
+    if len(assigned) != 1 or not isinstance(assigned[0], ast.Assign) or assigned[0] not in tree.body:
+        return None, f"main's {WavePrepare} assigns SCRIPTS {len(assigned)} times, not once at its top level"
+    try:
+        names = ast.literal_eval(assigned[0].value)
+    except ValueError:
+        names = None
+    if (not isinstance(names, tuple) or not names or len(set(names)) != len(names) or WaveComparator in names
+            or not all(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9._-]*", name) for name in names)):
+        return None, f"main's {WavePrepare} SCRIPTS isn't a tuple of file names"
+    return names, None
+
+
+def wave_chain(manifest, number, chain, stack_base):
+    """Why the wave didn't lay a stacked `--parent` child on its whole parent chain, or None when it did (Compiler, Nov 30
+    on #dkq37g5: the wave lays the stack cumulatively, each head on the one below, and its manifest names the child's
+    whole parent chain in order). chain is the stack as --parent names it, the child first, down to the root.
+
+    The chain is walked from the child down the manifest's own links, stage3/census/wave/prepare.py's laid_from_head (the
+    earlier head a patch was laid from, or null for main's merge base) and laid_from (that head's sha): each link names a
+    head listed before it, the last is laid from the stack's base on main, and the heads walked are the chain, every one.
+    So each member's patch is its own commit, the child's alone among them, and its attribution is its own."""
+    heads = manifest["heads"]
+    if any("laid_from_head" not in item or "laid_from" not in item for item in heads):
+        return ("its manifest names no laid_from_head, as stage3/census/wave/prepare.py wrote before stacked heads were "
+                "laid on their parents, so the child's patch may hold the stack below it")
+    walked, at = [], number
+    while at is not None:
+        item = heads[at - 1]
+        walked.append(item["sha"])
+        below = item["laid_from_head"]
+        if below is None:
+            if item["laid_from"] != stack_base:
+                return (f"it lays {item['sha'][:8]} from {str(item['laid_from'])[:8]}, neither a head below it nor the "
+                        f"stack's base {stack_base[:8]}")
+        elif type(below) is not int or not 1 <= below < at:
+            return (f"its chain is out of order: head {at}, {item['sha'][:8]}, is laid from head {below!r}, which isn't "
+                    "listed before it")
+        elif item["laid_from"] != heads[below - 1]["sha"]:
+            return (f"it lays {item['sha'][:8]} from {str(item['laid_from'])[:8]}, not head {below}, "
+                    f"{heads[below - 1]['sha'][:8]}")
+        at = below
+    if walked != chain:
+        named = {item["sha"] for item in heads}
+        missing = [member[:8] for member in chain if member not in named]
+        return (f"it lays the child on {' on '.join(sha[:8] for sha in walked[1:]) or 'main'}, not its whole parent "
+                f"chain {' on '.join(sha[:8] for sha in chain[1:])}"
+                + (f": {', '.join(missing)} isn't in the wave" if missing else ""))
+    return None
+
+
 def wave_reading(row, manifest, number, wave, head, main, repository, overlap, selected):
     """(held, None, False) when the wave job holds the head's census gate in its pass, or (None, why, red): red when the
     wave attributes a unit newly stopping to the head, which refuses the gate, and otherwise why the job isn't read, so
-    the head's own pair decides (judge_wave)."""
+    the head's own pair decides (judge_wave).
+
+    A head with no --parent counts a wave whose patch for it starts at its own parent. A stacked child counts one that
+    lays its whole parent chain (wave_chain), and is judged by its own attribution, whatever its parents' say."""
     member = manifest["heads"][number - 1]
     place = f"{row['id']}'s {selected} wave on base {manifest['base'][:8]}, the head {number} of {len(manifest['heads'])}"
-    parent = repository.text("rev-parse", "--verify", "-q", head + "^").strip()
-    if member.get("merge_base") != parent:
-        return None, (f"{place}, laid the head's patch from {str(member.get('merge_base'))[:8]}, not its parent "
-                      f"{parent[:8]}, so it measured more than the head's own commit"), False
-    for name, path in WaveScripts.items():
-        if wave["scripts"][name] is None or repository.show(row["atSha"], "probe/" + name) != wave["scripts"][name]:
-            return None, f"{place}, ran a probe/{name} that isn't main's {path}", False
+    laid = ""
+    if wave["stack"] is None:
+        parent = repository.text("rev-parse", "--verify", "-q", head + "^").strip()
+        if member.get("merge_base") != parent:
+            return None, (f"{place}, laid the head's patch from {str(member.get('merge_base'))[:8]}, not its parent "
+                          f"{parent[:8]}, so it measured more than the head's own commit"), False
+    else:
+        chain = [head, *wave["stack"]["parents"]]
+        unchained = wave_chain(manifest, number, chain, wave["stack"]["base"])
+        if unchained:
+            return None, f"{place}, doesn't count for a stacked child: {unchained}", False
+        laid = f", laid on its whole parent chain {' on '.join(sha[:8] for sha in chain[1:])}"
+    if wave["scripts"] is None:
+        return None, f"{place}, isn't read: {wave['scriptsWhy']}", False
+    for name, script in wave["scripts"].items():
+        if script is None or repository.show(row["atSha"], "probe/" + name) != script:
+            source = "cloud/gates/" + name if name == WaveComparator else WaveDirectory + name
+            return None, f"{place}, ran a probe/{name} that isn't main's {source}", False
+    # Every file of the probe is one prepare lays: its manifest, a patch it names, or a script held to main's bytes above.
+    # wave.py imports from its own directory first, so a file beside it, a json.py, would be the judge too.
+    expected = {"probe/manifest.json", *("probe/" + name for name in wave["scripts"]),
+                *("probe/" + str(item.get("patch")) for item in manifest["heads"])}
+    listed = repository.git("ls-tree", "-r", "-z", "--name-only", row["atSha"], "--", "probe/").stdout.split(b"\0")
+    extra = sorted({name.decode(errors="replace") for name in listed if name} - expected)
+    if extra:
+        return None, f"{place}, laid {', '.join(extra)} in its probe, which prepare.py doesn't lay", False
     log = wave["logs"].get(row.get("logSha256"))
     if log is None:
         return None, (f"{place}, isn't read: its whole log isn't given, `ahra loom job {row['id']} --log --sha256 "
@@ -1217,7 +1310,7 @@ def wave_reading(row, manifest, number, wave, head, main, repository, overlap, s
     stale, refused = paired_base(repository, manifest["base"], f"the wave's base {manifest['base'][:8]}", main, overlap)
     if refused:
         return None, f"{place}, {refused}", False
-    return (f"{place}: 0 newly stopping at the head ({attributed['cleared']} cleared, {attributed['moved']} moved), "
+    return (f"{place}{laid}: 0 newly stopping at the head ({attributed['cleared']} cleared, {attributed['moved']} moved), "
             f"{stale or 'fresh'}; the wave's {attribution['totals']}, {attribution['verdict']}"), None, False
 
 
@@ -1615,14 +1708,15 @@ def judge(arguments):
     diff.overlap = overlap
     # The wave census, the unit census gates' second recipe (judge_wave): the map's recipes, the wave's code as main's tip
     # holds it, the whole logs given, and what each wave job that decided a gate found, printed as the wave-census row
-    scripts = {}
-    for name, path in WaveScripts.items():
-        if path.startswith("cloud/gates/"):
-            text = gate_file(name)  # with --gates, that directory's, as every recipe is
-            scripts[name] = None if text is None else text.encode()
-        else:
-            scripts[name] = repository.show(main, path)
-    wave ={"recipes": gates_map["waveRecipes"], "scripts": scripts, "logs": read_logs(arguments.log), "read": {}}
+    names, unread = wave_scripts(repository.show(main, WavePrepare))
+    scripts = None
+    if names is not None:
+        scripts = {name: repository.show(main, WaveDirectory + name) for name in names}
+        comparator = gate_file(WaveComparator)  # with --gates, that directory's, as every recipe is
+        scripts[WaveComparator] = None if comparator is None else comparator.encode()
+    # A stacked child's wave lays its whole parent chain from the stack's base on main (wave_chain)
+    wave = {"recipes": gates_map["waveRecipes"], "scripts": scripts, "scriptsWhy": unread, "logs": read_logs(arguments.log),
+            "read": {}, "stack": {"parents": parents, "base": diff.base} if parents else None}
     diff.waves = wave["read"]
 
     report = {"head": head, "main": main, "base": diff.base, "commits": len(diff.commits), "liveHole": arguments.live_hole,

@@ -16,7 +16,9 @@ test_a_stale_pair_sharing_a_file_refuses. And a stacked `--parent` child read as
 so one two commits on its parent passes (Compiler on #etgb12g, Nov 29), goes red on
 test_a_child_two_commits_on_its_parent_refuses. And a wave job read for every head with its stack's check dropped, so
 a head the wave never named is judged by another head's attribution (Compiler, Nov 30 on #bbssdcy), goes red on
-test_a_head_the_wave_doesnt_name_falls_back_to_its_own_pair.
+test_a_head_the_wave_doesnt_name_falls_back_to_its_own_pair. And a stacked child's wave read with only the child's
+own link checked, so a wave that left its parent out and laid it from main counts for it (Compiler, Nov 30 on #dkq37g5),
+goes red on test_a_child_whose_chain_is_incomplete_falls_back_to_its_pair.
 
 Each mutant is put into a copy of cloud/ in a scratch directory, so the tree is never written. A mutant is caught only when its
 test fails on an assertion (`FAIL: <test>`), never on an error: a mutant that breaks the module proves nothing about the
@@ -71,6 +73,9 @@ mutants = [
         ('        named = [number for number, item in enumerate(manifest["heads"], 1) if item["sha"] == head]\n',
          '        named = [number for number, item in enumerate(manifest["heads"], 1)]\n'),
     ], [tests + "test_a_head_the_wave_doesnt_name_falls_back_to_its_own_pair"]),
+    ("a child counted without its whole chain", script, [
+        ("    if walked != chain:\n", "    if walked[0] != chain[0]:\n"),
+    ], [tests + "test_a_child_whose_chain_is_incomplete_falls_back_to_its_pair"]),
 ]
 
 
