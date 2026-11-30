@@ -313,9 +313,7 @@ func (l *lowering) firstLinkMainAt(unit *ast.Node) (start, length int, placed bo
 // length. Then every helper whose owners are all trapped now is stubbed too (firstLinkStubHelpers).
 func (l *lowering) firstLinkStubUnit(unit *ast.Node, stub ir.Panic) {
 	defer l.firstLinkStubHelpers()
-	for index, declaration := range l.functionNodes {
-		l.firstLinkStubDeclared(index, declaration, unit, stub)
-	}
+	l.firstLinkStubPlaced(unit, stub)
 	if firstLinkFunctionUnit(unit) {
 		return
 	}
