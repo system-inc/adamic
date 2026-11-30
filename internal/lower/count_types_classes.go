@@ -86,6 +86,7 @@ var resolveCountTypesCompare atomic.Bool
 func (l *lowering) countTypeTargets(types map[int]*checker.Type) error {
 	l.result.FunctionTypeTargets = nil
 	l.uncalledCountTargets, l.reachedCountTargets = nil, nil
+	l.countTypeRowsProbe(types) // A probe, never for main (count_types_rows_probe.go).
 	cut := l.countTypeReach()
 	if err := l.countTypeRows(types, cut); err != nil {
 		return err
