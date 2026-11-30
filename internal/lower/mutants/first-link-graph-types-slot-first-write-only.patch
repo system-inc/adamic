@@ -1,0 +1,11 @@
+--- a/internal/lower/cycles.go
++++ b/internal/lower/cycles.go
+@@ -629,7 +629,7 @@
+ 	var first error
+ 	// note notes value's record slot at write, or, in a gathering run, at every unproven write of the slot.
+ 	note := func(value *checker.Type, write *fresh.Write, kind fresh.WriteKind, name string) {
+-		if !gather {
++		if true {
+ 			f.noteRecordSlot(value, holder, write)
+ 			return
+ 		}

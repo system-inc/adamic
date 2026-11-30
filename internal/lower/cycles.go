@@ -3,6 +3,7 @@ package lower
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -614,8 +615,38 @@ func (f *cycleFinder) weak(proven *checker.Type) bool {
 
 // slotsOf refuses the first of a type's mutable slots that can close a cycle, unless every write
 // into it is proven not to (fresh.go): then it stands, and a refusal names the write that isn't.
+//
+// A first-link run of findCycles (f.gathered) goes on past that slot to every other of the type's slots, and notes
+// every unproven write of each for judgeRecordSlots (cycleUnprovenEvery), each at its own site, where any other
+// notes the slot's first unproven write alone: on tsc, TransformationContext's onSubstituteNode, written in every
+// transformer, trapped one writer's unit a run, one run each (#wavembw wall 13, J-256ccfc). Each write is proven or
+// not by itself (fresh.ProveWrites), so noting the later ones takes nothing from the first. It returns the first
+// refusal, the seed graphTypes reads, as any other does.
 func (f *cycleFinder) slotsOf(holder *checker.Type) error {
 	l := f.l
+	gather := f.gathered != nil
+	// first is the first refusal a gathering run met, which it returns once every slot is judged.
+	var first error
+	// note notes value's record slot at write, or, in a gathering run, at every unproven write of the slot.
+	note := func(value *checker.Type, write *fresh.Write, kind fresh.WriteKind, name string) {
+		if !gather {
+			f.noteRecordSlot(value, holder, write)
+			return
+		}
+		for _, each := range f.cycleUnprovenEvery(kind, holder, name) {
+			f.noteRecordSlot(value, holder, each)
+		}
+	}
+	// taken says whether refusal is slotsOf's answer now: the first, unless it gathers.
+	taken := func(refusal error) bool {
+		if !gather {
+			return true
+		}
+		if first == nil {
+			first = refusal
+		}
+		return false
+	}
 	if holder.Flags()&checker.TypeFlagsObject == 0 || f.isFunction(holder) {
 		return nil
 	}
@@ -633,20 +664,24 @@ func (f *cycleFinder) slotsOf(holder *checker.Type) error {
 			if write == nil {
 				continue
 			}
-			f.noteRecordSlot(element, holder, write)
+			note(element, write, fresh.WriteElement, "")
 			target := f.present(element)
-			return &Refused{
+			if refusal := (&Refused{
 				cycle: true,
 				Where: l.program.Where(f.whereOf(holder)),
 				What:  name + ", an array whose elements can reach back to an array like it: a cycle reference counting can't free, and " + f.writtenAt(write) + " may close one (" + write.Why + ")",
 				Fix:   "declare the elements weak, Weak<" + target + ">[] (import type { Weak } from 'adamic'), which don't count and read undefined once what they point to is freed; or make it readonly " + target + "[]; or write into such an array only values this function made, or only into one it made (adamic/cycle-capable)",
+			}); taken(refusal) {
+				return refusal
 			}
 		}
 	case l.recordElement(holder) != nil:
 		element := l.recordElement(holder)
 		if !f.weak(element) && f.reaches(element, cycleNode{proven: holder}) {
 			if write := f.cycleUnproven(fresh.WriteMapEntry, holder, ""); write != nil {
-				return &Refused{cycle: true, Where: l.program.Where(f.whereOf(holder)), What: name + ", a record whose values can reach back to its holder: a cycle reference counting cannot free, and " + f.writtenAt(write) + " may close one", Fix: "use weak links or write only values proven unable to reach the record (adamic/cycle-capable)"}
+				if refusal := (&Refused{cycle: true, Where: l.program.Where(f.whereOf(holder)), What: name + ", a record whose values can reach back to its holder: a cycle reference counting cannot free, and " + f.writtenAt(write) + " may close one", Fix: "use weak links or write only values proven unable to reach the record (adamic/cycle-capable)"}); taken(refusal) {
+					return refusal
+				}
 			}
 		}
 	case l.isLibraryType(holder, "ReadonlyMap"), l.isLibraryType(holder, "ReadonlySet"):
@@ -654,12 +689,14 @@ func (f *cycleFinder) slotsOf(holder *checker.Type) error {
 		arguments := l.checker.GetTypeArguments(holder)
 		if len(arguments) == 1 && f.reaches(arguments[0], cycleNode{proven: holder}) {
 			if write := f.cycleUnproven(fresh.WriteSetElement, holder, ""); write != nil {
-				f.noteRecordSlot(arguments[0], holder, write)
-				return &Refused{
+				note(arguments[0], write, fresh.WriteSetElement, "")
+				if refusal := (&Refused{
 					cycle: true,
 					Where: l.program.Where(f.whereOf(holder)),
 					What:  name + ", a set whose elements can reach back to a set like it: a cycle reference counting can't free, and " + f.writtenAt(write) + " may close one (" + write.Why + ")",
 					Fix:   "make it a ReadonlySet, built whole when it's made; or add to such a set only values this function made, or only to one it made (adamic/cycle-capable)",
+				}); taken(refusal) {
+					return refusal
 				}
 			}
 		}
@@ -667,23 +704,27 @@ func (f *cycleFinder) slotsOf(holder *checker.Type) error {
 		arguments := l.checker.GetTypeArguments(holder)
 		if len(arguments) == 2 && f.reaches(arguments[0], cycleNode{proven: holder}) {
 			if write := f.cycleUnproven(fresh.WriteMapEntry, holder, ""); write != nil {
-				f.noteRecordSlot(arguments[0], holder, write)
-				return &Refused{
+				note(arguments[0], write, fresh.WriteMapEntry, "")
+				if refusal := (&Refused{
 					cycle: true,
 					Where: l.program.Where(f.whereOf(holder)),
 					What:  name + ", a map whose keys can reach back to a map like it: a cycle reference counting can't free, and " + f.writtenAt(write) + " may close one (" + write.Why + ")",
 					Fix:   "make it a ReadonlyMap, built whole when it's made; or set in such a map only keys this function made, or only in one it made (adamic/cycle-capable)",
+				}); taken(refusal) {
+					return refusal
 				}
 			}
 		}
 		if len(arguments) == 2 && !f.weak(arguments[1]) && f.reaches(arguments[1], cycleNode{proven: holder}) {
 			if write := f.cycleUnproven(fresh.WriteMapEntry, holder, ""); write != nil {
-				f.noteRecordSlot(arguments[1], holder, write)
-				return &Refused{
+				note(arguments[1], write, fresh.WriteMapEntry, "")
+				if refusal := (&Refused{
 					cycle: true,
 					Where: l.program.Where(f.whereOf(holder)),
 					What:  name + ", a map whose values can reach back to a map like it: a cycle reference counting can't free, and " + f.writtenAt(write) + " may close one (" + write.Why + ")",
 					Fix:   "declare the values weak, Map<" + l.checker.TypeToString(arguments[0]) + ", Weak<" + f.present(arguments[1]) + ">> (import type { Weak } from 'adamic'), or make it a ReadonlyMap; or set in such a map only values this function made, or only in one it made (adamic/cycle-capable)",
+				}); taken(refusal) {
+					return refusal
 				}
 			}
 		}
@@ -702,7 +743,7 @@ func (f *cycleFinder) slotsOf(holder *checker.Type) error {
 			if write == nil {
 				continue
 			}
-			f.noteRecordSlot(proven, holder, write)
+			note(proven, write, fresh.WriteField, field.Name)
 			where := f.whereOf(holder)
 			if len(field.Declarations) > 0 {
 				where = field.Declarations[0]
@@ -712,15 +753,17 @@ func (f *cycleFinder) slotsOf(holder *checker.Type) error {
 			if readonly {
 				kind, orReadonly = "a readonly field, which its constructor writes,", ""
 			}
-			return &Refused{
+			if refusal := (&Refused{
 				cycle: true,
 				Where: l.program.Where(where),
 				What:  name + "." + l.cycleFieldName(field) + ", " + kind + " of type " + target + ", which can reach back to the " + name + " holding it: a cycle reference counting can't free, and " + f.writtenAt(write) + " may close one (" + write.Why + ")",
 				Fix:   "declare it " + l.cycleFieldName(field) + ": Weak<" + f.present(proven) + "> (import type { Weak } from 'adamic'), which doesn't count and reads undefined once what it points to is freed" + orReadonly + "; or write into it only values this function made, or only into what it made (adamic/cycle-capable)",
+			}); taken(refusal) {
+				return refusal
 			}
 		}
 	}
-	return nil
+	return first
 }
 
 // reaches reports whether a value of type from can reach target: a value seen as target's type
@@ -1448,9 +1491,28 @@ func (f *cycleFinder) cycleUnproven(kind fresh.WriteKind, holder *checker.Type, 
 	if write, ok := f.writeCache[slot]; ok {
 		return write
 	}
+	first := f.unknownWrite
+	for _, index := range f.cycleWriteCandidates(kind, holder, name) {
+		if first >= 0 && index >= first {
+			continue
+		}
+		if f.cycleWriteInto(holder, index) {
+			first = index
+		}
+	}
+	var write *fresh.Write
+	if first >= 0 {
+		write = &f.writes[first]
+	}
+	f.writeCache[slot] = write
+	return write
+}
+
+// cycleWriteCandidates is the unproven writes of a slot's kind and name, by their index in f.writes, which
+// cycleUnproven has indexed. A private field has one source symbol and a written name for each native
+// instantiation. Match those names once, preserving the old write order.
+func (f *cycleFinder) cycleWriteCandidates(kind fresh.WriteKind, holder *checker.Type, name string) []int {
 	candidates := f.writeIndex[cycleWriteKey{kind, name}]
-	// A private field has one source symbol and a written name for each native
-	// instantiation. Match those names once, preserving the old write order.
 	if kind == fresh.WriteField {
 		property := f.l.checker.GetPropertyOfType(holder, name)
 		if property != nil && len(property.Declarations) == 1 {
@@ -1465,27 +1527,42 @@ func (f *cycleFinder) cycleUnproven(kind fresh.WriteKind, holder *checker.Type, 
 			}
 		}
 	}
-	first := f.unknownWrite
-	for _, index := range candidates {
-		if first >= 0 && index >= first {
-			continue
-		}
-		write := &f.writes[index]
-		if write.Site == 0 {
-			first = index
-			continue
-		}
-		written := f.l.writeSites[write.Site-1].holder
-		if written == nil || f.template(written) || f.related(holder, written) {
-			first = index
+	return candidates
+}
+
+// cycleWriteInto reports whether the write at index may write into a holder: it has no site, its holder isn't
+// known or is a template, or its holder relates to holder.
+func (f *cycleFinder) cycleWriteInto(holder *checker.Type, index int) bool {
+	write := &f.writes[index]
+	if write.Site == 0 {
+		return true
+	}
+	written := f.l.writeSites[write.Site-1].holder
+	return written == nil || f.template(written) || f.related(holder, written)
+}
+
+// cycleUnprovenEvery is every write cycleUnproven chooses among for a slot, in the order of f.writes: each
+// unproven write of the slot's kind and name that may write into holder, and the program's first write of no
+// known kind, which may write into any. cycleUnproven's write is the first of them, and none when it has none.
+func (f *cycleFinder) cycleUnprovenEvery(kind fresh.WriteKind, holder *checker.Type, name string) []*fresh.Write {
+	if f.cycleUnproven(kind, holder, name) == nil {
+		return nil
+	}
+	indices := []int{}
+	for _, index := range f.cycleWriteCandidates(kind, holder, name) {
+		if f.cycleWriteInto(holder, index) {
+			indices = append(indices, index)
 		}
 	}
-	var write *fresh.Write
-	if first >= 0 {
-		write = &f.writes[first]
+	if f.unknownWrite >= 0 {
+		indices = append(indices, f.unknownWrite)
 	}
-	f.writeCache[slot] = write
-	return write
+	slices.Sort(indices)
+	writes := []*fresh.Write{}
+	for _, index := range slices.Compact(indices) {
+		writes = append(writes, &f.writes[index])
+	}
+	return writes
 }
 
 type cycleReach struct {
