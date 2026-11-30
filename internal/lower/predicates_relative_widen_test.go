@@ -80,7 +80,7 @@ func TestRelativePredicateWiden(t *testing.T) {
 	}
 }
 
-func TestRelativePredicateWidenKeepsStops(t *testing.T) {
+func TestRelativePredicateWidenFallbackAgrees(t *testing.T) {
 	t.Parallel()
 	const claim = `
 interface BuildInfo { version: string }
@@ -88,10 +88,13 @@ function claim(info: BuildInfo): info is Narrow { return info.version === "claim
 function show(info: BuildInfo): void { console.log(claim(info) ? "yes" : "no"); }
 `
 	for _, probe := range []struct{ name, source string }{
+		// The untagged road (#0wewj9w) checks reads of root through the view.
 		{"other_elements", `interface Narrow extends BuildInfo { root: readonly number[] }
 const info = { version: "reject", root: [1] }; show(info);`},
+		// The untagged road (#0wewj9w) checks reads of toString through the view.
 		{"object_prototype", `interface Narrow extends BuildInfo { toString: true | undefined }
 show({ version: "reject" });`},
+		// The untagged road (#0wewj9w) checks reads of errors through the view.
 		{"class_method", `interface Narrow extends BuildInfo { errors: true | undefined }
 class Build { version: string = "reject"; errors(): void {} }
 show(new Build());`},
@@ -101,10 +104,11 @@ show(new Build());`},
 			source := claim + probe.source
 			path := writeAgreementSource(t, "main.ts", source)
 			runRelativeWiden(t, exec.Command("node", "--disable-warning=ExperimentalWarning", relativeWidenNode(t), path), "no\n", false)
-			_, err := lowerTypeScriptAssertionSource(t, source)
-			var pending *NotYet
-			if !errors.As(err, &pending) || !strings.Contains(err.Error(), "checked predicate overload target Narrow") {
-				t.Fatalf("want existing checked predicate overload target Narrow stop, got %v", err)
+			program := lowerAgreementEntry(t, path)
+			generated := writeAgreementSource(t, "generated.mjs", javascript.JavaScript(program))
+			runRelativeWiden(t, exec.Command("node", "--disable-warning=ExperimentalWarning", relativeWidenNode(t), generated), "no\n", false)
+			if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != "no\n" || stderr != "" {
+				t.Fatalf("sanitized native: exit %d, stdout %q, stderr %q; want exit 0, stdout %q, empty stderr", code, stdout, stderr, "no\n")
 			}
 		})
 	}

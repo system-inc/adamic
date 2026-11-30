@@ -839,7 +839,7 @@ func (l *lowering) checkedPredicateCheck(node, declaration *ast.Node, argument i
 	var membership ir.Expression
 	var err error
 	if falseToo {
-		setup, membership, err = l.predicateMembership(declaration, argument, source, target, local, 0)
+		setup, membership, err = l.predicateMembership(declaration, argument, source, target, local, 0, true)
 	} else {
 		setup, membership, err = l.predicateMembershipHeld(node, declaration, argument, source, target, local)
 	}
