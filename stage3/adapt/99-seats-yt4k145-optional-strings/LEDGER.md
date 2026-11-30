@@ -1,0 +1,1 @@
+- **JavaScript-identical with an inserted check, assert-optional-string (#yt4k145, Correctness reads, Compiler accepts):** O1, moduleNameResolver.ts:2121:21 at a1ff6640, keeps the guarded resolver path and makes the extractor return Extension | undefined, then uses postfix ! under ruling :50. Built by a Seats Codex lane.
