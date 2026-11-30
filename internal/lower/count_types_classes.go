@@ -2,7 +2,6 @@ package lower
 
 import (
 	"fmt"
-	"os"
 	"reflect"
 	"slices"
 	"strconv"
@@ -101,7 +100,7 @@ func (l *lowering) countTypeTargets(types map[int]*checker.Type) error {
 	targetClassOf, targetRepresentatives := countTypeClasses(l.checker, targets)
 	sourceClassOf, sourceRepresentatives := countTypeClasses(l.checker, sources)
 	// A probe, never for main (count_types_measure.go).
-	if os.Getenv("ADAMIC_W10_MEASURE") == "1" {
+	if countTypeMeasureOn {
 		l.countTypeMeasure(ids, targetClassOf, len(targetRepresentatives), sourceClassOf, len(sourceRepresentatives))
 	}
 	tally := countTypeClassesTally.Load()

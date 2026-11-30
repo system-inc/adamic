@@ -51,9 +51,12 @@ func (l *lowering) closureNodeOf(function int) *ast.Node {
 // every instantiation it's inside, replaced by what they stand for.
 func (l *lowering) concrete(proven *checker.Type) *checker.Type {
 	if l.typeMapper == nil || proven == nil {
+		countTypeMeasureNote(proven) // A probe, never for main (count_types_measure.go).
 		return proven
 	}
-	return instantiateType(l.checker, proven, l.typeMapper)
+	made := instantiateType(l.checker, proven, l.typeMapper)
+	countTypeMeasureNote(made) // A probe, never for main (count_types_measure.go).
+	return made
 }
 
 // classNodeFor is where a class type's class is declared, to point at.

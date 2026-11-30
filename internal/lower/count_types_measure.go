@@ -6,10 +6,13 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/system-inc/adamic/internal/ir"
 )
 
@@ -20,11 +23,16 @@ import (
 // countTypeMeasureRuns numbers each countTypeTargets the probe measured, since a first link may run it more than once.
 var countTypeMeasureRuns atomic.Int64
 
-// countTypeMeasureCall is one function-value call keyed by a function type: the key, and the callee value.
+// countTypeMeasureCall is one function-value call keyed by a function type: the key, the callee value, the IR node
+// and the function it's in (-1 for Main), and, once measured, whether its reach is known and the functions it holds.
 type countTypeMeasureCall struct {
-	key    int
-	direct int
-	callee ir.Expression
+	key       int
+	direct    int
+	callee    ir.Expression
+	node      any
+	inside    int
+	known     bool
+	functions []int
 }
 
 func (l *lowering) countTypeMeasure(ids []int, targetClassOf []int, targetClasses int, sourceClassOf []int, sourceClasses int) {
@@ -38,7 +46,9 @@ func (l *lowering) countTypeMeasure(ids []int, targetClassOf []int, targetClasse
 
 	walkStart := time.Now()
 	calls := []countTypeMeasureCall{}
+	inside := -1
 	collect := func(node any) bool {
+		made := len(calls)
 		switch node := node.(type) {
 		case ir.CallClosure:
 			calls = append(calls, countTypeMeasureCall{key: node.FunctionType, direct: node.Direct, callee: node.Closure})
@@ -63,10 +73,14 @@ func (l *lowering) countTypeMeasure(ids []int, targetClassOf []int, targetClasse
 				calls = append(calls, countTypeMeasureCall{key: node.CallbackType, callee: node.Arguments[0]})
 			}
 		}
+		if len(calls) > made {
+			calls[made].node, calls[made].inside = node, inside
+		}
 		return true
 	}
 	walk(l.result.Main, collect)
-	for _, function := range l.result.Functions {
+	for index, function := range l.result.Functions {
+		inside = index
 		walk(function.Body, collect)
 	}
 
@@ -93,7 +107,7 @@ func (l *lowering) countTypeMeasure(ids []int, targetClassOf []int, targetClasse
 	for _, id := range ids {
 		isKey[id] = true
 	}
-	for _, call := range calls {
+	for index, call := range calls {
 		if !isKey[call.key] {
 			callsOutsideKeys++
 		}
@@ -113,6 +127,7 @@ func (l *lowering) countTypeMeasure(ids []int, targetClassOf []int, targetClasse
 		} else if functions, known = reach(callee); known {
 			callsKnownByReach++
 		}
+		calls[index].known, calls[index].functions = known, functions
 		if !known {
 			callsUnknown++
 			unknownKeys[call.key] = true
@@ -173,6 +188,7 @@ func (l *lowering) countTypeMeasure(ids []int, targetClassOf []int, targetClasse
 		report("unknown callee %d %s %d", rank+1, kind, unknownKinds[kind])
 	}
 	report("seconds graph %.3f walk %.3f", graphSeconds, walkSeconds)
+	l.countTypeMeasureRowless(report, calls, isKey)
 }
 
 // countTypeMeasureKind names what an unknown call's callee value is, by its IR node, a read by what it reads.
@@ -191,4 +207,185 @@ func countTypeMeasureKind(program *ir.Program, parameters map[int]bool, callee i
 		return "Read of a captured local"
 	}
 	return "Read of another local"
+}
+
+// countTypeMeasureOn is whether the probe measures, read once.
+var countTypeMeasureOn = os.Getenv("ADAMIC_W10_MEASURE") == "1"
+
+// countTypeMeasureTypes is every type concrete gave while the probe measures, by checker id, so a call's key, which
+// is an id, can be named and asked about again.
+var countTypeMeasureTypes sync.Map
+
+// countTypeMeasureNote holds a type concrete gave, while the probe measures.
+func countTypeMeasureNote(proven *checker.Type) {
+	if countTypeMeasureOn && proven != nil {
+		countTypeMeasureTypes.Store(int(proven.Id()), proven)
+	}
+}
+
+// countTypeMeasureReaders is, for a call, each lowering reader of FunctionTypeTargets that reads its key's row:
+// checkBoundArguments a bound invoke in a bound_function wrapper, checkCheckedPredicateParameters a call in a
+// checked_predicate_parameter wrapper, checkClosureSpreadLayouts a function-value call with a spread that isn't
+// direct, and nodeFSDirectoryClosureABI any function-value call ClosureTargets leaves Unknown.
+func (l *lowering) countTypeMeasureReaders(call countTypeMeasureCall) []string {
+	closure, isClosure := call.node.(ir.CallClosure)
+	if !isClosure {
+		return nil
+	}
+	role := ""
+	if call.inside >= 0 {
+		role = l.result.Functions[call.inside].Source.Role
+	}
+	readers := []string{}
+	if closure.Bound && role == "bound_function" {
+		readers = append(readers, "checkBoundArguments")
+	}
+	if role == "checked_predicate_parameter" {
+		readers = append(readers, "checkCheckedPredicateParameters")
+	}
+	if closure.Direct == 0 && slices.Contains(closure.Spread, true) {
+		readers = append(readers, "checkClosureSpreadLayouts")
+	}
+	if l.result.ClosureTargets(closure).Unknown {
+		readers = append(readers, "nodeFSDirectoryClosureABI")
+	}
+	return readers
+}
+
+// countTypeMeasureRowless measures the calls keyed by a type that isn't a count target, whose key has no row.
+func (l *lowering) countTypeMeasureRowless(report func(string, ...any), calls []countTypeMeasureCall, isKey map[int]bool) {
+	held, empty, unknown := 0, 0, 0
+	byKey := map[int][]countTypeMeasureCall{}
+	readerCalls := map[string]int{}
+	for _, call := range calls {
+		if isKey[call.key] {
+			continue
+		}
+		byKey[call.key] = append(byKey[call.key], call)
+		switch {
+		case !call.known:
+			unknown++
+		case len(call.functions) == 0:
+			empty++
+		default:
+			held++
+		}
+		for _, reader := range l.countTypeMeasureReaders(call) {
+			readerCalls[reader]++
+		}
+	}
+	report("rowless calls %d known holding a closure %d known empty %d unknown %d", held+empty+unknown, held, empty, unknown)
+	for _, reader := range slices.Sorted(maps.Keys(readerCalls)) {
+		report("rowless calls read by %s %d", reader, readerCalls[reader])
+	}
+	// Each rowless key, by what it is once asked again as a count target is made.
+	matchConcrete, matchNonNullable, neither, uncaptured := 0, 0, 0, 0
+	keyTypes := map[int]*checker.Type{}
+	for key := range byKey {
+		stored, captured := countTypeMeasureTypes.Load(key)
+		if !captured {
+			uncaptured++
+			continue
+		}
+		proven := stored.(*checker.Type)
+		keyTypes[key] = proven
+		switch {
+		case isKey[int(l.concrete(proven).Id())]:
+			matchConcrete++
+		case isKey[int(l.concrete(l.checker.GetNonNullableType(proven)).Id())]:
+			matchNonNullable++
+		default:
+			neither++
+		}
+	}
+	report("rowless keys %d a count target after concrete %d after GetNonNullableType then concrete %d neither %d type not captured %d", len(byKey), matchConcrete, matchNonNullable, neither, uncaptured)
+	spreadSites := map[int][]string{}
+	for _, site := range l.closureSpreadSites {
+		if isKey[site.call.FunctionType] || site.call.Direct > 0 {
+			continue
+		}
+		where := "(no node)"
+		if len(site.nodes) > 0 {
+			where = l.program.Where(site.nodes[0])
+		}
+		spreadSites[site.call.FunctionType] = append(spreadSites[site.call.FunctionType], where)
+	}
+	spreadCount := 0
+	for _, wheres := range spreadSites {
+		spreadCount += len(wheres)
+	}
+	report("rowless closureSpreadSites %d over keys %d", spreadCount, len(spreadSites))
+	keys := slices.SortedFunc(maps.Keys(byKey), func(left, right int) int {
+		return cmp.Or(cmp.Compare(len(byKey[right]), len(byKey[left])), cmp.Compare(left, right))
+	})
+	for rank, key := range keys[:min(10, len(keys))] {
+		named := "(type not captured)"
+		match := "uncaptured"
+		if proven, captured := keyTypes[key]; captured {
+			named = l.checker.TypeToString(proven)
+			switch {
+			case isKey[int(l.concrete(proven).Id())]:
+				match = "target after concrete"
+			case isKey[int(l.concrete(l.checker.GetNonNullableType(proven)).Id())]:
+				match = "target after GetNonNullableType"
+			default:
+				match = "no target"
+			}
+		}
+		kinds := map[string]int{}
+		readers := map[string]int{}
+		reach := map[string]int{}
+		inside := map[string]int{}
+		for _, call := range byKey[key] {
+			kinds[strings.TrimPrefix(fmt.Sprintf("%T", call.node), "ir.")]++
+			for _, reader := range l.countTypeMeasureReaders(call) {
+				readers[reader]++
+			}
+			switch {
+			case !call.known:
+				reach["unknown"]++
+			case len(call.functions) == 0:
+				reach["empty"]++
+			default:
+				reach["holding"]++
+			}
+			where := "Main"
+			if call.inside >= 0 {
+				source := l.result.Functions[call.inside].Source
+				where = source.Module + ":" + strings.Join(source.Declaration, ".")
+				if source.Role != "" {
+					where += " (" + source.Role + ")"
+				}
+			}
+			inside[where]++
+		}
+		first := slices.SortedFunc(maps.Keys(inside), func(left, right string) int {
+			return cmp.Or(cmp.Compare(inside[right], inside[left]), strings.Compare(left, right))
+		})
+		spreadWhere := ""
+		if wheres := spreadSites[key]; len(wheres) > 0 {
+			spreadWhere = " spread at " + wheres[0]
+		}
+		report("rowless key %d id %d calls %d %s type %q kinds %s reach %s readers %s inside %s (of %d places)%s", rank+1, key, len(byKey[key]), match, countTypeMeasureCut(named, 160), countTypeMeasureCounts(kinds), countTypeMeasureCounts(reach), countTypeMeasureCounts(readers), first[0], len(first), spreadWhere)
+	}
+}
+
+// countTypeMeasureCounts writes counts as name=count, by name.
+func countTypeMeasureCounts(counts map[string]int) string {
+	if len(counts) == 0 {
+		return "none"
+	}
+	parts := []string{}
+	for _, name := range slices.Sorted(maps.Keys(counts)) {
+		parts = append(parts, name+"="+strconv.Itoa(counts[name]))
+	}
+	return strings.Join(parts, ",")
+}
+
+// countTypeMeasureCut is text cut to at most limit bytes.
+func countTypeMeasureCut(text string, limit int) string {
+	if len(text) <= limit {
+		return text
+	}
+	return text[:limit] + "..."
 }
