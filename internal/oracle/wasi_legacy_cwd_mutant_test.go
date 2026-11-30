@@ -20,7 +20,7 @@ func TestWASILegacyFileCwdNodeMutant(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(directory, "main.a")
-	if err := os.WriteFile(path, []byte(`import {readTextFile} from 'adamic'; console.log(readTextFile('marker').kind);`), 0600); err != nil {
+	if err := os.WriteFile(path, []byte(`import {readTextFile} from 'adamic:file-system/File'; console.log(readTextFile('marker').kind);`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	truth := onNodeWith(t, inputRun{directory: directory}, path)

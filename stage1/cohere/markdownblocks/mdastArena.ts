@@ -1,5 +1,5 @@
 // Full mdast construction fields, with numeric child edges instead of owning cycles.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { encode } from './codec.ts';
 import type { ParsedFrontMatter } from './parseFrontMatter.ts';
 import { MdastNode } from './mdastNode.ts';

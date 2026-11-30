@@ -42,8 +42,10 @@
 // while the main thread counts the matches, then waits for its length. Here the main thread counts
 // first and then calls workerThread itself, which is the order the output was printed in. With the
 // worker go `require('worker_threads')`, the `isMainThread` split, the Promise and `async`/`await`.
-// `require('fs')` goes with stdin, and readTextFile from 'adamic' reads the file.
-import { panic, programArguments, readTextFile } from 'adamic';
+// `require('fs')` goes with stdin, and readTextFile from 'adamic:file-system/File' reads the file.
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 
 mainThread();
 
@@ -65,7 +67,7 @@ function mainThread(): void {
 	// pipes in, and fasta writes only ASCII, so decoding it as UTF-8 gives the same text. A missing
 	// argument or a file that can't be read panics with why, to stderr, exit 70.
 	const input = readTextFile(programArguments()[0] ?? panic('regex-redux: the input file must be the first argument'));
-	if (input.kind === 'Error') panic(input.message);
+	if (input.kind === 'Failure') panic(input.message);
 	let data = input.text;
 	const initialLen = data.length;
 

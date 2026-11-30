@@ -1,7 +1,7 @@
 import { referenceError } from './sourceReferences.ts';
 import { syntaxError } from './sourceValidation.ts';
 import { externalModule } from './sourceModules.ts';
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { Parser } from './sourceParser.ts';
 import { Converter } from './convert.ts';
 import { collectComments } from './comments.ts';

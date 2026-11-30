@@ -1,4 +1,5 @@
-import { panic, utf8Length } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { utf8Length } from 'adamic:text/Utf8';
 import type { RuleContext } from '../../context.ts';
 import type { CommentRange } from '../../comment_ranges.a';
 import type { ParseNode } from '../../../../typescript/parser/nodes.ts';

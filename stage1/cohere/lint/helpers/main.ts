@@ -1,9 +1,11 @@
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { OptionsJson } from './options_json.ts';
 import { StrictOptions } from './strict_options.ts';
 import { OptionSchema } from './option_schema.ts';
 import { PolicyMessage, type MessageChoice } from './policy_message.ts';
-function read(path: string): string { const value = readTextFile(path); if(value.kind === 'Error') { panic(value.message); } return value.text; }
+function read(path: string): string { const value = readTextFile(path); if(value.kind === 'Failure') { panic(value.message); } return value.text; }
 const args = programArguments();
 const cases = new OptionsJson(read(args[0] ?? panic('cases path'))); const root = cases.parse();
 const catalog = new PolicyMessage(read(args[1] ?? panic('catalog path')));

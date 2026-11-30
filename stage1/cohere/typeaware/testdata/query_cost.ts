@@ -1,4 +1,6 @@
-import { panic, programArguments, tsgoProgram, tsgoRelease, tsgoTypeParts } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { tsgoProgram, tsgoRelease, tsgoTypeParts } from 'adamic:bridge/Tsgo';
 const args = programArguments();
 const config = args[0] ?? panic('missing config');
 const path = args[1] ?? panic('missing path');

@@ -61,6 +61,9 @@ func JavaScriptWith(program *ir.Program, options Options) string {
 	}
 	emitter := &emitter{program: program, options: options}
 	var builder strings.Builder
+	// 'adamic' here is this backend's private runtime, oracle/adamic.mjs, which its output imports, never a program
+	// surface: a program imports the host from its adamic: modules, and Load refuses a program's 'adamic' by name
+	// (Adamic on #za5680j). Should a program ever need to import the emitted runtime, it moves to its own name then.
 	runtimeImport := "'adamic'"
 	if options.RuntimeImport != "" {
 		runtimeImport = quote(options.RuntimeImport)

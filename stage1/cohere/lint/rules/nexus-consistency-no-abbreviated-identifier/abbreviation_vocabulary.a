@@ -1,5 +1,5 @@
 import { prefixMatches, segmentMatches, replaceSegment } from './patterns.a';
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { allowedNames, allowedSegments, vocabulary } from './policy_data.a';
 
 export class Abbreviation {

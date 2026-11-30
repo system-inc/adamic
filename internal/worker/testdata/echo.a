@@ -1,4 +1,4 @@
-import type { HttpRequest, HttpResponse, HttpField } from 'adamic/http';
+import type { HttpRequest, HttpResponse, HttpField } from 'adamic:http/Http';
 
 let starts = 0;
 starts += 1;

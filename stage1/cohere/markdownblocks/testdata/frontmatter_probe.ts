@@ -1,10 +1,12 @@
 // Parser-stage probe, not a whole-document formatter or a production driver.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { parseFrontMatter } from '../frontmatter.ts';
 import { decode, encode } from '../codec.ts';
 const args = programArguments();
 const source = readTextFile(args[0] ?? panic('usage: frontmatter_probe.ts <cases>'));
-if(source.kind === 'Error') panic(source.message);
+if(source.kind === 'Failure') panic(source.message);
 for(const line of source.text.split('\n')) {
     if(line === '') continue;
     const result = parseFrontMatter(decode(line.slice(1)));

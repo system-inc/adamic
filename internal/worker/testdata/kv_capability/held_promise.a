@@ -1,5 +1,5 @@
-import type {HttpRequest,HttpResponse} from 'adamic/http';
-import type {KvNamespace} from 'adamic/workers';
+import type {HttpRequest,HttpResponse} from 'adamic:http/Http';
+import type {KvNamespace} from 'adamic:workers/Kv';
 interface Environment {readonly GREETING:string; readonly KV:KvNamespace}
 async function later(environment:Environment):Promise<void> {}
 const pending:Promise<void>[]=[];

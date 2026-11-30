@@ -1,8 +1,8 @@
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 interface Row { readonly before?: string; readonly count: number; readonly middle?: boolean; readonly after: string; readonly end?: readonly string[]; }
 function inspect(text: string): void {
  const r = decodeJson<Row>(text);
- if (r.kind === 'Error') console.log(r.message);
+ if (r.kind === 'Failure') console.log(r.message);
  else console.log(`${Object.keys((r.value)).join(',')} ${r.value.before ?? '-'} ${r.value.count} ${r.value.after} ${r.value.end?.length ?? -1}`);
 }
 for (let repeat = 0; repeat < 3; repeat++) {

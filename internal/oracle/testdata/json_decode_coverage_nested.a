@@ -1,4 +1,4 @@
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 interface Leaf { readonly text: string; readonly enabled: boolean; }
 interface Root { readonly rows: readonly (readonly Leaf[])[]; readonly pair: readonly [Leaf, readonly number[]]; readonly optional?: Leaf; }
 for (const text of [
@@ -12,7 +12,7 @@ for (const text of [
  '{"rows":[],"pair":[]} trailing'
 ]) {
  const r = decodeJson<Root>(text);
- if (r.kind === 'Error') console.log(r.message);
+ if (r.kind === 'Failure') console.log(r.message);
  else {
   console.log(`${r.value.rows.length} ${r.value.pair[0].text.length} ${r.value.pair[1].length} ${r.value.optional?.text ?? 'absent'}`);
   for (const row of r.value.rows) for (const leaf of row) {

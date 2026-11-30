@@ -1,5 +1,5 @@
 // Cohere's postcss 8.5.16 parser. Token arrays are copied where upstream slices.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { Input } from './input.ts';
 import { CssNode, RawValue } from './nodes.ts';
 import { Token, Tokenizer } from './tokenize.ts';

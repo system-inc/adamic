@@ -1,4 +1,4 @@
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 function decimal(text: string, first: number, last: number, message: string): number {
     const negative = text.charCodeAt(first) === 45;

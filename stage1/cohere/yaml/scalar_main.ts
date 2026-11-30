@@ -1,5 +1,7 @@
 // Resolve every scalar in the CST, including invalid inputs, under both root contexts.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { CSTParser } from './cstParser.ts';
 import { ScalarResolver } from './scalar.ts';
 function unescaped(text: string): string {
@@ -57,7 +59,7 @@ class ScalarOutline {
 }
 const path = programArguments()[0] ?? panic('usage: scalar_main.ts <cases>');
 const read = readTextFile(path);
-if(read.kind === 'Error') panic(read.message);
+if(read.kind === 'Failure') panic(read.message);
 let number = 0;
 for(const line of read.text.split('\n')) {
     if(line === '') continue;

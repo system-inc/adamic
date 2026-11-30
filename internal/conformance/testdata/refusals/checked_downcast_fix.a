@@ -1,6 +1,6 @@
 // Spec: writes it as a narrowing
 // Expect: lowers
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 type Shape = { readonly kind: 'Circle'; readonly radius: number } | { readonly kind: 'Square'; readonly side: number };
 const shapes: readonly Shape[] = [{ kind: 'Circle', radius: 2 }];

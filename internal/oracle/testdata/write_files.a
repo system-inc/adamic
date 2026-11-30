@@ -2,7 +2,9 @@
 // its first argument (input_test.go), with a directory in it named locked that it may not write
 // into, and compares what each run leaves there, byte for byte. Messages name the directory as <dir>,
 // since each run's is its own.
-import { panic, programArguments, readTextFile, writeTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile, writeTextFile } from 'adamic:file-system/File';
 
 const directory = programArguments()[0] ?? panic('pass a directory to write in');
 
@@ -16,13 +18,13 @@ function units(text: string): string {
 
 function write(name: string, text: string): void {
 	const result = writeTextFile(name.length > 0 ? `${directory}/${name}` : '', text);
-	if (result.kind === 'Error') {
+	if (result.kind === 'Failure') {
 		console.log(`error: ${result.message.replace(directory, '<dir>')}`);
 		return;
 	}
 	const back = readTextFile(`${directory}/${name}`);
 	// Code unit by code unit for the short ones; the large one is held to Node by the file it leaves.
-	console.log(back.kind === 'Ok' ? `wrote ${name}, read back ${back.text.length}: ${back.text.length < 100 ? units(back.text) : 'long'}` : `wrote ${name}, then ${back.message.replace(directory, '<dir>')}`);
+	console.log(back.kind === 'Success' ? `wrote ${name}, read back ${back.text.length}: ${back.text.length < 100 ? units(back.text) : 'long'}` : `wrote ${name}, then ${back.message.replace(directory, '<dir>')}`);
 }
 
 write('plain.txt', 'hello\n');

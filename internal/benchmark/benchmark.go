@@ -192,8 +192,8 @@ func Environment(without ...string) []string {
 	return kept
 }
 
-// NodeCommand runs the program at source with Node: a .a source, or one importing 'adamic' (ImportsAdamic), through
-// the repository's oracle runner at root, which resolves 'adamic' to the independent sequential shim.
+// NodeCommand runs the program at source with Node: a .a source, or one importing an adamic: module (ImportsAdamic),
+// through the repository's oracle runner at root, which resolves each adamic: module to the independent sequential shim.
 func NodeCommand(source string, importsAdamic bool, root string) []string {
 	if importsAdamic || filepath.Ext(source) == ".a" {
 		return []string{"node", "--disable-warning=ExperimentalWarning", filepath.Join(root, "oracle", "node.mjs"), source}
@@ -201,10 +201,10 @@ func NodeCommand(source string, importsAdamic bool, root string) []string {
 	return []string{"node", source}
 }
 
-// ImportsAdamic is whether a program's source imports from 'adamic', which Node resolves only through the oracle
-// runner.
+// ImportsAdamic is whether a program's source imports from an adamic: module, which Node resolves only through the
+// oracle runner.
 func ImportsAdamic(contents string) bool {
-	return strings.Contains(contents, "from 'adamic'") || strings.Contains(contents, `from "adamic"`)
+	return strings.Contains(contents, "from 'adamic:") || strings.Contains(contents, `from "adamic:`)
 }
 
 // peakResident is the process's maximum resident set in bytes: Linux reports it in kilobytes, and macOS in bytes.

@@ -1,4 +1,4 @@
-import { utf8Length } from 'adamic';
+import { utf8Length } from 'adamic:text/Utf8';
 import type { RuleContext } from '../../context.ts';
 import { SuggestionEdit } from '../../suggestions.a';
 import { forFile } from '../../helpers/comments/for_file.ts';

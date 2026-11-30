@@ -1,4 +1,6 @@
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { OptionsJson } from '../options_json.ts';
 import { Parser } from '../../../../typescript/parser/parser.ts';
 import { ParseNode, written } from '../../../../typescript/parser/nodes.ts';
@@ -8,7 +10,7 @@ import { canBeginAt } from './can_begin_at.ts';
 import { sortByPosition } from './sort_by_position.ts';
 function read(path: string): string {
     const result = readTextFile(path);
-    if(result.kind === 'Error') {
+    if(result.kind === 'Failure') {
         panic(result.message);
     }
     return result.text;

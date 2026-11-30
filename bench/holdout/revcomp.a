@@ -39,7 +39,9 @@
 // reaches them.
 import process from 'node:process';
 import { Buffer } from 'node:buffer';
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 
 const stdout = process.stdout;
 // Adamic: `const stdin = process.stdin` goes with stdin; stdinRead below takes its place.
@@ -292,7 +294,7 @@ function read(): void {
 // is those bytes one for one. A missing argument or a file that can't be read panics with why, to
 // stderr, exit 70.
 const input = readTextFile(programArguments()[0] ?? panic('reverse-complement: the input file must be the first argument'));
-if (input.kind === 'Error') panic(input.message);
+if (input.kind === 'Failure') panic(input.message);
 // The narrowed text, since a function declaration doesn't see the narrowing above.
 const inputText = input.text;
 let inputPosition = 0;

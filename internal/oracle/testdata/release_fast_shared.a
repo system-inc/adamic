@@ -3,7 +3,8 @@
 // reference enters release_last. Each value here is built at runtime, except the literal and
 // the boolean boxes, which are immortal on purpose. A second holder is dropped, then the one
 // that remains is read.
-import { panic, type Weak } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import type { Weak } from 'adamic:memory/Weak';
 
 function word(n: number): string {
 	let text = '';

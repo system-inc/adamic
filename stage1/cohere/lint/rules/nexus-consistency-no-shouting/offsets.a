@@ -1,4 +1,4 @@
-import { utf8Length } from 'adamic';
+import { utf8Length } from 'adamic:text/Utf8';
 
 // Go's strings and the masks use byte offsets. The port's source ranges use UTF-16.
 // Translate at the boundary, leaving byte-counted blanks intact for later masks.

@@ -4,7 +4,8 @@
 // Build it with `adamic build examples/apple/supplements.a -o supplements`, then
 // `./supplements [https://.../supplements.json]`.
 
-import { decodeJson, programArguments } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
+import { programArguments } from 'adamic:process/Arguments';
 import { Url } from 'apple/foundation/url';
 import { UrlSession } from 'apple/foundation/url-session';
 import { run } from 'apple/swiftui/app';
@@ -79,7 +80,7 @@ if (address !== undefined) {
 				const decoded = decodeJson<Supplement[]>(data === undefined ? '' : (data.utf8Text() ?? ''));
 				if (error !== undefined) {
 					problem.set(error.localizedDescription);
-				} else if (decoded.kind === 'Error') {
+				} else if (decoded.kind === 'Failure') {
 					problem.set(decoded.message);
 				} else {
 					supplements.set(decoded.value);

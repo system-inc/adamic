@@ -1,5 +1,7 @@
 // Same line transport as GraphQL; canonical own-property JSON for comparisons.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { format, defaults, type PrintOptions } from './print.ts';
 import { quote } from '../selector/nodes.ts';
 
@@ -43,7 +45,7 @@ function unescape(line: string): string {
 }
 const args = programArguments();
 const read = readTextFile(args[0] ?? panic('usage: main.ts <cases file> [count]'));
-if(read.kind === 'Error') {
+if(read.kind === 'Failure') {
     panic(read.message);
 }
 const texts: string[] = [];

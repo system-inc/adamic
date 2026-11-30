@@ -1,2 +1,2 @@
-import { decodeJson } from 'adamic';
-const r = decodeJson<{ readonly flag?: boolean }>('{}'); if (r.kind === 'Ok') console.log(`${r.value.flag ?? false}`);
+import { decodeJson } from 'adamic:encoding/Json';
+const r = decodeJson<{ readonly flag?: boolean }>('{}'); if (r.kind === 'Success') console.log(`${r.value.flag ?? false}`);

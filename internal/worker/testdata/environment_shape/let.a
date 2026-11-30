@@ -1,4 +1,4 @@
-import type {HttpRequest,HttpResponse} from 'adamic/http';
+import type {HttpRequest,HttpResponse} from 'adamic:http/Http';
 interface Environment {readonly ZONE:string; readonly GREETING:string}
 export function handle(request:HttpRequest, environment:Environment):HttpResponse {
 let renamed:Environment = environment; console.log(renamed.ZONE);

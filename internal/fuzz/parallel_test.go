@@ -29,7 +29,7 @@ func prepareParallelRunner(t *testing.T) (string, *Checkout) {
 func TestParallelRunnerNumbersAgree(t *testing.T) {
 	t.Parallel()
 	directory, checkout := prepareParallelRunner(t)
-	accepted := "import { parallelMap } from 'adamic';\n" +
+	accepted := "import { parallelMap } from 'adamic:concurrency/Parallel';\n" +
 		"const items: readonly number[] = [4, 2, 9, 1];\n" +
 		"console.log(parallelMap(items, (item, index) => item * 10 + index).join(','));\n"
 	if outcome := checkout.Try(accepted, filepath.Join(directory, "accepted")); outcome.Verdict != Agreed {
@@ -78,7 +78,7 @@ func TestParallelRunnerCapturedLetRefused(t *testing.T) {
 func TestParallelRunnerCatchesLyingRefusal(t *testing.T) {
 	t.Parallel()
 	directory, checkout := prepareParallelRunner(t)
-	accepted := "import { parallelMap } from 'adamic';\n" +
+	accepted := "import { parallelMap } from 'adamic:concurrency/Parallel';\n" +
 		"const items: readonly number[] = [4, 2, 9, 1];\n" +
 		"console.log(parallelMap(items, (item, index) => item * 10 + index).join(','));\n"
 	// Mutant of the check: the comment names a path the program does not break, and the compiler
@@ -93,7 +93,7 @@ func TestParallelRunnerCatchesWrongPath(t *testing.T) {
 	t.Parallel()
 	directory, checkout := prepareParallelRunner(t)
 	// A real refusal whose message names a different path must not count as the expected one.
-	wrongPath := "import { parallelMap } from 'adamic';\n" +
+	wrongPath := "import { parallelMap } from 'adamic:concurrency/Parallel';\n" +
 		"// parallel-refuse: task capture 'step' is not shareable: step is not an immutable binding\n" +
 		"const items: number[] = [1, 2, 3];\n" +
 		"parallelMap(items, (item) => item);\n"

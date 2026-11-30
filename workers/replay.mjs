@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 registerHooks({
 	resolve(specifier, context, nextResolve) {
-		if (specifier === 'adamic') return { url: new URL('../oracle/adamic.mjs', import.meta.url).href, shortCircuit: true };
+		if (specifier === 'adamic' || specifier.startsWith('adamic:')) return { url: new URL('../oracle/adamic.mjs', import.meta.url).href, shortCircuit: true };
 		return nextResolve(specifier, context);
 	},
 	load(url, context, nextLoad) {

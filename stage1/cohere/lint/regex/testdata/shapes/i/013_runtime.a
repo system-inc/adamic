@@ -1,6 +1,6 @@
 // next/no_location_assign_relative_destination.go:26; `(?i)^(?:[a-z][0-9+.a-z-]*:|//)`
 import { observe } from '../observe.a';
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const argumentsList = programArguments();
 const pattern = argumentsList[0] ?? '';
 const flags = argumentsList[1] ?? '';

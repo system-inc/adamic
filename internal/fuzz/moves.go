@@ -54,7 +54,7 @@ func (g *generator) movesProgram() *Program {
 	multiplier, rounds := 3+g.random.IntN(15), 1000+g.random.IntN(1001)
 	program := &Program{Feature: "moves"}
 	add := func(s *Statement) { program.Block.Statements = append(program.Block.Statements, s) }
-	add(statement("import { parallelMap } from 'adamic';"))
+	add(statement("import { parallelMap } from 'adamic:concurrency/Parallel';"))
 	add(statement("// moves-shape: " + kind))
 	body := &Block{}
 	if kind == "global" {

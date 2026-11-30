@@ -12,10 +12,10 @@ go build -o /tmp/adamic ./cmd/adamic
 /tmp/adamic build bridge/tsgo/testdata/queries.a -o /tmp/queries --tsgo /tmp/tsgo.a
 ```
 
-An Adamic program imports these declarations from `adamic`:
+An Adamic program imports these declarations from `adamic:bridge/Tsgo`:
 
 ```ts
-import { tsgoProgram, tsgoQuery, tsgoRelease } from 'adamic';
+import { tsgoProgram, tsgoQuery, tsgoRelease } from 'adamic:bridge/Tsgo';
 
 const program = tsgoProgram('/path/tsconfig.json', ['/path/source.ts']);
 const answer = tsgoQuery(program, '/path/source.ts', 42);

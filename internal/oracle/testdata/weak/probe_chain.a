@@ -1,7 +1,7 @@
 // Reviewer R's a_probechain.a (review/integrate5/weak): many handles, so the side table's probes chain,
 // half dropped while their targets live (each leaving a tombstone the others are found past), then
 // every target freed: natively each Weak then reads undefined, on Node each still reads its box.
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 interface Box {
 	readonly label: string;
 }

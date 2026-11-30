@@ -1,4 +1,4 @@
-import { utf8Length } from 'adamic';
+import { utf8Length } from 'adamic:text/Utf8';
 import { isLineBreak } from '../../typescript/scanner/characters.ts';
 
 function lineIndex(lines: readonly number[], position: number): number {

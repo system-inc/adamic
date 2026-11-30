@@ -1,4 +1,4 @@
-import { encodeJson } from 'adamic';
+import { encodeJson } from 'adamic:encoding/Json';
 
 interface Item { readonly name: string; readonly count: number; }
 function build(count: number): Item {

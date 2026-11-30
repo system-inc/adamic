@@ -1,4 +1,4 @@
-import { decodeJson, encodeJson } from 'adamic';
+import { decodeJson, encodeJson } from 'adamic:encoding/Json';
 interface Value { readonly value: string; }
 interface Nested { readonly inner: Value; readonly rows: readonly Value[]; }
 interface Keys { readonly '\ud800': string; readonly '\udc00': string; readonly '🌍': string; }
@@ -18,7 +18,7 @@ for (const text of [
 	'{"\\ud800":0,"\\udc00":0,"\\ud83c\\udf0d":0,"value":"ok"}',
 ]) {
 	const r = decodeJson<Value>(text);
-	console.log(r.kind === 'Error' ? `Error:${units(r.message)}` : `Ok:${units(r.value.value)}`);
+	console.log(r.kind === 'Failure' ? `Error:${units(r.message)}` : `Ok:${units(r.value.value)}`);
 }
 for (const depth of [127, 128, 129]) {
 	// Root plus depth-1 arrays, including overwritten duplicates in dropped data.
@@ -26,7 +26,7 @@ for (const depth of [127, 128, 129]) {
 	const nestedDuplicate = '['.repeat(depth - 2) + '{"value":1,"value":"last"}' + ']'.repeat(depth - 2);
 	for (const extra of [arrays, nestedDuplicate]) {
 		const r = decodeJson<Value>('{"value":[],"value":"last","drop":' + extra + ',"drop":0}');
-		console.log(r.kind === 'Error' ? `Error:${units(r.message)}` : `Ok:${units(r.value.value)}`);
+		console.log(r.kind === 'Failure' ? `Error:${units(r.message)}` : `Ok:${units(r.value.value)}`);
 	}
 }
 for (const text of [
@@ -34,7 +34,7 @@ for (const text of [
 	'{"inner":{"value":"first"},"inner":{"value":"last"},"rows":[{"value":{},"value":"🌍"}]}',
 ]) {
 	const r = decodeJson<Nested>(text);
-	if (r.kind === 'Error') console.log(`Error:${units(r.message)}`);
+	if (r.kind === 'Failure') console.log(`Error:${units(r.message)}`);
 	else { let out = `Ok:${units(r.value.inner.value)}`; for (const row of r.value.rows) out += `|${units(row.value)}`; console.log(out); }
 }
 for (const text of [
@@ -44,6 +44,6 @@ for (const text of [
 	'{"\\ud800":"a","\\udc00":"\\x","🌍":"c"}',
 ]) {
 	const r = decodeJson<Keys>(text);
-	if (r.kind === 'Error') console.log(`Error:${units(r.message)}`);
+	if (r.kind === 'Failure') console.log(`Error:${units(r.message)}`);
 	else { let out = 'Ok'; for (const key of Object.keys(r.value)) out += `|${units(key)}`; console.log(out + `|${units(encodeJson<Keys>(r.value))}`); }
 }

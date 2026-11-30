@@ -1,5 +1,5 @@
 // Runtime operands prevent the C frontend from folding away the rounding boundary.
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 
 const args = programArguments();
 const tenth = Number.parseFloat(args[0] ?? '0.1');

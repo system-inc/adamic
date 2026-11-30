@@ -1,5 +1,5 @@
 // Cohere's byte-based port of Prettier's loc.js, including empty group locations.
-import { utf8Length } from 'adamic';
+import { utf8Length } from 'adamic:text/Utf8';
 import type { ObjectNode, Tree } from './tree.ts';
 
 function fixWord(node: ObjectNode, index: number): number {

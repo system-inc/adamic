@@ -1,5 +1,5 @@
 // A left binary spine needs no language or JavaScript call-stack recursion.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { Scanner } from '../../typescript/scanner/scanner.ts';
 import type { ParseNode } from '../../typescript/parser/nodes.ts';
 import type { Arena } from './arena.ts';

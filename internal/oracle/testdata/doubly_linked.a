@@ -1,4 +1,4 @@
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 
 // A doubly linked list. Either link alone can close a cycle (a.next = a), and the types can't tell
 // next from prev, so both are Weak, and the nodes are owned by an array, which holds them strongly.

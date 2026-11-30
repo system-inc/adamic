@@ -1,6 +1,6 @@
 // next/no_html_link_for_pages_routes.go:183; `^layout\.[jt]sx?$`
 import { observe } from '../observe.a';
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const argumentsList = programArguments();
 const pattern = argumentsList[0] ?? '';
 const flags = argumentsList[1] ?? '';

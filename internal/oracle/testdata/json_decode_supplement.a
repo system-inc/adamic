@@ -1,4 +1,4 @@
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 interface Supplement {
  readonly identifier: string;
  readonly name: string;
@@ -16,7 +16,7 @@ for (const text of [
  '[{"identifier":"mg","name":"Magnesium","milligrams":9007199254740993,"timing":"Evening"}]',
 ]) {
  const decoded = decodeJson<readonly Supplement[]>(text);
- if (decoded.kind === 'Ok') {
+ if (decoded.kind === 'Success') {
   for (const supplement of decoded.value) console.log(`${supplement.name} ${supplement.milligrams} ${supplement.note ?? 'absent'}`);
  } else console.log(decoded.message);
 }

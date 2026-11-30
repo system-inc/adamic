@@ -1,4 +1,6 @@
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { AstArena } from '../astArena.ts';
 import { AstPath, pathIndex, pathProperty } from '../astPath.ts';
 import { readAstNode } from '../astProtocol.ts';
@@ -6,7 +8,7 @@ import { encode } from '../codec.ts';
 import { observePath, pathSnapshot } from '../pathObserve.ts';
 const args = programArguments();
 const input = readTextFile(args[0] ?? panic('usage: path_probe.ts <AST cases>'));
-if(input.kind === 'Error') panic(input.message);
+if(input.kind === 'Failure') panic(input.message);
 let arena = new AstArena();
 
 const output: string[] = [];

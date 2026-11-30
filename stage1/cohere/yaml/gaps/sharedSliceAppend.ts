@@ -1,5 +1,5 @@
 // Appending to a shared slice must leave its owner unchanged.
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const start = Number(programArguments()[0] ?? '0');
 function probe(start: number): void {
     const source = 'a'.repeat(128);

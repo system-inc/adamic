@@ -1,4 +1,6 @@
-import { panic, programArguments, readTextFile, writeTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile, writeTextFile } from 'adamic:file-system/File';
 import { format } from './format.ts';
 function escaped(text: string): string {
     return text.split('\\').join('\\\\').split('\n').join('\\n').split('\r').join('\\r').split('\t').join('\\t');
@@ -21,7 +23,7 @@ const args = programArguments();
 const batch = args[0] === '--cases';
 const path = args[batch ? 1 : 0] ?? panic('usage: main.ts <file> | --cases <cases>');
 const read = readTextFile(path);
-if(read.kind === 'Error') panic(read.message);
+if(read.kind === 'Failure') panic(read.message);
 if(batch) {
     for(const line of read.text.split('\n')) {
         if(line === '') continue;
@@ -36,5 +38,5 @@ else {
     const result = format(read.text);
     if(result.kind === 'Error') panic(result.message);
     const written = writeTextFile('/dev/stdout', result.text);
-    if(written.kind === 'Error') panic(written.message);
+    if(written.kind === 'Failure') panic(written.message);
 }

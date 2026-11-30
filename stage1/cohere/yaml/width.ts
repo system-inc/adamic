@@ -1,5 +1,5 @@
 // cohere/internal/format/doc/width.go, using the same captured Unicode tables and emoji RE2 programs.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { emoji, emojiStart, narrow, narrowStart, wideRanges } from './widthTables.ts';
 function mapped(code: number): number {
     return code >= 0xd800 && code <= 0xdfff ? 0x100000 + code - 0xd800 : code;

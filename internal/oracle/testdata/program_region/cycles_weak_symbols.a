@@ -1,4 +1,4 @@
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 interface Sym { id: string; declarations: Decl[]; }
 interface Decl { id: string; symbol: Weak<Sym>; }
 function run(): void {

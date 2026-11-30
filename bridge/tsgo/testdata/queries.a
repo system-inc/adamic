@@ -1,10 +1,14 @@
-import { panic, programArguments, readTextFile, tsgoProgram, tsgoQuery, tsgoRelease, utf8Length } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
+import { tsgoProgram, tsgoQuery, tsgoRelease } from 'adamic:bridge/Tsgo';
+import { utf8Length } from 'adamic:text/Utf8';
 
 const argumentsGiven = programArguments();
 const config = argumentsGiven[0] ?? panic('missing config');
 const manifestPath = argumentsGiven[1] ?? panic('missing query manifest');
 const manifest = readTextFile(manifestPath);
-if (manifest.kind === 'Error') {
+if (manifest.kind === 'Failure') {
 	panic(manifest.message);
 }
 const program = tsgoProgram(config, argumentsGiven.slice(2));

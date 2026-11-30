@@ -114,7 +114,7 @@ func TestWorkerKVImportIsWorkerOnly(t *testing.T) {
 	for _, mode := range []string{"c", "js"} {
 		cmd := exec.CommandContext(t.Context(), compiler, mode, entry)
 		out, err := cmd.CombinedOutput()
-		if err == nil || !strings.Contains(string(out), "adamic/workers") || !strings.Contains(string(out), "compile it with adamic worker") {
+		if err == nil || !strings.Contains(string(out), load.WorkersModule) || !strings.Contains(string(out), "compile it with adamic worker") {
 			t.Fatalf("KV %s import: %v: %s", mode, err, out)
 		}
 	}

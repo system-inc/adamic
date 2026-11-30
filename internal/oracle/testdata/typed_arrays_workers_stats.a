@@ -1,5 +1,5 @@
 // Platforms stats reducer and full arithmetic contract at 900409b73d36ea34bb26ec4366c09952839ff897.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 interface StatsInterface {
     readonly count: number;

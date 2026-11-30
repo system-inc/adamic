@@ -1,5 +1,5 @@
 // Cohere Markdown preprocess's six complete non-MDX passes on an owned numeric tree.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { AstArena } from './astArena.ts';
 import { AstWalk } from './astWalk.ts';
 import { bracketContent, isIndented, quoteRaw, trimHTML } from './astSource.ts';

@@ -1,5 +1,5 @@
 // Scanner diagnostic text follows the typescript-go English messages.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 export function lexicalMessage(code: number): string {
     switch(code) {

@@ -1,4 +1,4 @@
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { Rules } from './rules.ts';
 import { Binding } from './binding.ts';
 import { Scope } from './scope.ts';

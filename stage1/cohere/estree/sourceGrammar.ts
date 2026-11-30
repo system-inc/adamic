@@ -1,5 +1,5 @@
 // Operator precedence and reserved words follow typescript-go.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 export function precedence(kind: string): number {
     switch(kind) {
         case 'QuestionQuestionToken':

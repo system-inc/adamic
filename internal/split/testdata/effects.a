@@ -1,5 +1,5 @@
-import { programArguments } from 'adamic';
-import type { Weak } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
+import type { Weak } from 'adamic:memory/Weak';
 
 interface Item {
 	readonly value: number;

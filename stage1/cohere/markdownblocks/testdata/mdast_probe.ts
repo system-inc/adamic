@@ -1,4 +1,6 @@
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { encode, decode } from '../codec.ts';
 import { MdastCompiler } from '../mdastCompile.ts';
 import { TokenSource } from '../tokenSource.ts';
@@ -20,7 +22,7 @@ function point(value: string | undefined): TokenPointInterface {
 }
 const args = programArguments();
 const input = readTextFile(args[0] ?? panic('usage: mdast_probe.ts <events>'));
-if(input.kind === 'Error') panic(input.message);
+if(input.kind === 'Failure') panic(input.message);
 let tokens = new TokenArena();
 let sources: readonly TokenSource[] = [];
 let events: TokenEventInterface[] = [];

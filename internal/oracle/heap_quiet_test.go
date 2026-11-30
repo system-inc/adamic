@@ -117,7 +117,7 @@ setTimeout(() => {
 }
 
 const heapQuietWorkers = `import { performance } from 'node:perf_hooks';
-import { parallelMap } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
 interface Item {
 	readonly value: number;
 	readonly label: string;

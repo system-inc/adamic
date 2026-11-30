@@ -15,7 +15,7 @@
 //     further down for a void one (gitignore's GAPS.md, gap 3).
 //   - The Go's unexported fields and methods are #private members (gap 4 in GAPS.md is closed).
 
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { alphaNum, type Token } from './tokenize.ts';
 import {
 	leaf,

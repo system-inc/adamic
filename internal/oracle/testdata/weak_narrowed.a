@@ -1,4 +1,4 @@
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 
 // A Weak narrowed to present is still kept as a handle wherever it's kept. filter and every, through
 // the predicate the checker infers for x => x !== undefined, make an array of Box & WeakBrand, whose

@@ -1,4 +1,5 @@
-import { readTextFile, panic } from 'adamic';
+import { readTextFile } from 'adamic:file-system/File';
+import { panic } from 'adamic:process/Panic';
 
 // Length framing makes ["ab", "c"] different from ["a", "bc"].
 // Both hashes consume every UTF-16 unit, including each half of a surrogate pair.
@@ -26,7 +27,7 @@ export class ResponseChecksum {
 
 export function readCorpus(filename: string): string[] {
 	const file = readTextFile(filename);
-	if (file.kind !== 'Ok') { panic(file.message); }
+	if (file.kind !== 'Success') { panic(file.message); }
 	const requests = file.text.split('\n');
 	if (requests[requests.length - 1] === '') { requests.pop(); }
 	for (let index = 0; index < requests.length; index++) {

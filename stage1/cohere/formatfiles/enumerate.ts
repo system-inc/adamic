@@ -17,7 +17,8 @@
 //     and readDirectory (walkTree and walkDirectories). Their callbacks' errors are the WalkStep union.
 //   - Go's maps (IgnoredByLayer, DeclinedExtensions) are Maps; their printing order is the driver's.
 
-import { panic, readDirectory } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { readDirectory } from 'adamic:file-system/File';
 import { compilePatterns, ExcludeFile, IgnoreFileName, newMatcher, type Matcher, type Patterns } from '../gitignore/gitignore.ts';
 import { base, clean, dir } from '../gitignore/path.ts';
 import { DiskTree, lstat, statExists, statIsDirectory, type LinkStatus } from './disk.ts';
@@ -102,8 +103,8 @@ function walkTree(path: string, status: LinkStatus, visit: Visit): WalkStep {
 		return visit(path, status, false);
 	}
 	const listing = readDirectory(path);
-	const step = visit(path, status, listing.kind === 'Error');
-	if (listing.kind === 'Error' || step.kind !== 'Continue') {
+	const step = visit(path, status, listing.kind === 'Failure');
+	if (listing.kind === 'Failure' || step.kind !== 'Continue') {
 		return step;
 	}
 	for (const name of listing.names) {
@@ -139,7 +140,7 @@ function walkDirectories(path: string, status: LinkStatus, visit: Visit): WalkSt
 		return first.kind === 'SkipDirectory' && status.directory ? proceed : first;
 	}
 	const listing = readDirectory(path);
-	if (listing.kind === 'Error') {
+	if (listing.kind === 'Failure') {
 		const failed = visit(path, status, true);
 		return failed.kind === 'SkipDirectory' ? proceed : failed;
 	}

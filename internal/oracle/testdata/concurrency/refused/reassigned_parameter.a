@@ -1,4 +1,4 @@
-import { parallelMap } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
 const items: readonly number[] = [1, 2, 3];
 function run(options: number): number[] {
  const result = parallelMap(items, (item) => item + options);

@@ -1,4 +1,7 @@
-import { panic, programArguments, readTextFile, tsgoProgram, tsgoRelease } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
+import { tsgoProgram, tsgoRelease } from 'adamic:bridge/Tsgo';
 import { written } from '../../typescript/parser/nodes.ts';
 import { Parser } from '../../typescript/parser/parser.ts';
 import { Scanner } from '../../typescript/scanner/scanner.ts';
@@ -15,7 +18,7 @@ import { Volume } from './volume.ts';
 const args = programArguments();
 const config = args[0] ?? panic('usage: volume_suite.ts tsconfig manifest [--count]');
 const manifest = readTextFile(args[1] ?? panic('missing manifest'));
-if(manifest.kind === 'Error') {
+if(manifest.kind === 'Failure') {
     panic(manifest.message);
 }
 const paths = manifest.text.split('\n').filter((path) => path !== '');
@@ -25,7 +28,7 @@ const rulesAt = args.indexOf('--rules');
 let selected: string[] = [];
 if(rulesAt >= 0) {
     const listed = readTextFile(args[rulesAt + 1] ?? panic('missing rules manifest'));
-    if(listed.kind === 'Error') {
+    if(listed.kind === 'Failure') {
         panic(listed.message);
     }
     selected = listed.text.split('\n').filter((rule) => rule !== '');
@@ -64,7 +67,7 @@ let findings = 0;
 let optionsChecked = false;
 for(const path of paths) {
     const source = readTextFile(path);
-    if(source.kind === 'Error') {
+    if(source.kind === 'Failure') {
         panic(source.message);
     }
     const parser = new Parser(source.text, path);

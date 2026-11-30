@@ -1,4 +1,4 @@
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 // ?? whose sides have different types makes a union: text ?? count is string | number. A union is held
 // as one value that knows which member it is, and typeof, === and assignment narrow it back.

@@ -1,4 +1,4 @@
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 
 // After a spread takes over its source's object, a Weak that pointed at the source. Natively a Weak
 // to a source that's gone should read undefined (docs/memory.md); Node keeps the old target.

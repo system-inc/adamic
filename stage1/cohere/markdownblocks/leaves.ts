@@ -1,5 +1,5 @@
 // Remaining print.go dispatch on explicit AST fields and ancestor facts, prose preserved.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { DocumentArena } from './document.ts';
 import type { ListBlockInterface } from './lists.ts';
 import { printPreservedLabel } from './preservedLabel.ts';

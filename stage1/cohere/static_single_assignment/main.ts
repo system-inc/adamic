@@ -43,7 +43,9 @@
  * 	node oracle/node.mjs stage1/cohere/static_single_assignment/main.ts stage1/cohere/static_single_assignment/sample-cases.txt
  */
 
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { construct } from './construct.ts';
 import { markEvaluationOrder, markPredecessors, reversePostorder } from './graph.ts';
 import type {
@@ -313,7 +315,7 @@ function run(fn: OracleFunction, passes: string, line: string): void {
 
 const casesPath = programArguments()[0] ?? panic('usage: main.ts <cases file>');
 const read = readTextFile(casesPath);
-if(read.kind === 'Error') {
+if(read.kind === 'Failure') {
     panic(read.message);
 }
 

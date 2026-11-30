@@ -1,5 +1,7 @@
 // CST comparison protocol includes absent fields, null keys, UTF-16 offsets and line starts.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { CSTParser } from './cstParser.ts';
 function unescaped(text: string): string {
     const parts: string[] = [];
@@ -70,7 +72,7 @@ class Outline {
 }
 const path = programArguments()[0] ?? panic('usage: cst_main.ts <cases>');
 const read = readTextFile(path);
-if(read.kind === 'Error') panic(read.message);
+if(read.kind === 'Failure') panic(read.message);
 let number = 0;
 for(const line of read.text.split('\n')) {
     if(line === '') continue;

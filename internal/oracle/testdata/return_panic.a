@@ -1,6 +1,6 @@
 // return panic('why') is the panic itself: nothing is returned, because panic never returns. Here it
 // stands on paths the program never takes, in functions returning each kind of value.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 type Shape = { readonly kind: 'Circle'; readonly radius: number } | { readonly kind: 'Square'; readonly side: number };
 

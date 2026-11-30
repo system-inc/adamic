@@ -14,7 +14,7 @@ import (
 func TestProgramRegionMembership(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "main.a")
-	source := `import type { Weak } from 'adamic';
+	source := `import type { Weak } from 'adamic:memory/Weak';
 interface Node { id: string; children: Node[]; parent: Weak<Node>; }
 interface Leaf { text: string; }
 function run():void {
@@ -94,7 +94,7 @@ func TestProgramRegionViewCycleIsNotOwnership(t *testing.T) {
 func TestProgramRegionTaskBoundary(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "main.a")
-	source := `import { parallelMap } from 'adamic';
+	source := `import { parallelMap } from 'adamic:concurrency/Parallel';
 interface Tree { readonly children: readonly Tree[]; }
 const tree: Tree = {children:[]};
 console.log('start');

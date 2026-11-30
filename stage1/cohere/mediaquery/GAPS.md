@@ -115,7 +115,7 @@ console.log(`${root.nodes.length}`);
 ```
 
 ```
-Adamic 0.1 refuses TreeNode[], an array whose elements can reach back to an array like it: a cycle reference counting can't free; declare the elements weak, Weak<TreeNode>[] (import type { Weak } from 'adamic'), which don't count and read undefined once what they point to is freed; or make it readonly TreeNode[] (adamic/cycle-capable)        (Node prints 2)
+Adamic 0.1 refuses TreeNode[], an array whose elements can reach back to an array like it: a cycle reference counting can't free; declare the elements weak, Weak<TreeNode>[] (import type { Weak } from 'adamic:memory/Weak'), which don't count and read undefined once what they point to is freed; or make it readonly TreeNode[] (adamic/cycle-capable)        (Node prints 2)
 ```
 
 ## 5. ... and so is a tree built from a local array of children (closed by stream B3's fresh-write relaxation (8f30be5, 952ccbe), in integration 11)

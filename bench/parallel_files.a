@@ -1,6 +1,6 @@
 // parallel_files: cohere's shape without filesystem timing. Generate 4,096 source files,
 // tokenize and summarize each independently, then merge summaries in input order.
-import { parallelMap } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
 
 interface Summary {
 	readonly tokens: number;

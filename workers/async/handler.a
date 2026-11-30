@@ -1,5 +1,5 @@
-import { panic } from 'adamic';
-import type { HttpRequest, HttpResponse } from 'adamic/http';
+import { panic } from 'adamic:process/Panic';
+import type { HttpRequest, HttpResponse } from 'adamic:http/Http';
 
 async function text(path: string): Promise<string> { return path; }
 async function rejected(): Promise<string> {

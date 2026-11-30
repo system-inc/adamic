@@ -1,4 +1,4 @@
-import { parallelMap } from 'adamic';
+import { parallelMap } from 'adamic:concurrency/Parallel';
 interface Tree { readonly value: number; readonly children: readonly Tree[]; }
 function sum(tree: Tree): number {
 	let total = tree.value;

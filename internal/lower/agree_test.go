@@ -476,7 +476,7 @@ func TestAgreementAcceptsComputedAnswer(t *testing.T) {
 
 func TestAgreementAcceptsExpectedPanic(t *testing.T) {
 	t.Parallel()
-	lowersAndAgreesWithNodeExit(t, "import { panic } from 'adamic'; console.log('before panic'); panic('witness');", 70)
+	lowersAndAgreesWithNodeExit(t, "import { panic } from 'adamic:process/Panic'; console.log('before panic'); panic('witness');", 70)
 }
 
 func TestAgreementEnumConstantWitness(t *testing.T) {

@@ -1,5 +1,5 @@
 // rule.UnmarshalOptions without reflection: the generated descriptor supplies the Go target's fields.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { OptionsJson } from './options_json.ts';
 export class StrictOptions {
     readonly shapes: OptionsJson;

@@ -1,7 +1,7 @@
 // local-capture.a with the label captured weakly, as the refusal's fix says.
 // want: accepted
 
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 import { Button } from 'apple/appkit/button';
 import { TextField } from 'apple/appkit/text-field';
 import { View } from 'apple/appkit/view';

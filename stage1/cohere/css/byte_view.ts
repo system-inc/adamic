@@ -1,4 +1,4 @@
-import { utf8Length } from 'adamic';
+import { utf8Length } from 'adamic:text/Utf8';
 
 // Immutable for one input. Interior byte positions retain the partial-code-point
 // replacement semantics of Go's byte slices when rendered through JSON.

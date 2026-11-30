@@ -58,7 +58,7 @@ func TestPredicateBodiesAreProven(t *testing.T) {
 		`function assertNumber(x: number | string): asserts x is number { if (typeof x !== 'number') { throw new Error('bad'); } }`,
 		`function assertNumber(x: number | string): asserts x is number { if (typeof x === 'number') { return; } throw new Error('bad'); }`,
 		`function assertCondition(cond: boolean): asserts cond { if (!cond) { throw new Error('bad'); } }`,
-		`import { panic } from 'adamic'; function assertNumber(x: number | string): asserts x is number { if (typeof x !== 'number') { panic('bad'); } }`,
+		`import { panic } from 'adamic:process/Panic'; function assertNumber(x: number | string): asserts x is number { if (typeof x !== 'number') { panic('bad'); } }`,
 		`const isText = (x: string | undefined): x is string => x !== undefined;`,
 	} {
 		_, err := lowerSource(t, source)

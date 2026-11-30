@@ -76,7 +76,7 @@ func runWorkerDecodeJSONShard(t *testing.T, shard int) {
 				t.Fatal(err)
 			}
 			entry := filepath.Join(directory, "entry.a")
-			write(t, entry, string(source)+"\nimport type { HttpRequest, HttpResponse } from 'adamic/http';\nexport function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.body}; }\n")
+			write(t, entry, string(source)+"\nimport type { HttpRequest, HttpResponse } from 'adamic:http/Http';\nexport function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.body}; }\n")
 			generated := filepath.Join(directory, "worker")
 			// Main's enumeration proof rejects these empty-object fixtures. Pin
 			// that same NotYet on both targets rather than bypassing its rule.
@@ -264,7 +264,7 @@ for(const [kind,valid,invalid] of [['number',1,'bad'],['string','ok',7],['boolea
  for(const index of [0,1]){
   const values=[valid,valid];values[index]=invalid;
   const found=invalid===null?'null':typeof invalid;
-  assert.deepEqual(decodeJson(JSON.stringify({values}),schema),{kind:'Error',message:'at $.values['+index+']: expected '+expected+', found '+found});
+  assert.deepEqual(decodeJson(JSON.stringify({values}),schema),{kind:'Failure',message:'at $.values['+index+']: expected '+expected+', found '+found});
  }
  const parsed={label:'first',values:[valid,valid],extra:'hidden'};
  const projected=compileWorkerDecode(schema)(parsed,'$');
@@ -273,7 +273,7 @@ for(const [kind,valid,invalid] of [['number',1,'bad'],['string','ok',7],['boolea
  assert.deepEqual(projected.values,parsed.values);
  assert.deepEqual(Object.keys(projected),['values','label']);
  assert(!Object.hasOwn(projected,'extra'));
- assert.deepEqual(decodeJson('{}',schema),{kind:'Error',message:'at $: missing field values'});
+ assert.deepEqual(decodeJson('{}',schema),{kind:'Failure',message:'at $: missing field values'});
 }`
 	command := exec.CommandContext(t.Context(), "node", "--input-type=module", "-e", script, runtime)
 	if output, err := command.CombinedOutput(); err != nil {
@@ -301,9 +301,9 @@ func checkWorkerDecodeJSONNestedScalarPath(t *testing.T, schema, valid, invalid,
 import {pathToFileURL} from 'node:url';
 const {decodeJson,compileWorkerDecode}=await import(pathToFileURL(process.argv[1]));
 const schema=JSON.parse(process.argv[2]),valid=JSON.parse(process.argv[3]);
-assert.deepEqual(decodeJson(process.argv[4],schema),{kind:'Error',message:process.argv[5]});
+assert.deepEqual(decodeJson(process.argv[4],schema),{kind:'Failure',message:process.argv[5]});
 const decoded=decodeJson(process.argv[3],schema);
-assert.deepEqual(decoded,{kind:'Ok',value:valid});
+assert.deepEqual(decoded,{kind:'Success',value:valid});
 function freshCopy(actual,source){
  if(source!==null&&typeof source==='object'){
   assert.notStrictEqual(actual,source);
