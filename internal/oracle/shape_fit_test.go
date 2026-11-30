@@ -40,7 +40,7 @@ import (
 // whose members are only size, has, keys, forEach and clear goes in as a collection view, proven to be only
 // that Map or Set and read by its own MapHas and MapSize (lower/collection_views.go), so r01_set_has,
 // r06_map_size, set_size and setlike_parameter, the Set where a program's ReadonlySetLike parameter is
-// held, stops until then, are controls held to Node now. Every probe left here reads a member outside
+// held, stops until then, are controls held to Node now, and to leaking nothing. Every probe left here reads a member outside
 // those five, or meets its shape other than as a direct call's argument. The table's one entry, an array where
 // `{ readonly length: number }` is held, is a control that lowers and agrees with Node on sanitized, release
 // and JavaScript, through an argument, an initializer read after a push, an object literal's field, a return,
@@ -53,6 +53,10 @@ import (
 // entry dropped (the length controls), shapeFitProtocols emptied (set_union, set_from_array,
 // map_from_entries), shapeFitReached answering "" (depth_6), eachReached cutting a library anonymous type off
 // (foreach_parameter), and an intersection skipped (intersection_view_map, intersection_view_array).
+// collectionViewControls are the controls that were stops until #8vcnjma's collection view admitted
+// them, each held to leaking nothing as well as to Node.
+var collectionViewControls = map[string]bool{"r01_set_has": true, "r06_map_size": true, "set_size": true, "setlike_parameter": true}
+
 func TestContainerIsNotYetWhereAShapeIsHeld(t *testing.T) {
 	t.Parallel()
 	const mapStop = "a Map or Set going where a plain object type is held"
@@ -147,10 +151,16 @@ func TestContainerIsNotYetWhereAShapeIsHeld(t *testing.T) {
 				if err != nil {
 					t.Fatalf("want it lowered, got %v", err)
 				}
-				sanitized, _ := nativelyUncached(t, program)
+				sanitized, binary := nativelyUncached(t, program)
 				for backend, got := range map[string]run{"sanitized": sanitized, "release": releasedUncached(t, program), "javascript": onJavaScriptBackend(t, program)} {
 					if difference := disagreement(truth, got); difference != "" {
 						t.Errorf("%s: %s, stderr %q", backend, difference, got.stderr)
+					}
+				}
+				// A collection view's control, a stop until #8vcnjma, is held to leaking nothing too.
+				if collectionViewControls[control.name] {
+					if report := leaks(t, program, binary); report != "" {
+						t.Errorf("leaked: %s", report)
 					}
 				}
 			})
