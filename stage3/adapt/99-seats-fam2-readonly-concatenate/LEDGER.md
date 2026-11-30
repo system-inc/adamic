@@ -1,0 +1,1 @@
+- **Type-only, family 2 (#bbssdcy, Compiler's Nov 30 2026 11:48:49Z ruling):** 99-seats-fam2-readonly-concatenate types restParams and semanticDiagnostics as readonly arrays. Three checker calls select the existing readonly overload. The diagnostic cache keeps its writes and JavaScript is byte-identical.
