@@ -43,8 +43,9 @@ which is why the accepter reads the change itself.
 
 ## The map
 
-`diff-to-gates.json` is Compiler's, copied here at version 8 (Compiler on #fj2ca6r, Nov 24, on #hj3ajhz, Nov 26, and
-on #bbssdcy, Nov 30). Version 8 adds `waveRecipes`, the wave census's command for each unit census pass, and its
+`diff-to-gates.json` is Compiler's, copied here at version 9 (Compiler on #fj2ca6r, Nov 24, on #hj3ajhz, Nov 26, and
+on #bbssdcy and #dkq37g5, Nov 30). Version 9's `wave-census` row lets a stacked `--parent` child count a wave that lays
+its whole parent chain. Version 8 adds `waveRecipes`, the wave census's command for each unit census pass, and its
 `wave-census` row. Version 7
 replaces `unit-census-pair` with `unit-census-entry` and `unit-census-directory`, one census pass a job. Version 6 added
 `stage1-gaps-whole` and `stage3-fixtures-whole`, aligns `green` with main's recipe, and records `exposure`.
@@ -119,8 +120,14 @@ A wave job holds a head's census gate in its pass when all of these hold:
 
 - Its stack names the head. The stack is the probe commit's `probe/manifest.json`, read by git at the row's `atSha`,
   which is one commit on the wave's base.
-- The head's patch there starts at the head's parent, so the wave measured the head's own commit.
-- The probe's `wave.sh`, `wave.py`, `run.sh`, `tables.py` and `units-compare.py` are main's.
+- The head's patch there starts at the head's parent, so the wave measured the head's own commit. A stacked child's
+  chain is read instead, as below.
+- The probe's code is main's. That code is every name in the `SCRIPTS` tuple of main's
+  `stage3/census/wave/prepare.py`, which prepare copies from its own directory, and `units-compare.py`, each held to
+  main's bytes. The tuple is read by Python's parser (`ast`), never run, from the file's one top-level
+  `SCRIPTS = (...)`; any other assignment to `SCRIPTS` leaves no wave counting. So a script prepare starts copying,
+  such as `patches.py`, is checked the day it lands. The probe holds nothing else but the manifest and the patches it
+  names, since `wave.py` imports from its own directory first.
 - Its whole log is given with `--log <file>`, fetched with `ahra loom job <id> --log --sha256 <logSha256>`. A row
   keeps only a 2 KiB tail, and the attribution's `HEAD`, `CHANGE` and `ADDED` lines are long gone from it. A log
   counts only when its sha256 is the row's `logSha256`.
@@ -135,7 +142,20 @@ head refuses the gate, naming the unit, whatever the head's own pair says. The n
 A head no wave names, or one whose wave can't be read (no log, a probe whose code isn't main's), falls back to its own
 pair, and the gate's line says why the wave didn't hold it. The `wave-census` row prints the deciding job's pass, base
 and the head's place in the stack for the accept comment. Where the ruling is silent, the patch starting at the
-head's parent, which leaves a stacked child to its pair, and the probe's code held to main's are Seats' proposal to him.
+head's parent and the probe's code held to main's are Seats' proposal to him.
+
+A stacked `--parent` child counts a wave when the wave lays the stack cumulatively, each head on the one below, and its
+manifest names the child's whole parent chain in order (Compiler, Nov 30 on #dkq37g5). `prepare.py` records, for each
+head, `laid_from_head`, the earlier head its patch starts at or null for main's merge base, and `laid_from`, that
+commit's sha. The script walks those links down from the child:
+
+- Each link names a head listed before it, and its `laid_from` is that head's sha.
+- The last is null, laid from the stack's base on main.
+- The heads walked are the chain `--parent` names, every one, the child first.
+
+So each member's patch is its own commit, and the child is judged by its own attribution: a unit newly stopping at its
+parent leaves it held, and one at the child refuses it. A chain out of order or incomplete, a member laid from anything
+else, or a manifest written before `laid_from_head` existed falls back to the child's pair, with words saying why.
 
 ## The bootstrap
 

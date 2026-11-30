@@ -997,18 +997,21 @@ class SubmitGatesTests(unittest.TestCase):
     # a main commit, and holds a head's census gates when its stack names the head and attributes 0 units newly stopping
     # to it; a head it doesn't name falls back to its own pair.
     waveCode = {f"stage3/census/wave/{name}": f"# stage3/census/wave/{name}, as main holds it\n"
-                for name in ("wave.sh", "wave.py", "run.sh", "tables.py")}
+                for name in ("wave.sh", "wave.py", "run.sh", "tables.py", "patches.py")}
+    # main's prepare.py, whose SCRIPTS the script reads for the code a probe lays, never running it
+    wavePrepare = ('"""Lay a wave probe without updating the source repository."""\nimport sys\n\n'
+                   'SCRIPTS = ("wave.sh", "wave.py", "run.sh", "tables.py", "patches.py")\n\n\n'
+                   'def prepare(out, base, names):\n    raise SystemExit("a stand-in")\n')
     waveIds = {"unit-census-entry": "J-waveent", "unit-census-directory": "J-wavedir"}
     waveStop = ["NotYet", "src/compiler/binder.ts:10:9", "first reason", "lowering"]
 
     def wave_unit(self, name):
         return ["src/compiler/binder.ts", name, "KindFunctionDeclaration", 1]
 
-    def wave_log(self, manifest, selected):
+    def wave_log(self, manifest, selected, stopping=1):
         """A wave's whole log as stage3/census/wave/wave.py prints it (main, Wave.run and verdict), its SITE record in
-        testdata/j-87x3s1p-sites.txt's form: the first head newly stops one unit and adds another that stops, the second
-        clears one and moves one, so the wave ends newly-stopping 2 on the first head's units alone."""
-        first, second = manifest["heads"]
+        testdata/j-87x3s1p-sites.txt's form: the stopping head, the first unless named, newly stops one unit and adds
+        another that stops, the other clears one and moves one, so the wave ends newly-stopping 2 on that head's units."""
         moved = ["NotYet", "src/compiler/binder.ts:20:8", "second reason", "lowering"]
         site = ["NotYet", "src/compiler/binder.ts:20:8", "second reason", "src/compiler/binder.ts: stage 0 can't lower "
                 "second reason yet", "lowering"]
@@ -1016,15 +1019,20 @@ class SubmitGatesTests(unittest.TestCase):
             "PHASE shared-setup wall_seconds=41.0",
             f"WAVE base={manifest['base']} pass={selected} scratch=/run/loom-scratch/wave-q0tyz8uw",
             "RESTRICTED workers=4 slot_bytes=25769803776 files=1 units=4",
-            "HEAD " + json.dumps({"number": 1, **first}),
-            "CHANGE " + json.dumps({"change": "newly stopping", "unit": self.wave_unit("bind"), "before": None,
-                                    "after": self.waveStop}),
-            "HEAD " + json.dumps({"number": 2, **second}),
-            "CHANGE " + json.dumps({"change": "cleared", "unit": self.wave_unit("bindEach"), "before": self.waveStop,
-                                    "after": None}),
-            "CHANGE " + json.dumps({"change": "moved", "unit": self.wave_unit("bindChildren"), "before": self.waveStop,
-                                    "after": moved}),
-            f"ADDED {json.dumps(self.wave_unit('bindAdded'))} at {first['name']} first stop {json.dumps(self.waveStop)}",
+        ]
+        for number, head in enumerate(manifest["heads"], 1):
+            lines.append("HEAD " + json.dumps({"number": number, **head}))
+            if number == stopping:
+                lines.append("CHANGE " + json.dumps({"change": "newly stopping", "unit": self.wave_unit("bind"),
+                                                     "before": None, "after": self.waveStop}))
+            else:
+                lines.append("CHANGE " + json.dumps({"change": "cleared", "unit": self.wave_unit("bindEach"),
+                                                     "before": self.waveStop, "after": None}))
+                lines.append("CHANGE " + json.dumps({"change": "moved", "unit": self.wave_unit("bindChildren"),
+                                                     "before": self.waveStop, "after": moved}))
+        lines += [
+            f"ADDED {json.dumps(self.wave_unit('bindAdded'))} at {manifest['heads'][stopping - 1]['name']} first stop "
+            f"{json.dumps(self.waveStop)}",
             "SITE " + json.dumps({"change": "added", "unit": self.wave_unit("bindChildren"), "site": site}),
             "PHASE total wall_seconds=3527.5",
             "TOTALS newly-stopping=2 cleared=1 moved=1 relocated=0",
@@ -1032,27 +1040,41 @@ class SubmitGatesTests(unittest.TestCase):
         ]
         return "\n".join(lines) + "\n"
 
-    def wave(self, probe_files=None):
-        """A main holding the wave's code; three adaptation heads cut on it, the first two stacked in a wave and the third
-        left out; the probe commit Loom lays on that main, with the manifest prepare.py writes and the wave's code (or
-        probe_files in its place); and the wave's entry and directory jobs, each exit 1 on the first head's units, with
-        their whole logs written for --log."""
-        main = self.commit(self.waveCode, "the wave's code on main")
+    def wave(self, probe_files=None, layout="side", stopping=1, prepare=None):
+        """A main holding the wave's code and prepare.py (prepare in its place when named); three adaptation heads cut on
+        it, a, b and c, and a child stacked on a; a wave of two of them, laid as layout names; the probe commit Loom lays
+        on that main, with the manifest prepare.py writes and the wave's code (probe_files added or in its place); and the
+        wave's entry and directory jobs, each exit 1 on the stopping head's units, with their whole logs for --log.
+
+        The layouts, each as (head, laid_from, laid_from_head): side, a and b each laid from main; stacked, a from main
+        and the child from a; reversed, the child listed before a and laid from it; unchained, c and then the child laid
+        from main, its parent a left out; old, a and the child in a manifest from before laid_from_head."""
+        main = self.commit({**self.waveCode, "stage3/census/wave/prepare.py": prepare or self.wavePrepare},
+                           "the wave's code on main")
         heads = [self.commit({f"stage3/adapt/99-{name}/adapt.cjs": f"module.exports = '{name}';\n",
                               f"stage3/adapt/99-{name}/LEDGER.md": f"# 99-{name}\n"}, f"head {name}", parent=main)
                  for name in "abc"]
+        a, b, c = heads
+        child = self.commit({"stage3/adapt/99-d/adapt.cjs": "module.exports = 'd';\n",
+                             "stage3/adapt/99-d/LEDGER.md": "# 99-d\n"}, "a child stacked on a", parent=a)
+        layouts = {"side": [(a, main, None), (b, main, None)], "stacked": [(a, main, None), (child, a, 1)],
+                   "reversed": [(child, a, 2), (a, main, None)], "unchained": [(c, main, None), (child, main, None)],
+                   "old": [(a, main, None), (child, a, 1)]}
         manifest = {"base": main, "main": main, "heads": [
-            {"name": sha, "sha": sha, "merge_base": main, "patch": f"{number:02d}-{sha}.patch",
-             "sha256": hashlib.sha256(sha.encode()).hexdigest(), "paths": [f"stage3/adapt/99-{name}/adapt.cjs"]}
-            for number, (name, sha) in enumerate(zip("ab", heads), 1)]}
+            {"name": sha, "sha": sha, "merge_base": main,
+             **({} if layout == "old" else {"laid_from": laid_from, "laid_from_head": laid_from_head}),
+             "patch": f"{number:02d}-{sha}.patch", "sha256": hashlib.sha256(sha.encode()).hexdigest(),
+             "paths": [f"stage3/adapt/{sha[:8]}/adapt.cjs"]}
+            for number, (sha, laid_from, laid_from_head) in enumerate(layouts[layout], 1)]}
         laid = {"probe/manifest.json": json.dumps(manifest, indent=2) + "\n",
                 "probe/units-compare.py": (Cloud / "gates" / "units-compare.py").read_text(),
+                **{f"probe/{item['patch']}": f"a patch from {item['merge_base']}\n" for item in manifest["heads"]},
                 **{"probe/" + path.rsplit("/", 1)[1]: text for path, text in self.waveCode.items()}, **(probe_files or {})}
         probe = self.commit(laid, f"probe: {len(laid)} files laid at probe/ on {main}", parent=main)
         recipes = json.loads((Cloud / "gates" / "diff-to-gates.json").read_text())["waveRecipes"]
         rows, logs = [], []
         for gate, selected in gates.WaveGates.items():
-            log = self.wave_log(manifest, selected)
+            log = self.wave_log(manifest, selected, stopping)
             path = Path(self.temporary.name) / f"{self.waveIds[gate]}-{probe}.log"
             path.write_bytes(log.encode())
             logs.append(str(path))
@@ -1061,7 +1083,7 @@ class SubmitGatesTests(unittest.TestCase):
                          "exit": 1, "tailText": "".join(log.splitlines(keepends=True)[-2:]),
                          "logSha256": hashlib.sha256(log.encode()).hexdigest(), "title": f"wave census, {selected} pass",
                          "task": "s6hy850", "endedAt": "2026-11-30T00:13:25.060Z"})
-        return {"main": main, "heads": heads, "probe": probe, "rows": rows, "logs": logs}
+        return {"main": main, "heads": heads, "child": child, "probe": probe, "rows": rows, "logs": logs}
 
     def test_a_wave_naming_the_head_with_none_newly_stopping_holds_its_censuses(self):
         # the second head of the wave: the job exits 1 on the first head's units, which aren't this head's
@@ -1140,6 +1162,100 @@ class SubmitGatesTests(unittest.TestCase):
             with self.subTest(gate=gate):
                 self.assertEqual((self.gate(report, gate)["job"], self.gate(report, gate)["why"]),
                                  (pair["id"], "fresh and green"))
+
+    # A stacked `--parent` child (Compiler, Nov 30 on #dkq37g5): it counts a wave that lays the stack cumulatively, each
+    # head on the one below, its manifest naming the child's whole parent chain in order, and is judged by its own
+    # attribution; a chain out of order or incomplete falls back to its pair.
+
+    def child_report(self, wave, pairs=False):
+        """The report for the wave's child, stacked on a, with its own pair green at a when pairs is set."""
+        rows = wave["rows"] + ([self.job(gate, wave["child"], wave["heads"][0]) for gate in gates.WaveGates] if pairs else [])
+        return self.judge(wave["child"], rows, main=wave["main"], parents=[wave["heads"][0]], logs=wave["logs"])
+
+    def assertFallsBack(self, wave, words):
+        """The child's census gates aren't held by the wave, saying why in words, and its own pair holds them."""
+        report = self.child_report(wave)
+        for gate in gates.WaveGates:
+            with self.subTest(gate=gate):
+                entry = self.gate(report, gate)
+                self.assertFalse(entry["satisfied"], entry)
+                self.assertIn(f"no wave holds it: {self.waveIds[gate]}'s {gates.WaveGates[gate]} wave on base "
+                              f"{wave['main'][:8]}", entry["why"])
+                self.assertIn(f", doesn't count for a stacked child: {words}", entry["why"])
+        self.assertNotIn("wave-census", self.rows(report))
+        report = self.child_report(wave, pairs=True)
+        for gate in gates.WaveGates:
+            with self.subTest(gate=gate):
+                entry = self.gate(report, gate)
+                self.assertTrue(entry["satisfied"], entry)
+                self.assertTrue(entry["why"].startswith(f"green at its parent {wave['heads'][0][:8]}, on the stack's base "
+                                                        f"{wave['main'][:8]}, fresh"), entry["why"])
+
+    def test_a_child_named_in_order_is_held_by_its_own_attribution(self):
+        # its parent a, head 1, newly stops two units, which aren't the child's
+        wave = self.wave(layout="stacked", stopping=1)
+        report = self.child_report(wave)
+        for gate, selected in gates.WaveGates.items():
+            with self.subTest(gate=gate):
+                entry = self.gate(report, gate)
+                self.assertEqual(entry["job"], self.waveIds[gate], entry)
+                self.assertEqual(entry["why"], f"{self.waveIds[gate]}'s {selected} wave on base {wave['main'][:8]}, the "
+                                 f"head 2 of 2, laid on its whole parent chain {wave['heads'][0][:8]}: 0 newly stopping at "
+                                 "the head (1 cleared, 1 moved), fresh; the wave's TOTALS newly-stopping=2 cleared=1 "
+                                 "moved=1 relocated=0, VERDICT newly-stopping 2")
+        self.assertTrue(self.rows(report)["wave-census"]["satisfied"])
+
+    def test_a_child_newly_stopping_at_itself_refuses_naming_the_unit(self):
+        report = self.child_report(self.wave(layout="stacked", stopping=2), pairs=True)
+        for gate, selected in gates.WaveGates.items():
+            with self.subTest(gate=gate):
+                entry = self.gate(report, gate)
+                self.assertFalse(entry["satisfied"], entry)
+                self.assertTrue(entry["why"].endswith(
+                    "the head 2 of 2, attributes 2 units newly stopping to the head: src/compiler/binder.ts bind "
+                    "KindFunctionDeclaration 1, src/compiler/binder.ts bindAdded KindFunctionDeclaration 1"), entry["why"])
+        self.assertFalse(self.rows(report)["wave-census"]["satisfied"])
+
+    def test_a_child_whose_chain_is_out_of_order_falls_back_to_its_pair(self):
+        # the child listed first and laid from a, listed after it: prefix 1 would be the child without its parent
+        wave = self.wave(layout="reversed", stopping=2)
+        self.assertFallsBack(wave, f"its chain is out of order: head 1, {wave['child'][:8]}, is laid from head 2, which "
+                                   "isn't listed before it")
+
+    def test_a_child_whose_chain_is_incomplete_falls_back_to_its_pair(self):
+        # its parent a left out of the wave, so the child is laid from main and its patch holds a's change too
+        wave = self.wave(layout="unchained", stopping=1)
+        a = wave["heads"][0][:8]
+        self.assertFallsBack(wave, f"it lays the child on main, not its whole parent chain {a}: {a} isn't in the wave")
+
+    def test_a_child_in_a_manifest_before_laid_from_head_falls_back_to_its_pair(self):
+        self.assertFallsBack(self.wave(layout="old", stopping=1),
+                             "its manifest names no laid_from_head, as stage3/census/wave/prepare.py wrote before stacked "
+                             "heads were laid on their parents")
+
+    def test_a_probe_lays_only_the_code_main_s_prepare_copies_as_main_holds_it(self):
+        # the code checked is every script in main's prepare.py SCRIPTS, read by its parser: patches.py among them
+        def entry(wave):
+            report = self.judge(wave["heads"][1], wave["rows"], main=wave["main"], logs=wave["logs"])
+            return self.gate(report, "unit-census-entry")
+
+        forged = entry(self.wave({"probe/patches.py": "def with_ancestors(heads, members):\n    return members\n"}))
+        self.assertFalse(forged["satisfied"], forged)
+        self.assertIn("ran a probe/patches.py that isn't main's stage3/census/wave/patches.py", forged["why"])
+        # a file beside them that prepare doesn't lay, which wave.py would import first
+        extra = entry(self.wave({"probe/json.py": "dumps = repr\n"}))
+        self.assertFalse(extra["satisfied"], extra)
+        self.assertIn("laid probe/json.py in its probe, which prepare.py doesn't lay", extra["why"])
+        # a main whose prepare copies no patches.py checks none, and a probe holding one lays a file prepare doesn't
+        older = self.wavePrepare.replace(', "patches.py")', ")")
+        self.assertIn("laid probe/patches.py in its probe", entry(self.wave(prepare=older))["why"])
+        # a SCRIPTS assigned twice, or naming a path out of prepare's directory, can't be read, so no wave counts
+        for prepare, words in ((self.wavePrepare + 'SCRIPTS += ("extra.py",)\n', "assigns SCRIPTS 2 times"),
+                               (self.wavePrepare.replace('"tables.py"', '"../tables.py"'), "SCRIPTS isn't a tuple of file names")):
+            with self.subTest(words=words):
+                unread = entry(self.wave(prepare=prepare))
+                self.assertFalse(unread["satisfied"], unread)
+                self.assertIn(f"isn't read: main's stage3/census/wave/prepare.py {words}", unread["why"])
 
     # A mutant in the machine form cloud/gates/mutants-red.sh runs: an exact patch, its one test, and its run.
     mutantsFile = "stage3/adapt/99-y/adapt.mutants.md"
