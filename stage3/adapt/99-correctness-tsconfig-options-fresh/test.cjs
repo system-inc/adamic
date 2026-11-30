@@ -6,7 +6,7 @@ const Module = require('node:module');
 const os = require('node:os');
 const path = require('node:path');
 const ts = require('typescript');
-const {adapt, owner, hoist} = require('./adapt.cjs');
+const {adapt, owner, original, adapted} = require('./adapt.cjs');
 const [pin] = require('./owners.json');
 
 assert.equal(process.argv.length, 3, 'usage: node test.cjs APPLIED_TREE');
@@ -25,24 +25,36 @@ function row(name, check) {
     }
 }
 
-// The hoist as an after text has it: `const compilerOptions: CompilerOptions = {...}` right before config, config
-// opening with the shorthand `compilerOptions`, and assign writing the local.
-function shape(after) {
-    assert(hoist(pin.before) === after, 'the after text is not the hoisted before text');
-    const source = ts.createSourceFile('owner.ts', after, ts.ScriptTarget.Latest, true);
-    const body = source.statements[0].body.statements;
-    const index = body.findIndex(statement => ts.isVariableStatement(statement) &&
-        statement.declarationList.declarations[0].name.getText(source) === 'config');
-    const local = body[index - 1]?.declarationList?.declarations[0];
-    assert(local && local.name.getText(source) === 'compilerOptions' && local.type?.getText(source) === 'CompilerOptions' &&
-        ts.isObjectLiteralExpression(local.initializer), 'no hoisted compilerOptions literal before config');
-    const [first] = body[index].declarationList.declarations[0].initializer.properties;
-    assert(ts.isShorthandPropertyAssignment(first) && first.name.text === 'compilerOptions', 'config does not open with the local');
-    assert.equal(after.split('assign(compilerOptions, ').length, 2, 'assign does not write the local');
+// The owner's one assign statement, from an owner text.
+function assignStatement(text) {
+    const source = ts.createSourceFile('owner.ts', text, ts.ScriptTarget.Latest, true);
+    const found = [];
+    (function visit(node) {
+        if (ts.isExpressionStatement(node) && node.getText(source).includes('assign')) found.push(node);
+        ts.forEachChild(node, visit);
+    })(source);
+    assert.equal(found.length, 1, 'expected one assign statement');
+    return {statement: found[0], source};
 }
 
-// Stock tsc 6.0.3's own bundle, and the same bundle with convertToTSConfig's emitted literal hoisted the way the
-// adapted source hoists it, each loaded as its own module instance.
+// The call writes a fresh {} and its result is put back on config.compilerOptions, with the literal as the first copied
+// bag, and nothing else in the owner changed.
+function shape(after) {
+    const {statement, source} = assignStatement(after);
+    const write = statement.expression;
+    assert(ts.isBinaryExpression(write) && write.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        write.left.getText(source) === 'config.compilerOptions', 'config.compilerOptions is not reassigned');
+    const call = write.right;
+    assert(ts.isCallExpression(call) && call.expression.getText(source) === 'assign', 'the right side is not assign');
+    assert.equal(call.typeArguments?.map(type => type.getText(source)).join(), 'CompilerOptions', 'assign type argument');
+    const [target, literal] = call.arguments;
+    assert(ts.isObjectLiteralExpression(target) && target.properties.length === 0, 'assign does not write a fresh {}');
+    assert.equal(literal?.getText(source), 'config.compilerOptions', 'the literal is not the first copied bag');
+    assert(pin.before.replace(original, () => statement.getText(source)) === after, 'more than the assign statement changed');
+}
+
+// Stock tsc 6.0.3's own bundle, and the same bundle with the owner's emitted assign statement replaced by the version's
+// statement as tsc emits it, each loaded as its own module instance.
 const bundlePath = require.resolve('typescript');
 const bundle = fs.readFileSync(bundlePath, 'utf8');
 function load(text, label) {
@@ -52,27 +64,44 @@ function load(text, label) {
     loaded._compile(text, bundlePath);
     return loaded.exports;
 }
-function hoistBundle(text) {
-    const marker = '\nfunction convertToTSConfig(';
-    const start = text.indexOf(marker);
-    assert(start > 0 && text.indexOf(marker, start + 1) === -1, 'expected one emitted convertToTSConfig');
-    const end = text.indexOf('\n}\n', start);
-    let body = text.slice(start, end);
-    const head = '  const config = {\n    compilerOptions: {\n';
-    const close = '\n    },\n    watchOptions: ';
-    assert.equal(body.split(head).length, 2, 'emitted config head');
-    const at = body.indexOf(head), to = body.indexOf(close, at);
-    assert(to > at, 'emitted literal close');
-    const members = body.slice(at + head.length, to).split('\n');
-    assert(members.every(line => line.startsWith('      ')), 'emitted literal indentation');
-    body = body.slice(0, at) + '  const compilerOptions = {\n' + members.map(line => line.slice(2)).join('\n') +
-        '\n  };\n  const config = {\n    compilerOptions,\n    watchOptions: ' + body.slice(to + close.length);
-    assert.equal(body.split('assign(config.compilerOptions, ').length, 2, 'emitted assign');
-    body = body.replace('assign(config.compilerOptions, ', 'assign(compilerOptions, ');
-    return text.slice(0, start) + body + text.slice(end);
+// A statement's emitted lines, transpiled inside a function wrapper and taken whole.
+function emitted(statement) {
+    const output = ts.transpileModule('function site() {\n' + statement + '\n}\n',
+        {compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext}}).outputText.split('\n');
+    const open = output.findIndex(line => line.startsWith('function site() {'));
+    const close = output.lastIndexOf('}');
+    assert(open >= 0 && close > open, 'no emitted wrapper for ' + statement);
+    const lines = output.slice(open + 1, close).filter(line => line.trim());
+    assert(lines.length > 0, 'nothing emitted for ' + statement);
+    return lines;
+}
+const indentation = line => line.slice(0, line.length - line.trimStart().length);
+// The one run of bundle lines whose text, each line's leading whitespace normalized away, is the statement's.
+function place(lines, statement) {
+    const target = statement.map(line => line.trim()).join(' ');
+    const matches = [];
+    for (let at = 0; at < lines.length; at++) {
+        const first = lines[at].trim();
+        if (!first || !target.startsWith(first)) continue;
+        let text = first, to = at;
+        while (text.length < target.length && to + 1 < lines.length) text += ' ' + lines[++to].trim();
+        if (text === target) matches.push({at, to});
+    }
+    return matches;
+}
+function adaptedBundle(after) {
+    const lines = bundle.split('\n');
+    const matches = place(lines, emitted(original));
+    assert.equal(matches.length, 1, `stock's emitted assign statement: ${matches.length} matches`);
+    const {statement, source} = assignStatement(after);
+    const replacement = emitted(statement.getText(source));
+    const base = indentation(replacement[0]);
+    assert(replacement.every(line => line.startsWith(base)), 'emitted indentation');
+    const indent = indentation(lines[matches[0].at]);
+    lines.splice(matches[0].at, matches[0].to - matches[0].at + 1, ...replacement.map(line => indent + line.slice(base.length)));
+    return lines.join('\n');
 }
 const stock = load(bundle, 'stock');
-const adapted = load(hoistBundle(bundle), 'adapted');
 
 function host(files) {
     return {
@@ -94,20 +123,40 @@ const inputs = [
     ['paths and watch options', {compilerOptions: {module: 'preserve', paths: {'@/*': ['./src/*']}}, watchOptions: {watchFile: 'usefsevents'}}],
     ['existingOptions carrying kind', {compilerOptions: {module: 'nodenext'}}, {kind: 7, strict: true}],
 ];
-function witness(name, json, existingOptions) {
-    const before = converted(stock, json, existingOptions && {...existingOptions});
-    const after = converted(adapted, json, existingOptions && {...existingOptions});
-    assert.deepEqual(Reflect.ownKeys(after), Reflect.ownKeys(before), name + ': config key order');
-    assert.deepEqual(Reflect.ownKeys(after.compilerOptions), Reflect.ownKeys(before.compilerOptions), name + ': compilerOptions key order');
-    assert.equal(Object.getPrototypeOf(after.compilerOptions), Object.prototype, name + ': compilerOptions prototype');
-    assert.deepStrictEqual(after, before, name + ': config');
-    return `${Reflect.ownKeys(before.compilerOptions).length} compilerOptions keys`;
-}
+// The ten keys the literal clears with an explicit undefined, own keys of the result in stock.
+const cleared = ['showConfig', 'configFile', 'configFilePath', 'help', 'init', 'listFiles', 'listEmittedFiles', 'project', 'build', 'version'];
 
 function checks(after) {
+    let instance;
+    const adaptedInstance = () => instance ??= load(adaptedBundle(after), 'adapted');
+    const pair = (json, existingOptions) => [
+        converted(stock, json, existingOptions && {...existingOptions}),
+        converted(adaptedInstance(), json, existingOptions && {...existingOptions}),
+    ];
     return [
-        ['shape: compilerOptions hoisted to a fresh local', () => shape(after)],
-        ...inputs.map(([name, json, existing]) => ['witness ' + name, () => witness(name, json, existing)]),
+        ['shape: config.compilerOptions reassigned from assign into a fresh {}', () => shape(after)],
+        ...inputs.map(([name, json, existing]) => ['witness ' + name, () => {
+            const [before, result] = pair(json, existing);
+            assert.deepEqual(Reflect.ownKeys(result), Reflect.ownKeys(before), name + ': config key order');
+            assert.deepEqual(Reflect.ownKeys(result.compilerOptions), Reflect.ownKeys(before.compilerOptions), name + ': compilerOptions key order');
+            assert.equal(Object.getPrototypeOf(result.compilerOptions), Object.prototype, name + ': compilerOptions prototype');
+            assert.deepStrictEqual(result, before, name + ': config');
+            return `${Reflect.ownKeys(before.compilerOptions).length} compilerOptions keys`;
+        }]),
+        ['key order: the cleared undefined keys, then the implied options', () => {
+            const [before, result] = pair(inputs[0][1]);
+            for (const value of [before, result]) {
+                assert.equal(Reflect.ownKeys(value)[0], 'compilerOptions', 'compilerOptions is config\'s first key');
+                for (const key of cleared) {
+                    assert(Object.hasOwn(value.compilerOptions, key) && value.compilerOptions[key] === undefined, key + ' is an own undefined key');
+                }
+            }
+            const keys = Reflect.ownKeys(before.compilerOptions);
+            assert(keys.length > keys.indexOf('version') + 1, 'the case has implied options after the cleared keys');
+            assert.deepEqual(Reflect.ownKeys(result.compilerOptions), keys, 'compilerOptions key order');
+            assert.deepEqual(Reflect.ownKeys(result), Reflect.ownKeys(before), 'config key order');
+            return keys.join(',');
+        }],
     ];
 }
 
@@ -116,14 +165,22 @@ const target = path.join(scratch, pin.file);
 try {
     for (const [name, check] of checks(pin.after)) row(name, check);
 
-    // The wrong version: the literal left inline, assign still writing config.compilerOptions. It must turn exactly
-    // the shape row red, since an unhoisted literal emits stock's JavaScript.
-    row('wrong version literal not hoisted', () => {
-        const red = checks(pin.before).filter(([, check]) => {
-            try { check(); return false; } catch { return true; }
-        }).map(([name]) => name);
-        assert.deepEqual(red, ['shape: compilerOptions hoisted to a fresh local'], 'red at ' + (red.join(', ') || 'no row'));
-    });
+    // Wrong versions of the after text, each green only when exactly its named rows turn red.
+    const names = checks(pin.after).map(([name]) => name);
+    const dropped = 'config.compilerOptions = assign<CompilerOptions>({}, optionMapToObject(serializeCompilerOptions(impliedCompilerOptions, pathOptions)));';
+    const wrong = [
+        ['in-place assign left', pin.before, [names[0]]],
+        ['a fresh copy that drops the literal\'s keys', pin.after.replace(adapted, () => dropped), names],
+    ];
+    for (const [name, version, red] of wrong) {
+        row('wrong version ' + name, () => {
+            assert.notEqual(version, pin.after, 'the wrong version did not change the after text');
+            const actual = checks(version).filter(([, check]) => {
+                try { check(); return false; } catch { return true; }
+            }).map(([name]) => name);
+            assert.deepEqual(actual, red, 'red at ' + (actual.join(', ') || 'no row'));
+        });
+    }
 
     const before = read('before');
     const after = read('after');
@@ -142,11 +199,11 @@ try {
 
     const drift = /drift or half-adapted owner/;
     const newline = before.includes('\r\n') ? '\r\n' : '\n';
-    const halfHoisted = pin.after.replace('assign(compilerOptions, ', 'assign(config.compilerOptions, ');
+    const halfAdapted = pin.after.replace(adapted, () => 'config.compilerOptions = assign(config.compilerOptions, optionMapToObject(serializeCompilerOptions(impliedCompilerOptions, pathOptions)));');
     const cases = [
         ['owner changed away from site', before.replace(pin.before, () => pin.before.replace('export function', 'export  function')), drift],
         ['literal member changed', before.replace(pin.before, () => pin.before.replace('showConfig: undefined,', 'showConfig: false,')), drift],
-        ['half-adapted, hoisted literal with assign on config.compilerOptions', before.replace(pin.before, () => halfHoisted), drift],
+        ['half-adapted, reassigned but still in place', before.replace(pin.before, () => halfAdapted), drift],
         ['duplicate convertToTSConfig', before + newline + pin.before + newline, /missing or duplicate owner/],
         ['bare carriage return', before + '\r', /bare CR/],
         ['mixed line endings', before + (newline === '\n' ? '\r\n' : '\n'), /mixed line endings/],

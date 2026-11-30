@@ -1,36 +1,48 @@
-# Build convertToTSConfig's compilerOptions as a fresh local
+# Write convertToTSConfig's compilerOptions into a fresh {}
 
 Adamic ruled on #db79g62, Nov 30, under Performance's fixed tag rule: where Reach can't settle an `assign` target, the
-bag is built as a fresh local first, where stock creates that object fresh at that point and nothing else holds it.
-This covers `convertToTSConfig` at upstream `commandLineParser.ts:2697`, the last of the four `assign` callers that
-left `core.ts:1367`'s computed write unsettled. The other three are in `parseConfig`, and 52-json-values' rule 17
-carries them.
+write goes to a fresh object, where stock creates the old one fresh at that point and nothing else holds it. This
+covers `convertToTSConfig` at upstream `commandLineParser.ts:2697`, the last of the four `assign` callers that left
+`core.ts:1367`'s computed write unsettled. The other three are in `parseConfig`, and 52-json-values' rule 17 carries
+them.
 
 Stock builds `compilerOptions` as the first property of the `config` literal, then writes the implied options into it
-with `assign(config.compilerOptions, ...)`. The adaptation moves that literal one statement up, unchanged except for its
-indentation, into `const compilerOptions: CompilerOptions = { ... };`. `config` opens with the shorthand
-`compilerOptions,`, and the call becomes `assign(compilerOptions, ...)`. The annotation gives the local the type
-`config.compilerOptions` had, `TSConfig`'s `CompilerOptions`, so `assign` infers what it inferred before.
+with `assign(config.compilerOptions, ...)`. The `config` literal stays exactly as stock has it. Only the call changes:
 
-It is JavaScript-changing in text only:
+    config.compilerOptions = assign<CompilerOptions>({}, config.compilerOptions, optionMapToObject(serializeCompilerOptions(impliedCompilerOptions, pathOptions)));
 
-- Evaluation order. The literal was already the first thing `config`'s initializer evaluated, after `watchOptionMap`.
-  It is now the statement before, so every read and call runs in the same order.
-- Identity. `config.compilerOptions` is the same object the local names, and `assign` writes into that object, as
-  stock does. Its only holder before the call is `config`, a local returned after it.
-- Key order. `compilerOptions` stays `config`'s first own key, and the bag's own keys are the literal's, in order, then
-  the implied ones `assign` appends.
-- Keys. The implied options come from the `computedOptions` table, through `serializeOptionBaseObject`, which keeps
-  only declared option names.
+The first version hoisted the literal into `const compilerOptions: CompilerOptions = { ... }` and wrote into that
+local. Performance's trace at that head, J-20sd0xw, settled the other three sites but not this one: reach can't follow
+the `...optionMapToObject(optionMap)` spread inside the hoisted literal, so the target stayed unknown. A fresh `{}` is
+a target reach settles, the same shape as the `paths` caller at 3325.
+
+It is JavaScript-changing, and value-identical by construction:
+
+- Keys, order and values. `assign` walks the literal's own keys in for-in order and copies each one `hasProperty`
+  holds for, which includes the ten keys the literal sets to an explicit `undefined` (`showConfig`, `configFile`,
+  `configFilePath`, `help`, `init`, `listFiles`, `listEmittedFiles`, `project`, `build`, `version`). It then copies
+  the implied options, appending each key the literal doesn't have, exactly as writing into the literal appends them.
+  The fresh `{}` ends with the keys, order and values stock's literal ends with, on the same plain prototype.
+- Holders. `config` is created fresh in this function, and nothing holds its `compilerOptions` before it's returned at
+  :2698. Reassigning `config.compilerOptions` writes an existing key, so it keeps its place as `config`'s first own key.
+- Reads. The copy reads each of the literal's values once more. They are plain data properties of a literal this
+  function just built.
+- Keys copied. The implied options come from the `computedOptions` table, through `serializeOptionBaseObject`, which
+  keeps only declared option names.
+
+`TSConfig.compilerOptions` stays writable after every earlier adapter: 99-correctness-axolotl-c widens only
+`exclude` and `include`, and nothing else edits the interface. The explicit type argument keeps `assign`'s `T` at
+`CompilerOptions`.
 
 The adapter pins the whole `convertToTSConfig` declaration by kind, name, before and after text, and SHA-256. The
 before text is the owner as the earlier adapters leave it: upstream, with 20-optional-declarations' `watchOptions?:
 object | undefined` in `config`'s annotation and 32-indexed-reads-program's three `computedOptions[option]!` reads.
-No other adapter edits inside this owner. The directory sorts after both. At load the adapter checks that the after pin
-is exactly the hoisted before pin, by the same parse that describes the edit. It refuses drift, a duplicate owner, a
-half-adapted owner (the literal hoisted with `assign` still on `config.compilerOptions`), a bare CR and mixed line
-endings, before any write. Replay writes nothing. The edit adds no element access, so 32-indexed-reads-program's
-file-wide inventory of `commandLineParser.ts` is unchanged.
+No other adapter edits inside this owner, and the directory sorts after both. At load the adapter checks that the
+before pin holds the stock statement once, the after pin holds the new statement once, neither holds the other's,
+and replacing the one with the other in the before pin gives exactly the after pin. It refuses drift, a duplicate
+owner, a half-adapted owner (`config.compilerOptions` reassigned while `assign` still writes in place), a bare CR and
+mixed line endings, before any write. Replay writes nothing. The edit adds no element access, so
+32-indexed-reads-program's file-wide inventory of `commandLineParser.ts` is unchanged.
 
 From the repository root, run:
 
@@ -38,13 +50,19 @@ From the repository root, run:
 
 The rows:
 
-- `shape: compilerOptions hoisted to a fresh local` checks the after pin's hoist: the annotated local right before
-  `config`, `config` opening with the shorthand, and `assign` writing the local.
-- Four witness rows load stock tsc 6.0.3's own bundle twice, once as shipped and once with the emitted literal hoisted
-  the same way, and compare what `convertToTSConfig` returns for a config parsed with `parseJsonConfigFileContent`:
-  `config`'s own key order, the bag's own key order and prototype, and every value. The cases are implied options from
-  `module: nodenext`, no implied options, `paths` with watch options, and `existingOptions` carrying `kind`.
-- `wrong version literal not hoisted` passes only when that version, the literal left inline, turns exactly the shape
-  row red. An unhoisted literal emits stock's JavaScript, so only the shape row can see it.
+- `shape: config.compilerOptions reassigned from assign into a fresh {}` checks the after pin's one statement:
+  `config.compilerOptions` reassigned, `assign<CompilerOptions>` writing a fresh `{}`, the literal as the first copied
+  bag, and nothing else in the owner changed.
+- Four witness rows load stock tsc 6.0.3's own bundle twice, once as shipped and once with the emitted `assign`
+  statement replaced by the after pin's statement as tsc emits it, and compare what `convertToTSConfig` returns for a
+  config parsed with `parseJsonConfigFileContent`: `config`'s own key order, the bag's own key order and prototype,
+  and every value. The cases are implied options from `module: nodenext`, no implied options, `paths` with watch
+  options, and `existingOptions` carrying `kind`.
+- `key order: the cleared undefined keys, then the implied options` checks, stock and adapted, that the ten cleared
+  keys are own keys holding `undefined`, that implied options follow them, that both key orders match, and that
+  `compilerOptions` stays `config`'s first key.
+- Two wrong versions are rows that pass only when exactly their named rows turn red. The in-place
+  `assign(config.compilerOptions, ...)` left as stock has it turns only the shape row red. A fresh copy that drops the
+  literal's keys, `assign<CompilerOptions>({}, implied)`, turns every row above red, the witnesses included.
 - The snapshot rows read the applied tree's before and after snapshots, check them against the pins, apply the adapter
   to the before snapshot, replay it, run each refusal, and compare stock public declaration emit byte for byte.
