@@ -64,11 +64,11 @@ func TestWriteUnderStaysInItsDirectory(t *testing.T) {
 func TestSitesAreRelativeToTheProgramsCommonDirectory(t *testing.T) {
 	t.Parallel()
 	tree := t.TempDir()
-	placed, judgments := relativeSites(filepath.Join(tree, "src", "tsc"), []ir.Trap{
+	placed, judgments, _ := relativeSites(filepath.Join(tree, "src", "tsc"), []ir.Trap{
 		{Site: filepath.Join(tree, "src", "compiler", "checker.ts") + ":3:5"},
 		{Site: filepath.Join(tree, "src", "tsc", "tsc.ts") + ":1:1"},
 		{Site: "a.ts:2:2"},
-	}, []ir.TrapJudgmentAbandoned{{Pass: "checkSomething", Site: filepath.Join(tree, "src", "compiler", "utilities.ts") + ":7:1", Why: "Echo"}, {Pass: "checkAccessorSpreads", Site: "checker.ts", Why: "Gap"}})
+	}, []ir.TrapJudgmentAbandoned{{Pass: "checkSomething", Site: filepath.Join(tree, "src", "compiler", "utilities.ts") + ":7:1", Why: "Echo"}, {Pass: "checkAccessorSpreads", Site: "checker.ts", Why: "Gap"}}, nil)
 	if placed[0].Site != "compiler/checker.ts:3:5" || placed[1].Site != "tsc/tsc.ts:1:1" || placed[2].Site != "a.ts:2:2" {
 		t.Fatalf("relativeSites: %+v", placed)
 	}
@@ -76,11 +76,11 @@ func TestSitesAreRelativeToTheProgramsCommonDirectory(t *testing.T) {
 		t.Fatalf("relativeSites' abandoned judgments: %+v", judgments)
 	}
 	// A file with no position is placed as any site is, and its directory counts toward the common one.
-	placed, judgments = relativeSites(filepath.Join(tree, "src", "tsc"), []ir.Trap{{Site: filepath.Join(tree, "src", "tsc", "tsc.ts") + ":1:1"}}, []ir.TrapJudgmentAbandoned{{Pass: "voidDiscards", Site: filepath.Join(tree, "src", "compiler", "types.ts"), Why: "Gap"}})
+	placed, judgments, _ = relativeSites(filepath.Join(tree, "src", "tsc"), []ir.Trap{{Site: filepath.Join(tree, "src", "tsc", "tsc.ts") + ":1:1"}}, []ir.TrapJudgmentAbandoned{{Pass: "voidDiscards", Site: filepath.Join(tree, "src", "compiler", "types.ts"), Why: "Gap"}}, nil)
 	if placed[0].Site != "tsc/tsc.ts:1:1" || judgments[0].Site != "compiler/types.ts" {
 		t.Fatalf("relativeSites with a file-only site: %+v, %+v; want tsc/tsc.ts:1:1 and compiler/types.ts", placed, judgments)
 	}
-	apart, _ := relativeSites(filepath.Join(tree, "src"), []ir.Trap{{Site: filepath.Join(tree, "src", "a.ts") + ":1:1"}, {Site: "/b.ts:1:1"}}, nil)
+	apart, _, _ := relativeSites(filepath.Join(tree, "src"), []ir.Trap{{Site: filepath.Join(tree, "src", "a.ts") + ":1:1"}, {Site: "/b.ts:1:1"}}, nil, nil)
 	if apart[0].Site != filepath.Join(tree, "src", "a.ts")+":1:1" || apart[1].Site != "/b.ts:1:1" {
 		t.Fatalf("sites sharing only the filesystem's root must stay as they came: %+v", apart)
 	}
@@ -95,7 +95,7 @@ func TestReportCountsAndNamesTheGap(t *testing.T) {
 		{Kind: "Panic", Reason: "index out of range", Site: "a.a:20:1", Unit: "a.a fourth", Phase: "Body", Suspect: true},
 		{Kind: "NotYet", Reason: "an echo", Site: "a.a:21:1", Unit: "a.a fourth", Phase: "findCycles", Echo: true},
 	}
-	counted := summarize(traps, []string{"normalizeAsync"}, nil)
+	counted := summarize(traps, []string{"normalizeAsync"}, nil, nil)
 	if counted.Total != 5 || counted.Suspect != 1 || counted.Echo != 1 || len(counted.RewritesSkipped) != 1 || counted.ByPhase["Body"] != 3 || counted.ByPhase["checkSlotWrites"] != 1 || counted.ByKind["Refused"] != 2 ||
 		counted.ByReason["Refused: sort without a comparator"] != 2 || counted.Unplaced != 1 {
 		t.Fatalf("summarize: %+v", counted)
@@ -112,8 +112,28 @@ func TestReportCountsAndNamesTheGap(t *testing.T) {
 			t.Errorf("traps.md lacks %q:\n%s", want, text)
 		}
 	}
-	if empty := summarize(nil, nil, nil); empty.Traps == nil || empty.RewritesSkipped == nil || empty.JudgmentsAbandoned == nil || empty.Total != 0 {
+	if empty := summarize(nil, nil, nil, nil); empty.Traps == nil || empty.RewritesSkipped == nil || empty.JudgmentsAbandoned == nil || empty.RepeatsPassedOver == nil || empty.Total != 0 {
 		t.Fatalf("no traps should write an empty list, not null: %+v", empty)
+	}
+}
+
+// Each stop a gathered pass met again and passed over is listed in traps.json's repeats_passed_over and in traps.md,
+// with its count, its site placed as every site is (#wavembw wall 12 A). Mutants: relativeSites leaving the repeats'
+// sites as they came, red at the placed site; markdown's repeats line dropped, red at the line.
+func TestReportListsTheRepeatsPassedOver(t *testing.T) {
+	t.Parallel()
+	tree := t.TempDir()
+	repeat := ir.TrapRepeatPassedOver{Pass: "findCycles", Site: filepath.Join(tree, "src", "compiler", "utilities.ts") + ":7866:13", Words: "Refused: a dynamic-shape object in a graph program", Count: 2}
+	traps, _, repeats := relativeSites(filepath.Join(tree, "src", "tsc"), []ir.Trap{{Site: filepath.Join(tree, "src", "tsc", "tsc.ts") + ":1:1"}}, nil, []ir.TrapRepeatPassedOver{repeat})
+	if traps[0].Site != "tsc/tsc.ts:1:1" || len(repeats) != 1 || repeats[0].Site != "compiler/utilities.ts:7866:13" || repeats[0].Count != 2 || repeats[0].Words != repeat.Words {
+		t.Fatalf("relativeSites' repeats: %+v, %+v", traps, repeats)
+	}
+	counted := summarize(traps, nil, nil, repeats)
+	if len(counted.RepeatsPassedOver) != 1 || counted.RepeatsPassedOver[0] != repeats[0] {
+		t.Fatalf("summarize's repeats: %+v", counted.RepeatsPassedOver)
+	}
+	if text := markdown(counted); !strings.Contains(text, "Repeats passed over, in order: findCycles at compiler/utilities.ts:7866:13 (2).") {
+		t.Errorf("traps.md doesn't list the repeat:\n%s", text)
 	}
 }
 
@@ -130,7 +150,7 @@ func TestAnAbandonedJudgmentWithNoSiteSaysSo(t *testing.T) {
 	if line := incomplete(sited); !strings.Contains(line, ": voidDiscards gave up at voids.a (Gap), and") {
 		t.Errorf("the wall line of a sited judgment: %q", line)
 	}
-	text := markdown(summarize(nil, nil, []ir.TrapJudgmentAbandoned{unsited, sited}))
+	text := markdown(summarize(nil, nil, []ir.TrapJudgmentAbandoned{unsited, sited}, nil))
 	if !strings.Contains(text, "Judgments abandoned past a stop, in order: checkSomething with an error that names no site (Error); voidDiscards at voids.a (Gap).") {
 		t.Errorf("traps.md doesn't say the judgment names no site:\n%s", text)
 	}

@@ -108,8 +108,8 @@ func run(arguments []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "adamic-firstlink: lower: %v\n", err)
 		return 1
 	}
-	traps, abandoned := relativeSites(filepath.Dir(asked.root), lowered.Traps, lowered.TrapJudgmentsAbandoned)
-	written, err := writeReport(output, traps, lowered.TrapRewritesSkipped, abandoned)
+	traps, abandoned, repeats := relativeSites(filepath.Dir(asked.root), lowered.Traps, lowered.TrapJudgmentsAbandoned, lowered.TrapRepeatsPassedOver)
+	written, err := writeReport(output, traps, lowered.TrapRewritesSkipped, abandoned, repeats)
 	if err != nil {
 		fmt.Fprintf(stderr, "adamic-firstlink: report: %v\n", err)
 		return 1
@@ -167,16 +167,16 @@ func abandonedAt(judgment ir.TrapJudgmentAbandoned) string {
 	return "at " + judgment.Site
 }
 
-// relativeSites writes each trap's site, and each abandoned judgment's, relative to the program's common directory:
-// the deepest directory holding the root and every site, so a row reads the same on every box. Rooted at
-// src/tsc/tsc.ts, tsc's sites in src/compiler read compiler/checker.ts:..., where the root's own directory would leave
-// them absolute (Correctness on #nm7z8fv). A site with no ':' is a file with no position, the file alone a stop
-// names when it names no node, and it's placed as any other. When the only directory they share is the filesystem's
-// root, or a site has no absolute path, sites stay as they came.
-func relativeSites(rootDirectory string, traps []ir.Trap, abandoned []ir.TrapJudgmentAbandoned) ([]ir.Trap, []ir.TrapJudgmentAbandoned) {
+// relativeSites writes each trap's site, each abandoned judgment's and each repeat's passed over, relative to the
+// program's common directory: the deepest directory holding the root and every site, so a row reads the same on every
+// box. Rooted at src/tsc/tsc.ts, tsc's sites in src/compiler read compiler/checker.ts:..., where the root's own
+// directory would leave them absolute (Correctness on #nm7z8fv). A site with no ':' is a file with no position, the
+// file alone a stop names when it names no node, and it's placed as any other. When the only directory they share is
+// the filesystem's root, or a site has no absolute path, sites stay as they came.
+func relativeSites(rootDirectory string, traps []ir.Trap, abandoned []ir.TrapJudgmentAbandoned, repeats []ir.TrapRepeatPassedOver) ([]ir.Trap, []ir.TrapJudgmentAbandoned, []ir.TrapRepeatPassedOver) {
 	base, err := filepath.Abs(rootDirectory)
 	if err != nil {
-		return traps, abandoned
+		return traps, abandoned, repeats
 	}
 	sites := []string{}
 	for _, trap := range traps {
@@ -185,13 +185,16 @@ func relativeSites(rootDirectory string, traps []ir.Trap, abandoned []ir.TrapJud
 	for _, judgment := range abandoned {
 		sites = append(sites, judgment.Site)
 	}
+	for _, repeat := range repeats {
+		sites = append(sites, repeat.Site)
+	}
 	for _, site := range sites {
 		if path, _, _ := strings.Cut(site, ":"); filepath.IsAbs(path) {
 			base = commonDirectory(base, filepath.Dir(path))
 		}
 	}
 	if filepath.Dir(base) == base {
-		return traps, abandoned
+		return traps, abandoned, repeats
 	}
 	placedTraps := make([]ir.Trap, len(traps))
 	for index, trap := range traps {
@@ -203,7 +206,12 @@ func relativeSites(rootDirectory string, traps []ir.Trap, abandoned []ir.TrapJud
 		placedAbandoned[index] = judgment
 		placedAbandoned[index].Site = relativeSite(base, judgment.Site)
 	}
-	return placedTraps, placedAbandoned
+	placedRepeats := make([]ir.TrapRepeatPassedOver, len(repeats))
+	for index, repeat := range repeats {
+		placedRepeats[index] = repeat
+		placedRepeats[index].Site = relativeSite(base, repeat.Site)
+	}
+	return placedTraps, placedAbandoned, placedRepeats
 }
 
 // relativeSite is site, file:line:col or a file with no position, with its file relative to base, or as it came when
@@ -284,10 +292,15 @@ type report struct {
 	// of the stop it gave up at, in order (ir.Program.TrapJudgmentsAbandoned). Every unit past it went unjudged, so
 	// a report with any is the whole of the door's output: nothing is emitted.
 	JudgmentsAbandoned []ir.TrapJudgmentAbandoned `json:"judgments_abandoned"`
+
+	// RepeatsPassedOver names each stop a gathered judging pass met again past its unit's trap and passed over,
+	// with its words and how many times, in order (ir.Program.TrapRepeatsPassedOver). Every trap after the first is
+	// Suspect.
+	RepeatsPassedOver []ir.TrapRepeatPassedOver `json:"repeats_passed_over"`
 }
 
-func summarize(traps []ir.Trap, skipped []string, abandoned []ir.TrapJudgmentAbandoned) report {
-	counted := report{Findings: findingsRule, RewritesSkipped: skipped, JudgmentsAbandoned: abandoned, Traps: traps, Total: len(traps), ByPhase: map[string]int{}, ByKind: map[string]int{}, ByReason: map[string]int{}}
+func summarize(traps []ir.Trap, skipped []string, abandoned []ir.TrapJudgmentAbandoned, repeats []ir.TrapRepeatPassedOver) report {
+	counted := report{Findings: findingsRule, RewritesSkipped: skipped, JudgmentsAbandoned: abandoned, RepeatsPassedOver: repeats, Traps: traps, Total: len(traps), ByPhase: map[string]int{}, ByKind: map[string]int{}, ByReason: map[string]int{}}
 	if counted.Traps == nil {
 		counted.Traps = []ir.Trap{}
 	}
@@ -296,6 +309,9 @@ func summarize(traps []ir.Trap, skipped []string, abandoned []ir.TrapJudgmentAba
 	}
 	if counted.JudgmentsAbandoned == nil {
 		counted.JudgmentsAbandoned = []ir.TrapJudgmentAbandoned{}
+	}
+	if counted.RepeatsPassedOver == nil {
+		counted.RepeatsPassedOver = []ir.TrapRepeatPassedOver{}
 	}
 	for _, trap := range traps {
 		counted.ByPhase[trap.Phase]++
@@ -315,8 +331,8 @@ func summarize(traps []ir.Trap, skipped []string, abandoned []ir.TrapJudgmentAba
 }
 
 // writeReport writes traps.json and traps.md under directory and says where.
-func writeReport(directory string, traps []ir.Trap, skipped []string, abandoned []ir.TrapJudgmentAbandoned) ([]string, error) {
-	counted := summarize(traps, skipped, abandoned)
+func writeReport(directory string, traps []ir.Trap, skipped []string, abandoned []ir.TrapJudgmentAbandoned, repeats []ir.TrapRepeatPassedOver) ([]string, error) {
+	counted := summarize(traps, skipped, abandoned, repeats)
 	data, err := json.MarshalIndent(counted, "", "  ")
 	if err != nil {
 		return nil, err
@@ -355,6 +371,15 @@ func markdown(counted report) string {
 			given = append(given, fmt.Sprintf("%s %s (%s)", judgment.Pass, cell(abandonedAt(judgment)), judgment.Why))
 		}
 		fmt.Fprintf(&text, "\nJudgments abandoned past a stop, in order: %s. Every unit past each went unjudged, so the program's judgment is incomplete and nothing was emitted; every trap after the first is suspect.\n", strings.Join(given, "; "))
+	}
+	if len(counted.RepeatsPassedOver) > 0 {
+		// Every repeat has a site: firstLinkPass passes over only a stop placed in a unit, and one with no site has none,
+		// so it stays a Gap, named among the abandoned judgments.
+		given := make([]string, 0, len(counted.RepeatsPassedOver))
+		for _, repeat := range counted.RepeatsPassedOver {
+			given = append(given, fmt.Sprintf("%s at %s (%d)", repeat.Pass, cell(repeat.Site), repeat.Count))
+		}
+		fmt.Fprintf(&text, "\nRepeats passed over, in order: %s. A gathered pass met each again past its unit's trap; every trap after the first is suspect.\n", strings.Join(given, "; "))
 	}
 	phases := make([]string, 0, len(counted.ByPhase))
 	for phase := range counted.ByPhase {
