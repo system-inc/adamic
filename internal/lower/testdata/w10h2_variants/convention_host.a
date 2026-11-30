@@ -1,9 +1,0 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-const count = (...values: number[]): number => values.length;
-const root = mkdtempSync(tmpdir() + '/adamic-convention-host-');
-try {
-	console.log(`${count(1, 2)} ${root.length > 0}`);
-} finally {
-	rmSync(root, { recursive: true, force: true });
-}

@@ -1,0 +1,21 @@
+type Visit = (word: string, index: number) => void;
+type Shout = (word: string) => void;
+const note = (...items: (string | number | string[])[]): void => {
+	console.log(items.map((item) => typeof item + ':' + (Array.isArray(item) ? item.join(',') : String(item))).join(';'));
+};
+note('x', 1, ['y', 'z']);
+const words = 'ant bee cat dog'.split(' ');
+const seen: string[] = [];
+const record: Visit = (word, index) => {
+	seen.push(`${index}=${word}`);
+};
+const shout: Shout = (word) => {
+	console.log(word.toUpperCase());
+};
+const box: { record: Visit; shout: Shout } = { record, shout };
+words.forEach(record);
+console.log(seen.join(' '));
+words.forEach(shout);
+box.record('x', 9);
+box.shout('y');
+console.log(seen.join(' '));

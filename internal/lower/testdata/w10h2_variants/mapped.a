@@ -1,0 +1,19 @@
+type Loud = (word: string) => string;
+const spread = (...items: (string | number | string[])[]): string =>
+	items.map((item) => typeof item + ':' + (Array.isArray(item) ? item.join(',') : String(item))).join(';');
+const joined = (...items: (string | number)[]): string => items.map((item) => String(item)).join('+');
+console.log(spread('x', 1, ['y', 'z']));
+console.log(joined('w', 2));
+const bang: Loud = (word) => `${word}!`;
+const box: { bang: Loud } = { bang };
+function shouted(count: number): string {
+	const words: string[] = [];
+	for (let index = 0; index < count; index++) {
+		words.push(`word${index}`);
+	}
+	const loud = words.map(bang);
+	return loud.join(' ');
+}
+console.log(shouted(3));
+console.log(shouted(1));
+console.log(box.bang('end'));

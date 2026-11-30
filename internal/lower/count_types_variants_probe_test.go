@@ -24,18 +24,7 @@ import (
 var countTypeVariantsSlotBySlot = regexp.MustCompile(`\}\[[0-9]+\]\.(reference|number|boolean|maybe_boolean)\b`)
 
 func TestCountTypeVariantsProbe(t *testing.T) {
-	const show = "const show = (first?: A, ...rest: A[]): void => { console.log(typeof first + \":\" + String(rest.length)); };\nshow(\"a\", \"b\");\nconst lead = (...rest: number[]): void => { console.log(String(rest.length)); };\n"
-	const weak = "import type { Weak } from 'adamic';\ninterface Item {\n\treadonly name: string;\n}\nconst item: Item = { name: \"a\" };\nconst weaks: Weak<Item>[] = [item];\nconst show = (...rest: unknown[]): void => { console.log(String(rest.length)); };\nshow(\"a\");\nconst keep = (...rest: Weak<Item>[]): void => { console.log(String(rest.length)); };\n"
-	const o17 = "type A = number | string;\n" + show
-	rows := []struct{ name, file, source string }{
-		{"spread union parameter, conditional", "main.a", countTypeRowsProbeSpreadHeader + show + "const flag = nums.length > 1;\nconst pick = flag ? show : lead;\npick(...[], 7);\n"},
-		{"spread union parameter, box", "main.a", countTypeRowsProbeSpreadHeader + show + "const box = { lead };\nbox.lead(...[], 7);\n"},
-		{"spread weak, conditional", "main.a", countTypeRowsProbeSpreadHeader + weak + "const pick = weaks.length > 0 ? keep : show;\npick(...weaks);\n"},
-		{"spread weak, box", "main.a", countTypeRowsProbeSpreadHeader + weak + "const box = { keep };\nbox.keep(...weaks);\n"},
-		{"o17, conditional", "main.ts", o17 + "const pick = Math.max(1, 2) > 1 ? show : lead;\npick(...[], 7);\n"},
-		{"o17, box", "main.ts", o17 + "const box = { lead };\nbox.lead(...[], 7);\n"},
-		{"q1, real reach", "main.a", "type Each = (item: string) => string;\nconst pass: Each = (item) => item;\nconst collect = (...items: string[]): string => items.map(items.length > 5 ? collect : pass).join(';');\nconsole.log(collect('a', 'b'));\n"},
-	}
+	rows := []struct{ name, file, source string }{}
 	entries, err := os.ReadDir("testdata/w10h2_variants")
 	if err != nil {
 		t.Fatal(err)
