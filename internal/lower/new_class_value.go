@@ -202,8 +202,7 @@ func (l *lowering) classConstructorValue(node *ast.Node) (ir.Expression, error) 
 				}
 			case ir.CallClosure:
 				// The call reads only a global, and the getter carries its own environment.
-				receiver, _, ok := propertyClosureCall(value)
-				closed = ok && l.result.Locals[receiver].Global
+				closed = len(value.Arguments) == 0
 			}
 			if !closed {
 				return nil, l.notYet(node, "a lexical constructor-cache initializer needing additional captures")
