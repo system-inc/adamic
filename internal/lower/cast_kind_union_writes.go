@@ -174,6 +174,9 @@ func kindTagKey(typeChecker *checker.Checker, field string, literal *checker.Typ
 // asked (kindUnionWriteLiterals), the cast's own members among them, since a member written inline in the cast is no
 // declared type the index holds.
 func (l *lowering) kindUnionWriteHeld(part *ast.Node, proof *kindUnion, name string) error {
+	if kindWritePassedAt(l.program.Where(part)) {
+		return nil
+	}
 	type carrier struct {
 		of, literal *checker.Type
 	}
