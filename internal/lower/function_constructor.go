@@ -145,7 +145,11 @@ func allocatorGetterArrowOf(cast *ast.Node) *ast.Node {
 // written in .ts, its operand names a function declaration, and it's the expression body of an arrow with no
 // parameters that is a property of an object literal initializing a typed const at a module's top level. The
 // const's type gives that property one call signature with no parameters, returning a type with exactly one
-// construct signature, not generic, and no call signature, whose parameters are the function's after its this.
+// construct signature and no call signature, with one construct parameter for each function parameter after this.
+// Admitting a generic construct signature here claims nothing about its type parameters. The synthesized
+// layout comes from the eligible non-generic function's declared types at its this writes, and the object is
+// born as a checked view of the new site's non-generic signature. The getter's type parameters supply no
+// representation.
 func (l *lowering) allocatorGetterShape(cast *ast.Node) *ast.Node {
 	as := cast.AsAsExpression()
 	if as.Type == nil || (as.Type.Kind != ast.KindAnyKeyword && as.Type.Kind != ast.KindIntersectionType) || strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(cast)), ".a") {
@@ -188,7 +192,7 @@ func (l *lowering) allocatorGetterShape(cast *ast.Node) *ast.Node {
 	}
 	made := l.checker.GetReturnTypeOfSignature(getters[0])
 	constructs := l.checker.GetSignaturesOfType(made, checker.SignatureKindConstruct)
-	if len(constructs) != 1 || len(constructs[0].TypeParameters()) != 0 || len(l.checker.GetSignaturesOfType(made, checker.SignatureKindCall)) != 0 {
+	if len(constructs) != 1 || len(l.checker.GetSignaturesOfType(made, checker.SignatureKindCall)) != 0 {
 		return nil
 	}
 	symbol := l.valueSymbol(operand)
@@ -518,20 +522,25 @@ func (l *lowering) functionConstructorCandidates(node *ast.Node, target *checker
 // can't bound a call through a property (ClosureTargets is Unknown there), and the allocator's seal is what
 // names the getter that runs.
 func allocatorGetterCall(value ir.Expression, allocators map[int]map[string]int) (int, int, bool) {
+	receiver, name, ok := propertyClosureCall(value)
+	if !ok {
+		return 0, 0, false
+	}
+	constructor, isField := allocators[receiver][name]
+	return receiver, constructor, isField
+}
+
+func propertyClosureCall(value ir.Expression) (int, string, bool) {
 	call, isCall := value.(ir.CallClosure)
 	if !isCall || len(call.Arguments) != 0 || call.Optional || call.Bound {
-		return 0, 0, false
+		return 0, "", false
 	}
 	property, _, isMethod := ir.MethodCallee(call.Closure)
 	if !isMethod || property.Optional {
-		return 0, 0, false
+		return 0, "", false
 	}
 	read, isRead := property.Object.(ir.Read)
-	if !isRead {
-		return 0, 0, false
-	}
-	constructor, isField := allocators[read.Local][property.Name]
-	return read.Local, constructor, isField
+	return read.Local, property.Name, isRead
 }
 
 // functionConstructorUnsealed is the NotYet a new through an allocator the program writes, aliases or hands on
@@ -730,6 +739,77 @@ func (l *lowering) checkFunctionConstructorRoads() error {
 			return stop
 		}
 		return l.notYet(l.functionConstructorNews[0].node, "a function constructor's value used other than as a new's constructor")
+	}
+
+	// A cache fill assigns the getter's value and returns that same cache.
+	fills := map[int]int{}
+	fillReads := map[int]int{}
+	for index, function := range l.result.Functions {
+		if function.Name != "class_constructor_cache" || index >= len(graph.running) || !graph.running[index] || len(function.Body) != 2 {
+			continue
+		}
+		assignment, assigns := function.Body[0].(ir.Assign)
+		returned, returns := function.Body[1].(ir.Return)
+		if !assigns || !returns || !caches[assignment.Local] {
+			continue
+		}
+		read, isRead := returned.Value.(ir.Read)
+		if _, isGetter := sealedGetter(assignment.Value); isGetter && isRead && read.Local == assignment.Local {
+			fills[index] = read.Local
+			fillReads[read.Local]++
+		}
+	}
+	plainDeclares, otherDeclares := map[int]int{}, map[int]int{}
+	running(func(node any) bool {
+		switch value := node.(type) {
+		case ir.Declare:
+			if value.Value == nil && !value.Uninitialized {
+				plainDeclares[value.Local]++
+			} else if value.Value != nil {
+				otherDeclares[value.Local]++
+			}
+		case ir.Coalesce:
+			read, isRead := value.Value.(ir.Read)
+			if !isRead || !caches[read.Local] {
+				break
+			}
+			target := -1
+			switch fill := value.Fallback.(type) {
+			case ir.Call:
+				if targets := l.result.CallTargets(fill); len(fill.Arguments) == 0 && len(targets) == 1 {
+					target = targets[0]
+				}
+			case ir.CallClosure:
+				if !fill.Optional && !fill.Bound && len(fill.Arguments) == 0 {
+					targets := l.result.ClosureTargets(fill)
+					if !targets.Unknown && len(targets.Functions) == 1 {
+						target = targets.Functions[0]
+					}
+				}
+			}
+			if cache, ownFill := fills[target]; ownFill && cache == read.Local {
+				fillReads[cache]++
+			}
+		}
+		return true
+	})
+	// Keep this local to the constructor road: a nil source's Unknown holds a non-nullable
+	// local read before assignment everywhere else. Here undefined reaches only the ir.Coalesce
+	// test, which takes the getter, and a filled cache holds a truthy constructor and never takes
+	// the fallback again. classConstructorValue lowers ?? to the same Coalesce as ||, since
+	// the only falsy values a constructor cache can hold are nullish.
+	// The collector in view_flow.go skips a preallocated Uninitialized Declare with
+	// no value, so it adds no source. TestFunctionConstructorLexicalCacheDeadZone
+	// pins the binding's dead zone before its plain declaration runs.
+	for cache := range caches {
+		if plainDeclares[cache] != 1 || otherDeclares[cache] != 0 || reads[cache] != fillReads[cache] {
+			continue
+		}
+		for index, source := range graph.sources[cache+1] {
+			if source == nil {
+				graph.sources[cache+1][index] = ir.Undefined{Of: ir.Object}
+			}
+		}
 	}
 
 	graph.entry = func(value ir.Expression) int {
