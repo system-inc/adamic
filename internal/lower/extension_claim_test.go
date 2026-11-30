@@ -21,6 +21,12 @@ const (
 // reads one file's judgment, apart from the program's other files and the lowering around it.
 func extensionClaimOf(t *testing.T, entry string, modules map[string]string) error {
 	t.Helper()
+	return extensionClaimUnder(t, entry, modules, grandfatheredClaims())
+}
+
+// extensionClaimUnder is extensionClaimOf with the grandfathered texts' hashes given (extensionClaimRefusalUnder).
+func extensionClaimUnder(t *testing.T, entry string, modules map[string]string, grandfathered map[string]bool) error {
+	t.Helper()
 	directory := t.TempDir()
 	for name, source := range modules {
 		if err := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); err != nil {
@@ -33,7 +39,7 @@ func extensionClaimOf(t *testing.T, entry string, modules map[string]string) err
 	}
 	checked, release := program.Checker(context.Background(), program.Files()[0])
 	t.Cleanup(release)
-	return (&lowering{program: program, checker: checked}).extensionClaimRefusal(program.Files()[0])
+	return (&lowering{program: program, checker: checked}).extensionClaimRefusalUnder(program.Files()[0], grandfathered)
 }
 
 // Each form that names a module counts in a .a, and each is refused at its specifier with the fix for how it breaks
@@ -239,10 +245,6 @@ func TestADynamicImportInAnAdamicFileIsRefusedFirst(t *testing.T) {
 	}
 }
 
-// grandfatheredFixture is a path the grandfather list holds, which a test writes its own source at under a temporary
-// root, as a copy of the tree's layout, so the compiler sees a module whose name ends with the listed path.
-const grandfatheredFixture = "internal/lower/testdata/commonjs_reasons/dirname.a"
-
 // lowerTree lowers a program of modules, each written at its slash-separated path under one directory, from entry.
 func lowerTree(t *testing.T, entry string, modules map[string]string) error {
 	t.Helper()
@@ -264,41 +266,63 @@ func lowerTree(t *testing.T, entry string, modules map[string]string) error {
 	return err
 }
 
-// A .a the grandfather list holds passes rule 1 where the list puts it, its node: import admitted, and the same file
-// anywhere else is refused, since the list names a path and not a file's text. Mutant: claimGrandfathered answering
-// false, and the listed row goes red.
-func TestAGrandfatheredFileIsAdmittedOnlyWhereTheListPutsIt(t *testing.T) {
+// A copy of a grandfathered file's exact bytes passes rule 1 at any path and under any name, as harnesses lower
+// copies, and the same file with one byte changed is refused, since the list holds a text's hash and not a path.
+// internal/oracle/testdata/node_process_tmpdir.a is listed and imports node:os. Mutants (extension_claim.mutants.md):
+// the list read as paths and the exemption looked up by the module's name, and the copy row goes red; the list read
+// as empty, and the copy row goes red.
+func TestAGrandfatheredFileIsAdmittedByItsBytes(t *testing.T) {
 	t.Parallel()
-	source := "import { join } from \"node:path\";\nexport const joined: string = join('a', 'b');\n"
-	t.Run("listed", func(t *testing.T) {
+	// Reads: internal/oracle/testdata/node_process_tmpdir.a
+	listed, err := os.ReadFile("../oracle/testdata/node_process_tmpdir.a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Run("copy", func(t *testing.T) {
 		t.Parallel()
-		if err := lowerTree(t, "main.ts", map[string]string{"main.ts": "import { joined } from \"./" + grandfatheredFixture + "\";\nconsole.log(joined);\n", grandfatheredFixture: source}); err != nil {
-			t.Fatalf("got %v, want the listed file's node: import admitted", err)
+		if err := extensionClaimOf(t, "copied.a", map[string]string{"copied.a": string(listed)}); err != nil {
+			t.Fatalf("got %v, want a copy of a listed file's bytes admitted", err)
 		}
 	})
-	t.Run("elsewhere", func(t *testing.T) {
+	t.Run("one byte changed", func(t *testing.T) {
 		t.Parallel()
-		err := lowerTree(t, "main.ts", map[string]string{"main.ts": "import { joined } from \"./elsewhere/dirname.a\";\nconsole.log(joined);\n", "elsewhere/dirname.a": source})
+		// The last byte, the newline after console.log(...);, made a space: the same program, another text.
+		changed := string(listed[:len(listed)-1]) + " "
+		err := extensionClaimOf(t, "copied.a", map[string]string{"copied.a": changed})
 		var refused *Refused
-		if !errors.As(err, &refused) || filepath.Base(refused.Where) != "dirname.a:1:22" || refused.Fix != hostImportFix {
-			t.Fatalf("got %v, want dirname.a:1:22 refused with %s", err, hostImportFix)
+		if !errors.As(err, &refused) || filepath.Base(refused.Where) != "copied.a:1:24" || refused.Fix != hostImportFix {
+			t.Fatalf("got %v, want copied.a:1:24 refused with %s", err, hostImportFix)
 		}
 	})
 }
 
-// The grandfather list passes over rule 1 alone: a listed .a's relative import with no extension is refused as any
-// file's is. Mutant (extension_claim.mutants.md): the exemption made a return at the top of extensionClaimRefusal, so
-// it covers rule 2 too, and this goes red.
+// The grandfather list passes over rule 1 alone: a grandfathered .a's relative import with no extension is refused as
+// any file's is. The text is grandfathered by its own hash, given through extensionClaimRefusalUnder, since a listed
+// file with an extensionless import added would no longer hash to its line. Its node: import comes first, so the
+// grandfathered row's refusal at line 2 shows rule 1 passed over line 1. Mutant (extension_claim.mutants.md): the
+// exemption made a return at the top of extensionClaimRefusalUnder, so it covers rule 2 too, and the grandfathered
+// row goes red.
 func TestAGrandfatheredFileKeepsRule2(t *testing.T) {
 	t.Parallel()
-	err := lowerTree(t, "main.ts", map[string]string{
-		"main.ts":            "import { joined } from \"./" + grandfatheredFixture + "\";\nconsole.log(joined);\n",
-		grandfatheredFixture: "import { legacy } from \"./legacy\";\nimport { join } from \"node:path\";\nexport const joined: string = join(legacy, 'b');\n",
-		"internal/lower/testdata/commonjs_reasons/legacy.ts": "export const legacy: string = 'legacy';\n",
-	})
-	var refused *Refused
-	if !errors.As(err, &refused) || filepath.Base(refused.Where) != "dirname.a:1:24" || refused.Fix != "every relative import must carry its file's extension: write \"./legacy.ts\"" {
-		t.Fatalf("got %v, want dirname.a:1:24 refused for its extensionless import", err)
+	source := "import { join } from \"node:path\";\nimport { legacy } from \"./legacy\";\nexport const joined: string = join(legacy, 'b');\n"
+	modules := map[string]string{"main.a": source, "legacy.ts": "export const legacy: string = 'legacy';\n"}
+	for _, row := range []struct {
+		name          string
+		grandfathered map[string]bool
+		where         string
+		fix           string
+	}{
+		{"grandfathered", map[string]bool{claimTextHash(source): true}, "main.a:2:24", "every relative import must carry its file's extension: write \"./legacy.ts\""},
+		{"not grandfathered", map[string]bool{}, "main.a:1:22", hostImportFix},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+			err := extensionClaimUnder(t, "main.a", modules, row.grandfathered)
+			var refused *Refused
+			if !errors.As(err, &refused) || filepath.Base(refused.Where) != row.where || refused.Fix != row.fix {
+				t.Fatalf("got %v, want %s refused with %s", err, row.where, row.fix)
+			}
+		})
 	}
 }
 

@@ -1,9 +1,10 @@
 package lower
 
 import (
+	"crypto/sha256"
 	_ "embed"
+	"encoding/hex"
 	"path"
-	"path/filepath"
 	"strings"
 	"sync"
 
@@ -38,42 +39,37 @@ const (
 )
 
 // extensionClaimGrandfathered is the grandfather list (#w3h2sx6, Adamic's ruling): each .a that broke rule 1 the day
-// the rule landed, as its path from the repository root and its wave's task, a tab apart. Its header is the contract,
-// and TestNoAdamicFileImportsNodeOrTypeScript holds the tree and the list to it, so the list only shrinks.
+// the rule landed, as its path from the repository root, the sha256 of its text and its wave's task, a tab apart. Its
+// header is the contract, and TestNoAdamicFileImportsNodeOrTypeScript holds the tree and the list to it, so the list
+// only shrinks.
 //
 //go:embed extension_claim_grandfathered.txt
 var extensionClaimGrandfathered string
 
-// grandfatheredClaims is the grandfather list's paths, read once.
+// grandfatheredClaims is the sha256 of each grandfathered file's text, read once from the list. The compiler keys
+// the exemption by a file's text, never its path: harnesses lower a program under another name, a copy at a fixed or
+// temporary path (counts_test.go writes each as <source>.a), and a byte-identical copy is the same debt. It's
+// temporary, as the list is: each wave removes its lines, and the list goes when it's empty (#8pmeaj0).
 var grandfatheredClaims = sync.OnceValue(func() map[string]bool {
-	listed := map[string]bool{}
+	hashes := map[string]bool{}
 	for _, line := range strings.Split(extensionClaimGrandfathered, "\n") {
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
-		listedPath, _, _ := strings.Cut(line, "\t")
-		listed[listedPath] = true
-	}
-	return listed
-})
-
-// claimGrandfathered reports whether file, a module's name as the program writes it, is a path the grandfather list
-// holds: the path itself, or a name ending with "/" and the path. A suffix is enough because the compiler names a
-// module by its absolute path, which ends with its path from the repository root, and a listed path is whole segments
-// from that root, so only that file matches, or a copy of the tree's own layout under another root, which only a test
-// makes. It's temporary, as the list is: each wave removes its lines, and the list goes when it's empty (#8pmeaj0).
-func claimGrandfathered(file string) bool {
-	file = filepath.ToSlash(file)
-	listed := grandfatheredClaims()
-	if listed[file] {
-		return true
-	}
-	for index := 0; index < len(file); index++ {
-		if file[index] == '/' && listed[file[index+1:]] {
-			return true
+		if fields := strings.Split(line, "\t"); len(fields) == 3 {
+			hashes[fields[1]] = true
 		}
 	}
-	return false
+	return hashes
+})
+
+// claimTextHash is the sha256, in hex, of a file's text as Load read it. tsc's file system (vfs's decodeBytes)
+// hands the parser a file's bytes unchanged but for a leading UTF-8 byte order mark, which it drops, and normalizes
+// no line ending, so the guard, which reads a file's bytes from disk, drops that mark too, and both hash the same
+// text. A UTF-16 file, which tsc decodes, would hash apart; the tree holds none.
+func claimTextHash(text string) string {
+	sum := sha256.Sum256([]byte(strings.TrimPrefix(text, "\uFEFF")))
+	return hex.EncodeToString(sum[:])
 }
 
 // typeScriptExtensions are the extensions of a file that makes no soundness claim. path.Ext reads a .d.ts as .ts.
@@ -117,11 +113,17 @@ func (l *lowering) extensionClaims() error {
 // reached by type is still unproven. Library, prelude and declaration files make no claim and are never judged, nor
 // are the files the compiler serves itself, the Apple bindings and whatever is bundled, as the library is.
 func (l *lowering) extensionClaimRefusal(module *ast.SourceFile) error {
+	return l.extensionClaimRefusalUnder(module, grandfatheredClaims())
+}
+
+// extensionClaimRefusalUnder is extensionClaimRefusal with the grandfathered texts' hashes given, so a test can
+// grandfather a text it writes without a line in the list.
+func (l *lowering) extensionClaimRefusalUnder(module *ast.SourceFile, grandfathered map[string]bool) error {
 	if module.IsDeclarationFile || load.IsPrelude(module) || load.IsLibrary(module) || load.IsApple(module) || strings.HasPrefix(l.program.FileName(module), "bundled://") {
 		return nil
 	}
 	// A grandfathered .a is judged as a .ts is, so rule 1 passes over it and rule 2 still holds.
-	claimed := strings.HasSuffix(l.program.FileName(module), ".a") && !claimGrandfathered(l.program.FileName(module))
+	claimed := strings.HasSuffix(l.program.FileName(module), ".a") && !grandfathered[claimTextHash(module.Text())]
 	var found error
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
