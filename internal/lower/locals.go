@@ -209,14 +209,17 @@ func (l *lowering) noteLocal(local int, proven *checker.Type, node *ast.Node) {
 	}
 }
 
-// symbol is what a name refers to, the same whichever file names it: an import resolves to what it
-// imports, and an exported declaration to its export symbol, so one declaration is one symbol.
+// symbol is what a name refers to, the same whichever file names it. An import resolves to what it
+// imports, unless the symbol has a value meaning of its own: a type import merged with a local value of
+// the same name (tsc's utilities.ts imports Node and declares function Node) reads as that value, as the
+// checker reads it, and an alias of a value never merges with a local value (TS2440), so no other name
+// moves. An exported declaration resolves to its export symbol, so one declaration is one symbol.
 func (l *lowering) symbol(node *ast.Node) *ast.Symbol {
 	symbol := l.checker.GetSymbolAtLocation(node)
 	if symbol == nil {
 		return nil
 	}
-	if symbol.Flags&ast.SymbolFlagsAlias != 0 {
+	if symbol.Flags&ast.SymbolFlagsAlias != 0 && symbol.Flags&ast.SymbolFlagsValue == 0 {
 		symbol = l.checker.GetAliasedSymbol(symbol)
 	}
 	return l.checker.GetExportSymbolOfSymbol(symbol)
@@ -234,7 +237,7 @@ func (l *lowering) valueSymbol(node *ast.Node) *ast.Symbol {
 	if symbol == nil {
 		return nil
 	}
-	if symbol.Flags&ast.SymbolFlagsAlias != 0 {
+	if symbol.Flags&ast.SymbolFlagsAlias != 0 && symbol.Flags&ast.SymbolFlagsValue == 0 {
 		symbol = l.checker.GetAliasedSymbol(symbol)
 	}
 	return l.checker.GetExportSymbolOfSymbol(symbol)
