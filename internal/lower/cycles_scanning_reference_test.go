@@ -1954,6 +1954,11 @@ func scanLowerWithElementKey(key *viewElementKey, program *load.Program, typeChe
 			}
 		}
 	}
+	// As lowerWithElementKey does: a field read through a union whose members store it as different references
+	// is held to its reaching allocations once the program is lowered, and refuses alike in both modes (#bjv781r).
+	if err := lowering.checkUnionReferenceReads(); err != nil {
+		return nil, err
+	}
 	readiness(lowering.result)
 	borrow(lowering.result)
 	counters(lowering.result)
