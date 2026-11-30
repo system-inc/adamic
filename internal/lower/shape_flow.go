@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/system-inc/adamic/internal/ir"
 )
@@ -16,6 +17,61 @@ import (
 // (#tzy22kd). It's nil outside that test.
 var projectionFramesOpened atomic.Pointer[atomic.Int64]
 
+// The wall 13 probe's counters (w13_probe.go). w13ReachCalls and w13ReachNanoseconds are ReachingAllocations'
+// outermost calls by caller, as w13ReachCallers names them, and w13ReachDepth and w13ViewArraysDepth and
+// w13LazyDepth say which caller is running. w13ReachInner counts every projected reachingAllocations, the
+// recursive ones included. The rest count projectionFrame, its Sprintf, the two projection memos, the frame
+// keys stored into the memo across every graph, projectionValueKey's Sprintf and projectionIndex's builds.
+var (
+	w13ReachCallers            = [3]string{"checkViewArrays", "checkLazyViewReadsOther", "other"}
+	w13ReachCalls              [3]atomic.Int64
+	w13ReachNanoseconds        [3]atomic.Int64
+	w13ReachDepth              int
+	w13ViewArraysDepth         int
+	w13LazyDepth               int
+	w13ReachInner              atomic.Int64
+	w13FrameCalls              atomic.Int64
+	w13FrameNanoseconds        atomic.Int64
+	w13FrameSprintfNanoseconds atomic.Int64
+	w13FrameSprintfBytes       atomic.Int64
+	w13FrameHits               atomic.Int64
+	w13FrameMisses             atomic.Int64
+	w13FrameOpenCuts           atomic.Int64
+	w13ReadHits                atomic.Int64
+	w13ReadMisses              atomic.Int64
+	w13ReadBusyCuts            atomic.Int64
+	w13FrameKeys               atomic.Int64
+	w13FrameKeyBytes           atomic.Int64
+	w13FrameMaps               atomic.Int64
+	w13ValueKeyCalls           atomic.Int64
+	w13ValueKeyNanoseconds     atomic.Int64
+	w13IndexBuilds             atomic.Int64
+	w13IndexNanoseconds        atomic.Int64
+)
+
+// w13ReachDone counts one outermost ReachingAllocations that began at started, by the caller running.
+func w13ReachDone(started time.Time) {
+	caller := 2
+	if w13ViewArraysDepth > 0 {
+		caller = 0
+	} else if w13LazyDepth > 0 {
+		caller = 1
+	}
+	w13ReachCalls[caller].Add(1)
+	w13ReachNanoseconds[caller].Add(int64(time.Since(started)))
+}
+
+// w13FrameStored counts key as a frame key stored, unless frames holds it already.
+func w13FrameStored(frames map[string]ir.AllocationSet, key string) {
+	if !w13 {
+		return
+	}
+	if _, held := frames[key]; !held {
+		w13FrameKeys.Add(1)
+		w13FrameKeyBytes.Add(int64(len(key)))
+	}
+}
+
 // noReachingAllocation is the reason a reach that found no allocation site closes on.
 const noReachingAllocation = "no reaching allocation established"
 
@@ -23,20 +79,37 @@ const noReachingAllocation = "no reaching allocation established"
 // Unknown frontiers retain checks. Joined assignments, returns and arguments use
 // the same edges as the graph-regions analysis.
 func (graph *allocationFlowGraph) ReachingAllocations(expression ir.Expression) ir.AllocationSet {
+	if w13 && w13ReachDepth == 0 {
+		w13ReachDepth++
+		started := time.Now()
+		defer func() { w13ReachDepth--; w13ReachDone(started) }()
+	}
 	return graph.reachingAllocations(expression, true, 0)
 }
 
 func (graph *allocationFlowGraph) reachingAllocations(expression ir.Expression, project bool, depth int) (result ir.AllocationSet) {
+	if w13 && project {
+		w13ReachInner.Add(1)
+	}
 	if read, ok := expression.(ir.Read); ok && project {
 		if graph.projectionReads == nil {
 			graph.projectionReads = map[int]ir.AllocationSet{}
 			graph.projectionBusy = map[int]bool{}
 		}
 		if cached, ok := graph.projectionReads[read.Local]; ok {
+			if w13 {
+				w13ReadHits.Add(1)
+			}
 			return cached
 		}
 		if graph.projectionBusy[read.Local] {
+			if w13 {
+				w13ReadBusyCuts.Add(1)
+			}
 			return ir.AllocationSet{Unknown: true, Reasons: []string{"recursive projection receiver not certified"}}
+		}
+		if w13 {
+			w13ReadMisses.Add(1)
 		}
 		graph.projectionBusy[read.Local] = true
 		defer func() { delete(graph.projectionBusy, read.Local); graph.projectionReads[read.Local] = result }()
@@ -63,18 +136,34 @@ func (graph *allocationFlowGraph) reachingAllocations(expression ir.Expression, 
 		key, open := graph.projectionFrame(expression, depth)
 		if graph.projectionFrames == nil {
 			graph.projectionFrames = map[string]ir.AllocationSet{}
+			if w13 {
+				w13FrameMaps.Add(1)
+			}
 		}
 		if cached, ok := graph.projectionFrames[key]; ok {
+			if w13 {
+				w13FrameHits.Add(1)
+			}
 			return cached
 		}
 		if graph.projectionOpen == nil {
 			graph.projectionOpen = map[string]bool{}
 		}
 		if graph.projectionOpen[open] {
+			if w13 {
+				w13FrameOpenCuts.Add(1)
+			}
 			return ir.AllocationSet{Unknown: true, Reasons: []string{"recursive projection receiver not certified"}}
 		}
+		if w13 {
+			w13FrameMisses.Add(1)
+		}
 		graph.projectionOpen[open] = true
-		defer func() { delete(graph.projectionOpen, open); graph.projectionFrames[key] = result }()
+		defer func() {
+			delete(graph.projectionOpen, open)
+			w13FrameStored(graph.projectionFrames, key)
+			graph.projectionFrames[key] = result
+		}()
 	}
 	if counter := projectionFramesOpened.Load(); counter != nil && project {
 		counter.Add(1)
@@ -177,7 +266,16 @@ func (graph *allocationFlowGraph) reachingAllocations(expression ir.Expression, 
 // value key, which the open-receiver guard reads. Every expression has both: the value key spells it whole,
 // every field of every node printed, so two share a key only when they're the same value.
 func (graph *allocationFlowGraph) projectionFrame(expression ir.Expression, depth int) (string, string) {
+	var w13Started time.Time
+	if w13 {
+		w13Started = time.Now()
+		defer func() { w13FrameCalls.Add(1); w13FrameNanoseconds.Add(int64(time.Since(w13Started))) }()
+	}
 	key := fmt.Sprintf("%#v", expression)
+	if w13 {
+		w13FrameSprintfNanoseconds.Add(int64(time.Since(w13Started)))
+		w13FrameSprintfBytes.Add(int64(len(key)))
+	}
 	busy := make([]int, 0, len(graph.projectionBusy))
 	for local := range graph.projectionBusy {
 		busy = append(busy, local)
@@ -212,6 +310,13 @@ func projectionValueKey(value ir.Expression) (string, bool) {
 	for node := value; ; {
 		switch current := node.(type) {
 		case ir.Read, ir.Call, ir.CallClosure:
+			if w13 {
+				started := time.Now()
+				key := fmt.Sprintf("%#v", value)
+				w13ValueKeyCalls.Add(1)
+				w13ValueKeyNanoseconds.Add(int64(time.Since(started)))
+				return key, true
+			}
 			return fmt.Sprintf("%#v", value), true
 		case ir.Property:
 			node = current.Object
@@ -284,6 +389,10 @@ type allocationProjection struct {
 func (graph *allocationFlowGraph) projectionIndex() *allocationProjection {
 	if graph.projection != nil {
 		return graph.projection
+	}
+	if w13 {
+		started := time.Now()
+		defer func() { w13IndexBuilds.Add(1); w13IndexNanoseconds.Add(int64(time.Since(started))) }()
 	}
 	index := &allocationProjection{records: map[int]ir.ObjectLiteral{}, arrays: map[int]ir.ArrayLiteral{}, stores: map[int]map[string][]ir.Expression{}, opaque: map[string]bool{}, opaqueSources: map[string][]ir.Expression{}}
 	graph.projection = index

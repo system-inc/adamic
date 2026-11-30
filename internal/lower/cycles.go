@@ -179,6 +179,11 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 	if counter := findCyclesRuns.Load(); counter != nil {
 		counter.Add(1)
 	}
+	if w13 {
+		w13FindCyclesRuns.Add(1)
+		defer func() { w13Enter("findCycles returned"); w13Print("findCycles-returned", 0) }()
+	}
+	w13Enter("findCycles: findCyclesFromStart")
 	l.findCyclesFromStart()
 	// Generated frame/Promise/reaction layouts are IR identities, never checker declarations.
 	// Only their runtime-owned protocol edges are exempt. Source types, including a class
@@ -190,6 +195,7 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 			}
 		}
 	}
+	w13Enter("findCycles: cycleDiscovery")
 	finder := l.cycleDiscovery(modules)
 	if l.firstLinkTraps {
 		finder.gathered = &firstLinkFindings{}
@@ -205,15 +211,18 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 		}
 	}
 	// Program membership changes ownership only after every ordinary graph check passes.
+	w13Enter("findCycles: graphTypes")
 	if err := finder.graphTypes(modules); err != nil {
 		return err
 	}
+	w13Enter("findCycles: jsonReferenceReach")
 	if err := finder.jsonReferenceReach(); err != nil {
 		return err
 	}
 	// A delegate is held by the Apple object it's handed to, a slot no declaration shows and no write
 	// can be proven fresh into, since Apple keeps it past the call: one that can reach back to its
 	// holder is a cycle.
+	w13Enter("findCycles: delegateHolds and captured locals")
 	for _, hold := range l.delegateHolds {
 		if l.firstLinkSkips(hold.node) {
 			continue
@@ -268,9 +277,11 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 	// resolveCountTypes stops where the checker's relation budget is spent partway through its targets, which ends
 	// the lowering, or in a first link is findCycles' stop past the spent budget (firstLinkPass) (#wavembw).
 	if l.programDiscovery {
+		w13Enter("findCycles: resolveCountTypes")
 		if err := l.resolveCountTypes(modules); err != nil {
 			return err
 		}
+		w13Enter("findCycles: selectProgramMembership")
 		l.programPlan = l.selectProgramMembership(finder, modules)
 		if err := l.checkLazyViewReads(); err != nil && finder.stop(err, true) {
 			return err
@@ -280,11 +291,14 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 		if finder.gathered != nil && len(finder.gathered.stops) != 0 {
 			finder.gathered.rerun = true
 		}
+		w13Findings(finder.gathered)
 		return finder.findings()
 	}
+	w13Enter("findCycles: resolveCountTypes")
 	if err := l.resolveCountTypes(modules); err != nil {
 		return err
 	}
+	w13Enter("findCycles: node ABIs")
 	if err := l.nodeProcessStorageABI(modules); err != nil && finder.stop(err, true) {
 		return err
 	}
@@ -294,6 +308,7 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 	if err := l.checkLazyViewReads(); err != nil && finder.stop(err, true) {
 		return err
 	}
+	w13Findings(finder.gathered)
 	return finder.findings()
 }
 

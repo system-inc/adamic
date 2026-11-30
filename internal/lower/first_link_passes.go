@@ -55,6 +55,10 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 	if !l.firstLinkTraps {
 		return err
 	}
+	// The probe's labels (w13_probe.go): the time until the next pass's firstLinkPass is "after" this one, its
+	// successor's first run, which lower.go runs before handing it here.
+	w13Enter("pass " + name + ": traps")
+	defer w13Enter("after pass " + name)
 	// spent abandons the pass, its row made here, in firstLinkPass's own body, so the row carries the pass's
 	// name as every other row this pass makes does (firstlinkphases reads a phase only where it can).
 	spent := func() bool {
@@ -157,7 +161,9 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 		if spent() {
 			return nil
 		}
+		w13Enter("pass " + name + ": run again")
 		err = run()
+		w13Enter("pass " + name + ": traps")
 	}
 }
 
