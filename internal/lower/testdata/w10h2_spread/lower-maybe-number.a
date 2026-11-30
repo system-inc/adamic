@@ -1,0 +1,7 @@
+type A = number | string;
+const nums: number[] = [1, 2];
+const strs: string[] = ["a"];
+const loose = (first?: number, ...rest: number[]): number => rest.length;
+const strict = (first: number, ...rest: number[]): number => rest.length + first;
+const pick = nums.length > 1 ? strict : loose;
+console.log(String(loose(1, ...nums)) + String(pick(2, ...nums)));
