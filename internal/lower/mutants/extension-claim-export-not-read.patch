@@ -1,8 +1,8 @@
 diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
-index 143f2db4fa..b663b351a9 100644
+index bb9e7f44e6..dd168c5d85 100644
 --- a/internal/lower/extension_claim.go
 +++ b/internal/lower/extension_claim.go
-@@ -156,7 +156,7 @@ func (l *lowering) extensionClaimRefusal(module *ast.SourceFile) error {
+@@ -158,7 +158,7 @@ func (l *lowering) extensionClaimRefusalUnder(module *ast.SourceFile, grandfathe
  func importSpecifier(node *ast.Node) *ast.Node {
  	var specifier *ast.Node
  	switch node.Kind {

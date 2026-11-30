@@ -1,8 +1,8 @@
 diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
-index 143f2db4fa..2c99502561 100644
+index bb9e7f44e6..0241eba190 100644
 --- a/internal/lower/extension_claim.go
 +++ b/internal/lower/extension_claim.go
-@@ -217,7 +217,7 @@ func (l *lowering) moduleClaimBreak(specifier *ast.Node) importBreak {
+@@ -219,7 +219,7 @@ func (l *lowering) moduleClaimBreak(specifier *ast.Node) importBreak {
  	if symbol == nil || len(symbol.Declarations) == 0 {
  		return importHost
  	}

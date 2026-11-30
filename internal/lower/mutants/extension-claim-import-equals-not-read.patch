@@ -1,8 +1,8 @@
 diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
-index 143f2db4fa..c8ea20c184 100644
+index bb9e7f44e6..5246b982fb 100644
 --- a/internal/lower/extension_claim.go
 +++ b/internal/lower/extension_claim.go
-@@ -158,10 +158,6 @@ func importSpecifier(node *ast.Node) *ast.Node {
+@@ -160,10 +160,6 @@ func importSpecifier(node *ast.Node) *ast.Node {
  	switch node.Kind {
  	case ast.KindImportDeclaration, ast.KindExportDeclaration:
  		specifier = node.ModuleSpecifier()

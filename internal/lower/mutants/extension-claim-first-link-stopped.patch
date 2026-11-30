@@ -1,8 +1,8 @@
 diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
-index 143f2db4fa..2829b1e2d6 100644
+index bb9e7f44e6..2fe14de62f 100644
 --- a/internal/lower/extension_claim.go
 +++ b/internal/lower/extension_claim.go
-@@ -89,7 +89,7 @@ var typeScriptExtensions = map[string]bool{".ts": true, ".tsx": true, ".mts": tr
+@@ -85,7 +85,7 @@ var typeScriptExtensions = map[string]bool{".ts": true, ".tsx": true, ".mts": tr
  // the next file.
  func (l *lowering) extensionClaims() error {
  	for _, file := range l.program.SourceFiles() {

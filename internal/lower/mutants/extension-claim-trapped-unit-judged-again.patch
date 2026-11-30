@@ -1,8 +1,8 @@
 diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
-index 143f2db4fa..b6fbdb0f0c 100644
+index bb9e7f44e6..ffb0e84b86 100644
 --- a/internal/lower/extension_claim.go
 +++ b/internal/lower/extension_claim.go
-@@ -128,10 +128,6 @@ func (l *lowering) extensionClaimRefusal(module *ast.SourceFile) error {
+@@ -130,10 +130,6 @@ func (l *lowering) extensionClaimRefusalUnder(module *ast.SourceFile, grandfathe
  		if found != nil {
  			return true
  		}

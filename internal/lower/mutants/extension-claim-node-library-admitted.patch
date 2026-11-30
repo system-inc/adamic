@@ -1,8 +1,8 @@
 diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
-index 143f2db4fa..ce5e511b81 100644
+index bb9e7f44e6..3ef6cb064a 100644
 --- a/internal/lower/extension_claim.go
 +++ b/internal/lower/extension_claim.go
-@@ -222,7 +222,7 @@ func (l *lowering) moduleClaimBreak(specifier *ast.Node) importBreak {
+@@ -224,7 +224,7 @@ func (l *lowering) moduleClaimBreak(specifier *ast.Node) importBreak {
  		file := ast.GetSourceFileOfNode(declaration)
  		switch {
  		case load.IsNodeLibrary(file):

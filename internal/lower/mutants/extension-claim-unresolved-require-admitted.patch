@@ -1,8 +1,8 @@
 diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
-index 143f2db4fa..e88ed0c57f 100644
+index bb9e7f44e6..1575f8d02a 100644
 --- a/internal/lower/extension_claim.go
 +++ b/internal/lower/extension_claim.go
-@@ -215,7 +215,7 @@ func extensionClaimBreak(claimed bool, specifier string) importBreak {
+@@ -217,7 +217,7 @@ func extensionClaimBreak(claimed bool, specifier string) importBreak {
  func (l *lowering) moduleClaimBreak(specifier *ast.Node) importBreak {
  	symbol := l.checker.GetSymbolAtLocation(specifier)
  	if symbol == nil || len(symbol.Declarations) == 0 {
