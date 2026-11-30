@@ -110,6 +110,9 @@ type cycleFinder struct {
 	allocationUniversalNames map[string]bool
 	allocation               *allocationIndex
 	allocationTests          int
+	// relatedAsks is how many pairs deriveRelated has asked the checker, past mayShareAllocation, which the
+	// prefilter's pins read.
+	relatedAsks int
 
 	// recordSlots are the seeds slotsOf found whose written value may be a record (noteRecordSlot), and
 	// recordCells the captured cells graphTypes seeds, each judged once the graph types are selected
@@ -1108,6 +1111,16 @@ func (f *cycleFinder) deriveRelated(one *checker.Type, other *checker.Type) bool
 	// (the census): the relation judges a fresh type for excess properties, so { name, back } as Named would
 	// otherwise never be what a value seen as Named reaches (#sbvnh96).
 	one, other = f.l.relatedShape(one), f.l.relatedShape(other)
+	// mayShareAllocation asks first, and only by the two types' names: it says no only where both are plain and
+	// neither holds the other's required names, a pair the checker's relation refuses both ways too, so the asks it
+	// saves were "not assignable" already and related stays exact for every reader. Every pair it can't read by its
+	// names, a generic, a constructable static side, a union, an intersection, a primitive or any, answers maybe, and
+	// the checker decides as before (wall 11 on #wavembw: on tsc's first link reaches asked related at every node it
+	// visited, and graphTypes added 12M of the 16M pairs the relation budget holds in findCycles' first run).
+	if !f.mayShareAllocation(one, other) {
+		return false
+	}
+	f.relatedAsks++
 	return f.l.checker.IsTypeAssignableTo(one, other) || f.l.checker.IsTypeAssignableTo(other, one)
 }
 

@@ -535,6 +535,12 @@ func (f *scanCycleFinder) related(one *checker.Type, other *checker.Type) bool {
 	// (the census): the relation judges a fresh type for excess properties, so { name, back } as Named would
 	// otherwise never be what a value seen as Named reaches (#sbvnh96).
 	one, other = f.l.relatedShape(one), f.l.relatedShape(other)
+	// The live finder's prefilter (deriveRelated, wall 11 on #wavembw), asked as it is (allocationRelation): a pair
+	// whose names it refuses is never asked of the checker, which refuses it too, so the equality shards hold the
+	// live relation and this one to the same answers.
+	if !f.allocationRelation().mayShareAllocation(one, other) {
+		return false
+	}
 	return f.l.checker.IsTypeAssignableTo(one, other) || f.l.checker.IsTypeAssignableTo(other, one)
 }
 

@@ -1,0 +1,11 @@
+--- a/internal/lower/cycles.go
++++ b/internal/lower/cycles.go
+@@ -1117,7 +1117,7 @@
+ 	// names, a generic, a constructable static side, a union, an intersection, a primitive or any, answers maybe, and
+ 	// the checker decides as before (wall 11 on #wavembw: on tsc's first link reaches asked related at every node it
+ 	// visited, and graphTypes added 12M of the 16M pairs the relation budget holds in findCycles' first run).
+-	if !f.mayShareAllocation(one, other) {
++	if true || !f.mayShareAllocation(one, other) {
+ 		return false
+ 	}
+ 	f.relatedAsks++
