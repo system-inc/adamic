@@ -113,9 +113,13 @@ func (l *lowering) inferredArrowConsumer(call *ast.Node, signature *checker.Sign
 		return false
 	}
 	implementation := l.inferredArrowDirectBody(call, signature)
-	return implementation != nil &&
-		strings.HasSuffix(ast.GetSourceFileOfNode(implementation).FileName().AsString(), "/src/compiler/"+consumer.file) &&
-		fmt.Sprintf("%x", sha256.Sum256([]byte(strings.ReplaceAll(sourceExpression(implementation), "\r\n", "\n")))) == consumer.digest
+	return matchesTscImplementation(implementation, consumer.file, consumer.digest)
+}
+
+func matchesTscImplementation(node *ast.Node, file, digest string) bool {
+	return node != nil &&
+		strings.HasSuffix(ast.GetSourceFileOfNode(node).FileName().AsString(), "/src/compiler/"+file) &&
+		fmt.Sprintf("%x", sha256.Sum256([]byte(strings.ReplaceAll(sourceExpression(node), "\r\n", "\n")))) == digest
 }
 
 func (l *lowering) inferredArrowFalseUnchanged(call *ast.Node, signature *checker.Signature) bool {

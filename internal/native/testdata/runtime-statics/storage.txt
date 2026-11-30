@@ -385,6 +385,9 @@
 `runtime-file:regexp_compile_tables.h`
 `runtime-file:regexp_compile_v8.c`
 `runtime-file:regexp_compile_v8.h`
+# The wildcard recognizer generate.py writes (#1vng84t) has no static storage: its functions are static and its state
+# is the caller's automatic wildcard_state; the stop's message is a static const in regexp_compile_runtime.c.
+`runtime-file:regexp_compile_wildcard.h`
 
 # Constructor runtime and ownership helpers keep state in counted per-object storage.
 `runtime-file:regexp_compile_ownership.c`

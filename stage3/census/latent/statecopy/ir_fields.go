@@ -725,6 +725,7 @@ var irSpecFields = map[string]irFieldPolicy{
 	"RegExpNew.Index":                    {"int", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
 	"RegExpNew.Source":                   {"int", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
 	"RegExpNew.Flags":                    {"int", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
+	"RegExpNew.Wildcard":                 {"bool", copiedIR, "scalar constructor kind copied by assignment"},
 	"RegExpNew.Arguments":                {"[]Expression", deepIR, "owned container, pointer, or dynamic graph; recursively copy mutable descendants"},
 	"RegExpProgram.Pattern":              {"string", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
 	"RegExpProgram.Flags":                {"string", copiedIR, "scalar or aggregate of immutable values; assignment owns its entire value"},
