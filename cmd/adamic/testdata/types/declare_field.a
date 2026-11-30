@@ -1,0 +1,4 @@
+class Box {
+    declare size: number;
+}
+console.log(`${new Box().size}`);
