@@ -53,6 +53,7 @@ func tagFixedFixtureModules(t *testing.T, body string, modules map[string]string
 }
 
 func TestTagFixedCompilerAllocationDomain(t *testing.T) {
+	t.Parallel()
 	const helper = `function patch<T>(target: T, key: string, value: unknown) { (target as any)[key] = value; }
 `
 	for _, row := range []struct {
@@ -76,6 +77,7 @@ func TestTagFixedCompilerAllocationDomain(t *testing.T) {
 }
 
 func TestTagFixedCompilerEffectRows(t *testing.T) {
+	t.Parallel()
 	for _, row := range []struct{ name, code, stop string }{
 		{"guard", `for (const key in tagged) { if (key === "kind") continue; (tagged as any)[key] = 1; }`, ""},
 		{"late guard", `for (const key in tagged) { key; if (key === "kind") continue; (tagged as any)[key] = 1; }`, "tagged allocation reaches receiver"},
@@ -101,6 +103,7 @@ func TestTagFixedCompilerEffectRows(t *testing.T) {
 }
 
 func TestTagFixedCompilerFieldReach(t *testing.T) {
+	t.Parallel()
 	for _, row := range []struct {
 		name, code string
 		fixed      bool
@@ -161,10 +164,12 @@ console.log(String(built.flowNode));
 `
 
 func TestKindUnionParameterFixedAdmitsBinder(t *testing.T) {
+	t.Parallel()
 	lowersAndAgreesWithNodeAs(t, kindUnionParameterFixedSource, ".ts")
 }
 
 func TestKindUnionParameterFixedFallsBack(t *testing.T) {
+	t.Parallel()
 	for _, row := range []struct{ name, source string }{
 		{"function value", kindUnionParameterFixedSource + `function retain(fn: (node: FunctionExpression | ArrowFunction) => void): void {} retain(bindFunctionExpression);`},
 		{"plain parameter", kindUnionParameterFixedSource + `function other(node: FunctionExpression | ArrowFunction): void { bindFunctionExpression(node); }`},
@@ -186,6 +191,7 @@ func TestKindUnionParameterFixedFallsBack(t *testing.T) {
 // A makes the tag test narrow, but Rule C still holds the representation
 // of an optional object slot. It is independent of the caller's tag proof.
 func TestKindUnionParameterFixedObjectSlotKeepsRuleC(t *testing.T) {
+	t.Parallel()
 	source := strings.NewReplacer(
 		"flowNode?: number | undefined", "flowNode?: {readonly id: number} | undefined",
 		"const currentFlow: number | undefined = 3;", "const currentFlow: {readonly id: number} | undefined = {id: 3};",
@@ -199,6 +205,7 @@ func TestKindUnionParameterFixedObjectSlotKeepsRuleC(t *testing.T) {
 }
 
 func TestTagFixedCompilerInternalExports(t *testing.T) {
+	t.Parallel()
 	for _, row := range []struct {
 		name, before, inside string
 		fixed                bool
@@ -221,6 +228,7 @@ func TestTagFixedCompilerInternalExports(t *testing.T) {
 // Keep the core declarations and the calls through tsc's namespace barrel.
 // The callers omit ancillary compiler fields but retain the receiver producers.
 func TestTagFixedCompilerCoreCallers(t *testing.T) {
+	t.Parallel()
 	const support = `
 const hasOwnProperty = Object.prototype.hasOwnProperty;
 function hasProperty(object: object, key: PropertyKey): boolean {

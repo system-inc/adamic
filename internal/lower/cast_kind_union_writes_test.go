@@ -524,6 +524,7 @@ if (n.kind !== "c") {
 `
 
 func TestKindUnionParameterDirectCallerAgreement(t *testing.T) {
+	t.Parallel()
 	program := lowersAndAgreesWithNodeAs(t, kindUnionDirectCallerSource, ".ts")
 	if code, out, errs := brandedNative(t, program); code != 0 || out != "5\n" || errs != "" {
 		t.Fatalf("sanitized native exit %d, stdout %q, stderr %q; want 5, as Node prints", code, out, errs)
@@ -533,6 +534,7 @@ func TestKindUnionParameterDirectCallerAgreement(t *testing.T) {
 // The first call's proof cannot stand for the second direct call. The second
 // caller's declared union alone gives no evidence of a checked tag.
 func TestKindUnionParameterSecondUntestedCaller(t *testing.T) {
+	t.Parallel()
 	_, err := lowerSourceAs(t, kindUnionDirectCallerSource+`function another(n: A | B): void {
     bump(n);
 }
