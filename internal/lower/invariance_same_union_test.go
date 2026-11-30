@@ -74,7 +74,7 @@ console.log(use(starts()));
 	const what = "a read of flow narrowed to Mutation where a call may have rewritten it (flow is assigned inside a function)"
 	const refusal = ": Adamic 0.1 refuses " + what + ": the narrowing is kept across the call, which nothing proves leaves it holding; " + narrowedArmBindingFix
 	for _, row := range []struct{ name, source, ts, where string }{
-		{"original", original, "a field read through a union whose members store .mutation in different representations (Label as value, Mutation as boolean)", ":12:10"},
+		{"original", original, "a field read through a union whose members store .mutation in different representations (Label as value, Mutation as boolean): Label stores a nullable reference", ":12:10"},
 		{"assigned stale", assigned("starts()"), "STOP", ":13:16"},
 		{"assigned honest", assigned("mutates()"), "AGREE", ":13:16"},
 	} {

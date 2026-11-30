@@ -1,6 +1,18 @@
 {
   "_comment": "Adding an entry is a ruling routed to @system_adamic. Valid, type-correct programs must never be listed. Schema: witnesses maps SHA-256 of exact source bytes to form (empty for literal type lies), ruling_task, ruling, declaration (file:line), declared_type, repair_from, repair_to, type_correct_sha256, exit (70), stderr (exact bytes; {root} expands to the head checkout). Repair replaces every repair_from with repair_to; its hash can never be listed. Supported literal type lies are string = undefined!/null! and number asserted from a callback returning the string literal wrong. The checked_boundary form (form, ruling; #995z2fa, Adamic, Oct 25) is a type lie a checked view's own read or write stops with its located message, adamic: panic: field read failed: ..., whose expected or found type is declared_type, an optional field expecting its declared type plus undefined (#1yr7rdh, Adamic, Oct 28); its repair replaces one place and must agree with Node. An element read through a checked view's array field is the same hatch (#6wfvfhm, Adamic, Nov 6): its stop, adamic: panic: element read failed: <expression> is not a <T>; expected <T>, found <kind>, expects the array's element, so declaration names a line declaring an array of exactly declared_type (readonly T[], T[] or ReadonlyArray<T>, or readonly (T)[] for a union). The same form holds a record's declared property read stopped by its checked unbox (#bq3fvdt, Adamic, Oct 27), whose message names the read and says a computed-key or index-signature write may have stored the value. A read Rule C's source-slot certificate checks after a checked view's write is the same hatch (#2msw6t8, Adamic, Nov 14, rulings.md:17), each program listed by its own entry: its stop, adamic: panic: field read failed: <expression> is not initialized; expected <T>, found missing, expects the field the read's own type declares, so declaration names that line, and its repair writes through the object itself with no downcast. A checked view a relation opens in .ts, where an optional field is absent from a structural source, is a checked boundary too (#0b9xqhh, Adamic, Nov 19, rulings.md:72): its stop is the view's own field read, and its entry's ruling names the relation site that admitted the value, file:line:column. No name lookup; an edit requires Node agreement or a new ruling.",
   "witnesses": {
+    "f3f0fea0b6610bf701b3fd41907dcfe5943ada19e80ad4a83e6e6ff67701d508": {
+      "form": "checked_boundary",
+      "ruling_task": "#bjv781r",
+      "ruling": "Round 6, checked narrowed reread under condition 3",
+      "declaration": "internal/oracle/testdata/union_field_storage/narrowed_reread_lie.ts:13",
+      "declared_type": "string",
+      "repair_from": "    install(map);",
+      "repair_to": "    install(text);",
+      "type_correct_sha256": "91e307f7ef6d453ab02026da4d7cad0abce3ea6594d97485a6dc3c51d54390a7",
+      "exit": 70,
+      "stderr": "adamic: panic: field read failed: option.type is not a string; expected string, found object\n"
+    },
     "1109a8df81bfc0551bcfce54097770f6f5fbe9f728230194ae9b1494665c8a6f": {
       "form": "checked_boundary",
       "ruling_task": "#bq3fvdt",
