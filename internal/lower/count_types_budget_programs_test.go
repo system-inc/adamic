@@ -28,13 +28,15 @@ console.log(String(count) + label + String(held !== anything));
 `
 
 // countTypeBudgetSource is count functions, each returning its own number literal type, so each is a record and a
-// callee of a class of its own, and the count-target matrix is about count by count asks (#wavembw).
+// callee of a class of its own, and the count-target matrix is about count by count asks (#wavembw). Each is called
+// through an object's property, a callee the allocation flow graph can't bound, so each callee type keeps its whole
+// row, and every record class is asked against it (count_types_reach.go's rule 3).
 func countTypeBudgetSource(count int) string {
 	var source strings.Builder
 	sum := make([]string, 0, count)
 	for index := range count {
-		fmt.Fprintf(&source, "function f%d(n: number): %d { return %d; }\n", index, index, index)
-		sum = append(sum, fmt.Sprintf("f%d(%d)", index, index))
+		fmt.Fprintf(&source, "function f%d(n: number): %d { return %d; }\nconst box%d = { f: f%d };\n", index, index, index, index, index)
+		sum = append(sum, fmt.Sprintf("box%d.f(%d)", index, index))
 	}
 	source.WriteString("console.log(String(" + strings.Join(sum, " + ") + "));\n")
 	return source.String()

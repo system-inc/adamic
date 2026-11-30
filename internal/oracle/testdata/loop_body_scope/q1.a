@@ -1,9 +1,13 @@
-// Lower's q1 from #9grybqc, found probing #g4arkr4: (item) => item's type admits collect, a rest
-// function, so the layout of map's call packs collect's rest from map's three slots, the element, the
-// index's number and the array, inside the loop map writes. Before the iteration's scope, the pack's
-// release was written past the loop's closing brace, which clang refused; and copyRest retained the
-// index's number as a reference. Node prints:
+// Lower's q1 from #9grybqc, found probing #g4arkr4: collect, a rest function, is assignable to Each, the type of
+// map's callback, and box.f's call is keyed by Each too, a call the allocation flow graph can't bound, so Each's row
+// holds every function value assignable to it (lower's count_types_reach.go, rule 3) and the layout of map's call
+// packs collect's rest from map's three slots, the element, the index's number and the array, inside the loop map
+// writes. Before the iteration's scope, the pack's release was written past the loop's closing brace, which clang
+// refused; and copyRest retained the index's number as a reference. Node prints:
 //
-//	a;b
-const collect = (...items: string[]): string => items.map((item) => item).join(';');
-console.log(collect('a', 'b'));
+//	a;b c
+type Each = (item: string) => string;
+const pass: Each = (item) => item;
+const box: { f: Each } = { f: pass };
+const collect = (...items: string[]): string => items.map(pass).join(';');
+console.log(collect('a', 'b') + ' ' + box.f('c'));

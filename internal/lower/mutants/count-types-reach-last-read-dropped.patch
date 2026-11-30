@@ -1,0 +1,11 @@
+--- a/internal/lower/count_types_classes.go
++++ b/internal/lower/count_types_classes.go
+@@ -213,7 +213,7 @@
+ 	// unread, and an overflow among them answered not assignable. So the budget is read once whole before any row is
+ 	// made of the answers, and a spent one stops as the periodic read does, with no row written (Compiler's should on
+ 	// head 1, #wavembw).
+-	if overflow := l.firstLinkOverflowNow(); overflow != "" {
++	if overflow := l.firstLinkOverflowNow(); false && overflow != "" {
+ 		stop := l.relationOverflowStop(overflow)
+ 		stop.What = "resolveCountTypes' count targets, asked until " + stop.What
+ 		return stop

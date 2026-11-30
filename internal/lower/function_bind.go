@@ -423,10 +423,16 @@ func parameterCount(count int) string {
 // so unknown fails closed. The graph is built once, on the first bind that needs it, its entry
 // naming those values as the iterable views' proof names its origins
 // (iterable_views.go); every road the graph follows, and every allocation it names itself, is left
-// to it.
+// to it (closureValueReach).
 func (l *lowering) boundValueReach() func(ir.Expression) ([]int, bool) {
 	assignAllocationSites(l.result)
-	graph := l.flowGraph(l.result)
+	return closureValueReach(l.flowGraph(l.result))
+}
+
+// closureValueReach is, for a function value, the functions that can be it by graph's allocation flow, as
+// boundValueReach says, and whether that's known. It sets graph's entry, so a graph is read through one of these
+// alone. countTypeTargets reads one on a graph of its own (count_types_reach.go).
+func closureValueReach(graph *allocationFlowGraph) func(ir.Expression) ([]int, bool) {
 	const nothing, other = -1, -2
 	named := []int{}
 	site := func(function int) int {
