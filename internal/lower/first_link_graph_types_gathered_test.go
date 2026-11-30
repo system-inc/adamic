@@ -175,9 +175,12 @@ func TestGraphTypesJudgmentsStopAtTheFirstOutsideAFirstLink(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			// Both sides are read from main.ts: on, never with the test's temporary directory, which ordinary lowering's
+			// words carry and cyclesGatherRows takes out (firstLinkLocalSites).
 			rows := cyclesGatherRows(lowered)
-			if local := firstLinkLocalSite.ReplaceAllString(where, "$1"); len(rows) == 0 || rows[0].Site != local || rows[0].Reason != what {
-				t.Fatalf("a first link's first row: got %+v, want the stop outside one, %q at %s", rows, what, local)
+			local, words := firstLinkLocalSite.ReplaceAllString(where, "$1"), firstLinkLocalSite.ReplaceAllString(what, "$1")
+			if len(rows) == 0 || rows[0].Site != local || rows[0].Reason != words {
+				t.Fatalf("a first link's first row: got %+v, want the stop outside one, %q at %s", rows, words, local)
 			}
 		})
 	}
