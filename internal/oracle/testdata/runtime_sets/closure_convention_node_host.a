@@ -1,0 +1,13 @@
+// The closure convention's and the Node host's witness (runtimeproducts.Sets): a closure with a rest parameter
+// counts its arguments (ir.ClosureConventionNeeded), and mkdtempSync and rmSync are Node host calls. Node prints:
+//
+//	2 true
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+const count = (...values: number[]): number => values.length;
+const root = mkdtempSync(tmpdir() + '/adamic-convention-host-');
+try {
+	console.log(`${count(1, 2)} ${root.length > 0}`);
+} finally {
+	rmSync(root, { recursive: true, force: true });
+}

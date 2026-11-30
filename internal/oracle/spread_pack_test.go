@@ -59,9 +59,10 @@ func TestSpreadPackUnlikeStops(t *testing.T) {
 		// After the empty spread, 7 lands in first or in rest, which read it differently, so there's no one
 		// type to make it; it's boxed for rest, which first would read as a number's bits.
 		{"o16-number-after-spread-into-two-slot-types", "3:13", "a call with a spread passing a " + union + " where the callee's slots read as a number | undefined and a " + union},
-		// lead's own signature reads 7 alike, but its type admits show, whose first the layout reads as a union.
-		// After the spread, where 7 lands is known only at run time, and a fixed slot converts nothing.
-		{"o17-function-value-number-after-spread-into-layout-fixed-slot", "5:13", "a call with a spread through a function value whose layout reads a " + union + " where the call packs a number"},
+		// lead's own signature reads 7 alike, but pick may be show, whose first the layout reads as a union: both
+		// reach the call (#wavembw, whose reach cut leaves a target out of a call's layout only where it can't reach
+		// it). After the spread, where 7 lands is known only at run time, and a fixed slot converts nothing.
+		{"o17-function-value-number-after-spread-into-layout-fixed-slot", "6:13", "a call with a spread through a function value whose layout reads a " + union + " where the call packs a number"},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()

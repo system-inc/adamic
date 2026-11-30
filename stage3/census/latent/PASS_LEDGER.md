@@ -22,6 +22,9 @@ the target sets `findCycles` fills from the whole program's closure records (#wz
 records it as not run. `checkSourceSlotPending`, after `checkFlowLiveness`, gives
 back Rule C's held NotYet for a write the view walk met wherever its statement was
 lowered (#5qx6qv4); a body lowered on its own records it as not run.
+`checkCountTargetsCalled`, after it, stops at a function-value call keyed by a count
+target `countTypeTargets` saw no call of and gave no row (#wavembw); the targets are
+counted over the whole program's calls, so a body lowered on its own records it as not run.
 `finishViewStaticsAdmitted`, after it, sets each view contract's `StaticsAdmitted`
 from the finished table (#s03ndgw), a flag only the emitters read, so a body lowered
 on its own records it as not run too. `checkSpreadPrototypeMembers`, after
