@@ -573,7 +573,7 @@ func (l *lowering) widenedArguments(from *checker.Type, to *checker.Type, mutabl
 		source, target := fromArguments[index], toArguments[index]
 		if mutable && (!l.enumAssignable(target, source) || !l.checker.IsTypeAssignableTo(target, source)) {
 			found := &widening{source: source, target: target}
-			if source.Flags()&checker.TypeFlagsNever != 0 && l.checker.IsArrayType(from) && l.checker.IsArrayType(to) && target.Flags()&checker.TypeFlagsTypeParameter == 0 {
+			if source.Flags()&checker.TypeFlagsNever != 0 && l.isArrayType(from) && l.isArrayType(to) && target.Flags()&checker.TypeFlagsTypeParameter == 0 {
 				found.arraySource, found.arrayView = from, to
 			}
 			return found

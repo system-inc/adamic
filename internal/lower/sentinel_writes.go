@@ -50,7 +50,7 @@ func (l *lowering) sentinelDeclaration(leaf *ast.Node) *ast.Node {
 	initializer = ast.SkipParentheses(initializer)
 	for initializer.Kind == ast.KindAsExpression {
 		proven := l.checker.GetTypeAtLocation(initializer)
-		if !l.checker.IsArrayType(proven) || l.elementTypeOfArray(proven).Flags()&checker.TypeFlagsNever == 0 {
+		if !l.isArrayType(proven) || l.elementTypeOfArray(proven).Flags()&checker.TypeFlagsNever == 0 {
 			return nil
 		}
 		initializer = ast.SkipParentheses(initializer.AsAsExpression().Expression)
