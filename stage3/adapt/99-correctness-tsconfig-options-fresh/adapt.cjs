@@ -31,13 +31,20 @@ function owner(text) {
     return text.slice(start, end);
 }
 
-// Adamic's ruling on #db79g62, Nov 30: convertToTSConfig's last assign writes into a fresh {} and puts the result back
-// on config, so that write's target is a fresh object literal. The copy takes the literal's own keys in their order,
-// the undefined-valued ones included, then the implied options, so config.compilerOptions ends with the keys, order and
-// values stock writes into the literal. Performance's J-20sd0xw found reach can't follow the literal's spread when the
-// literal is hoisted into a local, so the literal stays in config.
+// Adamic's ruling on #db79g62, Nov 30: convertToTSConfig's implied options are copied into a fresh local, a const bound
+// to a plain `{}` annotated `CompilerOptions`, which config then holds. The first assign copies the literal's own keys
+// in their order, the undefined-valued ones included, and the second the implied options, so config.compilerOptions
+// ends with the keys, order and values stock writes into the literal. Neither call takes a type argument: the second
+// infers `object` from `optionMapToObject`'s return, as stock's call does, where an explicit `<CompilerOptions>` fails
+// stock's check (J-agwyf0b). Performance's J-20sd0xw found reach can't follow the literal's spread when the literal is
+// itself the target, so the literal stays in config and is only a source.
 const original = 'assign(config.compilerOptions, optionMapToObject(serializeCompilerOptions(impliedCompilerOptions, pathOptions)));';
-const adapted = 'config.compilerOptions = assign<CompilerOptions>({}, config.compilerOptions, optionMapToObject(serializeCompilerOptions(impliedCompilerOptions, pathOptions)));';
+const adapted = [
+    'const compilerOptions: CompilerOptions = {};',
+    'assign(compilerOptions, config.compilerOptions);',
+    'assign(compilerOptions, optionMapToObject(serializeCompilerOptions(impliedCompilerOptions, pathOptions)));',
+    'config.compilerOptions = compilerOptions;',
+].join('\r\n    ');
 
 function adapt(tree) {
     assert.equal(digest(pin.before), pin.ownerBeforeSha256, 'before pin corrupt');

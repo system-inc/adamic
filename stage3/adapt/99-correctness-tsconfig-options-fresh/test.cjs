@@ -25,36 +25,44 @@ function row(name, check) {
     }
 }
 
-// The owner's one assign statement, from an owner text.
-function assignStatement(text) {
-    const source = ts.createSourceFile('owner.ts', text, ts.ScriptTarget.Latest, true);
-    const found = [];
-    (function visit(node) {
-        if (ts.isExpressionStatement(node) && node.getText(source).includes('assign')) found.push(node);
-        ts.forEachChild(node, visit);
-    })(source);
-    assert.equal(found.length, 1, 'expected one assign statement');
-    return {statement: found[0], source};
+// What a version put where stock's one assign statement stood: the before pin around it must be unchanged.
+function replaced(after) {
+    const at = pin.before.indexOf(original);
+    const prefix = pin.before.slice(0, at), suffix = pin.before.slice(at + original.length);
+    assert(after.startsWith(prefix) && after.endsWith(suffix) && after.length >= prefix.length + suffix.length,
+        'more than the assign statement changed');
+    return after.slice(prefix.length, after.length - suffix.length);
 }
 
-// The call writes a fresh {} and its result is put back on config.compilerOptions, with the literal as the first copied
-// bag, and nothing else in the owner changed.
+// In order: a const bound to a plain `{}` annotated `CompilerOptions`, an untyped assign of the literal into it, an
+// untyped assign of the implied options into it, and config.compilerOptions reassigned to it.
 function shape(after) {
-    const {statement, source} = assignStatement(after);
-    const write = statement.expression;
-    assert(ts.isBinaryExpression(write) && write.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
-        write.left.getText(source) === 'config.compilerOptions', 'config.compilerOptions is not reassigned');
-    const call = write.right;
-    assert(ts.isCallExpression(call) && call.expression.getText(source) === 'assign', 'the right side is not assign');
-    assert.equal(call.typeArguments?.map(type => type.getText(source)).join(), 'CompilerOptions', 'assign type argument');
-    const [target, literal] = call.arguments;
-    assert(ts.isObjectLiteralExpression(target) && target.properties.length === 0, 'assign does not write a fresh {}');
-    assert.equal(literal?.getText(source), 'config.compilerOptions', 'the literal is not the first copied bag');
-    assert(pin.before.replace(original, () => statement.getText(source)) === after, 'more than the assign statement changed');
+    const block = replaced(after);
+    const source = ts.createSourceFile('block.ts', block, ts.ScriptTarget.Latest, true);
+    assert.equal(source.parseDiagnostics.length, 0, 'the replacement parses');
+    const [local, literal, implied, write, ...rest] = source.statements;
+    assert.equal(rest.length, 0, 'more than four statements');
+    const declaration = local && ts.isVariableStatement(local) && local.declarationList.declarations.length === 1 &&
+        local.declarationList.flags & ts.NodeFlags.Const ? local.declarationList.declarations[0] : undefined;
+    assert(declaration && declaration.name.getText(source) === 'compilerOptions' && declaration.type?.getText(source) === 'CompilerOptions' &&
+        declaration.initializer && ts.isObjectLiteralExpression(declaration.initializer) &&
+        declaration.initializer.properties.length === 0, 'no fresh `const compilerOptions: CompilerOptions = {}`');
+    const copy = (statement, bag, label) => {
+        const call = statement && ts.isExpressionStatement(statement) ? statement.expression : undefined;
+        assert(call && ts.isCallExpression(call) && call.expression.getText(source) === 'assign' && !call.typeArguments &&
+            call.arguments.length === 2 && call.arguments[0].getText(source) === 'compilerOptions' &&
+            call.arguments[1].getText(source) === bag, label);
+    };
+    copy(literal, 'config.compilerOptions', 'the literal is not copied first');
+    copy(implied, 'optionMapToObject(serializeCompilerOptions(impliedCompilerOptions, pathOptions))', 'the implied options are not copied second');
+    const assignment = write && ts.isExpressionStatement(write) ? write.expression : undefined;
+    assert(assignment && ts.isBinaryExpression(assignment) && assignment.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        assignment.left.getText(source) === 'config.compilerOptions' && assignment.right.getText(source) === 'compilerOptions',
+        'config.compilerOptions is not reassigned to the local');
 }
 
 // Stock tsc 6.0.3's own bundle, and the same bundle with the owner's emitted assign statement replaced by the version's
-// statement as tsc emits it, each loaded as its own module instance.
+// statements as tsc emits them, each loaded as its own module instance.
 const bundlePath = require.resolve('typescript');
 const bundle = fs.readFileSync(bundlePath, 'utf8');
 function load(text, label) {
@@ -93,8 +101,7 @@ function adaptedBundle(after) {
     const lines = bundle.split('\n');
     const matches = place(lines, emitted(original));
     assert.equal(matches.length, 1, `stock's emitted assign statement: ${matches.length} matches`);
-    const {statement, source} = assignStatement(after);
-    const replacement = emitted(statement.getText(source));
+    const replacement = emitted(replaced(after));
     const base = indentation(replacement[0]);
     assert(replacement.every(line => line.startsWith(base)), 'emitted indentation');
     const indent = indentation(lines[matches[0].at]);
@@ -134,7 +141,7 @@ function checks(after) {
         converted(adaptedInstance(), json, existingOptions && {...existingOptions}),
     ];
     return [
-        ['shape: config.compilerOptions reassigned from assign into a fresh {}', () => shape(after)],
+        ['shape: the options copied into a fresh annotated {} and config reassigned to it', () => shape(after)],
         ...inputs.map(([name, json, existing]) => ['witness ' + name, () => {
             const [before, result] = pair(json, existing);
             assert.deepEqual(Reflect.ownKeys(result), Reflect.ownKeys(before), name + ': config key order');
@@ -167,7 +174,7 @@ try {
 
     // Wrong versions of the after text, each green only when exactly its named rows turn red.
     const names = checks(pin.after).map(([name]) => name);
-    const dropped = 'config.compilerOptions = assign<CompilerOptions>({}, optionMapToObject(serializeCompilerOptions(impliedCompilerOptions, pathOptions)));';
+    const dropped = adapted.replace('assign(compilerOptions, config.compilerOptions);\r\n    ', '');
     const wrong = [
         ['in-place assign left', pin.before, [names[0]]],
         ['a fresh copy that drops the literal\'s keys', pin.after.replace(adapted, () => dropped), names],
@@ -199,11 +206,11 @@ try {
 
     const drift = /drift or half-adapted owner/;
     const newline = before.includes('\r\n') ? '\r\n' : '\n';
-    const halfAdapted = pin.after.replace(adapted, () => 'config.compilerOptions = assign(config.compilerOptions, optionMapToObject(serializeCompilerOptions(impliedCompilerOptions, pathOptions)));');
+    const halfAdapted = pin.after.replace('\r\n    config.compilerOptions = compilerOptions;', '');
     const cases = [
         ['owner changed away from site', before.replace(pin.before, () => pin.before.replace('export function', 'export  function')), drift],
         ['literal member changed', before.replace(pin.before, () => pin.before.replace('showConfig: undefined,', 'showConfig: false,')), drift],
-        ['half-adapted, reassigned but still in place', before.replace(pin.before, () => halfAdapted), drift],
+        ['half-adapted, copied but config not reassigned', before.replace(pin.before, () => halfAdapted), drift],
         ['duplicate convertToTSConfig', before + newline + pin.before + newline, /missing or duplicate owner/],
         ['bare carriage return', before + '\r', /bare CR/],
         ['mixed line endings', before + (newline === '\n' ? '\r\n' : '\n'), /mixed line endings/],
