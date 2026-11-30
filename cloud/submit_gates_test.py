@@ -237,11 +237,12 @@ class SubmitGatesTests(unittest.TestCase):
                 "outcome": "Exit", "exit": exit, "tailText": tail, "title": f"{gate} at {head[:8]}", "task": "v3q9ayd",
                 "endedAt": "2026-11-23T10:00:00Z"}
 
-    def judge(self, head, rows=(), main=None, live_hole=False, parents=None):
+    def judge(self, head, rows=(), main=None, live_hole=False, parents=None, logs=None):
         jobs = Path(self.temporary.name) / "jobs.json"
         jobs.write_text(json.dumps(list(rows)))
         arguments = argparse.Namespace(head=head, main=main or self.main, repository=str(self.root), jobs=str(jobs),
-                                       task="v3q9ayd", live_hole=live_hole, gates=None, json=True, parent=parents)
+                                       task="v3q9ayd", live_hole=live_hole, gates=None, json=True, parent=parents,
+                                       log=logs)
         return gates.judge(arguments)
 
     def owed(self, report):
@@ -976,6 +977,154 @@ class SubmitGatesTests(unittest.TestCase):
         self.assertEqual((result.returncode, result.stderr),
                          (2, "submit-gates: --parent names one head's stack; give it one --head\n"))
 
+    # Compiler's wave census (Nov 30 on #bbssdcy): one probe job per pass runs stage3/census/wave over a stack of heads at
+    # a main commit, and holds a head's census gates when its stack names the head and attributes 0 units newly stopping
+    # to it; a head it doesn't name falls back to its own pair.
+    waveCode = {f"stage3/census/wave/{name}": f"# stage3/census/wave/{name}, as main holds it\n"
+                for name in ("wave.sh", "wave.py", "run.sh", "tables.py")}
+    waveIds = {"unit-census-entry": "J-waveent", "unit-census-directory": "J-wavedir"}
+    waveStop = ["NotYet", "src/compiler/binder.ts:10:9", "first reason", "lowering"]
+
+    def wave_unit(self, name):
+        return ["src/compiler/binder.ts", name, "KindFunctionDeclaration", 1]
+
+    def wave_log(self, manifest, selected):
+        """A wave's whole log as stage3/census/wave/wave.py prints it (main, Wave.run and verdict), its SITE record in
+        testdata/j-87x3s1p-sites.txt's form: the first head newly stops one unit and adds another that stops, the second
+        clears one and moves one, so the wave ends newly-stopping 2 on the first head's units alone."""
+        first, second = manifest["heads"]
+        moved = ["NotYet", "src/compiler/binder.ts:20:8", "second reason", "lowering"]
+        site = ["NotYet", "src/compiler/binder.ts:20:8", "second reason", "src/compiler/binder.ts: stage 0 can't lower "
+                "second reason yet", "lowering"]
+        lines = [
+            "PHASE shared-setup wall_seconds=41.0",
+            f"WAVE base={manifest['base']} pass={selected} scratch=/run/loom-scratch/wave-q0tyz8uw",
+            "RESTRICTED workers=4 slot_bytes=25769803776 files=1 units=4",
+            "HEAD " + json.dumps({"number": 1, **first}),
+            "CHANGE " + json.dumps({"change": "newly stopping", "unit": self.wave_unit("bind"), "before": None,
+                                    "after": self.waveStop}),
+            "HEAD " + json.dumps({"number": 2, **second}),
+            "CHANGE " + json.dumps({"change": "cleared", "unit": self.wave_unit("bindEach"), "before": self.waveStop,
+                                    "after": None}),
+            "CHANGE " + json.dumps({"change": "moved", "unit": self.wave_unit("bindChildren"), "before": self.waveStop,
+                                    "after": moved}),
+            f"ADDED {json.dumps(self.wave_unit('bindAdded'))} at {first['name']} first stop {json.dumps(self.waveStop)}",
+            "SITE " + json.dumps({"change": "added", "unit": self.wave_unit("bindChildren"), "site": site}),
+            "PHASE total wall_seconds=3527.5",
+            "TOTALS newly-stopping=2 cleared=1 moved=1 relocated=0",
+            "VERDICT newly-stopping 2",
+        ]
+        return "\n".join(lines) + "\n"
+
+    def wave(self, probe_files=None):
+        """A main holding the wave's code; three adaptation heads cut on it, the first two stacked in a wave and the third
+        left out; the probe commit Loom lays on that main, with the manifest prepare.py writes and the wave's code (or
+        probe_files in its place); and the wave's entry and directory jobs, each exit 1 on the first head's units, with
+        their whole logs written for --log."""
+        main = self.commit(self.waveCode, "the wave's code on main")
+        heads = [self.commit({f"stage3/adapt/99-{name}/adapt.cjs": f"module.exports = '{name}';\n",
+                              f"stage3/adapt/99-{name}/LEDGER.md": f"# 99-{name}\n"}, f"head {name}", parent=main)
+                 for name in "abc"]
+        manifest = {"base": main, "main": main, "heads": [
+            {"name": sha, "sha": sha, "merge_base": main, "patch": f"{number:02d}-{sha}.patch",
+             "sha256": hashlib.sha256(sha.encode()).hexdigest(), "paths": [f"stage3/adapt/99-{name}/adapt.cjs"]}
+            for number, (name, sha) in enumerate(zip("ab", heads), 1)]}
+        laid = {"probe/manifest.json": json.dumps(manifest, indent=2) + "\n",
+                "probe/units-compare.py": (Cloud / "gates" / "units-compare.py").read_text(),
+                **{"probe/" + path.rsplit("/", 1)[1]: text for path, text in self.waveCode.items()}, **(probe_files or {})}
+        probe = self.commit(laid, f"probe: {len(laid)} files laid at probe/ on {main}", parent=main)
+        recipes = json.loads((Cloud / "gates" / "diff-to-gates.json").read_text())["waveRecipes"]
+        rows, logs = [], []
+        for gate, selected in gates.WaveGates.items():
+            log = self.wave_log(manifest, selected)
+            path = Path(self.temporary.name) / f"{self.waveIds[gate]}-{probe}.log"
+            path.write_bytes(log.encode())
+            logs.append(str(path))
+            rows.append({"id": self.waveIds[gate], "atRepository": "adamic", "atSha": probe,
+                         "commandSha256": hashlib.sha256(recipes[gate].encode()).hexdigest(), "outcome": "Exit",
+                         "exit": 1, "tailText": "".join(log.splitlines(keepends=True)[-2:]),
+                         "logSha256": hashlib.sha256(log.encode()).hexdigest(), "title": f"wave census, {selected} pass",
+                         "task": "s6hy850", "endedAt": "2026-11-30T00:13:25.060Z"})
+        return {"main": main, "heads": heads, "probe": probe, "rows": rows, "logs": logs}
+
+    def test_a_wave_naming_the_head_with_none_newly_stopping_holds_its_censuses(self):
+        # the second head of the wave: the job exits 1 on the first head's units, which aren't this head's
+        wave = self.wave()
+        head = wave["heads"][1]
+        report = self.judge(head, wave["rows"], main=wave["main"], logs=wave["logs"])
+        for gate, selected in gates.WaveGates.items():
+            with self.subTest(gate=gate):
+                entry = self.gate(report, gate)
+                self.assertEqual(entry["job"], self.waveIds[gate], entry)
+                self.assertEqual(entry["why"], f"{self.waveIds[gate]}'s {selected} wave on base {wave['main'][:8]}, the "
+                                 "head 2 of 2: 0 newly stopping at the head (1 cleared, 1 moved), fresh; the wave's "
+                                 "TOTALS newly-stopping=2 cleared=1 moved=1 relocated=0, VERDICT newly-stopping 2")
+                self.assertNotIn(gate, report["missing"])
+        row = self.rows(report)["wave-census"]
+        self.assertTrue(row["satisfied"], row)
+        self.assertEqual(row["rule"], "adaptation")
+        self.assertTrue(row["why"].startswith(f"unit-census-entry: J-waveent's entry wave on base {wave['main'][:8]}, "
+                                              "the head 2 of 2: 0 newly stopping"), row["why"])
+        # the whole log is the evidence, since a row's tail holds only the last lines: without it the pair decides, and
+        # the head has none
+        report = self.judge(head, wave["rows"], main=wave["main"])
+        entry = self.gate(report, "unit-census-entry")
+        self.assertFalse(entry["satisfied"], entry)
+        self.assertIn("no job ran the command; no wave holds it: J-waveent's entry wave on base", entry["why"])
+        self.assertIn(f"isn't read: its whole log isn't given, `ahra loom job J-waveent --log --sha256 "
+                      f"{wave['rows'][0]['logSha256']} > <file>` and then --log <file>", entry["why"])
+        self.assertNotIn("wave-census", self.rows(report))
+        # a probe whose code isn't main's is no evidence, since the probe's code is the judge
+        forged = self.wave({"probe/wave.py": "print('VERDICT clean')\n"})
+        entry = self.gate(self.judge(forged["heads"][1], forged["rows"], main=forged["main"], logs=forged["logs"]),
+                          "unit-census-entry")
+        self.assertFalse(entry["satisfied"], entry)
+        self.assertIn("ran a probe/wave.py that isn't main's stage3/census/wave/wave.py", entry["why"])
+        # main moved past the wave's base by a lowering-side change: freshness is read at the wave's base, where an empty
+        # overlap passes it, named stale
+        moved = self.commit({"internal/lower/calls.go": "package lower\n\nfunc calls() { _ = 6 }\n"}, parent=wave["main"])
+        report = self.judge(head, wave["rows"], main=moved, logs=wave["logs"])
+        self.assertEqual(report["overlap"]["base"], wave["main"])
+        entry = self.gate(report, "unit-census-entry")
+        self.assertEqual(entry["job"], "J-waveent", entry)
+        self.assertIn(f"(1 cleared, 1 moved), passed at the wave's base {wave['main'][:8]}, stale by 1 lowering-side "
+                      "files, overlap empty", entry["why"])
+
+    def test_a_wave_naming_the_head_with_a_unit_newly_stopping_refuses_naming_it(self):
+        wave = self.wave()
+        head = wave["heads"][0]
+        # the head's own pair, green at its parent, doesn't lift what the wave attributes to it
+        pairs = [self.job(gate, head, wave["main"]) for gate in gates.WaveGates]
+        report = self.judge(head, wave["rows"] + pairs, main=wave["main"], logs=wave["logs"])
+        for gate, selected in gates.WaveGates.items():
+            with self.subTest(gate=gate):
+                entry = self.gate(report, gate)
+                self.assertFalse(entry["satisfied"], entry)
+                self.assertIn(gate, report["missing"])
+                self.assertEqual(entry["why"], f"{self.waveIds[gate]}'s {selected} wave on base {wave['main'][:8]}, the "
+                                 "head 1 of 2, attributes 2 units newly stopping to the head: src/compiler/binder.ts bind "
+                                 "KindFunctionDeclaration 1, src/compiler/binder.ts bindAdded KindFunctionDeclaration 1")
+        row = self.rows(report)["wave-census"]
+        self.assertFalse(row["satisfied"], row)
+        self.assertIn("wave-census", report["missing"])
+
+    def test_a_head_the_wave_doesnt_name_falls_back_to_its_own_pair(self):
+        wave = self.wave()
+        head = wave["heads"][2]
+        report = self.judge(head, wave["rows"], main=wave["main"], logs=wave["logs"])
+        for gate in gates.WaveGates:
+            with self.subTest(gate=gate):
+                entry = self.gate(report, gate)
+                self.assertFalse(entry["satisfied"], entry)
+                self.assertEqual(entry["why"], "no job ran the command")
+        self.assertNotIn("wave-census", self.rows(report))
+        pairs = [self.job(gate, head, wave["main"]) for gate in gates.WaveGates]
+        report = self.judge(head, wave["rows"] + pairs, main=wave["main"], logs=wave["logs"])
+        for gate, pair in zip(gates.WaveGates, pairs):
+            with self.subTest(gate=gate):
+                self.assertEqual((self.gate(report, gate)["job"], self.gate(report, gate)["why"]),
+                                 (pair["id"], "fresh and green"))
+
     # A mutant in the machine form cloud/gates/mutants-red.sh runs: an exact patch, its one test, and its run.
     mutantsFile = "stage3/adapt/99-y/adapt.mutants.md"
     swapRow = "| The pair swapped | `stage3/adapt/99-y/swap.patch` | `TestAdapted` | `go test -count=1 -run '^TestAdapted$' ./stage3/adapt/` |\n"
@@ -1338,6 +1487,25 @@ class GateTreeTests(unittest.TestCase):
         self.assertEqual(caps, ["50"], "one census cap, run once on each side")
         self.assertLess(2 * int(caps[0]), 120, "both sides' census inside the ceiling, with room for the installs")
         self.assertNotIn("for pass in", entry)
+
+    def test_the_wave_recipes_are_asked_as_written(self):
+        # Loom writes its git-laying step, naming the probe commit's sha, into a sealed probe's command unless the command
+        # names sandboxed_git itself (ahra's loomJobProbeSealedCommand): the wave's first run, J-87x3s1p, asked the wave
+        # README's bare command and ran 524 bytes. So each wave recipe names it in its guard, and its sha256 is the map's
+        # at every probe commit. The two are one text but for their pass.
+        recipes = self.map["waveRecipes"]
+        self.assertEqual(set(recipes), set(gates.WaveGates))
+        for gate, command in recipes.items():
+            with self.subTest(gate=gate):
+                self.assertTrue(command.startswith("source /opt/adamic-block/environment.sh && "), command)
+                self.assertRegex(command, r"\b(?:sandboxed|sealed)_git\b")
+                self.assertTrue(command.endswith(f" && bash probe/wave.sh {gates.WaveGates[gate]}"), command)
+                parsed = subprocess.run(["bash", "-n", "-c", command], capture_output=True, text=True)
+                self.assertEqual(parsed.returncode, 0, parsed.stderr)
+                self.assertNotIn("\u2014", command)
+                self.assertNotIn("\u2013", command)
+        self.assertEqual(recipes["unit-census-entry"].removesuffix("entry"),
+                         recipes["unit-census-directory"].removesuffix("directory"))
 
     def test_new_whole_recipes_settle_and_test_their_packages(self):
         for gate, package in (("stage1-gaps-whole", "./stage1/cohere/estree"),
