@@ -1,7 +1,7 @@
-// Spec: A `.a` file imports a `.a` file, `'adamic'` or an `adamic:` module, and nothing else
+// Spec: A `.a` file imports a `.a` file or an `adamic:` module, and nothing else
 // Expect: lowers
 //
-// The sound sibling (#8pmeaj0): a `.a` importing a `.a` and 'adamic', each with its extension where it has a file.
-import { panic } from "adamic";
+// The sound sibling (#8pmeaj0): a `.a` importing a `.a` and an `adamic:` home, each with its extension where it has a file.
+import { panic } from "adamic:process/Panic";
 import { shared } from "./shared.a";
 console.log(shared.length > 0 ? shared : panic("empty"));
