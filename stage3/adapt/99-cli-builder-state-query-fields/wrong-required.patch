@@ -1,0 +1,12 @@
+diff --git a/stage3/adapt/99-cli-builder-state-query-fields/adapt.cjs b/stage3/adapt/99-cli-builder-state-query-fields/adapt.cjs
+--- a/stage3/adapt/99-cli-builder-state-query-fields/adapt.cjs
++++ b/stage3/adapt/99-cli-builder-state-query-fields/adapt.cjs
+@@ -42,7 +42,7 @@ function plan(tree, restore = false) {
+             assert(hash === (adapted ? pin.afterSha256 : pin.beforeSha256), `${pin.interface}.${pin.member}: drift or half-adapted member`);
+             assert.equal(current, adapted ? pin.after : pin.before);
+             states.push(adapted);
+-            if (restore ? adapted : !adapted) edits.push({ start, end, value: restore ? pin.before : pin.after });
++            if (restore ? adapted : !adapted) edits.push({ start, end, value: restore ? pin.before : pin.after.replace('?:', ':') });
+         }
+         let result = text;
+         for (const edit of edits.sort((a, b) => b.start - a.start)) result = result.slice(0, edit.start) + edit.value + result.slice(edit.end);
