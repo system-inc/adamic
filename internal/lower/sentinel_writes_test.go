@@ -93,15 +93,16 @@ console.log(String(first === undefined ? -1 : first.name.length));
 	assertSentinelRefusal(t, err, ":4:24:", "Named[]", "Named", "array write reaches sentinel allocation")
 }
 
-// unshift, shift and copyWithin write the receiver through no IR node of their own: unshift and copyWithin lower
-// through library helpers (array_call_arguments.go's arrayInsertArguments, library_array.go's
-// libraryArrayCopyWithin), so each is caught only by the helper's own array write on its parameter, in a running
-// function the pass walks. Each refuses the shared array at the first view (Compiler's condition, #k8ed1f2).
+// unshift and copyWithin write the receiver through no IR node of their own: they lower through library helpers
+// (array_call_arguments.go's arrayInsertArguments, library_array.go's libraryArrayCopyWithin), so each is caught
+// only by the helper's own array write on its parameter, in a running function the pass walks. Each refuses the
+// shared array at the first view (Compiler's condition, #k8ed1f2). shift lowers nowhere on main: it stops first as
+// an inherited member read as a field, so its row pins that stop, and it goes red the day shift lowers, to ask then
+// whether this pass sees its write.
 func TestSentinelLibraryWritesRefused(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct{ name, write string }{
 		{"unshift", "types.unshift({ type: 7 });\n"},
-		{"shift", "types.shift();\n"},
 		{"copyWithin", "types.copyWithin(0, 0);\n"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -110,4 +111,12 @@ func TestSentinelLibraryWritesRefused(t *testing.T) {
 			assertSentinelRefusal(t, err, ":4:32:", "AuditSymbol[]", "AuditSymbol", "array write reaches sentinel allocation")
 		})
 	}
+	t.Run("shift", func(t *testing.T) {
+		t.Parallel()
+		_, err := lowerTypeScriptAssertionSource(t, sentinelPrelude+sentinelHolders+"types.shift();\n"+sentinelRead)
+		var sentinel *sentinelWriteRefusal
+		if err == nil || errors.As(err, &sentinel) || !strings.Contains(err.Error(), "main.ts:6:1: Adamic 0.1 refuses inherited library member shift read as an own field") {
+			t.Fatalf("want shift's own stop at main.ts:6:1, before any write lowers, got %v", err)
+		}
+	})
 }

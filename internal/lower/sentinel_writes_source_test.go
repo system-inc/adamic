@@ -32,6 +32,8 @@ var sentinelArrayReaders = map[string]string{
 	"TypedArraySubarray": "makes a view over a typed array's storage",
 	"ViewElement":        "checks one element at the read that hands it out",
 	"ViewArrayUse":       "keeps an unsupported array road's source for its own check, writing nothing",
+	"ArrayOfScalars":     "tests whether every element is a scalar",
+	"JoinEnter":          "pushes the array onto V8's join stack, never into it, keeping only its identity",
 }
 
 // TestSentinelWriteReceiverNamesEveryArrayWriter reads internal/ir's sources for every node with an
