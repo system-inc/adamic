@@ -798,7 +798,7 @@ func (l *lowering) checkFunctionConstructorRoads() error {
 	// no value, so it adds no source. TestFunctionConstructorLexicalCacheDeadZone
 	// pins the binding's dead zone before its plain declaration runs.
 	for cache := range caches {
-		if plainDeclares[cache] != 1 || otherDeclares[cache] != 0 || reads[cache] != fillReads[cache] {
+		if plainDeclares[cache] != 1 || otherDeclares[cache] != 0 || fillReads[cache] == 0 {
 			continue
 		}
 		for index, source := range graph.sources[cache+1] {
