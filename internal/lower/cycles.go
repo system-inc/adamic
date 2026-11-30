@@ -1544,6 +1544,8 @@ func (f *cycleFinder) cycleWriteInto(holder *checker.Type, index int) bool {
 // cycleUnprovenEvery is every write cycleUnproven chooses among for a slot, in the order of f.writes: each
 // unproven write of the slot's kind and name that may write into holder, and the program's first write of no
 // known kind, which may write into any. cycleUnproven's write is the first of them, and none when it has none.
+// Only the program's first write of no known kind is indexed, as cycleUnproven reads it, so a second one, in
+// another unit, is noted in a later run, once the first one's unit is trapped and its write is gone.
 func (f *cycleFinder) cycleUnprovenEvery(kind fresh.WriteKind, holder *checker.Type, name string) []*fresh.Write {
 	if f.cycleUnproven(kind, holder, name) == nil {
 		return nil
