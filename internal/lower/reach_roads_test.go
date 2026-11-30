@@ -471,8 +471,9 @@ func TestReachLateReferenceIsACompilerBug(t *testing.T) {
 // checkFlowLiveness holds only the graphs that noted their dead (flowGraph, iterableViewFlowGraph), so a
 // pass that builds one with newAllocationFlowGraph or newIterableViewFlowGraph directly judges by a
 // liveness nothing checks again: host_member_write.go did, from #fj0vqtf wave 1 until this test. This
-// reads every source file of the package and allows those two calls only inside their wrappers, and
-// collectAllocationFlowGraph, which both build on, only inside the two constructors (Lower's should).
+// reads every source file of the package and holds those two calls to their wrappers, except for a
+// graph over tagFixed's private projection. It also holds collectAllocationFlowGraph, which both
+// build on, to the two constructors.
 // Mutant 11: host_member_write.go's graph built by newAllocationFlowGraph again.
 func TestEveryLoweringGraphNotesItsDead(t *testing.T) {
 	t.Parallel()
@@ -481,7 +482,12 @@ func TestEveryLoweringGraphNotesItsDead(t *testing.T) {
 		t.Fatal(err)
 	}
 	callers := map[string]map[string]bool{
-		"newAllocationFlowGraph":     {"flowGraph": true},
+		"newAllocationFlowGraph": {
+			"flowGraph": true,
+			// tagFixed builds and consumes a private IR projection inside reason.
+			// Later lowering cannot change which functions that graph sees.
+			"tagScanReach.reason": true,
+		},
 		"newIterableViewFlowGraph":   {"iterableViewFlowGraph": true},
 		"collectAllocationFlowGraph": {"newAllocationFlowGraph": true, "newIterableViewFlowGraph": true},
 	}
@@ -501,7 +507,7 @@ func TestEveryLoweringGraphNotesItsDead(t *testing.T) {
 			}
 			ast.Inspect(function.Body, func(node ast.Node) bool {
 				if call, isCall := node.(*ast.CallExpr); isCall {
-					if name, isName := call.Fun.(*ast.Ident); isName && callers[name.Name] != nil && !callers[name.Name][function.Name.Name] {
+					if name, isName := call.Fun.(*ast.Ident); isName && callers[name.Name] != nil && !callers[name.Name][symbolComparerName(function)] {
 						t.Errorf("%s: %s builds a flow graph with %s; build it through l.flowGraph or l.iterableViewFlowGraph, so checkFlowLiveness holds it", set.Position(call.Pos()), function.Name.Name, name.Name)
 					}
 				}

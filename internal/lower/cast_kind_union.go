@@ -15,6 +15,7 @@ import (
 // value's own layout lacks stops at its read through the view.
 type kindUnion struct {
 	field   string
+	tagType *checker.Type
 	members []*checker.Type
 	// literals are the tag's allowed values, each once, in the members' order.
 	literals []*checker.Type
@@ -59,7 +60,7 @@ func (l *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (
 	}
 	var vacuous *Refused
 	for _, property := range l.checker.GetPropertiesOfType(source) {
-		cast := &kindUnion{field: property.Name, members: members}
+		cast := &kindUnion{field: property.Name, tagType: l.checker.GetTypeOfSymbol(property), members: members}
 		var fieldType ir.Type
 		valid := true
 		for _, member := range members {

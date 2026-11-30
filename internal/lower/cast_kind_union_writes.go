@@ -263,7 +263,11 @@ func (l *lowering) kindUnionWriteLiterals(part *ast.Node, proof *kindUnion) []*c
 		own[literal] = true
 	}
 	if !l.kindUnionReceiverHolds(receiver, held, proof.field) {
-		return proof.literals
+		arguments := l.kindUnionParameterTags(receiver, own, proof)
+		if len(arguments) == 0 {
+			return proof.literals
+		}
+		own = arguments
 	}
 	var literals []*checker.Type
 	for _, literal := range proof.literals {
