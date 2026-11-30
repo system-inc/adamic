@@ -1,4 +1,4 @@
-type Value = object | string | number;
+type Value = { readonly a: number } | string | number;
 interface Table { [key: string]: number | string; exports: string }
 interface Fields { readonly exports?: Value }
 const table: Table = { exports: "" };
