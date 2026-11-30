@@ -1,0 +1,6 @@
+// #jwm9r60's measure kit, never lands: fill.a's work, then the oracle's sha256.a over the same bytes.
+import { sha256 } from '../../internal/oracle/testdata/sha256/sha256.a';
+import { checksum, filledBytes, requestedLength } from './fill_bytes.a';
+
+const bytes = filledBytes(requestedLength());
+console.log(`${bytes.length} ${checksum(bytes)} ${sha256(bytes)}`);

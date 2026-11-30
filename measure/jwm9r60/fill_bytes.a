@@ -1,0 +1,38 @@
+// #jwm9r60's measure kit, never lands: the input fill.a and hash.a share, so the hash's time is hash.a's wall less
+// fill.a's. node_hash.mjs builds the same bytes by the same rule.
+import { panic, programArguments } from 'adamic';
+
+// The byte count, the program's first argument.
+export function requestedLength(): number {
+	const text = programArguments()[0];
+	if (text === undefined) {
+		panic('usage: <program> <byte count>');
+	}
+	const length = Number.parseInt(text, 10);
+	if (!Number.isInteger(length) || length < 0) {
+		panic(`not a byte count: ${text}`);
+	}
+	return length;
+}
+
+// length bytes from an xorshift32 seeded 2463534242, its low byte each step.
+export function filledBytes(length: number): Uint8Array {
+	const bytes = new Uint8Array(length);
+	let state = 2463534242 | 0;
+	for (let index = 0; index < length; index++) {
+		state ^= state << 13;
+		state ^= state >>> 17;
+		state ^= state << 5;
+		bytes[index] = state & 255;
+	}
+	return bytes;
+}
+
+// A checksum of every byte, so no runner can skip the fill, and both programs read the bytes once before hashing.
+export function checksum(bytes: Uint8Array): number {
+	let sum = 0;
+	for (let index = 0; index < bytes.length; index++) {
+		sum = (sum * 31 + (bytes[index] ?? 0)) | 0;
+	}
+	return sum >>> 0;
+}
