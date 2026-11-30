@@ -1,0 +1,47 @@
+// A Map, a Set and an array written while a for-of through an Iterable<T> parameter walks them
+// (#8vcnjma), stepped live as Node's own iterators are: a key the Map gains during the walk is
+// visited, a value the Set loses before the walk reaches it is not, and one it gains is, and an
+// element pushed onto the array is, its length read again before each step.
+function walkMap(pairs: Iterable<[string, number]>, into: Map<string, number>): void {
+    for (const [key, value] of pairs) {
+        console.log(`map ${key} ${String(value)}`);
+        if (value < 3) {
+            into.set(`gained ${String(value)}`, value + 2);
+        }
+        if (value === 1) {
+            into.delete(`start 2`);
+        }
+    }
+}
+function walkSet(values: Iterable<string>, into: Set<string>): void {
+    for (const value of values) {
+        console.log(`set ${value}`);
+        if (value === `word 0`) {
+            into.delete(`word 2`);
+            into.add(`word ${"late"}`);
+        }
+    }
+}
+function walkArray(values: Iterable<number>, into: number[]): void {
+    for (const value of values) {
+        console.log(`array ${String(value)}`);
+        if (into.length < 5) {
+            into.push(value * 10);
+        }
+    }
+}
+const counts = new Map<string, number>();
+for (let index = 0; index < 3; index++) {
+    counts.set(`start ${String(index)}`, index);
+}
+walkMap(counts, counts);
+console.log(String(counts.size));
+const words = new Set<string>();
+for (let index = 0; index < 4; index++) {
+    words.add(`word ${String(index)}`);
+}
+walkSet(words, words);
+console.log(String(words.size));
+const numbers = [1, 2];
+walkArray(numbers, numbers);
+console.log(numbers.join(","));

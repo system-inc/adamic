@@ -54,8 +54,14 @@ func (IteratorNext) Type() Type { return Object }
 // retain or release of its own: the call's result is the caller's temporary, the callee borrows it,
 // and the caller lets go of it after the call. Natively it is a pointer cast; on JavaScript, the
 // value.
+//
+// Of says what Value is: zero for a generator, as above, or Map or Array for a built-in Map, Set or
+// array handed into a program function's Iterable<T> parameter by the same door (#8vcnjma), which the
+// parameter's one for-of steps by what the object is at run time (lower/iterable_views.go). Value is
+// then whatever the argument lowered to, a read or a temporary, owned as any argument is.
 type IterableOf struct {
 	Value Expression
+	Of    Type
 	Site  int // one-based site, resolved by lowering only for diagnostics
 }
 
@@ -74,6 +80,15 @@ func (IsGenerator) Type() Type { return Boolean }
 type IsCollectionIterator struct{ Value Expression }
 
 func (IsCollectionIterator) Type() Type { return Boolean }
+
+// IsMapOrSet is whether the object an iterable view holds is a Map or a Set, read from its heap kind,
+// never its static type: the view's dispatch steps one only by a collection iterator it makes over it
+// at the loop's start (lower/iterable_views.go, #8vcnjma). A Map and a Set share one heap kind
+// natively, so which iterator is made is the view's proof's to say. An array has its own test,
+// ArrayIsArray.
+type IsMapOrSet struct{ Value Expression }
+
+func (IsMapOrSet) Type() Type { return Boolean }
 
 // GeneratorDone is whether the generator's last GeneratorNext found the body finished.
 type GeneratorDone struct {
