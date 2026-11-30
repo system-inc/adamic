@@ -547,10 +547,12 @@ type lowering struct {
 	// whole-program pass's trap stubs, and firstLinkRewriteSkipped says such a pass that rewrites the IR
 	// skipped its work past a stop, so each row after it is Suspect (first_link_passes.go).
 	// firstLinkJudgmentAbandoned says a pass that only judges gave up partway, which makes each row after
-	// it Suspect the same way (firstLinkJudgmentAbandon).
+	// it Suspect the same way (firstLinkJudgmentAbandon), and firstLinkRepeatPassed that a gathered pass passed
+	// over a stop it met again, which does too (firstLinkRepeatPassedOver).
 	firstLinkMain              map[*ast.Node]firstLinkMainRange
 	firstLinkRewriteSkipped    bool
 	firstLinkJudgmentAbandoned bool
+	firstLinkRepeatPassed      bool
 	// firstLinkBudgetRead says the checker's relation budget was read before the first judging pass ran
 	// (firstLinkBudgetBaseline), so firstLinkPass reads it from then on, and firstLinkOverflow is
 	// RelationOverflow's text once the lowering has seen the budget spent, at that baseline or after a pass

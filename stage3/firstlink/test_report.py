@@ -139,6 +139,22 @@ class FirstLinkReportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "rewrites_skipped"):
             report.summarize(json.dumps(source).encode())
 
+    def test_repeats_passed_over_are_listed(self):
+        source = json.loads(fixture("wave2.json"))
+        source["repeats_passed_over"] = [{"Pass": "findCycles", "Site": "compiler/utilities.ts:7866:13",
+                                          "Words": "Refused: a dynamic-shape object in a graph program", "Count": 2}]
+        summary = report.summarize(json.dumps(source).encode())
+        self.assertEqual(summary["repeats_passed_over"], source["repeats_passed_over"])
+        self.assertNotIn("repeats_passed_over", summary["unknown_top_level_keys"])
+        text = report.markdown(summary)
+        self.assertIn("Repeats passed over, in door order: findCycles at compiler/utilities.ts:7866:13 (2).", text)
+        self.assertIn("While any repeat passed over stands, nothing built or run from this output counts as agreement.",
+                      text)
+        self.assertNotIn("counts as agreement", report.markdown(report.summarize(fixture("wave2.json"))))
+        source["repeats_passed_over"][0]["Count"] = "2"
+        with self.assertRaisesRegex(ValueError, "repeats_passed_over"):
+            report.summarize(json.dumps(source).encode())
+
     def test_pinned_door_records_whole_program_stop(self):
         data = fixture("setter.json")
         source = json.loads(data)
