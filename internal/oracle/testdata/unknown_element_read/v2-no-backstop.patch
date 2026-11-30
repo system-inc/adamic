@@ -1,0 +1,38 @@
+--- a/internal/native_runtime/c/view_unions_untagged.c
++++ b/internal/native_runtime/c/view_unions_untagged.c
+@@ -398,7 +398,6 @@
+     // The targetless read's backstop covers any slot it cannot decode. Lower's
+     // valueSlotTags handoff guard rejects sharing nullable object storage with
+     // different null/undefined tags, so a reference slot's null pointer means undefined.
+-    static const char unknown_element[] = "an unknown[] element in a representation that isn't read yet (#v6st7tf)";
+     // Reference storage under a scalar contract would read a pointer as a number, so it stops here.
+     // Scalar storage under a reference contract is read honestly by its own element byte below, boxed,
+     // and judged by the contract (Runtime and Memory, #6wfvfhm): 7 in a number[] is a number to a
+@@ -409,9 +408,6 @@
+     }
+     if (array->references) {
+         const adamic_heap *held = slot->reference;
+-        if (id == 0 && held != NULL && held->kind == adamic_kind_object && ((const adamic_object *)held)->tuple) {
+-            adamic_panic(unknown_element, sizeof unknown_element - 1);
+-        }
+         result = adamic_view_union_heap(held);
+     } else if (array->element == adamic_rep_number) {
+         result = (adamic_view_union_value){adamic_view_union_number, *slot};
+@@ -424,7 +420,6 @@
+     } else {
+         // Source arrays cannot currently expose an unread scalar slot here.
+         // This backstop rejects any future slot the targetless read cannot decode.
+-        if (id == 0) { adamic_panic(unknown_element, sizeof unknown_element - 1); }
+         result.kind = adamic_view_union_unknown;
+     }
+     found = adamic_view_union_kind_name(result.kind);
+--- a/internal/javascript/view_arrays.go
++++ b/internal/javascript/view_arrays.go
+@@ -19,7 +19,6 @@
+  const fail=kind=>panic('element read failed: '+check.View+' is not a '+check.ViewType+'; expected '+check.ViewType+', found '+kind);
+  if(check.Contract && storage && storage.references && !references)fail(storage.kind);
+  const value=array[index];
+- if(check.Contract===0 && adamicTupleObjects.has(value))panic(` + quote(ir.UnknownElementRepresentationStop) + `);
+  if(check.Contract && !adamicUntaggedPlainSelect(value,adamicArrayContracts,check.Contract,check.Where,check.ViewType,true))fail(value===null?'null':Array.isArray(value)?'array':value instanceof Map?'Map':adamicTypeOf(value));
+  return value;
+ };

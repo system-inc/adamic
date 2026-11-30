@@ -32,7 +32,8 @@ import (
 // its stop through the !: a Map of any (k03), an any result (k04), and an any cast without one (k05). An
 // annotated parameter pattern (k07) lowers in .ts, as on main; an unannotated one doesn't type-check, and
 // an annotated [any, any] declaration through the ! (n08) keeps its any refusal.
-// k01, a number[] passed as readonly unknown[], keeps its erased-storage stop. An any element is left to
+// k01, a number[] passed as readonly unknown[], stops at the handoff, since a read of an unknown[] element
+// decodes reference storage only (#v6st7tf). An any element is left to
 // the rules that judge a library's any result, and each road stops or agrees there (Compiler's question on
 // ec279b23): Object.values' any[] into readonly number[] lowers and agrees (c07), and into readonly
 // (number | string)[] stops at Object.values' own homogeneous-value refusal (k02). Whoever lifts that

@@ -16,6 +16,7 @@ func TestArrayPredicatePreservesDeclaredElementContract(t *testing.T) {
 		`function guard(value: string | number[]): value is number[] { return Array.isArray(value); } console.log(String(guard([1, 2]))); console.log(String(guard('x')));`,
 		`function guard(value: unknown): value is readonly unknown[] { return Array.isArray(value); } console.log(String(guard([1, 2]))); console.log(String(guard('x')));`,
 		`function count(value: unknown): number { if (Array.isArray(value)) return value.length; return -1; } console.log(String(count([1, 2]))); console.log(String(count('x')));`,
+		`function first(value: unknown): unknown { if (Array.isArray(value)) return value[0]; return undefined; } console.log(String(first([7]))); console.log(String(first('x')));`,
 		`const value: unknown = [1, 2]; if (Array.isArray(value)) console.log(String(value.length));`,
 		`function guard(value: string | readonly number[]): value is readonly number[] { if (Array.isArray(value)) { return true; } return false; } console.log(String(guard([1, 2]))); console.log(String(guard('x')));`,
 	} {
@@ -75,7 +76,6 @@ func TestArrayPredicateIgnoresAProgramsOwnMerge(t *testing.T) {
 func TestUnknownArrayPredicateRefusesUnrepresentedObservations(t *testing.T) {
 	t.Parallel()
 	for _, source := range []string{
-		`function test(value: unknown): unknown { if (Array.isArray(value)) return value[0]; return undefined; }`,
 		`function test(value: unknown): boolean { return Array.isArray(value); } const pair: [number, string] = [1, 'x']; console.log(String(test(pair)));`,
 	} {
 		_, err := lowerSource(t, source)

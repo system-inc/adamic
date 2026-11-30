@@ -341,9 +341,10 @@ func TestNeverRestMarkerShorthandKeepsForwarder(t *testing.T) {
 // (type_argument_bindings.go), rather than at a type argument that can't be read.
 func TestNeverRestMarkerBindingReadsNever(t *testing.T) {
 	t.Parallel()
-	// Pinned whole, words and place (Diagnostics' should on 2848eb81): the body's first element read, past
-	// the binding, as Home showed at 8a93675 and dfc2f63.
-	neverRestStops(t, neverRestTsc+"const m: AnyFunction = assertEachIsDefined;\nconsole.log(String(m === assertEachIsDefined));\n", "main.ts:19:18: stage 0 can't lower an array of unknown with erased element storage (retain its declared element type before reading elements) yet")
+	// Pinned whole, words and place (Diagnostics' should on 2848eb81): past the binding, and past the body's
+	// element read, which decodes an unknown[] element by its storage since #v6st7tf, the body stops at
+	// mark || assertEachIsDefined, the overloaded function read as a value.
+	neverRestStops(t, neverRestTsc+"const m: AnyFunction = assertEachIsDefined;\nconsole.log(String(m === assertEachIsDefined));\n", "main.ts:20:39: stage 0 can't lower an overloaded function as a value yet")
 }
 
 // The fence behind the proof: a call that ever reaches a marker runs its stub, which panics in its own
