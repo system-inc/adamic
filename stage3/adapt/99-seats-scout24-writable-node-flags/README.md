@@ -9,8 +9,8 @@ The adapter pins the exact property signature and the statements it edits. It pl
 - `src/compiler/binder.ts:1799`: `(node.label as Mutable<Node>).flags |= NodeFlags.Unreachable;`
 - `src/compiler/program.ts:3328`: `(externalHelpersModuleReference as Mutable<Node>).flags &= ~NodeFlags.Synthesized;`
 - `src/compiler/program.ts:3329`: `(importDecl as Mutable<Node>).flags &= ~NodeFlags.Synthesized;`
-- `src/compiler/factory/nodeFactory.ts:6476`: `(clone as Mutable<T>).flags |= node.flags & ~NodeFlags.Synthesized;`
-- `src/compiler/factory/nodeFactory.ts:7477`: `(node as Mutable<Node>).flags |= NodeFlags.Synthesized;`
+- `src/compiler/factory/nodeFactory.ts:6479`: `(clone as Mutable<T>).flags |= node.flags & ~NodeFlags.Synthesized;`
+- `src/compiler/factory/nodeFactory.ts:7483`: `(node as Mutable<Node>).flags |= NodeFlags.Synthesized;`
 - `src/compiler/parser.ts:1404`: `(newSourceFile as Mutable<SourceFile>).flags |= sourceFile.flags & NodeFlags.PermanentlySetIncrementalFlags;`
 - `src/compiler/parser.ts:1833`: `(node as Mutable<T>).flags |= NodeFlags.Deprecated;`
 - `src/compiler/parser.ts:2579`: `(node as Mutable<T>).flags |= contextFlags;`
@@ -25,7 +25,7 @@ The adapter pins the exact property signature and the statements it edits. It pl
 - `src/compiler/utilities.ts:977`: `(node as Mutable<Node>).flags |= NodeFlags.HasAggregatedChildData;`
 - `src/compiler/utilities.ts:10764`: `(node as Mutable<T>).flags = newFlags;`
 
-The adapter edits only the direct `(<expr> as Mutable<...>).flags` form and only the 20 statements above. Before writing any bytes, on first apply and on replay, the walk uses the stock TypeScript 6.0.3 checker to find writes, in every source file the program loads under `src/`, whatever its extension, that resolve to `Node`'s `flags` declaration and refuses each unpinned write at its `file:line:column`. It also refuses unpinned `flags` writes with an unresolved target or an `any` receiver, and writes through a nonliteral key whose type could be `"flags"`, including `string` or `any`, on a receiver with a `Node` member. The checker follows base constraints on key and receiver types, including type parameters and conditional, indexed and `keyof` types. A write target wrapped in `as`, `<T>`, `satisfies`, `!` or parentheses is the same write. Reads are outside the walk. Each pin records the exact write, cast-free on replay, and holds its nearest function-like owner's whole text, exactly, on both snapshots, the `-before` text and the expected `-after` text, kept in `owners.json`. Any difference refuses. Each owner is found on every walk, whether or not a write claims it, by its key: its full path from the source file, every ancestor node, each step with its syntax kind, its slot on its parent, and its name where it has one. The pinned key must resolve to exactly one node, and the node holding the pinned write must be it. A missing or ambiguous owner and a pinned write outside its owner's node each refuse, naming both paths. A write's effect depends on everything in its owner that runs before it. An early `return`, `break`, `continue` or `throw`, a reordered statement, a changed condition or a wrap such as a static block or field initializer changes that text. The refusal reports the write's path to its owner, showing each ancestor's kind and slot and the text of any condition, loop header, catch clause, `switch` or `case`. The owner's text decides. Any upstream edit inside one of the owners refuses at the next re-pin, which is when a person should look anyway. A pin holds its write's owner exactly, and what the owner calls or reads from outside is held by tsc's own tests in the lane, not by this guard. "Active" means the reviewed write's own node, the one its pinned path names, not which function callers are handed: a factory object publishing another function, or a renamed export that throws, changes what tsc does, and tsc's own tests in the lane judge that. The walk pins 45 writes to `Node`'s `flags` with their functions, comprising the 20 direct writes above, 14 alias writes, 8 parameter writes and 3 `this` writes below. It also pins one keyed write. The 35 distinct owners total 41,057 bytes before and 40,667 bytes after.
+The adapter edits only the direct `(<expr> as Mutable<...>).flags` form and only the 20 statements above, and adds the two kind skips described at the end. Before writing any bytes, on first apply and on replay, the walk uses the stock TypeScript 6.0.3 checker to find writes, in every source file the program loads under `src/`, whatever its extension, that resolve to `Node`'s `flags` declaration and refuses each unpinned write at its `file:line:column`. It also refuses unpinned `flags` writes with an unresolved target or an `any` receiver, and writes through a nonliteral key whose type could be `"flags"`, including `string` or `any`, on a receiver with a `Node` member. The checker follows base constraints on key and receiver types, including type parameters and conditional, indexed and `keyof` types. A write target wrapped in `as`, `<T>`, `satisfies`, `!` or parentheses is the same write. Reads are outside the walk. Each pin records the exact write, cast-free on replay, and holds its nearest function-like owner's whole text, exactly, on both snapshots, the `-before` text and the expected `-after` text, kept in `owners.json`. Any difference refuses. Each owner is found on every walk, whether or not a write claims it, by its key: its full path from the source file, every ancestor node, each step with its syntax kind, its slot on its parent, and its name where it has one. The pinned key must resolve to exactly one node, and the node holding the pinned write must be it. A missing or ambiguous owner and a pinned write outside its owner's node each refuse, naming both paths. A write's effect depends on everything in its owner that runs before it. An early `return`, `break`, `continue` or `throw`, a reordered statement, a changed condition or a wrap such as a static block or field initializer changes that text. The refusal reports the write's path to its owner, showing each ancestor's kind and slot and the text of any condition, loop header, catch clause, `switch` or `case`. The owner's text decides. Any upstream edit inside one of the owners refuses at the next re-pin, which is when a person should look anyway. A pin holds its write's owner exactly, and what the owner calls or reads from outside is held by tsc's own tests in the lane, not by this guard. "Active" means the reviewed write's own node, the one its pinned path names, not which function callers are handed: a factory object publishing another function, or a renamed export that throws, changes what tsc does, and tsc's own tests in the lane judge that. The walk pins 45 writes to `Node`'s `flags` with their functions, comprising the 20 direct writes above, 14 alias writes, 8 parameter writes and 3 `this` writes below. It also pins one keyed write. The 35 distinct owners total 41,057 bytes before and 40,819 bytes after.
 
 Each of the fourteen writes through fresh factory nodes is pinned by its function and binding initializer. A changed binding or missing pin refuses. Coordinates refer to the final applied tree at the pin.
 
@@ -39,10 +39,10 @@ Each of the fourteen writes through fresh factory nodes is pinned by its functio
 - `src/compiler/factory/nodeFactory.ts:6130`: `node.flags |= flags;`
 - `src/compiler/factory/nodeFactory.ts:6202`: `node.flags |= source.flags & ~NodeFlags.Synthesized;`
 - `src/compiler/factory/nodeFactory.ts:6217`: `node.flags |= source.flags & ~NodeFlags.Synthesized;`
-- `src/compiler/factory/nodeFactory.ts:6409`: `clone.flags |= node.flags & ~NodeFlags.Synthesized;`
-- `src/compiler/factory/nodeFactory.ts:6418`: `clone.flags |= node.flags & ~NodeFlags.Synthesized;`
-- `src/compiler/factory/nodeFactory.ts:6433`: `clone.flags |= node.flags & ~NodeFlags.Synthesized;`
-- `src/compiler/factory/nodeFactory.ts:6442`: `clone.flags |= node.flags & ~NodeFlags.Synthesized;`
+- `src/compiler/factory/nodeFactory.ts:6412`: `clone.flags |= node.flags & ~NodeFlags.Synthesized;`
+- `src/compiler/factory/nodeFactory.ts:6421`: `clone.flags |= node.flags & ~NodeFlags.Synthesized;`
+- `src/compiler/factory/nodeFactory.ts:6436`: `clone.flags |= node.flags & ~NodeFlags.Synthesized;`
+- `src/compiler/factory/nodeFactory.ts:6445`: `clone.flags |= node.flags & ~NodeFlags.Synthesized;`
 
 The eight writes in `binder.ts` through `Mutable<...>` parameters and the three writes through `this: Mutable<Node>` in the `Node`, `Token` and `Identifier` functions of `utilities.ts` resolve to the same symbol, and each is pinned by its function and parameter declaration.
 
@@ -60,7 +60,7 @@ The eight writes in `binder.ts` through `Mutable<...>` parameters and the three 
 
 One element write whose constrained key could be `"flags"` is pinned by its text and its function, `cloneNode`.
 
-- `src/compiler/factory/nodeFactory.ts:6485`: `clone[key] = node[key];`
+- `src/compiler/factory/nodeFactory.ts:6491`: `clone[key] = node[key];`
 
 `NodeObject` and `TokenOrIdentifierObject` in `services.ts` declare their own writable `flags` class fields, so their writes are outside the walk, and this edit opens nothing there.
 A nonliteral key on an `any` receiver, such as `(x as any)[k] = v` with `k: string`, is outside the rule, which requires a Node member for nonliteral keys. Writes through `Object.assign(node, { flags })`, `Reflect.set` or `Object.defineProperty` are also outside the rule because they have no syntactic write target. Both forms already type-checked before this head.
@@ -72,3 +72,33 @@ No matching `as Mutable<...>).flags` site was left in this tree. Other `Mutable<
 The public API sanction is one member line. Regenerating `stage3/lane/sanctioned-api.json` moves the proof count in `stage3/lane/test_check.py` from 286 to 287. The same test pins the new member's owner. The manifest changes the runtime hash recorded in `stage3/lane/shard-plan.json`.
 
 The complete apply runs this adapter with the locked TypeScript 6.0.3 parser. A second invocation on an already adapted tree makes zero edits.
+
+## The kind skips (#db79g62)
+
+Adamic's ruling on #db79g62, Nov 29, under Performance's fixed tag rule that no program write changes a node's `kind` after construction: the two loops that copy computed keys onto a fresh node skip `kind` first. Seats agreed to carry the edit here, since this adapter pins both owners whole. In the applied tree:
+
+- `src/compiler/factory/nodeFactory.ts:6219`, cloneSourceFileWorker's `for (const p in source)` opens with `if (p === "kind") {` / `continue;` / `}`.
+- `src/compiler/factory/nodeFactory.ts:6484`, cloneNode's `for (const key in node)` opens with `if (key === "kind") {` / `continue;` / `}`.
+
+Each skip is the loop body's new first statement, written in the shape of the hasProperty guard after it, with the file's CRLF endings and indentation. Both owners' `-after` texts in `owners.json` carry it. At load the adapter rebuilds each `-after` text from its `-before` text, the cast removals and the skips, and refuses a mismatch. On first apply it inserts both skips. On replay it accepts them unchanged. The owner text check refuses a tree with one owner skipping and the other not, and the planner refuses it too: it finds each owner by its pinned key and its one `for...in` loop by its header, and asserts the skip's presence matches the snapshot.
+
+Value identity holds by construction. Each loop copies onto a node fresh from `baseFactory`, whose allocator constructor has already set `kind` as an own property, so stock's `hasProperty(clone, key)` or `hasProperty(node, p)` guard continues on `kind` for every input. The skip states what stock already does: the same keys reach the write, in the same order, and `kind` reaches it on neither side. It changes tsc's JavaScript text, not what tsc computes.
+
+The keyed write pin's path is unchanged, `[["BinaryExpression","left"],["ExpressionStatement","expression"],["Block","statements"],["ForInStatement","statement","const key","node",false],["Block","statements"],["FunctionDeclaration","body"]]`: the skip is a sibling before the write in the same block, and a path records no sibling index. The walk finds keyed writes by syntax, not by control flow, so a write after the skip is still found and checked.
+
+`test.cjs` adds these rows to the refusal test:
+
+- `kind skip opens each copy loop`: each owner has one `for...in` loop, its `-after` loop opens with the skip, and removing the skip's line leaves the `-before` text with its flags cast dropped.
+- `kind witness cloneNode, every node of a bound program`, `kind witness cloneNode, a node with extra own keys`, `kind witness cloneNode, kind an own data property enumerated last`, `kind witness cloneSourceFileWorker, a bound source file` and `kind witness cloneSourceFileWorker, a source file with extra own keys`. Each compiles the owner's `-before` text, tsc's own, and its `-after` text, and runs both in Node on nodes from tsc 6.0.3's own allocator, from a program bound and checked in memory or from a parse. Every fresh node records each write made to it. Each row checks the two clones have the same prototype, the same own keys in the same order and the same values, that both loops wrote the same keys in the same order, and that neither wrote `kind`.
+- `nodeFactory.ts gains only the two kind skips`: the `-after` snapshot with both skips removed is the `-before` snapshot with its two flags casts dropped.
+- `kind skip half-adapted`, on each snapshot: cloneNode alone gains its skip on `-before`, cloneSourceFileWorker alone loses it on `-after`, and the adapter refuses at the skip.
+- `keyed write after the kind skip`, on each snapshot: Seats' check, a second `clone[key] = node[key];` right after the skip is refused, and the pinned write is reported.
+
+The wrong versions of the adapted texts are rows too. Each builds its version from `owners.json`, runs the shape row and the five witness rows on it, and is green only when exactly the named rows turn red:
+
+- `wrong version cloneNode's skip on cloneSourceFileWorker's loop`, red at `kind skip opens each copy loop` and both cloneSourceFileWorker witness rows.
+- `wrong version cloneSourceFileWorker's skip missing`, red at `kind skip opens each copy loop` alone.
+- `wrong version symbol skipped in place of kind`, red at `kind skip opens each copy loop`, all three cloneNode witness rows and `kind witness cloneSourceFileWorker, a bound source file`, where the inputs carry a `symbol` key.
+- `wrong version keyed write after the kind skip`, red at `kind skip opens each copy loop` and all three cloneNode witness rows.
+
+Where a skip sits doesn't change a clone, by construction, so only the shape row sees a skip that's moved or missing. `writable-node-flags.mutants.md` lists the adapter's wrong versions, including `wrong-kind-skip-unplanned`.

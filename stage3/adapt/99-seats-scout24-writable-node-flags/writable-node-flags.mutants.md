@@ -1,6 +1,6 @@
 # Writable Node flags: the test's wrong versions
 
-`test.cjs` prints 126 rows, each `ok` on this head. Each wrong version below
+`test.cjs` prints 141 rows, each `ok` on this head. Each wrong version below
 edits `adapt.cjs` and turns the named rows red while every other row stays
 green. Run the test from the repository root, on `$APPLIED_TREE`, a full tree
 produced by `stage3/apply.sh`, as the README's run line gives it:
@@ -30,8 +30,9 @@ bytes:
 
 3. `wrong-scope-five-files`: removes the program-wide checker walk, the keyed
    pins and the owner checks, keeping only the text check of the five edited
-   files. Red: 124 rows, every refusal row on both snapshots, including both
-   split-pin rows. Only `control first apply` and `control replay` stay green.
+   files. Red: 128 rows, every refusal row on both snapshots, including both
+   split-pin rows. Only `control first apply`, `control replay` and the eleven
+   kind rows that don't run the adapter stay green.
 4. `wrong-roots-ts-only`: loads only `.ts` roots under `src/` and walks the
    roots, not the program's files. Red, 6 rows: `imported .cts writer`,
    `imported .mts writer`, `imported .tsx writer`.
@@ -66,18 +67,24 @@ bytes:
 8. `wrong-constraints-unfollowed`: stops following base constraints on key
    and receiver types, so a type parameter, conditional, indexed or `keyof`
    type is never read as one that could be `"flags"` or hold a `Node` member.
-   Red: 98 rows. The 28 green are both controls and the rows for alias
-   initializer swaps, a direct write in another function, removed final alias
-   and keyed writes, the ninth alias write, the owner text decoy at load, the
-   split pin, a changed pinned alias write, the pinned write moved into a
-   class field initializer, a function expression, a nested named function or
-   an arrow, and the pinned write's changed condition and its diagnostic.
+   Red: 102 of the 141 rows, both controls among them (J-my6h12z, Nov 30):
+   without the constraints, `clone[key] = node[key];` is never matched, so the
+   check for missing pinned writes refuses the run before any edit. The four
+   refusal rows added on #db79g62, `keyed write after the kind skip` and
+   `kind skip half-adapted`, are red for the same reason. The 39 green are
+   the rows for alias initializer swaps, a direct write in another function,
+   removed final alias and keyed writes, the ninth alias write, the owner
+   text decoy at load, the split pin, a changed pinned alias write, the
+   pinned write moved into a class field initializer, a function expression,
+   a nested named function or an arrow, the pinned write's changed condition
+   and its diagnostic, and the eleven kind rows, which don't run the adapter.
 9. `wrong-key-assignability-dropped`: reads a nonliteral key as possibly
    `"flags"` only when it is `string`, `any` or the literal itself. Red, 4
    rows: `string-mapping key`, `template-literal key`.
 10. `wrong-edges-skipped`: lets an unpinned keyed write, an unresolved target
-    and an `any` receiver pass instead of refusing them. Red, 18 rows:
-    `any receiver`, `generic key`, `keyed write duplicated`,
+    and an `any` receiver pass instead of refusing them. Red, 20 rows:
+    `any receiver`, `generic key`, `keyed write after the kind skip`,
+    `keyed write duplicated`,
     `keyed write moved into an arrow`, `literal-typed key`, `string key`,
     `string-mapping key`, `template-literal key`, `unresolved name`.
 11. `wrong-direct-text-only`: matches a direct pin by its statement text
@@ -106,8 +113,8 @@ bytes:
     ancestor`, `owner moved into an inactive block`,
     `renamed ancestor with its old subtree in a block`.
 18. `wrong-owner-text-ignored`: drops the comparison of each owner's whole
-    text with its pinned `-before` or `-after` text. Red, 16 rows:
-    `pinned write after an early return`,
+    text with its pinned `-before` or `-after` text. Red, 18 rows:
+    `kind skip half-adapted`, `pinned write after an early return`,
     `pinned write moved into a class static block`,
     `pinned write wrapped in a loop`, `pinned write wrapped in a try`,
     `pinned write wrapped in an if`, `pinned write's condition changed`,
@@ -116,6 +123,20 @@ bytes:
 19. `wrong-split-keys-dropped`: still refuses a pin whose writes fall in two
     nodes, but without the pinned key and the write's owner key in the
     message. Red, 2 rows: `pin's writes split between two nodes`.
+
+## The kind skip's version
+
+Added with the kind skips on #db79g62:
+
+20. `wrong-kind-skip-unplanned`: plans no skip in cloneSourceFileWorker's
+    loop, while the load check still rebuilds its `-after` text with one, so
+    the adapter writes one skip of two. Red: `control first apply`.
+
+The wrong versions of the adapted texts are rows in `test.cjs` itself, each
+green only when exactly its named rows turn red, and the README lists them:
+the cloneNode skip on cloneSourceFileWorker's loop, cloneSourceFileWorker's
+skip missing, `symbol` skipped in place of `kind`, and a keyed write after
+the skip.
 
 ## Retired
 
@@ -140,6 +161,7 @@ Loom ran all 20, the 19 above and `wrong-pin-text-unchecked`, on head
 16910bea at main b070eda2, each on a clean copy of the head against the
 clean head's applied tree: J-zzsrdjm (versions 1 to 5), J-tfcr970 (6 to 8, 10
 and 11), J-1ahvk4h (9, 12 to 14 and `wrong-pin-text-unchecked`) and
-J-ge760sv (15 to 19). Each control was green at 126 rows. Every version
+J-ge760sv (15 to 19). Each control was green at 126 rows. Version 20
+hasn't run yet, and no version has run against the rows added on #db79g62. Every version
 turned exactly its table's rows red but `wrong-binding-unpinned`, whose 14
 rows are the ones listed above, where the lane's table had predicted 2.
