@@ -1,4 +1,6 @@
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { inputChunks, serializeChunks } from '../inputChunks.ts';
 const args = programArguments();
 const input = readTextFile(args[0] ?? panic('usage: chunks_probe.ts <UTF-16 cases>'));

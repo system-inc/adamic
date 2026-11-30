@@ -78,7 +78,7 @@ const bad: Readonly<{ field: Readonly<{ values: string[] }> }> = { field: { valu
 
 func TestParallelGlobalMarkingRoots(t *testing.T) {
 	t.Parallel()
-	program, err := lowerSource(t, `import { parallelMap } from 'adamic';
+	program, err := lowerSource(t, `import { parallelMap } from 'adamic:concurrency/Parallel';
 const lookup: ReadonlyMap<string, number> = new Map([['a', 1]]);
 const pick = (item: string): number => lookup.get(item) ?? 0;
 function summarize(item: string): number { return pick(item); }

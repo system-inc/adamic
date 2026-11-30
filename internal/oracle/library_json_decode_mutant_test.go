@@ -93,7 +93,7 @@ func runJSONDecodeValidationMutantsShard(t *testing.T, shard int) {
 				mutated = strings.Replace(mutated, `return value->kind==json_string && adamic_string_equal(value->string,type->literal);`, `return value->kind==json_string;`, 1)
 			}
 			path := filepath.Join(t.TempDir(), "mutant.a")
-			if err := os.WriteFile(path, []byte("import { decodeJson } from 'adamic';\n"+c.source), 0600); err != nil {
+			if err := os.WriteFile(path, []byte("import { decodeJson } from 'adamic:encoding/Json';\n"+c.source), 0600); err != nil {
 				t.Fatal(err)
 			}
 			p, err := lowered(t, path)
@@ -163,7 +163,7 @@ func TestJSONDecodeErrorLeakMutant(t *testing.T) {
 		t.Fatal("mutant changed nothing")
 	}
 	path := filepath.Join(t.TempDir(), "error.a")
-	if err := os.WriteFile(path, []byte(`import {decodeJson} from 'adamic'; const r=decodeJson<readonly string[]>('["half built",42]'); console.log(r.kind);`), 0600); err != nil {
+	if err := os.WriteFile(path, []byte(`import {decodeJson} from 'adamic:encoding/Json'; const r=decodeJson<readonly string[]>('["half built",42]'); console.log(r.kind);`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	p, err := lowered(t, path)
@@ -207,7 +207,7 @@ func TestJSONDecodeFieldPresenceMutants(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "mutant.a")
-			if err := os.WriteFile(path, []byte("import {decodeJson} from 'adamic';\n"+c.source), 0600); err != nil {
+			if err := os.WriteFile(path, []byte("import {decodeJson} from 'adamic:encoding/Json';\n"+c.source), 0600); err != nil {
 				t.Fatal(err)
 			}
 			p, err := lowered(t, path)
@@ -244,7 +244,7 @@ func TestJSONDecodeEmptyFieldsMutant(t *testing.T) {
 				assertJSONDecodeEnumerationRefusal(t, err)
 				// Retain the empty-object descriptor witness without Object.keys, which main refuses.
 				path = filepath.Join(t.TempDir(), "empty-object.a")
-				source := "import { decodeJson } from 'adamic'; console.log(decodeJson<{}>('{}').kind);"
+				source := "import { decodeJson } from 'adamic:encoding/Json'; console.log(decodeJson<{}>('{}').kind);"
 				if err := os.WriteFile(path, []byte(source), 0600); err != nil {
 					t.Fatal(err)
 				}

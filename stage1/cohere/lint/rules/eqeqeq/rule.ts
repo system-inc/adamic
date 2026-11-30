@@ -1,4 +1,4 @@
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { description, suggestionDescription } from './messages.ts';
 import type { RuleContext } from '../../context.ts';
 

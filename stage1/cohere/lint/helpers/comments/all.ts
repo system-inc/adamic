@@ -1,5 +1,5 @@
 import type { Parser } from '../../../../typescript/parser/parser.ts';
-import { utf8Length } from 'adamic';
+import { utf8Length } from 'adamic:text/Utf8';
 import { isLineBreak, isSpace } from '../../../../typescript/scanner/characters.ts';
 import { canBeginAt } from './can_begin_at.ts';
 import { collectListInteriors } from './collect_list_interiors.ts';

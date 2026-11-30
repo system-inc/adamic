@@ -1,5 +1,5 @@
 // Strict encoding/json grammar. Flat indices keep the value arena acyclic.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 export interface OptionValue {
     readonly kind: string;
     readonly text: string;

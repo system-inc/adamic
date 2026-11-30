@@ -1,5 +1,5 @@
 // A decoded allocation prints its fields, directly and held by a class field (#pmjwn79).
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 interface Point {
 	readonly x: number;
 	readonly label: string;

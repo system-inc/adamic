@@ -13,7 +13,7 @@ import (
 // intersectionViewSource declares intersections of plain object types, one refining a node-typed
 // field, a chain nested one past intersectionViewDepthBound, and one per member that keeps an
 // intersection's view unsupported. Each is read from its declaration's name or its parameter.
-const intersectionViewSource = `import type { Weak } from 'adamic';
+const intersectionViewSource = `import type { Weak } from 'adamic:memory/Weak';
 interface Node { readonly kind: number; }
 interface Identifier extends Node { readonly kind: 80; readonly escapedText: string; }
 interface ImportClause extends Node { readonly kind: 273; readonly isTypeOnly: boolean; readonly name?: Identifier | undefined; }

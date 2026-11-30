@@ -6,7 +6,9 @@ import type {} from 'node:util';
 import { createScanner } from './adapted/src/compiler/scanner.ts';
 import { ScriptTarget, SyntaxKind } from './adapted/src/compiler/types.ts';
 import { tokenNames } from './token-names.a';
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 
 // Match JSON's string quoting, including well-formed escaping of lone surrogates.
 function escapeJsonString(text: string): string {

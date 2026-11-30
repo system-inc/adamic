@@ -1,5 +1,6 @@
-import { decodeJson, encodeJson, panic } from 'adamic';
-import type { HttpField, HttpRequest, HttpResponse } from 'adamic/http';
+import { decodeJson, encodeJson } from 'adamic:encoding/Json';
+import { panic } from 'adamic:process/Panic';
+import type { HttpField, HttpRequest, HttpResponse } from 'adamic:http/Http';
 
 interface StatsRequest { readonly values: readonly number[]; }
 interface Item { readonly sku: string; readonly quantity: number; readonly unitPriceCents: number; }

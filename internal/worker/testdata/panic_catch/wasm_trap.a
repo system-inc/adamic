@@ -1,4 +1,4 @@
-import type { HttpRequest, HttpResponse } from 'adamic/http';
+import type { HttpRequest, HttpResponse } from 'adamic:http/Http';
 
 // transform is testdata/wasm/transform.a's, byte for byte, so that Worker's built handler.wasm is this
 // one's module too. A trap in the Wasm call is never the catch's to take: the bridge answers 500.

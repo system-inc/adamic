@@ -23,7 +23,7 @@ func TestObjectIntersectionFields(t *testing.T) {
 	}{
 		{"object field", "interface Label { readonly text: string; }\ntype Labeled = { readonly id: number } & { readonly label: Label };\nconst value: Labeled = { id: 1, label: { text: 'built' + '-label' } };\nconsole.log(value.label.text);\n", true},
 		{"itself", "type Chain = { readonly value: number } & { readonly next: Chain | undefined };\nconst chain: Chain = { value: 1, next: { value: 2, next: undefined } };\nconsole.log(`${chain.value + (chain.next === undefined ? 0 : chain.next.value)}`);\n", true},
-		{"weak field", "import type { Weak } from 'adamic';\ninterface Label { readonly text: string; }\ntype Held = { readonly id: number } & { readonly label: Weak<Label> };\nconst value: Held = { id: 1, label: undefined };\nconsole.log(`${value.id}`);\n", false},
+		{"weak field", "import type { Weak } from 'adamic:memory/Weak';\ninterface Label { readonly text: string; }\ntype Held = { readonly id: number } & { readonly label: Weak<Label> };\nconst value: Held = { id: 1, label: undefined };\nconsole.log(`${value.id}`);\n", false},
 		// A member holding flag as boolean | string keeps the stop; with only { flag?: boolean } it's admitted (#tq6yzqy).
 		{"optional boolean field", "type Flagged = { readonly id: number } & { readonly flag?: boolean } & { readonly flag?: boolean | string };\nconst value: Flagged = { id: 1, flag: true };\nconsole.log(`${value.id}`);\n", false},
 		{"closure field", "type Called = { readonly id: number } & { readonly run: () => number };\nconst value: Called = { id: 1, run: (): number => 2 };\nconsole.log(`${value.id + value.run()}`);\n", false},

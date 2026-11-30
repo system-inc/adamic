@@ -1,5 +1,5 @@
 // Literal leaves shield slashes in strings, regexp and templates from comment collection.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { Converter } from './convert.ts';
 import { stringValue } from './values.ts';
 export function collectComments(converter: Converter, root: number): number[] {

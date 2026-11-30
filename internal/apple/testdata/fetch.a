@@ -3,7 +3,7 @@
 // test starts (its address is the first argument); the second, made from the first's completion, is
 // refused, to see an error come back. fetch.m makes the same calls in Objective-C.
 
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 import { RunLoop } from 'apple/corefoundation/run-loop';
 import { Url } from 'apple/foundation/url';
 import { UrlSession } from 'apple/foundation/url-session';

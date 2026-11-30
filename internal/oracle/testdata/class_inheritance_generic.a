@@ -1,4 +1,4 @@
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 abstract class Base {
     readonly label = 'base';
     abstract describe(): string;

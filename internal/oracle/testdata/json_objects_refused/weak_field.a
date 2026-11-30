@@ -1,5 +1,5 @@
 // Node follows a Weak link like any other field, so what it reaches could close a cycle.
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 interface Child {
 	readonly name: string;
 	parent: Weak<Parent>;

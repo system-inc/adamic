@@ -125,7 +125,8 @@ func arrayElementWitness(t *testing.T, source string, instrument func(string) st
 
 // elementKindSource makes an array by each path the emitter and runtime have, and reverses (or, for
 // a readonly one, joins) it once, so each probe line is one path's array.
-const elementKindSource = `import { decodeJson, parallelMap } from 'adamic';
+const elementKindSource = `import { decodeJson } from 'adamic:encoding/Json';
+import { parallelMap } from 'adamic:concurrency/Parallel';
 function rest(...values: number[]): number {
 	values.reverse();
 	return values.length;

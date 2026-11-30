@@ -29,7 +29,7 @@
 //     Value, a List or Undefined, since returning undefined from a function that returns an array or
 //     undefined lowers to C that clang refuses (suppression's GAPS.md, gap 2).
 
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { isPunctuatorTokenKind, Lexer, syntaxError } from './lexer.ts';
 import type { Token, TokenKind } from './token.ts';
 

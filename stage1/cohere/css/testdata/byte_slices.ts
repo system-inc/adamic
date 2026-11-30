@@ -1,4 +1,4 @@
-import { utf8Length } from 'adamic';
+import { utf8Length } from 'adamic:text/Utf8';
 import { ByteView } from '../byte_view.ts';
 import { quote } from '../../selector/nodes.ts';
 

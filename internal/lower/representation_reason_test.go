@@ -13,7 +13,7 @@ import (
 )
 
 const representationReasonArray = "interface JSDocArray extends Array<string> { jsDocCache?: string; other?: number }"
-const representationReasonWeak = "import type { Weak } from 'adamic'; interface Item { readonly label: string }"
+const representationReasonWeak = "import type { Weak } from 'adamic:memory/Weak'; interface Item { readonly label: string }"
 
 func TestRepresentationReasonStops(t *testing.T) {
 	t.Parallel()

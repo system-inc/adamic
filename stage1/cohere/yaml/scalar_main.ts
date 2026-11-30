@@ -1,5 +1,7 @@
 // Resolve every scalar in the CST, including invalid inputs, under both root contexts.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { CSTParser } from './cstParser.ts';
 import { ScalarResolver } from './scalar.ts';
 function unescaped(text: string): string {

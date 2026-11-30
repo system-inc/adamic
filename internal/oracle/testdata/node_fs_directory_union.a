@@ -1,4 +1,4 @@
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 import { statSync, readdirSync, type Stats, type Dirent } from 'node:fs';
 
 function inspect(value: Stats | Dirent | undefined): void {

@@ -1,5 +1,7 @@
 // Parse-only adapter of scout 9e062aac, using the base parser and scanner.
-import {panic,programArguments,readTextFile} from 'adamic';
+import {panic} from 'adamic:process/Panic';
+import {programArguments} from 'adamic:process/Arguments';
+import {readTextFile} from 'adamic:file-system/File';
 import {Parser} from '../../../../stage1/typescript/parser/parser.ts';
 import {Scanner} from '../../../../stage1/typescript/scanner/scanner.ts';
 import {Context} from './context.a';

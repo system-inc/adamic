@@ -1,4 +1,4 @@
-import type { Weak } from 'adamic';
+import type { Weak } from 'adamic:memory/Weak';
 
 // A narrowed union Weak stays readable while its strong owner is held.
 interface Named {

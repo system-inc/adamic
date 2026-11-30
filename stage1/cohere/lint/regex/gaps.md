@@ -5,7 +5,7 @@
 Reproducer: `testdata/dynamic_gap.a`, unchanged on source Node:
 
 ```ts
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const pattern = programArguments()[0] ?? 'TODO';
 console.log(`${new RegExp(pattern, 'u').test('TODO')}`);
 ```

@@ -9,7 +9,7 @@ const ts = require(process.env.SCANNER_TYPESCRIPT);
 const runtime = pathToFileURL(process.env.SCANNER_RUNTIME).href;
 registerHooks({
     resolve(specifier, context, nextResolve) {
-        if (specifier === 'adamic') return { url: runtime, shortCircuit: true };
+        if (specifier.startsWith('adamic:')) return { url: runtime, shortCircuit: true };
         if (specifier.startsWith('.') && specifier.endsWith('.js')) {
             const url = new URL(specifier.slice(0, -3) + '.ts', context.parentURL);
             if (existsSync(fileURLToPath(url))) return { url: url.href, shortCircuit: true };

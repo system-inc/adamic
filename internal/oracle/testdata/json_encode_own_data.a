@@ -1,4 +1,4 @@
-import { encodeJson } from 'adamic';
+import { encodeJson } from 'adamic:encoding/Json';
 interface Data { value: number }
 let calls = 0;
 const data: Data = { value: 7 };

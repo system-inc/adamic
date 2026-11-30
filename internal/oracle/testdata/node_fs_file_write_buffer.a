@@ -1,4 +1,4 @@
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 import { Buffer } from 'node:buffer';
 import { readFileSync, writeFileSync, openSync, writeSync, closeSync } from 'node:fs';
 const root = programArguments()[0] ?? '';

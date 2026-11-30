@@ -76,7 +76,7 @@ func runWorkerDecodeJSONShard(t *testing.T, shard int) {
 				t.Fatal(err)
 			}
 			entry := filepath.Join(directory, "entry.a")
-			write(t, entry, string(source)+"\nimport type { HttpRequest, HttpResponse } from 'adamic/http';\nexport function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.body}; }\n")
+			write(t, entry, string(source)+"\nimport type { HttpRequest, HttpResponse } from 'adamic:http/Http';\nexport function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.body}; }\n")
 			generated := filepath.Join(directory, "worker")
 			// Main's enumeration proof rejects these empty-object fixtures. Pin
 			// that same NotYet on both targets rather than bypassing its rule.

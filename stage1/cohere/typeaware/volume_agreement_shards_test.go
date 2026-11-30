@@ -41,7 +41,8 @@ func volumeAgreementChanges() []struct{ name, path, from, to string } {
 	}
 }
 
-const volumeAgreementReleasedSource = `import { programArguments, tsgoProgram, tsgoInspect, tsgoRelease } from 'adamic';
+const volumeAgreementReleasedSource = `import { programArguments } from 'adamic:process/Arguments';
+import { tsgoProgram, tsgoInspect, tsgoRelease } from 'adamic:bridge/Tsgo';
 const args=programArguments(); const path=args[1] ?? ''; const program=tsgoProgram(args[0] ?? '',[path]);tsgoRelease(program);
 console.log(tsgoInspect(program,path,0,1,'Identifier','call-returns'));
 `

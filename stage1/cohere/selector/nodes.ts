@@ -1,6 +1,7 @@
 // postcss-selector-parser 2.2.3's own properties, with children and parents as
 // indexes into a table, as in the GraphQL slice. No strong ownership cycle.
-import { panic, utf8Length } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { utf8Length } from 'adamic:text/Utf8';
 
 import type { Source } from './source.ts';
 

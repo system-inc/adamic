@@ -1,5 +1,6 @@
 import { handleRequest } from './service.a';
-import { programArguments, readTextFile } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 
 function serveBatch(requests: readonly string[], verify: boolean): number {
 	let checksum = 0;

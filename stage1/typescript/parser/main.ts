@@ -1,4 +1,7 @@
-import { panic, programArguments, readTextFile, utf8Length } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
+import { utf8Length } from 'adamic:text/Utf8';
 import { Parser } from './parser.ts';
 import { countTree, printTree } from './nodes.ts';
 

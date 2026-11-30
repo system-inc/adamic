@@ -43,7 +43,7 @@ if (!isfinite(value.number)) { ascii(builder,"null");return; }`},
 				mutated = strings.Replace(mutated, `for (size_t i = 0; i < type->field_count; i++)`, `for (size_t i = 0; i < object->shape->count; i++)`, 1)
 			}
 			path := filepath.Join(t.TempDir(), "mutant.a")
-			if err := os.WriteFile(path, []byte("import {encodeJson} from 'adamic';\n"+test.source), 0600); err != nil {
+			if err := os.WriteFile(path, []byte("import {encodeJson} from 'adamic:encoding/Json';\n"+test.source), 0600); err != nil {
 				t.Fatal(err)
 			}
 			program, err := lowered(t, path)
@@ -96,7 +96,7 @@ func TestJSONEncodeNativeStringMetadata(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(t.TempDir(), "metadata.a")
-	if err := os.WriteFile(path, []byte("import {encodeJson} from 'adamic'; console.log(encodeJson<string>('x🌍é\\ud800')); console.log(encodeJson<string>('abc'));"), 0600); err != nil {
+	if err := os.WriteFile(path, []byte("import {encodeJson} from 'adamic:encoding/Json'; console.log(encodeJson<string>('x🌍é\\ud800')); console.log(encodeJson<string>('abc'));"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	program, err := lowered(t, path)

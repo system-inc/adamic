@@ -1,5 +1,7 @@
 // Native parser primitives on source text, not Go AST fixtures.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { decode, encode } from '../codec.ts';
 import { preprocess } from '../preprocess.ts';
 import { quotePrefix } from '../quotePrefix.ts';

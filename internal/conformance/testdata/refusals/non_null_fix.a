@@ -1,6 +1,6 @@
 // Spec: Write `?? panic('why it cannot be missing')` instead
 // Expect: lowers
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 const ages = new Map<string, number>([['Kirk', 42]]);
 const age = ages.get('Kirk') ?? panic('no age on record for Kirk');

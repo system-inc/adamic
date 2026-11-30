@@ -1,4 +1,4 @@
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 type Value = { readonly value: number } | string;
 for (const text of ['"scalar"', '{"value":2,"extra":1}', '{}', '{"value":"bad"}', '42', 'null']) {
  const r = decodeJson<Value>(text);

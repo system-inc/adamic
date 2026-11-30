@@ -1,5 +1,5 @@
 // Cohere's port of postcss 8.5.16 lib/tokenize.js.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { Input } from './input.ts';
 
 export class Token {

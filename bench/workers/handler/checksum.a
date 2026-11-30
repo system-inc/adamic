@@ -1,4 +1,5 @@
-import { readTextFile, panic } from 'adamic';
+import { readTextFile } from 'adamic:file-system/File';
+import { panic } from 'adamic:process/Panic';
 
 // Length framing makes ["ab", "c"] different from ["a", "bc"].
 // Both hashes consume every UTF-16 unit, including each half of a surrogate pair.

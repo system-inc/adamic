@@ -3,7 +3,7 @@
 // reached. Globals are let go at exit now, last declared first, so these arrays die before the leak
 // check runs, and anything the sort didn't let go of is a leak. The strings are built at runtime,
 // since literals are immortal.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 
 interface Task {
 	readonly name: string;

@@ -1,5 +1,5 @@
 // Cohere utilities.go splitText, on source text without RegExp or AST fixtures.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { inRanges } from './emojiMatcher.ts';
 import { cjkRanges, variationSelectorRanges, punctuationRanges, hangulRanges } from './textClasses.ts';
 import { TextTokens, type TextTokenInterface } from './textTokens.ts';

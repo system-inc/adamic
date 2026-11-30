@@ -1,5 +1,7 @@
 // Compare formatter-facing composed trees, document directives, and diagnostics.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { CSTParser } from './cstParser.ts';
 import { Composer } from './composer.ts';
 function unescaped(text: string): string {

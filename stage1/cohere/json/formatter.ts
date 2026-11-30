@@ -1,5 +1,5 @@
 // JSON paths through cohere's print_json.go, print_object.go, print_array.go and utility_text.go.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { Reader, numericValue } from './parser.ts';
 import { Documents } from './doc.ts';
 export function stringifyName(name: string): boolean {

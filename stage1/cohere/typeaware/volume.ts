@@ -1,5 +1,5 @@
 // The next production cohere rules, selected by measured finding volume.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { Rules } from './rules.ts';
 import { unsafeAssignment } from './rules.ts';
 import { types } from './facts.ts';

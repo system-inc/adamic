@@ -28,7 +28,8 @@
 // original's. Each change is one the language makes, and a comment marked "Adamic:" says which.
 // Input size: n = 25,000,000, the game's, unless a first argument names another. fasta is also the
 // generator of the input k-nucleotide, regex-redux and reverse-complement read (the holdout suite in bench/suites.json).
-import { panic, programArguments } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
 
 // Adamic: `var` becomes `let` or `const` throughout, since 0.1 has no `var`.
 let last = 42;

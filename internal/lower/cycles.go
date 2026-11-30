@@ -218,7 +218,7 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 			refusal := &Refused{
 				Where: l.program.Where(hold.node),
 				What:  l.checker.TypeToString(hold.delegate) + ", handed to Apple as a delegate the " + holder + " holds from then on, which can reach back to that " + holder + ": a cycle reference counting can't free",
-				Fix:   "hold the " + holder + " weakly where the delegate reaches it (Weak<" + holder + ">, import type { Weak } from 'adamic'), or keep the delegate apart from what it's the delegate of (adamic/cycle-capable)",
+				Fix:   "hold the " + holder + " weakly where the delegate reaches it (Weak<" + holder + ">, import type { Weak } from 'adamic:memory/Weak'), or keep the delegate apart from what it's the delegate of (adamic/cycle-capable)",
 			}
 			if finder.stop(refusal, false) {
 				return refusal
@@ -245,7 +245,7 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 			if apple := finder.present(proven); finder.appleObject(proven) {
 				// An Apple object a closure handed to Apple captures (a label an action sets): Apple may
 				// hold the closure through what the object holds.
-				fix = "capture it weakly, const " + declared.Name + "Held: Weak<" + apple + "> = " + declared.Name + " (import type { Weak } from 'adamic'), and keep it somewhere strong, as its superview does a view; or keep it in a module-level constant, which nothing frees (adamic/cycle-capable)"
+				fix = "capture it weakly, const " + declared.Name + "Held: Weak<" + apple + "> = " + declared.Name + " (import type { Weak } from 'adamic:memory/Weak'), and keep it somewhere strong, as its superview does a view; or keep it in a module-level constant, which nothing frees (adamic/cycle-capable)"
 			}
 			refusal := &Refused{
 				Where: l.program.Where(node),
@@ -634,7 +634,7 @@ func (f *cycleFinder) slotsOf(holder *checker.Type) error {
 				cycle: true,
 				Where: l.program.Where(f.whereOf(holder)),
 				What:  name + ", an array whose elements can reach back to an array like it: a cycle reference counting can't free, and " + f.writtenAt(write) + " may close one (" + write.Why + ")",
-				Fix:   "declare the elements weak, Weak<" + target + ">[] (import type { Weak } from 'adamic'), which don't count and read undefined once what they point to is freed; or make it readonly " + target + "[]; or write into such an array only values this function made, or only into one it made (adamic/cycle-capable)",
+				Fix:   "declare the elements weak, Weak<" + target + ">[] (import type { Weak } from 'adamic:memory/Weak'), which don't count and read undefined once what they point to is freed; or make it readonly " + target + "[]; or write into such an array only values this function made, or only into one it made (adamic/cycle-capable)",
 			}
 		}
 	case l.recordElement(holder) != nil:
@@ -678,7 +678,7 @@ func (f *cycleFinder) slotsOf(holder *checker.Type) error {
 					cycle: true,
 					Where: l.program.Where(f.whereOf(holder)),
 					What:  name + ", a map whose values can reach back to a map like it: a cycle reference counting can't free, and " + f.writtenAt(write) + " may close one (" + write.Why + ")",
-					Fix:   "declare the values weak, Map<" + l.checker.TypeToString(arguments[0]) + ", Weak<" + f.present(arguments[1]) + ">> (import type { Weak } from 'adamic'), or make it a ReadonlyMap; or set in such a map only values this function made, or only in one it made (adamic/cycle-capable)",
+					Fix:   "declare the values weak, Map<" + l.checker.TypeToString(arguments[0]) + ", Weak<" + f.present(arguments[1]) + ">> (import type { Weak } from 'adamic:memory/Weak'), or make it a ReadonlyMap; or set in such a map only values this function made, or only in one it made (adamic/cycle-capable)",
 				}
 			}
 		}
@@ -711,7 +711,7 @@ func (f *cycleFinder) slotsOf(holder *checker.Type) error {
 				cycle: true,
 				Where: l.program.Where(where),
 				What:  name + "." + l.cycleFieldName(field) + ", " + kind + " of type " + target + ", which can reach back to the " + name + " holding it: a cycle reference counting can't free, and " + f.writtenAt(write) + " may close one (" + write.Why + ")",
-				Fix:   "declare it " + l.cycleFieldName(field) + ": Weak<" + f.present(proven) + "> (import type { Weak } from 'adamic'), which doesn't count and reads undefined once what it points to is freed" + orReadonly + "; or write into it only values this function made, or only into what it made (adamic/cycle-capable)",
+				Fix:   "declare it " + l.cycleFieldName(field) + ": Weak<" + f.present(proven) + "> (import type { Weak } from 'adamic:memory/Weak'), which doesn't count and reads undefined once what it points to is freed" + orReadonly + "; or write into it only values this function made, or only into what it made (adamic/cycle-capable)",
 			}
 		}
 	}

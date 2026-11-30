@@ -1,5 +1,6 @@
-import { panic, utf8At, utf8Length } from 'adamic';
-import type { HttpRequest, HttpResponse } from 'adamic/http';
+import { panic } from 'adamic:process/Panic';
+import { utf8At, utf8Length } from 'adamic:text/Utf8';
+import type { HttpRequest, HttpResponse } from 'adamic:http/Http';
 
 export function handle(request: HttpRequest): HttpResponse {
     if(request.path === '/panic') {

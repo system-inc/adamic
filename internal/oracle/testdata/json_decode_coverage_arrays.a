@@ -1,4 +1,4 @@
-import { decodeJson } from 'adamic';
+import { decodeJson } from 'adamic:encoding/Json';
 // A static shape sharing value with decoder results must not fix their slot offset.
 const ordinary = { value: 7 };
 console.log(`${ordinary.value}`);

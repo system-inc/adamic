@@ -1,5 +1,7 @@
 // Resolve property runs under the same contexts as Go's YAML composer.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { CSTParser } from './cstParser.ts';
 import { PropsResolver } from './propsResolver.ts';
 import { ScalarResolution } from './scalarResolution.ts';

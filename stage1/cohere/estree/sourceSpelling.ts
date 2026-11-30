@@ -1,5 +1,5 @@
 // Keyword suggestions follow typescript-go's weighted spelling distance.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import { keywords } from '../../typescript/scanner/tokens.ts';
 
 function characters(text: string): string[] {

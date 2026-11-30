@@ -1,5 +1,7 @@
 // Same line transport as GraphQL; canonical own-property JSON for comparisons.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { parse } from './parser.ts';
 import { render } from './nodes.ts';
 

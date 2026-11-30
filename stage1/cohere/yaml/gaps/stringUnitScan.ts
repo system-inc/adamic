@@ -1,5 +1,7 @@
 // Minimal allocation and release cost of one-unit string slicing versus numeric reads.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 const args = programArguments();
 const read = readTextFile(args[0] ?? panic('usage: stringUnitScan.ts <file> slice|numeric <rounds>'));
 if(read.kind === 'Error') panic(read.message);

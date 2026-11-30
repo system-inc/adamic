@@ -1,6 +1,6 @@
 // react/boolean_prop_naming.go:638; `\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}`
 import { observe } from '../observe.a';
-import { programArguments } from 'adamic';
+import { programArguments } from 'adamic:process/Arguments';
 const argumentsList = programArguments();
 const pattern = argumentsList[0] ?? '';
 const flags = argumentsList[1] ?? '';

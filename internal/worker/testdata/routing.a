@@ -1,4 +1,4 @@
-import type { HttpRequest, HttpResponse } from 'adamic/http';
+import type { HttpRequest, HttpResponse } from 'adamic:http/Http';
 
 export function handle(request: HttpRequest): HttpResponse {
     if(request.path !== '/hello') {

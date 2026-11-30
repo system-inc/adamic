@@ -1,5 +1,5 @@
 // Cohere print.go HTML layout, including comments and the final root block.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { DocumentArena } from './document.ts';
 export interface HTMLBlockInterface {
     readonly value: string;

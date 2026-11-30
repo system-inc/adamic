@@ -1,5 +1,5 @@
 // Numeric micromark token storage and leaf point/event records.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 export interface TokenPointInterface {
     line: number;
     column: number;

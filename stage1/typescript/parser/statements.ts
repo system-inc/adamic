@@ -1,5 +1,5 @@
 // Statement and declaration descent follows typescript-go's parser.
-import { panic } from 'adamic';
+import { panic } from 'adamic:process/Panic';
 import type { Scanner } from '../scanner/scanner.ts';
 import type { ParseNode } from './nodes.ts';
 

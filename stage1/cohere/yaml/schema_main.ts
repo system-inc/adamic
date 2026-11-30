@@ -1,5 +1,7 @@
 // Compare fixed YAML tag tests. The input is trimmed to remove regex end-anchor differences.
-import { panic, programArguments, readTextFile } from 'adamic';
+import { panic } from 'adamic:process/Panic';
+import { programArguments } from 'adamic:process/Arguments';
+import { readTextFile } from 'adamic:file-system/File';
 import { schemaTags } from './schemaTags.ts';
 function unescaped(text: string): string {
     const parts: string[] = [];
