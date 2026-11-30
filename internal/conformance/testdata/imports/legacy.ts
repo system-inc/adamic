@@ -2,7 +2,7 @@
 // Expect: lowers
 //
 // A `.ts` module beside the `.a` cases (#8pmeaj0): it imports `node:` and a `.a`, both admitted in `.ts`.
-import { argv } from "node:process";
+import { join } from "node:path";
 import { shared } from "./shared.a";
 export const legacy: string = "legacy " + shared;
-console.log(argv.length > 0 ? legacy : "none");
+console.log(join("modules", legacy));
