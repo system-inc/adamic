@@ -1,0 +1,34 @@
+// An array handed to the same getSpellingSuggestion-shaped function's Iterable<T> parameter
+// (#8vcnjma), of objects, so the parameter is held as an object and the dispatch's array arm reads
+// each element as the array holds it, by index.
+interface Candidate {
+    readonly label: string;
+    readonly weight: number;
+}
+function suggest<T>(candidates: Iterable<T>, name: (candidate: T) => string): string {
+    const wanted = `len${"ght"}`;
+    let best = "";
+    let bestScore = -1;
+    for (const candidate of candidates) {
+        const spelled = name(candidate);
+        let score = 0;
+        for (let index = 0; index < spelled.length && index < wanted.length; index++) {
+            if (spelled.charCodeAt(index) === wanted.charCodeAt(index)) {
+                score++;
+            }
+        }
+        if (score > bestScore) {
+            best = spelled;
+            bestScore = score;
+        }
+    }
+    return best;
+}
+const candidates: Candidate[] = [];
+for (const stem of ["wid", "leng", "lef", "lev"]) {
+    candidates.push({ label: `${stem}${stem.length > 3 ? "th" : "el"}`, weight: stem.length });
+}
+console.log(suggest(candidates, (candidate: Candidate): string => `${candidate.label}`));
+console.log(suggest([1, 22, 333].map((value: number): string => String(value)), (candidate: string): string => candidate));
+const none: Candidate[] = [];
+console.log(String(suggest(none, (candidate: Candidate): string => candidate.label) === ""));

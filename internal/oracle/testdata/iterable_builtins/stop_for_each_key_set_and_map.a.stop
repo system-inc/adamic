@@ -1,0 +1,1 @@
+internal/oracle/testdata/iterable_builtins/stop_for_each_key_set_and_map.a:23:31: stage 0 can't lower a Set and a Map both passed into the parameter map, whose keys() and forEach make what a Set's and a Map's make differently, where the runtime holds both alike (#8vcnjma) yet
