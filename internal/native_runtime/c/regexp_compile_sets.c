@@ -178,13 +178,15 @@ static regex_set regex_compile_combine(regex_context *r, regex_set a, regex_set 
     }
     return out;
 }
-adamic_regex_compile_set adamic_regex_compile_class(regex_context *r, const regex_node *node, unsigned flags) {
-    regex_set out={0};if(node==NULL || r->status!=0)return out;
+static bool regex_compile_class_operator(const regex_node *node) {
+    return node->type==REGEX_PARSE_UNION || node->type==REGEX_PARSE_INTERSECTION || node->type==REGEX_PARSE_SUBTRACTION || node->type==REGEX_PARSE_NEGATION;
+}
+static regex_set regex_compile_class_leaf(regex_context *r, const regex_node *node, unsigned flags) {
+    regex_set out={0};
     switch(node->type) {
     case REGEX_PARSE_CLASS_CHARACTER:return adamic_regex_compile_character(r,node->left,flags);
     case REGEX_PARSE_RANGE:
         adamic_regex_compile_add_range(r,&out,node->left->value,node->right->value);return adamic_regex_compile_fold(r,out,flags);
-    case REGEX_PARSE_NEGATION:return adamic_regex_compile_negate(r,adamic_regex_compile_class(r,node->left,flags),flags);
     case REGEX_PARSE_CLASS_STRING:
         for(const regex_node *a=node->children;a!=NULL;a=a->next) {
             size_t count=0;for(const regex_node *c=a->children;c!=NULL;c=c->next)count++;
@@ -194,19 +196,54 @@ adamic_regex_compile_set adamic_regex_compile_class(regex_context *r, const rege
             if(count==1)adamic_regex_compile_add_range(r,&out,points[0],points[0]);else regex_compile_add_string(r,&out,points,count);
         }
         return adamic_regex_compile_fold(r,regex_compile_normalize(out),flags);
-    case REGEX_PARSE_UNION:
-        for(const regex_node *child=node->children;child!=NULL;child=child->next) {
-            regex_set set=adamic_regex_compile_class(r,child,flags);
-            for(size_t i=0;i<set.range_count;i++)adamic_regex_compile_add_range(r,&out,set.ranges[i].first,set.ranges[i].last);
-            for(size_t i=0;i<set.string_count;i++)regex_compile_add_string(r,&out,set.strings[i].points,set.strings[i].count);
-        }
-        return regex_compile_normalize(out);
-    case REGEX_PARSE_INTERSECTION:case REGEX_PARSE_SUBTRACTION: {
-        regex_set a=adamic_regex_compile_class(r,node->left,flags),b=adamic_regex_compile_class(r,node->right,flags);
-        return regex_compile_combine(r,a,b,node->type==REGEX_PARSE_INTERSECTION);
-    }
     default:r->status=4;r->reference_reason="unsupported class syntax";return out;
     }
+}
+/* Pops the set an operand left on the value stack. An operand the parser left
+ * NULL pushed nothing and is the recursion's empty set. */
+adamic_regex_compile_set adamic_regex_compile_class_take(adamic_regex_stack *values, const regex_node *operand) {
+    regex_set set={0};if(operand==NULL)return set;
+    set=*(regex_set *)adamic_regex_stack_top(values,0);adamic_regex_stack_pop(values);return set;
+}
+/* v-mode classes nest to any depth, so the operators evaluate over a heap
+ * stack: an operator's frame descends, a leaf's closes, and each exit yields
+ * its set in the recursion's order. A union keeps its accumulator on the value
+ * stack and folds each operand in as that operand exits; the other operators
+ * pop their operands on their own exit. Once the status fails the walk stops,
+ * and every caller ignores a set computed under a failed status. */
+adamic_regex_compile_set adamic_regex_compile_class(regex_context *r, const regex_node *node, unsigned flags) {
+    regex_set out={0};if(node==NULL || r->status!=0)return out;
+    if(!regex_compile_class_operator(node))return regex_compile_class_leaf(r,node,flags);
+    adamic_regex_walk walk;adamic_regex_walk_start(&walk,r,node,true);
+    adamic_regex_stack values;adamic_regex_stack_start(&values,r,sizeof(regex_set));
+    bool exiting=false;
+    for(const regex_node *at;r->status==0 && (at=adamic_regex_walk_next(&walk,&exiting))!=NULL;) {
+        if(!exiting) {
+            if(!regex_compile_class_operator(at))adamic_regex_walk_close(adamic_regex_walk_frame_at(&walk,0));
+            else if(at->type==REGEX_PARSE_UNION && adamic_regex_stack_push(&values)==NULL)break;
+            continue;
+        }
+        regex_set set;
+        if(at->type==REGEX_PARSE_UNION)set=regex_compile_normalize(adamic_regex_compile_class_take(&values,at));
+        else if(at->type==REGEX_PARSE_NEGATION)set=adamic_regex_compile_negate(r,adamic_regex_compile_class_take(&values,at->left),flags);
+        else if(at->type==REGEX_PARSE_INTERSECTION || at->type==REGEX_PARSE_SUBTRACTION) {
+            regex_set b=adamic_regex_compile_class_take(&values,at->right),a=adamic_regex_compile_class_take(&values,at->left);
+            set=regex_compile_combine(r,a,b,at->type==REGEX_PARSE_INTERSECTION);
+        } else set=regex_compile_class_leaf(r,at,flags);
+        adamic_regex_walk_frame *parent=adamic_regex_walk_frame_at(&walk,1);
+        if(parent==NULL)out=set;
+        else if(parent->node->type==REGEX_PARSE_UNION) {
+            regex_set *union_set=adamic_regex_stack_top(&values,0);
+            for(size_t i=0;i<set.range_count;i++)adamic_regex_compile_add_range(r,union_set,set.ranges[i].first,set.ranges[i].last);
+            for(size_t i=0;i<set.string_count;i++)regex_compile_add_string(r,union_set,set.strings[i].points,set.strings[i].count);
+        } else {
+            regex_set *slot=adamic_regex_stack_push(&values);if(slot==NULL)break;
+            *slot=set;
+        }
+    }
+    adamic_regex_walk_free(&walk);adamic_regex_stack_free(&values);
+    if(r->status!=0)return (regex_set){0};
+    return out;
 }
 adamic_regex_compile_set adamic_regex_compile_union(regex_context *r, regex_set a, regex_set b) {
     regex_set out={0};

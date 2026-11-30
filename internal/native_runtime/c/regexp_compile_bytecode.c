@@ -6,11 +6,19 @@
 
 typedef adamic_regex_parse_node regex_node;
 typedef adamic_regex_parse_result regex_context;
+/* A quantifier's clear list is a run of the pattern's captures in walk order. */
+typedef struct {
+    uintptr_t node;
+    size_t start, count;
+} regex_compile_span;
 typedef struct {
     regex_context *result;
     adamic_regex_program *program;
     adamic_regex_instruction *code;
     size_t count, capacity;
+    const size_t *clear;
+    const regex_compile_span *spans;
+    size_t span_count;
 } regex_compiler;
 static void regex_compile_refuse(regex_context *r, const char *reason) {
     if(r->status==0){r->status=4;r->reference_reason=reason;r->message=reason;r->message_length=strlen(reason);}
@@ -40,17 +48,54 @@ static int regex_compile_capture_order(const void *left, const void *right) {
     int name=strcmp(a->name,b->name);if(name!=0)return name;
     return a->index==b->index ? 0 : a->index<b->index ? -1 : 1;
 }
-static void regex_compile_collect_names(const regex_node *node, const regex_node **names, size_t *count) {
-    if(node==NULL)return;
-    if(node->type==REGEX_PARSE_GROUP && node->kind==0 && node->name!=NULL)names[(*count)++]=node;
-    regex_compile_collect_names(node->left,names,count);regex_compile_collect_names(node->right,names,count);
-    for(const regex_node *child=node->children;child!=NULL;child=child->next)regex_compile_collect_names(child,names,count);
+static int regex_compile_span_order(const void *left, const void *right) {
+    uintptr_t a=((const regex_compile_span *)left)->node,b=((const regex_compile_span *)right)->node;
+    return a==b ? 0 : a<b ? -1 : 1;
 }
-static bool regex_compile_names(regex_context *r, adamic_regex_program *p) {
+static const regex_compile_span *regex_compile_span_of(const regex_compiler *c, const regex_node *node) {
+    if(c->span_count==0)return NULL;
+    regex_compile_span key={(uintptr_t)node,0,0};
+    return bsearch(&key,c->spans,c->span_count,sizeof(*c->spans),regex_compile_span_order);
+}
+/* One walk finds the named captures and every quantifier's clear list. It
+ * enters captures in the order each quantifier's own walk of its subtree met
+ * them, and a subtree's walk order is a contiguous run of the whole walk's, so
+ * a quantifier clears the captures entered between its entry and its exit. A
+ * walk per quantifier was quadratic in nesting, in time and in the list each
+ * one allocated; this is one walk and one list. */
+static bool regex_compile_captures(regex_compiler *c, const regex_node **names, size_t *count) {
+    regex_context *r=c->result;
+    size_t *clear=adamic_regex_parse_allocate(r,r->captures*sizeof(*clear));if(clear==NULL)return false;
+    adamic_regex_stack spans;adamic_regex_stack_start(&spans,r,sizeof(regex_compile_span));
+    adamic_regex_walk walk;adamic_regex_walk_start(&walk,r,r->body,true);
+    size_t captured=0;bool exiting=false;
+    for(const regex_node *node;(node=adamic_regex_walk_next(&walk,&exiting))!=NULL;) {
+        if(!exiting) {
+            if(node->type==REGEX_PARSE_GROUP && node->kind==0){if(node->name!=NULL)names[(*count)++]=node;clear[captured++]=node->index;}
+            adamic_regex_walk_frame_at(&walk,0)->mark=captured;
+            continue;
+        }
+        if(node->type!=REGEX_PARSE_QUANTIFIER)continue;
+        regex_compile_span *span=adamic_regex_stack_push(&spans);if(span==NULL)break;
+        size_t start=adamic_regex_walk_frame_at(&walk,0)->mark;
+        *span=(regex_compile_span){(uintptr_t)node,start,captured-start};
+    }
+    adamic_regex_walk_free(&walk);
+    regex_compile_span *sorted=NULL;
+    if(r->status==0 && spans.count!=0) {
+        sorted=adamic_regex_parse_allocate(r,spans.count*sizeof(*sorted));
+        if(sorted!=NULL){memcpy(sorted,spans.items,spans.count*sizeof(*sorted));qsort(sorted,spans.count,sizeof(*sorted),regex_compile_span_order);}
+    }
+    c->clear=clear;c->spans=sorted;c->span_count=sorted==NULL ? 0 : spans.count;
+    adamic_regex_stack_free(&spans);
+    return r->status==0;
+}
+static bool regex_compile_names(regex_compiler *c) {
+    regex_context *r=c->result;adamic_regex_program *p=c->program;
     if(r->captures==0)return true;
     if(r->captures>SIZE_MAX/sizeof(regex_node *)){r->status=2;return false;}
     const regex_node **names=adamic_regex_parse_allocate(r,r->captures*sizeof(*names));if(names==NULL)return false;
-    size_t count=0;regex_compile_collect_names(r->body,names,&count);if(count==0)return true;
+    size_t count=0;if(!regex_compile_captures(c,names,&count))return false;if(count==0)return true;
     qsort(names,count,sizeof(*names),regex_compile_capture_order);
     adamic_regex_group *groups=adamic_regex_parse_allocate(r,count*sizeof(*groups));
     const char **shape_names=adamic_regex_parse_allocate(r,count*sizeof(*shape_names));
@@ -77,12 +122,6 @@ static bool regex_compile_bound(regex_context *r, const char *digits, uint64_t *
         *bound=*bound*10+digit;
     }
     return true;
-}
-static void regex_compile_clear(const regex_node *node, size_t *ids, size_t *count) {
-    if(node==NULL)return;
-    if(node->type==REGEX_PARSE_GROUP && node->kind==0)ids[(*count)++]=node->index;
-    regex_compile_clear(node->left,ids,count);regex_compile_clear(node->right,ids,count);
-    for(const regex_node *child=node->children;child!=NULL;child=child->next)regex_compile_clear(child,ids,count);
 }
 static bool regex_compile_node(regex_compiler *,const regex_node *,unsigned,int);
 static bool regex_compile_disjunction(regex_compiler *c,const regex_node *node,unsigned flags,int direction) {
@@ -135,7 +174,7 @@ static bool regex_compile_node(regex_compiler *c,const regex_node *node,unsigned
             int child_direction=node->kind==4||node->kind==5 ? -1 : 1;
             adamic_regex_program *sub=adamic_regex_parse_allocate(r,sizeof(*sub));if(sub==NULL)return false;
             sub->flags=modified;sub->captures=c->program->captures;sub->groups=c->program->groups;sub->group_count=c->program->group_count;sub->group_shape=c->program->group_shape;
-            regex_compiler child={.result=r,.program=sub};if(!regex_compile_disjunction(&child,node->left,modified,child_direction))return false;
+            regex_compiler child={.result=r,.program=sub,.clear=c->clear,.spans=c->spans,.span_count=c->span_count};if(!regex_compile_disjunction(&child,node->left,modified,child_direction))return false;
             regex_compile_emit(&child,regex_compile_instruction(0));sub->code=child.code;
             base.op=6;base.look=sub;base.negative=node->kind==3||node->kind==5;regex_compile_emit(c,base);
         } else {
@@ -150,8 +189,9 @@ static bool regex_compile_node(regex_compiler *c,const regex_node *node,unsigned
         adamic_regex_instruction initialize=regex_compile_instruction(8);initialize.x=(int)id;regex_compile_emit(c,initialize);
         adamic_regex_instruction repeat=regex_compile_instruction(9);repeat.x=(int)id;repeat.greedy=node->greedy;repeat.unbounded=node->maximum==NULL;
         if(!regex_compile_bound(r,node->minimum,&repeat.minimum)||!regex_compile_bound(r,node->maximum,&repeat.maximum))return false;
-        if(r->captures!=0){size_t *ids=adamic_regex_parse_allocate(r,r->captures*sizeof(*ids));if(ids==NULL)return false;
-            size_t count=0;regex_compile_clear(node->left,ids,&count);repeat.ids=count==0 ? NULL : ids;repeat.id_count=count;}
+        if(r->captures!=0){const regex_compile_span *span=regex_compile_span_of(c,node);
+            if(span==NULL){regex_compile_refuse(r,"native regexp quantifier missing from the capture walk");return false;}
+            repeat.ids=span->count==0 ? NULL : c->clear+span->start;repeat.id_count=span->count;}
         size_t choice=regex_compile_emit(c,repeat);
         if(!regex_compile_node(c,node->left,flags,direction))return false;
         adamic_regex_instruction end=regex_compile_instruction(10);end.x=(int)id;end.y=(int)choice;end.minimum=repeat.minimum;regex_compile_emit(c,end);
@@ -167,8 +207,8 @@ adamic_regex_program *adamic_regex_compile_bytecode(regex_context *result) {
     if(result->captures>INT_MAX/2){regex_compile_refuse(result,"native regexp capture count exceeds int");return NULL;}
     adamic_regex_program *program=adamic_regex_parse_allocate(result,sizeof(*program));if(program==NULL)return NULL;
     program->flags=result->flags;program->captures=result->captures;
-    if(!regex_compile_names(result,program))return NULL;
     regex_compiler compiler={.result=result,.program=program};
+    if(!regex_compile_names(&compiler))return NULL;
     if(!regex_compile_disjunction(&compiler,result->body,result->flags,1))return NULL;
     regex_compile_emit(&compiler,regex_compile_instruction(0));if(result->status!=0)return NULL;
     program->code=compiler.code;return program;
