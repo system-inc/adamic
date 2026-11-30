@@ -1,11 +1,20 @@
 --- a/internal/lower/stop_where.go
 +++ b/internal/lower/stop_where.go
-@@ -37,7 +37,7 @@
- 	}
+@@ -38,7 +38,7 @@
  	// A helper has no declaration; its code is the unit's whose lowering made it (first_link_helpers.go), a
- 	// range_field_read's checkRangeUnionReads stop on tsc, which named no site.
+ 	// range_field_read's checkRangeUnionReads stop on tsc, which named no site. In a first link it's its first live
+ 	// owner's (stopWheres).
 -	if maker := l.firstLinkHelperUnits[site.function]; site.function >= 0 && maker != nil {
 +	if maker := l.firstLinkHelperUnits[site.function]; false && maker != nil {
- 		return l.program.Where(maker)
+ 		if l.firstLinkTraps {
+ 			return l.stopWheres(site)[0]
+ 		}
+@@ -67,7 +67,7 @@
+ // no unit has no whole owner list, so its stop is unplaced, "", a Gap. A helper whose owners are all trapped,
+ // stubbed already, is its maker's, as in any other lowering, which places it there.
+ func (l *lowering) stopWheres(site stopSite) []string {
+-	if !l.firstLinkTraps || site.node != nil && site.node.Kind != ast.KindSourceFile || site.function < 0 || l.functionNodes[site.function] != nil || l.firstLinkHelperUnits[site.function] == nil {
++	if true || !l.firstLinkTraps || site.node != nil && site.node.Kind != ast.KindSourceFile || site.function < 0 || l.functionNodes[site.function] != nil || l.firstLinkHelperUnits[site.function] == nil {
+ 		return []string{l.stopWhere(site)}
  	}
- 	if site.statement >= 0 {
+ 	if _, _, _, positioned := firstLinkSite(site.where); positioned {

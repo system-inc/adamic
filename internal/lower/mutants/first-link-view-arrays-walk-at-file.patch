@@ -1,11 +1,11 @@
 --- a/internal/lower/view_arrays.go
 +++ b/internal/lower/view_arrays.go
-@@ -546,7 +546,7 @@
+@@ -547,7 +547,7 @@
  	site := stopSite{function: -1, statement: -1}
+ 	owners := map[stopSite][]string{}
  	walkStop := func(member string) {
- 		where := program.Source
--		if l.firstLinkTraps {
-+		if false {
- 			where = l.stopWhere(site)
+-		if !l.firstLinkTraps {
++		if true {
+ 			stop(program.Source, member)
+ 			return
  		}
- 		stop(where, member)

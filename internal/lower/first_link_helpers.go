@@ -152,7 +152,11 @@ func (l *lowering) firstLinkHelperUses() map[int][]firstLinkHelperUse {
 // firstLinkFunctionFields are the IR's fields that name a function by its index, among them a call's, a closure's,
 // a comparator's, a class's constructor and accessors, a method's, a nested function's parent and the method
 // targets table. A field of another name naming one would be missed, so a new one belongs here.
-var firstLinkFunctionFields = map[string]bool{"Function": true, "Functions": true, "Comparator": true, "Constructor": true, "Getter": true, "Setter": true, "SpreadGetters": true, "NestedFunction": true, "NestedParent": true, "ForwardedNestedParent": true, "MethodTargets": true}
+var firstLinkFunctionFields = map[string]bool{"Function": true, "Functions": true, "Comparator": true, "Constructor": true, "Getter": true, "Setter": true, "SpreadGetters": true, "NestedFunction": true, "NestedParent": true, "ForwardedNestedParent": true, "MethodTargets": true, "Factory": true}
+
+// firstLinkFunctionFieldsPlusOne are the IR's fields that name a function by its index plus one, zero for none: a
+// closure call's Direct, the sibling code it calls (local_uses.go's rows name every field that holds a function).
+var firstLinkFunctionFieldsPlusOne = map[string]bool{"Direct": true}
 
 // firstLinkFunctionReferences notes every function index value holds in a field firstLinkFunctionFields names, field
 // being the name of the field holding value. seen keeps a pointer cyclic in the IR from being walked twice in one
@@ -189,5 +193,62 @@ func firstLinkFunctionReferences(value reflect.Value, field string, seen map[uin
 		if firstLinkFunctionFields[field] {
 			note(int(value.Int()))
 		}
+		if firstLinkFunctionFieldsPlusOne[field] && value.Int() > 0 {
+			note(int(value.Int()) - 1)
+		}
 	}
+}
+
+// firstLinkHelperOwnerWheres is where each live owner of a helper lies, in a first-link lowering: the unit whose
+// lowering made it, then the unit of every use of it, and through a helper that uses it, that helper's owners,
+// transitively, each owner once and each trapped one left out. A use firstLinkHelperUses finds is a call, a closure
+// made of it, which passes, stores or returns its value, a bound method's factory and a closure call's direct code,
+// in a function's body or a top-level statement's IR. Placed is false when some use lies in no unit: the program's
+// tables, a function's field other than its body, or a helper no unit made. Then no owner list is whole, and the stop
+// is unplaced, a Gap, never placed at a part of its owners.
+func (l *lowering) firstLinkHelperOwnerWheres(helper int) (wheres []string, placed bool) {
+	uses := l.firstLinkHelperUses()
+	seen := map[int]bool{}
+	var owners []*ast.Node
+	var visit func(int) bool
+	visit = func(index int) bool {
+		if seen[index] {
+			return true
+		}
+		seen[index] = true
+		maker := l.firstLinkHelperUnits[index]
+		if maker == nil {
+			return false
+		}
+		owners = append(owners, maker)
+		for _, use := range uses[index] {
+			switch {
+			case use.function >= 0 && l.functionNodes[use.function] != nil:
+				owners = append(owners, l.functionNodes[use.function])
+			case use.function >= 0:
+				if !visit(use.function) {
+					return false
+				}
+			case use.statement != nil:
+				owners = append(owners, use.statement)
+			default:
+				return false
+			}
+		}
+		return true
+	}
+	if !visit(helper) {
+		return nil, false
+	}
+	named := map[string]bool{}
+	for _, owner := range owners {
+		if _, trapped := l.firstLinkTrappedAt(owner); trapped {
+			continue
+		}
+		if where := l.program.Where(owner); !named[where] {
+			named[where] = true
+			wheres = append(wheres, where)
+		}
+	}
+	return wheres, true
 }

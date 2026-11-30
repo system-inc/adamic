@@ -541,15 +541,24 @@ func (l *lowering) checkViewArrays() error {
 		take(&NotYet{Where: where, What: "a checked view's array read through " + member + " (not checked yet)"})
 	}
 	// site is where the walk is: the function whose body it walks, or the statement of Main. walkStop is stop for a
-	// road the walk reaches, where the IR keeps no node: in a first link at the site's unit (stopWhere), and in any
-	// other lowering at the file alone, as it always was.
+	// road the walk reaches, where the IR keeps no node: in a first link at the site's unit, or in a helper's code at
+	// each of its live owners (stopWheres, each function's read once a run), and in any other lowering at the file
+	// alone, as it always was.
 	site := stopSite{function: -1, statement: -1}
+	owners := map[stopSite][]string{}
 	walkStop := func(member string) {
-		where := program.Source
-		if l.firstLinkTraps {
-			where = l.stopWhere(site)
+		if !l.firstLinkTraps {
+			stop(program.Source, member)
+			return
 		}
-		stop(where, member)
+		wheres, read := owners[site]
+		if !read {
+			wheres = l.stopWheres(site)
+			owners[site] = wheres
+		}
+		for _, where := range wheres {
+			stop(where, member)
+		}
 	}
 	for _, cast := range program.ViewArrayCasts {
 		origins := append([]ir.Expression{}, program.ViewOrigins[:cast.OriginStart]...)

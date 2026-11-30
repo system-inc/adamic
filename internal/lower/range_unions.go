@@ -161,6 +161,9 @@ func (l *lowering) checkRangeUnionReads() error {
 	operands := &rangeOperands{l: l}
 	var refused error
 	var gathered firstLinkFindings
+	// owners is where each site's stops lie (stopWheres), each read once a run: in a first link a stop in a helper's
+	// code is one at each of its live owners.
+	owners := map[stopSite][]string{}
 	inspect := func(where string, site stopSite) func(node any) bool {
 		return func(node any) bool {
 			if refused != nil {
@@ -176,12 +179,19 @@ func (l *lowering) checkRangeUnionReads() error {
 			}
 			for _, operand := range stopped {
 				if operand != nil && operand.Type() == ir.Union && operands.held(operand) {
-					stop := &NotYet{Where: l.stopWhere(site), What: road + " in " + where + ", whose operand may be a range type's value held as a union, where a NodeArray may stand for it"}
-					if !l.firstLinkTraps {
-						refused = stop
-						return false
+					wheres, read := owners[site]
+					if !read {
+						wheres = l.stopWheres(site)
+						owners[site] = wheres
 					}
-					gathered.add(stop)
+					for _, at := range wheres {
+						stop := &NotYet{Where: at, What: road + " in " + where + ", whose operand may be a range type's value held as a union, where a NodeArray may stand for it"}
+						if !l.firstLinkTraps {
+							refused = stop
+							return false
+						}
+						gathered.add(stop)
+					}
 					return false
 				}
 			}
