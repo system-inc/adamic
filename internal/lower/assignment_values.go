@@ -64,7 +64,7 @@ func (l *lowering) optionalAssignmentValue(node *ast.Node, target *checker.Type)
 		if found := l.widened(source, target, map[[2]*checker.Type]bool{}); found != nil {
 			return &optionalWidening{handle: l.wideningRefusal(node, source, target, found)}
 		}
-		if !l.checker.IsTypeAssignableTo(source, target) {
+		if !probeAssignable(l.checker, source, target) {
 			return &optionalWidening{handle: l.notYet(node, "an assignment used as a value whose target write type "+l.checker.TypeToString(source)+" cannot be read as "+l.checker.TypeToString(target))}
 		}
 	}
@@ -161,7 +161,7 @@ func (l *lowering) freshAssignmentHandles(node *ast.Node, contextual *checker.Ty
 		}
 		// A handle declared T[] | undefined writes a T[].
 		handle = l.withoutUndefined(handle)
-		if l.widened(handle, contextual, map[[2]*checker.Type]bool{}) != nil || !l.checker.IsTypeAssignableTo(handle, contextual) {
+		if l.widened(handle, contextual, map[[2]*checker.Type]bool{}) != nil || !probeAssignable(l.checker, handle, contextual) {
 			return false
 		}
 	}

@@ -135,13 +135,13 @@ func (l *lowering) overloadGuardedKeyed(element *checker.Type) bool {
 	}
 	related := false
 	for _, claim := range key.claims {
-		if claim.base == nil || l.checker.IsTypeAssignableTo(claim.base, element) {
+		if claim.base == nil || probeAssignable(l.checker, claim.base, element) {
 			continue
 		}
 		if claim.target == nil {
-			related = l.checker.IsTypeAssignableTo(element, claim.base)
+			related = probeAssignable(l.checker, element, claim.base)
 		} else {
-			related = l.checker.IsTypeAssignableTo(claim.target, element) || l.checker.IsTypeAssignableTo(element, claim.target)
+			related = probeAssignable(l.checker, claim.target, element) || probeAssignable(l.checker, element, claim.target)
 		}
 		if related {
 			break

@@ -801,7 +801,7 @@ func (l *lowering) dispatchCallCondition(site *dispatchSite) string {
 			}
 			slot := l.dispatchSlotAtCall(call.node, key.signature, arguments)
 			for position := 1; position < len(arguments); position++ {
-				if !l.checker.IsTypeAssignableTo(l.checker.GetTypeAtLocation(arguments[position]), l.checker.GetTypeAtPosition(slot, position)) {
+				if !probeAssignable(l.checker, l.checker.GetTypeAtLocation(arguments[position]), l.checker.GetTypeAtPosition(slot, position)) {
 					return "the call condition: a call's argument " + strconv.Itoa(position+1) + " isn't assignable to key " + key.name + "'s parameter there"
 				}
 			}

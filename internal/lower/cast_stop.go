@@ -306,9 +306,9 @@ func (l *lowering) objectCastCause(source, target *checker.Type) castCause {
 	case present.Flags()&checker.TypeFlagsUnion != 0:
 		cause, _ := l.unionTargetCause(source, present)
 		return cause
-	case present.Flags()&checker.TypeFlagsObject != 0 && l.checker.IsTypeAssignableTo(present, source) && l.widened(present, source, map[[2]*checker.Type]bool{}) != nil:
+	case present.Flags()&checker.TypeFlagsObject != 0 && probeAssignable(l.checker, present, source) && l.widened(present, source, map[[2]*checker.Type]bool{}) != nil:
 		return castWidenedTarget
-	case present.Flags()&checker.TypeFlagsObject != 0 && !l.checker.IsTypeAssignableTo(present, source):
+	case present.Flags()&checker.TypeFlagsObject != 0 && !probeAssignable(l.checker, present, source):
 		return castSideways
 	case l.refinedField(source, present) != "":
 		return castFieldRefinement
@@ -341,7 +341,7 @@ func (l *lowering) refinedField(source, present *checker.Type) string {
 	} else if source.Flags()&checker.TypeFlagsObject == 0 {
 		return ""
 	}
-	if !l.checker.IsTypeAssignableTo(present, source) {
+	if !probeAssignable(l.checker, present, source) {
 		return ""
 	}
 	const notField = ast.SymbolFlagsMethod | ast.SymbolFlagsGetAccessor | ast.SymbolFlagsSetAccessor
@@ -355,7 +355,7 @@ func (l *lowering) refinedField(source, present *checker.Type) string {
 			continue
 		}
 		read, held := l.checker.GetTypeOfSymbol(property), l.checker.GetTypeOfSymbol(inside)
-		if l.checker.IsTypeAssignableTo(read, held) && !l.checker.IsTypeAssignableTo(held, read) {
+		if probeAssignable(l.checker, read, held) && !probeAssignable(l.checker, held, read) {
 			field = property.Name
 		}
 	}
@@ -472,7 +472,7 @@ func (l *lowering) unionTargetCause(source, present *checker.Type) (castCause, s
 		}
 	}
 	for _, member := range present.Types() {
-		if member.Flags()&checker.TypeFlagsObject == 0 || isClassInstance(member) || !l.checker.IsTypeAssignableTo(member, source) {
+		if member.Flags()&checker.TypeFlagsObject == 0 || isClassInstance(member) || !probeAssignable(l.checker, member, source) {
 			continue
 		}
 		if found := l.widened(member, source, map[[2]*checker.Type]bool{}); found != nil {

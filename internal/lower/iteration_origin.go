@@ -39,7 +39,7 @@ func (l *lowering) iterationShapeFits(shape, view *checker.Type) bool {
 		if actual.Flags&ast.SymbolFlagsOptional != 0 && expected.Flags&ast.SymbolFlagsOptional == 0 {
 			return false
 		}
-		if !l.checker.IsTypeAssignableTo(l.checker.GetTypeOfSymbol(actual), l.checker.GetTypeOfSymbol(expected)) {
+		if !probeAssignable(l.checker, l.checker.GetTypeOfSymbol(actual), l.checker.GetTypeOfSymbol(expected)) {
 			return false
 		}
 	}
@@ -305,7 +305,7 @@ func (l *lowering) sameIterationClass(actual, expected *checker.Type) bool {
 	}
 	for index, arg := range left {
 		other := right[index]
-		if !l.checker.IsTypeAssignableTo(arg, other) || !l.checker.IsTypeAssignableTo(other, arg) {
+		if !probeAssignable(l.checker, arg, other) || !probeAssignable(l.checker, other, arg) {
 			return false
 		}
 		if (isClassInstance(arg) || isClassInstance(other)) && arg.Symbol() != other.Symbol() {

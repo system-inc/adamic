@@ -1,0 +1,11 @@
+--- a/internal/lower/cycles.go
++++ b/internal/lower/cycles.go
+@@ -1031,7 +1031,7 @@
+ 		// checker decides as before (wall 11 on #wavembw: on tsc's first link this road asked 12M of the 16M pairs
+ 		// the relation budget holds).
+ 		for _, shape := range f.shapeCandidates(proven) {
+-			if shape == proven || !f.mayBeSeenAs(shape, proven) {
++			if shape == proven || true || !f.mayBeSeenAs(shape, proven) {
+ 				continue
+ 			}
+ 			f.shapeAsks++

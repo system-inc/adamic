@@ -280,13 +280,13 @@ func (f *cycleFinder) programOwningLinks(node cycleNode) []cycleNode {
 		if len(f.l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) > 0 {
 			for symbol := range f.l.statics {
 				actual := f.l.checker.GetTypeOfSymbol(symbol)
-				if f.l.checker.IsTypeAssignableTo(actual, proven) {
+				if probeAssignable(f.l.checker, actual, proven) {
 					links = append(links, cycleNode{proven: actual})
 				}
 			}
 		}
 		for _, closure := range f.l.closureRecords {
-			if f.l.checker.IsTypeAssignableTo(closure.proven, proven) {
+			if probeAssignable(f.l.checker, closure.proven, proven) {
 				for _, local := range f.l.closureLinks(closure) {
 					links = append(links, cycleNode{cell: local + 1})
 				}
@@ -309,7 +309,7 @@ func (f *cycleFinder) programOwningLinks(node cycleNode) []cycleNode {
 		// the collection its iterator holds: a member this misses falls back to counting, which still frees
 		// (Lower, #66acn2a and #9489gt0).
 		for _, accessor := range f.l.accessorCaptures {
-			if f.l.checker.IsTypeAssignableTo(accessor.holder, proven) {
+			if probeAssignable(f.l.checker, accessor.holder, proven) {
 				for _, local := range f.l.result.Functions[accessor.function].Environment {
 					links = append(links, cycleNode{cell: local + 1})
 				}

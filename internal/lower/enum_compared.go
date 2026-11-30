@@ -33,7 +33,7 @@ func (l *lowering) enumComparedMember(node *ast.Node, identity *ast.Symbol, slot
 		return false
 	}
 	for _, member := range members {
-		if !l.checker.IsTypeAssignableTo(member, slot) {
+		if !probeAssignable(l.checker, member, slot) {
 			return false
 		}
 	}

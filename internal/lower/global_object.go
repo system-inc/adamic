@@ -171,7 +171,7 @@ func (l *lowering) globalObjectResult(node *ast.Node) bool {
 		return false
 	}
 	global := l.checker.GetGlobalSymbol("globalThis", ast.SymbolFlagsModule, nil)
-	return global != nil && l.checker.IsTypeAssignableTo(l.checker.GetTypeOfSymbol(global), l.checker.GetTypeAtLocation(node))
+	return global != nil && probeAssignable(l.checker, l.checker.GetTypeOfSymbol(global), l.checker.GetTypeAtLocation(node))
 }
 
 // inTypeQuery reports whether node names a value only for a type: `typeof globalThis` written as a type,

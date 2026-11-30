@@ -21,7 +21,7 @@ func (l *lowering) interfaceCast(node *ast.Node, value ir.Expression, source, ta
 	for _, property := range l.checker.GetPropertiesOfType(source) {
 		field := property.Name
 		literal := l.fieldLiteral(target, field)
-		if literal == nil || !l.checker.IsTypeAssignableTo(target, source) || l.widened(target, source, map[[2]*checker.Type]bool{}) != nil {
+		if literal == nil || !probeAssignable(l.checker, target, source) || l.widened(target, source, map[[2]*checker.Type]bool{}) != nil {
 			continue
 		}
 		allowed, fieldType, constant := l.literalConstant(literal)

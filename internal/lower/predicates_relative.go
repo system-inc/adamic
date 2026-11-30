@@ -149,7 +149,7 @@ func (l *lowering) relativePrototypeReadUnsupported(sources []*checker.Type, nam
 	for _, class := range l.declaredClasses() {
 		instance := l.enumerationAnyInstance(class, false)
 		for _, source := range sources {
-			if l.checker.IsTypeAssignableTo(instance, source) {
+			if probeAssignable(l.checker, instance, source) {
 				return true
 			}
 		}

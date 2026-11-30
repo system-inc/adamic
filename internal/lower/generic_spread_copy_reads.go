@@ -94,7 +94,7 @@ func (l *lowering) mayHideClassInstance(of *checker.Type) bool {
 	for _, class := range l.declaredClasses() {
 		members := map[string]prototypeMember{}
 		l.prototypeMembers(class, members)
-		if len(members) != 0 && l.checker.IsTypeAssignableTo(class, of) {
+		if len(members) != 0 && probeAssignable(l.checker, class, of) {
 			return true
 		}
 	}
@@ -116,7 +116,7 @@ func (l *lowering) hiddenClassMembers(of *checker.Type, members map[string]proto
 		return
 	}
 	for _, class := range l.declaredClasses() {
-		if l.checker.IsTypeAssignableTo(class, of) {
+		if probeAssignable(l.checker, class, of) {
 			l.prototypeMembers(class, members)
 		}
 	}
@@ -147,7 +147,7 @@ func (l *lowering) genericSpreadMembers(literal ir.ObjectLiteral) map[string]pro
 			constraint = l.checker.GetBaseConstraintOfType(source)
 		}
 		for _, class := range l.declaredClasses() {
-			if constraint == nil || l.checker.IsTypeAssignableTo(class, constraint) {
+			if constraint == nil || probeAssignable(l.checker, class, constraint) {
 				l.prototypeMembers(class, members)
 			}
 		}

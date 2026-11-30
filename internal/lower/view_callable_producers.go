@@ -119,7 +119,7 @@ func (l *lowering) callableProducerViewRefusal(graph *allocationFlowGraph, read 
 					known = true
 					for _, member := range members {
 						target := l.untaggedCallableTargets[member]
-						if target != nil && l.checker.IsTypeAssignableTo(producer.proven, target) {
+						if target != nil && probeAssignable(l.checker, producer.proven, target) {
 							assignableMembers[member] = true
 							if checker.Checker_isTypeIdenticalTo(l.checker, producer.proven, target) {
 								exactMembers[member] = true
@@ -195,7 +195,7 @@ func (l *lowering) uniquelyAssignableCallable(producer *checker.Type, member ir.
 		}
 		matches, exacts, exact := 0, 0, ir.ViewContractID(0)
 		for _, child := range union.Members {
-			if target := l.untaggedCallableTargets[child]; target != nil && l.checker.IsTypeAssignableTo(producer, target) {
+			if target := l.untaggedCallableTargets[child]; target != nil && probeAssignable(l.checker, producer, target) {
 				matches++
 				if checker.Checker_isTypeIdenticalTo(l.checker, producer, target) {
 					exacts, exact = exacts+1, child

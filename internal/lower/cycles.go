@@ -110,6 +110,9 @@ type cycleFinder struct {
 	allocationUniversalNames map[string]bool
 	allocation               *allocationIndex
 	allocationTests          int
+	// shapeAsks is how many times reachLinks' shapes road has asked the checker whether a shape is assignable to a
+	// node, past mayBeSeenAs, which the prefilter's pins read.
+	shapeAsks int
 
 	// recordSlots are the seeds slotsOf found whose written value may be a record (noteRecordSlot), and
 	// recordCells the captured cells graphTypes seeds, each judged once the graph types are selected
@@ -175,6 +178,7 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 		counter.Add(1)
 	}
 	l.findCyclesFromStart()
+	l.w11Checkpoint("start")
 	// Generated frame/Promise/reaction layouts are IR identities, never checker declarations.
 	// Only their runtime-owned protocol edges are exempt. Source types, including a class
 	// called adamic_async_frame, continue through slotsOf with no name-based escape hatch.
@@ -186,6 +190,7 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 		}
 	}
 	finder := l.cycleDiscovery(modules)
+	l.w11Checkpoint("cycleDiscovery")
 	if l.firstLinkTraps {
 		finder.gathered = &firstLinkFindings{}
 	}
@@ -203,9 +208,11 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 	if err := finder.graphTypes(modules); err != nil {
 		return err
 	}
+	l.w11Checkpoint("graphTypes")
 	if err := finder.jsonReferenceReach(); err != nil {
 		return err
 	}
+	l.w11Checkpoint("jsonReferenceReach")
 	// A delegate is held by the Apple object it's handed to, a slot no declaration shows and no write
 	// can be proven fresh into, since Apple keeps it past the call: one that can reach back to its
 	// holder is a cycle.
@@ -277,18 +284,23 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 		}
 		return finder.findings()
 	}
+	l.w11Checkpoint("capturedLocals")
 	if err := l.resolveCountTypes(modules); err != nil {
 		return err
 	}
+	l.w11Checkpoint("resolveCountTypes")
 	if err := l.nodeProcessStorageABI(modules); err != nil && finder.stop(err, true) {
 		return err
 	}
+	l.w11Checkpoint("nodeProcessStorageABI")
 	if err := l.nodeFSDirectoryClosureABI(); err != nil && finder.stop(err, true) {
 		return err
 	}
+	l.w11Checkpoint("nodeFSDirectoryClosureABI")
 	if err := l.checkLazyViewReads(); err != nil && finder.stop(err, true) {
 		return err
 	}
+	l.w11Checkpoint("checkLazyViewReads")
 	return finder.findings()
 }
 
@@ -985,7 +997,7 @@ func (f *cycleFinder) reachLinks(node cycleNode) []cycleNode {
 		if f.l.isLibraryType(proven, "Function") || len(f.l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) > 0 {
 			for symbol := range f.l.statics {
 				actual := f.l.checker.GetTypeOfSymbol(symbol)
-				if f.l.checker.IsTypeAssignableTo(actual, proven) {
+				if probeAssignable(f.l.checker, actual, proven) {
 					links = append(links, cycleNode{proven: actual})
 				}
 			}
@@ -1006,7 +1018,7 @@ func (f *cycleFinder) reachLinks(node cycleNode) []cycleNode {
 			}
 		}
 		for _, accessor := range f.l.accessorCaptures {
-			if f.l.checker.IsTypeAssignableTo(accessor.holder, proven) {
+			if probeAssignable(f.l.checker, accessor.holder, proven) {
 				for _, local := range f.l.result.Functions[accessor.function].Environment {
 					links = append(links, cycleNode{cell: local + 1})
 				}
@@ -1021,9 +1033,31 @@ func (f *cycleFinder) reachLinks(node cycleNode) []cycleNode {
 			}
 		}
 		// A value seen as this type may be any object type the program has that can be seen as
-		// it, with fields this type doesn't show.
+		// it, with fields this type doesn't show. mayBeSeenAs asks first, and only by the two types' names: it says
+		// no only where both are plain and the shape lacks a name the node requires, a pair the checker's relation
+		// refuses too, so the ask it saves was "not assignable" already and the reach stays exact. Every shape it
+		// can't read by its names, a generic, a callable, a union or anything else not plain, answers maybe, and the
+		// checker decides as before (wall 11 on #wavembw: on tsc's first link this road asked 12M of the 16M pairs
+		// the relation budget holds).
 		for _, shape := range f.shapeCandidates(proven) {
-			if shape != proven && f.l.checker.IsTypeAssignableTo(shape, proven) {
+			if shape == proven {
+				continue
+			}
+			// The cut check, a probe never for main (w11_probe.go): every pair asked of the checker beside
+			// mayBeSeenAs, linked by the checker's answer alone, as before the prefilter.
+			if w11CutOn {
+				if w11CutCheck(f.l.checker, shape, proven, f.mayBeSeenAs(shape, proven), probeAssignable(f.l.checker, shape, proven)) {
+					links = append(links, cycleNode{proven: shape})
+				}
+				continue
+			}
+			if !f.mayBeSeenAs(shape, proven) {
+				w11Dropped.Add(1)
+				continue
+			}
+			f.shapeAsks++
+			w11ShapeAsks.Add(1)
+			if probeAssignable(f.l.checker, shape, proven) {
 				links = append(links, cycleNode{proven: shape})
 			}
 		}
@@ -1083,7 +1117,7 @@ func (f *cycleFinder) closureLinksTo(proven *checker.Type) []cycleNode {
 	assignable := make([]bool, len(f.closures.types))
 	for group, closureType := range f.closures.types {
 		f.closureQueries++
-		assignable[group] = f.l.checker.IsTypeAssignableTo(closureType, proven)
+		assignable[group] = probeAssignable(f.l.checker, closureType, proven)
 	}
 	links := []cycleNode{}
 	for _, capture := range f.closures.captures {
@@ -1108,7 +1142,7 @@ func (f *cycleFinder) deriveRelated(one *checker.Type, other *checker.Type) bool
 	// (the census): the relation judges a fresh type for excess properties, so { name, back } as Named would
 	// otherwise never be what a value seen as Named reaches (#sbvnh96).
 	one, other = f.l.relatedShape(one), f.l.relatedShape(other)
-	return f.l.checker.IsTypeAssignableTo(one, other) || f.l.checker.IsTypeAssignableTo(other, one)
+	return probeAssignable(f.l.checker, one, other) || probeAssignable(f.l.checker, other, one)
 }
 
 // viewAlsoOf is the source types a checked view can hand out as proven that the finder doesn't relate to it

@@ -217,7 +217,7 @@ func (l *lowering) objectCallArguments(node *ast.Node, name string, written []*a
 					}
 					fromType, toType := l.checker.GetTypeOfSymbol(field), l.checker.GetTypeOfSymbol(into)
 					of, known := l.representation(fromType)
-					if !known || (of != ir.Number && of != ir.Boolean && of != ir.String) || !l.enumAssignable(fromType, toType) || !l.enumAssignable(toType, fromType) || !l.checker.IsTypeAssignableTo(fromType, toType) || !l.checker.IsTypeAssignableTo(toType, fromType) {
+					if !known || (of != ir.Number && of != ir.Boolean && of != ir.String) || !l.enumAssignable(fromType, toType) || !l.enumAssignable(toType, fromType) || !probeAssignable(l.checker, fromType, toType) || !probeAssignable(l.checker, toType, fromType) {
 						return refused("source and target field types must agree in both directions with tsc's intersection result; widening, conflicting fields and reference cycles are refused")
 					}
 				}
@@ -230,7 +230,7 @@ func (l *lowering) objectCallArguments(node *ast.Node, name string, written []*a
 			}
 			// Object.assign returns its target, so its result is admitted only as the target's own type: tsc's T & U
 			// must claim nothing the target doesn't already hold (Adamic's ruling on #ny0c3gb, #k8aak04).
-			if !l.checker.IsTypeAssignableTo(target, l.checker.GetTypeAtLocation(node)) {
+			if !probeAssignable(l.checker, target, l.checker.GetTypeAtLocation(node)) {
 				return refused("Object.assign returns its target, and tsc's result type claims more than the target's own type holds")
 			}
 			call.Returns = ir.Object

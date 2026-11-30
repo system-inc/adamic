@@ -288,7 +288,7 @@ func (l *lowering) recordSlotMemberUnique(receiver *ast.Node, declared *checker.
 		}
 		unique = member
 	}
-	return unique != nil && (unique == declared || l.checker.IsTypeAssignableTo(unique, declared) && l.checker.IsTypeAssignableTo(declared, unique) && l.sameRecordStorage(unique, declared, newRecordStorageWalk()) && l.sameRecordStorage(declared, unique, newRecordStorageWalk()))
+	return unique != nil && (unique == declared || probeAssignable(l.checker, unique, declared) && probeAssignable(l.checker, declared, unique) && l.sameRecordStorage(unique, declared, newRecordStorageWalk()) && l.sameRecordStorage(declared, unique, newRecordStorageWalk()))
 }
 
 // recordSlotHeapClasses is each representation recordSlotMemberUnique tells apart at runtime: a scalar by
@@ -395,7 +395,7 @@ func (l *lowering) namedWriteStop(where *ast.Node, receiver *checker.Type, value
 			continue
 		}
 		to := l.checker.GetNonMissingTypeOfSymbol(property)
-		if walk := newRecordStorageWalk(); l.checker.IsReadonlySymbol(property) || !l.checker.IsTypeAssignableTo(from, to) || !l.sameRecordStorage(from, to, walk) {
+		if walk := newRecordStorageWalk(); l.checker.IsReadonlySymbol(property) || !probeAssignable(l.checker, from, to) || !l.sameRecordStorage(from, to, walk) {
 			if walk.bounded {
 				return l.recordStorageBounded(where, from, to)
 			}
@@ -430,13 +430,13 @@ func (l *lowering) sameRecordNamedContracts(from, to, inside, viewed *checker.Ty
 			if other == nil {
 				// A .ts view may drop the source's own contract (droppedContractRead), or add one the record's
 				// values don't promise (addedContractRead), each where every named read holds it.
-				if (l.checker.IsReadonlySymbol(property) || !l.checker.IsTypeAssignableTo(pair[2], t)) && !(index == 0 && l.droppedContractRead(t, inside, viewed)) && !(index == 1 && l.addedContractRead(property, t, inside, viewed)) {
+				if (l.checker.IsReadonlySymbol(property) || !probeAssignable(l.checker, pair[2], t)) && !(index == 0 && l.droppedContractRead(t, inside, viewed)) && !(index == 1 && l.addedContractRead(property, t, inside, viewed)) {
 					return false
 				}
 				continue
 			}
 			u := l.checker.GetNonMissingTypeOfSymbol(other)
-			if l.checker.IsReadonlySymbol(property) != l.checker.IsReadonlySymbol(other) || !l.checker.IsTypeAssignableTo(t, u) || !l.checker.IsTypeAssignableTo(u, t) || !l.sameRecordStorage(t, u, walk) || l.widened(t, u, map[[2]*checker.Type]bool{}) != nil || l.widened(u, t, map[[2]*checker.Type]bool{}) != nil {
+			if l.checker.IsReadonlySymbol(property) != l.checker.IsReadonlySymbol(other) || !probeAssignable(l.checker, t, u) || !probeAssignable(l.checker, u, t) || !l.sameRecordStorage(t, u, walk) || l.widened(t, u, map[[2]*checker.Type]bool{}) != nil || l.widened(u, t, map[[2]*checker.Type]bool{}) != nil {
 				return false
 			}
 		}
@@ -487,7 +487,7 @@ func (l *lowering) droppedContractRead(t, held, seen *checker.Type) bool {
 	if !known || !viewedKnown || of != viewedOf || !l.sameKeeping(held, seen, map[[2]*checker.Type]bool{}) {
 		return false
 	}
-	if !l.checker.IsTypeAssignableTo(t, held) {
+	if !probeAssignable(l.checker, t, held) {
 		return false
 	}
 	stored, known := l.representation(t)
@@ -543,10 +543,10 @@ func (l *lowering) addedContractRead(property *ast.Symbol, t, held, seen *checke
 	if !known || !viewedKnown || of != ir.Union || viewedOf != ir.Union || !l.sameKeeping(held, seen, map[[2]*checker.Type]bool{}) {
 		return false
 	}
-	if !l.checker.IsTypeAssignableTo(t, seen) {
+	if !probeAssignable(l.checker, t, seen) {
 		return false
 	}
-	if !l.checker.IsReadonlySymbol(property) && !l.checker.IsTypeAssignableTo(t, held) {
+	if !l.checker.IsReadonlySymbol(property) && !probeAssignable(l.checker, t, held) {
 		return false
 	}
 	stored, known := l.representation(t)

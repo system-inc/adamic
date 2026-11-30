@@ -67,7 +67,7 @@ func (l *lowering) refuseIncompatibleDestructuredView(pattern, initializer *ast.
 		for _, member := range target.Types() {
 			objects = objects && member.Flags()&checker.TypeFlagsObject != 0 && !l.callableViewContract(member)
 		}
-		if objects && !l.checker.IsTypeAssignableTo(l.checker.GetTypeOfSymbol(sourceField), target) {
+		if objects && !probeAssignable(l.checker, l.checker.GetTypeOfSymbol(sourceField), target) {
 			return &Refused{Where: l.program.Where(binding), What: "a destructured object-union view with an incompatible literal producer", Fix: "build a member of " + l.checker.TypeToString(target) + " before destructuring field " + field}
 		}
 	}

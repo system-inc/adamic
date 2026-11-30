@@ -71,7 +71,7 @@ func (l *lowering) recordUnionDictionaryMember(literal *ast.Node, slot *checker.
 	own := l.checker.GetTypeAtLocation(literal)
 	var found *checker.Type
 	for _, member := range l.definedMembers(slot) {
-		if member.Flags()&checker.TypeFlagsObject == 0 || !l.checker.IsTypeAssignableTo(own, member) {
+		if member.Flags()&checker.TypeFlagsObject == 0 || !probeAssignable(l.checker, own, member) {
 			continue
 		}
 		element := l.recordElement(member)
@@ -855,7 +855,7 @@ func (l *lowering) sameRecordStorage(from, to *checker.Type, walk *recordStorage
 			}
 		}
 		for _, member := range members {
-			if l.checker.IsTypeAssignableTo(from, member) && !l.sameRecordStorage(from, member, walk) {
+			if probeAssignable(l.checker, from, member) && !l.sameRecordStorage(from, member, walk) {
 				return false
 			}
 		}

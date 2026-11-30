@@ -205,7 +205,7 @@ func libraryDeclared(symbol *ast.Symbol) bool {
 func (l *lowering) librarySpreadRefusal(spread librarySpread, candidates map[*checker.Type]string) error {
 	names := []string{}
 	for candidate, name := range candidates {
-		if l.checker.IsTypeAssignableTo(candidate, spread.view) {
+		if probeAssignable(l.checker, candidate, spread.view) {
 			names = append(names, name)
 		}
 	}

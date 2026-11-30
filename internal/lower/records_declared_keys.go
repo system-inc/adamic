@@ -200,7 +200,7 @@ func (l *lowering) declaredKeyMisfit(receiver, written *checker.Type, names map[
 		if names != nil && !names[property.Name] {
 			continue
 		}
-		if walk := newRecordStorageWalk(); l.checker.IsReadonlySymbol(property) || !l.checker.IsTypeAssignableTo(written, l.checker.GetTypeOfSymbol(property)) || !l.sameRecordStorage(written, l.checker.GetNonMissingTypeOfSymbol(property), walk) {
+		if walk := newRecordStorageWalk(); l.checker.IsReadonlySymbol(property) || !probeAssignable(l.checker, written, l.checker.GetTypeOfSymbol(property)) || !l.sameRecordStorage(written, l.checker.GetNonMissingTypeOfSymbol(property), walk) {
 			return property, walk.bounded
 		}
 	}
@@ -254,7 +254,7 @@ func (l *lowering) declaredNarrower(declares, value *checker.Type, skip func(nam
 			continue
 		}
 		declared := l.checker.GetTypeOfSymbol(property)
-		if !l.checker.IsTypeAssignableTo(value, declared) || !l.enumAssignable(value, declared) {
+		if !probeAssignable(l.checker, value, declared) || !l.enumAssignable(value, declared) {
 			return property
 		}
 	}

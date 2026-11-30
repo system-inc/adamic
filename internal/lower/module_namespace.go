@@ -100,7 +100,7 @@ func (l *lowering) namespaceEnumView(node *ast.Node) (*ast.Node, error) {
 		if field.Value.Type() == ir.Number {
 			held = l.checker.GetNumberType()
 		}
-		if !l.checker.IsTypeAssignableTo(held, infos[0].ValueType()) {
+		if !probeAssignable(l.checker, held, infos[0].ValueType()) {
 			return nil, nil
 		}
 	}

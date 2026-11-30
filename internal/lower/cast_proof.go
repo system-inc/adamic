@@ -130,7 +130,7 @@ func (l *lowering) castOptionalFields(source, target *checker.Type, seen map[[2]
 	}
 	if target.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range target.Types() {
-			if l.checker.IsTypeAssignableTo(source, member) && l.castOptionalFields(source, member, seen) {
+			if probeAssignable(l.checker, source, member) && l.castOptionalFields(source, member, seen) {
 				return true
 			}
 		}
@@ -191,7 +191,7 @@ func (l *lowering) unbrandedCastSource(source, target *checker.Type) *checker.Ty
 	changed := false
 	kept := make([]*checker.Type, 0, len(members))
 	for _, member := range members {
-		if !l.checker.IsTypeAssignableTo(member, target) {
+		if !probeAssignable(l.checker, member, target) {
 			// A chain is as long as its interfaces; the bound only fails closed, leaving a deeper member branded.
 			for depth := 0; depth < 16; depth++ {
 				base, _ := l.phantomExtension(member)
@@ -392,7 +392,7 @@ func (l *lowering) castProofAt(node *ast.Node, beforeRelationViews bool) (castPr
 	var upcastFailure error
 	// A structural assignability result is only an upcast candidate. Nominal
 	// downcasts may also look assignable, but still need their runtime identity check.
-	if l.checker.IsTypeAssignableTo(source, target) || l.checker.IsTypeAssignableTo(l.checker.GetWidenedType(source), target) {
+	if probeAssignable(l.checker, source, target) || probeAssignable(l.checker, l.checker.GetWidenedType(source), target) {
 		err := l.provenRelation(node, as.Expression, l.checker.GetTypeAtLocation(node))
 		if err == nil {
 			return castProof{}, nil
@@ -418,7 +418,7 @@ func (l *lowering) castProofAt(node *ast.Node, beforeRelationViews bool) (castPr
 		}
 	}
 
-	if !allClasses && l.checker.IsTypeAssignableTo(source, target) {
+	if !allClasses && probeAssignable(l.checker, source, target) {
 		if err := l.refuseWidening(node); err != nil {
 			if reason, ok := err.(*Refused); ok {
 				reason.Fix += "; " + l.castRepair(node)
@@ -532,7 +532,7 @@ func (l *lowering) castRoad(node *ast.Node, source, target *checker.Type, stop f
 			}
 			viewTarget = ok
 		}
-		if source.Flags()&checker.TypeFlagsObject != 0 && viewTarget && fromKnown && toKnown && from == ir.Object && to == ir.Object && !isClassInstance(target) && l.checker.IsTypeAssignableTo(target, source) && l.widened(target, source, map[[2]*checker.Type]bool{}) == nil && len(l.checker.GetIndexInfosOfType(target)) == 0 {
+		if source.Flags()&checker.TypeFlagsObject != 0 && viewTarget && fromKnown && toKnown && from == ir.Object && to == ir.Object && !isClassInstance(target) && probeAssignable(l.checker, target, source) && l.widened(target, source, map[[2]*checker.Type]bool{}) == nil && len(l.checker.GetIndexInfosOfType(target)) == 0 {
 			return castProof{structuralView: true}, nil
 		}
 
@@ -590,7 +590,7 @@ func (l *lowering) absentArm(source, target *checker.Type) *checker.Type {
 	}
 	present := l.checker.GetNonNullableType(source)
 	if others == 1 {
-		if !l.plainViewObject(present) || !l.plainViewObject(target) || l.checker.IsTypeAssignableTo(present, target) {
+		if !l.plainViewObject(present) || !l.plainViewObject(target) || probeAssignable(l.checker, present, target) {
 			return nil
 		}
 		return present

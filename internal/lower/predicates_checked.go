@@ -577,7 +577,7 @@ func (l *lowering) checkedPredicateTagDomainSeen(source, target *checker.Type, p
 	for _, member := range members {
 		held := l.fieldLiteral(member, "kind")
 		if held == nil && positive {
-			if field := l.checker.GetPropertyOfType(member, "kind"); member.Flags()&checker.TypeFlagsPrimitive == 0 && field != nil && l.tagHoldsAnyNumber(l.checker.GetTypeOfSymbol(field)) && !l.checker.IsTypeAssignableTo(member, target) {
+			if field := l.checker.GetPropertyOfType(member, "kind"); member.Flags()&checker.TypeFlagsPrimitive == 0 && field != nil && l.tagHoldsAnyNumber(l.checker.GetTypeOfSymbol(field)) && !probeAssignable(l.checker, member, target) {
 				return false
 			}
 			continue
@@ -590,10 +590,10 @@ func (l *lowering) checkedPredicateTagDomainSeen(source, target *checker.Type, p
 			return false
 		}
 		// A member whose kind is a one-member enum's member holds any number, so the wanted value too.
-		if positive && l.tagHoldsAnyNumber(held) && !l.checker.IsTypeAssignableTo(member, target) {
+		if positive && l.tagHoldsAnyNumber(held) && !probeAssignable(l.checker, member, target) {
 			return false
 		}
-		if key == wanted && !l.checker.IsTypeAssignableTo(member, target) {
+		if key == wanted && !probeAssignable(l.checker, member, target) {
 			return false
 		}
 	}

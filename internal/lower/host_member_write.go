@@ -326,7 +326,7 @@ func (l *lowering) hostMemberHolder(write hostMemberWrite, store ir.SetProperty,
 			continue
 		}
 		slot := l.checker.GetTypeOfSymbol(property)
-		if !l.enumAssignable(value, slot) || !l.checker.IsTypeAssignableTo(value, slot) {
+		if !l.enumAssignable(value, slot) || !probeAssignable(l.checker, value, slot) {
 			return l.notYet(write.target, l.hostMemberWriting(write, store)+" of a value of type "+l.checker.TypeToString(value)+", which the object, also held as "+l.checker.TypeToString(member)+", can't hold: its "+store.Name+" there is "+l.checker.TypeToString(slot))
 		}
 	}

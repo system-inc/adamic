@@ -168,7 +168,7 @@ func (l *lowering) elementsSeenAs(stored *checker.Type, viewed *checker.Type, bu
 	visited[[2]*checker.Type{stored, viewed}] = true
 	for _, storedMember := range l.heldMembers(stored) {
 		for _, viewedMember := range l.heldMembers(viewed) {
-			if !l.checker.IsTypeAssignableTo(storedMember, viewedMember) {
+			if !probeAssignable(l.checker, storedMember, viewedMember) {
 				continue
 			}
 			inside, seen := l.containers(storedMember), l.containers(viewedMember)

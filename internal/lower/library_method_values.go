@@ -457,7 +457,7 @@ func (l *lowering) delayedArrayWritesFit(node, receiver *ast.Node, name string, 
 		// type, element by element, by the same check.
 		for _, other := range written {
 			inside := l.elementTypeOfArray(l.checker.GetTypeAtLocation(other))
-			if element == nil || inside == nil || !l.checker.IsTypeAssignableTo(inside, element) {
+			if element == nil || inside == nil || !probeAssignable(l.checker, inside, element) {
 				return l.notYet(other, "a delayed concat of an array whose elements aren't the receiver's element type")
 			}
 			if err := l.refuseInSlot(other, l.checker.GetTypeAtLocation(receiver)); err != nil {
@@ -468,7 +468,7 @@ func (l *lowering) delayedArrayWritesFit(node, receiver *ast.Node, name string, 
 		return nil
 	}
 	for _, value := range values {
-		if element == nil || !l.checker.IsTypeAssignableTo(l.checker.GetTypeAtLocation(value), element) {
+		if element == nil || !probeAssignable(l.checker, l.checker.GetTypeAtLocation(value), element) {
 			return l.notYet(value, "a delayed "+name+" writing a value that isn't the receiver's element type")
 		}
 		// The argument site's own checks, every rule of them, against the slot lib's any hides:
