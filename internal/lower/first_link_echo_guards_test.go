@@ -88,16 +88,17 @@ func firstLinkEchoRows(t *testing.T, program *ir.Program, err error, want [][2]s
 
 // Every construct lowering holds as unlowerable where it can't return an error is held in a first-link lowering,
 // and one inside a unit trapped already is passed over, its code the stub (firstLinkHeldStops, #nxb3xh1). inner,
-// hoisted in outer, holds one, a function value capturing the variable its own initializer declares, then
-// Math.random traps outer; live holds another. Only live's traps, as unlowerable, with no Echo: on tsc
+// hoisted in outer, holds one, a method in an object literal seen as an overloaded method, then Math.random
+// traps outer; live's pick holds another, a unit of its own. (Until #dv99xzy each held a function value capturing the variable its own initializer
+// declares, which lowers now.) Only live's traps, as unlowerable, with no Echo: on tsc
 // createScanner's scanNumber was the first held, inside createScanner trapped by its var, an Echo that abandoned the
 // judgment, and live's was never held at all.
 // Mutants (first_link_echo_guards.mutants.md): the trapped unit's pass-over dropped, an Echo and an abandoned
 // judgment; every construct held but the first dropped, and live's row goes missing.
 func TestFirstLinkUnlowerableInATrappedUnitIsPassedOver(t *testing.T) {
 	t.Parallel()
-	program, err := lowerFirstLink(t, "function outer(): number {\n\tfunction inner(): number {\n\t\tconst self = (): number => self.length;\n\t\treturn self();\n\t}\n\treturn Math.random() + inner();\n}\nfunction live(): number {\n\tconst me = (): number => me.length;\n\treturn me();\n}\nconsole.log(`${outer() + live()}`);\n", true)
-	firstLinkEchoRows(t, program, err, [][2]string{{"main.a outer.inner.self.anonymous_1", "Body"}, {"main.a outer", "Body"}, {"main.a live.me.anonymous_1", "Body"}, {"main.a live", "unlowerable"}})
+	program, err := lowerFirstLink(t, "function outer(): number {\n\tfunction inner(): number {\n\t\tconst box: { pick(x: number): number; pick(x: number, y: number): number } = { pick(x: number, y?: number): number { return y === undefined ? x : x + y; } };\n\t\treturn box.pick(1);\n\t}\n\treturn Math.random() + inner();\n}\nfunction live(): number {\n\tconst box: { pick(x: number): number; pick(x: number, y: number): number } = { pick(x: number, y?: number): number { return y === undefined ? x : x + y; } };\n\treturn box.pick(2);\n}\nconsole.log(`${outer() + live()}`);\n", true)
+	firstLinkEchoRows(t, program, err, [][2]string{{"main.a outer", "Body"}, {"main.a live.box.pick", "unlowerable"}})
 }
 
 // A function declared in a unit and lowered before the unit's body stopped, a hoisted nested declaration, is the
