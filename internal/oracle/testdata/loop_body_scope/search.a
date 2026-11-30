@@ -1,7 +1,8 @@
-// The visits that break out of their loop, with a rest packed in each iteration (#9grybqc): wide's
-// type is admitted by each callback's, so each call collects wide's rest from the element, the
-// index's number and the array. A search that finds lets go of the iteration's pack before it
-// breaks, and so does a some or an every that settles early. Node prints:
+// The visits that break out of their loop, with a rest packed in each iteration (#9grybqc): wide's type is admitted by
+// Test's, the type of each callback, and box's call is keyed by Test too, a call the allocation flow graph can't bound,
+// so Test's row holds every function value assignable to it (lower's count_types_reach.go, rule 3) and each call
+// collects wide's rest from the element, the index's number and the array. A search that finds lets go of the
+// iteration's pack before it breaks, and so does a some or an every that settles early. Node prints:
 //
 //	true false
 //	wasp
@@ -10,12 +11,21 @@
 //	true
 //	false
 //	ant wasp
+//	true
+type Test = (word: string, index: number) => boolean;
 const wide = (...items: (string | number | string[])[]): boolean => items.length > 2;
 console.log(`${wide('x', 1, ['y'])} ${wide('x')}`);
 const words = 'ant bee wasp cat'.split(' ');
-console.log(words.find((word, index) => word.length > 3 && index > 0) ?? 'none');
-console.log(words.findLast((word, index) => word.length === 3 && index < 3) ?? 'none');
-console.log(`${words.findIndex((word, index) => word.length > 3 && index > 0)}`);
-console.log(`${words.some((word, index) => word === 'wasp' && index === 2)}`);
-console.log(`${words.every((word, index) => word.length + index < 6)}`);
-console.log(words.filter((word, index) => index % 2 === 0).join(' '));
+const long: Test = (word, index) => word.length > 3 && index > 0;
+const short: Test = (word, index) => word.length === 3 && index < 3;
+const wasp: Test = (word, index) => word === 'wasp' && index === 2;
+const small: Test = (word, index) => word.length + index < 6;
+const even: Test = (word, index) => index % 2 === 0;
+const box: { test: Test } = { test: long };
+console.log(words.find(long) ?? 'none');
+console.log(words.findLast(short) ?? 'none');
+console.log(`${words.findIndex(long)}`);
+console.log(`${words.some(wasp)}`);
+console.log(`${words.every(small)}`);
+console.log(words.filter(even).join(' '));
+console.log(`${box.test('bees', 1)}`);

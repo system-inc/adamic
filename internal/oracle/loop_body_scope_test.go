@@ -20,6 +20,11 @@ import (
 // (rest_fixed_view's r19), and Array.from refuses a first parameter that's a rest.
 var loopBodyScopePrograms = []string{"q1", "map", "for_each", "reduce", "map_for_each", "array_from", "search", "mapped", "throw"}
 
+// loopBodyScopeUnpacked are the pins that pack no rest any more, each with why, held to Node and the leak check alone:
+// Array.from takes only an arrow written in place, whose type no other call can share, so lowering's reach cut bounds
+// each Array.from call by its own arrow, and its layout collects no other function's rest (#wavembw).
+var loopBodyScopeUnpacked = map[string]string{"array_from": "Array.from takes only an arrow written in place, so its layout holds that arrow alone"}
+
 // packedSlotBySlot is copyRest's C for a pack whose slots the rest doesn't hold alike, each slot read
 // out of the call's compound literal by its index (restSlot): no other C reads a slot that way.
 var packedSlotBySlot = regexp.MustCompile(`\}\[[0-9]+\]\.(reference|number|boolean|maybe_boolean)\b`)
@@ -27,8 +32,8 @@ var packedSlotBySlot = regexp.MustCompile(`\}\[[0-9]+\]\.(reference|number|boole
 // TestLoopBodyScope holds each pin to Node natively under ASan and UBSan, on the release build and on
 // the JavaScript backend, and natively it must let go of everything: a pack let go of past the loop's
 // closing brace is C clang refuses, and one never let go of is a leak (emit_ownership.go's iteration).
-// Each program must pack a rest slot by slot, where the index's number is boxed into a union's rest or
-// is left undefined in a rest that can't hold it, never retained as a reference (copyRest): should
+// Each program but loopBodyScopeUnpacked's must pack a rest slot by slot, where the index's number is boxed into a
+// union's rest or is left undefined in a rest that can't hold it, never retained as a reference (copyRest): should
 // lowering stop packing these rests, the pins no longer reach what they hold, and this says so.
 // Mutants are in testdata/loop_body_scope/mutants.md.
 func TestLoopBodyScope(t *testing.T) {
@@ -62,7 +67,7 @@ func TestLoopBodyScope(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Lower: %v", err)
 			}
-			if !packedSlotBySlot.MatchString(native.C(program)) {
+			if _, unpacked := loopBodyScopeUnpacked[name]; !unpacked && !packedSlotBySlot.MatchString(native.C(program)) {
 				t.Fatalf("no rest is packed slot by slot in %s's C", entry.Name())
 			}
 			sanitized, binary := natively(t, program)
