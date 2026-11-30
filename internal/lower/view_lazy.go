@@ -182,6 +182,7 @@ func (l *lowering) checkLazyViewReads() error {
 		return err
 	}
 	w13Enter("findCycles: checkLazyViewReads: judgeCheckedViewReads")
+	w13Run.judged = true
 	return l.judgeCheckedViewReads(nil)
 }
 

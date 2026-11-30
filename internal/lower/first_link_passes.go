@@ -95,6 +95,7 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 			}
 			row.Suspect = row.Suspect || index > 0
 			if row.Kind == "Error" {
+				w13Taken(name, "error", row)
 				// It names no site to place, and running the pass again could meet it again.
 				l.firstLinkRecord(row, nil)
 				l.firstLinkRewriteSkip(name, rewrites)
@@ -104,6 +105,7 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 			}
 			unit := l.firstLinkPassUnit(row.Site)
 			if firstLinkWithin(unit, trapped) {
+				w13Taken(name, "withinThisRunsTrap", row)
 				continue
 			}
 			words := row.Kind + ": " + row.Reason
@@ -116,17 +118,20 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 			// new finding at a recorded site is recorded, as the unit's own row, its unit trapped already.
 			if isGathered && seen[row.Site] && unit != nil {
 				if recorded[key] {
+					w13Taken(name, "repeat", row)
 					l.firstLinkRepeatPassedOver(name, row.Site, words)
 					continue
 				}
 				recorded[key], recordedNew = true, true
 				row.Unit = l.firstLinkUnitName(unit)
+				w13Taken(name, "newWordsAtASeenSite", row)
 				l.firstLinkRecord(row, nil)
 				continue
 			}
 			_, echo := l.firstLinkTrappedAt(unit)
 			switch {
 			case unit == nil || seen[row.Site]:
+				w13Taken(name, "gap", row)
 				row.Kind, row.Reason = "Gap", row.Kind+": "+row.Reason
 				l.firstLinkRecord(row, nil)
 				l.firstLinkRewriteSkip(name, rewrites)
@@ -134,6 +139,7 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 				rerun = false
 				continue
 			case echo:
+				w13Taken(name, "echo", row)
 				row.Unit, row.Echo = l.firstLinkUnitName(unit), true
 				l.firstLinkRecord(row, nil)
 				l.firstLinkRewriteSkip(name, rewrites)
@@ -145,6 +151,7 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 			recorded[key], recordedNew = true, true
 			trapped[unit] = true
 			row.Unit = l.firstLinkUnitName(unit)
+			w13Taken(name, "trap", row)
 			l.firstLinkStubUnit(unit, l.firstLinkRecord(row, unit))
 		}
 		// A gathered run that recorded nothing new met only what earlier runs recorded, so a run again would too.

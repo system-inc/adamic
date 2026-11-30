@@ -515,7 +515,25 @@ func (l *lowering) checkViewArrays() error {
 		return false
 	}
 	var refused error
+	if w13 {
+		w13Run.casts = len(program.ViewArrayCasts)
+		w13Run.uses = len(program.ViewArrayUses)
+		w13Run.castsTrapped, w13Run.usesTrapped = 0, 0
+		for _, cast := range program.ViewArrayCasts {
+			if l.firstLinkSkipsAt(cast.Where) {
+				w13Run.castsTrapped++
+			}
+		}
+		for _, use := range program.ViewArrayUses {
+			if l.firstLinkSkipsAt(use.Where) {
+				w13Run.usesTrapped++
+			}
+		}
+	}
 	stop := func(where, member string) {
+		if w13 {
+			w13Run.viewStop(where == program.Source, where+" "+member)
+		}
 		if refused == nil {
 			refused = &NotYet{Where: where, What: "a checked view's array read through " + member + " (not checked yet)"}
 		}
@@ -533,6 +551,12 @@ func (l *lowering) checkViewArrays() error {
 			unsafe = unsafe || writable[site]
 		}
 		if unsafe {
+			if w13 {
+				w13Run.castStops++
+				if l.firstLinkSkipsAt(cast.Where) {
+					w13Run.castStopsTrapped++
+				}
+			}
 			return &NotYet{Where: cast.Where, What: "a cast that makes a viewed readonly array writable"}
 		}
 	}
@@ -540,7 +564,14 @@ func (l *lowering) checkViewArrays() error {
 		return viewArrayAggregate(array) && demanded(array)
 	}
 	for _, use := range program.ViewArrayUses {
-		if (!use.Whole && demanded(use.Array)) || (use.Whole && wholeDemanded(use.Array)) {
+		stops := (!use.Whole && demanded(use.Array)) || (use.Whole && wholeDemanded(use.Array))
+		if w13 && stops {
+			w13Run.useStops++
+			if l.firstLinkSkipsAt(use.Where) {
+				w13Run.useStopsTrapped++
+			}
+		}
+		if stops {
 			stop(use.Where, use.Member)
 		}
 	}
@@ -701,6 +732,9 @@ func (l *lowering) checkViewArrays() error {
 			}
 		}
 		if check != nil && program.ViewLegacyNullArrays && (needed || check.Contract == 0) {
+			if w13 {
+				w13Run.viewStop(false, check.Where+" legacy null")
+			}
 			if refused == nil {
 				refused = &NotYet{Where: check.Where, What: "an array element read in a program with legacy nullable-pointer storage"}
 			}
