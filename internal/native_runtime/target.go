@@ -169,7 +169,10 @@ func ArchiverName(compiler string) string {
 
 // WASILinkFlags selects commands unless the driver emitted a request handler.
 func WASILinkFlags(options Options) []string {
-	flags := []string{"-Wl,-z,stack-size=131072", "-Wl,--strip-debug"}
+	// The stack goes first, below the data, so a frame that runs past its 128 KiB reaches address 0 and traps out of
+	// bounds rather than writing over static data, malloc's state among it. Emitted code still panics before that,
+	// through ADAMIC_CHECK_STACK; this stops the runtime C that recurses without the check (TestWASIStackOverflowTraps).
+	flags := []string{"-Wl,-z,stack-size=131072", "-Wl,--stack-first", "-Wl,--strip-debug"}
 	if !options.Request {
 		return append(flags, "-mexec-model=command")
 	}

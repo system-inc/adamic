@@ -93,6 +93,27 @@ code is 1 instead of Adamic's panic.
 Held by: `stack_forever.a`, `stack_tail_call.a` and `stack_overflow.a`, and a mutant that swaps in the
 native check.
 
+## The stack sits below the data
+
+Linear memory has no guard page. wasm-ld's default puts the linear stack above the program's static data, and
+the stack grows down, so a frame that ran past its end used to write over that data, malloc's state among it,
+and the program went on with memory it couldn't trust. Every module now links with `-Wl,--stack-first`
+(`WASILinkFlags` in `internal/native_runtime/target.go`), which puts the stack at the bottom of linear memory
+and the data above it. Running past the stack now reaches address 0 and the next store falls outside linear
+memory, so the engine stops the module with an out-of-bounds trap and the data is never touched.
+
+- Emitted code still stops first. `ADAMIC_CHECK_STACK` panics 16 KiB above `__stack_low`, which wasm-ld still
+  defines, so a program's own recursion gives Node's `RangeError` and exit 70, as before.
+- The trap is for C that recurses without that check: the runtime's own recursion, such as its regex compiler
+  on deeply nested patterns. The module ends on the trap with its buffered output lost, which is loud,
+  rather than going on wrong.
+- The stack stays 128 KiB (`-Wl,-z,stack-size=131072`), so recursion depths are unchanged.
+
+Held by: `TestWASIStackOverflowTraps`, which links a C program whose unchecked recursion needs twice the
+stack, beside a 512 KiB static array, with the flags `WASILinkFlags` gives a command. It must trap out of bounds
+and never print the array's checksum. Without `--stack-first` it prints a wrong checksum instead
+(`internal/native/wasm_stack.mutants.md`).
+
 ## Exceptions
 
 WASI SDK's `setjmp` and `longjmp` need Wasm exception handling, which isn't enabled.
