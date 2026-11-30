@@ -256,7 +256,7 @@ func runAgreement(agreement agreementRun) error {
 			break
 		}
 	}
-	runner := &programRunner{headTree: headTree, scratch: scratch, compiler: compiler, limit: agreement.limit, nativeFlags: []string{"--sanitize"}, nativeEnv: []string{"ASAN_OPTIONS=detect_leaks=0"}, negatives: agreement.negatives, runtimeStops: agreement.runtimeStops, divergences: agreement.divergences, jsonTypes: jsonTypesTool(agreement.root, scratch, result.Head, agreement.jsonTypesBinary), compileLimit: agreement.compileLimit}
+	runner := &programRunner{headTree: headTree, scratch: scratch, compiler: compiler, limit: agreement.limit, nativeFlags: []string{"--sanitize"}, nativeEnv: []string{"ASAN_OPTIONS=detect_leaks=1"}, negatives: agreement.negatives, runtimeStops: agreement.runtimeStops, divergences: agreement.divergences, jsonTypes: jsonTypesTool(agreement.root, scratch, result.Head, agreement.jsonTypesBinary), compileLimit: agreement.compileLimit}
 	// One native build first, with room to make the runtime's archives, so no program's own build has to.
 	if clang && accepted > 0 {
 		progress("building the native runtime")
