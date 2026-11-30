@@ -503,7 +503,17 @@ switch (n.kind) {
 }
 work(make(0) as A | B | C);
 `},
-		{"a parameter declared at the union", kindUnionOwnModel + kindUnionOwnHonest + `function bump(n: A | B): void {
+	} {
+		t.Run(probe.name, func(t *testing.T) {
+			t.Parallel()
+			lowersAndAgreesWithNodeAs(t, probe.source, ".ts")
+		})
+	}
+}
+
+// The only argument is narrowed by a tag test after its checked cast. Keep
+// the proof's write observable in both backends, at the same value Node sees.
+const kindUnionDirectCallerSource = kindUnionOwnModel + kindUnionOwnHonest + `function bump(n: A | B): void {
   n.f = 5;
 }
 const n = make(0) as A | B | C;
@@ -511,12 +521,25 @@ if (n.kind !== "c") {
   bump(n);
   console.log(String(n.f));
 }
-`},
-	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			lowersAndAgreesWithNodeAs(t, probe.source, ".ts")
-		})
+`
+
+func TestKindUnionParameterDirectCallerAgreement(t *testing.T) {
+	program := lowersAndAgreesWithNodeAs(t, kindUnionDirectCallerSource, ".ts")
+	if code, out, errs := brandedNative(t, program); code != 0 || out != "5\n" || errs != "" {
+		t.Fatalf("sanitized native exit %d, stdout %q, stderr %q; want 5, as Node prints", code, out, errs)
+	}
+}
+
+// The first call's proof cannot stand for the second direct call. The second
+// caller's declared union alone gives no evidence of a checked tag.
+func TestKindUnionParameterSecondUntestedCaller(t *testing.T) {
+	_, err := lowerSourceAs(t, kindUnionDirectCallerSource+`function another(n: A | B): void {
+    bump(n);
+}
+`, ".ts")
+	var stop *NotYet
+	if !errors.As(err, &stop) || stop.What != kindUnionOwnWhole {
+		t.Fatalf("want the original NotYet %q, got %v", kindUnionOwnWhole, err)
 	}
 }
 

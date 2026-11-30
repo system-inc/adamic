@@ -40,6 +40,13 @@ type tagFixedIndex struct {
 	answers           map[tagFixedQuestion][]tagFixedStop
 }
 
+// tagFixedPrograms is the per-program cache that lives outside lowering.go.
+// Its answers depend only on the program's AST and checker, so fresh
+// lowerings, speculative copies and census units all share it. The weak
+// program key does not keep the loaded program alive, and the cleanup
+// removes its entry and releases the indexed checker and nodes. Statecopy
+// (TestLatentSpeculativePrivateIRFields) has no lowering field to list or
+// copy for this cache.
 var tagFixedPrograms sync.Map
 
 func (l *lowering) fixedTagIndex() *tagFixedIndex {
