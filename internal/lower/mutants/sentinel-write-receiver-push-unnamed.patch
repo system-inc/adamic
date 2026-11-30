@@ -1,0 +1,13 @@
+diff --git a/internal/lower/sentinel_writes.go b/internal/lower/sentinel_writes.go
+index b22d3362cd..8b3ccbc61f 100644
+--- a/internal/lower/sentinel_writes.go
++++ b/internal/lower/sentinel_writes.go
+@@ -67,8 +67,6 @@ func (l *lowering) sentinelDeclaration(leaf *ast.Node) *ast.Node {
+ // holds some other way fails closed. A property store counts only on an array receiver, its length.
+ func sentinelWriteReceiver(node any) (receiver ir.Expression, unknown bool) {
+ 	switch write := node.(type) {
+-	case ir.ArrayPush:
+-		receiver = write.Array
+ 	case ir.ArraySplice:
+ 		receiver = write.Array
+ 	case ir.ArraySort:

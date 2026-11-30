@@ -51,6 +51,7 @@ WHOLE_PROGRAM_PHASES = {
     "checkRecordGuardedReads",
     "checkRegExpServedValues",
     "checkRelationViewsTaken",
+    "checkSentinelWrites",
     "checkSlotWrites",
     "checkSourceSlotPending",
     "checkSpreadPrototypeMembers",
