@@ -1,0 +1,39 @@
+diff --git a/internal/javascript/regexp_wildcard.generated.js b/internal/javascript/regexp_wildcard.generated.js
+index 4420c0d4f2..a6d3d1350d 100644
+--- a/internal/javascript/regexp_wildcard.generated.js
++++ b/internal/javascript/regexp_wildcard.generated.js
+@@ -34,7 +34,7 @@ function sub(s, mode) {
+         }
+         if (take(s, "\\")) {
+             let escaped = unit(s);
+-            if (escaped < 0 || escaped > 65535 || raw(escaped) || escaped == 42 || escaped == 63) return false;
++            if (escaped < 0 || escaped > 65535 || (raw(escaped) && escaped != 49) || escaped == 42 || escaped == 63) return false;
+             continue;
+         }
+         let before = s.at;
+diff --git a/internal/native_runtime/c/regexp_compile_wildcard.h b/internal/native_runtime/c/regexp_compile_wildcard.h
+index 60434ca61a..b8fe22ce40 100644
+--- a/internal/native_runtime/c/regexp_compile_wildcard.h
++++ b/internal/native_runtime/c/regexp_compile_wildcard.h
+@@ -49,7 +49,7 @@ static bool sub(wildcard_state *s, int mode) {
+         }
+         if (take(s, "\\")) {
+             int escaped = unit(s);
+-            if (escaped < 0 || escaped > 65535 || raw(escaped) || escaped == 42 || escaped == 63) return false;
++            if (escaped < 0 || escaped > 65535 || (raw(escaped) && escaped != 49) || escaped == 42 || escaped == 63) return false;
+             continue;
+         }
+         size_t before = s->at;
+diff --git a/internal/regexp/wildcard/grammar.txt b/internal/regexp/wildcard/grammar.txt
+index d3797bda61..40db5521b2 100644
+--- a/internal/regexp/wildcard/grammar.txt
++++ b/internal/regexp/wildcard/grammar.txt
+@@ -24,7 +24,7 @@ BOOL sub(STATE s, INT mode) {
+         }
+         if (take(s, "\\")) {
+             INT escaped = unit(s);
+-            if (escaped < 0 || escaped > 65535 || raw(escaped) || escaped == 42 || escaped == 63) return false;
++            if (escaped < 0 || escaped > 65535 || (raw(escaped) && escaped != 49) || escaped == 42 || escaped == 63) return false;
+             continue;
+         }
+         INDEX before = s.at;

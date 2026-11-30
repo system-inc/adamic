@@ -78,6 +78,11 @@ func (e *emitter) evaluate(expression ir.Expression) string {
 		// An immortal literal, so it's neither owned nor released, as BooleanToString's isn't.
 		return e.snapshot(ir.String, fmt.Sprintf("adamic_object_to_string((const void *)(%s))", e.value(expression.Value)))
 	case ir.RegExpNew:
+		if expression.Wildcard {
+			pattern := e.value(expression.Arguments[0])
+			flags := e.value(expression.Arguments[1])
+			return e.own(ir.Object, fmt.Sprintf("adamic_regex_wildcard_new(%s, %s)", pattern, flags))
+		}
 		for _, argument := range expression.Arguments {
 			e.value(argument)
 		}
