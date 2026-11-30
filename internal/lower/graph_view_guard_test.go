@@ -127,7 +127,7 @@ func judgeGraphViewGuardRows(t *testing.T, lowered *lowering, types map[string]*
 			t.Fatalf("%s: a type isn't declared", row.name)
 		}
 		lowered.viewSources = []viewSource{view}
-		err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
+		err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard(false)
 		if row.want == "" {
 			if err != nil {
 				t.Errorf("%s: got %v, want the view to pass the guard", row.name, err)
@@ -247,7 +247,7 @@ func TestGraphViewGuardRoads(t *testing.T) {
 			t.Fatalf("%s: a type isn't declared", row.name)
 		}
 		lowered.viewSources = []viewSource{{source: types[row.source], target: types[row.target], node: nodes[row.target]}}
-		err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
+		err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard(false)
 		var notYet *NotYet
 		if !errors.As(err, &notYet) || !strings.Contains(notYet.What, row.want) {
 			t.Errorf("%s: got %v, want NotYet holding %q", row.name, err, row.want)
@@ -320,7 +320,7 @@ func TestGraphHostViewIsNotYet(t *testing.T) {
 		if types[row.source] == nil || types[row.target] == nil {
 			t.Fatalf("%s: a type isn't declared", row.name)
 		}
-		err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).graphAdoptionBoundary()
+		err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).graphAdoptionBoundary(false)
 		if row.want == "" {
 			if err != nil {
 				t.Errorf("%s: got %v, want the boundary to pass", row.name, err)
@@ -348,7 +348,7 @@ func TestGraphDynamicShapeWithoutSiteIsRefused(t *testing.T) {
 	lowered.viewSources = nil
 	lowered.graphDynamicSite = nil
 	lowered.result.Main = append(lowered.result.Main, ir.Evaluate{Value: ir.DynamicProperty{Object: ir.Undefined{}, Name: "late"}})
-	err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).graphAdoptionBoundary()
+	err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).graphAdoptionBoundary(false)
 	var refused *Refused
 	if !errors.As(err, &refused) || refused.What != "a dynamic-shape object in a graph program" || refused.Where != lowered.result.Source {
 		t.Fatalf("got %v, want the dynamic-shape refusal at the program %q", err, lowered.result.Source)
@@ -381,7 +381,7 @@ func TestGraphViewGuardUntaggedArms(t *testing.T) {
 			t.Fatalf("%s: a type isn't declared", row.name)
 		}
 		lowered.viewSources = []viewSource{{source: types[row.source], target: types[row.target], node: nodes[row.target], untagged: row.untagged}}
-		err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
+		err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard(false)
 		if row.want == nil {
 			if err != nil {
 				t.Errorf("%s: got %v, want the guard to pass", row.name, err)
