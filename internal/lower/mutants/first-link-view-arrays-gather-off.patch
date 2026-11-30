@@ -1,0 +1,11 @@
+--- a/internal/lower/view_arrays.go
++++ b/internal/lower/view_arrays.go
+@@ -528,7 +528,7 @@
+ 	var gathered firstLinkFindings
+ 	// take keeps finding: the first, in any lowering but a first-link one, and every one in a first-link one.
+ 	take := func(finding error) {
+-		if l.firstLinkTraps {
++		if false {
+ 			gathered.add(finding)
+ 			return
+ 		}

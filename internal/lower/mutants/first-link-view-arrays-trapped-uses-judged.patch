@@ -1,0 +1,11 @@
+--- a/internal/lower/view_arrays.go
++++ b/internal/lower/view_arrays.go
+@@ -577,7 +577,7 @@
+ 		return viewArrayAggregate(array) && demanded(array)
+ 	}
+ 	for _, use := range program.ViewArrayUses {
+-		if ((!use.Whole && demanded(use.Array)) || (use.Whole && wholeDemanded(use.Array))) && !l.firstLinkSkipsAt(use.Where) {
++		if ((!use.Whole && demanded(use.Array)) || (use.Whole && wholeDemanded(use.Array))) {
+ 			stop(use.Where, use.Member)
+ 			if l.firstLinkTraps {
+ 				stoppedUses[use.Member] = append(stoppedUses[use.Member], use.Array)

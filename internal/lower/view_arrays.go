@@ -6,7 +6,12 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 	"reflect"
 	"strings"
+	"sync/atomic"
 )
+
+// viewArraysRuns, when a test sets it, counts checkViewArrays' runs, so a pin holds a first link to the number of
+// runs its findings take rather than to a clock. It's nil outside that test.
+var viewArraysRuns atomic.Pointer[atomic.Int64]
 
 // Mutability belongs to the array type, independently of whether its containing
 // property is readonly. Optional and union fields retain every array arm's rule.
@@ -376,7 +381,23 @@ func elementContractCheckable(program *ir.Program, id ir.ViewContractID, seen ma
 	return false
 }
 
+// checkViewArrays stops a checked view's array read that no element check covers, wherever its array may hold a
+// viewed allocation. Any lowering but a first-link one stops at the first finding. A first-link one gathers every
+// finding of the run and goes on past each (firstLinkFindings), so firstLinkPass traps them together and
+// findCycles, whose checkLazyViewReads asks this, runs once for them all rather than once for each, as
+// checkRangeUnionReads does (#wavembw wall 13, Compiler's ruling): on tsc's first link findCycles ran 15 times,
+// some 88 s a run, with checkViewArrays returning a stop in each (J-6q857cr). It runs again once whenever it found
+// anything, to meet what no trap took away, which firstLinkPass counts as a repeat. Two more things keep a gathered
+// run from reporting what it already reported. A recorded use or cast inside a unit trapped already is passed over
+// (firstLinkSkipsAt), as a pass over a table lowering recorded does: its code is the stub, where it stopped again
+// in every run again. And a road the walk reaches whose stop names only program.Source, no site, is that use's stop
+// again where a use of the same member stopped on the same array this run at its own site (stoppedUses), never a
+// second row that firstLinkPass can't place, a Gap that would abandon the judgment and the run again; any other is
+// gathered.
 func (l *lowering) checkViewArrays() error {
+	if counter := viewArraysRuns.Load(); counter != nil {
+		counter.Add(1)
+	}
 	program := l.result
 	// Callable producers become known after descriptor construction. Retire an
 	// array's provisional stop once its element row is ready for checked loads.
@@ -504,10 +525,33 @@ func (l *lowering) checkViewArrays() error {
 		return false
 	}
 	var refused error
-	stop := func(where, member string) {
-		if refused == nil {
-			refused = &NotYet{Where: where, What: "a checked view's array read through " + member + " (not checked yet)"}
+	var gathered firstLinkFindings
+	// take keeps finding: the first, in any lowering but a first-link one, and every one in a first-link one.
+	take := func(finding error) {
+		if l.firstLinkTraps {
+			gathered.add(finding)
+			return
 		}
+		if refused == nil {
+			refused = finding
+		}
+	}
+	stop := func(where, member string) {
+		take(&NotYet{Where: where, What: "a checked view's array read through " + member + " (not checked yet)"})
+	}
+	// stoppedUses is, in a first-link lowering, each recorded use's array that stopped at its own site this run,
+	// by its member, and unplaced is stop at program.Source for a road the walk reaches with array, passing over
+	// the one that use stopped already.
+	stoppedUses := map[string][]ir.Expression{}
+	unplaced := func(member string, array ir.Expression) {
+		if l.firstLinkTraps {
+			for _, stopped := range stoppedUses[member] {
+				if reflect.DeepEqual(stopped, array) {
+					return
+				}
+			}
+		}
+		stop(program.Source, member)
 	}
 	for _, cast := range program.ViewArrayCasts {
 		origins := append([]ir.Expression{}, program.ViewOrigins[:cast.OriginStart]...)
@@ -521,16 +565,23 @@ func (l *lowering) checkViewArrays() error {
 		for _, site := range reaches.Sites {
 			unsafe = unsafe || writable[site]
 		}
-		if unsafe {
-			return &NotYet{Where: cast.Where, What: "a cast that makes a viewed readonly array writable"}
+		if unsafe && !l.firstLinkSkipsAt(cast.Where) {
+			finding := &NotYet{Where: cast.Where, What: "a cast that makes a viewed readonly array writable"}
+			if !l.firstLinkTraps {
+				return finding
+			}
+			take(finding)
 		}
 	}
 	wholeDemanded := func(array ir.Expression) bool {
 		return viewArrayAggregate(array) && demanded(array)
 	}
 	for _, use := range program.ViewArrayUses {
-		if (!use.Whole && demanded(use.Array)) || (use.Whole && wholeDemanded(use.Array)) {
+		if ((!use.Whole && demanded(use.Array)) || (use.Whole && wholeDemanded(use.Array))) && !l.firstLinkSkipsAt(use.Where) {
 			stop(use.Where, use.Member)
+			if l.firstLinkTraps {
+				stoppedUses[use.Member] = append(stoppedUses[use.Member], use.Array)
+			}
 		}
 	}
 	rewrite := func(node any) any {
@@ -589,7 +640,7 @@ func (l *lowering) checkViewArrays() error {
 			array = value.Array
 			for _, other := range value.Others {
 				if demanded(other) {
-					stop(program.Source, "concat")
+					unplaced("concat", other)
 				}
 			}
 		case ir.JSONEncode:
@@ -614,25 +665,25 @@ func (l *lowering) checkViewArrays() error {
 				for _, arg := range value.Arguments {
 					if arg.Type() == ir.Array && demanded(arg) {
 						// Only an array let through the earlier Object.values/entries refusal reaches this stop; today none is.
-						stop(program.Source, "Object."+value.Method)
+						unplaced("Object."+value.Method, arg)
 					}
 				}
 			}
 			if value.Method == "keys" || value.Method == "values" || value.Method == "entries" {
 				for _, arg := range value.Arguments {
 					if elementDemanded(arg) {
-						stop(program.Source, "Object."+value.Method)
+						unplaced("Object."+value.Method, arg)
 					}
 				}
 			}
 		case ir.ObjectKeys:
 			if elementDemanded(value.Object) {
-				stop(program.Source, "Object.keys")
+				unplaced("Object.keys", value.Object)
 			}
 		case ir.ArrayLiteral:
 			for i, item := range value.Elements {
 				if i < len(value.Spread) && value.Spread[i] && demanded(item) {
-					stop(program.Source, "spread")
+					unplaced("spread", item)
 				}
 			}
 			return node
@@ -653,7 +704,7 @@ func (l *lowering) checkViewArrays() error {
 			return node
 		}
 		if whole && wholeDemanded(array) {
-			stop(program.Source, road.member)
+			unplaced(road.member, array)
 			return node
 		}
 		if array == nil || array.Type() != ir.Array {
@@ -690,15 +741,13 @@ func (l *lowering) checkViewArrays() error {
 			}
 		}
 		if check != nil && program.ViewLegacyNullArrays && (needed || check.Contract == 0) {
-			if refused == nil {
-				refused = &NotYet{Where: check.Where, What: "an array element read in a program with legacy nullable-pointer storage"}
-			}
+			take(&NotYet{Where: check.Where, What: "an array element read in a program with legacy nullable-pointer storage"})
 		}
 		if needed && !road.handout && !road.noElement {
-			stop(program.Source, road.member)
+			unplaced(road.member, array)
 		}
 		if needed && road.handout && check == nil {
-			stop(program.Source, road.member)
+			unplaced(road.member, array)
 		}
 		if check != nil && needed && check.Contract != 0 && !elementContractCheckable(program, check.Contract, map[ir.ViewContractID]bool{}) {
 			stop(check.Where, road.member)
@@ -764,7 +813,13 @@ func (l *lowering) checkViewArrays() error {
 			l.untaggedCallableTargets = nil
 		}
 	}
-	return refused
+	if refused != nil {
+		return refused
+	}
+	if len(gathered.stops) != 0 {
+		gathered.rerun = true
+	}
+	return gathered.err()
 }
 
 func (l *lowering) recordViewArrayUse(node *ast.Node, array ir.Expression, member string) {

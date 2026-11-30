@@ -1,0 +1,11 @@
+--- a/internal/lower/view_arrays.go
++++ b/internal/lower/view_arrays.go
+@@ -544,7 +544,7 @@
+ 	// the one that use stopped already.
+ 	stoppedUses := map[string][]ir.Expression{}
+ 	unplaced := func(member string, array ir.Expression) {
+-		if l.firstLinkTraps {
++		if false {
+ 			for _, stopped := range stoppedUses[member] {
+ 				if reflect.DeepEqual(stopped, array) {
+ 					return
