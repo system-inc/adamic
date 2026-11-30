@@ -1,0 +1,28 @@
+// Spec: `adamic/no-optional-widening`
+// Expect: lowers
+//
+// An arm nothing constructs guards nothing (#4qaq6c6, Genesis's find). Predicted's `resolution?: never`
+// says a predicted structure carries no resolution, and Adamic holds it at every site that makes a
+// Predicted from a value that could hide one. This program has no such site, so the guard passes
+// vacuously: it lowers whether or not the rule is right. unions/constructed_arm.a is the same program
+// with one construction site, and there the guard bites.
+interface Observed {
+    readonly kind: "observed";
+    readonly resolution: number;
+}
+interface Predicted {
+    readonly kind: "predicted";
+    readonly resolution?: never;
+}
+type Structure = Observed | Predicted;
+
+function describe(structure: Structure): string {
+    switch (structure.kind) {
+        case "observed":
+            return "observed at " + String(structure.resolution);
+        case "predicted":
+            return "predicted";
+    }
+}
+
+console.log(describe({ kind: "observed", resolution: 2.5 }));
