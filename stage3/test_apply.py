@@ -291,6 +291,86 @@ class ProductTests(unittest.TestCase):
             self.assertEqual(adapter[0].kwargs['env']['NODE_PATH'], str(api / 'node_modules'))
             self.assertIn('| 10-adaptation |', (root / 'output/patch-set.md').read_text())
 
+    def test_failed_adaptation_leaves_no_output_and_a_rerun_starts_over(self):
+        # #527y8x1: an adaptation that writes half a file and exits 1 fails the apply, leaves no tree at the output, and
+        # the next apply to the same output plans from the original bytes. Mutant: build_product cloning and adapting in
+        # out itself leaves the half-written tree there, and the second apply refuses to replace it.
+        with tempfile.TemporaryDirectory() as scratch:
+            # Resolved, since main resolves its output (macOS's /var is /private/var).
+            scratch = Path(scratch).resolve()
+            root = scratch / 'stage'
+            root.mkdir()
+            shutil.copyfile(ROOT / 'stage3/source.json', root / 'source.json')
+            self.fake_api(root)
+            for name in ['00-setup', '10-half-write']:
+                (root / 'adapt' / name).mkdir(parents=True)
+            output = scratch / 'output'
+            original = b'export const value = 1;\n'
+            adapted = b'export const value: number = 1;\n'
+            attempt = dict(fail=True, reads=[])
+            def record(*arguments, **kwargs):
+                if arguments[:2] == ('git', 'clone'):
+                    (Path(arguments[-1]) / 'src').mkdir(parents=True)
+                    (Path(arguments[-1]) / 'src/value.ts').write_bytes(original)
+                elif arguments[:2] == ('node', str(root / 'adapt/10-half-write/adapt.cjs')):
+                    target = Path(arguments[2]) / 'src/value.ts'
+                    attempt['reads'].append(target.read_bytes())
+                    if attempt['fail']:
+                        target.write_bytes(adapted[:len(adapted) // 2])
+                        raise subprocess.CalledProcessError(1, arguments)
+                    target.write_bytes(adapted)
+            with (mock.patch.object(APPLY, 'stage', root),
+                    mock.patch.object(APPLY, 'typescript_source', return_value=root / 'typescript'),
+                    mock.patch.object(APPLY, 'run', side_effect=record),
+                    mock.patch.object(APPLY.subprocess, 'check_output', return_value=''),
+                    mock.patch.object(APPLY, 'product_key', return_value='missing'),
+                    mock.patch.object(APPLY, 'save_product') as save,
+                    mock.patch.dict(os.environ, STAGE3_PRODUCT_STORE=str(scratch / 'products'),
+                                    STAGE3_CACHE=str(scratch / 'cache')),
+                    mock.patch.object(sys, 'argv', ['apply.py', str(output)]),
+                    mock.patch.object(sys, 'stderr', io.StringIO())):
+                with self.assertRaisesRegex(RuntimeError, r'was not made; the partial tree is left in .*stage3-adapt-') as caught:
+                    APPLY.main()
+                self.assertIsInstance(caught.exception.__cause__, subprocess.CalledProcessError)
+                self.assertFalse(output.exists(), 'a failed apply left a tree at its output')
+                save.assert_not_called()
+                partial = Path(str(caught.exception).rsplit(' ', 1)[-1])
+                self.assertEqual((partial / 'src/value.ts').read_bytes(), adapted[:len(adapted) // 2])
+                attempt['fail'] = False
+                APPLY.main()
+            self.assertEqual(attempt['reads'], [original, original], 'the rerun did not plan from the original bytes')
+            self.assertEqual((output / 'src/value.ts').read_bytes(), adapted)
+            self.assertIn('| 10-half-write |', (output / 'patch-set.md').read_text())
+            save.assert_called_once_with(str(scratch / 'products'), 'missing', output)
+
+    def test_adapt_checkout_refuses_a_dirty_checkout(self):
+        # #527y8x1: --adapt-checkout adapts in place, so a checkout an earlier run stopped in is refused before 00-setup
+        # runs, naming what changed. Mutant: the clean check dropped, and the dirty checkout reaches adapt.
+        with tempfile.TemporaryDirectory() as scratch:
+            scratch = Path(scratch)
+            checkout = scratch / 'checkout'
+            (checkout / 'src').mkdir(parents=True)
+            (checkout / 'src/value.ts').write_text('export const value = 1;\n')
+            environment = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
+            git = ['git', '-C', str(checkout), '-c', 'user.name=Apply test', '-c', 'user.email=apply-test@example.invalid']
+            for arguments in (['init', '--quiet', '--template='], ['add', '--all'], ['commit', '--quiet', '-m', 'Seed the checkout']):
+                subprocess.run(git + arguments, check=True, env=environment)
+            head = subprocess.check_output(git + ['rev-parse', 'HEAD'], text=True, env=environment).strip()
+            stage = scratch / 'stage'
+            (stage / 'adapt/00-setup').mkdir(parents=True)
+            (stage / 'source.json').write_text(json.dumps(dict(commit=head)))
+            with (mock.patch.object(APPLY, 'stage', stage), mock.patch.dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull,
+                                                                             GIT_CONFIG_NOSYSTEM='1'),
+                    mock.patch.object(APPLY, 'adapt') as adapt):
+                APPLY.adapt_checkout(checkout)
+                adapt.assert_called_once()
+                adapt.reset_mock()
+                (checkout / 'src/value.ts').write_text('export const value: num')
+                adapt.side_effect = AssertionError('adapted a dirty checkout')
+                with self.assertRaisesRegex(RuntimeError, r'is not a clean checkout of the pin.*M src/value\.ts'):
+                    APPLY.adapt_checkout(checkout)
+                adapt.assert_not_called()
+
     def test_typescript_source_is_the_pinned_gate_input(self):
         pin = json.loads((ROOT / 'stage3/source.json').read_text())
         with tempfile.TemporaryDirectory() as scratch:

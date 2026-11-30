@@ -258,12 +258,24 @@ def build_product(out):
     pin = json.loads((stage / 'source.json').read_text())
     source = typescript_source(pin)
     adaptations, adaptation_env = adaptation_inputs()
-    # A file:// clone, since a local path ignores --depth: the pinned commit alone, not the checkout's history.
-    run('git', 'clone', '--depth', '1', source.resolve().as_uri(), str(out))
-    # The product names no path on the machine that built it.
-    run('git', '-C', str(out), 'remote', 'remove', 'origin')
-    run('git', '-C', str(out), 'checkout', '--detach', pin['commit'])
-    adapt(out, adaptations, adaptation_env)
+    # The tree is cloned and adapted in a scratch directory beside out and renamed to out only once every adaptation
+    # has run, so out is either absent or whole (#527y8x1): an adaptation that stops mid-write leaves no partly adapted
+    # tree where a later step or a replay would take it for the product. A failed build's scratch stays, named in the
+    # error, for diagnosis.
+    scratch = Path(tempfile.mkdtemp(prefix='stage3-adapt-', dir=out.parent))
+    tree = scratch / 'tree'
+    try:
+        # A file:// clone, since a local path ignores --depth: the pinned commit alone, not the checkout's history.
+        run('git', 'clone', '--depth', '1', source.resolve().as_uri(), str(tree))
+        # The product names no path on the machine that built it.
+        run('git', '-C', str(tree), 'remote', 'remove', 'origin')
+        run('git', '-C', str(tree), 'checkout', '--detach', pin['commit'])
+        adapt(tree, adaptations, adaptation_env)
+    except Exception as error:
+        raise RuntimeError(f'adapting the tree failed, and {out} was not made; '
+                           f'the partial tree is left in {tree}') from error
+    os.rename(tree, out)
+    scratch.rmdir()
 
 
 def adaptation_directories():
@@ -288,6 +300,17 @@ def adapt_checkout(out):
     head = subprocess.run(['git', '-C', str(out), 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
     if head != pin['commit']:
         raise RuntimeError(f'{out} is at {head or "no commit"}, not the pinned {pin["commit"]}')
+    # The checkout must be exactly the pin, ignored files included, before 00-setup runs (#527y8x1). Adaptation writes
+    # in place here, so a checkout an earlier adaptation stopped in can hold partly adapted files a replay would accept
+    # as adapted, and 00-setup's generated inputs are ignored files. The product's own checkout is fresh, so it is clean.
+    status = subprocess.run(['git', '--no-optional-locks', '-C', str(out), 'status', '--porcelain', '--ignored',
+                             '--untracked-files=all'], capture_output=True, text=True)
+    if status.returncode != 0:
+        raise RuntimeError(f'{out}: git status failed: {status.stderr.strip()}')
+    if status.stdout:
+        changes = status.stdout.splitlines()
+        shown = '; '.join(changes[:20]) + (f'; and {len(changes) - 20} more' if len(changes) > 20 else '')
+        raise RuntimeError(f'{out} is not a clean checkout of the pin, so it may hold a partly adapted tree: {shown}')
     adapt(out, adaptations, adaptation_env)
 
 
