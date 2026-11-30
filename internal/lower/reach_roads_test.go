@@ -727,6 +727,7 @@ func TestFunctionReferenceFieldsAreEveryFunctionField(t *testing.T) {
 		"RestArguments.Element":             irType,
 		"SourcePosition.Line":               "a source line",
 		"SourcePosition.Column":             "a source column",
+		"TrapRepeatPassedOver.Count":        "how many times a first link's gathered pass met a recorded stop again and passed it over (#wavembw wall 12 A)",
 		"ViewArrayCast.OriginStart":         "the start of a range of Program.ViewOrigins",
 		"ViewArrayCast.OriginEnd":           "the end of a range of Program.ViewOrigins",
 		"ViewContract.ObjectPresent":        contractID,
