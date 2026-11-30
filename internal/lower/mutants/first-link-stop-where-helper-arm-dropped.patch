@@ -1,0 +1,11 @@
+--- a/internal/lower/stop_where.go
++++ b/internal/lower/stop_where.go
+@@ -37,7 +37,7 @@
+ 	}
+ 	// A helper has no declaration; its code is the unit's whose lowering made it (first_link_helpers.go), a
+ 	// range_field_read's checkRangeUnionReads stop on tsc, which named no site.
+-	if maker := l.firstLinkHelperUnits[site.function]; site.function >= 0 && maker != nil {
++	if maker := l.firstLinkHelperUnits[site.function]; false && maker != nil {
+ 		return l.program.Where(maker)
+ 	}
+ 	if site.statement >= 0 {
