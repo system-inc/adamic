@@ -1,0 +1,1 @@
+- **Type-only (#py82sgy, family 7 cause 2).** Use `RequireOrImportCall` as the literal-`true` overload predicate for `isRequireCall`. This removes the writable tuple intersection and preserves JavaScript and public declarations.

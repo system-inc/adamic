@@ -87,7 +87,7 @@ function testReplay() {
 // Each file's -after is its -before with only the retype and the four checks, written out here apart from the adapter.
 function testOnlyTheFiveSites() {
     const edits = {
-        'src/compiler/types.ts': [['StringLiteralLike | NumericLiteral, Expression]', 'StringLiteralLike | NumericLiteral, ObjectLiteralExpression]', 1]],
+        'src/compiler/types.ts': [['StringLiteralLike | NumericLiteral, Expression];', 'StringLiteralLike | NumericLiteral, ObjectLiteralExpression] & Readonly<TextRange>;', 1]],
         'src/compiler/utilities.ts': [[
             'isObjectLiteralExpression(node.arguments[2]) ? hasExpandoValueProperty(node.arguments[2], node.arguments[1].text === "prototype") : undefined',
             'hasExpandoValueProperty(node.arguments[2], node.arguments[1].text === "prototype")', 1]],
