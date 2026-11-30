@@ -110,6 +110,9 @@ type cycleFinder struct {
 	allocationUniversalNames map[string]bool
 	allocation               *allocationIndex
 	allocationTests          int
+	// shapeAsks is how many times reachLinks' shapes road has asked the checker whether a shape is assignable to a
+	// node, past mayBeSeenAs, which the prefilter's pins read.
+	shapeAsks int
 
 	// recordSlots are the seeds slotsOf found whose written value may be a record (noteRecordSlot), and
 	// recordCells the captured cells graphTypes seeds, each judged once the graph types are selected
@@ -1021,9 +1024,18 @@ func (f *cycleFinder) reachLinks(node cycleNode) []cycleNode {
 			}
 		}
 		// A value seen as this type may be any object type the program has that can be seen as
-		// it, with fields this type doesn't show.
+		// it, with fields this type doesn't show. mayBeSeenAs asks first, and only by the two types' names: it says
+		// no only where both are plain and the shape lacks a name the node requires, a pair the checker's relation
+		// refuses too, so the ask it saves was "not assignable" already and the reach stays exact. Every shape it
+		// can't read by its names, a generic, a callable, a union or anything else not plain, answers maybe, and the
+		// checker decides as before (wall 11 on #wavembw: on tsc's first link this road asked 12M of the 16M pairs
+		// the relation budget holds).
 		for _, shape := range f.shapeCandidates(proven) {
-			if shape != proven && f.l.checker.IsTypeAssignableTo(shape, proven) {
+			if shape == proven || !f.mayBeSeenAs(shape, proven) {
+				continue
+			}
+			f.shapeAsks++
+			if f.l.checker.IsTypeAssignableTo(shape, proven) {
 				links = append(links, cycleNode{proven: shape})
 			}
 		}

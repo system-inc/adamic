@@ -44,7 +44,9 @@ import (
 // Everything else in the finder keeps the checker's exact relation (related, deriveRelated): viewAlsoTable skips an
 // edge for a pair related exactly, on the premise the finder walks that pair as one allocation, and reachLinks'
 // shapes road walks by IsTypeAssignableTo, so widening its relation would leave a skipped pair walked nowhere
-// (Memory's condition A, pinned by the viewAlsoTable mutant in shared_allocation.mutants.md); viewPairFailure's
+// (Memory's condition A, pinned by the viewAlsoTable mutant in shared_allocation.mutants.md). That road asks
+// mayBeSeenAs first only to skip the asks it answers no to, which the checker refuses too, so its relation is still
+// the checker's exactly (wall 11 on #wavembw); viewPairFailure's
 // tests stay exact for the same premise (condition B); unproven writes and reaching stay exact too.
 
 // mayShareAllocation reports whether one value could be seen as both types, for selection only: true unless both
