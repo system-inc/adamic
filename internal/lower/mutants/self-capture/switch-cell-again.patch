@@ -7,5 +7,5 @@
 -			if ready := l.result.Locals[local].Ready; ready != 0 && readyBefore == 0 {
 +			if ready := l.result.Locals[local].Ready; ready != 0 {
  				// The initializer captured its own variable (touch): its storage and readiness cell exist
- 				// before the initializer runs, and initializeLocal readies it after.
- 				statements = append(statements, ir.Declare{Local: ready - 1, Value: ir.BooleanConstant{Value: false}}, ir.Declare{Local: local})
+ 				// before the initializer runs, and initializeLocal readies it after. The storage is declared
+ 				// uninitialized, a cell made before its declaration runs, so a reach reads its value from the

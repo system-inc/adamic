@@ -108,8 +108,10 @@ func (l *lowering) variables(list *ast.Node) ([]ir.Statement, error) {
 			}
 			if ready := l.result.Locals[local].Ready; ready != 0 && readyBefore == 0 {
 				// The initializer captured its own variable (touch): its storage and readiness cell exist
-				// before the initializer runs, and initializeLocal readies it after.
-				statements = append(statements, ir.Declare{Local: ready - 1, Value: ir.BooleanConstant{Value: false}}, ir.Declare{Local: local})
+				// before the initializer runs, and initializeLocal readies it after. The storage is declared
+				// uninitialized, a cell made before its declaration runs, so a reach reads its value from the
+				// Assign that makes it ready (view_flow.go's road 7), as it does preallocateNestedBindings'.
+				statements = append(statements, ir.Declare{Local: ready - 1, Value: ir.BooleanConstant{Value: false}}, ir.Declare{Local: local, Uninitialized: true})
 			}
 		} else if !l.result.Locals[local].NamespaceVar && (l.includesUndefined(l.checker.GetTypeAtLocation(name)) || l.evolvingObject(name) != nil) {
 			// An optional declaration can be read before assignment. Its first value
