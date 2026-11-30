@@ -404,6 +404,11 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 			return nil, err
 		}
 	}
+	if err := lowering.checkSentinelWrites(); err != nil || lowering.firstLinkTraps {
+		if err = lowering.firstLinkPass("checkSentinelWrites", false, err, lowering.checkSentinelWrites); err != nil {
+			return nil, err
+		}
+	}
 	// Every road that reads an object operand's layout raw, by range_unions.go's table, where that operand
 	// may be a range type's Union a NodeArray stands for (#hae423v, Lower's Must 2).
 	if err := lowering.checkRangeUnionReads(); err != nil || lowering.firstLinkTraps {
@@ -1013,7 +1018,9 @@ type lowering struct {
 	strings map[string]int
 
 	// locals maps each variable's symbol to its index in result.Locals.
-	locals map[*ast.Symbol]int
+	locals              map[*ast.Symbol]int
+	sentinelObligations []sentinelObligation
+	sentinelSites       map[sentinelSite]bool
 
 	// functions maps each function declaration's symbol to its index in result.Functions.
 	functions map[*ast.Symbol]int

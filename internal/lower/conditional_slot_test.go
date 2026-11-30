@@ -8,7 +8,9 @@ import (
 
 const conditionalSlotAnimals = "class Animal { name = 'animal'; }\nclass Dog extends Animal { bark(): string { return 'woof'; } }\n"
 
-const conditionalSlotPrelude = "const emptyArray: never[] = [];\nfunction parse(spec: string): number[][] { return [[spec.length]]; }\n"
+// emptyArray is a let, so it isn't a shared empty sentinel (sentinel_writes.go): these rows judge each
+// branch against its slot, and a sentinel with no write in the program is admitted on its own premise.
+const conditionalSlotPrelude = "let emptyArray: never[] = [];\nfunction parse(spec: string): number[][] { return [[spec.length]]; }\n"
 
 // tsc's semver.ts:211 (#2vjqseg) writes a conditional of a number[][] and a shared never[] straight into
 // a readonly field. The branches are judged against the field, which can't write, and lower. With no
