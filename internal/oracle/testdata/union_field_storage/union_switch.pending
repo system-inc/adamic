@@ -1,0 +1,1 @@
+awaits #8frc00b: the field read lowers, and the switch stops at its first literal case, whose type differs from the scrutinee's
