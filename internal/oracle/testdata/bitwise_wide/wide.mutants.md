@@ -1,0 +1,27 @@
+# Mutants for bitwise.c's int64 road (#jwm9r60)
+
+Each is one change to `to_uint32` in `internal/native_runtime/c/bitwise.c`. `TestBitwiseWideValuesAgreeWithNode` goes red on each, natively, and `TestNativeAgreesWithNode_bitwise_sweep` stays green on each, since the sweep's values past 2^32 are powers of two, whose low 32 bits are zero on any road.
+
+## W1: the range test dropped
+
+```
+if (value > -9223372036854775808.0 && value < 9223372036854775808.0) {   becomes   if (true) {
+```
+
+A value past 2^63 reaches the int64 conversion, which C leaves undefined: x86 gives `INT64_MIN`, whose low bits are zero, and UBSan reports a float cast overflow. Red on 1e19, -1e19, 1e20, -1e20 and 123456789012345680000, whose ToUint32 isn't zero.
+
+## W2: the range widened to 2^64
+
+```
+value < 9223372036854775808.0   becomes   value < 18446744073709551616.0
+```
+
+Red on 1e19, which lies between 2^63 and 2^64.
+
+## W3: an int32 conversion in place of the int64 one
+
+```
+return (uint32_t)(uint64_t)(int64_t)value;   becomes   return (uint32_t)(int32_t)value;
+```
+
+Red on 4294967301 and -4294967301, past int32's range and inside int64's, and on 2147483648.75.

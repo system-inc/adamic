@@ -1,0 +1,11 @@
+// #jwm9r60: every bitwise operator over values whose low 32 bits aren't zero, on both sides of bitwise.c's int64
+// road (to_uint32): past 2^32, between 2^53 and 2^63, and past 2^63 and 2^64. bitwise_sweep.a's wide values are
+// powers of two, whose low bits are zero on any road, so it can't tell the roads apart.
+const values: readonly number[] = [
+	4294967301, -4294967301, 2147483648.75, -2147483649.25, 9007199254740993, 4611686018427400000, 9.2e18, -9.2e18,
+	9223372036854775807, -9223372036854775808, 1e19, -1e19, 1.8446744073709552e19, 1e20, -1e20, 123456789012345680000,
+	1e300, -1e300,
+];
+for (const value of values) {
+	console.log(`${value}: ${~value} ${value | 0} ${value >>> 0} ${value & 65535} ${value ^ 1} ${value << 3} ${value >> 3} ${value >>> 3} ${1 << value} ${1 >>> value}`);
+}
