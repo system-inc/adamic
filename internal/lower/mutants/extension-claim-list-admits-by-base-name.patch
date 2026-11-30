@@ -1,0 +1,13 @@
+diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
+index 143f2db4fa..54bd1be724 100644
+--- a/internal/lower/extension_claim.go
++++ b/internal/lower/extension_claim.go
+@@ -65,7 +65,7 @@ var grandfatheredClaims = sync.OnceValue(func() map[string]bool {
+ func claimGrandfathered(file string) bool {
+ 	file = filepath.ToSlash(file)
+ 	listed := grandfatheredClaims()
+-	if listed[file] {
++	if listed[file] || strings.HasSuffix(file, "/dirname.a") {
+ 		return true
+ 	}
+ 	for index := 0; index < len(file); index++ {

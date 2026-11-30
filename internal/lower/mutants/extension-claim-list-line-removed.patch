@@ -1,0 +1,12 @@
+diff --git a/internal/lower/extension_claim_grandfathered.txt b/internal/lower/extension_claim_grandfathered.txt
+index cfc4e17ad9..006a97d917 100644
+--- a/internal/lower/extension_claim_grandfathered.txt
++++ b/internal/lower/extension_claim_grandfathered.txt
+@@ -14,7 +14,6 @@
+ bench/holdout/knucleotide.a	#7cyxd2m
+ bench/holdout/mandelbrot.a	#7cyxd2m
+ bench/holdout/revcomp.a	#7cyxd2m
+-bench/timer_burst.a	#7cyxd2m
+ bench/timer_dispatch.a	#7cyxd2m
+ cloud/reports/array-literal-never-element/host_reproducer.a	#7cyxd2m
+ internal/flow/testdata/hidden_writes.a	#7cyxd2m

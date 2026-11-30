@@ -1,0 +1,13 @@
+diff --git a/internal/lower/extension_claim_grandfathered.txt b/internal/lower/extension_claim_grandfathered.txt
+index cfc4e17ad9..35cac4545e 100644
+--- a/internal/lower/extension_claim_grandfathered.txt
++++ b/internal/lower/extension_claim_grandfathered.txt
+@@ -11,7 +11,7 @@
+ # Each line: the path from the repository root, a tab, its wave's task.
+ #   #jsp8baa internal/oracle   #5mxvppz internal/lower    #yyhqpz7 internal/native and internal/worker
+ #   #gsat0d0 stage3/fixtures   #7q7kb6d stage1/cohere     #7cyxd2m everything else
+-bench/holdout/knucleotide.a	#7cyxd2m
++bench/holdout/knucleotide.a	#0000000
+ bench/holdout/mandelbrot.a	#7cyxd2m
+ bench/holdout/revcomp.a	#7cyxd2m
+ bench/timer_burst.a	#7cyxd2m

@@ -1,0 +1,13 @@
+diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
+index 143f2db4fa..91c048d047 100644
+--- a/internal/lower/extension_claim.go
++++ b/internal/lower/extension_claim.go
+@@ -64,7 +64,7 @@ var grandfatheredClaims = sync.OnceValue(func() map[string]bool {
+ // makes. It's temporary, as the list is: each wave removes its lines, and the list goes when it's empty (#8pmeaj0).
+ func claimGrandfathered(file string) bool {
+ 	file = filepath.ToSlash(file)
+-	listed := grandfatheredClaims()
++	listed := map[string]bool{}
+ 	if listed[file] {
+ 		return true
+ 	}

@@ -301,3 +301,25 @@ func TestAGrandfatheredFileKeepsRule2(t *testing.T) {
 		t.Fatalf("got %v, want dirname.a:1:24 refused for its extensionless import", err)
 	}
 }
+
+// A package is judged by the file its name resolves to, never by its name: one whose module is a .d.ts is a claim
+// nobody proved, and the .ts words, a package named adamic-impostor among them. Mutants
+// (extension_claim.mutants.md): moduleClaimBreak keeping what no trusted file declares, and both rows go red;
+// moduleClaimBreak admitting a name that starts with adamic, and the impostor row goes red.
+func TestAPackageIsJudgedByTheFileItResolvesTo(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{"declared-package", "adamic-impostor"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			err := lowerTree(t, "main.a", map[string]string{
+				"main.a":                                 "import { value } from \"" + name + "\";\nconsole.log(value.toFixed(1));\n",
+				"node_modules/" + name + "/package.json": "{\n\t\"name\": \"" + name + "\",\n\t\"version\": \"1.0.0\",\n\t\"types\": \"./index.d.ts\"\n}\n",
+				"node_modules/" + name + "/index.d.ts":   "export declare const value: number;\n",
+			})
+			var refused *Refused
+			if !errors.As(err, &refused) || filepath.Base(refused.Where) != "main.a:1:23" || refused.Fix != typeScriptImportFix {
+				t.Fatalf("got %v, want main.a:1:23 refused with %s", err, typeScriptImportFix)
+			}
+		})
+	}
+}

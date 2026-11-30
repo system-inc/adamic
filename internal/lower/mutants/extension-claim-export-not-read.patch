@@ -1,0 +1,13 @@
+diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
+index 143f2db4fa..b663b351a9 100644
+--- a/internal/lower/extension_claim.go
++++ b/internal/lower/extension_claim.go
+@@ -156,7 +156,7 @@ func (l *lowering) extensionClaimRefusal(module *ast.SourceFile) error {
+ func importSpecifier(node *ast.Node) *ast.Node {
+ 	var specifier *ast.Node
+ 	switch node.Kind {
+-	case ast.KindImportDeclaration, ast.KindExportDeclaration:
++	case ast.KindImportDeclaration:
+ 		specifier = node.ModuleSpecifier()
+ 	case ast.KindImportEqualsDeclaration:
+ 		if reference := node.AsImportEqualsDeclaration().ModuleReference; reference.Kind == ast.KindExternalModuleReference {

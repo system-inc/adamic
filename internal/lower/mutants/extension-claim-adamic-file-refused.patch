@@ -1,0 +1,13 @@
+diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
+index 143f2db4fa..73cf40a122 100644
+--- a/internal/lower/extension_claim.go
++++ b/internal/lower/extension_claim.go
+@@ -192,7 +192,7 @@ func extensionClaimBreak(claimed bool, specifier string) importBreak {
+ 	switch {
+ 	case extension == "" || extension == ".":
+ 		return importExtensionless
+-	case !claimed || extension == ".a":
++	case !claimed:
+ 		// A .ts writes any extension that names its file, ./checker.js for checker.ts as tsc's own source does.
+ 		return importKept
+ 	case typeScriptExtensions[extension]:

@@ -1,0 +1,13 @@
+diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
+index 143f2db4fa..7f30930199 100644
+--- a/internal/lower/extension_claim.go
++++ b/internal/lower/extension_claim.go
+@@ -198,7 +198,7 @@ func extensionClaimBreak(claimed bool, specifier string) importBreak {
+ 	case typeScriptExtensions[extension]:
+ 		return importTypeScript
+ 	}
+-	return importOtherFile
++	return importKept
+ }
+ 
+ // moduleClaimBreak judges a .a's import of a module by name by the files that declare the module the checker resolved
