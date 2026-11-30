@@ -1,0 +1,1 @@
+- **Type-only and JavaScript-changing, value-identical, createTypeChecker's first two lowering stops (#6xwsjdh, a reader, then Compiler accepts):** Type the two signature cache arrays at checker.ts:1996:17 and clear candidates in place with splice(0) at checker.ts:1978:9. Built by a Seats Codex lane.
