@@ -1,0 +1,11 @@
+--- a/internal/lower/count_types_reach.go
++++ b/internal/lower/count_types_reach.go
+@@ -325,7 +325,7 @@
+ 		}
+ 		return &NotYet{Where: l.stopWhere(stopSite{function: call.function, statement: call.statement}), What: words + ", in " + inside}
+ 	}
+-	if len(l.uncalledCountTargets) != 0 {
++	if false && len(l.uncalledCountTargets) != 0 {
+ 		for _, call := range countTypeCalls(l.result) {
+ 			if l.uncalledCountTargets[call.key] {
+ 				return stop(call, countTypeLateCallWords)

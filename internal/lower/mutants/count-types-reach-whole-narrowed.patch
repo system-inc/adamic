@@ -1,0 +1,11 @@
+--- a/internal/lower/count_types_reach.go
++++ b/internal/lower/count_types_reach.go
+@@ -67,7 +67,7 @@
+ 
+ // rule is the rule key's row follows. A nil cut gives every target its whole row.
+ func (cut *countTypeCut) rule(key int) countTypeRule {
+-	if cut == nil || cut.unknown[key] {
++	if cut == nil {
+ 		return countTypeWhole
+ 	}
+ 	if _, called := cut.reached[key]; called {

@@ -178,8 +178,9 @@ func TestCountTypeTargetsPrunePrimitiveTargets(t *testing.T) {
 	tally := &countTypeClassesCounts{}
 	countTypeClassesTally.Store(tally)
 	defer countTypeClassesTally.Store(nil)
-	if err := lowering.countTypeTargets(targets); err != nil {
-		t.Fatalf("countTypeTargets: %v", err)
+	// The whole matrix, as every target gets with no reach cut: the hand-built program holds no call (count_types_reach.go).
+	if err := lowering.countTypeRows(targets, nil); err != nil {
+		t.Fatalf("countTypeRows: %v", err)
 	}
 	sourceClasses, pairs := tally.sourceClasses.Load(), tally.pairs.Load()
 	if pruned := tally.pruned.Load(); pruned != 2*sourceClasses {

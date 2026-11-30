@@ -37,7 +37,8 @@ import (
 // excess-property check reads it.
 
 // countTypeClassesTally counts, while a test sets it, what countTypeTargets did: the checker's assignability answers
-// it asked for, the class pairs they should be, the pairs the primitive prune answered without asking
+// it asked for, the class pairs they should be, those the reach cut left (count_types_reach.go), the pairs the
+// primitive prune answered without asking
 // (countTypePrimitive), and the records and targets with the classes they made, so a pin holds the asks to one per
 // pair of classes the prune left. It's nil outside those tests (#mh5kdde, #wavembw).
 var countTypeClassesTally atomic.Pointer[countTypeClassesCounts]
@@ -71,21 +72,50 @@ const countTypeBudgetEvery = 1 << 10
 // 16.8M asks apart, tsc's 45.8M-pair matrix reads it twice, under half a second.
 const countTypeBudgetWholeEvery = 1 << 24
 
-// resolveCountTypesCompare, set only by tests, asks the checker for the whole matrix of targets and records again
-// beside the shared answers, and panics where a target's row or a pair's relation overflow differs from its classes'
-// (countTypeTargetsCompared). Tests that set it aren't parallel, and no parallel test runs beside a sequential one
-// (#mh5kdde).
+// resolveCountTypesCompare, set only by tests, asks the checker for the matrix of targets and records again, record by
+// record, beside the shared answers, and panics where a target's row or a pair's relation overflow differs from its
+// classes' (countTypeTargetsCompared). Tests that set it aren't parallel, and no parallel test runs beside a
+// sequential one (#mh5kdde).
 var resolveCountTypesCompare atomic.Bool
 
-// countTypeTargets fills FunctionTypeTargets for types, a target's row being every closure record whose type is
-// assignable to it, in record order, as asking each record of each target would (#mh5kdde).
+// countTypeTargets fills FunctionTypeTargets for types: each target a function-value call in the IR is keyed by gets
+// the closure records whose type is assignable to it, in record order, cut to the records the allocation flow graph
+// proves reach its calls where it proves every one, and a target no call is keyed by gets no row
+// (count_types_reach.go, #wavembw). It records the targets that got none, and the reach the cut ones' rows were made
+// of, for the end of the lowering to hold (checkCountTargetsCalled).
+func (l *lowering) countTypeTargets(types map[int]*checker.Type) error {
+	l.result.FunctionTypeTargets = nil
+	l.uncalledCountTargets, l.reachedCountTargets = nil, nil
+	cut := l.countTypeReach()
+	if err := l.countTypeRows(types, cut); err != nil {
+		return err
+	}
+	uncalled, reached := map[int]bool{}, map[int]map[int]bool{}
+	for id := range types {
+		switch cut.rule(id) {
+		case countTypeUncalled:
+			uncalled[id] = true
+		case countTypeReached:
+			reached[id] = cut.reached[id]
+		}
+	}
+	l.uncalledCountTargets, l.reachedCountTargets = uncalled, reached
+	return nil
+}
+
+// countTypeRows asks the checker what cut leaves of the matrix of types and closure records and writes each target's
+// row: once per pair of a target's class and a record's class, each answer spread to every record of its class, in
+// record order, as asking each record of each target would (#mh5kdde). A target the cut gives its whole row
+// (countTypeWhole) has every record class asked, as before the cut, so its row is the one asking every record gives;
+// one it gives the records reached at its calls (countTypeReached) has only their classes asked, and its row is those
+// records the checker holds assignable; one no call is keyed by (countTypeUncalled) is asked nothing and gets no row.
+// A nil cut gives every target its whole row.
 //
 // Every countTypeBudgetEvery asks it reads whether the checker's relation budget is spent (countTypeBudgetSpent), and
 // once it is, it stops asking and returns the overflow as the lowering's stop, named at resolveCountTypes, with
 // FunctionTypeTargets left nil: no row is written, so none is read as complete, and a reader that meets no row bounds
 // a call by ClosureTargets, as it does before resolveCountTypes runs (#wavembw).
-func (l *lowering) countTypeTargets(types map[int]*checker.Type) error {
-	l.result.FunctionTypeTargets = nil
+func (l *lowering) countTypeRows(types map[int]*checker.Type, cut *countTypeCut) error {
 	ids := make([]int, 0, len(types))
 	targets := make([]*checker.Type, 0, len(types))
 	for id, proven := range types {
@@ -94,27 +124,65 @@ func (l *lowering) countTypeTargets(types map[int]*checker.Type) error {
 		targets = append(targets, proven)
 	}
 	sources := make([]*checker.Type, len(l.closureRecords))
+	// recordsOf is each function's closure records, in record order.
+	recordsOf := map[int][]int{}
 	for index, record := range l.closureRecords {
 		sources[index] = record.proven
+		recordsOf[record.function] = append(recordsOf[record.function], index)
 	}
 	targetClassOf, targetRepresentatives := countTypeClasses(l.checker, targets)
 	sourceClassOf, sourceRepresentatives := countTypeClasses(l.checker, sources)
+	// whole is each target class a member of which gets its whole row, so every record class is asked against it, and
+	// wanted the record classes reached at the calls of the rest, the only ones asked against a class no member of
+	// which gets its whole row.
+	whole := make([]bool, len(targetRepresentatives))
+	wanted := make([]map[int]bool, len(targetRepresentatives))
+	for index, id := range ids {
+		class := targetClassOf[index]
+		switch cut.rule(id) {
+		case countTypeWhole:
+			whole[class] = true
+		case countTypeReached:
+			if wanted[class] == nil {
+				wanted[class] = map[int]bool{}
+			}
+			for function := range cut.reached[id] {
+				for _, record := range recordsOf[function] {
+					wanted[class][sourceClassOf[record]] = true
+				}
+			}
+		}
+	}
 	tally := countTypeClassesTally.Load()
 	compare := resolveCountTypesCompare.Load()
-	// overflows is each class pair's relation overflow, kept only for the comparison (#mh5kdde).
-	var overflows [][]bool
+	// overflows is each class pair's relation overflow, and asked whether the pair was asked or pruned, kept only for
+	// the comparison (#mh5kdde).
+	var overflows, asked [][]bool
 	if compare {
 		overflows = make([][]bool, len(targetRepresentatives))
+		asked = make([][]bool, len(targetRepresentatives))
 	}
-	rows := make([][]int, len(targetRepresentatives))
-	asks := 0
+	answers := make([][]bool, len(targetRepresentatives))
+	asks, pairs := 0, 0
 	for targetClass, target := range targetRepresentatives {
+		if !whole[targetClass] && len(wanted[targetClass]) == 0 {
+			continue
+		}
 		assignable := make([]bool, len(sourceRepresentatives))
+		answers[targetClass] = assignable
 		if compare {
 			overflows[targetClass] = make([]bool, len(sourceRepresentatives))
+			asked[targetClass] = make([]bool, len(sourceRepresentatives))
 		}
 		primitive := countTypePrimitive(target)
 		for sourceClass, source := range sourceRepresentatives {
+			if !whole[targetClass] && !wanted[targetClass][sourceClass] {
+				continue
+			}
+			pairs++
+			if compare {
+				asked[targetClass][sourceClass] = true
+			}
 			// An object type is never assignable to a primitive, so the answer is false without asking, as asking would
 			// give (countTypePrimitive) (#wavembw).
 			if primitive && source.Flags()&checker.TypeFlagsObject != 0 {
@@ -139,29 +207,43 @@ func (l *lowering) countTypeTargets(types map[int]*checker.Type) error {
 				}
 			}
 		}
-		rows[targetClass] = []int{}
-		for index, record := range l.closureRecords {
-			if assignable[sourceClassOf[index]] {
-				rows[targetClass] = append(rows[targetClass], record.function)
-			}
-		}
 	}
 	// Each target holds a row of its own, as each did when it built its own, so nothing written through one target's
-	// row reaches another's (#mh5kdde).
+	// row reaches another's (#mh5kdde). A whole row is its class's, made once.
 	l.result.FunctionTypeTargets = make(map[int][]int, len(ids))
+	wholeRows := make([][]int, len(targetRepresentatives))
 	for index, id := range ids {
-		l.result.FunctionTypeTargets[id] = slices.Clone(rows[targetClassOf[index]])
+		class := targetClassOf[index]
+		switch cut.rule(id) {
+		case countTypeWhole:
+			if wholeRows[class] == nil {
+				wholeRows[class] = []int{}
+				for record, held := range l.closureRecords {
+					if answers[class][sourceClassOf[record]] {
+						wholeRows[class] = append(wholeRows[class], held.function)
+					}
+				}
+			}
+			l.result.FunctionTypeTargets[id] = slices.Clone(wholeRows[class])
+		case countTypeReached:
+			l.result.FunctionTypeTargets[id] = l.countTypeReachedRow(cut.reached[id], recordsOf, func(record int) bool {
+				return answers[class][sourceClassOf[record]]
+			})
+		}
 	}
 	if tally != nil {
 		tally.runs.Add(1)
-		tally.pairs.Add(int64(len(sourceRepresentatives) * len(targetRepresentatives)))
+		tally.pairs.Add(int64(pairs))
 		tally.records.Add(int64(len(sources)))
 		tally.sourceClasses.Add(int64(len(sourceRepresentatives)))
 		tally.targets.Add(int64(len(targets)))
 		tally.targetClasses.Add(int64(len(targetRepresentatives)))
 	}
 	if compare {
-		l.countTypeTargetsCompared(ids, targets, targetClassOf, sourceClassOf, overflows)
+		l.countTypeTargetsCompared(ids, targets, targetClassOf, sourceClassOf, overflows, asked, cut)
+	}
+	if comparison := countTypeReachCompare.Load(); comparison != nil && cut != nil {
+		l.countTypeReachCompared(comparison, ids, targetClassOf, sourceClassOf, targetRepresentatives, sourceRepresentatives, recordsOf, cut)
 	}
 	return nil
 }
@@ -210,10 +292,12 @@ const countTypePrimitiveFlags = checker.TypeFlagsString | checker.TypeFlagsStrin
 	checker.TypeFlagsEnumLiteral | checker.TypeFlagsNull | checker.TypeFlagsUndefined | checker.TypeFlagsVoid |
 	checker.TypeFlagsNever
 
-// countTypeTargetsCompared asks the checker every record of every target, as resolveCountTypes did before the
-// classes, and panics where a target's row isn't the one its class gave it, or where a record's relation to a target
-// overflowed and its classes' didn't, or the other way: a shared answer an overflow made would be read as a fact for
-// a pair that never overflowed (#mh5kdde).
+// countTypeTargetsCompared asks the checker every record of every target that has a row, as resolveCountTypes did
+// before the classes, and panics where a target's row isn't the one its class gave it, or where a record's relation to
+// a target overflowed and its classes' didn't, or the other way, for each pair of classes countTypeRows asked: a shared
+// answer an overflow made would be read as a fact for a pair that never overflowed (#mh5kdde). A row the cut makes of
+// the records reached at the target's calls is held to those records asked alone; a target the cut gives no row has
+// none to hold (count_types_reach.go, #wavembw).
 //
 // Asking fewer pairs moves where overflows fall, which the comparison can't see. checkTypeRelatedToEx sets a question's
 // budget from its relation's size, (16,000,000 less the relation's cache) / 8 (relater.go's relationCount), so with
@@ -226,13 +310,23 @@ const countTypePrimitiveFlags = checker.TypeFlagsString | checker.TypeFlagsStrin
 // GetTypeOfSymbol, the count targets' object types among them, and main never asked for some of those. tsc's census
 // digest doesn't change for it, but where a program ever shows a checker diagnostic or a circularity it didn't on main,
 // the key is the first place to look (#mh5kdde).
-func (l *lowering) countTypeTargetsCompared(ids []int, targets []*checker.Type, targetClassOf, sourceClassOf []int, overflows [][]bool) {
+func (l *lowering) countTypeTargetsCompared(ids []int, targets []*checker.Type, targetClassOf, sourceClassOf []int, overflows, asked [][]bool, cut *countTypeCut) {
 	for index, id := range ids {
+		rule := cut.rule(id)
+		if rule == countTypeUncalled {
+			continue
+		}
 		target := targets[index]
 		row := []int{}
 		for recordIndex, record := range l.closureRecords {
+			if rule == countTypeReached && !cut.reached[id][record.function] {
+				continue
+			}
 			if l.checker.IsTypeAssignableTo(record.proven, target) {
 				row = append(row, record.function)
+			}
+			if !asked[targetClassOf[index]][sourceClassOf[recordIndex]] {
+				continue
 			}
 			shared := overflows[targetClassOf[index]][sourceClassOf[recordIndex]]
 			if own := countTypeOverflowed(l.checker, record.proven, target); own != shared {
