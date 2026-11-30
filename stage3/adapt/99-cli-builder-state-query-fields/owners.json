@@ -1,0 +1,20 @@
+[
+  {
+    "file": "src/compiler/builderPublic.ts",
+    "interface": "BuilderProgram",
+    "member": "hasChangedEmitSignature",
+    "before": "hasChangedEmitSignature?(): boolean;",
+    "after": "hasChangedEmitSignature?: () => boolean;",
+    "beforeSha256": "eff043de50394ed2c12d66e5ef9fb074bdcf7bfc8bb88ce79ae8b8c363b9cfbb",
+    "afterSha256": "1460c4ebdcc0556c3bfed9fae983744f3e80417f0067691a0aa34059c4813193"
+  },
+  {
+    "file": "src/compiler/types.ts",
+    "interface": "Program",
+    "member": "getBuildInfo",
+    "before": "getBuildInfo?(): BuildInfo;",
+    "after": "getBuildInfo?: () => BuildInfo;",
+    "beforeSha256": "e12ecf324372694578960ab5b6d073644a8f232efb568aabe69418f377710f9a",
+    "afterSha256": "1ca6b4851af955be24807d1b5a648d6c01416ad9e3649464514b1f8963dabfe7"
+  }
+]
