@@ -712,7 +712,7 @@ func (l *lowering) oneGeneratorFunction(view iterableView, generators []iterable
 //   - a generator, by GeneratorNext and GeneratorDone, as forOfGenerator's loop does;
 //   - a collection's iterator, by libraryIteratorStep, the collection loop's own step, never a copy
 //     (Lower's condition 4);
-//   - an array, by index (arrayArm, #8vcnjma);
+//   - an array, by index (builtinArrayArm, #8vcnjma);
 //   - anything else is a compiler bug said out loud, naming the site, since the proof listed every
 //     origin (Lower's condition 5).
 //
@@ -761,7 +761,7 @@ func (l *lowering) dispatchView(view iterableView, functions []int, builtin buil
 		// The arms, the loud default first and each one before it wrapped around it.
 		dispatch := []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}}}
 		if builtin.arrays {
-			dispatch = []ir.Statement{ir.If{Condition: ir.ArrayIsArray{Value: ir.Box{Value: held}}, Then: arrayArm(held, index, item.Local, l.result.Locals[item.Local].Type), Else: dispatch}}
+			dispatch = []ir.Statement{ir.If{Condition: ir.ArrayIsArray{Value: ir.Box{Value: held}}, Then: builtinArrayArm(held, index, item.Local, l.result.Locals[item.Local].Type), Else: dispatch}}
 		}
 		dispatch = []ir.Statement{ir.If{Condition: ir.IsCollectionIterator{Value: held}, Then: collectionArm, Else: dispatch}}
 		if len(functions) != 0 {

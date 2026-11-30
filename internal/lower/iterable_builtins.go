@@ -182,10 +182,10 @@ func (dispatch builtinDispatch) collectionStart(holder int, held ir.Read, view i
 	return ir.If{Condition: ir.IsMapOrSet{Value: held}, Then: []ir.Statement{ir.Assign{Local: holder, Value: iterator}}}
 }
 
-// arrayArm is the dispatch's arm for an array, which ir.ArrayIsArray says the view holds, read from its
-// heap kind: past its length, read again at each step, the loop ends, and otherwise the step is the
-// element at index, read as the array holds it, and index moves on.
-func arrayArm(held ir.Read, index ir.Read, item int, of ir.Type) []ir.Statement {
+// builtinArrayArm is the dispatch's arm for an array, which ir.ArrayIsArray says the view holds, read
+// from its heap kind: past its length, read again at each step, the loop ends, and otherwise the step
+// is the element at index, read as the array holds it, and index moves on.
+func builtinArrayArm(held ir.Read, index ir.Read, item int, of ir.Type) []ir.Statement {
 	array := ir.Narrow{Value: ir.Box{Value: held}, To: ir.Array}
 	element := ir.Expression(ir.ArrayIndex{Array: array, Index: index, Element: of})
 	if element.Type() != of {
