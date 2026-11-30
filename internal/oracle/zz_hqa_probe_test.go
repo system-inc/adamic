@@ -33,8 +33,12 @@ func TestHqaConsumerProbe(t *testing.T) {
 	programs["wide_maybe.ts"] = "function make(present: boolean): { a: number } | undefined { const wide = { a: 1, s: \"x\" }; return present ? wide : undefined; }\nconst o = { ...make(true), b: 2 };\n" + readers
 	programs["class_view.ts"] = "interface A { a: number }\nclass C implements A { a = 1; s = \"x\"; }\nconst c: A = new C();\nconst o = { ...c };\n" + readers
 	programs["present_undefined.ts"] = "const m: { a?: number | undefined } = { a: undefined };\nconst o = { ...m, x: 1 };\n" + readers
+	shallow := "console.log(Object.keys(o).join(\",\")); console.log(JSON.stringify(o) ?? \"none\");\n"
+	programs["wide_maybe_keys.ts"] = "function make(present: boolean): { a: number } | undefined { const wide = { a: 1, s: \"x\" }; return present ? wide : undefined; }\nfor (const present of [false, true]) { const o = { ...make(present), b: 2 }; " + shallow + "}\n"
+	programs["wide_param_keys.ts"] = "function copyOf(narrow: { a: number } | undefined): { a?: number; b: number } { return { ...narrow, b: 2 }; }\nconst wide = { a: 1, s: \"x\" };\nfor (const source of [undefined, wide]) { const o = copyOf(source); " + shallow + "}\n"
+	programs["wide_param_values.ts"] = "function copyOf(narrow: { a: number } | undefined): { a?: number; b: number } { return { ...narrow, b: 2 }; }\nconst wide = { a: 1, s: \"x\" };\nfor (const source of [undefined, wide]) { const o = copyOf(source); const out: string[] = []; for (const v of Object.values(o)) out.push(String(v)); console.log(out.join(\",\")); }\n"
 	directory := t.TempDir()
-	for _, name := range []string{"keys.ts", "values.ts", "entries.ts", "for_in.ts", "json.ts", "after.ts", "null.ts", "overlap.ts", "values_uniform.ts", "entries_uniform.ts", "for_in_local.ts", "for_in_optional.ts", "wide_local.ts", "wide_call.ts", "wide_maybe.ts", "class_view.ts", "present_undefined.ts"} {
+	for _, name := range []string{"wide_maybe_keys.ts", "wide_param_keys.ts", "wide_param_values.ts", "keys.ts", "values.ts", "entries.ts", "for_in.ts", "json.ts", "after.ts", "null.ts", "overlap.ts", "values_uniform.ts", "entries_uniform.ts", "for_in_local.ts", "for_in_optional.ts", "wide_local.ts", "wide_call.ts", "wide_maybe.ts", "class_view.ts", "present_undefined.ts"} {
 		t.Run(name, func(t *testing.T) {
 			path := filepath.Join(directory, name)
 			if err := os.WriteFile(path, []byte(programs[name]), 0o644); err != nil {
