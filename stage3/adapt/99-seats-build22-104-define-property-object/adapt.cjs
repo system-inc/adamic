@@ -9,7 +9,7 @@ const ts = require('typescript');
 const aliasBefore = `export type BindableObjectDefinePropertyCall = CallExpression & {
     readonly arguments: readonly [BindableStaticNameExpression, StringLiteralLike | NumericLiteral, ObjectLiteralExpression] & Readonly<TextRange>;
 };`;
-const aliasAfter = aliasBefore.replace('NumericLiteral, ObjectLiteralExpression]', 'NumericLiteral, Expression]');
+const aliasAfter = aliasBefore.replace('NumericLiteral, ObjectLiteralExpression] & Readonly<TextRange>;', 'NumericLiteral, Expression];');
 
 const expandoCall = 'hasExpandoValueProperty(node.arguments[2], node.arguments[1].text === "prototype")';
 const expandoCheck = 'isObjectLiteralExpression(node.arguments[2]) ? ';
@@ -156,8 +156,7 @@ function sites(tree) {
     assert(ts.isTypeLiteralNode(literal) && literal.members.length === 1);
     const member = literal.members[0];
     assert(ts.isPropertySignature(member) && member.name.getText(types.source) === 'arguments' && member.type);
-    assert(ts.isIntersectionTypeNode(member.type));
-    const view = member.type.types[0];
+    const view = ts.isIntersectionTypeNode(member.type) ? member.type.types[0] : member.type;
     assert(ts.isTypeOperatorNode(view) && view.operator === ts.SyntaxKind.ReadonlyKeyword && ts.isTupleTypeNode(view.type));
     assert.equal(view.type.elements.length, 3);
     const third = view.type.elements[2];
@@ -175,7 +174,7 @@ function sites(tree) {
     while (!ts.isArrowFunction(setterFinder)) setterFinder = setterFinder.parent;
     return {
         types, utilities, binder, checker,
-        alias, third, expando, expandoRead, accessor, accessorReads, setterFinder, setterRead,
+        alias, argumentsType: member.type, third, expando, expandoRead, accessor, accessorReads, setterFinder, setterRead,
     };
 }
 
@@ -203,7 +202,7 @@ function adapt(tree) {
 
     // [unit, start, end, replacement]: the retype, then a check at each of the four reads that needs an object literal.
     const edits = [
-        [types, found.third.getStart(types.source), found.third.end, 'Expression'],
+        [types, found.third.getStart(types.source), found.argumentsType.end, 'Expression]'],
         [utilities, found.expandoRead.getStart(utilities.source), found.expandoRead.getStart(utilities.source), expandoCheck],
         [utilities, found.expandoRead.end, found.expandoRead.end, ' : undefined'],
         ...found.accessorReads.map(read => [binder, read.getStart(binder.source), read.getStart(binder.source), accessorCheck]),
