@@ -1,6 +1,8 @@
 package lower
 
 import (
+	"fmt"
+	"os"
 	"slices"
 	"strings"
 
@@ -88,6 +90,14 @@ func (l *lowering) functionConstructorRoads() *allocatorRoads {
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		if node.Kind == ast.KindAsExpression {
+			if arrow := allocatorGetterArrowOf(node); arrow != nil && arrow.Parent != nil && arrow.Parent.Kind == ast.KindPropertyAssignment && arrow.Parent.Name() != nil && strings.HasSuffix(arrow.Parent.Name().Text(), "Constructor") {
+				shaped := l.allocatorGetterShape(node)
+				eligible := false
+				if shaped != nil {
+					eligible = l.functionConstructorEligible(shaped, l.closedKindFunctionSymbol(shaped)) != nil
+				}
+				fmt.Fprintf(os.Stderr, "ROADPROBE getter %s at %s shape %v eligible %v\n", arrow.Parent.Name().Text(), l.program.Where(node), shaped != nil, eligible) // probe, never for landing
+			}
 			if declaration := l.allocatorGetterShape(node); declaration != nil {
 				symbol := l.closedKindFunctionSymbol(declaration)
 				constructor := roads.constructors[symbol]
@@ -128,6 +138,17 @@ func (l *lowering) functionConstructorRoads() *allocatorRoads {
 		}
 		roads.literals[literal] = whole
 	}
+	for literal, whole := range roads.literals { // probe, never for landing
+		for _, property := range literal.AsObjectLiteralExpression().Properties.Nodes {
+			name := "?"
+			if property.Name() != nil {
+				name = property.Name().Text()
+			}
+			fmt.Fprintf(os.Stderr, "ROADPROBE literal %s property %s admitted %v\n", l.program.Where(literal), name, property.Kind == ast.KindPropertyAssignment && roads.arrows[property.AsPropertyAssignment().Initializer] != nil)
+		}
+		fmt.Fprintf(os.Stderr, "ROADPROBE literal %s whole %v\n", l.program.Where(literal), whole)
+	}
+	fmt.Fprintf(os.Stderr, "ROADPROBE scan ordered %d casts %d arrows %d literals %d\n", len(roads.ordered), len(roads.casts), len(roads.arrows), len(roads.literals))
 	return roads
 }
 
@@ -565,10 +586,15 @@ const functionConstructorUnsealed = "a new of a function constructor through an 
 // A road whose cast reaches no new gives back its deferred stop too. A new in a function nothing runs makes
 // nothing, and isn't judged.
 func (l *lowering) checkFunctionConstructorRoads() error {
+	fmt.Fprintf(os.Stderr, "ROADPROBE check anyRoads %d news %d\n", len(l.anyRoads), len(l.functionConstructorNews)) // probe, never for landing
+	for _, record := range l.functionConstructorNews {
+		fmt.Fprintf(os.Stderr, "ROADPROBE new %s skipped %v candidates %d\n", l.program.Where(record.node), l.firstLinkSkips(record.node), len(record.candidates))
+	}
 	if len(l.anyRoads) == 0 && len(l.functionConstructorNews) == 0 {
 		return nil
 	}
 	if len(l.functionConstructorNews) == 0 {
+		fmt.Fprintf(os.Stderr, "ROADPROBE exit no-news\n") // probe, never for landing
 		return l.anyRoadStop()
 	}
 	assignAllocationSites(l.result)
@@ -735,6 +761,7 @@ func (l *lowering) checkFunctionConstructorRoads() error {
 		used = used && reads[cache] == admittedReads[cache]
 	}
 	if !used {
+		fmt.Fprintf(os.Stderr, "ROADPROBE exit uses\n") // probe, never for landing
 		if stop := l.anyRoadStop(); stop != nil {
 			return stop
 		}
