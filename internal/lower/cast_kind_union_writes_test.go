@@ -241,12 +241,12 @@ export interface Node { readonly kind: SyntaxKind; readonly pos: number }
 export interface PropertyAccessExpression extends Node { readonly kind: SyntaxKind.PropertyAccessExpression; flags: number }
 export interface ElementAccessExpression extends Node { readonly kind: SyntaxKind.ElementAccessExpression; flags: number }
 `
-	types := `import type { Node, SyntaxKind } from './kinds';
+	types := `import type { Node, SyntaxKind } from './kinds.ts';
 export interface Odd extends Node { readonly kind: SyntaxKind.PropertyAccessExpression; flags: string }
 `
-	main := `import { SyntaxKind } from './kinds';
-import type { Node, PropertyAccessExpression, ElementAccessExpression } from './kinds';
-import type { Odd } from './types';
+	main := `import { SyntaxKind } from './kinds.ts';
+import type { Node, PropertyAccessExpression, ElementAccessExpression } from './kinds.ts';
+import type { Odd } from './types.ts';
 const odd: Odd = { kind: SyntaxKind.PropertyAccessExpression, pos: 0, flags: 'x' };
 function mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression).flags = 5; }
 mark(odd);

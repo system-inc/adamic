@@ -58,12 +58,8 @@ func TestExpansiveGenericsStopsAcrossTwoModules(t *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		t.Run("two modules"+extension, func(t *testing.T) {
 			t.Parallel()
-			// A .ts import resolves without its extension, and an .a one names it, as
-			// module_namespace_test.go's do.
-			second, entry := "./second", "./main"
-			if extension == ".a" {
-				second, entry = second+extension, entry+extension
-			}
+			// Every relative import names its file's extension, in a .ts as in an .a.
+			second, entry := "./second"+extension, "./main"+extension
 			directory := t.TempDir()
 			for name, source := range map[string]string{
 				"main" + extension:   "import { seed } from '" + second + "';\nimport type { Far } from '" + second + "';\nexport interface Near<T> { readonly far: Far<T> | undefined; }\nconst n: Near<number> = { far: { back: undefined, v: seed } };\nconsole.log(String(n.far === undefined));\n",
