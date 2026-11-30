@@ -15,9 +15,10 @@ const iterableBuiltinLongest = "function longest(words: Iterable<string>): strin
 // A built-in Map, Set or array handed straight into a program function's Iterable<T> parameter, whose
 // one use is a for-of over it, lowers (#8vcnjma): a Set and an array, each alone and both to one
 // function beside a Map's values(), a Map through Iterable<[K, V]>, a generic arrayFrom's instance,
-// and a parameter that may be undefined, S2c-3's road, read through ir.Defined past its undefined test.
-// The oracle holds what they run to (internal/oracle/testdata/iterable_builtins); this holds that they
-// lower at all.
+// and a parameter that may be undefined, S2c-3's road, read through ir.Defined past its undefined test:
+// iterableArgument admits a nullable Iterable<T> parameter for a built-in as for a generator
+// (iterableParameter), so a Set alone goes in through IterableOf there too. The oracle holds what the
+// others run to (internal/oracle/testdata/iterable_builtins); this holds that they lower at all.
 func TestIterableBuiltinsLower(t *testing.T) {
 	t.Parallel()
 	for _, probe := range []struct{ name, source string }{
@@ -26,7 +27,7 @@ func TestIterableBuiltinsLower(t *testing.T) {
 		{"a Set, an array and a Map's values()", iterableViewWords + iterableBuiltinLongest + "const names = new Map<number, string>([[1, `n${'m'}`]]);\nconsole.log(longest(words) + longest(['x', 'yy']) + longest(names.values()));"},
 		{"a Map's pairs", iterableViewCounts + "function show(items: Iterable<[string, number]>): void { for (const [name, count] of items) { console.log(`${name} ${String(count)}`); } }\nshow(counts);"},
 		{"arrayFrom's instance over a Set", "function arrayFrom<T>(iterator: Iterable<T>): T[] { const result: T[] = []; for (const value of iterator) { result.push(value); } return result; }\nconsole.log(arrayFrom(new Set<number>([1, 2])).join(','));"},
-		{"a parameter that may be undefined", iterableViewTotal + "function maybe(items: Iterable<number> | undefined): number { let sum = 0; if (items !== undefined) { for (const value of items) { sum += value; } } return sum; }\nconsole.log(String(maybe(new Set<number>([1, 2]))));"},
+		{"a parameter that may be undefined", "function maybe(items: Iterable<number> | undefined): number { let sum = 0; if (items !== undefined) { for (const value of items) { sum += value; } } return sum; }\nconsole.log(String(maybe(new Set<number>([1, 2]))));"},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
@@ -41,16 +42,16 @@ func TestIterableBuiltinsLower(t *testing.T) {
 // (#8vcnjma): the parameter read twice, by two for-ofs; one view handed both a Set and a Map, which
 // share one heap kind natively, so its dispatch couldn't tell which iterator to make; a program's own
 // iterable object beside a Set, an origin the proof doesn't name; and the undefined literal handed to
-// an Iterable<T> | undefined parameter beside a Set, which the proof can't follow to a producer
-// (shape_flow.go), so the view stays not yet built, as S2c-3 leaves it for every origin: no generator
-// or collection-iterator pin hands that parameter the literal either.
+// an Iterable<T> | undefined parameter beside a Set, an origin the proof doesn't name either, so the
+// view stays not yet built, as S2c-3 leaves it for every origin: no generator or collection-iterator
+// pin hands that parameter the literal.
 func TestIterableBuiltinsStopOffTheirRoad(t *testing.T) {
 	t.Parallel()
 	for _, probe := range []struct{ name, source, reason string }{
 		{"read by two for-ofs", "function twice(items: Iterable<number>): number { let sum = 0; for (const value of items) { sum += value; } for (const value of items) { sum += value; } return sum; }\nconsole.log(String(twice(new Set<number>([1, 2]))));", "a Set passed into the parameter items, read 2 times where one for-of over it is its only use (#8vcnjma)"},
 		{"a Set and a Map to one view", iterableViewCounts + "function show(items: Iterable<[string, number]>): void { for (const [name, count] of items) { console.log(`${name} ${String(count)}`); } }\nconst pairs = new Set<[string, number]>();\npairs.add([`p${'q'}`, 1]);\nshow(counts);\nshow(pairs);", "a view that both a Set and a Map feed"},
 		{"a program's own iterable object", iterableViewTotal + "const seen = new Set<number>([1, 2]);\nconst wrapped = { [Symbol.iterator](): SetIterator<number> { return seen.values(); } };\nconsole.log(String(total(seen) + total(wrapped)));", "a view over an iterable of unproven origin"},
-		{"the undefined literal beside a Set", "function maybe(items: Iterable<number> | undefined): number { let sum = 0; if (items !== undefined) { for (const value of items) { sum += value; } } return sum; }\nconsole.log(String(maybe(new Set<number>([1, 2])) + maybe(undefined)));", "a view over an iterable of unproven origin (local or result has no tracked producer; no reaching allocation established)"},
+		{"the undefined literal beside a Set", "function maybe(items: Iterable<number> | undefined): number { let sum = 0; if (items !== undefined) { for (const value of items) { sum += value; } } return sum; }\nconsole.log(String(maybe(new Set<number>([1, 2])) + maybe(undefined)));", "a view over an iterable of unproven origin (a value made by Undefined)"},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
