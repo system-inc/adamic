@@ -39,7 +39,9 @@ var iterableBuiltinStops = map[string]string{
 // verbatim, handed Maps, its callbacks called in insertion order and the Map empty after; tsc's
 // forEachKey handed a ReadonlySet, whose keys() its for-of steps, with size and has beside it; a Map
 // gaining keys inside its own forEach, visited as Node visits them; and a Set through a view that
-// declares forEach's callback as (value, key), handed each value twice as Node hands it. Three stay not
+// declares forEach's callback as (value, key), handed each value twice as Node hands it; and a Map
+// through a view whose forEach and clear are optional, called through a non-null assertion, whose check
+// the rewrite reads through (ir.MethodCallee) and drops with the call. Three stay not
 // yet built, each in its words: forEachKey handed a Set and a Map, whose keys() differ by a tag the
 // runtime's map doesn't hold, so a set flag on it would lift that stop; one forEach view handed a Set
 // and a Map; and a program's own object beside a Map. The mutants are in
@@ -81,8 +83,8 @@ func TestIterableBuiltins(t *testing.T) {
 		})
 	}
 	// A program lost from the directory must fail here, not shrink the walk.
-	if programs != 15 {
-		t.Fatalf("%d programs in %s, want 15: a program added or removed needs this count changed with it", programs, directory)
+	if programs != 16 {
+		t.Fatalf("%d programs in %s, want 16: a program added or removed needs this count changed with it", programs, directory)
 	}
 }
 

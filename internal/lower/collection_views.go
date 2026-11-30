@@ -99,7 +99,9 @@ func (l *lowering) collectionViewFits(node *ast.Node, contextual *checker.Type) 
 	collection := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(node)))
 	for _, member := range l.checker.GetPropertiesOfType(l.concrete(contextual)) {
 		unjudged := "a Map or a Set handed where a collection view's " + member.Name + " is held, which isn't judged yet (#8vcnjma)"
-		signatures := l.checker.GetSignaturesOfType(l.checker.GetTypeOfSymbol(member), checker.SignatureKindCall)
+		// An optional member is judged as the method it is where it's there, which on a Map or a Set
+		// it always is.
+		signatures := l.checker.GetSignaturesOfType(l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(member)), checker.SignatureKindCall)
 		var stops []string
 		switch member.Name {
 		case "size":
@@ -163,10 +165,12 @@ type collectionViewForEach struct {
 }
 
 // noteCollectionViewForEach records a forEach call whose receiver is a parameter declared as a
-// collection view (callClosure), by its node, so that one lowered twice is recorded once.
+// collection view (callClosure), by its node, so that one lowered twice is recorded once. A non-null
+// assertion around the member, `p.forEach!(cb)`, is the same call, its check the Coalesce
+// collectionViewCall reads through.
 func (l *lowering) noteCollectionViewForEach(node *ast.Node) {
 	call := node.AsCallExpression()
-	callee := ast.SkipParentheses(call.Expression)
+	callee := ast.SkipOuterExpressions(call.Expression, ast.OEKParentheses|ast.OEKAssertions)
 	if call.QuestionDotToken != nil || callee.Kind != ast.KindPropertyAccessExpression || callee.Name().Text() != "forEach" {
 		return
 	}
