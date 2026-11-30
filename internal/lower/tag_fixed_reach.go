@@ -50,11 +50,8 @@ func tagScanUnwrap(node *ast.Node) *ast.Node {
 	return nil
 }
 
-func (r *tagScanReach) symbol(node *ast.Node) *ast.Symbol {
-	s := r.s.checker.GetSymbolAtLocation(node)
-	if node.Parent != nil && node.Parent.Kind == ast.KindShorthandPropertyAssignment && node.Parent.Name() == node {
-		s = r.s.checker.GetShorthandAssignmentValueSymbol(node.Parent)
-	}
+func (r *tagScanReach) valueSymbol(node *ast.Node) *ast.Symbol {
+	s := r.s.valueSymbol(node)
 	if s != nil && s.Flags&ast.SymbolFlagsAlias != 0 {
 		s = r.s.checker.GetAliasedSymbol(s)
 	}
@@ -62,7 +59,7 @@ func (r *tagScanReach) symbol(node *ast.Node) *ast.Symbol {
 }
 
 func (r *tagScanReach) function(callee *ast.Node) *ast.Node {
-	return tagScanFunctionDeclaration(r.symbol(callee))
+	return tagScanFunctionDeclaration(r.valueSymbol(callee))
 }
 
 func tagScanFunctionDeclaration(symbol *ast.Symbol) *ast.Node {
@@ -104,7 +101,7 @@ func (r *tagScanReach) index(node *ast.Node) {
 		}
 	case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
 		if target := ast.GetAssignmentTarget(node); target != nil {
-			if symbol := r.symbol(node); tagScanFunctionDeclaration(symbol) != nil {
+			if symbol := r.valueSymbol(node); tagScanFunctionDeclaration(symbol) != nil {
 				r.writes[symbol] = append(r.writes[symbol], tagScanWrite{site: target})
 			}
 		}
@@ -120,7 +117,7 @@ func (r *tagScanReach) index(node *ast.Node) {
 			}
 		}
 		if target := ast.GetAssignmentTarget(node); target != nil {
-			if symbol := r.symbol(node); symbol != nil {
+			if symbol := r.valueSymbol(node); symbol != nil {
 				var source *ast.Node
 				if target.Kind == ast.KindBinaryExpression {
 					binary := target.AsBinaryExpression()
@@ -142,7 +139,7 @@ func (r *tagScanReach) index(node *ast.Node) {
 		if ast.IsPartOfTypeNode(node) || node.Parent.Kind == ast.KindTypeQuery {
 			return
 		}
-		symbol := r.symbol(node)
+		symbol := r.valueSymbol(node)
 		if symbol != nil && symbol.ValueDeclaration != nil && symbol.ValueDeclaration.Name() != node &&
 			tagScanConstObject(symbol.ValueDeclaration) != nil {
 			r.objectUses[symbol] = append(r.objectUses[symbol], node)
@@ -284,7 +281,7 @@ func (r *tagScanReach) localField(read *ast.Node) *ast.Node {
 	if receiver == nil || receiver.Kind != ast.KindIdentifier {
 		return nil
 	}
-	symbol := r.symbol(receiver)
+	symbol := r.valueSymbol(receiver)
 	if symbol == nil || symbol.ValueDeclaration == nil || len(symbol.Declarations) != 1 || len(r.writes[symbol]) != 0 {
 		return nil
 	}
@@ -434,7 +431,7 @@ func (p *tagScanProjection) value(node *ast.Node) ir.Expression {
 	case ast.KindNullKeyword:
 		return ir.Null{}
 	case ast.KindIdentifier:
-		symbol := p.reach.symbol(node)
+		symbol := p.reach.valueSymbol(node)
 		if node.Text() == "undefined" && (symbol == nil || symbol == p.reach.s.checker.GetUndefinedSymbol() ||
 			symbol.ValueDeclaration != nil && load.IsLibrary(ast.GetSourceFileOfNode(symbol.ValueDeclaration))) {
 			return ir.Undefined{}
@@ -489,7 +486,7 @@ func (p *tagScanProjection) value(node *ast.Node) ir.Expression {
 			return ir.ObjectLiteral{}
 		}
 		if owner := p.reach.function(callee); owner != nil {
-			if len(p.reach.writes[p.reach.symbol(callee)]) != 0 {
+			if len(p.reach.writes[p.reach.valueSymbol(callee)]) != 0 {
 				return p.unknown(node, "callee binding is reassigned")
 			}
 			if reason := p.reach.untrackedReturn(owner); reason != "" {
@@ -644,7 +641,7 @@ func (r *tagScanReach) untrackedReturn(owner *ast.Node) string {
 // argument. Other callers of an exported helper such as assign cannot change it.
 func (r *tagScanReach) returnedParameter(owner, callee *ast.Node) (int, bool) {
 	if r.untrackedReturn(owner) != "" || len(r.dynamic) != 0 ||
-		len(r.writes[r.symbol(callee)]) != 0 || r.usesArguments[owner] {
+		len(r.writes[r.valueSymbol(callee)]) != 0 || r.usesArguments[owner] {
 		return 0, false
 	}
 	returns := r.returns[owner]
@@ -655,13 +652,13 @@ func (r *tagScanReach) returnedParameter(owner, callee *ast.Node) (int, bool) {
 	if value == nil || value.Kind != ast.KindIdentifier {
 		return 0, false
 	}
-	symbol := r.symbol(value)
+	symbol := r.valueSymbol(value)
 	if symbol == nil || len(r.writes[symbol]) != 0 {
 		return 0, false
 	}
 	for _, value := range returns[1:] {
 		value = tagScanUnwrap(value)
-		if value == nil || value.Kind != ast.KindIdentifier || r.symbol(value) != symbol {
+		if value == nil || value.Kind != ast.KindIdentifier || r.valueSymbol(value) != symbol {
 			return 0, false
 		}
 	}

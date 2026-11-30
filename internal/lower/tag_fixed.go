@@ -1047,13 +1047,22 @@ func (s *tagWriteScanner) libraryGlobal(node *ast.Node) bool {
 	return false
 }
 
+// A shorthand names the property to GetSymbolAtLocation. For a value read
+// or write, including a destructuring target, follow the binding it refers to.
+func (s *tagWriteScanner) valueSymbol(node *ast.Node) *ast.Symbol {
+	if parent := node.Parent; parent != nil && parent.Kind == ast.KindShorthandPropertyAssignment && parent.Name() == node {
+		return s.checker.GetShorthandAssignmentValueSymbol(parent)
+	}
+	return s.checker.GetSymbolAtLocation(node)
+}
+
 // A for-in key gets the clone-loop certificate only from its own loop's
 // leading guard. The general expression guards do not certify these writes.
 func (s *tagWriteScanner) forInKeyLoop(where, key *ast.Node) *ast.Node {
 	if key.Kind != ast.KindIdentifier {
 		return nil
 	}
-	symbol := s.checker.GetSymbolAtLocation(key)
+	symbol := s.valueSymbol(key)
 	if symbol == nil {
 		return nil
 	}
@@ -1068,10 +1077,10 @@ func (s *tagWriteScanner) forInKeyLoop(where, key *ast.Node) *ast.Node {
 		init := owner.Initializer()
 		if init.Kind == ast.KindVariableDeclarationList {
 			decls := init.AsVariableDeclarationList().Declarations.Nodes
-			if len(decls) == 1 && s.checker.GetSymbolAtLocation(decls[0].Name()) == symbol {
+			if len(decls) == 1 && s.valueSymbol(decls[0].Name()) == symbol {
 				return owner
 			}
-		} else if init.Kind == ast.KindIdentifier && s.checker.GetSymbolAtLocation(init) == symbol {
+		} else if init.Kind == ast.KindIdentifier && s.valueSymbol(init) == symbol {
 			return owner
 		}
 	}
@@ -1097,8 +1106,8 @@ func (s *tagWriteScanner) guardedForInKey(where, key, loop *ast.Node) bool {
 	if left.Kind == ast.KindStringLiteral {
 		left, right = right, left
 	}
-	symbol := s.checker.GetSymbolAtLocation(key)
-	if left.Kind != ast.KindIdentifier || s.checker.GetSymbolAtLocation(left) != symbol ||
+	symbol := s.valueSymbol(key)
+	if left.Kind != ast.KindIdentifier || s.valueSymbol(left) != symbol ||
 		right.Kind != ast.KindStringLiteral || right.Text() != s.tag {
 		return false
 	}
@@ -1120,11 +1129,7 @@ func (s *tagWriteScanner) guardedForInKey(where, key, loop *ast.Node) bool {
 	assigned := false
 	tagScanWalk(body, func(node *ast.Node) {
 		if !assigned && node.Kind == ast.KindIdentifier && ast.IsAssignmentTarget(node) {
-			target := s.checker.GetSymbolAtLocation(node)
-			if node.Parent.Kind == ast.KindShorthandPropertyAssignment {
-				target = s.checker.GetShorthandAssignmentValueSymbol(node.Parent)
-			}
-			assigned = target == symbol
+			assigned = s.valueSymbol(node) == symbol
 		}
 	})
 	return !assigned
