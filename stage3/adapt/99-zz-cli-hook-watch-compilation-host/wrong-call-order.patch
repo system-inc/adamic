@@ -1,0 +1,12 @@
+--- a/adapt.cjs
++++ b/adapt.cjs
+@@ -306,8 +306,8 @@
+     const statements = old.body.statements.map(node => node.getText());
+     assert.equal(statements[0], "emitFilesUsingBuilder(builderProgram);");
+     const factory = `(emitFilesUsingBuilder: ${callback}) => (builderProgram: EmitAndSemanticDiagnosticsBuilderProgram) => {
++        ${statements[1].replace("reportStatistics(sys,", "reportStatistics(system,")}
+         ${statements[0]}
+-        ${statements[1].replace("reportStatistics(sys,", "reportStatistics(system,")}
+         ${statements[2]}
+     }`;
+     return [[setup, ""], ...callers.map(name => {
