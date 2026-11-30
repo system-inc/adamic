@@ -682,13 +682,20 @@ func (l *lowering) iterableOfGenerator(node *ast.Node, function int) (ir.Express
 
 // generatorArgument is a generator's call iterableOfGenerator handed over, how its yields hold a
 // [key, value] pair when they are one, and whether the parameter it goes into may be undefined
-// (iterableParameter).
+// (iterableParameter). Since #8vcnjma it may be a built-in Map, Set or array instead
+// (iterableOfBuiltin), with no generator: builtin is then Map or Array, set says a Map-held value is
+// a Set, held is how a for-of over it holds each step, and pairGraphTypes plan a Map's [key, value]
+// pairs, as a for-of over the Map itself plans them (collectionIterator).
 type generatorArgument struct {
-	node       *ast.Node
-	generator  int
-	pair       bool
-	key, value ir.Type
-	nullable   bool
+	node           *ast.Node
+	generator      int
+	pair           bool
+	key, value     ir.Type
+	nullable       bool
+	builtin        ir.Type
+	set            bool
+	held           iterableElement
+	pairGraphTypes []int
 }
 
 // forOfGenerator lowers for (const x of gen(a)) by the generator's origin, never by its declared
@@ -847,6 +854,22 @@ func checkGeneratorRoads(program *ir.Program) error {
 				stepped[read.Local]++
 				collectionTests[read.Local]++
 			}
+		case ir.IsMapOrSet:
+			// A Map or a Set the view holds is tested once, before its loop, and seen as itself only to
+			// make the iterator the loop steps (#8vcnjma).
+			if read, ok := node.Value.(ir.Read); ok && read.Of == ir.Object {
+				stepped[read.Local]++
+			}
+		case ir.ArrayIsArray:
+			// An array the view holds is tested at each step, and seen as itself only for its length and
+			// the element the step reads (#8vcnjma).
+			if read, ok := viewObjectBoxed(node.Value); ok {
+				stepped[read.Local]++
+			}
+		case ir.Narrow:
+			if read, ok := viewObjectBoxed(node.Value); ok && !node.Checked && (node.To == ir.Map || node.To == ir.Array) {
+				stepped[read.Local]++
+			}
 		case ir.Property:
 			if read, ok := node.Object.(ir.Read); ok && read.Of == ir.Object && node.Name == "next" {
 				nexts[read.Local]++
@@ -920,6 +943,17 @@ func checkGeneratorRoads(program *ir.Program) error {
 		}
 	}
 	return nil
+}
+
+// viewObjectBoxed is the read an iterable view's dispatch boxes to test it as an array or to see it as
+// the Map or the array its test said it is (dispatchView, #8vcnjma): an object's read, boxed.
+func viewObjectBoxed(value ir.Expression) (ir.Read, bool) {
+	box, isBox := value.(ir.Box)
+	if !isBox {
+		return ir.Read{}, false
+	}
+	read, isRead := box.Value.(ir.Read)
+	return read, isRead && read.Of == ir.Object
 }
 
 // firstLinkStubBody reports whether a function's body is a first-link trap's stub alone, as firstLinkBody and

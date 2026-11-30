@@ -1051,12 +1051,16 @@ func (e *emitter) valueRaw(expression ir.Expression) string {
 	case ir.GeneratorDone:
 		return "adamicGeneratorDone(" + e.value(expression.Generator) + ")"
 	case ir.IterableOf:
-		// The generator itself, where an Iterable<T> slot holds it.
+		// The generator itself, or the Map, Set or array (#8vcnjma), where an Iterable<T> slot holds it.
 		return e.value(expression.Value)
 	case ir.IsGenerator:
 		return "adamicIsGenerator(" + e.value(expression.Value) + ")"
 	case ir.IsCollectionIterator:
 		return "(" + e.value(expression.Value) + " instanceof AdamicCollectionIterator)"
+	case ir.IsMapOrSet:
+		// Node's own Map and Set, which MapNew and SetNew make, read from the value as native reads its
+		// heap kind. The value is named once, as a call's argument.
+		return "((value) => value instanceof Map || value instanceof Set)(" + e.value(expression.Value) + ")"
 	case ir.IsRegExpGroups:
 		// A match's groups object is V8's own, whose prototype is null, and no object this backend makes has a
 		// null prototype, so the prototype tells groups from a program's object of the same type.
