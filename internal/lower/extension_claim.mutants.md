@@ -23,10 +23,17 @@ subtest; the conformance cases are `internal/conformance/testdata/imports/`, run
 | The entry alone judged | extension_claim.go, `extensionClaims`: `l.program.SourceFiles()` made `l.program.Files()` | TestAnAdamicFileReachedOnlyByTypeIsJudged, which lowers; TestADynamicImportInAnAdamicFileIsRefusedFirst, which reads moduleOrder's NotYet |
 | Judged after moduleOrder | lower.go, `lowerWithElementKey`: the `lowering.extensionClaims()` statement moved after `lowering.moduleOrder(entry)` | TestADynamicImportInAnAdamicFileIsRefusedFirst, which reads the dynamic import() NotYet |
 | A first-link lowering stopped by the claim | extension_claim.go, `extensionClaims`: `if !l.firstLinkTraps {` made `if true {` | TestFirstLinkNamesEveryImportThatBreaksTheClaim, whose lowering returns the first refusal |
-| A renamed file named `.a` again | once the rename wave has landed and TestNoAdamicFileImportsNodeOrTypeScript is green: one file the wave renamed `.ts` because it imports `node:`, `git mv` back to its `.a` name | TestNoAdamicFileImportsNodeOrTypeScript, listing that file under the node: imports |
+| A listed line removed | extension_claim_grandfathered.txt: one path's line deleted, `bench/timer_burst.a` say | TestNoAdamicFileImportsNodeOrTypeScript, naming that file among the `.a` files outside the list |
+| A line added for a sound `.a` | extension_claim_grandfathered.txt: `internal/conformance/testdata/imports/shared.a<TAB>#7cyxd2m` added in its sorted place | TestNoAdamicFileImportsNodeOrTypeScript, naming it among the listed files that no longer break rule 1 |
+| A line out of order, or twice | extension_claim_grandfathered.txt: the first two lines swapped, or one line written twice | TestNoAdamicFileImportsNodeOrTypeScript, naming the line out of order or listed again |
+| A wave the header doesn't name | extension_claim_grandfathered.txt: one line's `#7cyxd2m` made `#0000000` | TestNoAdamicFileImportsNodeOrTypeScript, naming the line and its wave |
+| The list admits nothing | extension_claim.go, `claimGrandfathered`: `return false` as its first statement | TestAGrandfatheredFileIsAdmittedOnlyWhereTheListPutsIt's listed row |
+| The list admits by base name | extension_claim.go, `claimGrandfathered`: `return grandfatheredClaims()[file] \|\| strings.HasSuffix(file, "/dirname.a")` as its first statement, a match by less than the whole listed path | TestAGrandfatheredFileIsAdmittedOnlyWhereTheListPutsIt's elsewhere row |
+| The exemption covers rule 2 too | extension_claim.go, `extensionClaimRefusal`: `if claimGrandfathered(l.program.FileName(module)) { return nil }` added after its first `if` | TestAGrandfatheredFileKeepsRule2, which lowers past the extensionless import |
 
 A package whose file is a `.a`, admitted by `moduleClaimBreak`'s second kept arm, has no pin: the loader serves a `.a`
 as `.a.ts`, and no fixture yet shows a package resolving to one.
 
-TestNoAdamicFileImportsNodeOrTypeScript is red on the tree it lands on, by design: it lists every `.a` the rename wave
-(#0d9wzg8) has to move, and turns green when the wave is done.
+TestNoAdamicFileImportsNodeOrTypeScript is green on the tree it lands on: the 529 `.a` files that broke rule 1 that
+day are listed in extension_claim_grandfathered.txt (#w3h2sx6), each with its wave, and the list only shrinks, so a
+wave removes a file's line when it renames the file `.ts` or makes it sound.

@@ -238,3 +238,66 @@ func TestADynamicImportInAnAdamicFileIsRefusedFirst(t *testing.T) {
 		t.Fatalf("got %v, want start.a:1:48 refused with %s", err, typeScriptImportFix)
 	}
 }
+
+// grandfatheredFixture is a path the grandfather list holds, which a test writes its own source at under a temporary
+// root, as a copy of the tree's layout, so the compiler sees a module whose name ends with the listed path.
+const grandfatheredFixture = "internal/lower/testdata/commonjs_reasons/dirname.a"
+
+// lowerTree lowers a program of modules, each written at its slash-separated path under one directory, from entry.
+func lowerTree(t *testing.T, entry string, modules map[string]string) error {
+	t.Helper()
+	directory := t.TempDir()
+	for name, source := range modules {
+		file := filepath.Join(directory, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(source), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	program, err := load.Load([]string{filepath.Join(directory, filepath.FromSlash(entry))})
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	_, err = Lower(context.Background(), program)
+	return err
+}
+
+// A .a the grandfather list holds passes rule 1 where the list puts it, its node: import admitted, and the same file
+// anywhere else is refused, since the list names a path and not a file's text. Mutant: claimGrandfathered answering
+// false, and the listed row goes red.
+func TestAGrandfatheredFileIsAdmittedOnlyWhereTheListPutsIt(t *testing.T) {
+	t.Parallel()
+	source := "import { join } from \"node:path\";\nexport const joined: string = join('a', 'b');\n"
+	t.Run("listed", func(t *testing.T) {
+		t.Parallel()
+		if err := lowerTree(t, "main.ts", map[string]string{"main.ts": "import { joined } from \"./" + grandfatheredFixture + "\";\nconsole.log(joined);\n", grandfatheredFixture: source}); err != nil {
+			t.Fatalf("got %v, want the listed file's node: import admitted", err)
+		}
+	})
+	t.Run("elsewhere", func(t *testing.T) {
+		t.Parallel()
+		err := lowerTree(t, "main.ts", map[string]string{"main.ts": "import { joined } from \"./elsewhere/dirname.a\";\nconsole.log(joined);\n", "elsewhere/dirname.a": source})
+		var refused *Refused
+		if !errors.As(err, &refused) || filepath.Base(refused.Where) != "dirname.a:1:22" || refused.Fix != hostImportFix {
+			t.Fatalf("got %v, want dirname.a:1:22 refused with %s", err, hostImportFix)
+		}
+	})
+}
+
+// The grandfather list passes over rule 1 alone: a listed .a's relative import with no extension is refused as any
+// file's is. Mutant (extension_claim.mutants.md): the exemption made a return at the top of extensionClaimRefusal, so
+// it covers rule 2 too, and this goes red.
+func TestAGrandfatheredFileKeepsRule2(t *testing.T) {
+	t.Parallel()
+	err := lowerTree(t, "main.ts", map[string]string{
+		"main.ts":            "import { joined } from \"./" + grandfatheredFixture + "\";\nconsole.log(joined);\n",
+		grandfatheredFixture: "import { legacy } from \"./legacy\";\nimport { join } from \"node:path\";\nexport const joined: string = join(legacy, 'b');\n",
+		"internal/lower/testdata/commonjs_reasons/legacy.ts": "export const legacy: string = 'legacy';\n",
+	})
+	var refused *Refused
+	if !errors.As(err, &refused) || filepath.Base(refused.Where) != "dirname.a:1:24" || refused.Fix != "every relative import must carry its file's extension: write \"./legacy.ts\"" {
+		t.Fatalf("got %v, want dirname.a:1:24 refused for its extensionless import", err)
+	}
+}

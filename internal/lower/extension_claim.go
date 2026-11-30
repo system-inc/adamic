@@ -1,8 +1,11 @@
 package lower
 
 import (
+	_ "embed"
 	"path"
+	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/system-inc/adamic/internal/load"
@@ -33,6 +36,45 @@ const (
 	// importExtensionless is a relative import, in any file, whose last segment carries no extension.
 	importExtensionless
 )
+
+// extensionClaimGrandfathered is the grandfather list (#w3h2sx6, Adamic's ruling): each .a that broke rule 1 the day
+// the rule landed, as its path from the repository root and its wave's task, a tab apart. Its header is the contract,
+// and TestNoAdamicFileImportsNodeOrTypeScript holds the tree and the list to it, so the list only shrinks.
+//
+//go:embed extension_claim_grandfathered.txt
+var extensionClaimGrandfathered string
+
+// grandfatheredClaims is the grandfather list's paths, read once.
+var grandfatheredClaims = sync.OnceValue(func() map[string]bool {
+	listed := map[string]bool{}
+	for _, line := range strings.Split(extensionClaimGrandfathered, "\n") {
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		listedPath, _, _ := strings.Cut(line, "\t")
+		listed[listedPath] = true
+	}
+	return listed
+})
+
+// claimGrandfathered reports whether file, a module's name as the program writes it, is a path the grandfather list
+// holds: the path itself, or a name ending with "/" and the path. A suffix is enough because the compiler names a
+// module by its absolute path, which ends with its path from the repository root, and a listed path is whole segments
+// from that root, so only that file matches, or a copy of the tree's own layout under another root, which only a test
+// makes. It's temporary, as the list is: each wave removes its lines, and the list goes when it's empty (#8pmeaj0).
+func claimGrandfathered(file string) bool {
+	file = filepath.ToSlash(file)
+	listed := grandfatheredClaims()
+	if listed[file] {
+		return true
+	}
+	for index := 0; index < len(file); index++ {
+		if file[index] == '/' && listed[file[index+1:]] {
+			return true
+		}
+	}
+	return false
+}
 
 // typeScriptExtensions are the extensions of a file that makes no soundness claim. path.Ext reads a .d.ts as .ts.
 var typeScriptExtensions = map[string]bool{".ts": true, ".tsx": true, ".mts": true, ".cts": true}
@@ -78,7 +120,8 @@ func (l *lowering) extensionClaimRefusal(module *ast.SourceFile) error {
 	if module.IsDeclarationFile || load.IsPrelude(module) || load.IsLibrary(module) || load.IsApple(module) || strings.HasPrefix(l.program.FileName(module), "bundled://") {
 		return nil
 	}
-	claimed := strings.HasSuffix(l.program.FileName(module), ".a")
+	// A grandfathered .a is judged as a .ts is, so rule 1 passes over it and rule 2 still holds.
+	claimed := strings.HasSuffix(l.program.FileName(module), ".a") && !claimGrandfathered(l.program.FileName(module))
 	var found error
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
