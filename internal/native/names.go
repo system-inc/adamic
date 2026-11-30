@@ -112,12 +112,12 @@ func (e *emitter) semanticKey(value reflect.Value, visiting map[int]bool) string
 						continue
 					}
 				case "Source", "Flags":
-					if value.Type() == reflect.TypeOf(ir.RegExpNew{}) {
+					if regex, ok := value.Interface().(ir.RegExpNew); ok && !regex.Wildcard {
 						out.WriteString(strconv.Quote(e.program.Strings[index]))
 						continue
 					}
 				case "Index":
-					if value.Type() == reflect.TypeOf(ir.RegExpNew{}) {
+					if regex, ok := value.Interface().(ir.RegExpNew); ok && !regex.Wildcard {
 						out.WriteString(e.regexName(index))
 						continue
 					}

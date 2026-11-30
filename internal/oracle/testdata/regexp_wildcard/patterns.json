@@ -1,0 +1,240 @@
+[
+  {
+    "pattern": "^(?:(?:/work/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))(?:[^./](?:[^./]|(?:\\.(?!min\\.js$))?)*)?))$",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:/work(?:/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))[^/.][^/]*)*?/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))(?:[^./](?:[^./]|(?:\\.(?!min\\.js$))?)*)?))$",
+    "paths": [
+      "/work/src/a.ts",
+      "/work/src/a.min.js",
+      "/work/.git/a.ts",
+      "/work/node_modules/lib/a.ts"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:/work/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))a[^/]b))$",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:/work(?:/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))[^/.][^/]*)*?/node_modules/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))(?:[^./](?:[^./]|(?:\\.(?!min\\.js$))?)*)?))$",
+    "paths": [
+      "/work/x/node_modules/lib.ts",
+      "/work/node_modules/lib.ts"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:/work/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))a\\+b\\(c\\)\\[d\\]\\.ts))$",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:/work/src(?:/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))[^/.][^/]*)*?/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))(?:[^./](?:[^./]|(?:\\.(?!min\\.js$))?)*)?))$",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:(?:(?:/work(?:/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))(?:[^./][^/]*)?)?)?)?))$",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:(?:(?:/work(?:/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))[^/.][^/]*)*?(?:/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))(?:[^./][^/]*)?)?)?)?))$",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:(?:(?:/work(?:/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))a[^/]b)?)?)?))$",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:(?:(?:/work(?:/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))[^/.][^/]*)*?(?:/node_modules(?:/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))(?:[^./][^/]*)?)?)?)?)?))$",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:(?:(?:/work(?:/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))a\\+b\\(c\\)\\[d\\]\\.ts)?)?)?))$",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:(?:(?:/work(?:/src(?:/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))[^/.][^/]*)*?(?:/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))(?:[^./][^/]*)?)?)?)?)?))$",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:/work/[^/]*))(?:$|/)",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:/work(?:/.+?)?/[^/]*))(?:$|/)",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:/work/a[^/]b))(?:$|/)",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:/work(?:/.+?)?/node_modules/[^/]*))(?:$|/)",
+    "paths": [
+      "/work/x/node_modules/lib/a.ts",
+      "/work/.x/node_modules/lib",
+      "/work/x/other/lib"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:/work/a\\+b\\(c\\)\\[d\\]\\.ts))(?:$|/)",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:/work/src(?:/.+?)?/[^/]*))(?:$|/)",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:/work(?:/.+?)?))(?:$|/)",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:/work/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))a\\+b\\(c\\)\\[d\\]\\.ts)|(?:/work/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))a[^/]b))$",
+    "paths": [
+      "/work/A+B(C)[D].TS",
+      "/work/AcB",
+      "/work/a/b",
+      "/work/axxb"
+    ]
+  },
+  {
+    "pattern": "^(?:(?:(?:(?:/work(?:/src(?:/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))(?:[^./][^/]*)?)?)?)?)?))$",
+    "paths": [
+      "/work",
+      "/work/.",
+      "/work/src",
+      "/work/src/a",
+      "/work/src/a/b"
+    ]
+  },
+  {
+    "pattern": "^(?:/work/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))a[^/]b)$",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "(?:^(?:/work/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))a[^/]b)$)$",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^/work/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))a[^/]b$",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "^/work/src(?:/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))[^/.][^/]*)*?/(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))(?:[^./](?:[^./]|(?:\\.(?!min\\.js$))?)*)?$",
+    "paths": [
+      "/work",
+      "/work/src/a.ts",
+      "/work/A+B(C)[D].TS",
+      "/work/node_modules/a.js"
+    ]
+  },
+  {
+    "pattern": "(^(?:/work/A)$)$",
+    "paths": [
+      "/work/A",
+      "/work/a",
+      "/work/AB"
+    ]
+  },
+  {
+    "pattern": "/work/[^/]*",
+    "paths": [
+      "/work/a",
+      "/other/a"
+    ]
+  }
+]

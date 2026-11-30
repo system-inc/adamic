@@ -1,0 +1,15 @@
+--- a/internal/regexp/wildcard/grammar.txt
++++ b/internal/regexp/wildcard/grammar.txt
+@@ -27 +27 @@
+-            if (escaped < 0 || escaped > 65535 || raw(escaped) || escaped == 42 || escaped == 63) return false;
++            if (escaped < 0 || escaped > 65535 || (raw(escaped) && escaped != 49) || escaped == 42 || escaped == 63) return false;
+--- a/internal/native_runtime/c/regexp_compile_wildcard.h
++++ b/internal/native_runtime/c/regexp_compile_wildcard.h
+@@ -52 +52 @@
+-            if (escaped < 0 || escaped > 65535 || raw(escaped) || escaped == 42 || escaped == 63) return false;
++            if (escaped < 0 || escaped > 65535 || (raw(escaped) && escaped != 49) || escaped == 42 || escaped == 63) return false;
+--- a/internal/javascript/regexp_wildcard.generated.js
++++ b/internal/javascript/regexp_wildcard.generated.js
+@@ -37 +37 @@
+-            if (escaped < 0 || escaped > 65535 || raw(escaped) || escaped == 42 || escaped == 63) return false;
++            if (escaped < 0 || escaped > 65535 || (raw(escaped) && escaped != 49) || escaped == 42 || escaped == 63) return false;

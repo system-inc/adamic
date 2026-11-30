@@ -1,0 +1,5 @@
+--- a/internal/javascript/regexp_wildcard.go
++++ b/internal/javascript/regexp_wildcard.go
+@@ -15 +15 @@
+-        "    if ((flags !== '' && flags !== 'i') || !adamicWildcardGrammar(pattern)) panic(" + quote(ir.WildcardRegExpStop) + ");\n" +
++        "    if ((flags !== '' && flags !== 'i')) panic(" + quote(ir.WildcardRegExpStop) + ");\n" +

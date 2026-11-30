@@ -7,6 +7,7 @@ type RegExpProgram struct{ Pattern, Flags, Declarations string }
 type RegExpNew struct {
 	Index, Source, Flags int
 	Arguments            []Expression
+	Wildcard             bool
 }
 
 func (RegExpNew) Type() Type { return Object }
@@ -33,7 +34,7 @@ func (p *Program) GlobalFlagMayThrow(call RegExpCall) bool {
 		return false
 	}
 	made, literal := call.Arguments[0].(RegExpNew)
-	return !literal || !strings.Contains(p.Regexps[made.Index].Flags, "g")
+	return !literal || made.Wildcard || !strings.Contains(p.Regexps[made.Index].Flags, "g")
 }
 
 // RegExpProperty reads result-array metadata, preserving optional access.
@@ -104,3 +105,5 @@ type RegExpReplacementGroup struct {
 	Name     string
 	Optional bool
 }
+
+const WildcardRegExpStop = "a regular expression outside the wildcard grammar isn't compiled yet"
