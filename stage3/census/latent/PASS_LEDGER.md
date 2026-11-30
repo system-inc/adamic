@@ -32,6 +32,10 @@ lowered on its own records it as not run. `checkGenericSpreadCopyReads`, after i
 and before `finishAccessors`, stops a read or call of a class's prototype member
 whose receiver may be a generic spread's copy, by the whole program's allocation
 graph (#y4gjeb8); a body lowered on its own records it as not run.
+`checkUnionReferenceReads`, after the ownership query and before `readiness`, holds
+each field read through a union whose members store it as different references to
+the allocations reaching its receiver, by the whole program's allocation graph
+(#bjv781r); a body lowered on its own records it as not run.
 
 Each independently attempted unit gets `pass_ledger` beside its status and
 instantiation metadata in the census JSONL. First-error, full and speculative

@@ -101,6 +101,11 @@ var latentPostLoweringSteps = []latent.PassStep{
 	{Name: "programRegion", WholeProgram: true, Production: "if discovery || plan != nil [calls:result.HasAsync,program.Where,entry.AsNode,firstLinkProgramStop]"},
 	{Name: "applyProgramMetadata", WholeProgram: true, Production: "if plan != nil [calls:applyProgramMetadata]"},
 	{Name: "ownershipQuery", WholeProgram: true, Production: "if len(ownershipQuery) > 0 && ownershipQuery[0] && lowering.hasMovedParallelMap [calls:fresh.QueryOwnershipTransfers,moveRefused,transfer.Answer.Verdict.String,fmt.Sprint]"},
+	// checkUnionReferenceReads holds each field read through a union whose members store it as different
+	// references to every allocation reaching its receiver, on the whole program's allocation graph
+	// (#bjv781r). A body lowered on its own holds neither the program's allocations nor their producers, so
+	// it's recorded as not run, as checkSlotWrites is.
+	{Name: "checkUnionReferenceReads"},
 	{Name: "readiness"},
 	{Name: "borrow", Scoped: true},
 	{Name: "counters", Scoped: true},
