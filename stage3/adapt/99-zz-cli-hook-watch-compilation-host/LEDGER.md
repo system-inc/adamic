@@ -1,0 +1,1 @@
+- **JavaScript-changing family 11 (#qztbxgg, widened Nov 30 14:01Z):** Install the CLI watch compilation wrapper through a trailing optional parameter on the two internal twins, keeping the existing hook key and original-first call.
