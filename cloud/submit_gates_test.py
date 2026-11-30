@@ -277,6 +277,22 @@ class SubmitGatesTests(unittest.TestCase):
         self.assertQuiet({"internal/native_runtime/runtime.go": "package native_runtime\n\nvar x = 1\n"}, "compiler-change")
         self.assertQuiet({"internal/lower/lower_test.go": "package lower\n\nvar x = 1\n"}, "compiler-change")
 
+    def test_a_compiler_change_owes_lower_subpackages_beside_lower(self):
+        report = self.assertFires({"internal/native/emit.go": "package native\n\nvar emitted = 1\n"}, "compiler-change",
+                                  "lower-subpackages-whole")
+        self.assertIn("lower-whole", self.owed(report))
+
+    def test_lower_subpackages_whole_runs_every_package_under_lower_but_lower(self):
+        # Its list is go's own, read at the head, so a subpackage added later needs no new recipe; lower-whole keeps
+        # ./internal/lower/ alone, byte for byte, so its jobs still count (#ezmc8kq).
+        recipe = (Cloud / "gates" / "lower-subpackages-whole.sh").read_text()
+        self.assertIn("go list -f '{{.Dir}}' ./internal/lower/... ", recipe)
+        self.assertIn("grep -v '^\\./internal/lower$'", recipe)
+        self.assertIn('gate_products "${gatePackages[@]}"', recipe)
+        self.assertIn('gate_go_test lower-subpackages-whole "${gatePackages[@]/%//}"', recipe)
+        whole = (Cloud / "gates" / "lower-whole.sh").read_text().splitlines()
+        self.assertIn("gate_go_test lower-whole ./internal/lower/", whole)
+
     def test_refusal_added(self):
         self.assertFires({"internal/lower/calls.go": "package lower\n\nfunc calls() error { return &Refused{} }\n"},
                          "refusal-added", "oracle-whole")
