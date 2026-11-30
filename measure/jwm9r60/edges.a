@@ -1,0 +1,16 @@
+// #jwm9r60's measure kit, never lands: every bitwise operator over ToInt32's edges, so a variant of bitwise.c is
+// held to Node before it's timed.
+const values: readonly number[] = [
+	0, -0, 1, -1, 0.5, -0.5, 1.9, -1.9, 255, 256, 2147483647, 2147483648, -2147483648, -2147483649,
+	4294967295, 4294967296, 4294967296.5, -4294967296.5, 9007199254740991, -9007199254740991, 9007199254740992,
+	1e20, -1e20, 9223372036854775807, -9223372036854775808, 1.8446744073709552e19, 1e300, -1e300, NaN, Infinity,
+	-Infinity, 31, 32, 33, -33,
+];
+let line = '';
+for (const left of values) {
+	line = `${left}: ${~left} |`;
+	for (const right of values) {
+		line += ` ${left & right} ${left | right} ${left ^ right} ${left << right} ${left >> right} ${left >>> right}`;
+	}
+	console.log(line);
+}
