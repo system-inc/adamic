@@ -1,0 +1,14 @@
+--- a/internal/lower/element_fit.go
++++ b/internal/lower/element_fit.go
+@@ -201,6 +201,11 @@
+ 						if literal {
+ 							held, heldKnown = built, true
+ 						}
++						if l.isArrayType(slot) && !l.mutableContainer(slot) &&
++							viewedArguments[index].Flags()&checker.TypeFlagsUnknown != 0 &&
++							(held == ir.Number || held == ir.Boolean || held == ir.MaybeNumber) {
++							continue
++						}
+ 						as, asKnown := l.kept(viewedArguments[index])
+ 						mismatch := &elementMismatch{stored: storedArguments[index], read: viewedArguments[index], held: held, as: as}
+ 						switch {

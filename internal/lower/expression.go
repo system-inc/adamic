@@ -2901,6 +2901,9 @@ func (l *lowering) valueSlotTags(node *ast.Node, slot *checker.Type) error {
 	if l.nullableObjectViewHazard(node, slot) {
 		return l.notYet(node, "sharing nullable object storage with different null/undefined tags; copy values into tagged storage")
 	}
+	if err := l.unknownElementView(node, slot); err != nil {
+		return err
+	}
 	return l.unknownView(node, l.checker.GetTypeAtLocation(node), slot)
 }
 

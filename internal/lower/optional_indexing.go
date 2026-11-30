@@ -41,7 +41,7 @@ func (l *lowering) optionalIndexValue(node *ast.Node, base ir.Expression) (ir.Ex
 	} else {
 		element := ir.Number
 		if !base.Type().IsTypedArray() {
-			element, err = l.elementType(access.Expression)
+			element, err = l.arrayElementType(access.Expression, true)
 			if err != nil {
 				return nil, err
 			}
