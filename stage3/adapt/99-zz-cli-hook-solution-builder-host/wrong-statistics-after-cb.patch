@@ -1,0 +1,13 @@
+--- a/adapt.cjs
++++ b/adapt.cjs
+@@ -18,7 +18,9 @@
+         reportStatistics(sys, program.getProgram(), solutionPerformance);
+         cb(program);
+     };`;
+-const hook = hookWrite.slice("buildHost.afterProgramEmitAndDiagnostics = ".length, -1);
++const hook = hookWrite.slice("buildHost.afterProgramEmitAndDiagnostics = ".length, -1)
++    .replace("reportStatistics(sys, program.getProgram(), solutionPerformance);\n        cb(program);",
++        "cb(program);\n        reportStatistics(sys, program.getProgram(), solutionPerformance);");
+ const argument = indent => hook.split("\n").map((line, i) => indent + (i === 0 ? line : line.slice(4))).join("\n") + ",\n";
+ const normalize = text => text.replaceAll("\r\n", "\n");
+ 

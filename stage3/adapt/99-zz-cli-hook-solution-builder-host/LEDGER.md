@@ -1,0 +1,1 @@
+- #qztbxgg, family 11: construct both CLI solution-builder hosts with their post-emit hook and ordered JSDoc key, retaining the stock CLI write and performance timing.
