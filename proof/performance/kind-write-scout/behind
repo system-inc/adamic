@@ -1,0 +1,45 @@
+# Engine 1's kind-union write carriers: where tsc's units go behind the write (Performance, #db79g62). One census build
+# of the scout branch, run twice at once on one box over one adapted tree, the scout's pass off, then on for flowNode
+# and endFlowNode, paired by stage3/census/pair/pair.py. Run with bash after the sealed opening (sandboxed_repositories,
+# sandboxed_npm stage3/api stage3/typescript, sandboxed_typescript_source). Never merged.
+set -uo pipefail
+root=$PWD; R=$TMPDIR/kwb; mkdir -p "$R"
+echo "on $(hostname), $(nproc) cores, load $(cut -d' ' -f1-3 /proc/loadavg)"
+step() { local name=$1 log=$2 begun=$SECONDS; shift 2; "$@" > "$log" 2>&1; local s=$?; if [ $s -eq 0 ]; then echo "PASS $name ($((SECONDS - begun)) s)"; return 0; fi; echo "FAIL $name (exit $s)"; tail -30 "$log"; echo "VERDICT FAIL $name"; exit 1; }
+ts=$root/stage3/api/node_modules/typescript
+[ -f "$ts/lib/typescript.js" ] || { echo "FAIL stock typescript"; exit 1; }
+step apply "$R/apply.log" bash stage3/apply.sh "$R/adapted"
+build() {
+	python3 stage3/census/latent/make_overlay.py "$root" "$R/latent-overlay" && gofmt -w "$R"/latent-overlay/*.go &&
+	python3 stage3/meter/entry_overlay.py "$R/latent-overlay" "$R/entry-overlay" && gofmt -w "$R"/entry-overlay/*.go &&
+	go build -buildvcs=false -overlay="$R/entry-overlay/overlay.json" -o "$R/entry-census" ./stage3/census/latent/tool
+}
+step build "$R/build.log" build
+run() {
+	mkdir -p "$R/$1"
+	LATENT_FULL=0 LATENT_ASSERT_NO_OUTPUT=1 LATENT_TAIL=1 CENSUS_MODULE_FORMAT=CommonJSBundle ADAMIC_KIND_WRITE_SCOUT_PASS="$2" \
+		"$R/entry-census" "$R/adapted/src/tsc/tsc.ts" "$R/$1/entry.jsonl"
+}
+begun=$SECONDS
+run base "" > "$R/census-base.log" 2>&1 & base_pid=$!
+run head "flowNode,endFlowNode" > "$R/census-head.log" 2>&1 & head_pid=$!
+wait "$base_pid"; base_status=$?
+wait "$head_pid"; head_status=$?
+for s in base head; do v=${s}_status; if [ "${!v}" -eq 0 ]; then echo "PASS census-$s (together, $((SECONDS - begun)) s)"; else echo "FAIL census-$s (exit ${!v})"; tail -30 "$R/census-$s.log"; echo "VERDICT FAIL census-$s"; exit 1; fi; done
+for s in base head; do echo "$s: entry $(wc -l < "$R/$s/entry.jsonl") rows"; done
+if python3 -I stage3/census/pair/pair.py "$R/base/entry.jsonl" "$R/head/entry.jsonl" "$R/adapted" --typescript "$ts" --json "$R/pair.json" --report "$R/pair.md" > "$R/pair.log" 2>&1; then echo "PASS pair"; else echo "FAIL pair"; tail -12 "$R/pair.log"; fi
+sed -n '1,16p' "$R/pair.md" | cut -c1-300
+python3 -I - "$R/pair.json" << 'PYTHON'
+import json, sys
+d = json.load(open(sys.argv[1]))
+rows = d["raw_findings"]["unit_first_stop_delta"]
+short = lambda f: (f["where"].split("/src/", 1)[-1] + " " + f["kind"] + ": " + f["reason"])[:260] if f else "lowers, no finding"
+print("== every unit whose first stop moved, base then behind")
+for row in rows:
+    u = row.get("unit") or {}
+    print("unit", str(u.get("where", "?")).split("/src/", 1)[-1])
+    print("  base  ", short(row.get("base")))
+    print("  behind", short(row.get("head")))
+print("== panics", {n: {s: len(d[n]["panics"][s]) for s in ("before", "after")} for n in ("raw_findings", "distinct_reads")})
+PYTHON
+echo "VERDICT OK (read the unit lines)"

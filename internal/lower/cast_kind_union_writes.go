@@ -1,6 +1,7 @@
 package lower
 
 import (
+	"strings"
 	"reflect"
 	"slices"
 	"strconv"
@@ -178,7 +179,7 @@ var kindWriteScoutTrace func(string)
 // asked (kindUnionWriteLiterals), the cast's own members among them, since a member written inline in the cast is no
 // declared type the index holds.
 func (l *lowering) kindUnionWriteHeld(part *ast.Node, proof *kindUnion, name string) error {
-	if kindWriteScoutPass != "" && name == kindWriteScoutPass {
+	if kindWriteScoutPass != "" && strings.Contains(","+kindWriteScoutPass+",", ","+name+",") {
 		return nil
 	}
 	type carrier struct {
