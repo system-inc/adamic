@@ -83,7 +83,8 @@ console.log(String(box.size));
 
 // countTypeTargets asks the checker once per pair of classes. In countTypeClassesSource increment, decrement and
 // doubled are three records of one class, and typeof each, the callees, three targets of one class, so every run
-// classes away at least two records and two targets, and its asks are its source classes times its target classes.
+// classes away at least two records and two targets, and its asks are its source classes times its target classes,
+// less the pairs the primitive prune answers without asking (countTypePrimitive), n's number among the targets.
 // Were the program's records only the three, a run asks once per target class: one source class, so 1 × the target
 // classes. Mutant: the classing dropped (one class per type), in countTypeClasses
 // `if checker.Checker_isTypeIdenticalTo(typeChecker, representatives[held], proven) {` to `if false {`, and records
@@ -102,8 +103,8 @@ func TestCountTypeTargetsAskOncePerPairOfClasses(t *testing.T) {
 	if runs == 0 {
 		t.Fatal("the lowering never resolved its count types, so nothing was tallied")
 	}
-	if asks, pairs := tally.asks.Load(), tally.pairs.Load(); asks != pairs {
-		t.Errorf("countTypeTargets asked the checker %d times, not once per pair of classes (%d)", asks, pairs)
+	if asks, pruned, pairs := tally.asks.Load(), tally.pruned.Load(), tally.pairs.Load(); asks+pruned != pairs {
+		t.Errorf("countTypeTargets asked the checker %d times and pruned %d pairs, not once per pair of classes (%d)", asks, pruned, pairs)
 	}
 	if records, classes := tally.records.Load(), tally.sourceClasses.Load(); records-classes < 2*runs {
 		t.Errorf("%d runs made %d source classes of %d records, not at least two fewer a run: increment, decrement and doubled weren't one class", runs, classes, records)
@@ -225,7 +226,9 @@ func TestCountTypeTargetsKeepMethodsApartFromFunctions(t *testing.T) {
 	lowering := &lowering{program: program, checker: check, result: &ir.Program{}, this: -1, functionIndex: -1}
 	// The functions' indices are the records' own: optional is 0 and rest is 1 (#mh5kdde).
 	lowering.closureRecords = []closureRecord{{proven: function, function: 0}, {proven: rest, function: 1}}
-	lowering.countTypeTargets(map[int]*checker.Type{int(function.Id()): function, int(method.Id()): method})
+	if err := lowering.countTypeTargets(map[int]*checker.Type{int(function.Id()): function, int(method.Id()): method}); err != nil {
+		t.Fatalf("countTypeTargets: %v", err)
+	}
 	if row := lowering.result.FunctionTypeTargets[int(method.Id())]; !slices.Equal(row, []int{0, 1}) {
 		t.Errorf("the method's type %s has row %v, not optional and rest [0 1]", check.TypeToString(method), row)
 	}

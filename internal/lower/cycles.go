@@ -260,8 +260,12 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 	// The tail runs in a gathered run too. resolveCountTypes reads nothing a trap changes, and writes only where
 	// nothing is written yet, so a run again writes the same; checkLazyViewReads and the two Node ABIs judge the
 	// IR, which a trap only takes code from, and each ends at its first finding, so a run again judges past it.
+	// resolveCountTypes stops where the checker's relation budget is spent partway through its targets, which ends
+	// the lowering, or in a first link is findCycles' stop past the spent budget (firstLinkPass) (#wavembw).
 	if l.programDiscovery {
-		l.resolveCountTypes(modules)
+		if err := l.resolveCountTypes(modules); err != nil {
+			return err
+		}
 		l.programPlan = l.selectProgramMembership(finder, modules)
 		if err := l.checkLazyViewReads(); err != nil && finder.stop(err, true) {
 			return err
@@ -273,7 +277,9 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 		}
 		return finder.findings()
 	}
-	l.resolveCountTypes(modules)
+	if err := l.resolveCountTypes(modules); err != nil {
+		return err
+	}
 	if err := l.nodeProcessStorageABI(modules); err != nil && finder.stop(err, true) {
 		return err
 	}
