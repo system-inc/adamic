@@ -34,6 +34,18 @@ wrong value or a report); written_after.ts, which has no other layout naming wei
 (object_spread.c:177, :190-194, :224-241; object.c:58-80 for the copy), so only an appended name can be read from a
 slot it doesn't hold.
 
+**M4, the stop on writing a passed getter's name kept for a spread typed as a union.** Before the write half,
+spreadCopiedGetters stopped any literal that writes after its spread a name the spread may pass over as a class's
+prototype getter; the write half keeps that stop only for a placeholder (`field.Uninitialized`). The mutant keeps it
+too when the spread's type is a union (`field.Uninitialized || union`), so written_after_union_tuple's
+`{ ...source, weight: 3 }` over `Source | readonly [number, number]` stops at compile time again, with the parent's
+words ("writing weight after the spread in { ...source, weight: 3 }", probe J-mjpcp8m at 41e6c391). Skipping
+spreadWritesPassedGetter's routing for a union is equivalent here (J-2b7x8ra, green): the tuple arm doesn't declare
+weight, so the union doesn't, and objectLiteral makes the literal SpreadWith at construction (spreadAddsField)
+whatever finishAccessors routes; only the lifted stop held it at compile time. Red: `TestSpreadPrototypeWrittenRunTimeStop/written_after_union_tuple.ts`,
+whose row wants both backends to print the class arm's `number 3` and then stop, exit 70, with
+ir.SpreadWithSourceStop.
+
 Each row below is in the machine form `cloud/gates/mutants-red.sh` runs by its name,
 `internal/oracle/spread_prototype.mutants.md:<row>`: its patch is the planted text above, applied at the head, and its
 Red test goes red. M3a has no row: the form holds a mutant and the one test it turns red, and M3a, equivalent, turns
@@ -44,3 +56,4 @@ none red, so its record is J-xwne8se and the reason above.
 | M1, the routing dropped | `internal/oracle/mutants/spread-prototype/routing-dropped.patch` | `TestSpreadPrototypeField/written_after.ts` | `source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sandboxed_npm stage3/api && sandboxed_products ./internal/oracle; go test ./internal/oracle/ -count=1 -run '^TestSpreadPrototypeField$/^written_after\.ts$'` |
 | M2, every literal that writes a name routed | `internal/oracle/mutants/spread-prototype/every-written-literal-routed.patch` | `TestSpreadWritesPassedGetterRoutesOnlyThatLiteral/data_field_written` | `source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sandboxed_npm stage3/api && sandboxed_products ./internal/lower; go test ./internal/lower/ -count=1 -run '^TestSpreadWritesPassedGetterRoutesOnlyThatLiteral$/^data_field_written$'` |
 | M3b, M3a with the guard passing every shape | `internal/oracle/mutants/spread-prototype/guard-passes-every-shape.patch` | `TestSpreadPrototypeField/written_after_fields.ts` | `source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sandboxed_npm stage3/api && sandboxed_products ./internal/oracle; go test ./internal/oracle/ -count=1 -run '^TestSpreadPrototypeField$/^written_after_fields\.ts$'` |
+| M4, the stop kept for a spread typed as a union | `internal/oracle/mutants/spread-prototype/union-write-stop-kept.patch` | `TestSpreadPrototypeWrittenRunTimeStop/written_after_union_tuple.ts` | `source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sandboxed_npm stage3/api && sandboxed_products ./internal/oracle; go test ./internal/oracle/ -count=1 -run '^TestSpreadPrototypeWrittenRunTimeStop$/^written_after_union_tuple\.ts$'` |

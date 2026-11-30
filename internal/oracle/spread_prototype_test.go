@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/lower"
 )
 
@@ -260,6 +261,53 @@ func TestSpreadPrototypeField(t *testing.T) {
 			}
 			if report := leaksUncached(t, program, binary); report != "" {
 				t.Fatal(report)
+			}
+		})
+	}
+}
+
+// written_after_union_tuple is written_after's literal over a spread whose type holds both the getter's class and
+// an array: heavier's { ...source, weight: 3 } takes Source | readonly [number, number]. The tuple arm doesn't
+// declare weight, so the union doesn't, and objectLiteral makes the literal SpreadWith at construction
+// (spreadAddsField) whatever finishAccessors' routing (spreadWritesPassedGetter) answers; on its tuple arm
+// adamic_object_spread_with meets a source it doesn't copy yet. That's Adamic's ruled run-time form for spread_with
+// (#k7g6f9h, lifted by #n0744ek). What held the literal at compile time before #vjvcnnj's write half was
+// spreadCopiedGetters' "writing weight after the spread" (probe J-mjpcp8m at its parent 41e6c391), which the write
+// half keeps only for a placeholder, so the move is pinned here (Compiler's should on the write half, #vmttkec):
+// both backends print Node's output for the class arm, then stop, exit 70, with ir.SpreadWithSourceStop whole.
+// Compiler named the shape Built | number[], but an array's arm never reaches the spread (probe J-pfbasfy): Source |
+// number[], Source | readonly number[], Source | string[] and an interface view of the class with number[] stop at
+// compile time on shape_fit.go's "an array going where a plain object type is held", a generic T extends Source |
+// number[] on its inferred array literal, and a for-of over (Source | number[])[] on the spread through a view that
+// may hold library class Array. A tuple in such a union reaches the spread, as spread_with/backstop_tuple.ts's does,
+// and an interface view of the class with a tuple takes the same road. Mutant: that stop kept for a spread typed as
+// a union (spread_prototype.mutants.md's M4) stops it at compile time again; the routing skipped for a union is
+// equivalent here (J-2b7x8ra), since the routing doesn't decide this literal.
+func TestSpreadPrototypeWrittenRunTimeStop(t *testing.T) {
+	t.Parallel()
+	for _, pin := range []struct{ name, before, node string }{
+		{"written_after_union_tuple.ts", "number 3\n", "3\nend\n"},
+	} {
+		t.Run(pin.name, func(t *testing.T) {
+			t.Parallel()
+			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/spread_prototype", pin.name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			node := onNode(t, path)
+			if node.exitCode != 0 || string(node.stdout) != pin.before+pin.node {
+				t.Fatalf("Node: exit %d, stdout %q, stderr %q", node.exitCode, node.stdout, node.stderr)
+			}
+			program, err := lowered(t, path)
+			if err != nil {
+				t.Fatalf("Lower: %v", err)
+			}
+			sanitized, _ := nativelyUncached(t, program)
+			stop := "adamic: panic: " + ir.SpreadWithSourceStop + "\n"
+			for index, got := range []run{sanitized, releasedUncached(t, program), onJavaScriptBackend(t, program)} {
+				if got.exitCode != 70 || string(got.stdout) != pin.before || string(got.stderr) != stop {
+					t.Errorf("%s: exit %d, stdout %q, stderr %q; want exit 70, stdout %q, stderr %q", []string{"sanitized native", "release native", "the JavaScript backend"}[index], got.exitCode, got.stdout, got.stderr, pin.before, stop)
+				}
 			}
 		})
 	}
