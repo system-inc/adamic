@@ -35,6 +35,12 @@ const stopWhereOrFile = "a node's where, but the file alone where lowering kept 
 // where through stopWhere.
 const stopWhereFile = "the file alone: a Gap"
 
+// stopWhereProgram is the why of a stop that names the whole program, never a unit: the checker's relation budget
+// spent, which countTypeTargets returns from findCycles (#wavembw). A first-link lowering never places it: firstLinkPass
+// reads the budget spent before it takes the pass's stop, and abandons the pass on the budget's own row, so no Gap is
+// made of it (TestCountTypeTargetsFirstLinkStopsAtTheSpentBudget).
+const stopWhereProgram = "the whole program, the relation budget spent: firstLinkPass abandons on the budget before placing it"
+
 // stopWhereAllowed is each function a judging pass reaches whose stops name their where without stopWhere, by file
 // and name, with how many and why: every other stop it makes takes its where through stopWhere (#nxb3xh1).
 var stopWhereAllowed = []struct {
@@ -120,6 +126,7 @@ var stopWhereAllowed = []struct {
 	{"locals.go variables", 2, stopWhereNode},
 	{"loose_slots.go looseCellWrite", 1, stopWhereFile},
 	{"loose_slots.go looseEntryStop", 2, stopWhereFile},
+	{"lower.go relationOverflowStop", 1, stopWhereProgram},
 	{"merge_refusal.go classMergeRefusal", 1, stopWhereNode},
 	{"moves.go moveRefused", 1, stopWhereNode},
 	{"namespace_value.go namespaceValueMember", 1, stopWhereNode},
