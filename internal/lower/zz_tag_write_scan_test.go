@@ -90,6 +90,7 @@ func scanTagWrites(t *testing.T, out io.Writer, input, tag string) {
 	for _, file := range files {
 		tagScanWalk(file.AsNode(), s.visit)
 	}
+	s.reportGenericWrites(files)
 	fmt.Fprintf(out, "TAGWRITES %d %d %d %d\n", s.byType, s.byWindow, s.byNarrowing, s.unclassified)
 }
 
@@ -111,6 +112,7 @@ func tagScanNodeTypes(c *checker.Checker, files []*ast.SourceFile) string {
 }
 
 type tagWriteScanner struct {
+	genericWrites                               []tagScanGenericWrite
 	builtinUse                                  *ast.Node
 	reach                                       *tagScanReach
 	files                                       map[*ast.SourceFile]bool
@@ -431,6 +433,9 @@ func (s *tagWriteScanner) write(where, receiver, key, value *ast.Node, rule int,
 			return
 		}
 	}
+	if key != nil {
+		s.recordGenericWrite(where)
+	}
 	s.report(where, typ, rule, form, reason)
 }
 
@@ -495,12 +500,14 @@ func (s *tagWriteScanner) call(where *ast.Node) {
 			return
 		}
 	}
+	s.reportOptionalMapCallee(where, callee)
 	if typ, form := s.callReceiver(receiver, args, apply); typ != nil {
 		// The expression's type includes assertions. Optional and non-null
 		// syntax leave the same callable after removing null and undefined.
 		ctype := s.checker.GetTypeAtLocation(callee)
 		opaque := s.opaqueCallee(ctype)
-		if !opaque && s.optionalLibraryCallee(where, callee) {
+		checkerError := ctype.Flags()&checker.TypeFlagsAny != 0 && ctype.AsIntrinsicType().IntrinsicName() == "error"
+		if (!opaque || checkerError) && s.optionalLibraryCallee(where, callee) {
 			s.byType++
 			return
 		}
@@ -535,13 +542,34 @@ func (s *tagWriteScanner) call(where *ast.Node) {
 func (s *tagWriteScanner) optionalLibraryCallee(where, callee *ast.Node) bool {
 	ref := tagScanUnwrap(callee)
 	if where.Kind != ast.KindCallExpression || callee != ast.SkipParentheses(where.Expression()) ||
-		(!ast.IsOptionalChain(where) && !ast.IsOptionalChain(ref)) {
+		(!ast.IsOptionalChain(where) && !tagScanOptionalMemberChain(ref)) {
 		return false
 	}
 	if sig := s.checker.GetResolvedSignature(where); sig != nil && tagScanLibrarySignature(sig) {
 		return true
 	}
 	typ := s.optionalContinuationType(ref)
+	if s.libraryCallableType(typ) {
+		return true
+	}
+	// The checker can see only a nullish arm for a captured receiver. Look
+	// up the member on its declared arm to recover the inherited signature.
+	return s.libraryCallableType(s.optionalDeclaredContinuationType(ref))
+}
+
+func tagScanOptionalMemberChain(node *ast.Node) bool {
+	for node = tagScanUnwrap(node); node != nil; node = tagScanUnwrap(node.Expression()) {
+		if ast.IsOptionalChain(node) {
+			return true
+		}
+		if tagScanAccessName(node) == nil {
+			break
+		}
+	}
+	return false
+}
+
+func (s *tagWriteScanner) libraryCallableType(typ *checker.Type) bool {
 	if typ == nil || s.opaqueCallee(typ) {
 		return false
 	}
@@ -555,6 +583,53 @@ func (s *tagWriteScanner) optionalLibraryCallee(where, callee *ast.Node) bool {
 		}
 	}
 	return true
+}
+
+func (s *tagWriteScanner) optionalDeclaredContinuationType(node *ast.Node) *checker.Type {
+	if name := tagScanAccessName(node); name != nil {
+		owner := s.optionalDeclaredContinuationType(tagScanUnwrap(node.Expression()))
+		if owner == nil || s.opaqueCallee(owner) {
+			return nil
+		}
+		return s.checker.GetTypeOfPropertyOfType(s.checker.GetNonNullableType(owner), name.Text())
+	}
+	flow := s.checker.GetTypeAtLocation(node)
+	if node.Kind == ast.KindIdentifier && !s.opaqueCallee(flow) &&
+		s.checker.GetNonNullableType(flow).Flags()&checker.TypeFlagsNever != 0 {
+		if symbol := s.genericValueSymbol(node); symbol != nil {
+			return s.checker.GetTypeOfSymbol(symbol)
+		}
+	}
+	return flow
+}
+
+func (s *tagWriteScanner) reportOptionalMapCallee(where, callee *ast.Node) {
+	if where.Kind != ast.KindCallExpression || !tagScanOptionalMemberChain(callee) {
+		return
+	}
+	file := filepath.Base(ast.GetSourceFileOfNode(where).FileName().AsString())
+	if file != "module.ts" && file != "system.ts" {
+		return
+	}
+	text := s.nodeText(callee)
+	if text != "currentModuleInfo?.exportSpecifiers.get" && text != "moduleInfo?.exportSpecifiers.get" {
+		return
+	}
+	signatureFile := "nil"
+	if sig := s.checker.GetResolvedSignature(where); sig != nil && sig.Declaration() != nil {
+		if source := ast.GetSourceFileOfNode(sig.Declaration()); source != nil {
+			signatureFile = source.FileName().AsString()
+		}
+	}
+	show := func(t *checker.Type) string {
+		if t == nil {
+			return "nil"
+		}
+		return s.checker.TypeToString(t)
+	}
+	fmt.Fprintf(s.out, "TAGCALLEE %s callee=%q type=%q signature=%q continuation=%q declared-continuation=%q\n",
+		s.location(where), text, show(s.checker.GetTypeAtLocation(callee)), signatureFile,
+		show(s.optionalContinuationType(callee)), show(s.optionalDeclaredContinuationType(callee)))
 }
 
 func tagScanStandardLibrary(file *ast.SourceFile) bool {
@@ -1353,7 +1428,7 @@ unknownOptions[key] = 42;
 		const source = `interface Tagged { kind: "a" }
 declare const tagged: Tagged;
 declare const key: string;
-declare const info: { exportSpecifiers: Map<Tagged, string> } | undefined;
+interface MultiMap<K, V> extends Map<K, V[]> {} declare const info: { exportSpecifiers: MultiMap<string, Tagged> } | undefined;
 info?.exportSpecifiers.get(tagged);
 declare function take(value: typeof Object.assign): void;
 take(Object.assign);
@@ -1460,5 +1535,78 @@ let referenceStatuses;
 			t.Fatalf("unexpected Node scan:\n%s", got)
 		}
 		t.Logf("\n%s", &out)
+	})
+
+	t.Run("optional inherited Map method", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "module.ts")
+		const source = `interface Identifier { kind: "identifier" }
+interface ExportSpecifier { name: Identifier }
+interface MultiMap<K, V> extends Map<K, V[]> {}
+interface ExternalModuleInfo { exportSpecifiers: MultiMap<string, ExportSpecifier> }
+declare const name: Identifier;
+let currentModuleInfo: ExternalModuleInfo | undefined = undefined!;
+currentModuleInfo?.exportSpecifiers.get(name);
+declare const moduleInfo: ExternalModuleInfo | undefined;
+moduleInfo?.exportSpecifiers.get(name);
+`
+		if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		scanTagWrites(t, &out, path, "kind")
+		got := out.String()
+		for _, row := range []string{
+			"TAGCALLEE module.ts:7:1 callee=\"currentModuleInfo?.exportSpecifiers.get\" type=\"any\" signature=\"nil\" continuation=\"any\"",
+			"TAGCALLEE module.ts:9:1 callee=\"moduleInfo?.exportSpecifiers.get\"",
+			"signature=\"bundled:///libs/lib.es2015.collection.d.ts\"",
+			"declared-continuation=\"(key: string) => ExportSpecifier[] | undefined\"",
+			"TAGWRITES 2 0 0 0\n",
+		} {
+			if !strings.Contains(got, row) {
+				t.Fatalf("missing %q in:\n%s", row, got)
+			}
+		}
+		t.Logf("\n%s", got)
+	})
+
+	t.Run("generic callers", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "core.ts")
+		const source = `interface Options { option: string }
+interface Tagged { kind: "a" }
+const options: Options = { option: "value" };
+const tagged: Tagged = { kind: "a" };
+/** @internal */
+export function assign<T extends object>(target: T, key: keyof T, value: T[keyof T]) {
+    target[key] = value;
+}
+assign(options, "option", "updated");
+assign<Tagged>(tagged, "kind", "a");
+`
+		if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		scanTagWrites(t, &out, path, "kind")
+		for _, row := range []string{
+			"TAGWRITE core.ts:7:5 2 T [] reason=tagged allocation reaches receiver",
+			"TAGGENERIC core.ts:7:5 call=core.ts:9:1 T=Options carrier=none",
+			"TAGGENERIC core.ts:7:5 call=core.ts:10:1 T=Tagged carrier=Tagged",
+			"TAGGENERIC core.ts:7:5 escaped=no",
+			"TAGGENERIC core.ts:7:5 calls=2 tagged=1",
+		} {
+			if !strings.Contains(out.String(), row+"\n") {
+				t.Fatalf("missing %q in:\n%s", row, &out)
+			}
+		}
+		t.Logf("\n%s", &out)
+		if err := os.WriteFile(path, []byte(source+"const held = { assign };\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		out.Reset()
+		scanTagWrites(t, &out, path, "kind")
+		if !strings.Contains(out.String(), "TAGGENERIC core.ts:7:5 escaped=yes\n") ||
+			!strings.Contains(out.String(), "TAGGENERIC core.ts:7:5 calls=2 tagged=1\n") {
+			t.Fatalf("unexpected generic escapes:\n%s", &out)
+		}
 	})
 }
