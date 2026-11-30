@@ -146,6 +146,16 @@ const boundWrites = {
 const keyedWrites = {
     "src/compiler/factory/nodeFactory.ts": [{ function: "cloneNode", statement: "clone[key] = node[key];", path: [["BinaryExpression","left"],["ExpressionStatement","expression"],["Block","statements"],["ForInStatement","statement","const key","node",false],["Block","statements"],["FunctionDeclaration","body"]] }],
 };
+// Adamic's ruling on #db79g62, Nov 29: no program write changes a node's kind after construction, so the two copy loops
+// that write computed keys onto a fresh node skip "kind" first. Stock already skips it on every input: the allocator
+// set kind on the fresh node, so stock's hasProperty guard continues on it. The skip is the loop's new first statement,
+// spelled in the guard's own shape, and both owners' -after texts in owners.json carry it.
+const kindSkips = {
+    "src/compiler/factory/nodeFactory.ts": [
+        { function: "cloneNode", variable: "key", expression: "node" },
+        { function: "cloneSourceFileWorker", variable: "p", expression: "source" },
+    ],
+};
 const typesFile = "src/compiler/types.ts";
 const readonlyFlags = "readonly flags: NodeFlags;";
 const writableFlags = "flags: NodeFlags;";
@@ -208,6 +218,58 @@ function planWrites(plan, expected, pending) {
     }
     visit(source);
     assert.deepEqual(actual, pending ? expected : [], `unexpected Mutable flags writes in ${source.fileName}`);
+}
+
+// The owner's one for...in loop, its header pinned, and whether its body opens with the kind skip.
+function kindLoop(source, owner, pin) {
+    const loops = [];
+    (function visit(node) {
+        if (ts.isForInStatement(node)) loops.push(node);
+        ts.forEachChild(node, visit);
+    })(owner.body);
+    assert.equal(loops.length, 1, `expected one for...in loop in ${pin.function}`);
+    const [loop] = loops;
+    assert.equal(loop.initializer.getText(source), `const ${pin.variable}`, `unexpected loop variable in ${pin.function}`);
+    assert.equal(loop.expression.getText(source), pin.expression, `unexpected loop object in ${pin.function}`);
+    assert(ts.isBlock(loop.statement) && loop.statement.statements.length > 0, `unexpected loop body in ${pin.function}`);
+    const [first] = loop.statement.statements;
+    const continues = statement => ts.isIfStatement(statement) && !statement.elseStatement &&
+        ts.isBlock(statement.thenStatement) && statement.thenStatement.statements.length === 1 &&
+        ts.isContinueStatement(statement.thenStatement.statements[0]) && !statement.thenStatement.statements[0].label;
+    assert(continues(first), `unexpected first loop statement in ${pin.function}`);
+    return { first, skipped: first.expression.getText(source) === `${pin.variable} === "kind"` };
+}
+
+// The skip goes in as the loop body's first statement, a copy of the guard after it with the kind test as its
+// condition, so it keeps the file's line endings, indentation and braces.
+function kindSkipEdit(source, owner, pin, pending) {
+    const { first, skipped } = kindLoop(source, owner, pin);
+    assert.equal(skipped, !pending, `half-adapted kind skip in ${pin.function}`);
+    if (skipped) return undefined;
+    const start = first.getStart(source);
+    const lineStart = source.text.lastIndexOf("\n", start - 1) + 1;
+    const indent = source.text.slice(lineStart, start);
+    assert(/^[ \t]+$/.test(indent), `unexpected loop indentation in ${pin.function}`);
+    const newline = source.text[lineStart - 2] === "\r" ? "\r\n" : "\n";
+    const text = `if (${pin.variable} === "kind") ${first.thenStatement.getText(source)}${newline}${indent}`;
+    return { start, end: start, text, where: location(source, first), skip: true };
+}
+
+// Each owner is found by its pinned key, as the owner checks find it.
+function planKindSkips(plan, relative, pending) {
+    const { source } = plan;
+    for (const pin of kindSkips[relative] ?? []) {
+        const key = JSON.stringify(owners.get(relative).get(pin.function).key);
+        const found = [];
+        (function visit(node) {
+            if (ts.isFunctionLike(node) && node.body && node.name?.getText(source) === pin.function &&
+                JSON.stringify(ownerKey(node, source)) === key) found.push(node);
+            ts.forEachChild(node, visit);
+        })(source);
+        assert.equal(found.length, 1, `expected one ${pin.function} in ${relative}`);
+        const edit = kindSkipEdit(source, found[0], pin, pending);
+        if (edit) plan.edits.push(edit);
+    }
 }
 
 function writePosition(node) {
@@ -471,6 +533,7 @@ function adapt(tree) {
     for (const [relative, expected] of Object.entries(writes)) {
         const plan = parse(tree, relative);
         planWrites(plan, expected, pending);
+        planKindSkips(plan, relative, pending);
         plans.push([relative, plan]);
     }
     for (const [, plan] of plans) {
@@ -478,14 +541,15 @@ function adapt(tree) {
     }
     for (const [, plan] of plans) {
         let changed = plan.original;
-        for (const edit of [...plan.edits].reverse()) {
+        for (const edit of [...plan.edits].sort((left, right) => right.start - left.start)) {
             changed = changed.slice(0, edit.start) + edit.text + changed.slice(edit.end);
         }
         if (changed !== plan.original) fs.writeFileSync(plan.file, changed);
     }
     return {
         declarationEdits: declaration.edits.length,
-        castEdits: plans.slice(1).reduce((count, [, plan]) => count + plan.edits.length, 0),
+        castEdits: plans.slice(1).reduce((count, [, plan]) => count + plan.edits.filter(edit => !edit.skip).length, 0),
+        kindEdits: plans.slice(1).reduce((count, [, plan]) => count + plan.edits.filter(edit => edit.skip).length, 0),
         sites: plans.flatMap(([file, plan]) => plan.edits.map(edit => `${file}:${edit.where}`)),
     };
 }
@@ -539,8 +603,17 @@ for (const file of new Set([...Object.keys(writes), ...Object.keys(boundWrites),
         for (const node of statements.reverse()) {
             expected = expected.slice(0, node.getStart(source)) + castFree(node.getText(source)) + expected.slice(node.end);
         }
+        const skip = (kindSkips[file] ?? []).find(pin => pin.function === name);
+        if (skip) {
+            const castFreeSource = ts.createSourceFile(file, expected, ts.ScriptTarget.Latest, true);
+            const edit = kindSkipEdit(castFreeSource, castFreeSource.statements[0], skip, true);
+            expected = expected.slice(0, edit.start) + edit.text + expected.slice(edit.end);
+        }
         assert(expected === after, `incorrect replay text for owner ${file}:${name}`);
     }
+}
+for (const [file, pins] of Object.entries(kindSkips)) {
+    for (const pin of pins) assert(requiredOwners.get(file)?.has(pin.function), `unpinned kind skip owner ${file}:${pin.function}`);
 }
 assert.deepEqual(new Set(owners.keys()), new Set(requiredOwners.keys()));
 assert.equal(process.argv.length, 3, "usage: node adapt.cjs TREE");

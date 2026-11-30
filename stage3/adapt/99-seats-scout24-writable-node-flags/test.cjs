@@ -6,6 +6,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const ts = require("typescript");
 
 assert.equal(process.argv.length, 3, "usage: test.cjs APPLIED_TREE");
 const applied = path.resolve(process.argv[2]);
@@ -52,11 +53,12 @@ function equalHashes(actual, expected) {
     }
 }
 
-function checkControl(result, declarations, casts) {
+function checkControl(result, declarations, casts, kinds) {
     assert.equal(result.status, 0, "adapter exit");
-    const { declarationEdits, castEdits } = JSON.parse(result.stdout);
+    const { declarationEdits, castEdits, kindEdits } = JSON.parse(result.stdout);
     assert.equal(declarationEdits, declarations, "declaration edits");
     assert.equal(castEdits, casts, "cast edits");
+    assert.equal(kindEdits, kinds, "kind skip edits");
 }
 
 function appendFixture(tree, file, expression, setup, qualified, offset) {
@@ -145,10 +147,263 @@ function fixturePlace(file, text, at) {
     return `${file}:${line}:${column}`;
 }
 
+// Adamic's ruling on #db79g62: cloneNode's and cloneSourceFileWorker's copy loops skip "kind" first. The witness
+// compiles each owner's pinned -before text, tsc's own, and its -after text, and runs both in Node on nodes tsc's
+// objectAllocator built, recording every write each makes to its fresh node. It reads owners.json, not the tree, since
+// the adapter refuses any tree whose owners differ from those texts.
+const kindLoops = new Map([["cloneNode", "key"], ["cloneSourceFileWorker", "p"]]);
+const pinnedKindOwners = new Map(require("./owners.json")
+    .filter(entry => entry.file === factory && kindLoops.has(entry.function))
+    .map(entry => [entry.function, { before: entry.before, after: entry.after }]));
+const kindSkip = variable => `            if (${variable} === "kind") {\r\n                continue;\r\n            }\r\n`;
+// The -before text with its flags write cast dropped, the one other change this adapter makes inside cloneNode.
+const castFreeOwner = text => text.replace(/\((\w+) as Mutable<\w+>\)\.flags/g, "$1.flags");
+
+function kindLoop(name, text) {
+    const source = ts.createSourceFile(factory, text, ts.ScriptTarget.Latest, true);
+    const loops = [];
+    (function visit(node) {
+        if (ts.isForInStatement(node)) loops.push(node);
+        ts.forEachChild(node, visit);
+    })(source);
+    assert.equal(loops.length, 1, `${name}: expected one for...in loop`);
+    assert.equal(loops[0].initializer.getText(source), `const ${kindLoops.get(name)}`, `${name}: loop variable`);
+    assert(ts.isBlock(loops[0].statement), `${name}: loop body`);
+    return { source, statements: loops[0].statement.statements };
+}
+
+function kindShape(versions) {
+    for (const [name, variable] of kindLoops) {
+        const { before, after } = versions.get(name);
+        kindLoop(name, before);
+        assert(!before.includes('=== "kind"'), `${name}: the -before text already skips kind`);
+        const { source, statements: [skip] } = kindLoop(name, after);
+        const start = skip.getStart(source);
+        const lineStart = after.lastIndexOf("\n", start) + 1;
+        const indent = after.slice(lineStart, start);
+        assert(/^[ \t]+$/.test(indent), `${name}: skip indentation`);
+        assert.equal(skip.getText(source), `if (${variable} === "kind") {\r\n${indent}    continue;\r\n${indent}}`,
+            `${name}: the loop's first statement is not the kind skip`);
+        assert.equal(after.slice(skip.end, skip.end + 2), "\r\n", `${name}: skip line ending`);
+        assert(after.slice(0, lineStart) + after.slice(skip.end + 2) === castFreeOwner(before),
+            `${name}: more than the kind skip changed`);
+    }
+}
+
+// Each fresh node a Proxy that records the key of every write made to it after the allocator built it.
+function recordingFactory(writes) {
+    const base = ts.createBaseNodeFactory();
+    const record = node => new Proxy(node, {
+        set(target, key, value) {
+            writes.push(key);
+            return Reflect.set(target, key, value);
+        },
+        defineProperty(target, key, descriptor) {
+            writes.push(key);
+            return Reflect.defineProperty(target, key, descriptor);
+        },
+    });
+    return {
+        createBaseNode: kind => record(base.createBaseNode(kind)),
+        createBaseTokenNode: kind => record(base.createBaseTokenNode(kind)),
+        createBaseSourceFileNode: kind => record(base.createBaseSourceFileNode(kind)),
+    };
+}
+
+// The owner as Node runs it: its text transpiled alone, with tsc's own helpers. Inputs reach the copy loop only, so
+// the identifier and source file branches of cloneNode are stand-ins that throw.
+function compiledOwner(name, text, writes) {
+    const output = ts.transpileModule(text, {
+        compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
+    }).outputText;
+    const outside = () => { throw new Error(`${name}: an input left the copy loop's branch`); };
+    const scope = {
+        baseFactory: recordingFactory(writes), hasProperty: ts.hasProperty, NodeFlags: ts.NodeFlags,
+        SyntaxKind: ts.SyntaxKind, isNodeKind: ts.isNodeKind, setOriginal: ts.setOriginalNode,
+        isSourceFile: ts.isSourceFile, isGeneratedIdentifier: ts.isGeneratedIdentifier, isIdentifier: ts.isIdentifier,
+        isGeneratedPrivateIdentifier: ts.isGeneratedPrivateIdentifier, isPrivateIdentifier: ts.isPrivateIdentifier,
+        cloneSourceFile: outside, cloneGeneratedIdentifier: outside, cloneIdentifier: outside,
+        cloneGeneratedPrivateIdentifier: outside, clonePrivateIdentifier: outside,
+    };
+    return new Function(...Object.keys(scope), `${output}\nreturn ${name};`)(...Object.values(scope));
+}
+
+function witnessClones(versions, name, inputs) {
+    assert(inputs.length > 0, `${name}: no inputs`);
+    for (const input of inputs) {
+        const own = Object.getOwnPropertyDescriptor(input, "kind");
+        assert(own && "value" in own && own.enumerable, `${name}: kind is not an own enumerable data property`);
+        const stockWrites = [];
+        const adaptedWrites = [];
+        const stock = compiledOwner(name, versions.get(name).before, stockWrites)(input);
+        const adapted = compiledOwner(name, versions.get(name).after, adaptedWrites)(input);
+        const label = `${name} on ${ts.SyntaxKind[input.kind]}`;
+        assert.equal(Object.getPrototypeOf(adapted), Object.getPrototypeOf(stock), `${label}: prototypes differ`);
+        assert.deepEqual(Reflect.ownKeys(adapted), Reflect.ownKeys(stock), `${label}: own keys or their order differ`);
+        for (const key of Reflect.ownKeys(stock)) {
+            assert(Object.is(adapted[key], stock[key]), `${label}: ${String(key)} differs`);
+        }
+        assert.deepEqual(adaptedWrites, stockWrites, `${label}: the loops wrote different keys`);
+        assert(!stockWrites.includes("kind") && !adaptedWrites.includes("kind"), `${label}: a loop wrote kind`);
+        assert.equal(adapted.kind, input.kind, `${label}: the clone's kind`);
+    }
+}
+
+// A program bound and checked in memory, with no lib and no file outside it, so its nodes carry symbols, locals and
+// flow nodes as tsc's own clones meet them.
+function boundSourceFile() {
+    const fileName = "/review/witness.ts";
+    const text = [
+        'import { other, type Shape } from "./other";',
+        "/** The witness. */",
+        "export function sum(first: number, ...rest: number[]): number {",
+        "    let total = first;",
+        "    for (const value of rest) { if (value > 0) { total += value; } }",
+        "    return total ?? other?.size;",
+        "}",
+        "export class Box<T extends Shape> { private readonly items: T[] = []; get(index: number): T | undefined { return this.items[index]; } }",
+        "export const pick = <K extends keyof Shape>(shape: Shape, key: K) => ({ ...shape, key, label: `${String(key)}!` });",
+        "",
+    ].join("\n");
+    const host = {
+        getSourceFile: name => name === fileName ? ts.createSourceFile(name, text, ts.ScriptTarget.Latest, true) : undefined,
+        getDefaultLibFileName: () => "/review/lib.d.ts",
+        writeFile: () => { throw new Error("the witness program wrote a file"); },
+        getCurrentDirectory: () => "/review",
+        getCanonicalFileName: name => name,
+        useCaseSensitiveFileNames: () => true,
+        getNewLine: () => "\n",
+        fileExists: name => name === fileName,
+        readFile: () => undefined,
+    };
+    const program = ts.createProgram([fileName], { noLib: true, noResolve: true, types: [] }, host);
+    program.getSemanticDiagnostics();
+    return program.getSourceFile(fileName);
+}
+
+function parsedNode(text, test) {
+    const found = [];
+    (function visit(node) {
+        if (test(node)) found.push(node);
+        ts.forEachChild(node, visit);
+    })(ts.createSourceFile("/review/parsed.ts", text, ts.ScriptTarget.Latest, true));
+    assert(found.length > 0, `no node in ${text}`);
+    return found[0];
+}
+
+// The rows, as checks over a version of the two owners' texts, so a wrong version can name the rows it turns red.
+function kindChecks(versions) {
+    const loopNodes = () => {
+        const nodes = [];
+        (function visit(node) {
+            if (!ts.isSourceFile(node) && !ts.isIdentifier(node) && !ts.isPrivateIdentifier(node)) nodes.push(node);
+            ts.forEachChild(node, visit);
+        })(boundSourceFile());
+        return nodes;
+    };
+    return [
+        ["kind skip opens each copy loop", () => kindShape(versions)],
+        ["kind witness cloneNode, every node of a bound program", () => witnessClones(versions, "cloneNode", loopNodes())],
+        ["kind witness cloneNode, a node with extra own keys", () => {
+            const call = parsedNode("other?.<number>(1, ...rest);", ts.isCallExpression);
+            const prototype = Object.create(Object.getPrototypeOf(call), { reviewInherited: { value: "inherited", enumerable: true } });
+            const input = Object.assign(Object.create(prototype), call, { reviewExtra: "extra", reviewList: [1, 2] });
+            Object.defineProperty(input, "reviewHidden", { value: "hidden", enumerable: false });
+            witnessClones(versions, "cloneNode", [input]);
+        }],
+        ["kind witness cloneNode, kind an own data property enumerated last", () => {
+            const binary = parsedNode("left + right;", ts.isBinaryExpression);
+            const input = Object.assign(Object.create(Object.getPrototypeOf(binary)), binary);
+            delete input.kind;
+            Object.defineProperty(input, "kind", { value: binary.kind, enumerable: true, writable: false, configurable: true });
+            assert.equal(Object.keys(input).at(-1), "kind", "kind is not enumerated last");
+            witnessClones(versions, "cloneNode", [input]);
+        }],
+        ["kind witness cloneSourceFileWorker, a bound source file", () => {
+            const source = boundSourceFile();
+            assert(Object.keys(source).length > 40, "the bound source file has few fields");
+            witnessClones(versions, "cloneSourceFileWorker", [source]);
+        }],
+        ["kind witness cloneSourceFileWorker, a source file with extra own keys", () => {
+            const source = ts.createSourceFile("/review/extra.ts", "export {};\n", ts.ScriptTarget.Latest, true);
+            Object.assign(source, { emitNode: { flags: 0 }, reviewExtra: "extra" });
+            witnessClones(versions, "cloneSourceFileWorker", [source]);
+        }],
+    ];
+}
+
+function kindVersion(edits) {
+    const versions = new Map([...pinnedKindOwners].map(([name, texts]) => [name, { ...texts }]));
+    for (const [name, edit] of Object.entries(edits)) versions.get(name).after = edit(versions.get(name).after);
+    return versions;
+}
+
+// The wrong versions of the adapted texts, each with the rows it must turn red and no others. Where the skip sits is
+// value-identical by construction, so only the shape row can see a skip moved or missing.
+const kindWrongVersions = [
+    ["cloneNode's skip on cloneSourceFileWorker's loop", () => kindVersion({
+        cloneNode: text => replaceFixture(text, kindSkip("key"), ""),
+        cloneSourceFileWorker: text => replaceFixture(text, kindSkip("p"), kindSkip("p") + kindSkip("key")),
+    }), ["kind skip opens each copy loop", "kind witness cloneSourceFileWorker, a bound source file",
+        "kind witness cloneSourceFileWorker, a source file with extra own keys"]],
+    ["cloneSourceFileWorker's skip missing", () => kindVersion({
+        cloneSourceFileWorker: text => replaceFixture(text, kindSkip("p"), ""),
+    }), ["kind skip opens each copy loop"]],
+    ["symbol skipped in place of kind", () => kindVersion({
+        cloneNode: text => replaceFixture(text, 'key === "kind"', 'key === "symbol"'),
+        cloneSourceFileWorker: text => replaceFixture(text, 'p === "kind"', 'p === "symbol"'),
+    }), ["kind skip opens each copy loop", "kind witness cloneNode, every node of a bound program",
+        "kind witness cloneNode, a node with extra own keys",
+        "kind witness cloneNode, kind an own data property enumerated last",
+        "kind witness cloneSourceFileWorker, a bound source file"]],
+    ["keyed write after the kind skip", () => kindVersion({
+        cloneNode: text => replaceFixture(text, kindSkip("key"), kindSkip("key") + "            clone[key] = node[key];\r\n"),
+    }), ["kind skip opens each copy loop", "kind witness cloneNode, every node of a bound program",
+        "kind witness cloneNode, a node with extra own keys",
+        "kind witness cloneNode, kind an own data property enumerated last"]],
+];
+
+function kindRow(name, check) {
+    try {
+        check();
+        console.log(`${name} ok`);
+    } catch (error) {
+        failed++;
+        console.log(`${name} failed: ${error.message.split("\n")[0]}`);
+    }
+}
+
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "adamic-flags-forms-"));
 let failed = 0;
 try {
+    for (const [name, check] of kindChecks(pinnedKindOwners)) kindRow(name, check);
+    for (const [name, version, red] of kindWrongVersions) {
+        kindRow(`wrong version ${name}`, () => {
+            const actual = kindChecks(version()).filter(([, check]) => {
+                try {
+                    check();
+                    return false;
+                } catch {
+                    return true;
+                }
+            }).map(([row]) => row);
+            assert.deepEqual(actual, red, `red at ${actual.join(", ") || "no row"}`);
+        });
+    }
+
     const snapshots = { before: extract(root, "before"), after: extract(root, "after") };
+    kindRow("nodeFactory.ts gains only the two kind skips", () => {
+        const read = side => fs.readFileSync(path.join(snapshots[side], factory), "utf8");
+        let after = read("after");
+        for (const variable of kindLoops.values()) after = replaceFixture(after, kindSkip(variable), "");
+        let casts = 0;
+        const before = read("before").replace(/\((\w+) as Mutable<\w+>\)\.flags/g, (_, receiver) => {
+            casts++;
+            return receiver + ".flags";
+        });
+        assert.equal(casts, 2, "nodeFactory.ts flags casts");
+        assert(after === before, "nodeFactory.ts changed beyond its two flags casts and two kind skips");
+    });
     const afterHashes = hashes(snapshots.after);
     function row(name, side, check) {
         const scratch = fs.mkdtempSync(path.join(root, "row-"));
@@ -164,11 +419,11 @@ try {
         }
     }
     row("control first apply", "before", (tree, adapt) => {
-        checkControl(adapt(), 1, 20);
+        checkControl(adapt(), 1, 20, 2);
         equalHashes(hashes(tree), afterHashes);
     });
     row("control replay", "after", (tree, adapt) => {
-        checkControl(adapt(), 0, 0);
+        checkControl(adapt(), 0, 0, 0);
         equalHashes(hashes(tree), afterHashes);
     });
     function checkRefusal(tree, adapt, expected, following = []) {
@@ -249,6 +504,20 @@ try {
         keyedPin("keyed write moved into an arrow", (text, at) => {
             const prefix = "const copyKey = () => { ";
             return [text.slice(0, at) + prefix + cloneKey + " };" + text.slice(at + cloneKey.length), at + prefix.length];
+        });
+        // Seats' check on #db79g62: with the kind skip opening the loop, a second keyed write placed right after it is
+        // still found and refused, and the pinned one beneath it is the one reported. The before snapshot gets the skip too.
+        keyedPin("keyed write after the kind skip", (text, at, start, end) => {
+            const indent = text.slice(start, at);
+            const eol = text.slice(at + cloneKey.length, end);
+            const skip = `${indent}if (key === "kind") {${eol}${indent}    continue;${eol}${indent}}${eol}`;
+            const header = "for (const key in node) {" + eol;
+            const body = text.lastIndexOf(header, at) + header.length;
+            assert(body > header.length, "missing cloneNode's loop");
+            assert.equal(text.slice(body, body + skip.length) === skip, side === "after", "kind skip on the wrong snapshot");
+            const added = (side === "after" ? "" : skip) + indent + cloneKey + eol;
+            const insert = body + (side === "after" ? skip.length : 0);
+            return [text.slice(0, insert) + added + text.slice(insert), at + added.length];
         });
 
         for (const [name, expression] of [
@@ -368,6 +637,30 @@ try {
             const changed = shortened.slice(0, at) + binding + indent + statement + "\r\n" + shortened.slice(at);
             fs.writeFileSync(filename, changed);
             checkRefusal(tree, adapt, unexpected + " at " + fixturePlace(file, changed, at + binding.length + indent.length));
+        });
+
+        // One owner with its kind skip and the other without: on the before snapshot cloneNode alone gains it, on the
+        // after snapshot cloneSourceFileWorker alone loses it. The owner text check refuses either, at the skip.
+        row("kind skip half-adapted " + side, side, (tree, adapt) => {
+            const [owner, write] = side === "before"
+                ? ["cloneNode", "(clone as Mutable<T>).flags |= node.flags & ~NodeFlags.Synthesized;"]
+                : ["cloneSourceFileWorker", "node.flags |= source.flags & ~NodeFlags.Synthesized;"];
+            const variable = kindLoops.get(owner);
+            const pinnedOwner = pinnedKindOwners.get(owner)[side];
+            const header = `for (const ${variable} in ${owner === "cloneNode" ? "node" : "source"}) {\r\n`;
+            const changedOwner = side === "before"
+                ? replaceFixture(pinnedOwner, header, header + kindSkip(variable))
+                : replaceFixture(pinnedOwner, kindSkip(variable), "");
+            const filename = path.join(tree, factory);
+            const text = fs.readFileSync(filename, "utf8");
+            const ownerStart = text.indexOf(pinnedOwner);
+            const changed = replaceFixture(text, pinnedOwner, changedOwner);
+            fs.writeFileSync(filename, changed);
+            let offset = 0;
+            while (offset < changedOwner.length && offset < pinnedOwner.length && changedOwner[offset] === pinnedOwner[offset]) offset++;
+            checkRefusal(tree, adapt, unexpected + " at " + fixturePlace(factory, changed, ownerStart + changedOwner.indexOf(write)), [
+                "Owner " + factory + ":" + owner + " first differs at " + fixturePlace(factory, changed, ownerStart + offset),
+            ]);
         });
 
         row("pinned write's condition changed, diagnostic " + side, side, (tree, adapt) => {
