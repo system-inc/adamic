@@ -68,12 +68,13 @@ func TestW12InstancesOfABodyTrappedGenericAreStubbed(t *testing.T) {
 	w12InstanceRows(t, "function nest<T>(value: T, depth: number): number {\n\tif (depth <= 0) {\n\t\treturn 0;\n\t}\n\treturn 1 + nest<T[]>([value], depth - 1);\n}\nconsole.log(`${nest(1, 3)}`);\n", "nest")
 }
 
-// Two instances lowered one after the other, number's then string's, whose body casts a readonly array writable,
-// a stop on tsc (semver.ts:287:34, met by findCycles there): whichever road traps the unit first, every instance must
-// be the stub, the one lowered before the trap included. The rows logged say which road it was.
+// An instance lowered whole before another instance of the same declaration traps in its own body: pick<number>
+// instantiates pick<Grow<number>>, which is pick<number> again, so it lowers whole at the first call. pick<string>
+// instantiates pick<string[]>, which instantiates pick<string[][]>, on until the 33rd is refused
+// (maximumGenericDepth), which traps the 32nd's body, and so the unit pick, after pick<number> had finished.
 func TestW12EarlierInstanceOfABodyTrappedGenericIsStubbed(t *testing.T) {
 	t.Parallel()
-	w12InstanceRows(t, "function first<T>(items: readonly T[]): T {\n\tconst all = items as T[];\n\tall.push(items[0]);\n\treturn all[0];\n}\nconsole.log(`${first([1, 2])}`);\nconsole.log(first(['a', 'b']));\n", "first")
+	w12InstanceRows(t, "type Grow<T> = T extends number ? number : T[];\nfunction pick<T>(items: T[], depth: number): number {\n\tif (depth <= 0) {\n\t\treturn items.length;\n\t}\n\treturn 1 + pick<Grow<T>>([], depth - 1);\n}\nconsole.log(`${pick<number>([1], 2)}`);\nconsole.log(`${pick<string>(['a'], 2)}`);\n", "pick")
 }
 
 // A whole-program pass's trap: live captures its parameter c, of type T, in read. For T unknown the cycle finder
