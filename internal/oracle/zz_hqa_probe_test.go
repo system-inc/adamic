@@ -22,8 +22,13 @@ func TestHqaConsumerProbe(t *testing.T) {
 		"null.ts":    "function f(present: boolean): { a: number } | null { return present ? { a: 2 } : null; }\nfor (const present of [false, true]) { const o = { ...f(present), x: 1 }; console.log(Object.keys(o).join(\",\") + \" \" + JSON.stringify(o)); }\n",
 		"overlap.ts": "function f(present: boolean): { x: number; a: number } | undefined { return present ? { x: 9, a: 2 } : undefined; }\nfor (const present of [false, true]) { const o = { x: 1, ...f(present) }; console.log(Object.keys(o).join(\",\") + \" \" + JSON.stringify(o)); }\n",
 	}
+	uniform := "function g(present: boolean): { a: number; b: number } | undefined { return present ? { a: 2, b: 3 } : undefined; }\n"
+	programs["values_uniform.ts"] = uniform + "for (const present of [false, true]) { const o = { ...g(present), x: 1 }; const out: string[] = []; for (const v of Object.values(o)) out.push(String(v)); console.log(out.join(\",\")); }\n"
+	programs["entries_uniform.ts"] = uniform + "for (const present of [false, true]) { const o = { ...g(present), x: 1 }; const out: string[] = []; for (const [k, v] of Object.entries(o)) out.push(k + \"=\" + String(v)); console.log(out.join(\",\")); }\n"
+	programs["for_in_local.ts"] = "for (const present of [false, true]) { const m: { a: number } | undefined = present ? { a: 2 } : undefined; const o = { ...m, x: 1 }; const seen: string[] = []; for (const k in o) { seen.push(k); } console.log(seen.join(\",\")); }\n"
+	programs["for_in_optional.ts"] = "interface P { a?: number; b: number }\nfor (const present of [false, true]) { const m: P = present ? { a: 2, b: 3 } : { b: 3 }; const o = { ...m, x: 1 }; const seen: string[] = []; for (const k in o) { seen.push(k); } console.log(seen.join(\",\")); }\n"
 	directory := t.TempDir()
-	for _, name := range []string{"keys.ts", "values.ts", "entries.ts", "for_in.ts", "json.ts", "after.ts", "null.ts", "overlap.ts"} {
+	for _, name := range []string{"keys.ts", "values.ts", "entries.ts", "for_in.ts", "json.ts", "after.ts", "null.ts", "overlap.ts", "values_uniform.ts", "entries_uniform.ts", "for_in_local.ts", "for_in_optional.ts"} {
 		t.Run(name, func(t *testing.T) {
 			path := filepath.Join(directory, name)
 			if err := os.WriteFile(path, []byte(programs[name]), 0o644); err != nil {
