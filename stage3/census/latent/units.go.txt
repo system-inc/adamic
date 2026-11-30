@@ -133,6 +133,7 @@ func latentFullSelected(ctx context.Context, program *load.Program, emit func(La
 			continue
 		}
 		latentFindings = nil
+		latentSentinelAwaiting = nil
 		latentFindingOwner, latentFindingPhase = program.Where(file.AsNode()), "refusal_scan"
 		record := LatentFile{Measurement: LatentMeasurementLabel, File: program.FileName(file), Declarations: latentDeclarations(program, file), Units: []LatentUnit{}}
 		checker, release := program.Checker(ctx, file)
@@ -278,7 +279,7 @@ func latentFullSelected(ctx context.Context, program *load.Program, emit func(La
 		release()
 		seen := map[LatentFinding]bool{}
 		record.Findings = []LatentFinding{}
-		for _, finding := range latentFindings {
+		for _, finding := range latentFileFindings() {
 			if !seen[finding] {
 				seen[finding] = true
 				record.Findings = append(record.Findings, finding)

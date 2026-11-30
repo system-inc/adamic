@@ -401,6 +401,8 @@ func firstLinkStopSite(stop error) string {
 // firstLinkProgramStop records, in a first-link lowering, a stop that names the whole program, never a
 // unit, as a row with phase and no unit, and reports whether it did, so the caller goes on. Any other
 // lowering, or an error that's neither a NotYet nor a Refused, is returned by the caller as it always is.
+// checkSentinelWrites reports each site awaiting it here too: a row that names its site and traps no unit, since
+// a verdict over stubbed units is no proof (sentinel_writes.go).
 func (l *lowering) firstLinkProgramStop(phase string, stop error) bool {
 	if !l.firstLinkTraps {
 		return false
