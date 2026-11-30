@@ -34,10 +34,12 @@ var applyPythonGroups = map[string][]string{
 		"test_apply.ApplyCheckoutTests.test_ordinary_apply_leaves_git_clean",
 	},
 	"TestApplyProductPython": {
+		"test_apply.ProductTests.test_adapt_checkout_refuses_a_dirty_checkout",
 		"test_apply.ProductTests.test_build_with_pinned_packages_never_runs_npm",
 		"test_apply.ProductTests.test_build_without_api_packages_installs_nothing",
 		"test_apply.ProductTests.test_corrupt_product_never_builds",
 		"test_apply.ProductTests.test_existing_output_is_refused",
+		"test_apply.ProductTests.test_failed_adaptation_leaves_no_output_and_a_rerun_starts_over",
 		"test_apply.ProductTests.test_input_key_covers_all_inputs",
 		"test_apply.ProductTests.test_manifest_mutant_is_rejected",
 		"test_apply.ProductTests.test_missing_product_builds_and_reports",
