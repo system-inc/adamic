@@ -389,3 +389,48 @@ func w13Taken(name, outcome string, row ir.Trap) {
 	}
 	fmt.Fprintf(os.Stderr, "W13 TAKEN run=%d outcome=%s unit=%q site=%s words=%s\n", w13FindCyclesRuns.Load(), outcome, row.Unit, w13Base(row.Site), w13Short(row.Kind+": "+row.Reason, 160))
 }
+
+// w13RangeStop prints one W13 RANGE line for a stop of checkRangeUnionReads: the function whose body holds it, or
+// Main's statement, whether that function is a helper, the unit that made it and whether that unit is trapped, and
+// every use of it firstLinkHelperUses finds, each with whether its unit is trapped.
+func (l *lowering) w13RangeStop(site stopSite, stop error, uses map[int][]firstLinkHelperUse) {
+	short := func(name string) string { return name[strings.LastIndex(name, "/")+1:] }
+	name, helper, maker, makerTrapped := "-", false, "-", "-"
+	if site.function >= 0 {
+		name = l.result.Functions[site.function].Name
+		helper = l.functionNodes[site.function] == nil
+		if unit := l.firstLinkHelperUnits[site.function]; unit != nil {
+			_, trapped := l.firstLinkTrappedAt(unit)
+			maker, makerTrapped = short(l.firstLinkUnitName(unit)), fmt.Sprint(trapped)
+		}
+	}
+	owners := []string{}
+	live := 0
+	for _, use := range uses[site.function] {
+		switch {
+		case site.function < 0:
+		case use.function >= 0 && l.functionNodes[use.function] != nil:
+			_, trapped := l.firstLinkTrappedAt(l.functionNodes[use.function])
+			if !trapped {
+				live++
+			}
+			owners = append(owners, fmt.Sprintf("%s(trapped=%t)", short(l.firstLinkUnitName(l.functionNodes[use.function])), trapped))
+		case use.function >= 0:
+			owners = append(owners, fmt.Sprintf("helper:%s#%d", l.result.Functions[use.function].Name, use.function))
+		case use.statement != nil:
+			_, trapped := l.firstLinkTrappedAt(use.statement)
+			if !trapped {
+				live++
+			}
+			owners = append(owners, fmt.Sprintf("%s(trapped=%t)", short(l.firstLinkUnitName(use.statement)), trapped))
+		default:
+			owners = append(owners, "table")
+		}
+	}
+	count := len(owners)
+	if len(owners) > 30 {
+		owners = owners[:30]
+	}
+	fmt.Fprintf(os.Stderr, "W13 RANGE site=%s function=%d statement=%d name=%s helper=%t maker=%q makerTrapped=%s uses=%d liveUnitUses=%d owners=[%s] words=%s\n",
+		w13Base(firstLinkStopSite(stop)), site.function, site.statement, name, helper, maker, makerTrapped, count, live, strings.Join(owners, "; "), w13Short(stop.Error(), 160))
+}

@@ -161,6 +161,7 @@ func (l *lowering) checkRangeUnionReads() error {
 	operands := &rangeOperands{l: l}
 	var refused error
 	var gathered firstLinkFindings
+	var w13Uses map[int][]firstLinkHelperUse
 	inspect := func(where string, site stopSite) func(node any) bool {
 		return func(node any) bool {
 			if refused != nil {
@@ -180,6 +181,12 @@ func (l *lowering) checkRangeUnionReads() error {
 					if !l.firstLinkTraps {
 						refused = stop
 						return false
+					}
+					if w13 {
+						if w13Uses == nil {
+							w13Uses = l.firstLinkHelperUses()
+						}
+						l.w13RangeStop(site, stop, w13Uses)
 					}
 					gathered.add(stop)
 					return false
