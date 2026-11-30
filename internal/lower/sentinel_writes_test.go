@@ -4,6 +4,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/system-inc/adamic/internal/ir"
 )
 
 const sentinelPrelude = `interface AuditSymbol { symbol: string }
@@ -91,4 +93,61 @@ const first = names[0];
 console.log(String(first === undefined ? -1 : first.name.length));
 `)
 	assertSentinelRefusal(t, err, ":4:24:", "Named[]", "Named", "array write reaches sentinel allocation")
+}
+
+// In a first link, each view of the shared array awaits the whole-program check: one row a site, a NotYet under
+// sentinelAwaitingReason with phase checkSentinelWrites and no unit, which traps nothing, so the site is neither
+// clear nor refused (Adamic's ruling of Nov 30). The second program's writer pushes through the AuditType view and
+// then stops at Math.random, so its trap stubs the push away, and a verdict over what's left would read the shared
+// array as never written: the sites would read as cleared by a write the stub hid.
+func TestFirstLinkSentinelSitesAwait(t *testing.T) {
+	t.Parallel()
+	awaiting := []ir.Trap{
+		{Kind: "NotYet", Reason: sentinelAwaitingReason, Site: "main.ts:4:32", Phase: "checkSentinelWrites"},
+		{Kind: "NotYet", Reason: sentinelAwaitingReason, Site: "main.ts:5:28", Phase: "checkSentinelWrites"},
+	}
+	writer := "function writer(): number {\n\ttypes.push({ type: 7 });\n\treturn Math.random();\n}\n"
+	for _, test := range []struct {
+		name, source string
+		want         []ir.Trap
+	}{
+		{"no write", sentinelPrelude + sentinelHolders + sentinelRead, awaiting},
+		{"trapped writer", sentinelPrelude + sentinelHolders + writer + sentinelRead + "console.log(`${writer()}`);\n",
+			append([]ir.Trap{{Kind: "NotYet", Reason: "Math.random", Site: "main.ts:8:9", Unit: "main.ts writer", Phase: "Body"}}, awaiting...)},
+	} {
+		program, err := lowerFirstLinkTS(t, test.source, true)
+		if err != nil {
+			t.Fatalf("%s: %v", test.name, err)
+		}
+		rows := firstLinkLocalSites(program)
+		if len(rows) != len(test.want) {
+			t.Fatalf("%s: Traps = %+v, want %+v", test.name, rows, test.want)
+		}
+		for index, row := range rows {
+			want := test.want[index]
+			if row.Kind != want.Kind || row.Reason != want.Reason || row.Site != want.Site || row.Unit != want.Unit || row.Phase != want.Phase || row.Suspect || row.Echo {
+				t.Errorf("%s: Traps[%d] = %+v, want %+v", test.name, index, row, want)
+			}
+		}
+		if len(program.TrapJudgmentsAbandoned) != 0 || len(program.TrapRewritesSkipped) != 0 {
+			t.Errorf("%s: abandoned %+v, skipped %q, want neither", test.name, program.TrapJudgmentsAbandoned, program.TrapRewritesSkipped)
+		}
+		// An awaiting row traps no unit: Main holds no stub, and with no trapped writer no function holds one.
+		stubs := 0
+		stubbed := func(node any) bool {
+			if stub, ok := node.(ir.Panic); ok && stub.Trap {
+				stubs++
+			}
+			return true
+		}
+		walk(program.Main, stubbed)
+		if len(test.want) == len(awaiting) {
+			for _, function := range program.Functions {
+				walk(function.Body, stubbed)
+			}
+		}
+		if stubs != 0 {
+			t.Errorf("%s: %d trap stubs where only awaiting rows were recorded", test.name, stubs)
+		}
+	}
 }

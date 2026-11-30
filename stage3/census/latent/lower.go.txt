@@ -74,6 +74,29 @@ func latentRecord(err error) {
 	latentFindings = append(latentFindings, finding)
 }
 
+// latentSentinelAwaiting is each site lowering admitted on a shared empty array's obligation (sentinel_writes.go,
+// #k8ed1f2), as a NotYet under sentinelAwaitingReason: checkSentinelWrites judges it by the whole program's writes,
+// which no unit lowered alone holds, so in the census the site is neither clear nor refused (Adamic's ruling of Nov
+// 30). make_overlay.py has noteSentinel record each one where lowering notes it, in the scan or in a unit, so the
+// sites count with the scoped tail off and in a body that stops later. The ledger is run-owned, as the witness
+// ledger is, and kept apart from latentFindings until the file's record is made: a statement's rollback can't
+// erase it, and the reads of latentFindings that look for a stop (the scan's deferred fallback, a unit's deferred
+// probe, a witness's first stop) never meet it. Its phase is its own, never a body stop's, so a unit holding the
+// site still lowers, its pass ledger naming checkSentinelWrites not run.
+var latentSentinelAwaiting []LatentFinding
+
+func (l *lowering) latentAwaitSentinel(obligation sentinelObligation) {
+	if latentWitnessProbing {
+		return
+	}
+	latentSentinelAwaiting = append(latentSentinelAwaiting, LatentFinding{PieceAtom: latentPieceOrigin, Measurement: LatentMeasurementLabel, Unit: latentFindingOwner, Phase: "awaiting_whole_program", Pass: "checkSentinelWrites", Kind: "NotYet", Where: l.sentinelWhere(obligation), Reason: sentinelAwaitingReason, Text: sentinelAwaitingReason})
+}
+
+// latentFileFindings is the file's findings, then the sites awaiting checkSentinelWrites.
+func latentFileFindings() []LatentFinding {
+	return append(append([]LatentFinding{}, latentFindings...), latentSentinelAwaiting...)
+}
+
 const LatentMeasurementLabel = "measured on a checker-rejected program"
 
 type LatentUnit struct {
@@ -388,6 +411,7 @@ func latentRun(ctx context.Context, program *load.Program, emit func(LatentFile)
 	var namespaceFacts latentNamespaceFacts
 	for _, file := range program.Files() {
 		latentFindings = nil
+		latentSentinelAwaiting = nil
 		latentFindingOwner, latentFindingPhase = program.Where(file.AsNode()), "refusal_scan"
 		record := LatentFile{Measurement: LatentMeasurementLabel, File: program.FileName(file), Declarations: latentDeclarations(program, file), Units: []LatentUnit{}}
 		checker, release := program.Checker(ctx, file)
@@ -503,7 +527,7 @@ func latentRun(ctx context.Context, program *load.Program, emit func(LatentFile)
 		release()
 		seen := map[LatentFinding]bool{}
 		record.Findings = []LatentFinding{}
-		for _, finding := range latentFindings {
+		for _, finding := range latentFileFindings() {
 			if !seen[finding] {
 				record.Findings = append(record.Findings, finding)
 				seen[finding] = true

@@ -339,5 +339,6 @@
   "optional property modifiers in PropertyDeclaration absent from structural source never, which can hide fields": "#3wv0ykh",
   "optional property modifiers in SetAccessorDeclaration absent from structural source never, which can hide fields": "#3wv0ykh",
   "optional property templateFlags in NoSubstitutionTemplateLiteral absent from structural source never, which can hide fields": "#3wv0ykh",
-  "optional property textSourceNode in StringLiteral absent from structural source never, which can hide fields": "#3wv0ykh"
+  "optional property textSourceNode in StringLiteral absent from structural source never, which can hide fields": "#3wv0ykh",
+  "awaiting the whole-program sentinel write check": "#k8ed1f2 (Optimizer)"
 }

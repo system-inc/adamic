@@ -104,9 +104,37 @@ type sentinelWriteRefusal struct {
 func (r *sentinelWriteRefusal) Error() string { return r.original.Error() }
 func (r *sentinelWriteRefusal) Unwrap() error { return r.original }
 
+// sentinelAwaitingReason is what an obligated site counts under wherever checkSentinelWrites can't judge it: in
+// the latent census, whose units lower alone (stage3/census/latent/lower.go.txt's latentAwaitSentinel), and in a
+// first link, whose trapped units are stubs that make no writes. There the site is neither clear nor refused until
+// a whole-program run judges it (Adamic's ruling of Nov 30, #k8ed1f2).
+const sentinelAwaitingReason = "awaiting the whole-program sentinel write check"
+
+// sentinelWhere is the obligation's site as its original refusal names it.
+func (l *lowering) sentinelWhere(obligation sentinelObligation) string {
+	if where := firstLinkStopSite(obligation.refusal); where != "" {
+		return where
+	}
+	return l.program.Where(obligation.site)
+}
+
 // no write ever reaches the shared array's allocation, which is also what tsc's own `=== emptyArray` identity checks depend on.
 func (l *lowering) checkSentinelWrites() error {
 	if len(l.sentinelObligations) == 0 {
+		return nil
+	}
+	// A first link's trapped units are stubs, so a write they held is gone from the IR, and no verdict here
+	// would be proof: each site is reported as awaiting, a row that traps no unit, and nothing is judged.
+	if l.firstLinkTraps {
+		awaiting := map[string]bool{}
+		for _, obligation := range l.sentinelObligations {
+			where := l.sentinelWhere(obligation)
+			if awaiting[where] {
+				continue
+			}
+			awaiting[where] = true
+			l.firstLinkProgramStop("checkSentinelWrites", &NotYet{Where: where, What: sentinelAwaitingReason})
+		}
 		return nil
 	}
 	if assignAllocationSites(l.result) {
@@ -146,7 +174,6 @@ func (l *lowering) checkSentinelWrites() error {
 		escapes = append(escapes, graph.sources[graph.resultNode(export.Function)]...)
 	}
 	escaped, unknownEscape := sentinelEscapes(graph, escapes, contents)
-	findings := firstLinkFindings{}
 	for _, obligation := range l.sentinelObligations {
 		local, ok := l.locals[l.symbol(obligation.declaration.Name())]
 		reason := "sentinel initializer has no unique allocation"
@@ -166,13 +193,9 @@ func (l *lowering) checkSentinelWrites() error {
 				}
 			}
 		}
-		stop := &sentinelWriteRefusal{original: obligation.refusal, reason: reason}
-		if !l.firstLinkTraps {
-			return stop
-		}
-		findings.add(stop)
+		return &sentinelWriteRefusal{original: obligation.refusal, reason: reason}
 	}
-	return findings.err()
+	return nil
 }
 
 func sentinelEmptyAllocation(graph *allocationFlowGraph, site int) bool {
