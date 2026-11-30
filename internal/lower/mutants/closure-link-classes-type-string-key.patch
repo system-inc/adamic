@@ -1,0 +1,11 @@
+--- a/internal/lower/count_types_classes.go
++++ b/internal/lower/count_types_classes.go
+@@ -504,7 +504,7 @@
+ 	if key.unreadable {
+ 		return own
+ 	}
+-	return string(key.shape)
++	return typeChecker.TypeToString(proven)
+ }
+ 
+ // signatures writes the key's part for each call signature, then each construct signature, as countTypeShape lists
