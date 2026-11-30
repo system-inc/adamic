@@ -1094,9 +1094,10 @@ func (f *cycleFinder) closureLinksTo(proven *checker.Type) []cycleNode {
 		f.closures = groupClosures(f.l)
 	}
 	assignable := make([]bool, len(f.closures.types))
+	w11ClosureCall(proven)
 	for group, closureType := range f.closures.types {
 		f.closureQueries++
-		assignable[group] = probeAssignable(f.l.checker, closureType, proven)
+		assignable[group] = f.w11ClosureAsk(closureType, proven)
 	}
 	links := []cycleNode{}
 	for _, capture := range f.closures.captures {

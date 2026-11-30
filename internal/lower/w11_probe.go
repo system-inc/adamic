@@ -15,6 +15,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	_ "unsafe"
 
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 )
@@ -76,6 +77,7 @@ func (l *lowering) w11Checkpoint(stage string) {
 	fmt.Fprintf(os.Stderr, "W11 %s road asked=%d related asks=%d dropped=%d cut pairs=%d refused=%d missed=%d planted=%d caught=%d\n", stage, w11ShapeAsks.Load(), w11RelatedAsks.Load(), w11Dropped.Load(), w11CutPairs.Load(), w11CutRefused.Load(), w11CutMissed.Load(), w11CutPlanted.Load(), w11CutCaught.Load())
 	fmt.Fprintf(os.Stderr, "W11 CALLERS %s %s\n", stage, w11CallerCounts())
 	w11PrintAsks(stage, pairs)
+	w11PrintClosures(l.checker, stage)
 	// The checkpoint's own read isn't the next stage's.
 	w11Last.Store(time.Now().UnixNano())
 }
@@ -286,7 +288,7 @@ func w11AskKeyOf(stack []uintptr) w11AskKey {
 	for {
 		frame, more := frames.Next()
 		name := frame.Function[strings.LastIndex(frame.Function, "/")+1:]
-		thin := name == "" || strings.HasSuffix(name, "-fm") || strings.HasSuffix(name, ".probeAssignable")
+		thin := name == "" || strings.HasSuffix(name, "-fm") || strings.HasSuffix(name, ".probeAssignable") || strings.HasSuffix(name, ".w11ClosureAsk")
 		if !thin {
 			short := strings.TrimPrefix(strings.TrimPrefix(name, "lower."), "(*cycleFinder).")
 			switch {
@@ -338,3 +340,186 @@ func w11PrintAsks(stage string, pairs int) {
 
 // w11AskStagePairs is the relation's size at the last checkpoint, -1 before the first.
 var w11AskStagePairs = -1
+
+// The closure cuts (wall 11): closureLinksTo relates every closure group to proven on each call, with no memo. With
+// ADAMIC_W11=1 each call and each ask is counted for three candidate cuts, printed cumulative since the process began
+// on a W11 CLOSURES line at each checkpoint:
+//   - memo: the calls, the distinct provens, the distinct (closure type, proven) pairs, and the asks and seconds spent
+//     on pairs already asked once, which a memo across reachLinks and graphLinks would save.
+//   - classes: the distinct closure type classes, proven classes, and (closure class, proven class) pairs, by head 1's
+//     identity classes (countTypeShape, and the checker holding the two identical, as countTypeClasses does).
+//   - arity: a pair the relater refuses by arity alone (w11ArityRefuses), cut-checked: every pair is still asked and
+//     linked by the checker's answer, a dropped pair the checker relates is missed (must be none, the first 20
+//     printed), and the first two related pairs are planted as dropped, which must count as caught.
+var (
+	w11ClosureLock                                  sync.Mutex
+	w11ClosureCalls, w11ClosureAsks                 int64
+	w11ClosureRepeatAsks                            int64
+	w11ClosureFirstNanos, w11ClosureRepeatNanos     int64
+	w11ClosureProvens                               = map[*checker.Type]bool{}
+	w11ClosurePairs                                 = map[[2]*checker.Type]bool{}
+	w11ClosureAssignableTo                          = map[*checker.Type]int{}
+	w11ClosureClasses, w11ProvenClasses             = &w11Classer{}, &w11Classer{}
+	w11ClassPairs                                   = map[[2]int]bool{}
+	w11ArityAsks, w11ArityPairs                     int64
+	w11ArityMissed, w11ArityPlanted, w11ArityCaught int64
+	w11ClosurePrinted                               int64 = -1
+)
+
+// w11ClosureCall counts one call of closureLinksTo, for proven.
+func w11ClosureCall(proven *checker.Type) {
+	if !w11On {
+		return
+	}
+	w11ClosureLock.Lock()
+	defer w11ClosureLock.Unlock()
+	w11ClosureCalls++
+	w11ClosureProvens[proven] = true
+}
+
+// w11ClosureAsk is whether closureType is assignable to proven, the checker's answer, counted for the three cuts.
+func (f *cycleFinder) w11ClosureAsk(closureType, proven *checker.Type) bool {
+	if !w11On {
+		return probeAssignable(f.l.checker, closureType, proven)
+	}
+	start := time.Now()
+	assignable := probeAssignable(f.l.checker, closureType, proven)
+	nanos := time.Since(start).Nanoseconds()
+	w11ClosureLock.Lock()
+	defer w11ClosureLock.Unlock()
+	w11ClosureAsks++
+	key := [2]*checker.Type{closureType, proven}
+	first := !w11ClosurePairs[key]
+	if first {
+		w11ClosurePairs[key] = true
+		w11ClosureFirstNanos += nanos
+		if assignable {
+			w11ClosureAssignableTo[closureType]++
+		}
+		w11ClassPairs[[2]int{w11ClosureClasses.class(f.l.checker, closureType), w11ProvenClasses.class(f.l.checker, proven)}] = true
+	} else {
+		w11ClosureRepeatAsks++
+		w11ClosureRepeatNanos += nanos
+	}
+	refused := w11ArityRefuses(f.l.checker, closureType, proven)
+	planted := false
+	if !refused && assignable && w11ArityPlanted < 2 {
+		w11ArityPlanted++
+		refused, planted = true, true
+		fmt.Fprintf(os.Stderr, "W11ARITY PLANTED %d closure %q proven %q\n", w11ArityPlanted, w11Cut(f.l.checker.TypeToString(closureType)), w11Cut(f.l.checker.TypeToString(proven)))
+	}
+	if refused {
+		w11ArityAsks++
+		if first {
+			w11ArityPairs++
+		}
+		if assignable {
+			if planted {
+				w11ArityCaught++
+			} else if w11ArityMissed++; w11ArityMissed <= 20 {
+				fmt.Fprintf(os.Stderr, "W11ARITY MISSED %d closure %q proven %q\n", w11ArityMissed, w11Cut(f.l.checker.TypeToString(closureType)), w11Cut(f.l.checker.TypeToString(proven)))
+			}
+		}
+	}
+	return assignable
+}
+
+// w11ArityRefuses is whether the relater refuses source as target by arity alone: both are object types, not unions or
+// intersections, with exactly one call signature each, so signaturesRelatedTo relates the two signatures by
+// compareSignaturesRelated (relater.go:4664 for the single pair, :4650 for two instantiations of one origin, both
+// through signatureRelatedTo, :4716), and in the assignable relation's check mode, which isn't StrictArity, that
+// answers false where the target has no effective rest parameter and the source's minimum argument count exceeds the
+// target's parameter count (relater.go:1642-1657, sourceHasMoreParameters), before it instantiates a generic source.
+// A call signature failing fails the structured relation, which ands the call signatures with the rest. A top
+// signature, which compareSignaturesRelated takes first (:1636), always has a rest parameter that isn't a tuple, so
+// it's never refused here.
+func w11ArityRefuses(typeChecker *checker.Checker, source, target *checker.Type) bool {
+	if source.Flags()&checker.TypeFlagsObject == 0 || target.Flags()&checker.TypeFlagsObject == 0 {
+		return false
+	}
+	sources := typeChecker.GetSignaturesOfType(source, checker.SignatureKindCall)
+	targets := typeChecker.GetSignaturesOfType(target, checker.SignatureKindCall)
+	if len(sources) != 1 || len(targets) != 1 {
+		return false
+	}
+	if w11HasEffectiveRestParameter(typeChecker, targets[0]) {
+		return false
+	}
+	return w11MinArgumentCount(typeChecker, sources[0]) > w11ParameterCount(typeChecker, targets[0])
+}
+
+//go:linkname w11ParameterCount github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getParameterCount
+func w11ParameterCount(recv *checker.Checker, signature *checker.Signature) int
+
+//go:linkname w11MinArgumentCount github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getMinArgumentCount
+func w11MinArgumentCount(recv *checker.Checker, signature *checker.Signature) int
+
+//go:linkname w11HasEffectiveRestParameter github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).hasEffectiveRestParameter
+func w11HasEffectiveRestParameter(recv *checker.Checker, signature *checker.Signature) bool
+
+// w11Classer puts types in head 1's identity classes one at a time, as countTypeClasses does a slice: a fresh type is
+// a class of its own, and two others share one only where their countTypeShape keys are equal and the checker holds
+// them identical.
+type w11Classer struct {
+	buckets         map[string][]int
+	representatives []*checker.Type
+	of              map[*checker.Type]int
+}
+
+// class is proven's class, worked out once.
+func (classer *w11Classer) class(typeChecker *checker.Checker, proven *checker.Type) int {
+	if class, known := classer.of[proven]; known {
+		return class
+	}
+	if classer.of == nil {
+		classer.of, classer.buckets = map[*checker.Type]int{}, map[string][]int{}
+	}
+	class := -1
+	if !countTypeFresh(proven) {
+		shape := countTypeShape(typeChecker, proven)
+		for _, held := range classer.buckets[shape] {
+			if checker.Checker_isTypeIdenticalTo(typeChecker, classer.representatives[held], proven) {
+				class = held
+				break
+			}
+		}
+		if class < 0 {
+			classer.buckets[shape] = append(classer.buckets[shape], len(classer.representatives))
+		}
+	}
+	if class < 0 {
+		class = len(classer.representatives)
+		classer.representatives = append(classer.representatives, proven)
+	}
+	classer.of[proven] = class
+	return class
+}
+
+// w11PrintClosures prints the W11 CLOSURES line, and the 15 closure types assignable to the most provens, at a
+// checkpoint where closureLinksTo has been called since the last.
+func w11PrintClosures(typeChecker *checker.Checker, stage string) {
+	w11ClosureLock.Lock()
+	defer w11ClosureLock.Unlock()
+	if w11ClosureCalls == w11ClosurePrinted {
+		return
+	}
+	w11ClosurePrinted = w11ClosureCalls
+	fmt.Fprintf(os.Stderr, "W11 CLOSURES %s calls=%d asks=%d provens=%d pairs=%d repeatAsks=%d firstSeconds=%.3f repeatSeconds=%.3f closureClasses=%d provenClasses=%d classPairs=%d arity droppedAsks=%d droppedPairs=%d missed=%d planted=%d caught=%d\n",
+		stage, w11ClosureCalls, w11ClosureAsks, len(w11ClosureProvens), len(w11ClosurePairs), w11ClosureRepeatAsks, float64(w11ClosureFirstNanos)/1e9, float64(w11ClosureRepeatNanos)/1e9,
+		len(w11ClosureClasses.representatives), len(w11ProvenClasses.representatives), len(w11ClassPairs), w11ArityAsks, w11ArityPairs, w11ArityMissed, w11ArityPlanted, w11ArityCaught)
+	closures := make([]*checker.Type, 0, len(w11ClosureAssignableTo))
+	for closureType := range w11ClosureAssignableTo {
+		closures = append(closures, closureType)
+	}
+	sort.Slice(closures, func(i, j int) bool { return w11ClosureAssignableTo[closures[i]] > w11ClosureAssignableTo[closures[j]] })
+	for index, closureType := range closures {
+		if index == 15 {
+			break
+		}
+		text := typeChecker.TypeToString(closureType)
+		if len(text) > 150 {
+			text = text[:150] + "..."
+		}
+		fmt.Fprintf(os.Stderr, "W11 CLOSURES %s top %d provens=%d type %q\n", stage, index+1, w11ClosureAssignableTo[closureType], text)
+	}
+}
