@@ -16,8 +16,9 @@ import (
 // where Node prints, and natively clang refused the C, or, through a union-held shape, the build ran and
 // crashed. Ruled by Adamic: NotYet at the value, keyed on representation, unless the slot reads it only by
 // members shape_fit.go's one table serves, judged in #efx3yb9's walk (container_fit.go). Each probe pins the
-// whole stop, .a and .ts: the r01, r02, r04, r06 and r07 shapes (r03 works and is a control below; r05, a
-// Promise, stops at its own refusal and isn't here), a Set's size, an array's includes, an array as a shape
+// whole stop, .a and .ts: the r02, r04 and r07 shapes (r03 works and is a control below; r05, a Promise,
+// stops at its own refusal and isn't here; r01 and r06 are controls since #8vcnjma, below), an array's
+// includes, an array as a shape
 // reading length beside push (held as an object, where even length fails in clang), an array as a union-held
 // shape that reads only its length but declares more, `name?: string` or `at(i: number)`, both agreeing with
 // Node on main (Adamic's ruling: declared members, failing closed; they're the witnesses for a read-set
@@ -30,12 +31,17 @@ import (
 // shape, and a Map.forEach callback whose parameter is (it segfaulted natively). Past the walk's depth the
 // converse fails closed (shapeFitReached): an array five readonly fields down stops at its leaf, and six
 // down too. The two library interfaces exempt as a library call's own argument (shapeFitProtocols) each have
-// a pin in a program's own slot: a Set where a program's ReadonlySetLike is held, as a parameter and an
-// initializer, stops here, and so does an array where a program's Iterable<number> local is held, whose
+// a pin in a program's own slot: a Set where a program's ReadonlySetLike is held as an initializer stops
+// here, and so does an array where a program's Iterable<number> local is held, whose
 // for...of lowers as a view (#qk8rztp S2b-1b, lower/iterable_views.go). An array handed straight into a
 // program function's Iterable<number> parameter whose one use is a for-of over it goes in as a named origin
 // of that view since #8vcnjma (lower/iterable_builtins.go), so iterable_parameter, a stop until then, is a
-// control now. The table's one entry, an array where
+// control now. Since #8vcnjma's wave 2, a Map or a Set handed straight into a program function's parameter
+// whose members are only size, has, keys, forEach and clear goes in as a collection view, proven to be only
+// that Map or Set and read by its own MapHas and MapSize (lower/collection_views.go), so r01_set_has,
+// r06_map_size, set_size and setlike_parameter, the Set where a program's ReadonlySetLike parameter is
+// held, stops until then, are controls held to Node now. Every probe left here reads a member outside
+// those five, or meets its shape other than as a direct call's argument. The table's one entry, an array where
 // `{ readonly length: number }` is held, is a control that lowers and agrees with Node on sanitized, release
 // and JavaScript, through an argument, an initializer read after a push, an object literal's field, a return,
 // an optional slot and five readonly fields down, and so are a plain object seen that way, a readonly array,
@@ -58,13 +64,10 @@ func TestContainerIsNotYetWhereAShapeIsHeld(t *testing.T) {
 	const deep = "class E { readonly f: number[] = [1, 2]; }\n" + nested
 	const deeper = "class F { readonly g: number[] = [1, 2]; }\nclass E { readonly f = new F(); }\n" + nested
 	for _, probe := range []struct{ name, source, node, where, stop string }{
-		{"r01_set_has", "const members = new Set<string>(['k']);\nfunction useShape(v: { has(x: string): boolean }): boolean { return v.has('k'); }\nconsole.log(String(useShape(members)));\n", "true\n", ":3:29", mapStop},
 		{"r02_set_size_initializer", "const members = new Set<string>(['k']);\nconst v: { readonly size: number } = members;\nconsole.log(String(v.size));\n", "1\n", ":2:38", mapStop},
 		{"length_beside_push", "function count(v: { readonly length: number; push(x: number): number }): number { return v.length; }\nconsole.log(String(count([1, 2, 3])));\n", "3\n", ":2:26", arrayStop},
 		{"r04_array_index_of", "function first(v: { indexOf(x: number): number }): number { return v.indexOf(2); }\nconsole.log(String(first([1, 2, 3])));\n", "1\n", ":2:26", arrayStop},
-		{"r06_map_size", "const m = new Map<string, number>([['a', 1]]);\nfunction sizeOf(v: { readonly size: number }): number { return v.size; }\nconsole.log(String(sizeOf(m)));\n", "1\n", ":3:27", mapStop},
 		{"r07_map_get", lookup + "const v: Lookup = m;\nconsole.log(String(v.get('a')));\n", "1\n", ":3:19", mapStop},
-		{"set_size", "const s = new Set<string>(['a', 'b']);\nfunction sizeOf(v: { readonly size: number }): number { return v.size; }\nconsole.log(String(sizeOf(s)));\n", "2\n", ":3:27", mapStop},
 		{"length_beside_name", "function count(v: { readonly length: number; name?: string }): number { return v.length; }\nconsole.log(String(count([1, 2, 3])));\n", "3\n", ":2:26", arrayStop},
 		{"length_beside_at", "function count(v: { readonly length: number; at(i: number): string | undefined }): number { return v.length; }\nconsole.log(String(count(['a', 'b'])));\n", "2\n", ":2:26", arrayStop},
 		{"array_includes", "function has(v: { includes(x: number): boolean }): boolean { return v.includes(2); }\nconsole.log(String(has([1, 2, 3])));\n", "true\n", ":2:24", arrayStop},
@@ -79,7 +82,6 @@ func TestContainerIsNotYetWhereAShapeIsHeld(t *testing.T) {
 		{"cast", lookup + "const v = m as Lookup;\nconsole.log(String(v.get('a')));\n", "1\n", ":3:11", mapStop},
 		{"map_type_arguments", lookup + "const inner = new Map<string, Map<string, number>>([['k', m]]);\nconst outer: ReadonlyMap<string, Lookup> = inner;\nconsole.log(String(outer.get('k')?.get('a')));\n", "1\n", ":4:44", mapStop},
 		{"foreach_parameter", lookup + "new Map<string, Map<string, number>>([['k', m]]).forEach((v: Lookup) => {\n\tconsole.log(String(v.get('a')));\n});\n", "1\n", ":3:58", mapStop},
-		{"setlike_parameter", "function hasOne(s: ReadonlySetLike<number>): boolean { return s.has(1); }\nconsole.log(String(hasOne(new Set<number>([1]))));\n", "true\n", ":2:27", mapStop},
 		{"setlike_initializer", "const s: ReadonlySetLike<number> = new Set<number>([1, 2]);\nconsole.log(String(s.size));\n", "2\n", ":1:36", mapStop},
 		{"push_literal", "interface Lookup { get(key: string): number | undefined; }\nconst items: Lookup[] = [];\nitems.push(new Map([['a', 1]]));\nconsole.log(String(items[0]?.get('a')));\n", "1\n", ":3:12", mapStop},
 		{"map_set_lookup", "interface Lookup { get(key: string): number | undefined; }\nconst m = new Map<string, Lookup>().set('k', new Map());\nconsole.log(String(m.get('k')?.get('a')));\n", "undefined\n", ":2:46", mapStop},
@@ -124,6 +126,10 @@ func TestContainerIsNotYetWhereAShapeIsHeld(t *testing.T) {
 		{"map_from_entries", "const entries: [string, number][] = [['a', 1]];\nconst m = new Map<string, number>(entries);\nconsole.log(String(m.get('a')));\n", "1\n"},
 		{"set_union", "const left = new Set<number>([1, 2]);\nconst right: ReadonlySet<number> = new Set<number>([2, 3]);\nconsole.log(`${left.union(right).size} ${left.isSubsetOf(right)}`);\n", "3 false\n"},
 		{"set_from_array", "const xs = [1, 2, 2];\nconst s = new Set<number>(xs);\nconsole.log(String(s.size));\n", "2\n"},
+		{"r01_set_has", "const members = new Set<string>(['k']);\nfunction useShape(v: { has(x: string): boolean }): boolean { return v.has('k'); }\nconsole.log(String(useShape(members)));\n", "true\n"},
+		{"r06_map_size", "const m = new Map<string, number>([['a', 1]]);\nfunction sizeOf(v: { readonly size: number }): number { return v.size; }\nconsole.log(String(sizeOf(m)));\n", "1\n"},
+		{"set_size", "const s = new Set<string>(['a', 'b']);\nfunction sizeOf(v: { readonly size: number }): number { return v.size; }\nconsole.log(String(sizeOf(s)));\n", "2\n"},
+		{"setlike_parameter", "function hasOne(s: ReadonlySetLike<number>): boolean { return s.has(1); }\nconsole.log(String(hasOne(new Set<number>([1]))));\n", "true\n"},
 		{"iterable_parameter", "function total(xs: Iterable<number>): number {\n\tlet sum = 0;\n\tfor (const x of xs) {\n\t\tsum += x;\n\t}\n\treturn sum;\n}\nconsole.log(String(total([1, 2, 3])));\n", "6\n"},
 	} {
 		for _, extension := range []string{".a", ".ts"} {

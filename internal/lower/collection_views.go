@@ -153,19 +153,28 @@ func (l *lowering) collectionViewFits(node *ast.Node, contextual *checker.Type) 
 
 // collectionViewForEach is what lowering knew of a forEach through a collection view parameter, for
 // the MapForEach its call becomes once a Map or a Set is proven to feed the parameter
-// (checkCollectionViews): the function it's in and the parameter's name, the checker's id of the
-// callback's type and what the callback returns, as clearOrVisit reads them for a direct forEach, or
-// the stop where either can't be said.
+// (checkCollectionViews): the parameter's name, the checker's id of the callback's type and what the
+// callback returns, as clearOrVisit reads them for a direct forEach, or the stop where either can't be
+// said.
 type collectionViewForEach struct {
-	function     int
 	parameter    string
 	callbackType int
 	returns      ir.Type
 	stop         string
 }
 
+// collectionViewForEachSite is where a forEach through a collection view was lowered: its node and the
+// function it was lowered into. A generic function's body is lowered once per instance, each its own
+// function, so the node alone names a call every instance makes (tsc's clearMap, instantiated per key
+// and value type).
+type collectionViewForEachSite struct {
+	node     *ast.Node
+	function int
+}
+
 // noteCollectionViewForEach records a forEach call whose receiver is a parameter declared as a
-// collection view (callClosure), by its node, so that one lowered twice is recorded once. A non-null
+// collection view (callClosure), by its node and the function it's lowered into, so that one lowered
+// twice into the same function is recorded once. A non-null
 // assertion around the member, `p.forEach!(cb)`, is the same call, its check the Coalesce
 // collectionViewCall reads through.
 func (l *lowering) noteCollectionViewForEach(node *ast.Node) {
@@ -182,7 +191,7 @@ func (l *lowering) noteCollectionViewForEach(node *ast.Node) {
 	if symbol == nil || len(symbol.Declarations) != 1 || symbol.Declarations[0].Kind != ast.KindParameter || !l.collectionViewType(l.checker.GetTypeAtLocation(symbol.Declarations[0].Name())) {
 		return
 	}
-	site := collectionViewForEach{function: l.functionIndex, parameter: receiver.Text()}
+	site := collectionViewForEach{parameter: receiver.Text()}
 	arguments := call.Arguments.Nodes
 	if len(arguments) != 1 {
 		site.stop = "forEach through a collection view with other than one callback (#8vcnjma)"
@@ -199,9 +208,9 @@ func (l *lowering) noteCollectionViewForEach(node *ast.Node) {
 		}
 	}
 	if l.collectionViewForEaches == nil {
-		l.collectionViewForEaches = map[*ast.Node]collectionViewForEach{}
+		l.collectionViewForEaches = map[collectionViewForEachSite]collectionViewForEach{}
 	}
-	l.collectionViewForEaches[node] = site
+	l.collectionViewForEaches[collectionViewForEachSite{node: node, function: l.functionIndex}] = site
 }
 
 // collectionViewCall is a call of has, keys, forEach or clear through parameter, as callClosure lowers
@@ -417,13 +426,13 @@ func (l *lowering) proveCollectionView(view *collectionView, graph *allocationFl
 func (l *lowering) rewriteCollectionView(view *collectionView) error {
 	callee := l.result.Functions[view.function]
 	name := l.result.Locals[view.parameter].Name
-	var forEaches []*ast.Node
-	for node, site := range l.collectionViewForEaches {
-		if site.function == view.function && site.parameter == name {
-			forEaches = append(forEaches, node)
+	var forEaches []collectionViewForEachSite
+	for at, site := range l.collectionViewForEaches {
+		if at.function == view.function && site.parameter == name {
+			forEaches = append(forEaches, at)
 		}
 	}
-	slices.SortFunc(forEaches, func(left, right *ast.Node) int { return left.Pos() - right.Pos() })
+	slices.SortFunc(forEaches, func(left, right collectionViewForEachSite) int { return left.node.Pos() - right.node.Pos() })
 	read := ir.Read{Local: view.parameter, Of: ir.Object}
 	collection := ir.Narrow{Value: ir.Box{Value: read}, To: ir.Map}
 	next := 0
@@ -472,7 +481,7 @@ func (l *lowering) rewriteCollectionView(view *collectionView) error {
 		next++
 		switch {
 		case site.stop != "":
-			failed = l.notYet(forEaches[next-1], site.stop)
+			failed = l.notYet(forEaches[next-1].node, site.stop)
 			return node
 		case len(call.Arguments) != 1 || call.Arguments[0].Type() != ir.Closure:
 			stop("whose forEach is handed other than one function")
