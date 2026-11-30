@@ -16,11 +16,14 @@ REFUSED = b'adamic: host completion refused: request retired or already complete
 
 # A mutant's diagnostic is a list of shapes, each a list of byte strings that must all appear in its
 # stderr. A racing mutant can trip a different report depending on the schedule: the queue-lock mutant
-# is usually caught as the named data race, and sometimes as a heap-use-after-free in host_find, which
-# its unlocked queue also causes (Loom's Hot, Nov 2, #7kfk2rn). Only those known shapes count. Any
+# is usually caught as the named data race, and sometimes as a heap-use-after-free in host_find or in
+# host_publish, writing the completion link into an entry host_drop freed, both of which its unlocked queue
+# also causes (Loom's Hot, Nov 2, #7kfk2rn; host_publish seen on J-xcpfvzc, Nov 30). Only those known
+# shapes count. Any
 # other report means the check passed for the wrong reason, so it doesn't.
 RACE = [[b'ThreadSanitizer: data race']]
-QUEUE_LOCK = [[b'ThreadSanitizer: data race'], [b'ThreadSanitizer: heap-use-after-free', b'host_find']]
+QUEUE_LOCK = [[b'ThreadSanitizer: data race'], [b'ThreadSanitizer: heap-use-after-free', b'host_find'],
+              [b'ThreadSanitizer: heap-use-after-free', b'host_publish']]
 
 
 def caught(stderr, shapes):
@@ -31,10 +34,11 @@ def check_caught():
     # The rule above, checked on fixed reports before any mutant runs, so loosening it fails here.
     race = b'WARNING: ThreadSanitizer: data race (pid=1)\n  Write of size 8 at 0x1 by thread T1:\n'
     freed = b'WARNING: ThreadSanitizer: heap-use-after-free (pid=1)\n    #0 host_find host_promises.c:76\n'
+    published = b'WARNING: ThreadSanitizer: heap-use-after-free (pid=1)\n    #0 host_publish async_host_impl.h:190\n'
     elsewhere = b'WARNING: ThreadSanitizer: heap-use-after-free (pid=1)\n    #0 adamic_release heap.c:40\n'
     unrelated = b'WARNING: ThreadSanitizer: signal-unsafe call inside of a signal (pid=1)\n'
-    assert caught(race, QUEUE_LOCK) and caught(freed, QUEUE_LOCK), 'a known queue-lock shape was refused'
-    assert not caught(elsewhere, QUEUE_LOCK), 'a use after free outside host_find was taken'
+    assert caught(race, QUEUE_LOCK) and caught(freed, QUEUE_LOCK) and caught(published, QUEUE_LOCK), 'a known queue-lock shape was refused'
+    assert not caught(elsewhere, QUEUE_LOCK), 'a use after free outside host_find and host_publish was taken'
     assert not caught(unrelated, QUEUE_LOCK), 'an unrelated report was taken'
     assert caught(race, RACE) and not caught(freed, RACE), 'the direct mutant takes only its race'
 
