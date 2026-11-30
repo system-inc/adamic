@@ -1,0 +1,11 @@
+--- a/stage3/adapt/99-zz-cli-hook-perform-build/adapt.cjs
++++ b/stage3/adapt/99-zz-cli-hook-perform-build/adapt.cjs
+@@ -50,7 +50,7 @@
+             sys,
+             reportDiagnostic,
+             reportSolutionBuilderStatus,
+-            ${arrow(originalCall, statistics).replaceAll("\n", "\n    ")},
++            ${arrow(statistics, originalCall).replaceAll("\n", "\n    ")},
+         );`,
+     window[0],
+     "solutionPerformance = enableSolutionPerformance(sys, buildOptions);",
