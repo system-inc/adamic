@@ -219,7 +219,7 @@ func (l *lowering) symbol(node *ast.Node) *ast.Symbol {
 	if symbol == nil {
 		return nil
 	}
-	if symbol.Flags&ast.SymbolFlagsAlias != 0 && symbol.Flags&ast.SymbolFlagsValue == 0 {
+	if symbol.Flags&ast.SymbolFlagsAlias != 0 {
 		symbol = l.checker.GetAliasedSymbol(symbol)
 	}
 	return l.checker.GetExportSymbolOfSymbol(symbol)
