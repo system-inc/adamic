@@ -446,9 +446,12 @@ func (l *lowering) buildFunctionConstructor(constructor *functionConstructor) er
 		if err != nil {
 			return err
 		}
-		if slotless(of) {
+		if slotless(of) && (of != ir.MaybeBoolean || len(symbol.Declarations) == 0 || slices.ContainsFunc(symbol.Declarations, func(member *ast.Node) bool {
+			return (member.Kind != ast.KindPropertySignature && member.Kind != ast.KindPropertyDeclaration) || member.PostfixToken() != nil
+		})) {
 			return l.notYet(target, "a function constructor field of type "+l.checker.TypeToString(l.checker.GetTypeOfSymbol(symbol)))
 		}
+		// The packed MaybeBoolean zero value carries the undefined tag until the field is written.
 		value := zeroValue(of)
 		if of.IsReference() {
 			value = ir.Undefined{Of: of}
