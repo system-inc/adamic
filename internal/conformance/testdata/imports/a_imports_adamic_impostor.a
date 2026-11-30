@@ -1,0 +1,8 @@
+// Spec: A `.a` file imports a `.a` file, `'adamic'` or an `adamic:` module, and nothing else
+// Expect: refused a `.a` can't import a `.ts`
+//
+// The hole a spelling would leave (#8pmeaj0): node_modules/adamic-impostor is a package whose name starts with adamic
+// and whose module is a `.d.ts`. The claim judges the file an import resolves to, so it's refused as any package's
+// `.d.ts` is, and a compiler that admitted by the specifier's prefix would let it through.
+import { value } from "adamic-impostor";
+console.log(value);

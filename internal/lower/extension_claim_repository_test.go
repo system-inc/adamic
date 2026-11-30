@@ -19,7 +19,8 @@ import (
 // with the compiler's own parser and its imports read by importSpecifier and judged by extensionClaimBreak, the
 // refusal's own functions, so the guard and the compiler agree on what an import is and which one breaks the claim.
 // It reads the source alone, with no program, so a file that doesn't check, or that refuses for another reason, is
-// still judged. node_modules holds packages' own files, and cohere is a submodule, another repository's tree. A
+// still judged, and with no checker to resolve a module by name, as moduleClaimBreak does, it reads a node: import by
+// its scheme, which only Node's modules have, and leaves a bare builtin (fs) and a package to the compiler. node_modules holds packages' own files, and cohere is a submodule, another repository's tree. A
 // conformance case that promises a refusal imports what a .a can't on purpose, a_imports_node.a and a_imports_ts.a
 // among them, and TestEveryCaseKeepsTheSpecsPromise holds it to the refusal's words, so it isn't judged here.
 // Mutant (extension_claim.mutants.md): one .a the rename wave renamed `.ts` named `.a` again, and this goes red

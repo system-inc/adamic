@@ -9,18 +9,24 @@ import (
 )
 
 // The extension is the claim (docs/0.1.md, item 8; #8pmeaj0). A .a file means sound, so it imports only what is
-// proven: a .a file, 'adamic' or an adamic: module, which as a virtual path carries no extension. A .ts imports
-// anything Adamic compiles. And in every file a relative import carries its file's extension, so one path names one
-// file and the boundary between proven and unproven is visible at the top of each file.
+// proven: a .a file, or Adamic's trusted surface, the axioms of docs/rulings.md's trusted declarations row (Adamic's
+// library, the prelude with 'adamic', adamic/http and adamic/workers, and the generated platform bindings), each
+// judged by the file the import resolves to, never by its spelling. A .ts imports anything Adamic compiles. And in
+// every file a relative import carries its file's extension, so one path names one file and the boundary between
+// proven and unproven is visible at the top of each file.
 
 // importBreak is how one import breaks the claim its file makes, or importKept when it keeps it.
 type importBreak int
 
 const (
 	importKept importBreak = iota
-	// importHost is a .a's import of a module that is neither 'adamic' nor adamic:, a node: module among them.
+	// importModule is a .a's import of a module by name, not by path, which moduleClaimBreak judges by the file it
+	// resolves to.
+	importModule
+	// importHost is a .a's import of one of Node's modules, node:fs or fs.
 	importHost
-	// importTypeScript is a .a's relative import of a .ts, .tsx, .mts or .cts file, a .d.ts among them.
+	// importTypeScript is a .a's import of a .ts, .tsx, .mts or .cts file, a .d.ts among them, by its path or as a
+	// package's, or of a package resolving to any file but a .a, a .js among them.
 	importTypeScript
 	// importOtherFile is a .a's relative import of a file with any other extension, a .js or a .json.
 	importOtherFile
@@ -84,7 +90,11 @@ func (l *lowering) extensionClaimRefusal(module *ast.SourceFile) error {
 			return false
 		}
 		if specifier := importSpecifier(node); specifier != nil {
-			found = l.importClaimStop(specifier, extensionClaimBreak(claimed, specifier.Text()))
+			broken := extensionClaimBreak(claimed, specifier.Text())
+			if broken == importModule {
+				broken = l.moduleClaimBreak(specifier)
+			}
+			found = l.importClaimStop(specifier, broken)
 			if found != nil {
 				return true
 			}
@@ -123,12 +133,14 @@ func importSpecifier(node *ast.Node) *ast.Node {
 }
 
 // extensionClaimBreak is how specifier, imported by a .a file when claimed is set and by a .ts otherwise, breaks the
-// file's claim. A relative path is ./ or ../, or . or .. alone, as tsc reads one.
+// file's claim, as far as its spelling says: a relative path by its extension, and a .a's import of a module by name
+// is importModule, for moduleClaimBreak to judge by what it resolves to. A relative path is ./ or ../, or . or ..
+// alone, as tsc reads one.
 func extensionClaimBreak(claimed bool, specifier string) importBreak {
 	relative := specifier == "." || specifier == ".." || strings.HasPrefix(specifier, "./") || strings.HasPrefix(specifier, "../")
 	if !relative {
-		if claimed && specifier != "adamic" && !strings.HasPrefix(specifier, "adamic:") {
-			return importHost
+		if claimed {
+			return importModule
 		}
 		return importKept
 	}
@@ -146,6 +158,37 @@ func extensionClaimBreak(claimed bool, specifier string) importBreak {
 	return importOtherFile
 }
 
+// moduleClaimBreak judges a .a's import of a module by name by the files that declare the module the checker resolved
+// it to, never by its spelling, so a package named adamic-impostor is the package it is. Node's declarations
+// (load.IsNodeLibrary) are Node's module, node:fs or fs, and the node: words. Adamic's trusted surface, the library,
+// the prelude, which declares 'adamic', adamic/http and adamic/workers, and the Apple bindings the loader serves, is
+// kept, as is a package whose file is a .a. Anything else, a package's .ts, .d.ts or .js or a module a program
+// declares, is a claim nobody proved, and the .ts words. A module several files declare is Node's if Node declares
+// it, and trusted if Adamic does: the others augment it, which ambientRefusal refuses wherever it is written.
+//
+// An import, an export, an import-equals and an import() of a module tsc can't resolve is TS2307, so Load refuses the
+// program before Lower. Only a require() reaches here unresolved: tsc resolves require() only in a JavaScript file,
+// and in a TypeScript file it's a call of Node's global require, so it's Node's, and the node: words.
+func (l *lowering) moduleClaimBreak(specifier *ast.Node) importBreak {
+	symbol := l.checker.GetSymbolAtLocation(specifier)
+	if symbol == nil || len(symbol.Declarations) == 0 {
+		return importHost
+	}
+	broken := importTypeScript
+	for _, declaration := range symbol.Declarations {
+		file := ast.GetSourceFileOfNode(declaration)
+		switch {
+		case load.IsNodeLibrary(file):
+			return importHost
+		case load.IsLibrary(file) || load.IsPrelude(file) || load.IsApple(file):
+			broken = importKept
+		case declaration.Kind == ast.KindSourceFile && !file.IsDeclarationFile && strings.HasSuffix(l.program.FileName(file), ".a"):
+			broken = importKept
+		}
+	}
+	return broken
+}
+
 // importClaimStop is the refusal of specifier for how it breaks its file's claim, or nil when it keeps it.
 func (l *lowering) importClaimStop(specifier *ast.Node, broken importBreak) error {
 	written := `"` + specifier.Text() + `"`
@@ -154,7 +197,9 @@ func (l *lowering) importClaimStop(specifier *ast.Node, broken importBreak) erro
 	switch broken {
 	case importKept:
 		return nil
-	case importHost:
+	case importHost, importModule:
+		// extensionClaimRefusal judges an importModule by its resolution before it asks for a stop, so none reaches
+		// here; it shares importHost's words so that no stop is ever made without a fix.
 		fix = "rename it `.ts`, or use `adamic:<area>/<Module>`"
 	case importTypeScript:
 		fix = "a `.a` can't import a `.ts`; rename the importer `.ts` or make the import `.a`"

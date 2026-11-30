@@ -37,8 +37,9 @@ func extensionClaimOf(t *testing.T, entry string, modules map[string]string) err
 }
 
 // Each form that names a module counts in a .a, and each is refused at its specifier with the fix for how it breaks
-// the claim: a node: module, a .ts or a file of another kind. Mutants (extension_claim.mutants.md): each of
-// importSpecifier's arms dropped, and each of extensionClaimBreak's refusals made importKept; a row goes red for each.
+// the claim: a module Node declares, by node: or bare, a .ts or a file of another kind. A require() is never resolved
+// in a TypeScript file, so it's Node's. Mutants (extension_claim.mutants.md): each of importSpecifier's arms dropped,
+// and each refusal of extensionClaimBreak and moduleClaimBreak made importKept; a row goes red for each.
 func TestAnAdamicFileImportsOnlyWhatIsProven(t *testing.T) {
 	t.Parallel()
 	legacy := "export const legacy: string = 'legacy';\n"
@@ -56,6 +57,7 @@ func TestAnAdamicFileImportsOnlyWhatIsProven(t *testing.T) {
 		{"type re-export", map[string]string{"main.a": "export type { ParsedPath } from \"node:path\";\nconsole.log('type re-export');\n"}, "main.a:1:33", "an import of \"node:path\" in a .a file", hostImportFix},
 		{"import-equals", map[string]string{"main.a": "import type legacy = require(\"./legacy.ts\");\nconsole.log('import-equals');\n", "legacy.ts": legacy}, "main.a:1:30", "an import of \"./legacy.ts\" in a .a file", typeScriptImportFix},
 		{"dynamic import", map[string]string{"main.a": "const loaded: Promise<unknown> = import(\"./legacy.ts\");\nconsole.log(typeof loaded);\n", "legacy.ts": legacy}, "main.a:1:41", "an import of \"./legacy.ts\" in a .a file", typeScriptImportFix},
+		{"a bare Node builtin", map[string]string{"main.a": "import { readFileSync } from \"fs\";\nconsole.log(typeof readFileSync);\n"}, "main.a:1:30", "an import of \"fs\" in a .a file", hostImportFix},
 		{"require", map[string]string{"main.a": "const path: unknown = require(\"node:path\");\nconsole.log(typeof path);\n"}, "main.a:1:31", "an import of \"node:path\" in a .a file", hostImportFix},
 		{"a .js naming a .ts", map[string]string{"main.a": "import { legacy } from \"./legacy.js\";\nconsole.log(legacy);\n", "legacy.ts": legacy}, "main.a:1:24", "an import of \"./legacy.js\" in a .a file", otherFileImportFix},
 		{"the first in source order", map[string]string{"main.a": "import { shared } from \"./shared.a\";\nimport { legacy } from \"./legacy.ts\";\nimport { join } from \"node:path\";\nconsole.log(join(shared, legacy));\n", "shared.a": "export const shared: string = 'shared';\n", "legacy.ts": legacy}, "main.a:2:24", "an import of \"./legacy.ts\" in a .a file", typeScriptImportFix},
@@ -123,8 +125,9 @@ func TestEveryRelativeImportCarriesItsFilesExtension(t *testing.T) {
 	}
 }
 
-// How each specifier breaks the claim of the file importing it, read off the specifier alone: the virtual adamic:
-// path carries no extension and is kept, and a dot in a directory's name is no extension.
+// How each specifier breaks the claim of the file importing it, as far as its spelling says: a .a's import of a
+// module by name is importModule whatever its name, adamic and adamic: among them, for moduleClaimBreak to judge by
+// what it resolves to, and a dot in a directory's name is no extension.
 func TestExtensionClaimBreakReadsTheSpecifier(t *testing.T) {
 	t.Parallel()
 	for _, row := range []struct {
@@ -132,13 +135,14 @@ func TestExtensionClaimBreakReadsTheSpecifier(t *testing.T) {
 		specifier string
 		want      importBreak
 	}{
-		{true, "adamic", importKept},
-		{true, "adamic:file-system/File", importKept},
+		{true, "adamic", importModule},
+		{true, "adamic:file-system/File", importModule},
+		{true, "adamic/http", importModule},
+		{true, "adamic-impostor", importModule},
 		{true, "./x.a", importKept},
 		{true, "../area/x.a", importKept},
-		{true, "node:fs", importHost},
-		{true, "fs", importHost},
-		{true, "adamic/x", importHost},
+		{true, "node:fs", importModule},
+		{true, "fs", importModule},
 		{true, "./x.ts", importTypeScript},
 		{true, "./x.d.ts", importTypeScript},
 		{true, "./x.tsx", importTypeScript},
