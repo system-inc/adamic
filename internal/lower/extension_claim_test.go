@@ -17,9 +17,8 @@ const (
 	otherFileImportFix  = "a `.a` imports only `.a` files, `'adamic'` and `adamic:` modules; rename the importer `.ts` or make the import `.a`"
 )
 
-// extensionClaimOf writes modules to one directory and runs extensionClaimRefusal over entry alone, before any
-// other judging, so a form lowering stops at first, as moduleOrder stops a dynamic import() NotYet, is still
-// judged by the claim.
+// extensionClaimOf writes modules to one directory and runs extensionClaimRefusal over entry alone, so each row
+// reads one file's judgment, apart from the program's other files and the lowering around it.
 func extensionClaimOf(t *testing.T, entry string, modules map[string]string) error {
 	t.Helper()
 	directory := t.TempDir()
@@ -166,8 +165,9 @@ func TestExtensionClaimBreakReadsTheSpecifier(t *testing.T) {
 	}
 }
 
-// The claim is judged where refuse judges, so Lower refuses a .a's node: import with the claim's words. Mutant:
-// refuse's extensionClaimRefusal call dropped, and this goes red (the conformance case a_imports_node.a with it).
+// Lower judges the claim, so it refuses a .a's node: import with the claim's words. Mutant: lowerWithElementKey's
+// extensionClaims call dropped, and this goes red, with every Lower row below and the conformance cases
+// a_imports_node.a, a_imports_ts.a and extensionless.ts.
 func TestLowerRefusesAnAdamicFilesNodeImport(t *testing.T) {
 	t.Parallel()
 	_, err := lowerSource(t, "import { join } from \"node:path\";\nconsole.log(join('a', 'b'));\n")
@@ -178,9 +178,10 @@ func TestLowerRefusesAnAdamicFilesNodeImport(t *testing.T) {
 }
 
 // A first-link lowering names every import that breaks the claim, each its own row trapping its statement, and judges
-// on past each: the second import is found once the first's statement is trapped. Mutants: firstLinkRefuse's list
-// without l.extensionClaimRefusal, and no row is written; extensionClaimRefusal's walk not passing over a trapped
-// unit, and the second row is the first import's again, with no unit.
+// on past each: the second import is found once the first's statement is trapped. Mutants: extensionClaims judging
+// a first-link lowering as any other (its firstLinkTraps test made false), and the lowering stops at the first;
+// extensionClaimRefusal's walk not passing over a trapped unit, and the second row is the first import's again, with
+// no unit.
 func TestFirstLinkNamesEveryImportThatBreaksTheClaim(t *testing.T) {
 	t.Parallel()
 	program, err := lowerFirstLink(t, "import { join } from \"node:path\";\nimport type { ParsedPath } from \"node:path\";\nconsole.log(join('a', 'b'));\n", true)
@@ -198,5 +199,36 @@ func TestFirstLinkNamesEveryImportThatBreaksTheClaim(t *testing.T) {
 	}
 	if len(sites) != 2 || sites[0] != "main.a:1:22" || sites[1] != "main.a:2:33" {
 		t.Fatalf("claim rows at %v, want main.a:1:22 and main.a:2:33 (every trap: %+v)", sites, program.Traps)
+	}
+}
+
+// A .a that only an import type reaches is judged as the entry is: moduleOrder's runnable modules leave it out, so
+// refuse never met it, but it is in the program, and its node: import is refused. Mutant: extensionClaims over
+// l.program.Files(), the entry alone, and this goes red, with TestADynamicImportInAnAdamicFileIsRefusedFirst.
+func TestAnAdamicFileReachedOnlyByTypeIsJudged(t *testing.T) {
+	t.Parallel()
+	_, err := lowerModules(t, map[string]string{
+		"main.ts": "import type { Shape } from \"./shape.a\";\nconst shape: Shape = { side: 1 };\nconsole.log(shape.side);\n",
+		"shape.a": "import { join } from \"node:path\";\nexport interface Shape { readonly side: number; }\nexport const joined: string = join('a', 'b');\n",
+	})
+	var refused *Refused
+	if !errors.As(err, &refused) || filepath.Base(refused.Where) != "shape.a:1:22" || refused.Fix != hostImportFix {
+		t.Fatalf("got %v, want shape.a:1:22 refused with %s", err, hostImportFix)
+	}
+}
+
+// A .a's import() of a .ts is refused, not met first by moduleOrder's NotYet for a dynamic import(): a refusal is a
+// promise, so the claim is judged before any step that can stop. Mutant: extensionClaims called after moduleOrder,
+// and this reads the NotYet.
+func TestADynamicImportInAnAdamicFileIsRefusedFirst(t *testing.T) {
+	t.Parallel()
+	_, err := lowerModules(t, map[string]string{
+		"main.ts":   "import { loaded } from \"./start.a\";\nconsole.log(typeof loaded);\n",
+		"start.a":   "export const loaded: Promise<unknown> = import(\"./legacy.ts\");\n",
+		"legacy.ts": "export const legacy: string = 'legacy';\n",
+	})
+	var refused *Refused
+	if !errors.As(err, &refused) || filepath.Base(refused.Where) != "start.a:1:48" || refused.Fix != typeScriptImportFix {
+		t.Fatalf("got %v, want start.a:1:48 refused with %s", err, typeScriptImportFix)
 	}
 }

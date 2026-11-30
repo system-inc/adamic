@@ -65,11 +65,6 @@ func (l *lowering) refuse(module *ast.SourceFile) error {
 	if err := l.referenceRefusal(module); err != nil {
 		return err
 	}
-	// Beside the references, the other thing a file says it reaches: a .a imports only what is proven, and every
-	// relative import names its file by its extension (extension_claim.go).
-	if err := l.extensionClaimRefusal(module); err != nil {
-		return err
-	}
 	if err := l.parallelPreflight(module); err != nil {
 		return err
 	}

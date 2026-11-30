@@ -31,12 +31,45 @@ const (
 // typeScriptExtensions are the extensions of a file that makes no soundness claim. path.Ext reads a .d.ts as .ts.
 var typeScriptExtensions = map[string]bool{".ts": true, ".tsx": true, ".mts": true, ".cts": true}
 
+// extensionClaims judges the claim of every source file the program holds, in the program's order, once a lowering
+// and before any step that can stop it. That is every file tsc loaded, whatever form reached it, so a .a reached
+// only by an import type, an import() or a require() is judged as the entry is, where moduleOrder's runnable modules
+// leave it out. A first-link lowering judges each file as refuse's pre-checks are judged (firstLinkPrecheck): each
+// stop traps the top-level statement or function holding it in its own file, and the file is judged again past it.
+// A file no import, export or import type reaches, one only an import() or a require() does, has no module path to
+// name a unit by (modulePath), so its first stop is a row with no unit, a measurement gap, and judging goes on with
+// the next file.
+func (l *lowering) extensionClaims() error {
+	for _, file := range l.program.SourceFiles() {
+		if !l.firstLinkTraps {
+			if err := l.extensionClaimRefusal(file); err != nil {
+				return err
+			}
+			continue
+		}
+		if l.sourceModules == nil {
+			l.indexSourceModules()
+		}
+		if l.sourceModules[file] == "" {
+			if err := l.extensionClaimRefusal(file); err != nil {
+				l.firstLinkRefusalGap(err)
+			}
+			continue
+		}
+		if err := l.firstLinkPrecheck(file, l.extensionClaimRefusal); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // extensionClaimRefusal refuses a module's first import, in source order, that breaks the claim its extension
 // makes. Every form that names a module counts, an import type and a bare import among them, since each puts the
 // module in the file's graph: tsc checks a type-only import against what the module declares, so an unproven module
-// reached by type is still unproven. Library, prelude and declaration files make no claim and are never judged.
+// reached by type is still unproven. Library, prelude and declaration files make no claim and are never judged, nor
+// are the files the compiler serves itself, the Apple bindings and whatever is bundled, as the library is.
 func (l *lowering) extensionClaimRefusal(module *ast.SourceFile) error {
-	if module.IsDeclarationFile || load.IsPrelude(module) || load.IsLibrary(module) {
+	if module.IsDeclarationFile || load.IsPrelude(module) || load.IsLibrary(module) || load.IsApple(module) || strings.HasPrefix(l.program.FileName(module), "bundled://") {
 		return nil
 	}
 	claimed := strings.HasSuffix(l.program.FileName(module), ".a")
