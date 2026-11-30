@@ -112,7 +112,7 @@ const entryCalleeSnapshot = String.raw`function getNamedPragmaArguments(pragma: 
     if (!pragma.args) return {};
     const args = text.trim().split(/\s+/) as string[];
     const argMap: { [index: string]: string | undefined; } = {};
-    for (let i = 0; i < pragma.argCount!; i++) {
+    for (let i = 0; i < pragma.args.length; i++) {
         const argument = pragma.args[i]!;
         if (!args[i] && !argument.optional) {
             return "fail";

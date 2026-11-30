@@ -1,0 +1,15 @@
+{
+    "anchors": {
+        "table": "6aa35e8246fdf4e94ce3eb007216c827b9834fdcc3f5f3ff1efd8afeba045f5b",
+        "specs": "e392f03c86ccd584ac414b3ba8aad061380080821664e6f18bfdc500150106a8",
+        "kinds": "c582b2918f6e11fa1bb06857ce4832db95d6b1c06a03d1a3ad1f2c6d36c832b8",
+        "matcher": "c44cf3ca92746c69c24a772921523f695694b224366bb48f019d906a38fdecf6",
+        "xmlRoute": "5500dbc8f2d55504fcc42f5b38178ea9cdc19d58e3a08a2356961546c5f02876",
+        "singleLineRoute": "c21c35e96a975bb7a2034ae16fc404d7a8c34b59c8d56c69dfcc322fc6c6a9c7",
+        "grouping": "6abcb13030b3b9022b736ebf90f366873fe6d4664c094846ce2ead14080cd658",
+        "membership": "c10463cbdbfc818e75406851a279411a8694ec1c0a92002d3f2bd4ccdd091d35"
+    },
+    "builders": "b9c1568b6db9c0e71b653cf12e5d492b15ccd89ff99dd955c56fa2e596ebcac0",
+    "alias": "54ca203f8c28e47dd525208f68db8b6d95c6e4938b106dfbf2f4da243b2241c2",
+    "afterAlias": "50f91eda0d240a36fc17723db06a7c3faec83c0b0064f2e5a43606c2fbb7c2c8"
+}
