@@ -116,12 +116,16 @@ func runWASIUnit(t *testing.T, unit int) {
 		defer func() { t.Logf("WASI generate phase %.3fs", time.Since(started).Seconds()) }()
 		return string(wasiCommand(t, repository, compiler, "c", fixture))
 	}
-	link := func(t *testing.T, source, output string, extra ...string) {
+	// Each module links with the driver's own wasm32 flags for its kind (native_runtime.WASILinkFlags), so its stack is
+	// the size and in the place a compiled program's is, never a copy that drifts from them.
+	link := func(t *testing.T, options native_runtime.Options, source, output string, extra ...string) {
 		t.Helper()
 		started := time.Now()
 		defer func() { t.Logf("WASI link phase %.3fs", time.Since(started).Seconds()) }()
 		arguments := append(append([]string{}, flags...), "-Wno-unused-variable", "-Wno-unused-but-set-variable", "-Wno-unused-function", "-Wno-unused-parameter", "-Wno-self-assign",
-			"-I", directory, "-Wl,-z,stack-size=131072", "-Wl,--export=__stack_low", "-o", output, source)
+			"-I", directory)
+		arguments = append(arguments, native_runtime.WASILinkFlags(options)...)
+		arguments = append(arguments, "-Wl,--export=__stack_low", "-o", output, source)
 		arguments = append(arguments, extra...)
 		arguments = append(arguments, objects...)
 		arguments = append(arguments, "-lm")
@@ -142,7 +146,7 @@ func runWASIUnit(t *testing.T, unit int) {
 			source := filepath.Join(scratch, "main.c")
 			writeWASIFile(t, source, generate(t, fixture))
 			module := filepath.Join(scratch, "main.wasm")
-			link(t, source, module)
+			link(t, native_runtime.Options{Target: "wasm32-wasi"}, source, module)
 			working := repository
 			if strings.HasSuffix(fixture, "read_files.a") {
 				working = filepath.Join(repository, "internal/oracle/testdata")
@@ -184,8 +188,9 @@ func runWASIUnit(t *testing.T, unit int) {
 		}
 		writeWASIFile(t, filepath.Join(scratch, "program.c"), code)
 		module := filepath.Join(scratch, "request.wasm")
-		link(t, filepath.Join(repository, "internal/native/wasm/request-abi.c"), module, "-I", scratch,
-			"-DADAMIC_HANDLER="+handler[1], "-mexec-model=reactor", "-Wl,--export=malloc", "-Wl,--export=free", "-Wl,--export=adamic_release")
+		// A counted reactor's flags: the request exports, malloc, free and adamic_release among them, and the counted probes.
+		link(t, native_runtime.Options{Target: "wasm32-wasi", Request: true, Count: true}, filepath.Join(repository, "internal/native/wasm/request-abi.c"), module, "-I", scratch,
+			"-DADAMIC_HANDLER="+handler[1])
 		output := wasiCommand(t, repository, "node", "--disable-warning=ExperimentalWarning", "internal/native/wasm/request-host.mjs", module, "internal/native/wasm/request.a")
 		t.Logf("request benchmark: %s", output)
 		if destination := os.Getenv("ADAMIC_WASI_ARTIFACT"); destination != "" {
