@@ -1,0 +1,11 @@
+--- a/internal/lower/cycles.go
++++ b/internal/lower/cycles.go
+@@ -639,7 +639,7 @@
+ 	}
+ 	// taken says whether refusal is slotsOf's answer now: the first, unless it gathers.
+ 	taken := func(refusal error) bool {
+-		if !gather {
++		if true {
+ 			return true
+ 		}
+ 		if first == nil {

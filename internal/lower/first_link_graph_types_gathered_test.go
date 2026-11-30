@@ -46,6 +46,38 @@ first(a);
 second(c);
 console.log(a.name + String(c.tag));
 `},
+	// One slot, Node's r, that first and second each write: in a gathered run slotsOf notes every unproven write
+	// of a slot, each at its own site, where any other notes its first alone.
+	{"judgeRecordSlotsOneSlot", "main.ts", "a record written into a graph slot", `interface Node { name: string; next: Node[]; r: Node[] | Record<string, number> }
+const a: Node = { name: 'a' + '', next: [], r: {} };
+const b: Node = { name: 'b' + '', next: [a], r: {} };
+a.next.push(b);
+function first(n: Node): void {
+    n.r = n.next.slice();
+}
+function second(n: Node): void {
+    n.r = n.next.slice();
+}
+first(a);
+second(b);
+console.log(a.name);
+`},
+	// Two slots of one holder, Node's r and s, which first and second each write one of: in a gathered run slotsOf
+	// goes on past the holder's first slot that can close a cycle to the rest, where any other returns at it.
+	{"judgeRecordSlotsTwoSlots", "main.ts", "a record written into a graph slot", `interface Node { name: string; next: Node[]; r: Node[] | Record<string, number>; s: Node[] | Record<string, string> }
+const a: Node = { name: 'a' + '', next: [], r: {}, s: {} };
+const b: Node = { name: 'b' + '', next: [a], r: {}, s: {} };
+a.next.push(b);
+function first(n: Node): void {
+    n.r = n.next.slice();
+}
+function second(n: Node): void {
+    n.s = n.next.slice();
+}
+first(a);
+second(b);
+console.log(a.name);
+`},
 	{"graphFlows", "main.ts", "a graph value a for-of pattern takes from an array literal, which the plan doesn't follow", `interface Cell { next: Cell | undefined }
 const head: Cell = { next: undefined };
 head.next = head;
