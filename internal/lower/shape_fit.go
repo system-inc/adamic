@@ -40,9 +40,11 @@ var shapeFitServed = map[[2]ir.Type]map[string]bool{
 // shapeFitProtocols are the library's and the prelude's interfaces a library call takes a container
 // through, read by that call's own lowering and never kept as an object: new Set(xs)'s and new Map(xs)'s
 // Iterable<T>, and the prelude's ReadonlySetLike<U> that Set's union, intersection, difference and
-// predicates take (librarySetMethod takes only a concrete library Set there). They're exempt only as a
-// library call's own argument; in a program's own slot they're judged like any other shape, and each has
-// a pin showing a container there stops.
+// predicates take (librarySetMethod takes only a concrete library Set there). They're exempt as a library
+// call's own argument, and Iterable as a program function's too where a Map, a Set or an array is handed
+// straight into its Iterable<T> parameter, whose one use is a for-of over it (iterable_builtins.go,
+// #8vcnjma), which judges what the container steps instead. In any other slot of a program's own they're
+// judged like any other shape, and each has a pin showing a container there stops.
 var shapeFitProtocols = []string{"Iterable", "ReadonlySetLike"}
 
 // shapeFit judges a value of type value going where target is held when the value is held as a map or
@@ -50,7 +52,8 @@ var shapeFitProtocols = []string{"Iterable", "ReadonlySetLike"}
 // every member the type declares is served for that pair. judged is false for any other pair, which the
 // walk goes on into. A union-held slot declaring no members ({}) reads nothing of the value and isn't
 // judged; an object-held one is handed the container as an object all the same. libraryArgument says the
-// value is a library call's own argument, where a shapeFitProtocols slot is that call's.
+// value is a library call's own argument, where a shapeFitProtocols slot is that call's, or a container
+// handed into a program function's Iterable<T> parameter (iterableBuiltin).
 func (l *lowering) shapeFit(value *checker.Type, target *checker.Type, libraryArgument bool) (stop string, judged bool) {
 	held, valueKnown := l.representation(value)
 	slot, slotKnown := l.representation(target)

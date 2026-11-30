@@ -60,7 +60,8 @@ func (e *emitter) evaluate(expression ir.Expression) string {
 	case ir.GeneratorDone:
 		return e.snapshot(ir.Boolean, fmt.Sprintf("adamic_generator_done(%s)", generatorPointer(expression.Generator, e.value(expression.Generator))))
 	case ir.IterableOf:
-		// The generator itself, seen as the object an Iterable<T> slot holds: no retain, no release.
+		// The generator itself, or the Map, Set or array (#8vcnjma), seen as the object an Iterable<T>
+		// slot holds: no retain, no release.
 		// A stored generator's one read moves the frame out of its local into the statement's
 		// temporary, let go of after the call, or by a later argument's throw before it (#qk8rztp
 		// S2c-4-1).
@@ -72,6 +73,8 @@ func (e *emitter) evaluate(expression ir.Expression) string {
 		return e.snapshot(ir.Boolean, fmt.Sprintf("adamic_generator_is(%s)", e.value(expression.Value)))
 	case ir.IsCollectionIterator:
 		return e.snapshot(ir.Boolean, fmt.Sprintf("adamic_collection_iterator_is(%s)", e.value(expression.Value)))
+	case ir.IsMapOrSet:
+		return e.snapshot(ir.Boolean, fmt.Sprintf("adamic_map_is(%s)", e.value(expression.Value)))
 	case ir.IsRegExpGroups:
 		return e.snapshot(ir.Boolean, fmt.Sprintf("adamic_regexp_groups_is(%s)", e.value(expression.Value)))
 	case ir.ObjectTag:

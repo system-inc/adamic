@@ -1182,6 +1182,9 @@ adamic_object *adamic_iterator_result(adamic_field_kind kind, bool present, adam
 // an object of a Map's or a Set's iterator shape whose next is a collection's, never a string's
 // iterator, which has a shape of its own. An iterable view's dispatch asks it (ir.IsCollectionIterator).
 bool adamic_collection_iterator_is(const void *value);
+// adamic_map_is says whether a value is a Map or a Set, which share the map kind: false for NULL, as
+// adamic_collection_iterator_is is. An iterable view's dispatch asks it (ir.IsMapOrSet, #8vcnjma).
+bool adamic_map_is(const void *value);
 // adamic_object_tag is Object.prototype.toString's answer for a library object with a tag of its own, judged by
 // the value, never its type (ir.ObjectTag, #eksbz4c head T): a Map's, a Set's or a string's iterator's by its
 // shape's address, a matchAll iterator's by regexp.c's, a WeakMap's or a WeakSet's by its kind and set flag, and a

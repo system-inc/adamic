@@ -24,7 +24,8 @@ const iterableViewTotal = "function total(items: Iterable<number>): number { let
 // pair, values and keys from a Map and a Set, through a parameter typed Iterable<T> or
 // IterableIterator<T> and a local typed Iterable<T>. The oracle holds what these run to
 // (testdata/iterable_views); this holds that they lower at all, so a mutant that stops every view
-// goes red here too.
+// goes red here too. Since #8vcnjma an array handed to the parameter beside a Map's values() lowers
+// too, a second origin the dispatch steps by its own arm (iterable_builtins.go).
 func TestIterableViewsOverCollectionIteratorsLower(t *testing.T) {
 	t.Parallel()
 	for _, probe := range []struct{ name, source string }{
@@ -35,6 +36,7 @@ func TestIterableViewsOverCollectionIteratorsLower(t *testing.T) {
 		{"a local", iterableViewCounts + "const view: Iterable<number> = counts.values();\nfor (const value of view) { console.log(String(value)); }"},
 		{"through a call's result", iterableViewCounts + iterableViewTotal + "function values(): Iterable<number> { return counts.values(); }\nconsole.log(String(total(values())));"},
 		{"Iterable<string>, held as a union", iterableViewCounts + iterableViewWords + iterableViewShout + "shout(words.values());\nshout(counts.keys());"},
+		{"an array at a second call site", iterableViewCounts + iterableViewTotal + "console.log(String(total(counts.values())));\nconsole.log(String(total([1, 2])));"},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
@@ -48,9 +50,9 @@ func TestIterableViewsOverCollectionIteratorsLower(t *testing.T) {
 // A view any value but a collection's iterator may reach stops as not yet built, in its own words
 // (Lower's ruling on q1, conditions 1 to 3): an origin the proof can't name, and origins that hold
 // their steps otherwise than the view reads them. Each row's reason is a word of its stop, so a row
-// that stops for another reason goes red too. An array never reaches the view's proof: going where a
-// structural type is held, it stops at the call (shape_fit.go), and that row holds it stays so. A
-// host callback's parameter, a record's value and a Map's value are origins the walk doesn't follow,
+// that stops for another reason goes red too. An array, a Map or a Set reaches the view's proof only
+// through a program function's Iterable<T> parameter, where it is a named origin (iterable_builtins.go,
+// #8vcnjma), so the array row that stood here lowers now, above. A host callback's parameter, a record's value and a Map's value are origins the walk doesn't follow,
 // and a string handed to an Iterable<string> slot is a second kind, not built until a dispatch is. A
 // program arrow kept in a local and called through it is a function value: the graph marks its
 // parameters unknown (view_flow.go's MakeClosure arm), whatever its one call site hands it, since
@@ -63,7 +65,6 @@ func TestIterableViewsOfOtherOriginsAreNotYet(t *testing.T) {
 	const unproven = "a view over an iterable of unproven origin"
 	const differently = "a view over an iterable whose origins yield values held differently"
 	for _, probe := range []struct{ name, source, reason string }{
-		{"an array at a second call site", iterableViewCounts + iterableViewTotal + "console.log(String(total(counts.values())));\nconsole.log(String(total([1, 2])));", "an array going where a plain object type is held"},
 		{"a program's own iterable object", iterableViewCounts + iterableViewTotal + "const wrapped = { [Symbol.iterator](): MapIterator<number> { return counts.values(); } };\nconsole.log(String(total(counts.values())));\nconsole.log(String(total(wrapped)));", unproven},
 		{"the function as a value", iterableViewCounts + iterableViewTotal + "const add = total;\nconsole.log(String(total(counts.values())));\nconsole.log(String(add(counts.values())));", unproven},
 		{"a program arrow called through its local", iterableViewCounts + "const total = (it: Iterable<number>): number => { let sum = 0; for (const x of it) { sum += x; } return sum; };\nconsole.log(String(total(counts.values())));", unproven},

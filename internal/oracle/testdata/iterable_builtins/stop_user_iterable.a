@@ -1,0 +1,14 @@
+// A program's own object with a [Symbol.iterator] method, handed to the Iterable<T> slot a Set is
+// handed to as well (#8vcnjma): the object is no origin the view's proof names, so the view stays
+// not yet built, as it was before a Set could be handed there.
+function total(items: Iterable<number>): number {
+    let sum = 0;
+    for (const value of items) {
+        sum += value;
+    }
+    return sum;
+}
+const counts = new Set<number>([1, 2]);
+const wrapped = { [Symbol.iterator](): SetIterator<number> { return counts.values(); } };
+console.log(String(total(counts)));
+console.log(String(total(wrapped)));
