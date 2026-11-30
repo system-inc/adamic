@@ -27,6 +27,13 @@ A unit name whose count of instances differs between base and head can't be matc
 removed and a quiet namesake now stopping read alike), so every instance of it that stops in the head counts as newly
 stopping, and the name is listed. Exit 0 with none newly stopping that isn't allowed, 1 with one, 2 when a side
 wasn't read.
+
+A unit stopping on both sides is moved when its first stop's words change, and moved site when the words stay and its
+site changes (Performance on #hj3ajhz: engine 1's A moved binder.ts:3730's 14 units to binder.ts:3743 under the same
+words, and the pass read 0 moved). Neither fails anything. A moved site is listed and counted, the daily first-stop
+census's category, with one difference: stage3/census/firststops/fsdiff.py counts a stop at another line of the same
+file under the same words apart, as a shifted line, and the 14 units above are exactly that, so here every changed site
+is listed. An edit that only shifts lines shows too, which is harmless, since nothing gates on it (Compiler's shape).
 """
 
 import argparse
@@ -103,6 +110,8 @@ def compare(base, head, base_tree, head_tree):
         "head_only_quiet": sorted(u for u in head_units - base_units if u not in head_first),
         "cleared": sorted(u for u in both if u in base_first and u not in head_first),
         "moved": sorted(u for u in both if u in base_first and u in head_first and base_first[u][2] != head_first[u][2]),
+        "moved_site": sorted(u for u in both if u in base_first and u in head_first
+                             and base_first[u][2] == head_first[u][2] and base_first[u][1] != head_first[u][1]),
     }
 
 
@@ -167,6 +176,10 @@ def main():
     print(f"  units whose first stop moved: {len(result['moved'])}")
     for unit in result["moved"]:
         print(f"    moved {unit}\n        base: {result['base_first'][unit]}\n        head: {result['head_first'][unit]}")
+    print(f"  units whose first stop moved site under the same words, failing nothing: {len(result['moved_site'])}")
+    for unit in result["moved_site"]:
+        print(f"    moved site {unit}\n        base: {result['base_first'][unit][1]}\n"
+              f"        head: {result['head_first'][unit][1]}\n        words: {result['head_first'][unit][2]}")
     print(f"  newly stopping not allowed: {refused}")
     return 1 if refused else 0
 
