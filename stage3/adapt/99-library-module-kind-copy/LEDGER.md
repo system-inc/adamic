@@ -1,0 +1,1 @@
+- **JavaScript-changing, value-identical for data properties (#w743639, Adamic, Nov 29, 2026, road (b)):** 99-library-module-kind-copy copies either the numeric module or the fallback target into the record passed by createPrinter. The one accepted difference is target read once where upstream reads it twice.
