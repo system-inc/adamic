@@ -1,0 +1,11 @@
+--- a/internal/native_runtime/c/view_unions_untagged.c
++++ b/internal/native_runtime/c/view_unions_untagged.c
+@@ -393,6 +393,8 @@
+     adamic_view_union_value result = {adamic_view_union_undefined, {.reference = NULL}};
+     adamic_value *slot = relative ? adamic_array_at_relative(array, index) : adamic_array_at(array, index);
+     if (slot == NULL) { return result; }
++    // Fixed reference layout: a scalar slot supplies no reference.
++    if (id == 0 && !array->references) { return result; }
+     bool references = wanted == adamic_rep_string || wanted == adamic_rep_object || wanted == adamic_rep_array || wanted == adamic_rep_map || wanted == adamic_rep_union || wanted == adamic_rep_closure;
+     const char *found = "unsupported representation";
+     // The targetless read's backstop covers any slot it cannot decode. Lower's

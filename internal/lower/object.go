@@ -411,6 +411,10 @@ func (l *lowering) arrayLiteral(node *ast.Node) (ir.Expression, error) {
 
 // elementType is the representation of an array's elements, from the checker's type for the node.
 func (l *lowering) elementType(node *ast.Node) (ir.Type, error) {
+	return l.arrayElementType(node, false)
+}
+
+func (l *lowering) arrayElementType(node *ast.Node, readUnknown bool) (ir.Type, error) {
 	arrayType := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(node)))
 	if l.isLibraryType(arrayType, "RegExpExecArray", "RegExpMatchArray") {
 		return ir.String, nil
@@ -473,6 +477,11 @@ func (l *lowering) elementType(node *ast.Node) (ir.Type, error) {
 		return ir.Number, nil
 	}
 	if element.Flags()&checker.TypeFlagsUnknown != 0 {
+		if readUnknown {
+			// A read with no target decodes the element by the array's own storage and holds it boxed, as
+			// an honest unknown (Adamic's ruling on #v6st7tf). Writes, copies and construction keep the stop.
+			return ir.Union, nil
+		}
 		return 0, l.notYet(node, "an array of unknown with erased element storage (retain its declared element type before reading elements)")
 	}
 	valueType, isKnown := l.kept(element)
@@ -488,7 +497,7 @@ func (l *lowering) elementType(node *ast.Node) (ir.Type, error) {
 func (l *lowering) readElementType(node *ast.Node) (ir.Type, error) {
 	array := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(node)))
 	if array.Flags()&checker.TypeFlagsUnion == 0 {
-		return l.elementType(node)
+		return l.arrayElementType(node, true)
 	}
 	elements := make([]*checker.Type, 0, len(array.Types()))
 	for _, arm := range array.Types() {
@@ -1380,7 +1389,7 @@ func (l *lowering) forOf(node *ast.Node) ([]ir.Statement, error) {
 	var element ir.Type
 	switch iterable.Type() {
 	case ir.Array:
-		if element, err = l.elementType(statement.Expression); err != nil {
+		if element, err = l.arrayElementType(statement.Expression, ast.IsIdentifier(name)); err != nil {
 			return nil, err
 		}
 	case ir.String:
@@ -1690,7 +1699,8 @@ func (l *lowering) arrayMethodArguments(node *ast.Node, receiver *ast.Node, name
 	if created := ast.SkipParentheses(receiver); name == "fill" && created.Kind == ast.KindNewExpression && l.isLibraryGlobal(created.AsNewExpression().Expression, "Array") {
 		return l.newArrayFilled(node, created)
 	}
-	element, err := l.elementType(receiver)
+	readUnknown := name == "map" || name == "every" || name == "forEach"
+	element, err := l.arrayElementType(receiver, readUnknown)
 	if err != nil {
 		return nil, true, err
 	}
