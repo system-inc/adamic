@@ -1,4 +1,4 @@
-// Spec: A `.a` file imports a `.a` file, `'adamic'` or an `adamic:` module, and nothing else
+// Spec: A `.a` file imports a `.a` file or an `adamic:` module, and nothing else
 // Expect: lowers
 //
 // The module the imports cases below reach for (#8pmeaj0).
