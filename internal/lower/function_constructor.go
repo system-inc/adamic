@@ -274,7 +274,7 @@ func (l *lowering) functionConstructorEligible(declaration *ast.Node, symbol *as
 	parameters := declaration.Parameters()
 	for _, parameter := range parameters[1:] {
 		declared := parameter.AsParameterDeclaration()
-		if !ast.IsIdentifier(parameter.Name()) || declared.Initializer != nil || declared.QuestionToken != nil || declared.DotDotDotToken != nil {
+		if !ast.IsIdentifier(parameter.Name()) || declared.Initializer != nil || declared.DotDotDotToken != nil { // probe stub, never for landing: an optional parameter is eligible
 			return nil
 		}
 	}

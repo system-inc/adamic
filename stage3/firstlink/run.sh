@@ -77,6 +77,9 @@ checkout_tree() {
 timed adapted-tree "$work/apply.log" env HOME="$work/home" XDG_CONFIG_HOME="$work/home" \
 	python3 -E -S -B stage3/apply.py --adapt-checkout "$work/tree" \
 	|| { tail -n 60 "$work/apply.log"; stop "apply"; }
+# probe stub, never for landing: Symbol's links write removed from the adapted tree
+sed -i '/(this as any)\.links = undefined;/d' "$work/tree/src/compiler/utilities.ts" && ! grep -q '(this as any).links' "$work/tree/src/compiler/utilities.ts" \
+	&& echo "PHASE probe-stub Symbol's links write removed" || stop "probe stub: Symbol's links write not removed"
 
 timed door-build "$work/build.log" go build -o "$work/adamic-firstlink" ./cmd/adamic-firstlink \
 	|| { tail -n 60 "$work/build.log"; stop "build the door"; }
