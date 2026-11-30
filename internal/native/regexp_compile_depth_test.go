@@ -19,17 +19,20 @@ import (
 
 // The runtime compiler's walks and its V8 check keep their depth in heap
 // frames (#vt5112a wave 1). The parser's descent and the bytecode compiler
-// still recurse once per level until wave 2, so a shape is held at the depth
-// those recursions reach on every build, and its 10,000-deep row waits on
-// wave 2.
+// still recurse once per level until wave 2, so each shape is held, on each
+// build, at a depth those recursions reached in a sweep, and a shape's
+// 10,000-deep row waits on wave 2 where they don't reach it.
 const runtimeCompilerNesting = 10000
 
 // Each shape is built from its parts: head, then open repeated one fewer
 // times than the depth, then middle, then close repeated depth times, then
-// tail. held is the deepest row run on every build today.
+// tail. held is the depth run on each build today, by build name. On
+// adamic@99d0cd5b the sanitized build overflowed in the bytecode compiler at
+// 4,000 for optional and 7,000 for named, and the release build at 7,000 for
+// optional; class held 10,000 on both (J-1vq65n1).
 type runtimeDepthShape struct {
 	name, head, open, middle, close, tail, flags, input string
-	held                                                int
+	held                                                map[string]int
 }
 
 // Each shape reaches walks the others don't. optional nests (?:...)? around
@@ -42,9 +45,9 @@ type runtimeDepthShape struct {
 // run the whole depth; the bytecode compiler doesn't nest on a class, so only
 // the parser's class descent bounds it.
 var runtimeDepthShapes = []runtimeDepthShape{
-	{name: "optional", head: "(?:", open: "(?:", middle: "(a)", close: ")?", input: "a", held: 1000},
-	{name: "named", head: "(", open: "(", middle: "(?<n>a)|(?<n>b)", close: ")", tail: `\k<n>`, input: "bb", held: 1000},
-	{name: "class", head: "[^", open: "[", middle: "a", close: "]", flags: "v", input: "ab", held: runtimeCompilerNesting},
+	{name: "optional", head: "(?:", open: "(?:", middle: "(a)", close: ")?", input: "a", held: map[string]int{"release": 5000, "sanitized": 3000}},
+	{name: "named", head: "(", open: "(", middle: "(?<n>a)|(?<n>b)", close: ")", tail: `\k<n>`, input: "bb", held: map[string]int{"release": runtimeCompilerNesting, "sanitized": 5000}},
+	{name: "class", head: "[^", open: "[", middle: "a", close: "]", flags: "v", input: "ab", held: map[string]int{"release": runtimeCompilerNesting, "sanitized": runtimeCompilerNesting}},
 }
 
 var runtimeDepthBuilds = []struct {
@@ -232,14 +235,15 @@ func TestRegExpRuntimeCompilerDepth(t *testing.T) {
 			t.Run(shape.name+"/"+build.name, func(t *testing.T) {
 				t.Parallel()
 				binaryPath := runtimeDepthBuild(t, runtimeDepthConstructorProgram(shape), build.options)
-				depths := []int{shape.held}
-				if shape.held != runtimeCompilerNesting {
+				held := shape.held[build.name]
+				depths := []int{held}
+				if held != runtimeCompilerNesting {
 					depths = append(depths, runtimeCompilerNesting)
 				}
 				for _, depth := range depths {
 					t.Run(strconv.Itoa(depth), func(t *testing.T) {
-						if depth > shape.held {
-							t.Skipf("the parser's descent and the bytecode compiler recurse once per level until #vt5112a's wave 2; the %s shape holds %d today", shape.name, shape.held)
+						if depth > held {
+							t.Skipf("the parser's descent and the bytecode compiler recurse once per level until #vt5112a's wave 2; the %s shape holds %d on %s today", shape.name, held, build.name)
 						}
 						runtimeCompilerDepth(t, shape, binaryPath, depth)
 					})
@@ -258,16 +262,17 @@ func TestRegExpRuntimeV8CheckStack(t *testing.T) {
 			t.Run(shape.name+"/"+build.name, func(t *testing.T) {
 				t.Parallel()
 				binaryPath := runtimeDepthBuild(t, runtimeDepthV8StackProgram(shape), build.options)
-				want := runtimeDepthWant(t, shape, shape.held)
-				got, err := runtimeDepthRun(binaryPath, shape.held)
+				held := shape.held[build.name]
+				want := runtimeDepthWant(t, shape, held)
+				got, err := runtimeDepthRun(binaryPath, held)
 				if err != nil {
-					t.Fatalf("the %d-deep %s pattern with the V8 check on a %d KiB stack: %v", shape.held, shape.name, runtimeDepthCheckStack>>10, err)
+					t.Fatalf("the %d-deep %s pattern with the V8 check on a %d KiB stack: %v", held, shape.name, runtimeDepthCheckStack>>10, err)
 				}
-				runtimeDepthSameBytecode(t, shape, shape.held, want, got)
+				runtimeDepthSameBytecode(t, shape, held, want, got)
 				if len(got) != len(want) {
-					t.Fatalf("the %d-deep %s pattern wrote %d bytes past its program", shape.held, shape.name, len(got)-len(want))
+					t.Fatalf("the %d-deep %s pattern wrote %d bytes past its program", held, shape.name, len(got)-len(want))
 				}
-				t.Logf("the %d-deep %s pattern's V8 check holds in %d KiB and its bytecode is Go's", shape.held, shape.name, runtimeDepthCheckStack>>10)
+				t.Logf("the %d-deep %s pattern's V8 check holds in %d KiB and its bytecode is Go's", held, shape.name, runtimeDepthCheckStack>>10)
 			})
 		}
 	}
