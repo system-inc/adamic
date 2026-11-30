@@ -20,8 +20,8 @@ type kindUnion struct {
 	literals []*checker.Type
 }
 
-// kindUnionCast is the judgment castProof makes of a plain interface source cast to a union target, after
-// interfaceCast, which takes one member, finds nothing. The target holds two or more members, each an object
+// kindUnionCast is the judgment castProof makes of a plain interface or a union of plain object
+// sources cast to a union target. A union source must hold a literal on the tested field in every member. The target holds two or more members, each an object
 // that isn't a class instance or an intersection of plain objects (viewableIntersection, tsc's
 // `RequireOrImportCall = CallExpression & { expression: Identifier; ... }`, #sm4tzrn), each assignable to the
 // source with no slot widened, and each holding one constant literal on the same tag field, a field the source
@@ -37,11 +37,19 @@ type kindUnion struct {
 // vacuous and refused, as interfaceCast refuses it. Nil and no error is a cast this judgment doesn't hold, which
 // castProof refuses as before.
 func (l *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (*kindUnion, error) {
-	if source.Flags()&checker.TypeFlagsObject == 0 || target.Flags()&checker.TypeFlagsUnion == 0 || len(target.Types()) < 2 {
+	unionSource := source.Flags()&checker.TypeFlagsUnion != 0
+	if source.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsUnion) == 0 || target.Flags()&checker.TypeFlagsUnion == 0 || len(target.Types()) < 2 {
 		return nil, nil
 	}
 	if from, known := l.representation(source); !known || from != ir.Object {
 		return nil, nil
+	}
+	if unionSource {
+		for _, member := range source.Types() {
+			if !l.plainViewObject(member) {
+				return nil, nil
+			}
+		}
 	}
 	members := target.Types()
 	for _, member := range members {
@@ -53,7 +61,9 @@ func (l *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (
 		if !admitted {
 			return nil, nil
 		}
-		if !l.checker.IsTypeAssignableTo(member, source) || l.widened(member, source, map[[2]*checker.Type]bool{}) != nil {
+		// A union source can be a Mutable<T> of the target, so the reverse relation
+		// can remove readonly. The cast itself gives out only the target view.
+		if !l.checker.IsTypeAssignableTo(member, source) || (!unionSource && l.widened(member, source, map[[2]*checker.Type]bool{}) != nil) {
 			return nil, nil
 		}
 	}
@@ -62,6 +72,23 @@ func (l *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (
 		cast := &kindUnion{field: property.Name, members: members}
 		var fieldType ir.Type
 		valid := true
+		if unionSource {
+			for _, member := range source.Types() {
+				tag := l.checker.GetPropertyOfType(member, cast.field)
+				if tag == nil || accessorSymbol(tag) || tag.Flags&ast.SymbolFlagsOptional != 0 {
+					valid = false
+					break
+				}
+				literal := l.fieldLiteral(member, cast.field)
+				if literal == nil || l.tagHoldsAnyNumber(literal) {
+					valid = false
+					break
+				}
+			}
+			if !valid {
+				continue
+			}
+		}
 		for _, member := range members {
 			literal := l.fieldLiteral(member, cast.field)
 			if literal == nil {
