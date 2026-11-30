@@ -523,3 +523,21 @@ the views hold. A unit that instantiates a generic from another file still
 lacks that body's views and can overstate stops there. This supersedes the
 census behavior described in the production `relation_views.go` comment,
 which stays in place to avoid rekeying production products.
+
+## Sites awaiting a whole-program check
+
+`checkSentinelWrites` admits a view of tsc's shared empty array only when no
+array write in the whole lowered program reaches it (#k8ed1f2). No unit lowered
+alone holds the whole program's writes, so every census mode reports each such
+site as a `NotYet` with reason `awaiting the whole-program sentinel write
+check`, phase `awaiting_whole_program` and pass `checkSentinelWrites`, never as
+cleared and never as refused. `make_overlay.py` has production's
+`noteSentinel` record the row where lowering notes the obligation, in the scan
+or in a unit, so it counts with the scoped tail off and in a body that stops
+later. The rows sit in their own run-owned ledger until the file's record is
+made, so statement rollback can't erase them and the scan's deferred fallback,
+a unit's deferred probe and a witness's first stop never read them as a stop.
+The meter counts them in its NotYet totals and reason table; the unit still
+lowers, and its pass ledger names `checkSentinelWrites` not run.
+`TestLatentSentinelSitesAwaitWholeProgramCheck` pins both sites in first-error
+and full mode.

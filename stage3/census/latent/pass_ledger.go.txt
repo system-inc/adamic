@@ -90,7 +90,8 @@ var latentPostLoweringSteps = []latent.PassStep{
 	{Name: "checkViewWidenedReads"},
 	// checkSentinelWrites asks the whole program's allocation graph whether any array write reaches a shared
 	// empty array an obligation names (sentinel_writes.go, #k8ed1f2): it reads the IR and rewrites nothing, so a
-	// body lowered on its own is recorded as not run, as checkViewWidenedReads is.
+	// body lowered on its own is recorded as not run, as checkViewWidenedReads is. Each site it would judge is a
+	// NotYet awaiting it, never a clear one (lower.go.txt's latentAwaitSentinel).
 	{Name: "checkSentinelWrites"},
 	// checkRangeUnionReads stops every IR expression that reads an object operand's layout raw where that operand
 	// may be a range type's Union a NodeArray stands for (#hae423v, range_unions.go), asked of the whole
