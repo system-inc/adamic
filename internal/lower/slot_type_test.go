@@ -152,6 +152,10 @@ func TestRefusalRulesReadTheirSlotThroughSlotType(t *testing.T) {
 // something other than the slot an argument goes into, each with what it reads instead. Any other reader
 // asks slotSet first (TestRefusalRulesReadTheirSlotThroughSlotType).
 var signatureReaders = map[string]string{
+	"hasKnownCallee":                    "the declaration to check whether the callee has a body or is ambient",
+	"optionalLibraryCallee":             "the declaration to identify a library callee through an optional chain",
+	"reflectiveCall":                    "the declaration to identify a builtin called through a typed alias",
+	"resolvedProgramCall":               "the declaration to check whether the callee has a body in the program",
 	"reachFrom":                         "a call's resolved signature in the rejects walk, only to find the inferred arrow body the call runs; no argument slot is read",
 	"inferredArrowOperands":             "an inner predicate call's own signature, for its claim on its first parameter; no argument slot of the arrow's call is read",
 	"relativePredicateMembership":       "the predicate claim's parameter index, only to name the argument's source text in a refined field's checked read; no argument slot is read",
