@@ -164,10 +164,17 @@ func (l *lowering) noteFlowDead(graph *allocationFlowGraph) *allocationFlowGraph
 // function's writes out of what the graph's consumers were told: a missed writer, so a compiler bug,
 // never a program to emit. A function made after the graph isn't in dead; its body was never in
 // that graph at all, as before road 3.
+//
+// A function whose body is a first-link trap's stub alone (firstLinkStubBody) is passed over: the stub
+// makes no write, return or call, and running it ends the program, so leaving it out of every graph is
+// what the emitted program does, whatever names it after. A real body named after the build is still a
+// compiler bug. On tsc's first link 22 closures of trapped units were taken dead, then named by view
+// contracts' function tables (ViewContracts[].Functions) written after the graph was built, which
+// abandoned the judgment as an Error (J-179c3ww, #wavembw wall 12 C).
 func checkFlowLiveness(program *ir.Program, dead map[int]bool) error {
 	running := runningFunctions(program)
 	for function := range running {
-		if dead[function] && running[function] {
+		if dead[function] && running[function] && !firstLinkStubBody(program.Functions[function].Body) {
 			return fmt.Errorf("lower: compiler bug: function %d was named after the flow graph was built", function)
 		}
 	}
