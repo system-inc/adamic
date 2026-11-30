@@ -178,8 +178,9 @@ func TestCountTypeTargetsPrunePrimitiveTargets(t *testing.T) {
 	tally := &countTypeClassesCounts{}
 	countTypeClassesTally.Store(tally)
 	defer countTypeClassesTally.Store(nil)
-	if err := lowering.countTypeTargets(targets); err != nil {
-		t.Fatalf("countTypeTargets: %v", err)
+	// The whole matrix, as every target gets with no reach cut: the hand-built program holds no call (count_types_reach.go).
+	if err := lowering.countTypeRows(targets, nil); err != nil {
+		t.Fatalf("countTypeRows: %v", err)
 	}
 	sourceClasses, pairs := tally.sourceClasses.Load(), tally.pairs.Load()
 	if pruned := tally.pruned.Load(); pruned != 2*sourceClasses {
@@ -209,5 +210,39 @@ func TestCountTypeTargetsPrunePrimitiveTargets(t *testing.T) {
 		if row := lowering.result.FunctionTypeTargets[id]; !slices.Equal(row, asked) {
 			t.Errorf("%s has row %v, but asking each record gives %v", check.TypeToString(target), row, asked)
 		}
+	}
+}
+
+// The periodic read sees the budget every countTypeBudgetEvery asks, so the asks past the last one go unread by it, and
+// an overflow among them answered not assignable. countTypeRows reads the budget once whole after its last ask, before
+// any row is made of those answers (Compiler's should on head 1, #wavembw). With a budget planted spent after the first
+// ask of a matrix of one, which no periodic read sees, it stops with the periodic read's words and writes no row.
+// Mutant (count-types-reach.mutants.md, E): the read after the last ask dropped, and the row is written from the
+// overflowed answer.
+// Not parallel: countTypeClassesTally and relationOverflowStandIn reach every lowering in the package while they're set.
+func TestCountTypeTargetsReadTheBudgetAfterTheirLastAsk(t *testing.T) {
+	lowering, step := countTypeReachHandBuilt(t)
+	tally := &countTypeClassesCounts{}
+	countTypeClassesTally.Store(tally)
+	defer countTypeClassesTally.Store(nil)
+	standIn := func() string {
+		if tally.asks.Load() >= 1 {
+			return firstLinkBudgetSpentPlanted
+		}
+		return ""
+	}
+	relationOverflowStandIn.Store(&standIn)
+	defer relationOverflowStandIn.Store(nil)
+	err := lowering.countTypeRows(map[int]*checker.Type{int(step.Id()): step}, nil)
+	if asks := tally.asks.Load(); asks == 0 || asks%countTypeBudgetEvery == 0 {
+		t.Fatalf("the matrix asked %d times, want a count past the last periodic read", asks)
+	}
+	var notYet *NotYet
+	want := "resolveCountTypes' count targets, asked until a type relation the checker gave up on as too complex, whose answer lowering read (" + firstLinkBudgetSpentPlanted + ")"
+	if !errors.As(err, &notYet) || notYet.What != want {
+		t.Fatalf("a budget spent after the last periodic read: got %v, want a NotYet %q", err, want)
+	}
+	if len(lowering.result.FunctionTypeTargets) != 0 {
+		t.Errorf("FunctionTypeTargets holds %d rows past the spent budget, want none", len(lowering.result.FunctionTypeTargets))
 	}
 }

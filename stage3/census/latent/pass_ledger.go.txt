@@ -129,6 +129,10 @@ var latentPostLoweringSteps = []latent.PassStep{
 	// undefined or null wherever its statement was lowered (#5qx6qv4). The writes are held by the view walk over
 	// the whole program, so a body lowered on its own is recorded as not run, as certifySourceSlots is.
 	{Name: "checkSourceSlotPending"},
+	// checkCountTargetsCalled stops at a function-value call keyed by a count target countTypeTargets saw no call of and
+	// gave no row (#wavembw, wall 10 head 2). The targets are counted over the whole program's calls, so a body lowered
+	// on its own has none to hold and is recorded as not run, as checkSourceSlotPending is.
+	{Name: "checkCountTargetsCalled"},
 	// finishViewStaticsAdmitted sets each object contract's StaticsAdmitted once the view contract table
 	// is finished (#s03ndgw): it rewrites only that flag, which no pass reads, only the emitters, so a body
 	// lowered on its own is recorded as not run, as checkFlowLiveness is.
