@@ -306,6 +306,7 @@ func latentSpeculative(ctx context.Context, program *load.Program, emit func(Lat
 		latentPieceStart(program, file)
 		latentProgressStart(program, file)
 		latentFindings = nil
+		latentSentinelAwaiting = nil
 		latentSpec = &latentSpeculation{attempted: map[*ast.Node]bool{}, failed: failed, nodes: nodes, active: map[*ast.Node]bool{}, visited: map[*ast.Node]bool{}, bodies: map[*ast.Node]bool{}, boundaries: boundaries, sites: sites}
 		var catalogue ast.Visitor
 		catalogue = func(node *ast.Node) bool {
@@ -402,7 +403,7 @@ func latentSpeculative(ctx context.Context, program *load.Program, emit func(Lat
             if !replaced { record.Units = append(record.Units, unit) }
         }
 		latentPieceFinish(&record)
-		record.Findings = append([]LatentFinding{}, latentFindings...)
+		record.Findings = latentFileFindings()
 		record.SpeculativeCoverage = &LatentSpeculativeCoverage{SourceBytes: len(file.Text()), VisitedNodes: len(latentSpec.visited), AttemptedNodes: len(latentSpec.attempted)}
 		var verify ast.Visitor
 		verify = func(node *ast.Node) bool {
