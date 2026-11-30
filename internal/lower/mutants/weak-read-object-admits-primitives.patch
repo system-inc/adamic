@@ -1,0 +1,14 @@
+diff --git a/internal/lower/entries_records.go b/internal/lower/entries_records.go
+--- a/internal/lower/entries_records.go
++++ b/internal/lower/entries_records.go
+@@ -782,9 +782,7 @@
+ 			}
+ 			test = ir.IsUndefined{Value: value}
+ 		case "object":
+-			nonNull := ir.Unary{Operator: ir.Not, Operand: ir.IsNull{Value: value}}
+-			object := ir.Binary{Operator: ir.And, Left: isTag("object"), Right: nonNull}
+-			test = ir.Binary{Operator: ir.Or, Left: object, Right: isTag("function")}
++			test = ir.BooleanConstant{Value: true}
+ 		case "string", "number", "boolean":
+ 			test = isTag(name)
+ 			if literal, of, known := l.literalConstant(member); known && (of != ir.Number || !openNumber) {
