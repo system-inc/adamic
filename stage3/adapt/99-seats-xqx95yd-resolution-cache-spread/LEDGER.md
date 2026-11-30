@@ -1,0 +1,1 @@
+- **JavaScript-changing, value-identical, family 239 (#xqx95yd, Compiler accepts under the split):** moduleNameResolver.ts:1302:9 keeps the package cache spread first and copies local cache members in stock order through readonly views where needed. Built by a Seats Codex lane.
