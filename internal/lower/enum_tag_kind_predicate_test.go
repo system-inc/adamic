@@ -196,16 +196,16 @@ func TestKindPredicateThroughModules(t *testing.T) {
 	t.Parallel()
 	library := kindPredicateTypes + "export function isA(n: N): n is A { return n.kind === K.A; }\nexport { K, F };\nexport type { A, B, N };\n"
 	for _, probe := range []struct{ name, main, refusal string }{
-		{"import as", "import { isA as isAlpha, K, F, type N } from './library';\nfunction show(n: N): string { return isAlpha(n) ? `a ${n.a}` : 'b'; }\nconsole.log(show({ kind: K.A, flag: F.X, a: 1 }));\n", ""},
-		{"re-export as", "import { isBeta, K, F, type N } from './relay';\nfunction show(n: N): string { return isBeta(n) ? `a ${n.a}` : 'b'; }\nconsole.log(show({ kind: K.A, flag: F.X, a: 1 }));\n", ""},
-		{"namespace import", "import * as library from './library';\nfunction show(n: library.N): string { return library.isA(n) ? `a ${n.a}` : 'b'; }\nconsole.log(show({ kind: library.K.A, flag: library.F.X, a: 1 }));\n", kindPredicateRefusal},
+		{"import as", "import { isA as isAlpha, K, F, type N } from './library.ts';\nfunction show(n: N): string { return isAlpha(n) ? `a ${n.a}` : 'b'; }\nconsole.log(show({ kind: K.A, flag: F.X, a: 1 }));\n", ""},
+		{"re-export as", "import { isBeta, K, F, type N } from './relay.ts';\nfunction show(n: N): string { return isBeta(n) ? `a ${n.a}` : 'b'; }\nconsole.log(show({ kind: K.A, flag: F.X, a: 1 }));\n", ""},
+		{"namespace import", "import * as library from './library.ts';\nfunction show(n: library.N): string { return library.isA(n) ? `a ${n.a}` : 'b'; }\nconsole.log(show({ kind: library.K.A, flag: library.F.X, a: 1 }));\n", kindPredicateRefusal},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
 			directory := t.TempDir()
 			for name, source := range map[string]string{
 				"library.ts": library,
-				"relay.ts":   "export { isA as isBeta, K, F } from './library';\nexport type { N } from './library';\n",
+				"relay.ts":   "export { isA as isBeta, K, F } from './library.ts';\nexport type { N } from './library.ts';\n",
 				"main.ts":    probe.main,
 			} {
 				if err := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); err != nil {

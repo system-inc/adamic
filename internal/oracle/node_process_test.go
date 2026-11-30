@@ -511,7 +511,7 @@ func TestNodeProcessUnsupportedOperationsStayLoud(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			path := filepath.Join(t.TempDir(), "node_process_unsupported.a")
+			path := filepath.Join(t.TempDir(), "node_process_unsupported.ts")
 			if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
 				t.Fatal(err)
 			}
@@ -529,7 +529,7 @@ func TestNodeProcessUnsupportedOperationsStayLoud(t *testing.T) {
 // the real descriptor without invoking an Adamic operation that would flush it.
 func TestNodeProcessRawWriteFileModeMutant(t *testing.T) {
 	t.Parallel()
-	path := filepath.Join(t.TempDir(), "main.a")
+	path := filepath.Join(t.TempDir(), "main.ts")
 	source := `import fs from 'node:fs'; process.stdout.write('raw|'); console.log('line'); console.log(String(fs.fstatSync(1).size));`
 	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
 		t.Fatal(err)

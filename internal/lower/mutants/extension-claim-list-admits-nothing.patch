@@ -1,0 +1,13 @@
+diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
+index bb9e7f44e6..6e94359605 100644
+--- a/internal/lower/extension_claim.go
++++ b/internal/lower/extension_claim.go
+@@ -57,7 +57,7 @@ var grandfatheredClaims = sync.OnceValue(func() map[string]bool {
+ 			continue
+ 		}
+ 		if fields := strings.Split(line, "\t"); len(fields) == 3 {
+-			hashes[fields[1]] = true
++			_ = fields
+ 		}
+ 	}
+ 	return hashes
