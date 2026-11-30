@@ -88,7 +88,10 @@ const (
 // #n0744ek): ir.SpreadWithSourceStop says it.
 // The checked dictionary view's cast stops whole, in two forms Adamic ruled on #2v3xtgm (Nov 23 04:14Z and Nov 24
 // 09:44Z, under #7fg2fp3's form; lifted by #28ryata): ir.DictionaryViewRecordStop and DictionaryViewReferencesStop.
+// A tsc wildcard pattern outside the wildcard grammar, or with flags other than "" and "i", stops at its RegExp
+// constructor on both backends alike (Adamic's road (c), Nov 30, #1vng84t, under #7fg2fp3's form): ir.WildcardRegExpStop.
 var runtimeNotYetKeyless = map[string]string{
+	ir.WildcardRegExpStop:                                 "#1vng84t",
 	"an Error's own property isn't represented yet":       "#hh1cezv",
 	ir.JSONErrorWriteStop:                                 "#z4a9p9e",
 	"this runtime value's own keys aren't enumerated yet": "#0sps03r",
