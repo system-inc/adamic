@@ -6,7 +6,11 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 	"reflect"
 	"strings"
+	"sync/atomic"
 )
+
+// w13ViewArraysRounds counts the rounds of checkViewArrays' fixed point (w13_probe.go).
+var w13ViewArraysRounds atomic.Int64
 
 // Mutability belongs to the array type, independently of whether its containing
 // property is readonly. Optional and union fields retain every array arm's rule.
@@ -377,6 +381,10 @@ func elementContractCheckable(program *ir.Program, id ir.ViewContractID, seen ma
 }
 
 func (l *lowering) checkViewArrays() error {
+	if w13 {
+		w13ViewArraysDepth++
+		defer func() { w13ViewArraysDepth-- }()
+	}
 	program := l.result
 	// Callable producers become known after descriptor construction. Retire an
 	// array's provisional stop once its element row is ready for checked loads.
@@ -410,6 +418,9 @@ func (l *lowering) checkViewArrays() error {
 	// This includes stores after construction and collection-to-array handoffs.
 	for changed := true; changed; {
 		changed = false
+		if w13 {
+			w13ViewArraysRounds.Add(1)
+		}
 		mark := func(source, destination ir.Expression) {
 			if !viewArrayAggregate(source) || !demanded(source) || destination == nil {
 				return
