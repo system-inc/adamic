@@ -2,7 +2,7 @@
 const fs=require('fs'),path=require('path'),ts=require('typescript');
 const {owners}=require('./owner-tools.cjs');
 const root=process.argv[2],manifest=[];
-const groups=[['debug.ts','Debug.DebugTypeMapper.__debugToString',['CW144','CW145','CW146-element','CW147-element','CW148','CW149','CW150','CW151']],['debug.ts','Debug.enableDebugInfo',['CW143']],['debug.ts','Debug.formatControlFlowGraph.hasAntecedents',['CW154']],['expressionToTypeNode.ts','createSyntacticTypeNodeBuilder.typeFromExpression',['ArrowFunction | FunctionExpression']]];
+const groups=[['debug.ts','Debug.DebugTypeMapper.__debugToString',['CW144','CW145','CW146-element','CW147-element','CW148','CW149','CW150','CW150-text','CW151','CW151-text']],['debug.ts','Debug.enableDebugInfo',['CW143']],['debug.ts','Debug.formatControlFlowGraph.hasAntecedents',['CW154']],['expressionToTypeNode.ts','createSyntacticTypeNodeBuilder.typeFromExpression',['ArrowFunction | FunctionExpression']]];
 for(const file of [...new Set(groups.map(g=>g[0]))]){
  const p=path.join(root,'src/compiler',file),text=fs.readFileSync(p,'utf8'),found=owners(text,file),edits=[];
  for(const[f,key,ids]of groups.filter(g=>g[0]===file)){
