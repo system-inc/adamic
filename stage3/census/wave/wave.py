@@ -15,6 +15,7 @@ import tempfile
 from threading import Lock
 from time import monotonic
 
+from patches import with_ancestors
 from tables import Reading, attribute, changed_units, pair_units, read_table, require_restricted, site_changes
 
 PROBE = Path(__file__).resolve().parent
@@ -342,7 +343,8 @@ class Wave:
                   flush=True)
             pairs = pair_units(base, stack, changes)
             started = monotonic()
-            pair_jobs = [(f"pair-{a:02d}-{b:02d}", (a, b), {unit[0] for unit in pairs[a, b]})
+            pair_jobs = [(f"pair-{a:02d}-{b:02d}", with_ancestors(self.heads, (a, b)),
+                          {unit[0] for unit in pairs[a, b]})
                          for a, b in sorted(pairs)]
             pair_tables = self.restricted(pool, pair_jobs, {})
             print(f"PHASE pairs wall_seconds={monotonic() - started:.1f} pairs_probed={len(pair_jobs)}", flush=True)
@@ -361,10 +363,11 @@ class Wave:
         for index, label, unit, _, _ in changes:
             if label == "removed":
                 print(f"REMOVED {json.dumps(unit)} at {self.heads[index - 1]['name']}")
-        for label, pair, _ in pair_jobs:
+        for (label, laid, _), pair in zip(pair_jobs, sorted(pairs), strict=True):
             table = pair_tables[label].stops
             for unit in sorted(pairs[pair]):
                 print("PAIR", json.dumps({"heads": [self.heads[i - 1]["name"] for i in pair], "unit": unit,
+                                         "laid_heads": [self.heads[i - 1]["name"] for i in laid],
                                          "base": base.get(unit), "base_present": unit in base, "pair": table.get(unit),
                                          "present": unit in table}))
         relocated = 0
