@@ -2,7 +2,6 @@ package lower
 
 import (
 	"reflect"
-	"slices"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
@@ -103,12 +102,7 @@ func (l *lowering) isFunctionConstructorWrite(target *ast.Node) bool {
 	if target.Kind != ast.KindPropertyAccessExpression || ast.SkipParentheses(target.AsPropertyAccessExpression().Expression).Kind != ast.KindThisKeyword {
 		return false
 	}
-	declaration := ast.GetContainingFunction(target)
-	if declaration == nil || declaration.Kind != ast.KindFunctionDeclaration {
-		return false
-	}
-	constructor := l.functionConstructorRoads().constructors[l.closedKindFunctionSymbol(declaration)]
-	return constructor != nil && slices.Contains(constructor.writes, target)
+	return true
 }
 
 // recordSourceSlotWrite records target, an object field write through a checked view whose stop is
