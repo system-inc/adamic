@@ -2,7 +2,7 @@
 """The gates an Adamic head owes before `ahra loom submit`, and the evidence Loom's jobs hold for each: a checklist.
 
 Usage: submit-gates.py --head <sha> --main <sha> --repository <path> --jobs <rows.json> --task <id>
-                       [--parent <sha> ...] [--live-hole] [--gates <directory>] [--json]
+                       [--parent <sha> ...] [--log <path> ...] [--live-hole] [--gates <directory>] [--json]
 
 It is advisory (Adamic's ruling on #v3q9ayd, Nov 23 14:33Z). It never authorizes a submit: a gate it shows as met is one
 the accepter still checks, and the accepter, Compiler or Adamic, is the authority, whose accept stays a comment on the
@@ -19,8 +19,8 @@ the recipe ends on, is main's tip or a main commit with no lowering-side change 
 has since moved past by a lowering-side change passes at that base, named stale, only when the head clears the overlap
 test (overlap_test, the paired-overlap row; Compiler on #vkg2c9v, Nov 29 22:24:49Z), and refuses with a re-cut when it
 doesn't. The rows are what `ahra loom job <id> --json` prints, as a list, an object holding `jobs`, or one a line. It
-reads only git and that file: nothing is run or asked, and the overlap test's merge writes unreachable objects, never a
-ref.
+reads only git, that file and the wave logs given with --log: nothing is run or asked, and the overlap test's merge
+writes unreachable objects, never a ref.
 
 It shows evidence only where it checks it by exact equality: a recipe's command sha256, the repository, the head's own
 sha, an exit code, or a fixed line the recipe itself prints. A trigger fires on any byte change to the files it reads,
@@ -44,6 +44,14 @@ is that parent's sha (Compiler on #etgb12g, Nov 29). --parent names each member 
 stack's root, which is one commit on main; every member is one commit on the next, and the stack is at most five deep
 counting the head (stack_refusal). Its rules fire on the stack's whole change from the root's base on main, and its
 paired gates' freshness and overlap are read there, since a member's own parent is never main's.
+
+unit-census-entry and unit-census-directory have a second recipe, the wave census (Compiler, Nov 30 on #bbssdcy): one
+probe job per pass runs stage3/census/wave over a stack of heads laid at a main commit and attributes every unit's change
+to the head that made it. Its command is the map's waveRecipes, matched by sha256 like every recipe, and its stack is its
+probe commit's manifest, read by git. A wave job naming the head holds the gate when its whole log, given with --log and
+held to the row's logSha256, attributes 0 units newly stopping to the head, its probe's code is main's, and its base, the
+wave's, is fresh or passes stale as a pair's does (judge_wave). One attributing a unit newly stopping to the head refuses
+the gate, naming the unit. A head no wave names falls back to its own pair.
 
 mutants-red holds one job per mutant the head's *.mutants.md declares, each its own command, cloud/gates/mutants-red.sh
 with that mutant written in, red at the head by the line the recipe prints only when the mutant's own test failed. An
@@ -74,7 +82,7 @@ import sys
 
 
 MapPath = "cloud/gates/diff-to-gates.json"
-MapVersion = 7
+MapVersion = 8
 ShaPattern = re.compile(r"[0-9a-f]{40}\Z")
 
 # The map's definitions this script reads, word for word. A changed definition is a changed rule, so the script refuses
@@ -115,6 +123,18 @@ FreshDirectories = ("internal/lower", "internal/ir", "internal/flow", "internal/
 PairedGates = ("admission-delta", "unit-census-entry", "unit-census-directory")
 # Loom's limit on a stack of heads submitted with --parent, the head counted (Compiler on #etgb12g, Nov 29)
 StackDepth = 5
+# The unit census gates a wave job also holds (Compiler, Nov 30 on #bbssdcy), each by the pass its map recipe runs
+WaveGates = {"unit-census-entry": "entry", "unit-census-directory": "directory"}
+# The wave's code as stage3/census/wave/prepare.py copies it into the probe, each beside where main's tip holds it: the
+# probe's copies are the judge, so a wave job counts only when every one is main's
+WaveScripts = {"wave.sh": "stage3/census/wave/wave.sh", "wave.py": "stage3/census/wave/wave.py",
+               "run.sh": "stage3/census/wave/run.sh", "tables.py": "stage3/census/wave/tables.py",
+               "units-compare.py": "cloud/gates/units-compare.py"}
+# The lines stage3/census/wave/wave.py prints that the script reads whole: its opening (main), and its last two
+# (verdict). Its HEAD, CHANGE and ADDED records are JSON after their word, read in wave_attribution.
+WaveOpening = re.compile(r"WAVE base=([0-9a-f]{40}) pass=(entry|directory) scratch=.+\Z")
+WaveTotals = re.compile(r"TOTALS newly-stopping=(\d+) cleared=(\d+) moved=(\d+) relocated=(\d+)\Z")
+WaveVerdict = re.compile(r"VERDICT (?:clean|newly-stopping ([1-9][0-9]*))\Z")
 # What the admission-delta recipe prints of the programs the delta newly admitted (cloud/gates/admission-delta.sh): its
 # count line, then one line for each of the first 40 paths, read as the tail's lines after the count, each stripped.
 AdmittedCount = re.compile(r"verdict pass, admitted (\d+), admitted_paths listed (\d+)\Z")
@@ -603,6 +623,13 @@ def read_map(text):
             name for name in DefinitionsRead if gates_map.get("definitions", {}).get(name) != DefinitionsRead[name]})
         raise Unreadable(f"{MapPath}'s definitions differ from the ones this script reads ({', '.join(changed)}): "
                          "update the script with the map")
+    # A wave recipe for each unit census gate, each running its own pass (judge_wave)
+    recipes = gates_map.get("waveRecipes")
+    if not isinstance(recipes, dict) or set(recipes) != set(WaveGates) or not all(
+            isinstance(recipes[gate], str) and recipes[gate].endswith(f" && bash probe/wave.sh {WaveGates[gate]}")
+            for gate in WaveGates):
+        raise Unreadable(f"{MapPath}'s waveRecipes aren't one command for each of {', '.join(WaveGates)}, each ending on "
+                         "its own pass of probe/wave.sh")
     for rule in gates_map["rules"]:
         for trigger in rule["triggers"]:
             readers = set(trigger) - TriggerModifiers
@@ -873,6 +900,16 @@ def row_paired_overlap(diff, rule_ids):
     return True, f"{read}; the paired gates pass at their base, named stale"
 
 
+def row_wave_census(diff, rule_ids):
+    """The wave job that decided each unit census gate (Compiler, Nov 30 on #bbssdcy), printed for the accept comment as
+    the wave's README asks it cited: the pass, the job, the pinned base, and the head's place in the stack with what the
+    wave attributes to it. Owed beside the census gates whenever a wave job naming the head decides one, never by a
+    trigger of its own; held when every one it decided holds."""
+    decided = diff.waves
+    return all(wave["held"] for wave in decided.values()), "; ".join(
+        f"{gate}: {wave['words']}" for gate, wave in decided.items())
+
+
 RowReaders = {
     "skip-census-row": row_skip_census,
     "adapter-structural-pins": row_structural_pins,
@@ -884,6 +921,7 @@ RowReaders = {
     "ledger-line": row_ledger,
     "mutant-evidence-path": row_mutant_evidence,
     "paired-overlap": row_paired_overlap,
+    "wave-census": row_wave_census,
 }
 
 
@@ -1042,7 +1080,189 @@ def newest_runs(rows, wanted, head):
     return [row for row in verdicts if ended_at(row) == last], ""
 
 
-def judge_gate(gate, recipe, rows, head, main, repository, overlap, stack_base):
+def paired_base(repository, judged, measured, main, overlap):
+    """A paired verdict's base, judged, read by fresh, as (stale, refused): (None, None) when it's fresh; the words it
+    passes on, named stale, when main moved past it and the head clears the overlap test read there (Compiler on
+    #vkg2c9v, Nov 29 22:24:49Z); or why it refuses, with a re-cut, when the head doesn't. measured names what the verdict
+    measured, for the words."""
+    stale = fresh_base(repository, judged, main)
+    if not stale:
+        return None, None
+    refused = (overlap_refusal(overlap) if overlap is not None and overlap["base"] == judged
+               else f"no overlap test was read at its base {judged[:8]}")
+    if refused:
+        return None, f"is stale: {stale}, and {refused}: re-cut onto main's tip and rerun every gate the head owes"
+    return f"passed at {measured}, stale by {overlap['staleBy']} lowering-side files, overlap empty", None
+
+
+def read_logs(paths):
+    """Each whole log given with --log, as `ahra loom job <id> --log` prints it, by its sha256: a log is a job's only when
+    its row's logSha256 names it, so no path is matched to a job by its name."""
+    logs = {}
+    for path in paths or []:
+        with open(path, "rb") as file:
+            data = file.read()
+        logs[hashlib.sha256(data).hexdigest()] = data.decode(errors="replace")
+    return logs
+
+
+def wave_stack(repository, row):
+    """The stack a wave job ran, (manifest, None), or (None, why). Loom lays a probe as one commit on its pinned base
+    touching probe/ alone (ahra's LoomJobProbe), and the row's atSha is that commit, held in the checkout Loom made it in;
+    stage3/census/wave/prepare.py writes the manifest there: the pinned base, then each head's name, sha, merge base and
+    patch, in stack order."""
+    probe = str(row.get("atSha"))
+    if not ShaPattern.match(probe) or repository.git("cat-file", "-e", probe + "^{commit}", check=False).returncode != 0:
+        return None, f"its probe commit {probe[:8]} isn't in {repository.root}"
+    data = repository.show(probe, "probe/manifest.json")
+    try:
+        manifest = json.loads(data.decode()) if data is not None else None
+    except ValueError:
+        manifest = None
+    if not (isinstance(manifest, dict) and ShaPattern.match(str(manifest.get("base")))
+            and isinstance(manifest.get("heads"), list) and manifest["heads"]
+            and all(isinstance(item, dict) and ShaPattern.match(str(item.get("sha"))) for item in manifest["heads"])):
+        return None, f"its probe commit {probe[:8]} holds no probe/manifest.json naming a base and its heads"
+    if repository.git("rev-parse", "--verify", "-q", probe + "^", check=False).stdout.decode().strip() != manifest["base"]:
+        return None, f"its probe commit {probe[:8]} isn't one commit on the wave's base {manifest['base'][:8]}"
+    return manifest, None
+
+
+def unit_words(unit):
+    """A unit as the wave's key holds it, file, name, kind and ordinal, in words."""
+    return " ".join(str(part) for part in unit)
+
+
+def wave_attribution(log, manifest, selected):
+    """A wave's whole log read as stage3/census/wave/wave.py prints it, (attribution, None), or (None, why) when it doesn't
+    read whole. The attribution is each head's newly stopping units, by its place in the stack, and its cleared and moved
+    counts, beside the wave's TOTALS and VERDICT lines.
+
+    Its one WAVE line names the manifest's base and the pass. Its HEAD records are the manifest's heads in order, each
+    followed by the CHANGE records attributed to it; an ADDED unit names the head it entered at, and counts as newly
+    stopping there unless its first stop is none, as the wave's verdict counts it; a REMOVED unit counts nothing. It
+    ends on TOTALS and VERDICT, and the distinct units newly stopping at every head are TOTALS' count, so a log cut short
+    or read wrong refuses rather than reads as clean."""
+    lines = log.splitlines()
+    opening = [WaveOpening.match(line) for line in lines if line.startswith("WAVE ")]
+    if len(opening) != 1 or opening[0] is None or opening[0].groups() != (manifest["base"], selected):
+        return None, f"its log doesn't open on one WAVE line at the base {manifest['base'][:8]} for the {selected} pass"
+    heads, decoder = [], json.JSONDecoder()
+    try:
+        for line in lines:
+            if line.startswith("HEAD "):
+                heads.append({"record": json.loads(line[len("HEAD "):]), "newly": [], "cleared": 0, "moved": 0})
+            elif line.startswith("CHANGE "):
+                change = json.loads(line[len("CHANGE "):])
+                if change["change"] == "newly stopping":
+                    heads[-1]["newly"].append(change["unit"])
+                elif change["change"] in ("cleared", "moved"):
+                    heads[-1][change["change"]] += 1
+                else:
+                    return None, f"its log's CHANGE {change['change']!r} is no change the wave prints"
+            elif line.startswith("ADDED "):
+                unit, end = decoder.raw_decode(line, len("ADDED "))
+                at = [number for number, item in enumerate(manifest["heads"])
+                      if line.startswith(f" at {item['name']} first stop ", end)]
+                if len(at) != 1:
+                    return None, f"its log's ADDED {unit_words(unit)} names no one head of the stack"
+                stop = line[end + len(f" at {manifest['heads'][at[0]]['name']} first stop "):]
+                if stop != "none":
+                    json.loads(stop)
+                    heads[at[0]]["newly"].append(unit)
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
+        return None, f"its log's attribution doesn't read ({type(error).__name__}: {error})"
+    if [head["record"] for head in heads] != [{"number": number, **item} for number, item in enumerate(manifest["heads"], 1)]:
+        return None, "its log's HEAD records aren't its probe's manifest, head for head"
+    last = [line.strip() for line in lines if line.strip()][-2:]
+    totals = WaveTotals.match(last[0]) if len(last) == 2 else None
+    verdict = WaveVerdict.match(last[1]) if len(last) == 2 else None
+    if totals is None or verdict is None:
+        return None, "its log doesn't end on the wave's TOTALS and VERDICT lines, so its attribution isn't whole"
+    newly = len({json.dumps(unit) for head in heads for unit in head["newly"]})
+    if newly != int(totals.group(1)) or newly != int(verdict.group(1) or 0):
+        return None, f"its heads' newly stopping units, {newly} in all, aren't its TOTALS and VERDICT lines' count"
+    return {"heads": heads, "newly": newly, "totals": last[0], "verdict": last[1]}, None
+
+
+def wave_reading(row, manifest, number, wave, head, main, repository, overlap, selected):
+    """(held, None, False) when the wave job holds the head's census gate in its pass, or (None, why, red): red when the
+    wave attributes a unit newly stopping to the head, which refuses the gate, and otherwise why the job isn't read, so
+    the head's own pair decides (judge_wave)."""
+    member = manifest["heads"][number - 1]
+    place = f"{row['id']}'s {selected} wave on base {manifest['base'][:8]}, the head {number} of {len(manifest['heads'])}"
+    parent = repository.text("rev-parse", "--verify", "-q", head + "^").strip()
+    if member.get("merge_base") != parent:
+        return None, (f"{place}, laid the head's patch from {str(member.get('merge_base'))[:8]}, not its parent "
+                      f"{parent[:8]}, so it measured more than the head's own commit"), False
+    for name, path in WaveScripts.items():
+        if wave["scripts"][name] is None or repository.show(row["atSha"], "probe/" + name) != wave["scripts"][name]:
+            return None, f"{place}, ran a probe/{name} that isn't main's {path}", False
+    log = wave["logs"].get(row.get("logSha256"))
+    if log is None:
+        return None, (f"{place}, isn't read: its whole log isn't given, `ahra loom job {row['id']} --log --sha256 "
+                      f"{row.get('logSha256')} > <file>` and then --log <file>"), False
+    attribution, unread = wave_attribution(log, manifest, selected)
+    if attribution is None:
+        return None, f"{place}, isn't read: {unread}", False
+    if row.get("outcome") != "Exit" or row.get("exit") != (1 if attribution["newly"] else 0):
+        return None, f"{place}, ended {row.get('outcome')} {row.get('exit')} on {attribution['verdict']}", False
+    # Compiler, Nov 30 on #bbssdcy: the job exits nonzero on any unit newly stopping, which isn't enough alone, since a
+    # head below may be the one stopping, so the gate reads what the wave attributes to this head
+    attributed = attribution["heads"][number - 1]
+    if attributed["newly"]:
+        return None, (f"{place}, attributes {len(attributed['newly'])} units newly stopping to the head: "
+                      f"{', '.join(unit_words(unit) for unit in attributed['newly'])}"), True
+    # Its freshness is read at the wave's base, the main commit every head's patch was laid on, as a stack's is
+    stale, refused = paired_base(repository, manifest["base"], f"the wave's base {manifest['base'][:8]}", main, overlap)
+    if refused:
+        return None, f"{place}, {refused}", False
+    return (f"{place}: 0 newly stopping at the head ({attributed['cleared']} cleared, {attributed['moved']} moved), "
+            f"{stale or 'fresh'}; the wave's {attribution['totals']}, {attribution['verdict']}"), None, False
+
+
+def judge_wave(gate, wave, rows, head, main, repository, overlap):
+    """(job id or None, why, red) for a unit census gate by the wave census (Compiler, Nov 30 on #bbssdcy), or None when
+    no wave job names the head and its own pair decides alone.
+
+    A wave job is a probe job whose command's sha256 is the map's wave recipe for the gate's pass, read at main's tip,
+    at adamic, ended with a verdict. Its stack is its probe commit's manifest (wave_stack), and it names the head when a
+    head there is the head's sha. The newest such job decides, every one ending at that instant read: it holds the gate
+    when it attributes no unit newly stopping to the head (wave_reading). One that attributes a unit newly stopping to the
+    head refuses the gate, red, whatever the head's own pair says; one that can't be read leaves the gate to the pair."""
+    wanted = recipe_hash(wave["recipes"][gate])
+    naming, unread = [], []
+    for row in sorted(rows, key=lambda row: row["id"]):
+        if row.get("atRepository") != "adamic" or row.get("commandSha256") != wanted or row.get("outcome") in NotVerdicts:
+            continue
+        manifest, why = wave_stack(repository, row)
+        if manifest is None:
+            unread.append(f"{row['id']}: {why}")
+            continue
+        named = [number for number, item in enumerate(manifest["heads"], 1) if item["sha"] == head]
+        if named:
+            naming.append((row, manifest, named[0]))
+    if not naming:
+        return (None, "no wave job's stack reads, so none is known to name the head: " + "; ".join(unread), False
+                ) if unread else None
+    if any(ended_at(row) is None for row, _, _ in naming):
+        return None, "a wave job naming the head has no end that reads, so no wave is newest", False
+    last = max(ended_at(row) for row, _, _ in naming)
+    held = []
+    for row, manifest, number in naming:
+        if ended_at(row) != last:
+            continue
+        words, why, red = wave_reading(row, manifest, number, wave, head, main, repository, overlap, WaveGates[gate])
+        if words is None:
+            if red:
+                wave["read"][gate] = {"held": False, "words": why}
+            return None, why, red
+        held.append((row["id"], words))
+    wave["read"][gate] = {"held": True, "words": "; ".join(words for _, words in held)}
+    return held[0][0], "; ".join(words for _, words in held), False
+
+
+def judge_gate(gate, recipe, rows, head, main, repository, overlap, stack_base, wave=None):
     """(job id or None, why) for one recipe gate.
 
     The newest run of the recipe at the head that reached a verdict decides, never the newest green: a green and then a
@@ -1054,7 +1274,18 @@ def judge_gate(gate, recipe, rows, head, main, repository, overlap, stack_base):
 
     A stacked head's parent is a stack member main doesn't hold, so its freshness and overlap are read at stack_base, the
     main commit the stack's root is one commit on: the stack's own changes are never main's (stack_refusal).
+
+    A unit census gate is read first by the wave census (judge_wave), its second recipe: a wave job naming the head
+    decides it, held or red, and a head no wave names, or one whose wave can't be read, falls back to its own pair.
     """
+    if gate in WaveGates and wave is not None:
+        decided = judge_wave(gate, wave, rows, head, main, repository, overlap)
+        if decided is not None:
+            job, why, red = decided
+            if job is not None or red:
+                return job, why
+            job, paired = judge_gate(gate, recipe, rows, head, main, repository, overlap, stack_base)
+            return job, f"{paired}; no wave holds it: {why}"
     newest, why = newest_runs(rows, recipe_hash(recipe), head)
     if newest is None:
         titled = [row["id"] for row in rows if row.get("atSha") == head and gate in (row.get("title") or "")
@@ -1078,19 +1309,14 @@ def judge_gate(gate, recipe, rows, head, main, repository, overlap, stack_base):
             judged = verdict[3] if stack_base is None else stack_base
             measured = (f"base {verdict[3][:8]}" if stack_base is None
                         else f"its parent {verdict[3][:8]}, on the stack's base {stack_base[:8]}")
-            stale = fresh_base(repository, judged, main)
-            if not stale:
+            stale, refused = paired_base(repository, judged, measured, main, overlap)
+            if refused:
+                return None, f"{row['id']}, the newest verdict at the head, {refused}"
+            if stale is None:
                 if stack_base is not None:
                     held = f"green at {measured}, fresh"
                 continue
-            # Compiler's ruling on #vkg2c9v (Nov 29 22:24:49Z): a pair stale at its base passes there, named stale, when
-            # the head clears the overlap test, and refuses with a re-cut when it doesn't
-            refused = (overlap_refusal(overlap) if overlap is not None and overlap["base"] == judged
-                       else f"no overlap test was read at its base {judged[:8]}")
-            if refused:
-                return None, (f"{row['id']}, the newest verdict at the head, is stale: {stale}, and {refused}: re-cut "
-                              "onto main's tip and rerun every gate the head owes")
-            held = f"passed at {measured}, stale by {overlap['staleBy']} lowering-side files, overlap empty"
+            held = stale
             if gate == "admission-delta":
                 paths, unread = admitted_programs(row.get("tailText"))
                 if paths is None:
@@ -1387,6 +1613,17 @@ def judge(arguments):
         overlap = overlap_test(repository, diff.base, head, main)
         rows_owed.setdefault("paired-overlap", owed[paired[0]])
     diff.overlap = overlap
+    # The wave census, the unit census gates' second recipe (judge_wave): the map's recipes, the wave's code as main's tip
+    # holds it, the whole logs given, and what each wave job that decided a gate found, printed as the wave-census row
+    scripts = {}
+    for name, path in WaveScripts.items():
+        if path.startswith("cloud/gates/"):
+            text = gate_file(name)  # with --gates, that directory's, as every recipe is
+            scripts[name] = None if text is None else text.encode()
+        else:
+            scripts[name] = repository.show(main, path)
+    wave ={"recipes": gates_map["waveRecipes"], "scripts": scripts, "logs": read_logs(arguments.log), "read": {}}
+    diff.waves = wave["read"]
 
     report = {"head": head, "main": main, "base": diff.base, "commits": len(diff.commits), "liveHole": arguments.live_hole,
               "fired": fired, "gates": [], "rows": [], "choices": [], "notes": notes, "overlap": overlap,
@@ -1436,7 +1673,9 @@ def judge(arguments):
         elif recipe is None:
             entry["why"] = f"cloud/gates/{gate}.sh isn't at main's tip, so no job can be matched to it"
         else:
-            entry["job"], entry["why"] = judge_gate(gate, recipe, rows, head, main, repository, overlap, stack_base)
+            entry["job"], entry["why"] = judge_gate(gate, recipe, rows, head, main, repository, overlap, stack_base, wave)
+            if gate in wave["read"]:
+                rows_owed.setdefault("wave-census", rule)
             if entry["job"] is None:
                 entry["ask"] = ask_line(gate, recipe, repository, head, main, arguments.task, gates_directory)
         entry["satisfied"] = entry["job"] is not None
@@ -1548,6 +1787,8 @@ def main():
     parser.add_argument("--task", required=True, help="the task each missing gate's ask names")
     parser.add_argument("--parent", action="append", help="a stack member below the head, as `ahra loom submit --parent` "
                         "names it; repeated for each member, nearest first, down to the one on main")
+    parser.add_argument("--log", action="append", help="a wave job's whole log, as `ahra loom job <id> --log` prints it, "
+                        "read as the log of the row whose logSha256 is its sha256; repeated for each")
     parser.add_argument("--live-hole", action="store_true", help="the two-hour clock: submit on the live-hole gates alone")
     parser.add_argument("--gates", help="read the map and recipes from this directory, not main's tip")
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
