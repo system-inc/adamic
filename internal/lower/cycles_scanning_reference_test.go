@@ -1971,6 +1971,11 @@ func scanLowerWithElementKey(key *viewElementKey, program *load.Program, typeChe
 	if err := lowering.checkSourceSlotPending(); err != nil {
 		return nil, err
 	}
+	// As lowerWithElementKey does: a function-value call keyed by a count target that got no row stops both modes alike
+	// (count_types_reach.go, #wavembw).
+	if err := lowering.checkCountTargetsCalled(); err != nil {
+		return nil, err
+	}
 	// Once no pass builds or changes a view contract: each admission reads its fields' finished
 	// contracts, and only the emitters read it (finishViewStaticsAdmitted).
 	lowering.finishViewStaticsAdmitted()
