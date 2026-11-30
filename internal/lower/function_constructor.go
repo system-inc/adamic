@@ -145,7 +145,11 @@ func allocatorGetterArrowOf(cast *ast.Node) *ast.Node {
 // written in .ts, its operand names a function declaration, and it's the expression body of an arrow with no
 // parameters that is a property of an object literal initializing a typed const at a module's top level. The
 // const's type gives that property one call signature with no parameters, returning a type with exactly one
-// construct signature, not generic, and no call signature, whose parameters are the function's after its this.
+// construct signature and no call signature, with one construct parameter for each function parameter after this.
+// Admitting a generic construct signature here claims nothing about its type parameters. The synthesized
+// layout comes from the eligible non-generic function's declared types at its this writes, and the object is
+// born as a checked view of the new site's non-generic signature. The getter's type parameters supply no
+// representation.
 func (l *lowering) allocatorGetterShape(cast *ast.Node) *ast.Node {
 	as := cast.AsAsExpression()
 	if as.Type == nil || (as.Type.Kind != ast.KindAnyKeyword && as.Type.Kind != ast.KindIntersectionType) || strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(cast)), ".a") {
@@ -188,7 +192,7 @@ func (l *lowering) allocatorGetterShape(cast *ast.Node) *ast.Node {
 	}
 	made := l.checker.GetReturnTypeOfSignature(getters[0])
 	constructs := l.checker.GetSignaturesOfType(made, checker.SignatureKindConstruct)
-	if len(constructs) != 1 || len(constructs[0].TypeParameters()) != 0 || len(l.checker.GetSignaturesOfType(made, checker.SignatureKindCall)) != 0 {
+	if len(constructs) != 1 || len(l.checker.GetSignaturesOfType(made, checker.SignatureKindCall)) != 0 {
 		return nil
 	}
 	symbol := l.valueSymbol(operand)
