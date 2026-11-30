@@ -12,8 +12,8 @@ import (
 
 // viewArraysGathered is a checked view whose array two functions each copy through slice, a road with no checked
 // form yet (TestViewCopyRoadsStopAtTheirRead), so checkViewArrays stops each at its own read, first's on line 8 and
-// second's on line 12, each a unit of its own. The walk meets each slice again, where its stop names the file
-// alone.
+// second's on line 12, each a unit of its own. The walk meets each slice again, where the IR keeps no node, and
+// its stop names the function it lies in.
 const viewArraysGathered = `interface Node { readonly kind: number; }
 interface Base { readonly tag: 1; }
 interface SyntaxList extends Base { readonly _children: readonly Node[]; }
@@ -74,10 +74,10 @@ func viewArraysGatheredPass(program *ir.Program) ([]ir.TrapJudgmentAbandoned, []
 }
 
 // A first-link lowering's checkViewArrays gathers every finding of one run (#wavembw wall 13): first's slice and
-// second's, each recorded at its own read in one run, second's Suspect past the first, and no Gap from the walk's
-// second meeting of either slice, whose stop names the file alone, so findCycles' judgment isn't abandoned.
-// Mutants (first-link-view-arrays-gathered.mutants.md): A, the gather off, and second's row is made alone in a run
-// of its own, not Suspect; B, the walk's file-only stop kept beside its use's, a third row firstLinkPass can't place,
+// second's, each recorded at its own read in one run, second's Suspect past the first, and the walk's second meeting
+// of each slice, at its function, passed over in the unit its use trapped, so no Gap and findCycles' judgment isn't
+// abandoned. Mutants (first-link-view-arrays-gathered.mutants.md): A, the gather off, and second's row is made alone
+// in a run of its own, not Suspect; B, the walk's stop at the file alone again, a third row firstLinkPass can't place,
 // a Gap that abandons the judgment.
 //
 // Not parallel: viewArraysRuns counts every run of checkViewArrays in the process while it's set, and no parallel
@@ -103,8 +103,8 @@ func TestFirstLinkViewArraysGatherEveryFinding(t *testing.T) {
 // nothing: first's and second's code is the stub, and their recorded uses lie in trapped units, which it passes
 // over. So it runs exactly twice, where stopping at the first finding runs it three times, once for each trap and
 // once more, and nothing is counted a repeat.
-// Mutants (first-link-view-arrays-gathered.mutants.md): A, the gather off, three runs; B, the walk's file-only stop
-// kept, a Gap that ends the runs at one; C, the trapped units' uses judged again, both met as repeats.
+// Mutants (first-link-view-arrays-gathered.mutants.md): A, the gather off, three runs; B, the walk's stop at the file
+// alone again, a Gap that ends the runs at one; C, the trapped units' uses judged again, both met as repeats.
 //
 // Not parallel: viewArraysRuns counts every run of checkViewArrays in the process while it's set, and no parallel
 // test runs beside a sequential one.
@@ -135,5 +135,41 @@ func TestViewArraysStopAtTheFirstOutsideAFirstLink(t *testing.T) {
 	rows := cyclesGatherRows(program)
 	if where := firstLinkLocalSite.ReplaceAllString(notYet.Where, "$1"); len(rows) == 0 || rows[0].Site != where || rows[0].Reason != notYet.What {
 		t.Fatalf("a first link's first row: got %+v, want the stop outside one, %q at %s", rows, notYet.What, where)
+	}
+}
+
+// viewArraysWalkOnly is a checked view's array concat takes as its receiver, a road that records no use (only
+// concat's arguments are recorded), so the walk alone meets it, in f, where the IR keeps no node.
+const viewArraysWalkOnly = `interface Node { readonly kind: number; }
+interface Base { readonly tag: 1; }
+interface SyntaxList extends Base { readonly _children: readonly Node[]; }
+const raw = { tag: 1 as const, _children: [{ kind: 7 }] };
+const base: Base = raw;
+const view = base as SyntaxList;
+const empty: readonly Node[] = [];
+function f(): number {
+    const both = view._children.concat(empty);
+    return both.length;
+}
+console.log(String(f()));
+`
+
+// A stop only the walk makes names the function whose body holds it (#wavembw wall 14): f's concat of a viewed
+// array, which no use records, traps f, one row, and nothing is abandoned, where naming the file alone it was a Gap
+// that abandoned findCycles' judgment, 19 of them on tsc (J-3shev2b).
+// Mutant (first-link-view-arrays-gathered.mutants.md, B): the walk's stop at the file alone again, a Gap row, and
+// findCycles' judgment abandoned.
+func TestFirstLinkViewArraysWalkStopTrapsItsFunction(t *testing.T) {
+	t.Parallel()
+	program, err := lowerFirstLinkTS(t, viewArraysWalkOnly, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := cyclesGatherRows(program)
+	if len(rows) != 1 || rows[0].Unit != "main.ts f" || rows[0].Kind != "NotYet" || rows[0].Reason != "a checked view's array read through concat (not checked yet)" {
+		t.Fatalf("rows: got %+v, want f's one NotYet, its concat", rows)
+	}
+	if abandoned, _ := viewArraysGatheredPass(program); len(abandoned) != 0 {
+		t.Errorf("TrapJudgmentsAbandoned: got %+v, want none for findCycles", abandoned)
 	}
 }

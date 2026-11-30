@@ -184,7 +184,7 @@ var stopWhereAllowed = []struct {
 	{"tsgo.go tsgo", 1, stopWhereNode},
 	{"union_writes.go unionSlotWrite", 2, stopWhereNode},
 	{"unknown.go inProperty", 1, stopWhereNode},
-	{"view_arrays.go checkViewArrays", 3, stopWhereOrFile},
+	{"view_arrays.go checkViewArrays", 3, stopWhereRecorded},
 	{"view_callable_producers.go callableProducerViewRefusal", 3, stopWhereRecorded},
 	{"view_contracts.go strictViewContract", 1, stopWhereNode},
 	{"view_lazy.go judgeCheckedViewReads", 8, stopWhereOrFile},
