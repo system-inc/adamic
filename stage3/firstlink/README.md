@@ -24,7 +24,7 @@ This invocation writes `traps.json`, `traps.md`, `c/main.c` and `js/main.js` wit
 
 The body phases come from `ir.go:157` to `:161` at `51d5dada`. The whole-program phases come from the 36 `firstLinkPass` calls and two `firstLinkProgramStop` calls at that head. A phase outside both sets fails the report. If there are no whole-program recorded stops, the table says so in its header.
 
-Echo and suspect flags are tallied separately and stay in their phase totals. The reader checks the door's `echo` count against the records and lists `rewrites_skipped` in door order. A `Gap` marks a measurement gap. `judgments_abandoned`, when the door writes it, is checked as a list of `Pass`, `Site` and `Why` and named in door order.
+Echo and suspect flags are tallied separately and stay in their phase totals. The reader checks the door's `echo` count against the records and lists `rewrites_skipped` in door order. A `Gap` marks a measurement gap. `judgments_abandoned`, when the door writes it, is checked as a list of `Pass`, `Site` and `Why` and named in door order. `repeats_passed_over`, the stops a gathered pass met again past its unit's trap and passed over, is checked as a list of `Pass`, `Site`, `Words` and `Count` and named in door order with each count. While any stands, nothing built or run from the door's output counts as agreement.
 
 ## Fixtures
 

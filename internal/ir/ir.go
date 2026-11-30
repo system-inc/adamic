@@ -141,6 +141,18 @@ type Program struct {
 	// and every unit past it went unjudged. A program with any is no program to emit, since its units can't
 	// be told judged from not, and every Trap recorded after the first is Suspect.
 	TrapJudgmentsAbandoned []TrapJudgmentAbandoned
+	// TrapRepeatsPassedOver is each stop a gathered judging pass met again in a later run, at a site with words it
+	// recorded in an earlier one, which the first link passed over rather than abandoning the judgment: a finding
+	// the program's shared types make, which its unit's trap can't take away (#wavembw wall 12 A). Count is how
+	// many times it was passed over. Every Trap recorded after the first is Suspect.
+	TrapRepeatsPassedOver []TrapRepeatPassedOver
+}
+
+// TrapRepeatPassedOver is one stop a gathered judging pass met again and passed over (Program.TrapRepeatsPassedOver):
+// the pass's Go name, the stop's site, its words (its kind and reason) and how many times it was passed over.
+type TrapRepeatPassedOver struct {
+	Pass, Site, Words string
+	Count             int
 }
 
 // TrapJudgmentAbandoned is one judging pass a first-link lowering gave up on (Program.TrapJudgmentsAbandoned):
@@ -175,8 +187,9 @@ type Trap struct {
 	Phase string
 	// Suspect says a recovered Go panic or an "Error" was trapped earlier in the same lowering. Either can
 	// leave lowering's state part written, so this row may be its echo rather than a wall of its own. A row
-	// recorded after a whole-program pass skipped a rewrite (Program.TrapRewritesSkipped) or gave up judging
-	// (Program.TrapJudgmentsAbandoned) is Suspect too.
+	// recorded after a whole-program pass skipped a rewrite (Program.TrapRewritesSkipped), gave up judging
+	// (Program.TrapJudgmentsAbandoned) or passed over a stop it met again (Program.TrapRepeatsPassedOver) is
+	// Suspect too.
 	Suspect bool
 	// Echo says a whole-program pass stopped inside a unit trapped already, whose leftover state may be
 	// what it stopped at: no wall of its own, so the report counts it apart.
