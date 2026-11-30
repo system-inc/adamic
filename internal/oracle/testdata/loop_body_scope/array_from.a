@@ -1,6 +1,8 @@
-// Array.from({ length }, callback) with a rest packed in each iteration (#9grybqc). The callback that
-// takes no parameter admits spread and loose, and the one that takes undefined and the index admits
-// loose, so each call collects a rest from undefined and the index's number, boxed. Node prints:
+// Array.from({ length }, callback) inside a loop the emitter writes (#9grybqc). The callback that takes no parameter
+// admits spread and loose, and the one that takes undefined and the index admits loose, which once made each call
+// collect a rest from undefined and the index's number, boxed. Array.from takes only an arrow written in place, whose
+// type no other call can share, so each call is bounded by its own arrow and its layout holds that arrow alone (lower's
+// count_types_reach.go, rule 2): it packs no rest, and TestLoopBodyScope holds it to Node alone. Node prints:
 //
 //	string:x;number:1;object:y,z
 //	x/2/undefined
