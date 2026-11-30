@@ -1,0 +1,1 @@
+- **Type-only, family 2 (#bbssdcy, Compiler's Nov 30 placement 11:48:49Z and binding rule 16:54:09Z):** 99-seats-fam2-index-declarations builds getApplicableIndexSymbol's fresh declaration array with Declaration elements at checker.ts:50174:41. Public declarations and emitted JavaScript are preserved.
