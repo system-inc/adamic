@@ -1,0 +1,1 @@
+- **Type-only, family 2 (#bbssdcy, Compiler's Nov 30 11:48:49Z ruling):** 99-seats-fam2-statement-subset makes the exportModifierStripped local a readonly statement view. It leaves the family 186 operand cast on the same statement and preserves stock JavaScript.
