@@ -13,7 +13,6 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/bundled"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
-	"github.com/microsoft/TypeScript/tsc/shim/compiler"
 	"github.com/microsoft/TypeScript/tsc/shim/core"
 	"github.com/microsoft/TypeScript/tsc/shim/locale"
 	"github.com/microsoft/TypeScript/tsc/shim/scanner"
@@ -42,12 +41,11 @@ func scanTagWrites(t *testing.T, out io.Writer, input, tag string) {
 	}
 	path = filepath.ToSlash(path)
 	dir := filepath.ToSlash(filepath.Dir(path))
-	fs := bundled.WrapFS(osvfs.FS())
-	host := compiler.NewCachedFSCompilerHost(fs, bundled.LibPath(), nil, nil, nil)
-	var config *tsoptions.ParsedCommandLine
+	roots := []string{path}
 	if strings.HasSuffix(path, ".json") {
-		var diagnostics []*ast.Diagnostic
-		config, diagnostics = tsoptions.GetParsedCommandLineOfConfigFile(tspath.RootedFilePathFromAbsolute(path), &core.CompilerOptions{}, nil, fs, nil)
+		fs := bundled.WrapFS(osvfs.FS())
+		config, diagnostics := tsoptions.GetParsedCommandLineOfConfigFile(
+			tspath.RootedFilePathFromAbsolute(path), &core.CompilerOptions{}, nil, fs, nil)
 		if config != nil {
 			diagnostics = append(diagnostics, config.GetConfigFileParsingDiagnostics()...)
 		}
@@ -57,14 +55,18 @@ func scanTagWrites(t *testing.T, out io.Writer, input, tag string) {
 		if len(diagnostics) != 0 {
 			t.FailNow()
 		}
-	} else {
-		options := &core.CompilerOptions{Strict: core.TSTrue, NoEmit: core.TSTrue, Target: core.ScriptTargetESNext, Module: core.ModuleKindESNext, ModuleResolution: core.ModuleResolutionKindBundler, Types: []string{}}
-		config = tsoptions.NewParsedCommandLine(options, []tspath.RootedFilePath{tspath.RootedFilePathFromAbsolute(path)}, nil, tspath.RootedDirectoryPathFromAbsolute(dir), fs.CaseSensitivity())
+		if config == nil {
+			t.Fatalf("could not load %s", path)
+		}
+		roots = nil
+		for _, root := range config.FileNames() {
+			roots = append(roots, root.AsString())
+		}
 	}
-	if config == nil {
-		t.Fatalf("could not load %s", path)
+	program, err := load.UncheckedWithNode(roots)
+	if err != nil {
+		t.Fatal(err)
 	}
-	program := compiler.NewProgram(compiler.ProgramOptions{Config: config, Host: host, SingleThreaded: core.TSTrue})
 	files := program.GetSourceFiles()
 	if len(files) == 0 {
 		t.Fatalf("no source files for %s", path)
@@ -72,6 +74,7 @@ func scanTagWrites(t *testing.T, out io.Writer, input, tag string) {
 	// Use one checker throughout so carrier types can be compared across files.
 	c, release := program.GetTypeCheckerForFile(context.Background(), files[0])
 	defer release()
+	fmt.Fprintln(out, tagScanNodeTypes(c, files))
 	s := tagWriteScanner{
 		tag: tag, dir: dir, out: out, checker: c,
 		files: map[*ast.SourceFile]bool{}, carriers: map[*checker.Type]*checker.Type{},
@@ -88,6 +91,23 @@ func scanTagWrites(t *testing.T, out io.Writer, input, tag string) {
 		tagScanWalk(file.AsNode(), s.visit)
 	}
 	fmt.Fprintf(out, "TAGWRITES %d %d %d %d\n", s.byType, s.byWindow, s.byNarrowing, s.unclassified)
+}
+
+func tagScanNodeTypes(c *checker.Checker, files []*ast.SourceFile) string {
+	status, fsType := "missing", "<absent>"
+	for _, file := range files {
+		if load.IsNodeLibrary(file) {
+			status = "loaded"
+		}
+		if !file.IsDeclarationFile && filepath.Base(file.FileName().AsString()) == "sys.ts" {
+			tagScanWalk(file.AsNode(), func(node *ast.Node) {
+				if node.Kind == ast.KindNamespaceImport && node.Name().Text() == "_fs" {
+					fsType = c.TypeToString(c.GetTypeAtLocation(node.Name()))
+				}
+			})
+		}
+	}
+	return fmt.Sprintf("TAGSCAN node-types %s _fs=%s", status, fsType)
 }
 
 type tagWriteScanner struct {
@@ -351,9 +371,17 @@ func (s *tagWriteScanner) write(where, receiver, key, value *ast.Node, rule int,
 		s.byType++
 		return
 	}
-	if key != nil && s.narrowed(where, key, ast.SkipParentheses(receiver)) {
-		s.byNarrowing++
-		return
+	if key != nil {
+		if loop := s.forInKeyLoop(where, key); loop != nil {
+			if s.guardedForInKey(where, key, loop) {
+				s.byNarrowing++
+				s.writeRow("TAGCLEAR", where, typ, rule, form, "key guarded off the tag")
+				return
+			}
+		} else if s.narrowed(where, key, ast.SkipParentheses(receiver)) {
+			s.byNarrowing++
+			return
+		}
 	}
 	if rule != 4 && s.inWindow(where, receiver) {
 		s.byWindow++
@@ -371,8 +399,11 @@ func (s *tagWriteScanner) write(where, receiver, key, value *ast.Node, rule int,
 	if rule == 3 {
 		reason = "source may supply tag to existing target"
 	}
-	if form == "Object.setPrototypeOf" || form == "Reflect.setPrototypeOf" {
+	switch form {
+	case "Object.setPrototypeOf", "Reflect.setPrototypeOf":
 		reason = "prototype change on a possibly tagged target"
+	case "Error.captureStackTrace":
+		reason = "stack write on a possibly tagged target"
 	}
 	if opaque && rule != 3 {
 		rule = 4
@@ -469,6 +500,10 @@ func (s *tagWriteScanner) call(where *ast.Node) {
 		// syntax leave the same callable after removing null and undefined.
 		ctype := s.checker.GetTypeAtLocation(callee)
 		opaque := s.opaqueCallee(ctype)
+		if !opaque && s.optionalLibraryCallee(where, callee) {
+			s.byType++
+			return
+		}
 		// A function handed in from outside the program (a host callback or an
 		// API caller's transformer) that writes kind is outside the contract,
 		// since kind is readonly in the public .d.ts. Such a function counts as
@@ -493,6 +528,54 @@ func (s *tagWriteScanner) call(where *ast.Node) {
 		}
 		s.report(where, typ, 4, form+fmt.Sprintf(" callee=%q", s.nodeText(callee)), reason)
 	}
+}
+
+// A continuation may carry the checker's optional marker on its receiver.
+// Resolve each member on the non-nullish arm before looking up its library signature.
+func (s *tagWriteScanner) optionalLibraryCallee(where, callee *ast.Node) bool {
+	ref := tagScanUnwrap(callee)
+	if where.Kind != ast.KindCallExpression || callee != ast.SkipParentheses(where.Expression()) ||
+		(!ast.IsOptionalChain(where) && !ast.IsOptionalChain(ref)) {
+		return false
+	}
+	if sig := s.checker.GetResolvedSignature(where); sig != nil && tagScanLibrarySignature(sig) {
+		return true
+	}
+	typ := s.optionalContinuationType(ref)
+	if typ == nil || s.opaqueCallee(typ) {
+		return false
+	}
+	signatures := s.checker.GetSignaturesOfType(s.checker.GetNonNullableType(typ), checker.SignatureKindCall)
+	if len(signatures) == 0 {
+		return false
+	}
+	for _, sig := range signatures {
+		if !tagScanLibrarySignature(sig) {
+			return false
+		}
+	}
+	return true
+}
+
+func tagScanStandardLibrary(file *ast.SourceFile) bool {
+	return load.IsLibrary(file) || load.IsNodeLibrary(file)
+}
+
+func tagScanLibrarySignature(sig *checker.Signature) bool {
+	decl := sig.Declaration()
+	return decl != nil && tagScanStandardLibrary(ast.GetSourceFileOfNode(decl))
+}
+
+func (s *tagWriteScanner) optionalContinuationType(node *ast.Node) *checker.Type {
+	if ast.IsOptionalChain(node) {
+		if name := tagScanAccessName(node); name != nil {
+			owner := s.optionalContinuationType(tagScanUnwrap(node.Expression()))
+			if owner != nil && !s.opaqueCallee(owner) {
+				return s.checker.GetTypeOfPropertyOfType(s.checker.GetNonNullableType(owner), name.Text())
+			}
+		}
+	}
+	return s.checker.GetTypeAtLocation(node)
 }
 
 func (s *tagWriteScanner) functionValue(callee *ast.Node, typ *checker.Type) bool {
@@ -548,22 +631,32 @@ func (s *tagWriteScanner) findWritingBuiltinUse(node *ast.Node) {
 		return
 	}
 	name := tagScanAccessName(node)
-	if name == nil || (!tagScanWritingBuiltin("Object."+name.Text()) && !tagScanWritingBuiltin("Reflect."+name.Text())) ||
-		!tagScanWritingBuiltin(s.builtinMember(node, name)) {
+	if name == nil || (!tagScanWritingBuiltin("Object."+name.Text()) && !tagScanWritingBuiltin("Reflect."+name.Text()) && !tagScanWritingBuiltin("Error."+name.Text())) {
+		return
+	}
+	builtin := s.builtinMember(node, name)
+	if !tagScanWritingBuiltin(builtin) {
 		return
 	}
 	ref := node
 	for ref.Parent != nil && (ref.Parent.Kind == ast.KindParenthesizedExpression || ref.Parent.Kind == ast.KindNonNullExpression) {
 		ref = ref.Parent
 	}
-	if parent := ref.Parent; parent == nil || parent.Kind != ast.KindCallExpression || parent.Expression() != ref {
+	parent := ref.Parent
+	// V8's optional stack hook is presence-tested in debug.ts. That
+	// condition consumes a boolean and cannot pass the function onward.
+	if builtin == "Error.captureStackTrace" && parent != nil && parent.Kind == ast.KindIfStatement &&
+		parent.AsIfStatement().Expression == ref {
+		return
+	}
+	if parent == nil || parent.Kind != ast.KindCallExpression || parent.Expression() != ref {
 		s.builtinUse = node
 	}
 }
 
 func (s *tagWriteScanner) destructuresWritingBuiltin(value, property, fallback *ast.Node) bool {
 	owner := tagScanUnwrap(value)
-	if owner == nil || owner.Kind != ast.KindIdentifier || (owner.Text() != "Object" && owner.Text() != "Reflect") ||
+	if owner == nil || owner.Kind != ast.KindIdentifier || (owner.Text() != "Object" && owner.Text() != "Reflect" && owner.Text() != "Error") ||
 		!s.libraryGlobal(owner) {
 		return false
 	}
@@ -582,7 +675,7 @@ func (s *tagWriteScanner) destructuresWritingBuiltin(value, property, fallback *
 func tagScanWritingBuiltin(name string) bool {
 	switch name {
 	case "Object.assign", "Object.defineProperty", "Object.defineProperties", "Reflect.set",
-		"Reflect.defineProperty", "Object.setPrototypeOf", "Reflect.setPrototypeOf", "Reflect.deleteProperty":
+		"Reflect.defineProperty", "Object.setPrototypeOf", "Reflect.setPrototypeOf", "Reflect.deleteProperty", "Error.captureStackTrace":
 		return true
 	}
 	return false
@@ -608,6 +701,11 @@ func (s *tagWriteScanner) builtinWrite(where, callee *ast.Node, args []*ast.Node
 				}
 			}
 			s.byType++
+			return true
+		}
+	case "Error.captureStackTrace":
+		if len(args) > 0 && args[0].Kind != ast.KindSpreadElement {
+			s.write(where, args[0], nil, nil, 3, form)
 			return true
 		}
 	case "Object.setPrototypeOf", "Reflect.setPrototypeOf":
@@ -794,7 +892,7 @@ func tagScanAccessName(callee *ast.Node) *ast.Node {
 
 func (s *tagWriteScanner) builtinMember(access, name *ast.Node) string {
 	owner := ast.SkipParentheses(access.Expression())
-	if owner.Kind == ast.KindIdentifier && (owner.Text() == "Object" || owner.Text() == "Reflect") && s.libraryGlobal(owner) {
+	if owner.Kind == ast.KindIdentifier && (owner.Text() == "Object" || owner.Text() == "Reflect" || owner.Text() == "Error") && s.libraryGlobal(owner) {
 		return owner.Text() + "." + name.Text()
 	}
 	if symbol := s.checker.GetSymbolAtLocation(name); symbol != nil {
@@ -808,12 +906,17 @@ func (s *tagWriteScanner) builtinMember(access, name *ast.Node) string {
 }
 
 func tagScanBuiltinDeclaration(decl *ast.Node) string {
-	if decl == nil || decl.Name() == nil || !load.IsLibrary(ast.GetSourceFileOfNode(decl)) {
+	if decl == nil || decl.Name() == nil || !tagScanStandardLibrary(ast.GetSourceFileOfNode(decl)) {
 		return ""
 	}
 	owner := decl.Parent
-	if owner.Kind == ast.KindInterfaceDeclaration && owner.Name().Text() == "ObjectConstructor" {
-		return "Object." + decl.Name().Text()
+	if owner.Kind == ast.KindInterfaceDeclaration {
+		switch owner.Name().Text() {
+		case "ObjectConstructor":
+			return "Object." + decl.Name().Text()
+		case "ErrorConstructor":
+			return "Error." + decl.Name().Text()
+		}
 	}
 	if owner.Kind == ast.KindModuleBlock && owner.Parent.Name().Text() == "Reflect" {
 		return "Reflect." + decl.Name().Text()
@@ -846,6 +949,96 @@ func (s *tagWriteScanner) libraryGlobal(node *ast.Node) bool {
 		}
 	}
 	return false
+}
+
+// A for-in key gets the clone-loop certificate only from its own loop's
+// leading guard. The general expression guards do not certify these writes.
+func (s *tagWriteScanner) forInKeyLoop(where, key *ast.Node) *ast.Node {
+	if key.Kind != ast.KindIdentifier {
+		return nil
+	}
+	symbol := s.checker.GetSymbolAtLocation(key)
+	if symbol == nil {
+		return nil
+	}
+	for child := where; child.Parent != nil; child = child.Parent {
+		owner := child.Parent
+		if ast.IsFunctionLike(owner) {
+			break
+		}
+		if owner.Kind != ast.KindForInStatement || owner.AsForInOrOfStatement().Statement != child {
+			continue
+		}
+		init := owner.Initializer()
+		if init.Kind == ast.KindVariableDeclarationList {
+			decls := init.AsVariableDeclarationList().Declarations.Nodes
+			if len(decls) == 1 && s.checker.GetSymbolAtLocation(decls[0].Name()) == symbol {
+				return owner
+			}
+		} else if init.Kind == ast.KindIdentifier && s.checker.GetSymbolAtLocation(init) == symbol {
+			return owner
+		}
+	}
+	return nil
+}
+
+func (s *tagWriteScanner) guardedForInKey(where, key, loop *ast.Node) bool {
+	init, body := loop.Initializer(), loop.AsForInOrOfStatement().Statement
+	if init.Kind != ast.KindVariableDeclarationList || init.Flags&ast.NodeFlagsConst == 0 || body.Kind != ast.KindBlock {
+		return false
+	}
+	statements := body.AsBlock().Statements.Nodes
+	if len(statements) == 0 || statements[0].Kind != ast.KindIfStatement {
+		return false
+	}
+	guard := statements[0].AsIfStatement()
+	condition := ast.SkipParentheses(guard.Expression)
+	if condition.Kind != ast.KindBinaryExpression {
+		return false
+	}
+	binary := condition.AsBinaryExpression()
+	left, right := ast.SkipParentheses(binary.Left), ast.SkipParentheses(binary.Right)
+	if left.Kind == ast.KindStringLiteral {
+		left, right = right, left
+	}
+	symbol := s.checker.GetSymbolAtLocation(key)
+	if left.Kind != ast.KindIdentifier || s.checker.GetSymbolAtLocation(left) != symbol ||
+		right.Kind != ast.KindStringLiteral || right.Text() != s.tag {
+		return false
+	}
+	var child *ast.Node
+	for child = where; child.Parent != body && child.Parent != statements[0]; child = child.Parent {
+	}
+	switch binary.OperatorToken.Kind {
+	case ast.KindEqualsEqualsEqualsToken:
+		if child == statements[0] || child.Parent == statements[0] || guard.ElseStatement != nil || !tagScanContinue(guard.ThenStatement) {
+			return false
+		}
+	case ast.KindExclamationEqualsEqualsToken:
+		if child != guard.ThenStatement && (child == statements[0] || child.Parent == statements[0] || !tagScanContinue(guard.ElseStatement)) {
+			return false
+		}
+	default:
+		return false
+	}
+	assigned := false
+	tagScanWalk(body, func(node *ast.Node) {
+		if !assigned && node.Kind == ast.KindIdentifier && ast.IsAssignmentTarget(node) {
+			target := s.checker.GetSymbolAtLocation(node)
+			if node.Parent.Kind == ast.KindShorthandPropertyAssignment {
+				target = s.checker.GetShorthandAssignmentValueSymbol(node.Parent)
+			}
+			assigned = target == symbol
+		}
+	})
+	return !assigned
+}
+
+func tagScanContinue(node *ast.Node) bool {
+	if node != nil && node.Kind == ast.KindBlock && len(node.AsBlock().Statements.Nodes) == 1 {
+		node = node.AsBlock().Statements.Nodes[0]
+	}
+	return node != nil && node.Kind == ast.KindContinueStatement && node.AsContinueStatement().Label == nil
 }
 
 func (s *tagWriteScanner) narrowed(where, key, receiver *ast.Node) bool {
@@ -1063,9 +1256,9 @@ function Allocator(this: Tagged, kind: Tagged["kind"]) {
     this.kind = kind;
 }
 interface MapLike<V> { [key: string]: V }
-declare const table: MapLike<string>;
+declare const table: MapLike<{ readonly option: true }>;
 declare const key: string;
-table[key] = "a";
+table[key] = { option: true };
 dst[key] = ["incompatible"];
 function generic<T, K extends keyof T>(target: T, key: K, value: T[K]) {
     target[key] = value;
@@ -1109,7 +1302,9 @@ unknownOptions[key] = 42;
 	if err := os.WriteFile(config, []byte(`{"compilerOptions":{"strict":true,"target":"esnext","types":[]},"files":["fixture.ts"]}`), 0600); err != nil {
 		t.Fatal(err)
 	}
-	const want = "TAGWRITE fixture.ts:13:5 2 Tagged [] producer=fixture.ts:5:15 \"dst: Tagged\" why=ambient variable reason=reach unknown\n" +
+	const want = "TAGSCAN node-types missing _fs=<absent>\n" +
+		"TAGCLEAR fixture.ts:10:5 2 Tagged [] reason=key guarded off the tag\n" +
+		"TAGWRITE fixture.ts:13:5 2 Tagged [] producer=fixture.ts:5:15 \"dst: Tagged\" why=ambient variable reason=reach unknown\n" +
 		"TAGWRITE fixture.ts:15:1 3 Tagged Object.assign reason=source may supply tag to existing target\n" +
 		"TAGWRITE fixture.ts:16:1 4 any kind reason=receiver is any or unknown\n" +
 		"TAGWRITE fixture.ts:33:5 2 T [] reason=tagged allocation reaches receiver\n" +
@@ -1151,5 +1346,119 @@ unknownOptions[key] = 42;
 				t.Fatalf("missing %q in:\n%s", row, &out)
 			}
 		}
+	})
+
+	t.Run("round six", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "round6.ts")
+		const source = `interface Tagged { kind: "a" }
+declare const tagged: Tagged;
+declare const key: string;
+declare const info: { exportSpecifiers: Map<Tagged, string> } | undefined;
+info?.exportSpecifiers.get(tagged);
+declare function take(value: typeof Object.assign): void;
+take(Object.assign);
+let idle: any;
+idle[key] = 42;
+let options: any;
+options = {};
+options[key] = 42;
+const nullish: any = null;
+nullish[key] = 42;
+const undef: any = undefined;
+undef[key] = 42;
+const defaulted = (options ??= {});
+defaulted[key] = 42;
+const disjunction = (options ||= {});
+disjunction[key] = 42;
+const conjunction = (options &&= {});
+conjunction[key] = 42;
+export function assign<T extends object>(t: T, _options: object): T { return t; }
+assign(tagged, {});
+let assigned: any;
+(assigned ??= assign({}, tagged))[key] = 42;
+declare const target: Tagged;
+for (const p in tagged) {
+    if (p === "kind") continue;
+    target[p] = "a";
+}
+for (const p in tagged) {
+    0;
+    if (p === "kind") continue;
+    target[p] = "a";
+}
+for (const p in tagged) {
+    if (key === "kind") continue;
+    target[p] = "a";
+}
+for (const p in tagged) {
+    if (p !== "kind") {
+        target[p] = "a";
+    }
+}
+for (const p in tagged) {
+    if (p === "kind") continue;
+    p = key;
+    target[p] = "a";
+}
+`
+		if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		scanTagWrites(t, &out, path, "kind")
+		for _, row := range []string{
+			"TAGCLEAR round6.ts:9:1 4 any [] receiver=\"idle\" reason=no tagged allocation reaches\n",
+			"TAGCLEAR round6.ts:26:1 4 any [] receiver=\"(assigned ??= assign({}, tagged))\" reason=no tagged allocation reaches\n",
+			"TAGCLEAR round6.ts:30:5 2 Tagged [] reason=key guarded off the tag\n",
+			"TAGWRITE round6.ts:35:5 2 Tagged [] ",
+			"TAGWRITE round6.ts:39:5 2 Tagged [] ",
+			"TAGCLEAR round6.ts:43:9 2 Tagged [] reason=key guarded off the tag\n",
+			"TAGWRITE round6.ts:49:5 2 Tagged [] ",
+			"TAGWRITES 11 0 2 3\n",
+		} {
+			if !strings.Contains(out.String(), row) {
+				t.Fatalf("missing %q in:\n%s", row, &out)
+			}
+		}
+		if strings.Contains(out.String(), "TAGWRITE round6.ts:5:") {
+			t.Fatalf("optional library continuation survived:\n%s", &out)
+		}
+		t.Logf("\n%s", &out)
+	})
+
+	t.Run("embedded Node", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "sys.ts")
+		const source = `import * as _fs from "node:fs";
+interface Tagged { kind: "a" }
+declare const tagged: Tagged;
+_fs.writeFileSync("fixture.txt", tagged);
+if (Error.captureStackTrace) Error.captureStackTrace(tagged);
+let referenceStatuses;
+(referenceStatuses ||= []).push(tagged);
+`
+		if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+			t.Fatal(err)
+		}
+		bare, err := load.Unchecked([]string{path})
+		if err != nil {
+			t.Fatal(err)
+		}
+		bareFiles := bare.GetSourceFiles()
+		c, release := bare.GetTypeCheckerForFile(context.Background(), bareFiles[0])
+		baseline := tagScanNodeTypes(c, bareFiles)
+		release()
+		if baseline != "TAGSCAN node-types missing _fs=any" {
+			t.Fatalf("unexpected baseline: %s", baseline)
+		}
+		t.Log(baseline)
+		var out bytes.Buffer
+		scanTagWrites(t, &out, path, "kind")
+		if got := out.String(); !strings.HasPrefix(got, "TAGSCAN node-types loaded _fs=typeof import(") ||
+			!strings.Contains(got, "TAGWRITE sys.ts:5:30 3 Tagged Error.captureStackTrace") ||
+			!strings.Contains(got, "TAGWRITE sys.ts:7:1 4 ") ||
+			!strings.HasSuffix(got, "TAGWRITES 1 0 0 2\n") {
+			t.Fatalf("unexpected Node scan:\n%s", got)
+		}
+		t.Logf("\n%s", &out)
 	})
 }

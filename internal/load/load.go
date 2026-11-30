@@ -104,6 +104,42 @@ func LoadOverlay(paths []string, overlay map[string]string) (*Program, error) {
 func load(paths []string, overlay map[string]string, display func(string) string) (*Program, error) {
 	// The load phase's line on $ADAMIC_BUILD_LOG, once a program, whichever of Load's forms called.
 	defer buildlog.Phase("load", time.Now())
+	built, err := programWithNode(paths, overlay, display)
+	if err != nil {
+		return nil, err
+	}
+
+	loaded := &Program{compiler: built.program, fs: built.fs}
+	if diagnostics := loaded.diagnostics(context.Background()); len(diagnostics) > 0 {
+		return nil, &CheckError{Diagnostics: diagnostics}
+	}
+
+	// Every root must be in the program. One that is not would be a file silently left unchecked.
+	byPath := make(map[tspath.PathKey]*ast.SourceFile)
+	for _, sourceFile := range built.program.GetSourceFiles() {
+		byPath[sourceFile.PathKey()] = sourceFile
+	}
+	for _, root := range built.roots[:len(paths)] {
+		sourceFile, isLoaded := byPath[built.fileSystem.CaseSensitivity().PathKey(root.AsPath())]
+		if !isLoaded {
+			return nil, fmt.Errorf("load: %s was named but the compiler did not load it", built.fs.displayName(root))
+		}
+		loaded.files = append(loaded.files, sourceFile)
+	}
+	return loaded, nil
+}
+
+// UncheckedWithNode builds the same checker program as Load, including the
+// embedded Node declarations when needed, and leaves diagnostics to the caller.
+func UncheckedWithNode(paths []string) (*compiler.Program, error) {
+	built, err := programWithNode(paths, nil, nil)
+	if err != nil {
+		return nil, err
+	}
+	return built.program, nil
+}
+
+func programWithNode(paths []string, overlay map[string]string, display func(string) string) (*programBuild, error) {
 	built, err := firstProgram(paths, overlay, display)
 	if err != nil {
 		return nil, err
@@ -128,24 +164,7 @@ func load(paths []string, overlay map[string]string, display func(string) string
 		}
 	}
 
-	loaded := &Program{compiler: built.program, fs: built.fs}
-	if diagnostics := loaded.diagnostics(context.Background()); len(diagnostics) > 0 {
-		return nil, &CheckError{Diagnostics: diagnostics}
-	}
-
-	// Every root must be in the program. One that is not would be a file silently left unchecked.
-	byPath := make(map[tspath.PathKey]*ast.SourceFile)
-	for _, sourceFile := range built.program.GetSourceFiles() {
-		byPath[sourceFile.PathKey()] = sourceFile
-	}
-	for _, root := range built.roots[:len(paths)] {
-		sourceFile, isLoaded := byPath[built.fileSystem.CaseSensitivity().PathKey(root.AsPath())]
-		if !isLoaded {
-			return nil, fmt.Errorf("load: %s was named but the compiler did not load it", built.fs.displayName(root))
-		}
-		loaded.files = append(loaded.files, sourceFile)
-	}
-	return loaded, nil
+	return built, nil
 }
 
 // programBuild is a program load built, with what it built it from: its source view, roots, directory and file system.

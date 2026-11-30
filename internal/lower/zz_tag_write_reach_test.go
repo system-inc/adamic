@@ -4,6 +4,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/internal/load"
 	"sort"
 )
 
@@ -12,18 +13,19 @@ import (
 // As with the copied IR used by lowering's reach checks, numbering it cannot
 // affect lowering. Unsupported producers are reads with no tracked source.
 type tagScanReach struct {
-	s       *tagWriteScanner
-	writes  map[*ast.Symbol][]tagScanWrite
-	calls   map[*ast.Node][]*ast.Node
-	returns map[*ast.Node][]*ast.Node
-	escaped map[*ast.Node]bool
-	dynamic []*ast.Node
+	usesArguments map[*ast.Node]bool
+	s             *tagWriteScanner
+	writes        map[*ast.Symbol][]tagScanWrite
+	calls         map[*ast.Node][]*ast.Node
+	returns       map[*ast.Node][]*ast.Node
+	escaped       map[*ast.Node]bool
+	dynamic       []*ast.Node
 }
 
 func newTagScanReach(s *tagWriteScanner) *tagScanReach {
 	r := &tagScanReach{
 		s: s, writes: map[*ast.Symbol][]tagScanWrite{}, calls: map[*ast.Node][]*ast.Node{},
-		returns: map[*ast.Node][]*ast.Node{}, escaped: map[*ast.Node]bool{},
+		returns: map[*ast.Node][]*ast.Node{}, escaped: map[*ast.Node]bool{}, usesArguments: map[*ast.Node]bool{},
 	}
 	for file := range s.files {
 		if !file.IsDeclarationFile {
@@ -98,12 +100,19 @@ func (r *tagScanReach) index(node *ast.Node) {
 				break
 			}
 		}
+	case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
+		if target := ast.GetAssignmentTarget(node); target != nil {
+			if symbol := r.symbol(node); tagScanFunctionDeclaration(symbol) != nil {
+				r.writes[symbol] = append(r.writes[symbol], tagScanWrite{site: target})
+			}
+		}
 	case ast.KindIdentifier:
 		if node.Text() == "arguments" {
 			// A non-strict function can rebind a parameter through arguments.
 			for owner := node.Parent; owner != nil; owner = owner.Parent {
 				if ast.IsFunctionLike(owner) && owner.Kind != ast.KindArrowFunction {
 					r.escaped[owner] = true
+					r.usesArguments[owner] = true
 					break
 				}
 			}
@@ -169,10 +178,23 @@ func (r *tagScanReach) reason(node *ast.Node) (string, []tagScanProducer) {
 	p.assign(query, p.value(node))
 	assignAllocationSites(&p.program)
 	graph := newAllocationFlowGraph(&p.program)
+	// The graph normally omits nullish values from its sites. A private
+	// marker distinguishes a known nullish origin from an unseeded cycle.
+	const noAllocation = 1
+	graph.entry = func(value ir.Expression) int {
+		switch value.(type) {
+		case ir.Undefined, ir.Null:
+			return noAllocation
+		}
+		return 0
+	}
 	got := graph.ReachingAllocations(query)
 	records := graph.projectionIndex().records
 	unknown := len(r.dynamic) != 0 || got.Unknown
 	for _, site := range got.Sites {
+		if site == noAllocation {
+			continue
+		}
 		literal, found := records[site]
 		if !found {
 			unknown = true
@@ -231,8 +253,15 @@ func (p *tagScanProjection) value(node *ast.Node) ir.Expression {
 		return ir.Read{}
 	}
 	switch node.Kind {
+	case ast.KindNullKeyword:
+		return ir.Null{}
 	case ast.KindIdentifier:
-		return p.binding(node, p.reach.symbol(node))
+		symbol := p.reach.symbol(node)
+		if node.Text() == "undefined" && (symbol == nil || symbol == p.reach.s.checker.GetUndefinedSymbol() ||
+			symbol.ValueDeclaration != nil && load.IsLibrary(ast.GetSourceFileOfNode(symbol.ValueDeclaration))) {
+			return ir.Undefined{}
+		}
+		return p.binding(node, symbol)
 	case ast.KindObjectLiteralExpression, ast.KindNewExpression:
 		if p.reach.tagged(node) {
 			return ir.ObjectLiteral{Fields: []ir.Field{{Name: tagScanAllocationMarker, Value: ir.Null{}}}}
@@ -260,7 +289,8 @@ func (p *tagScanProjection) value(node *ast.Node) ir.Expression {
 		switch binary.OperatorToken.Kind {
 		case ast.KindEqualsToken, ast.KindCommaToken:
 			return p.value(binary.Right)
-		case ast.KindBarBarToken, ast.KindAmpersandAmpersandToken, ast.KindQuestionQuestionToken:
+		case ast.KindBarBarToken, ast.KindAmpersandAmpersandToken, ast.KindQuestionQuestionToken,
+			ast.KindBarBarEqualsToken, ast.KindAmpersandAmpersandEqualsToken, ast.KindQuestionQuestionEqualsToken:
 			return ir.Conditional{WhenTrue: p.value(binary.Left), WhenNot: p.value(binary.Right)}
 		}
 	case ast.KindCallExpression:
@@ -272,6 +302,21 @@ func (p *tagScanProjection) value(node *ast.Node) ir.Expression {
 			return ir.ObjectLiteral{}
 		}
 		if owner := p.reach.function(callee); owner != nil {
+			if len(p.reach.writes[p.reach.symbol(callee)]) != 0 {
+				return p.unknown(node, "callee binding is reassigned")
+			}
+			if reason := p.reach.untrackedReturn(owner); reason != "" {
+				p.unknown(node, reason)
+			}
+			if index, ok := p.reach.returnedParameter(owner, callee); ok && index < len(args) {
+				// Spreads before or at the parameter can shift its argument.
+				for _, arg := range args[:index+1] {
+					if arg.Kind == ast.KindSpreadElement {
+						return p.unknown(arg, "spread in call returning a parameter")
+					}
+				}
+				return p.value(args[index])
+			}
 			return p.result(owner)
 		}
 	}
@@ -321,17 +366,18 @@ func (p *tagScanProjection) binding(reference *ast.Node, symbol *ast.Symbol) ir.
 	decl := symbol.ValueDeclaration
 	switch decl.Kind {
 	case ast.KindVariableDeclaration:
-		if init := decl.Initializer(); init != nil {
-			p.assign(local, p.value(init))
-		} else {
-			why := "variable without initializer"
-			if tagScanAmbient(decl) {
-				why = "ambient variable"
-			}
-			p.assign(local, p.unknown(decl, why))
-		}
 		list := decl.Parent
 		statement := list.Parent
+		switch {
+		case decl.Initializer() != nil:
+			p.assign(local, p.value(decl.Initializer()))
+		case tagScanAmbient(decl):
+			p.assign(local, p.unknown(decl, "ambient variable"))
+		case list.Kind == ast.KindVariableDeclarationList && list.Flags&ast.NodeFlagsConst == 0:
+			p.assign(local, ir.Undefined{})
+		default:
+			p.assign(local, p.unknown(decl, "variable without initializer"))
+		}
 		if (tagScanAmbient(decl) && decl.Initializer() != nil) || len(symbol.Declarations) != 1 ||
 			statement.Kind == ast.KindForInStatement || statement.Kind == ast.KindForOfStatement ||
 			statement.Kind == ast.KindVariableStatement && list.Flags&ast.NodeFlagsConst == 0 &&
@@ -393,6 +439,58 @@ func (p *tagScanProjection) parameter(local ir.Read, decl *ast.Node) {
 	}
 }
 
+func (r *tagScanReach) untrackedReturn(owner *ast.Node) string {
+	if ast.HasSyntacticModifier(owner, ast.ModifierFlagsAsync) || generatorDeclaration(owner) {
+		return "async or generator result"
+	}
+	body := owner.Body().AsBlock().Statements.Nodes
+	if len(body) == 0 || body[len(body)-1].Kind != ast.KindReturnStatement {
+		return "function body does not end in a return"
+	}
+	return ""
+}
+
+// When all returns forward the same unchanged parameter, use this call's
+// argument. Other callers of an exported helper such as assign cannot change it.
+func (r *tagScanReach) returnedParameter(owner, callee *ast.Node) (int, bool) {
+	if r.untrackedReturn(owner) != "" || len(r.dynamic) != 0 ||
+		len(r.writes[r.symbol(callee)]) != 0 || r.usesArguments[owner] {
+		return 0, false
+	}
+	returns := r.returns[owner]
+	if len(returns) == 0 {
+		return 0, false
+	}
+	value := tagScanUnwrap(returns[0])
+	if value == nil || value.Kind != ast.KindIdentifier {
+		return 0, false
+	}
+	symbol := r.symbol(value)
+	if symbol == nil || len(r.writes[symbol]) != 0 {
+		return 0, false
+	}
+	for _, value := range returns[1:] {
+		value = tagScanUnwrap(value)
+		if value == nil || value.Kind != ast.KindIdentifier || r.symbol(value) != symbol {
+			return 0, false
+		}
+	}
+	index := 0
+	for _, param := range owner.Parameters() {
+		if param.Name().Text() == "this" {
+			continue
+		}
+		if param.AsParameterDeclaration().DotDotDotToken != nil {
+			return 0, false
+		}
+		if param == symbol.ValueDeclaration {
+			return index, param.Initializer() == nil
+		}
+		index++
+	}
+	return 0, false
+}
+
 func (p *tagScanProjection) result(owner *ast.Node) ir.Expression {
 	if local, exists := p.results[owner]; exists {
 		return local
@@ -406,10 +504,11 @@ func (p *tagScanProjection) result(owner *ast.Node) ir.Expression {
 			p.assign(local, p.value(result))
 		}
 	}
-	body := owner.Body().AsBlock().Statements.Nodes
-	if len(body) == 0 || body[len(body)-1].Kind != ast.KindReturnStatement ||
-		p.reach.escaped[owner] || ast.HasSyntacticModifier(owner, ast.ModifierFlagsAsync) || generatorDeclaration(owner) {
-		p.assign(local, p.unknown(owner.Name(), "function result with untracked return path"))
+	if reason := p.reach.untrackedReturn(owner); reason != "" {
+		p.assign(local, p.unknown(owner.Name(), reason))
+	}
+	if p.reach.escaped[owner] {
+		p.assign(local, p.unknown(owner.Name(), "function result with untracked call paths"))
 	}
 	return local
 }
