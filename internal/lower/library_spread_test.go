@@ -46,10 +46,10 @@ func TestLibrarySpreadMapView(t *testing.T) {
 	_, err := lowerSource(t, `interface Sized { readonly size: number; }
 function copy(value: Sized): void { const result = { ...value }; }
 copy(new Map<string, number>());`)
-	// A Map going where Sized, a plain object type, is held stops at the argument (shape_fit.go), before
-	// the spread could see it.
+	// A Map going where Sized is held is a collection view's argument (collection_views.go), and the spread
+	// is a use no view allows, so it stops at the argument before the spread could see it (#8vcnjma).
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || !strings.HasSuffix(err.Error(), "main.a:3:6: stage 0 can't lower a Map or Set going where a plain object type is held yet") {
+	if !errors.As(err, &notYet) || !strings.HasSuffix(err.Error(), "main.a:3:6: stage 0 can't lower a Map passed into the parameter value, which its function uses other than by size, has, keys, forEach and clear (#8vcnjma) yet") {
 		t.Fatalf("want the Map's NotYet at the argument, got %v", err)
 	}
 }
@@ -59,10 +59,10 @@ func TestLibrarySpreadSetView(t *testing.T) {
 	_, err := lowerSource(t, `interface Sized { readonly size: number; }
 function copy(value: Sized): void { const result = { ...value }; }
 copy(new Set<number>());`)
-	// A Set going where Sized, a plain object type, is held stops at the argument (shape_fit.go), before
-	// the spread could see it.
+	// A Set going where Sized is held is a collection view's argument (collection_views.go), and the spread
+	// is a use no view allows, so it stops at the argument before the spread could see it (#8vcnjma).
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || !strings.HasSuffix(err.Error(), "main.a:3:6: stage 0 can't lower a Map or Set going where a plain object type is held yet") {
+	if !errors.As(err, &notYet) || !strings.HasSuffix(err.Error(), "main.a:3:6: stage 0 can't lower a Set passed into the parameter value, which its function uses other than by size, has, keys, forEach and clear (#8vcnjma) yet") {
 		t.Fatalf("want the Set's NotYet at the argument, got %v", err)
 	}
 }

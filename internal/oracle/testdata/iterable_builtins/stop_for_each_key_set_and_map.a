@@ -1,0 +1,24 @@
+// tsc's forEachKey handed a Set at one call and a Map at another, as builder.ts hands it Sets and
+// checker.ts:46733 a SymbolTable, a Map (#8vcnjma, wave 2). Natively a Set and a Map share one heap
+// kind, and keys() makes a SetIterator of one and a MapIterator of the other, so which to make is the
+// origins' to say, and these two disagree: the view stays not yet built. A set flag on the runtime's
+// map would lift this stop.
+export interface ReadonlyCollection<K> {
+    readonly size: number;
+    has(key: K): boolean;
+    keys(): IterableIterator<K>;
+}
+export function forEachKey<K, T>(map: ReadonlyCollection<K>, callback: (key: K) => T | undefined): T | undefined {
+    const iterator = map.keys();
+    for (const key of iterator) {
+        const result = callback(key);
+        if (result) {
+            return result;
+        }
+    }
+    return undefined;
+}
+const names = new Set<string>([`a${""}`, "b"]);
+const locals = new Map<string, number>([["c", 1]]);
+console.log(String(forEachKey(names, (name: string): string | undefined => name === "b" ? name : undefined)));
+console.log(String(forEachKey(locals, (name: string): string | undefined => name)));

@@ -1,0 +1,1 @@
+internal/oracle/testdata/iterable_builtins/stop_passed_on.a:17:18: stage 0 can't lower a Set passed into the parameter items, read 2 times where one for-of over it is its only use (#8vcnjma) yet

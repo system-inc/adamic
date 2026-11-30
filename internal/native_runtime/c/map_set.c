@@ -187,6 +187,10 @@ bool adamic_collection_iterator_is(const void *value) {
 	return next != NULL && next->code == collection_next;
 }
 
+bool adamic_map_is(const void *value) {
+	return value != NULL && ((const adamic_heap *)value)->kind == adamic_kind_map;
+}
+
 static adamic_object *collection_iterator(adamic_map *collection, int part, int key, int value, bool set, bool planned) {
 	adamic_object *state = adamic_object_new(&state_shape);
 	state->slots[0].reference = adamic_map_iterate(collection);

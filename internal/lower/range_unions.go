@@ -77,7 +77,7 @@ func rangeUnionOf(expression ir.Expression) rangeUnion {
 	}
 	switch expression.(type) {
 	case ir.ArrayIsArray, ir.CheckedCast, ir.DynamicKeyedProperty, ir.DynamicProperty, ir.ErrorToString,
-		ir.IsCollectionIterator, ir.IsGenerator, ir.IsRegExpGroups, ir.JSONStringify, ir.ObjectTag, ir.OwnFunction,
+		ir.IsCollectionIterator, ir.IsGenerator, ir.IsMapOrSet, ir.IsRegExpGroups, ir.JSONStringify, ir.ObjectTag, ir.OwnFunction,
 		ir.TypeOf, ir.UnionToString, ir.UnknownKind, ir.ViewElement:
 		return rangeUnionDispatches
 	case ir.BoundMethod, ir.HasAccessor, ir.HasOwn, ir.InstanceOf, ir.JSONEncode, ir.ObjectKeys,
