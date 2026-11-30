@@ -476,6 +476,11 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 			}
 		}
 	}
+	if err := lowering.checkUnionReferenceReads(); err != nil || lowering.firstLinkTraps {
+		if err = lowering.firstLinkPass("checkUnionReferenceReads", false, err, lowering.checkUnionReferenceReads); err != nil {
+			return nil, err
+		}
+	}
 	readiness(lowering.result)
 	borrow(lowering.result)
 	counters(lowering.result)
@@ -512,6 +517,7 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 }
 
 type lowering struct {
+	unionReferenceReads       []unionReferenceRead
 	inspectorRequireKnown     bool // Lazy, immutable program facts; no IR or unit ownership.
 	inspectorRequirePresent   bool
 	programClassesKnown       bool // programClassesConvert's answer, read once per program.
