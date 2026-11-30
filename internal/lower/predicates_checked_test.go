@@ -269,7 +269,7 @@ func TestCheckedPredicateTypelessNonAssertionIsNotYet(t *testing.T) {
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			l := &lowering{program: loaded, result: program}
-			statements, err := l.checkedPredicateCheck(node, node, declaration.Value, nil, nil, probe.result, probe.falseToo, nil, func(string) string { return "condition check" })
+			statements, err := l.checkedPredicateCheck(node, node, declaration.Value, nil, nil, nil, probe.result, probe.falseToo, nil, func(string) string { return "condition check" })
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || notYet.What != "a checked predicate without a reifiable target" || notYet.Where != loaded.Where(node) {
 				t.Fatalf("want located typeless predicate NotYet, got %v", err)
