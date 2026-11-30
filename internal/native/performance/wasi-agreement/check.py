@@ -18,7 +18,7 @@ for p in sorted(rt.glob('*.c')):
  print('compile',p.name,flush=True);run([clang,*flags,'-I',str(rt),'-c',str(p),'-o',str(objects/(p.name+'.o'))])
 def build(name):
  src=root/(name+'.c');src.write_bytes(run([str(compiler),'c','internal/oracle/testdata/'+name+'.a']))
- out=root/(name+'.wasm');run([clang,*flags,'-Wno-unused-variable','-Wno-unused-but-set-variable','-Wno-unused-function','-Wno-unused-parameter','-Wno-self-assign','-I',str(rt),'-Wl,-z,stack-size=131072',str(src),*[str(p) for p in sorted(objects.glob('*.o'))],'-lm','-o',str(out)])
+ out=root/(name+'.wasm');run([clang,*flags,'-Wno-unused-variable','-Wno-unused-but-set-variable','-Wno-unused-function','-Wno-unused-parameter','-Wno-self-assign','-I',str(rt),'-Wl,-z,stack-size=131072','-Wl,--stack-first',str(src),*[str(p) for p in sorted(objects.glob('*.o'))],'-lm','-o',str(out)])
  return out
 observations={}
 for name in fixtures:
