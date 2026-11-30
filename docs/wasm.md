@@ -19,7 +19,7 @@ clang target flag.
 | `adamic.c` signals | SIGPIPE handling and SIGTERM/SIGINT/SIGHUP flushing are compiled out. WASI has no process signals; there is no public runtime signal API to reach. Ordinary output, flush, explicit panics and exit 70 remain. |
 | Atomics | The only runtime atomics here are `atomic_signal_fence` in the output buffer. They compile unchanged; these are compiler fences, not shared-memory synchronization. |
 | Threads, pool, `_Thread_local`, `parallel.c` | None exists in the base checkout (`ef3d907`). No threading API was stubbed and no sequential `parallelMap` fallback was implemented. The compiler unit must emit a sequential loop, like the Node witness, when that operation arrives. |
-| `stack.c` | No `getrlimit`. The constructor uses wasm-ld's `__stack_low` plus a 16 KiB panic margin. Generated `ADAMIC_CHECK_STACK` checks linear-memory frames. The tests reserve a 128 KiB stack and independently protect its bottom 32 bytes with a canary. |
+| `stack.c` | No `getrlimit`. The constructor uses wasm-ld's `__stack_low` plus a 16 KiB panic margin. Generated `ADAMIC_CHECK_STACK` checks linear-memory frames. Modules reserve a 128 KiB stack below their data (`-Wl,-z,stack-size=131072 -Wl,--stack-first`), so a frame that runs past it traps at address 0 rather than writing over static data. The tests independently protect its bottom 32 bytes with a canary. |
 | Engine call stack | Functions without linear-memory frames can exhaust the engine's separate call stack first. Two oracle fixtures demonstrate this limitation below. A balanced call-depth guard in compiler output, or a tested host strategy preserving buffered output and panic semantics, is still needed. |
 | `input.c` | `open`, `read`, `write`, `close` and `fstat` go through WASI libc. Empty read/write paths are normalized to ENOENT; `fstat` identifies a directory before `fd_read`, whose EBADF otherwise differs from Node's EISDIR. UTF-8 decoding is unchanged. |
 | `directory.c` | `opendir`, `readdir`, `lstat` and `stat` go through WASI libc. Directory listing and file status work inside preopened directories. No host filesystem is granted implicitly. |
@@ -59,7 +59,7 @@ all runtime C itself, and links each fixture with:
 clang --target=wasm32-wasi --sysroot="$WASI_SYSROOT" \
   -DADAMIC_TARGET_WASI=1 -std=c11 -Wall -Wextra -Werror -pedantic \
   -O2 -ffp-contract=off -fno-optimize-sibling-calls \
-  -Wl,-z,stack-size=131072 -Wl,--export=__stack_low \
+  -Wl,-z,stack-size=131072 -Wl,--stack-first -Wl,--export=__stack_low \
   -I runtime-directory main.c runtime-objects/*.o -lm -o main.wasm
 node --disable-warning=ExperimentalWarning internal/native/wasm/run.mjs main.wasm
 ```
