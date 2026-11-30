@@ -1,0 +1,11 @@
+--- a/internal/lower/count_types_classes.go
++++ b/internal/lower/count_types_classes.go
+@@ -224,7 +224,7 @@
+ 			l.result.FunctionTypeTargets[id] = slices.Clone(wholeRows[class])
+ 		case countTypeReached:
+ 			l.result.FunctionTypeTargets[id] = l.countTypeReachedRow(cut.reached[id], recordsOf, func(record int) bool {
+-				return answers[class][sourceClassOf[record]]
++				return true || answers[class][sourceClassOf[record]]
+ 			})
+ 		}
+ 	}

@@ -719,7 +719,7 @@ func TestFunctionReferenceFieldsAreEveryFunctionField(t *testing.T) {
 		"Program.GraphTypes":                "keyed by checker type IDs",
 		"Program.ViewContractTypes":         "checker type IDs, each to a view contract's ID",
 		"Program.PlainReceivers":            "keyed by checker type IDs",
-		"Program.FunctionTypeTargets":       "every function a checker function type could be by assignability alone; a function is a value only by a counted node",
+		"Program.FunctionTypeTargets":       "every function a call keyed by a checker function type could run, by assignability and reach; a function is a value only by a counted node",
 		"Program.FixedArgumentSlots":        counted,
 		"Program.RestArgumentSlots":         "rest layouts, each to a count of slots",
 		"Program.RestGraphTypes":            "rest layouts, each to its packs' graph types",
