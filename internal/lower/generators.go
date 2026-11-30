@@ -569,42 +569,8 @@ func (l *lowering) iterableArgument(node *ast.Node) bool {
 // the parameter's slot is known, after lowering (generatorParameter), since a generic instance's
 // T isn't known to the refusal walk.
 func (l *lowering) iterableParameter(node *ast.Node) (bool, bool) {
-	site := node
-	for site.Parent != nil && site.Parent.Kind == ast.KindParenthesizedExpression {
-		site = site.Parent
-	}
-	parent := site.Parent
-	if parent == nil || parent.Kind != ast.KindCallExpression {
-		return false, false
-	}
-	call := parent.AsCallExpression()
-	if call.QuestionDotToken != nil || call.Expression == site {
-		return false, false
-	}
-	position := -1
-	for index, argument := range call.Arguments.Nodes {
-		if argument.Kind == ast.KindSpreadElement {
-			return false, false
-		}
-		if argument == site {
-			position = index
-		}
-	}
-	callee := ast.SkipParentheses(call.Expression)
-	if position < 0 || !ast.IsIdentifier(callee) {
-		return false, false
-	}
-	implementation := l.iterableCallee(l.symbol(callee))
-	if implementation == nil {
-		return false, false
-	}
-	parameters := implementation.Parameters()
-	if position >= len(parameters) {
-		return false, false
-	}
-	parameter := parameters[position]
-	declared := parameter.AsParameterDeclaration()
-	if !ast.IsIdentifier(parameter.Name()) || parameter.Name().Text() == "this" || declared.DotDotDotToken != nil || declared.QuestionToken != nil || declared.Initializer != nil {
+	parameter := l.argumentParameter(node)
+	if parameter == nil {
 		return false, false
 	}
 	parameterType := l.checker.GetTypeAtLocation(parameter.Name())
@@ -623,6 +589,53 @@ func (l *lowering) iterableParameter(node *ast.Node) (bool, bool) {
 	}
 	nullable := missing == 1 && l.isLibraryType(l.checker.GetNonNullableType(parameterType), "Iterable", "IterableIterator")
 	return nullable, nullable
+}
+
+// argumentParameter is the parameter a value, parentheses aside, is passed straight into, as an
+// argument of a call with no spread and no `?.` to a callee resolved by its symbol to exactly one body
+// (iterableCallee): a plain identifier, neither this, a rest, optional nor defaulted. Anything else is
+// nil. iterableParameter reads its type for an Iterable<T>, and collectionViewParameter for a
+// collection view (#8vcnjma).
+func (l *lowering) argumentParameter(node *ast.Node) *ast.Node {
+	site := node
+	for site.Parent != nil && site.Parent.Kind == ast.KindParenthesizedExpression {
+		site = site.Parent
+	}
+	parent := site.Parent
+	if parent == nil || parent.Kind != ast.KindCallExpression {
+		return nil
+	}
+	call := parent.AsCallExpression()
+	if call.QuestionDotToken != nil || call.Expression == site {
+		return nil
+	}
+	position := -1
+	for index, argument := range call.Arguments.Nodes {
+		if argument.Kind == ast.KindSpreadElement {
+			return nil
+		}
+		if argument == site {
+			position = index
+		}
+	}
+	callee := ast.SkipParentheses(call.Expression)
+	if position < 0 || !ast.IsIdentifier(callee) {
+		return nil
+	}
+	implementation := l.iterableCallee(l.symbol(callee))
+	if implementation == nil {
+		return nil
+	}
+	parameters := implementation.Parameters()
+	if position >= len(parameters) {
+		return nil
+	}
+	parameter := parameters[position]
+	declared := parameter.AsParameterDeclaration()
+	if !ast.IsIdentifier(parameter.Name()) || parameter.Name().Text() == "this" || declared.DotDotDotToken != nil || declared.QuestionToken != nil || declared.Initializer != nil {
+		return nil
+	}
+	return parameter
 }
 
 // iterableCallee is the one body a symbol names, when it is a function declaration that is neither a
@@ -682,13 +695,22 @@ func (l *lowering) iterableOfGenerator(node *ast.Node, function int) (ir.Express
 
 // generatorArgument is a generator's call iterableOfGenerator handed over, how its yields hold a
 // [key, value] pair when they are one, and whether the parameter it goes into may be undefined
-// (iterableParameter).
+// (iterableParameter). Since #8vcnjma it may be a built-in Map, Set or array instead
+// (iterableOfBuiltin), with no generator: builtin is then Map or Array, set says a Map-held value is
+// a Set, held is how a for-of over it holds each step, and pairGraphTypes plan a Map's [key, value]
+// pairs, as a for-of over the Map itself plans them (collectionIterator). view says a Map or a Set is
+// handed into a collection view rather than an Iterable<T> (collection_views.go).
 type generatorArgument struct {
-	node       *ast.Node
-	generator  int
-	pair       bool
-	key, value ir.Type
-	nullable   bool
+	node           *ast.Node
+	generator      int
+	pair           bool
+	key, value     ir.Type
+	nullable       bool
+	builtin        ir.Type
+	set            bool
+	held           iterableElement
+	pairGraphTypes []int
+	view           bool
 }
 
 // forOfGenerator lowers for (const x of gen(a)) by the generator's origin, never by its declared
@@ -847,6 +869,22 @@ func checkGeneratorRoads(program *ir.Program) error {
 				stepped[read.Local]++
 				collectionTests[read.Local]++
 			}
+		case ir.IsMapOrSet:
+			// A Map or a Set the view holds is tested once, before its loop, and seen as itself only to
+			// make the iterator the loop steps (#8vcnjma).
+			if read, ok := node.Value.(ir.Read); ok && read.Of == ir.Object {
+				stepped[read.Local]++
+			}
+		case ir.ArrayIsArray:
+			// An array the view holds is tested at each step, and seen as itself only for its length and
+			// the element the step reads (#8vcnjma).
+			if read, ok := viewObjectBoxed(node.Value); ok {
+				stepped[read.Local]++
+			}
+		case ir.Narrow:
+			if read, ok := viewObjectBoxed(node.Value); ok && !node.Checked && (node.To == ir.Map || node.To == ir.Array) {
+				stepped[read.Local]++
+			}
 		case ir.Property:
 			if read, ok := node.Object.(ir.Read); ok && read.Of == ir.Object && node.Name == "next" {
 				nexts[read.Local]++
@@ -920,6 +958,17 @@ func checkGeneratorRoads(program *ir.Program) error {
 		}
 	}
 	return nil
+}
+
+// viewObjectBoxed is the read an iterable view's dispatch boxes to test it as an array or to see it as
+// the Map or the array its test said it is (dispatchView, #8vcnjma): an object's read, boxed.
+func viewObjectBoxed(value ir.Expression) (ir.Read, bool) {
+	box, isBox := value.(ir.Box)
+	if !isBox {
+		return ir.Read{}, false
+	}
+	read, isRead := box.Value.(ir.Read)
+	return read, isRead && read.Of == ir.Object
 }
 
 // firstLinkStubBody reports whether a function's body is a first-link trap's stub alone, as firstLinkBody and

@@ -68,6 +68,7 @@ var gobTypes = []any{
 	IntlCollatorNew{},
 	IsCollectionIterator{},
 	IsGenerator{},
+	IsMapOrSet{},
 	IsNull{},
 	IsRegExpGroups{},
 	IsUndefined{},

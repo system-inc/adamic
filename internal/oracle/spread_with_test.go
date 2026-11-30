@@ -130,15 +130,16 @@ func TestSpreadWithAgrees(t *testing.T) {
 // What keeps its stop, each where and in the words it stops: a SpreadWith literal whose source may hold an accessor
 // as an own key, an object literal's, stops by the accessor registry, since adamic_object_spread_with passes over
 // an accessor that Node's spread runs and copies (spreadAccessorClass); and one whose source's view may hold a
-// library type's storage, an array or a typed array, is refused by checkLibrarySpreads, and a Map, a Set, a Node
-// host value or a function (#ppkjh2p) stops earlier, where it's passed to a plain object type, so those storages never reach the run-time stop
+// library type's storage, an array or a typed array, is refused by checkLibrarySpreads; a Map or a Set stops earlier,
+// where it's passed into a collection view its spread uses past its members (#8vcnjma); and a Node host value or a
+// function (#ppkjh2p) stops where it's passed to a plain object type, so those storages never reach the run-time stop
 // (TestSpreadWithSourceBackstop). If a stop
 // goes missing, the program is run natively under the sanitizers and its run is part of the failure.
 func TestSpreadWithStops(t *testing.T) {
 	t.Parallel()
 	const accessor = "which adamic_object_spread_with doesn't copy yet (#vjvcnnj)"
 	const library = "an object spread through a view that may hold library class "
-	const collection = "a Map or Set going where a plain object type is held"
+	const collection = "passed into the parameter source, which its function uses other than by size, has, keys, forEach and clear (#8vcnjma)"
 	// An accessor row's words end the stop's, naming what reaches it. A refused row is checkLibrarySpreads' Refused,
 	// every other a NotYet.
 	for _, pin := range []struct {

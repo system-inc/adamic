@@ -1,0 +1,1 @@
+internal/oracle/testdata/iterable_builtins/stop_user_iterable.a:6:25: stage 0 can't lower a view over an iterable of unproven origin (a value made by ObjectLiteral) yet
