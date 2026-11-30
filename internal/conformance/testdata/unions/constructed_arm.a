@@ -1,0 +1,32 @@
+// Spec: `adamic/no-optional-widening`
+// Expect: refused optional property resolution in Predicted absent from structural source
+//
+// unions/unconstructed_arm.a with one construction site, so the guard has something to judge (#4qaq6c6).
+// `shaped` is typed `{ readonly kind: "predicted" }`, but the value behind it carries a resolution, and tsc
+// accepts it as a Predicted, whose `resolution?: never` it then breaks. Adamic refuses the widening at the
+// construction site. Mutant: delete the `const predicted` line and its use, and this case lowers, so the
+// refusal it pins is only as real as the construction site that reaches it.
+interface Observed {
+    readonly kind: "observed";
+    readonly resolution: number;
+}
+interface Predicted {
+    readonly kind: "predicted";
+    readonly resolution?: never;
+}
+type Structure = Observed | Predicted;
+
+function describe(structure: Structure): string {
+    switch (structure.kind) {
+        case "observed":
+            return "observed at " + String(structure.resolution);
+        case "predicted":
+            return "predicted";
+    }
+}
+
+const raw = { kind: "predicted" as const, resolution: 1.5 };
+const shaped: { readonly kind: "predicted" } = raw;
+const predicted: Predicted = shaped;
+console.log(describe({ kind: "observed", resolution: 2.5 }));
+console.log(describe(predicted));
