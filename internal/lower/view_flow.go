@@ -153,6 +153,7 @@ func (l *lowering) noteFlowDead(graph *allocationFlowGraph) *allocationFlowGraph
 				l.flowDead = map[int]bool{}
 			}
 			l.flowDead[function] = true
+			l.w12NoteDead(function)
 		}
 	}
 	return graph

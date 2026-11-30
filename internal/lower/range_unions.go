@@ -169,6 +169,8 @@ func (l *lowering) checkRangeUnionReads() error {
 			for _, operand := range stopped {
 				if operand != nil && operand.Type() == ir.Union && operands.held(operand) {
 					refused = &NotYet{Where: l.stopWhere(site), What: road + " in " + where + ", whose operand may be a range type's value held as a union, where a NodeArray may stand for it"}
+					w12NoteStack(refused)
+					l.w12SiteDetail("checkRangeUnionReads", site)
 					return false
 				}
 			}

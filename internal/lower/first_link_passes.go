@@ -84,6 +84,7 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 			row.Suspect = row.Suspect || index > 0
 			if row.Kind == "Error" {
 				// It names no site to place, and running the pass again could meet it again.
+				l.w12Cause(name, row, stop, nil, "Error: neither a NotYet nor a Refused")
 				l.firstLinkRecord(row, nil)
 				l.firstLinkRewriteSkip(name, rewrites)
 				l.firstLinkJudgmentAbandon(name, rewrites, row)
@@ -97,6 +98,7 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 			_, echo := l.firstLinkTrappedAt(unit)
 			switch {
 			case unit == nil || seen[row.Site]:
+				l.w12Cause(name, row, stop, unit, l.w12GapRule(row.Site, unit, seen[row.Site]))
 				row.Kind, row.Reason = "Gap", row.Kind+": "+row.Reason
 				l.firstLinkRecord(row, nil)
 				l.firstLinkRewriteSkip(name, rewrites)
@@ -104,6 +106,7 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 				rerun = false
 				continue
 			case echo:
+				l.w12Cause(name, row, stop, unit, "Echo: the stop places in "+l.firstLinkUnitName(unit)+", a unit trapped already")
 				row.Unit, row.Echo = l.firstLinkUnitName(unit), true
 				l.firstLinkRecord(row, nil)
 				l.firstLinkRewriteSkip(name, rewrites)
@@ -148,6 +151,7 @@ func (findings *firstLinkFindings) add(stop error) {
 	if findings.found[text] {
 		return
 	}
+	w12NoteStack(stop)
 	if findings.found == nil {
 		findings.found = map[string]bool{}
 	}

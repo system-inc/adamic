@@ -324,7 +324,10 @@ func (l *lowering) checkCountTargetsCalled() error {
 		if call.function >= 0 {
 			inside = l.result.Functions[call.function].Name
 		}
-		return &NotYet{Where: l.stopWhere(stopSite{function: call.function, statement: call.statement}), What: words + ", in " + inside}
+		made := &NotYet{Where: l.stopWhere(stopSite{function: call.function, statement: call.statement}), What: words + ", in " + inside}
+		w12NoteStack(made)
+		l.w12SiteDetail("checkCountTargetsCalled", stopSite{function: call.function, statement: call.statement})
+		return made
 	}
 	if len(l.uncalledCountTargets) != 0 {
 		for _, call := range countTypeCalls(l.result) {

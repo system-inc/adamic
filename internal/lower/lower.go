@@ -493,6 +493,7 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 	}
 	// After the last pass: no function reference is added past here, so every function a flow graph
 	// took to never run must still be named by nothing (view_flow.go's runningFunctions).
+	lowering.w12FlowLiveness()
 	if err := checkFlowLiveness(lowering.result, lowering.flowDead); err != nil || lowering.firstLinkTraps {
 		if err = lowering.firstLinkPass("checkFlowLiveness", false, err, func() error { return checkFlowLiveness(lowering.result, lowering.flowDead) }); err != nil {
 			return nil, err
