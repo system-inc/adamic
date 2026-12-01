@@ -256,6 +256,10 @@ reads internal/lower stage3/fixtures/cycles/trace.json.gz
 # its own so no product of lower's keys on report.py (#nm7z8fv).
 reads internal/lower/firstlinkphases stage3/firstlink/report.py
 reads internal/lower/firstlinkphases internal/lower/*.go
+# TestNoAdamicFileImportsNodeOrTypeScript, internal/extensionclaimguard/extension_claim_guard_test.go:46: it walks every
+# .a in the tree and holds each one's imports to lower's claim rule, a test-only package of its own so an edit to any .a
+# reruns one small guard and never internal/lower or its products' holders (#w3h2sx6).
+reads internal/extensionclaimguard *.a
 # TestNbodyIndexedElementsBorrow — internal/native/element_borrow_test.go:18
 # TestNbodyBorrowedLoopC — internal/native/loop_borrow_test.go:64
 # TestLoopArrayHoldC — internal/native/loop_borrow_test.go:120
