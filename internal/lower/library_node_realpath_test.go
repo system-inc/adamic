@@ -24,7 +24,7 @@ func TestNodeRealpathNativeForms(t *testing.T) {
 	} {
 		t.Run(source, func(t *testing.T) {
 			t.Parallel()
-			program, err := lowerSource(t, source)
+			program, err := lowerSourceAs(t, source, ".ts")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -58,7 +58,7 @@ func TestNodeRealpathNativeRefusals(t *testing.T) {
 	} {
 		t.Run(one.source, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, `import fs from 'node:fs'; import {Buffer} from 'node:buffer'; `+one.source)
+			_, err := lowerSourceAs(t, `import fs from 'node:fs'; import {Buffer} from 'node:buffer'; `+one.source, ".ts")
 			var gap *NotYet
 			if !errors.As(err, &gap) || !strings.Contains(gap.What, one.reason) {
 				t.Fatalf("want %s, got %v", one.reason, err)
@@ -167,7 +167,7 @@ func TestNodeRealpathPlainUsesAndOptions(t *testing.T) {
 	} {
 		t.Run(source, func(t *testing.T) {
 			t.Parallel()
-			if _, err := lowerSource(t, source); err != nil {
+			if _, err := lowerSourceAs(t, source, ".ts"); err != nil {
 				t.Fatal(err)
 			}
 		})
@@ -178,7 +178,7 @@ func TestNodeRealpathPlainUsesAndOptions(t *testing.T) {
 	} {
 		t.Run(source, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, source)
+			_, err := lowerSourceAs(t, source, ".ts")
 			var gap *NotYet
 			if !errors.As(err, &gap) || !strings.Contains(gap.What, "options") {
 				t.Fatalf("want named options NotYet, got %v", err)
@@ -198,7 +198,7 @@ func TestNodeRealpathPlainCallRefusals(t *testing.T) {
 	} {
 		t.Run(one.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, `import fs from 'node:fs'; import {Buffer} from 'node:buffer'; import {URL} from 'node:url'; `+one.source)
+			_, err := lowerSourceAs(t, `import fs from 'node:fs'; import {Buffer} from 'node:buffer'; import {URL} from 'node:url'; `+one.source, ".ts")
 			var gap *NotYet
 			if !errors.As(err, &gap) || !strings.Contains(gap.What, "node:fs.realpathSync") || !strings.Contains(gap.What, one.reason) {
 				t.Fatalf("want named plain realpath refusal %q, got %v", one.reason, err)
