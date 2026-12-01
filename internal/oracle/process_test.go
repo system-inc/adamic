@@ -65,7 +65,7 @@ func processOutputProgram(t *testing.T, source, mutation string) (string, string
 func processOutputSources(t *testing.T, source string) (*ir.Program, string, string) {
 	t.Helper()
 	directory := t.TempDir()
-	path := filepath.Join(directory, "main.a")
+	path := filepath.Join(directory, "main.ts")
 	if err := os.WriteFile(path, []byte("import 'node:process';\n"+source), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -406,7 +406,7 @@ func processExitArgument(t *testing.T, shard int) {
 		}
 		t.Run("argument="+argument, func(t *testing.T) {
 			t.Parallel()
-			path := filepath.Join(t.TempDir(), "main.a")
+			path := filepath.Join(t.TempDir(), "main.ts")
 			if err := os.WriteFile(path, []byte("import 'node:process'; process.exitCode = 7; console.log('exit argument'); process.exit("+argument+");"), 0o644); err != nil {
 				t.Fatal(err)
 			}
@@ -439,7 +439,7 @@ func TestProcessObjectsDoNotEscape(t *testing.T) {
 	for _, expression := range []string{"process", "process.env", "process.stdout", "process.stderr", "process.exit"} {
 		t.Run(expression, func(t *testing.T) {
 			t.Parallel()
-			path := filepath.Join(t.TempDir(), "main.a")
+			path := filepath.Join(t.TempDir(), "main.ts")
 			if err := os.WriteFile(path, []byte("import 'node:process'; const held = "+expression+";"), 0o644); err != nil {
 				t.Fatal(err)
 			}
@@ -468,7 +468,7 @@ func TestProcessObjectsDoNotEscape(t *testing.T) {
 	// stdoutEscapes: the alias used as a value stops by name, so stdout never escapes as an object (#1trc7d3).
 	t.Run("process.stdout escaping", func(t *testing.T) {
 		t.Parallel()
-		path := filepath.Join(t.TempDir(), "main.a")
+		path := filepath.Join(t.TempDir(), "main.ts")
 		if err := os.WriteFile(path, []byte("import 'node:process'; const held = process.stdout; const again = held;"), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -556,7 +556,7 @@ func TestProcessExitAssignmentResult_002(t *testing.T) {
 	processExitAssignmentResult(t, 2)
 }
 func processExitAssignmentResult(t *testing.T, shard int) {
-	path := filepath.Join(t.TempDir(), "main.a")
+	path := filepath.Join(t.TempDir(), "main.ts")
 	source := "import 'node:process'; const assigned=(process.exitCode=4294967297); console.log(String(assigned)); console.log(String(process.exitCode)); const cleared=(process.exitCode=undefined); console.log(String(cleared===undefined)); console.log(String(process.exitCode));"
 	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
 		t.Fatal(err)
@@ -572,7 +572,7 @@ func TestProcessExitNonnumericABI(t *testing.T) {
 	for _, source := range []string{"process.exit('2');", "process.exitCode='2';", "process.exit(null);", "process.exitCode=null;", "process.exitCode=1; process.exitCode+=1;", "process.exit(...[2]);"} {
 		t.Run(source, func(t *testing.T) {
 			t.Parallel()
-			path := filepath.Join(t.TempDir(), "main.a")
+			path := filepath.Join(t.TempDir(), "main.ts")
 			if err := os.WriteFile(path, []byte("import 'node:process'; "+source), 0600); err != nil {
 				t.Fatal(err)
 			}

@@ -75,15 +75,16 @@ func TestStaticWalkReachAdmissions(t *testing.T) {
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, probe.source)
+			extension := staticProgramExtension(probe.source)
+			_, err := lowerSourceAs(t, probe.source, extension)
 			if probe.want == "" {
 				if err != nil {
 					t.Fatalf("must lower: %v", err)
 				}
 				return
 			}
-			if err == nil || !strings.HasSuffix(err.Error(), "/main.a:"+probe.where+": "+probe.want) {
-				t.Errorf("got %v, want main.a:%s: %s", err, probe.where, probe.want)
+			if err == nil || !strings.HasSuffix(err.Error(), "/main"+extension+":"+probe.where+": "+probe.want) {
+				t.Errorf("got %v, want main%s:%s: %s", err, extension, probe.where, probe.want)
 			}
 		})
 	}
@@ -103,19 +104,29 @@ func TestPrepareStackTraceStaysStopped(t *testing.T) {
 	const replace = "(target: object): void => { console.log(`replaced ${typeof target}`); }"
 	for _, probe := range []struct{ name, source, where, want string }{
 		{"a typed write", "import 'node:process';\nError.prepareStackTrace = " + prepare + ";\nconsole.log('installed');\n", "2:1", "stage 0 can't lower node:globals.ErrorConstructor.prepareStackTrace yet"},
-		{"a write through any", "import 'node:process';\n(Error as any).prepareStackTrace = " + prepare + ";\nconsole.log('installed');\n", "2:2", "Adamic 0.1 refuses a cast the runtime can't check; use a proven upcast, narrow a discriminated union by its tag (`if (shape.kind !== 'Circle') panic('why')`), downcast along nominal class ancestry, or move the file to `.ts`, where a member cast is checked (adamic/no-unchecked-cast)"},
+		{"a write through any", "// A write through any needs no Node types, so this program imports none and is a .a.\n(Error as any).prepareStackTrace = " + prepare + ";\nconsole.log('installed');\n", "2:2", "Adamic 0.1 refuses a cast the runtime can't check; use a proven upcast, narrow a discriminated union by its tag (`if (shape.kind !== 'Circle') panic('why')`), downcast along nominal class ancestry, or move the file to `.ts`, where a member cast is checked (adamic/no-unchecked-cast)"},
 		{"Object.defineProperty", "import 'node:process';\nObject.defineProperty(Error, 'prepareStackTrace', { value: " + prepare + " });\nconsole.log('installed');\n", "2:1", "Adamic 0.1 refuses Object.defineProperty; property descriptors can change the presence, type or access behavior of fields; Adamic fields have a fixed shape and are plain loads and stores"},
 		{"captureStackTrace replaced", "import 'node:process';\nError.captureStackTrace = " + replace + ";\nconsole.log('installed');\n", "2:1", "stage 0 can't lower node:globals.ErrorConstructor.captureStackTrace written (fix: read or call Error.captureStackTrace) yet"},
 		{"captureStackTrace replaced through a view of Error", "import 'node:process';\n(Error as { captureStackTrace: (target: object) => void }).captureStackTrace = " + replace + ";\nconsole.log('installed');\n", "2:2", "stage 0 can't lower reading Error yet"},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, probe.source)
-			if err == nil || !strings.HasSuffix(err.Error(), "/main.a:"+probe.where+": "+probe.want) {
-				t.Errorf("got %v, want main.a:%s: %s", err, probe.where, probe.want)
+			extension := staticProgramExtension(probe.source)
+			_, err := lowerSourceAs(t, probe.source, extension)
+			if err == nil || !strings.HasSuffix(err.Error(), "/main"+extension+":"+probe.where+": "+probe.want) {
+				t.Errorf("got %v, want main%s:%s: %s", err, extension, probe.where, probe.want)
 			}
 		})
 	}
+}
+
+// staticProgramExtension is the extension a row's program is lowered as: .ts where it imports a Node module,
+// since a .a imports none, and .a otherwise.
+func staticProgramExtension(source string) string {
+	if strings.Contains(source, "'node:") {
+		return ".ts"
+	}
+	return ".a"
 }
 
 // The per-edge judgment's witness (Language, on #1451npc): a function declaration handed to a function
