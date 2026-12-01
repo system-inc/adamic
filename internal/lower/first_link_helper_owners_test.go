@@ -321,16 +321,21 @@ func TestFirstLinkHelperCycleUsedFromATableStaysLive(t *testing.T) {
 	owners.gapKeepsLive(t, owners.helpers...)
 }
 
-// A cycle reached only through a value stored in a table stays live: a closure of the second helper held among the
-// program's view origins, as view keeps a value cast to one, is a use no unit holds, so both helpers keep
-// their code with width trapped, and the stop in the first's code is a Gap.
+// A cycle reached only through an entry stored in a table a backend reads stays live: the program's method targets,
+// which the native backend reads, hold the second helper as a method signature with no other target, the entry
+// naming it and nothing else, a use no unit holds, so both helpers keep their code with width trapped, and the stop
+// in the first's code is a Gap. A table no backend reads is no root (firstLinkJudgmentOnlyFields), so the pin stores
+// it where only the table's root can keep it live; the exports table is TestFirstLinkHelperCycleUsedFromATableStaysLive's.
 func TestFirstLinkHelperCycleStoredInATableStaysLive(t *testing.T) {
 	t.Parallel()
 	owners := firstLinkOwnersLowering(t)
 	owners.narrow(owners.helpers[0])
 	owners.call(owners.helpers[0], owners.helpers[1])
 	owners.call(owners.helpers[1], owners.helpers[0])
-	owners.built.result.ViewOrigins = append(owners.built.result.ViewOrigins, ir.MakeClosure{Function: owners.helpers[1]})
+	if owners.built.result.MethodTargets == nil {
+		owners.built.result.MethodTargets = ir.SortedMap[int, []int]{}
+	}
+	owners.built.result.MethodTargets[owners.helpers[1]] = []int{}
 	owners.trapWidth(t)
 	owners.gapKeepsLive(t, owners.helpers...)
 }
@@ -366,6 +371,36 @@ func TestFirstLinkHelperUsedOnlyByAViewArrayRecordIsStubbed(t *testing.T) {
 		t.Errorf("TrapJudgmentsAbandoned: got %+v, want none", got)
 	}
 	owners.stubbed(t, true, "width's trap", owners.helpers...)
+}
+
+// A helper whose only use outside its trapped maker is a view origin is stubbed with its maker: the origin is the
+// value a cast to a view made in width's code, kept for lowering's view passes (cast_proof.go, view_arrays.go), which
+// no backend reads and which never runs, so it's no root (firstLinkJudgmentOnlyFields, #wavembw wall 14, Compiler's
+// ruling). width makes a closure of its first helper, the origin holds it, and once width traps the helper is
+// stubbed, so checkRangeUnionReads meets no narrow: no Gap and no judgment abandoned.
+// Mutant (first-link-helper-owners.mutants.md, D): the list emptied, so the origin is a table that keeps the helper
+// live, and the pass's stop in it is a Gap.
+func TestFirstLinkHelperUsedOnlyByAViewOriginIsStubbed(t *testing.T) {
+	t.Parallel()
+	owners := firstLinkOwnersLowering(t)
+	built := owners.built
+	owners.narrow(owners.helpers[0])
+	origin := ir.MakeClosure{Function: owners.helpers[0]}
+	made := len(built.result.Locals)
+	built.result.Locals = append(built.result.Locals, ir.Local{Name: "origin", Type: ir.Object, Function: owners.width})
+	built.result.Functions[owners.width].Body = append([]ir.Statement{ir.Declare{Local: made, Value: origin}}, built.result.Functions[owners.width].Body...)
+	built.result.ViewOrigins = append(built.result.ViewOrigins, origin)
+	owners.trapWidth(t)
+	if err := built.firstLinkPass("checkRangeUnionReads", false, owners.checkRangeUnionReads(), owners.checkRangeUnionReads); err != nil {
+		t.Fatalf("the pass: got %v, want nil", err)
+	}
+	if rows := firstLinkLocalSites(&ir.Program{Traps: built.traps[owners.rowsBeforeThePass:]}); len(rows) != 0 {
+		t.Fatalf("rows: got %+v, want none: a helper only a view origin uses was kept live, so the pass met its narrow, a Gap", rows)
+	}
+	if got := built.result.TrapJudgmentsAbandoned; len(got) != 0 {
+		t.Errorf("TrapJudgmentsAbandoned: got %+v, want none", got)
+	}
+	owners.stubbed(t, true, "width's trap", owners.helpers[0])
 }
 
 // A helper a view-array record uses and a table a backend reads names too stays live: the exports table, which the

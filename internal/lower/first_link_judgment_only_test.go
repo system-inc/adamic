@@ -20,9 +20,9 @@ var firstLinkBackends = []string{"../native", "../javascript", "../flow", "../wo
 
 // firstLinkKeptRoots are the program's tables that can hold a reference to a function, that no backend names, and
 // that still count as a table, a root that keeps every helper it names live, each with why it isn't judgment-only.
-var firstLinkKeptRoots = map[string]string{
-	"ViewOrigins": "each view cast's origin value, read by lowering's cast proof and view passes (cast_proof.go, view_arrays.go) and by no backend; not ruled judgment-only (#wavembw wall 14 rules ViewArrayUses and ViewArrayCasts alone), so it stays a root, failing closed",
-}
+// None is today: a field no backend names is no root (#wavembw wall 14, Compiler's ruling), so one kept here needs a
+// ruling of its own.
+var firstLinkKeptRoots = map[string]string{}
 
 // firstLinkBackendNames is every name a selector in the backends' non-test files selects, a field's or a method's,
 // on any receiver: a field of Program's is named by a backend when its name is among them. A name some other type

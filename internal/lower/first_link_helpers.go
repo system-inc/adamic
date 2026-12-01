@@ -168,13 +168,14 @@ func (l *lowering) firstLinkHelperUses() map[int][]firstLinkHelperUse {
 }
 
 // firstLinkJudgmentOnlyFields are the program's tables only a judging pass reads, never a backend: each copies a value
-// lowering made in some unit's code, for checkViewArrays to judge, and is never code that runs. A helper used there is
-// used by that unit's code, which the walk of its body or statement finds; counted as a table, the copy kept a helper
-// whose every owner was trapped live forever, its stop a Gap (narrowed_union_member and cast_array_arm on tsc,
-// J-sv2176c; #wavembw wall 14, Compiler's ruling). TestFirstLinkJudgmentOnlyFieldsNoBackendReads holds each to a field
-// internal/native, internal/javascript, internal/flow and internal/worker never name, so a field a backend starts to
-// read leaves this list and is a table again.
-var firstLinkJudgmentOnlyFields = map[string]bool{"ViewArrayUses": true, "ViewArrayCasts": true}
+// lowering made in some unit's code, for lowering's view passes to judge (checkViewArrays, the cast proof), and is
+// never code that runs. A field no backend names is no root: the rule decides which tables are, not a pin (#wavembw
+// wall 14, Compiler's ruling). A helper used there is used by that unit's code, which the walk of its body or
+// statement finds; counted as a table, the copy kept a helper whose every owner was trapped live forever, its stop a
+// Gap (narrowed_union_member and cast_array_arm on tsc, J-sv2176c). TestFirstLinkJudgmentOnlyFieldsNoBackendReads
+// holds each to a field internal/native, internal/javascript, internal/flow and internal/worker never name, so a
+// field a backend starts to read leaves this list and is a table again.
+var firstLinkJudgmentOnlyFields = map[string]bool{"ViewArrayUses": true, "ViewArrayCasts": true, "ViewOrigins": true}
 
 // firstLinkFunctionReferences notes every function index value holds in a field functionReferenceFields names, at
 // its offset, key being the type and name of the field holding value ("Call.Function"), or "" for none. seen keeps a
