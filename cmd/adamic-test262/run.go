@@ -396,6 +396,8 @@ func dependentProgram(program string) bool {
 }
 
 var nativeEnvironment = []string{
+	// Leaks off: decide reads a pass from both exits and stdout and stderr, and with abort_on_error a leak report would
+	// end a passing test on SIGABRT, a crash. A known exception to "under sanitizers means leaks too" (#anpw271).
 	"ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:halt_on_error=1",
 	"UBSAN_OPTIONS=halt_on_error=1:abort_on_error=1",
 }
