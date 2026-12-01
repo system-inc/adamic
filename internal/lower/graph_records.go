@@ -1,6 +1,8 @@
 package lower
 
 import (
+	"fmt"
+
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/system-inc/adamic/internal/fresh"
@@ -67,6 +69,13 @@ func (f *cycleFinder) judgeRecordSlots() {
 			}
 			stop = f.l.notYet(f.l.writeSites[note.write.Site-1].node, what)
 		}
+		if w13 {
+			holder := "?"
+			if note.write.Site > 0 && f.l.writeSites[note.write.Site-1].holder != nil {
+				holder = f.l.checker.TypeToString(f.l.writeSites[note.write.Site-1].holder)
+			}
+			w13RecordSlots[stop.Error()] = fmt.Sprintf("%v %s of %s", note.write.Kind, note.write.Name, holder)
+		}
 		if !gather {
 			f.recordStop = stop
 			return
@@ -77,6 +86,9 @@ func (f *cycleFinder) judgeRecordSlots() {
 	for _, note := range f.recordCells {
 		if f.unselectedRecord(note.records) && !f.l.firstLinkSkips(f.l.localNodes[note.local]) {
 			stop := f.l.notYet(f.l.localNodes[note.local], "a record held by '"+f.l.result.Locals[note.local].Name+"', a variable a function value captures and the program assigns again, on a cycle, in a graph program: a record of a type the program's graph doesn't select can't join a graph region")
+			if w13 {
+				w13RecordSlots[stop.Error()] = "cell " + f.l.result.Locals[note.local].Name
+			}
 			if !gather {
 				f.recordStop = stop
 				return

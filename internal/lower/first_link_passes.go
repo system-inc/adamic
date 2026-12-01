@@ -55,6 +55,10 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 	if !l.firstLinkTraps {
 		return err
 	}
+	// The probe's labels (w13_probe.go): the time until the next pass's firstLinkPass is "after" this one, its
+	// successor's first run, which lower.go runs before handing it here.
+	w13Enter("pass " + name + ": traps")
+	defer w13Enter("after pass " + name)
 	// spent abandons the pass, its row made here, in firstLinkPass's own body, so the row carries the pass's
 	// name as every other row this pass makes does (firstlinkphases reads a phase only where it can).
 	spent := func() bool {
@@ -91,6 +95,7 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 			}
 			row.Suspect = row.Suspect || index > 0
 			if row.Kind == "Error" {
+				w13Taken(name, "error", row)
 				// It names no site to place, and running the pass again could meet it again.
 				l.firstLinkRecord(row, nil)
 				l.firstLinkRewriteSkip(name, rewrites)
@@ -100,6 +105,7 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 			}
 			unit := l.firstLinkPassUnit(row.Site)
 			if firstLinkWithin(unit, trapped) {
+				w13Taken(name, "withinThisRunsTrap", row)
 				continue
 			}
 			words := row.Kind + ": " + row.Reason
@@ -112,17 +118,20 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 			// new finding at a recorded site is recorded, as the unit's own row, its unit trapped already.
 			if isGathered && seen[row.Site] && unit != nil {
 				if recorded[key] {
+					w13Taken(name, "repeat", row)
 					l.firstLinkRepeatPassedOver(name, row.Site, words)
 					continue
 				}
 				recorded[key], recordedNew = true, true
 				row.Unit = l.firstLinkUnitName(unit)
+				w13Taken(name, "newWordsAtASeenSite", row)
 				l.firstLinkRecord(row, nil)
 				continue
 			}
 			_, echo := l.firstLinkTrappedAt(unit)
 			switch {
 			case unit == nil || seen[row.Site]:
+				w13Taken(name, "gap", row)
 				row.Kind, row.Reason = "Gap", row.Kind+": "+row.Reason
 				l.firstLinkRecord(row, nil)
 				l.firstLinkRewriteSkip(name, rewrites)
@@ -130,6 +139,7 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 				rerun = false
 				continue
 			case echo:
+				w13Taken(name, "echo", row)
 				row.Unit, row.Echo = l.firstLinkUnitName(unit), true
 				l.firstLinkRecord(row, nil)
 				l.firstLinkRewriteSkip(name, rewrites)
@@ -141,6 +151,7 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 			recorded[key], recordedNew = true, true
 			trapped[unit] = true
 			row.Unit = l.firstLinkUnitName(unit)
+			w13Taken(name, "trap", row)
 			l.firstLinkStubUnit(unit, l.firstLinkRecord(row, unit))
 		}
 		// A gathered run that recorded nothing new met only what earlier runs recorded, so a run again would too.
@@ -157,7 +168,9 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 		if spent() {
 			return nil
 		}
+		w13Enter("pass " + name + ": run again")
 		err = run()
+		w13Enter("pass " + name + ": traps")
 	}
 }
 

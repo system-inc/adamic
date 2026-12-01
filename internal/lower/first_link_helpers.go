@@ -1,6 +1,7 @@
 package lower
 
 import (
+	"fmt"
 	"reflect"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
@@ -116,7 +117,12 @@ func (l *lowering) firstLinkStubHelpers() {
 type firstLinkHelperUse struct {
 	function  int
 	statement *ast.Node
+	table     string
 }
+
+// w14Leaf is the probe's last int field firstLinkFunctionReferences read, so a table use can name the field holding
+// it. Never for main.
+var w14Leaf string
 
 // firstLinkHelperUses is every reference to each noted helper: from each function's body, from each statement of
 // Main by the top-level statement whose IR holds it, and from the program's tables, which no unit holds. Locals are
@@ -126,6 +132,9 @@ func (l *lowering) firstLinkHelperUses() map[int][]firstLinkHelperUse {
 	note := func(use firstLinkHelperUse) func(int) {
 		return func(function int) {
 			if _, helper := l.firstLinkHelperUnits[function]; helper {
+				if use.function < 0 && use.statement == nil {
+					use.table += "." + w14Leaf
+				}
 				uses[function] = append(uses[function], use)
 			}
 		}
@@ -148,6 +157,7 @@ func (l *lowering) firstLinkHelperUses() map[int][]firstLinkHelperUse {
 			use := firstLinkHelperUse{function: index}
 			if name != "Body" {
 				use.function = -1
+				use.table = fmt.Sprintf("Functions[%d:%s].%s", index, l.result.Functions[index].Name, name)
 			}
 			firstLinkFunctionReferences(function.Field(field), name, map[uintptr]bool{}, note(use))
 		}
@@ -158,7 +168,7 @@ func (l *lowering) firstLinkHelperUses() map[int][]firstLinkHelperUse {
 		if name == "Main" || name == "Functions" || name == "Locals" || !program.Type().Field(field).IsExported() {
 			continue
 		}
-		firstLinkFunctionReferences(program.Field(field), name, map[uintptr]bool{}, note(firstLinkHelperUse{function: -1}))
+		firstLinkFunctionReferences(program.Field(field), name, map[uintptr]bool{}, note(firstLinkHelperUse{function: -1, table: name}))
 	}
 	return uses
 }
@@ -204,6 +214,7 @@ func firstLinkFunctionReferences(value reflect.Value, field string, seen map[uin
 			firstLinkFunctionReferences(entries.Value(), field, seen, note)
 		}
 	case reflect.Int:
+		w14Leaf = field
 		if firstLinkFunctionFields[field] {
 			note(int(value.Int()))
 		}
