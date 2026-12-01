@@ -1,11 +1,14 @@
 package lower
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"testing"
 
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/internal/load"
 )
 
 // kindUnionModel is tsc's shape in small: an open SyntaxKind on Node, and kinded interfaces below it, each
@@ -376,4 +379,179 @@ console.log(String(target(property).pos));
 			}
 		})
 	}
+}
+
+// The wider cast checks the same two kinds and Identifier, whose layout has no flags. It runs first so
+// its proof judges both writes. The in-place cast checks its own two kinds again before evaluating the
+// right side. The write can use those two kinds only when evaluating the right side cannot retag it.
+const kindUnionWriteReceiverWide = `function wide(n: Node): void {
+	const checked = n as PropertyAccessExpression | ElementAccessExpression | Identifier;
+	console.log(String(checked.pos));
+}
+wide(node);
+`
+
+func TestKindUnionWriteCastReceiverRules(t *testing.T) {
+	t.Parallel()
+	t.Run("cast receiver lowers", func(t *testing.T) {
+		t.Parallel()
+		source := kindUnionWriteModel + kindUnionWriteReceiverWide + `function mark(n: Node): void {
+	((n as PropertyAccessExpression | ElementAccessExpression)).flags = 5;
+}
+mark(node);
+`
+		if _, err := lowerSourceAs(t, source, ".ts"); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("writable tag and a call keep the stop", func(t *testing.T) {
+		t.Parallel()
+		source := kindUnionWriteModel + kindUnionWriteReceiverWide + `interface WritableKind extends Node {
+	kind: SyntaxKind.PropertyAccessExpression;
+	flags: number;
+}
+interface MutableNode extends Node { kind: SyntaxKind; flags: number }
+function rewrite(n: MutableNode): number {
+	n.kind = SyntaxKind.Identifier;
+	return 5;
+}
+function mark(n: Node, alias: MutableNode): void {
+	(n as PropertyAccessExpression | ElementAccessExpression).flags = rewrite(alias);
+}
+const writable: MutableNode = { kind: SyntaxKind.PropertyAccessExpression, pos: 0, flags: 0 };
+mark(writable, writable);
+`
+		kindUnionWriteReceiverStops(t, source, "Identifier carries kind SyntaxKind.Identifier but its layout holds no flags", "flags")
+	})
+}
+
+func kindUnionWriteReceiverStops(t *testing.T, source, layout, field string) {
+	t.Helper()
+	_, err := lowerSourceAs(t, source, ".ts")
+	var stop *NotYet
+	words := "a write of " + field + " through a kind-checked cast's union, where " + layout
+	if !errors.As(err, &stop) || stop.What != words {
+		t.Fatalf("want NotYet %q, got %v", words, err)
+	}
+}
+
+// The wider cast brings Other into the write's proof. A separate mutable view can change the tag
+// after the narrower cast checked it, even though the narrower cast's declared carriers are readonly.
+// The comma and update rows put the mutation inside the right side with no explicit call there.
+const kindUnionWriteEffectModel = `enum K { First = 1, Second = 2, Other = 3 }
+interface Base { readonly kind: K }
+interface First extends Base { readonly kind: K.First; text: string }
+interface Second extends Base { readonly kind: K.Second; text: string }
+interface Other extends Base { readonly kind: K.Other }
+type Ident = First | Second;
+type Mutable<T> = { -readonly [P in keyof T]: T[P] };
+interface Cell extends Mutable<Base> { text: string; spare?: string }
+const cell: Cell = { kind: K.First, text: 'a', spare: 'spare' };
+function wide(x: Base): void {
+	const checked = x as First | Second | Other;
+	console.log(String(checked.kind));
+}
+wide(cell);
+`
+
+func TestKindUnionWriteCastReceiverEffects(t *testing.T) {
+	t.Parallel()
+	for _, probe := range []struct{ name, source string }{
+		{"comma assignment", `function mark(x: Base, alias: Cell): void {
+	(x as Ident).text = (alias.kind = K.Other, "b");
+}
+mark(cell, cell);
+`},
+		{"prefix increment", `function mark(x: Base, alias: Cell): void {
+	(x as Ident).text = (++alias.kind, "b");
+}
+mark(cell, cell);
+`},
+		{"getter behind a plain property", `interface TextSource { readonly value: string }
+const reader: TextSource = { get value(): string { return 'b'; } };
+function mark(x: Base, input: TextSource): void {
+	(x as Ident).text = input.value;
+}
+mark(cell, reader);
+`},
+		{"implicit ToPrimitive", `interface TextSource { toString(): string }
+const obj: TextSource = { toString(): string { return 'b'; } };
+function mark(x: Base, input: TextSource): void {
+	(x as Ident).text = "" + input;
+}
+mark(cell, obj);
+`},
+		{"new", `class Box {}
+function mark(x: Base): void {
+	(x as Ident).text = (new Box(), "b");
+}
+mark(cell);
+`},
+		{"class expression", `function mark(x: Base, alias: Cell): void {
+	(x as Ident).text = (class { static rewritten = (alias.kind = K.Other); }).name;
+}
+mark(cell, cell);
+`},
+		{"getter read through super", `class Source { get spelled(): string { return 'b'; } }
+class Marker extends Source {
+	mark(x: Base): void {
+		(x as Ident).text = super.spelled;
+	}
+}
+new Marker().mark(cell);
+`},
+		{"tagged template", "function tag(_: readonly string[]): string { return 'b'; }\nfunction mark(x: Base): void {\n\t(x as Ident).text = tag`b`;\n}\nmark(cell);\n"},
+		{"await", `async function mark(x: Base): Promise<void> {
+	(x as Ident).text = await 'b';
+}
+`},
+		{"yield", `function* mark(x: Base): Generator<string, void, string> {
+	(x as Ident).text = yield 'b';
+}
+`},
+	} {
+		t.Run(probe.name, func(t *testing.T) {
+			t.Parallel()
+			kindUnionWriteReceiverStops(t, kindUnionWriteEffectModel+probe.source,
+				"Other carries kind K.Other but its layout holds no text", "text")
+		})
+	}
+	t.Run("delete", func(t *testing.T) {
+		t.Parallel()
+		// The general refusal pass stops delete before a cast's write proof is reached. Ask
+		// the RHS walk directly here so the pin still checks its delete arm.
+		source := kindUnionWriteEffectModel + `function mark(x: Base, alias: Cell): void {
+	(x as Ident).text = (delete alias.spare, "b");
+}
+mark(cell, cell);
+`
+		program, err := load.Load([]string{writeAgreementSource(t, "main.ts", source)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		file := program.Files()[0]
+		check, release := program.Checker(context.Background(), file)
+		defer release()
+		l := &lowering{checker: check, viewSites: (&viewSiteIndex{}).sites([]*ast.SourceFile{file})}
+		var visit ast.Visitor
+		visit = func(node *ast.Node) bool {
+			if node.Kind == ast.KindDeleteExpression {
+				return l.kindUnionWriteEffect(node)
+			}
+			return node.ForEachChild(visit)
+		}
+		if !file.AsNode().ForEachChild(visit) {
+			t.Fatal("delete in the right side should prevent using the receiver cast's narrower proof")
+		}
+	})
+	t.Run("plain compound assignment lowers", func(t *testing.T) {
+		t.Parallel()
+		source := kindUnionWriteModel + kindUnionWriteReceiverWide + `function mark(n: Node): void {
+	(n as PropertyAccessExpression | ElementAccessExpression).flags += 5;
+}
+mark(node);
+console.log(String(built.flags));
+`
+		lowersAndAgreesWithNodeAs(t, source, ".ts")
+	})
 }
