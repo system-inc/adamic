@@ -35,7 +35,7 @@ function id(n: N): N {
 const w16Main = `const n = new N();
 n.parent = n;
 try {
-  console.log(get(n).kind);
+  console.log(String(get(n).kind));
 } catch (e) {
   console.log(String(e));
 }
@@ -43,7 +43,7 @@ try {
 
 const w16MainUnset = `const n = new N();
 try {
-  console.log(get(n).kind);
+  console.log(String(get(n).kind));
 } catch (e) {
   console.log(String(e));
 }
@@ -69,7 +69,7 @@ func TestW16ReproScratch(t *testing.T) {
 		{"r2_or_unset", w16Class + "function get(n: N): N {\n  return tryGet(n) || fail(n.parent);\n}\n" + w16MainUnset},
 		{"r3_coalesce", w16Class + "function get(n: N): N {\n  return tryGet(n) ?? fail(n.parent);\n}\n" + w16Main},
 		{"r4_and", w16Class + "function check(n: N): boolean {\n  return n.kind === 1 && fail(n.parent);\n}\n" +
-			"const n = new N();\nn.parent = n;\ntry {\n  console.log(check(n));\n} catch (e) {\n  console.log(String(e));\n}\n"},
+			"const n = new N();\nn.parent = n;\ntry {\n  console.log(String(check(n)));\n} catch (e) {\n  console.log(String(e));\n}\n"},
 		{"r5_statement", w16Class + "function get(n: N): N {\n  const x = tryGet(n);\n  if (!x) fail(n.parent);\n  return x;\n}\n" + w16Main},
 		{"r6_interface", `interface Node {
   kind: number;
@@ -87,7 +87,7 @@ function importFrom(node: Node): Node {
 const node: Node = { kind: 1, parent: undefined! };
 node.parent = node;
 try {
-  console.log(importFrom(node).kind);
+  console.log(String(importFrom(node).kind));
 } catch (e) {
   console.log(String(e));
 }
@@ -107,7 +107,7 @@ function importFrom(node: Node): Node {
 }
 const node: Node = { kind: 1, parent: undefined! };
 try {
-  console.log(importFrom(node).kind);
+  console.log(String(importFrom(node).kind));
 } catch (e) {
   console.log(String(e));
 }
