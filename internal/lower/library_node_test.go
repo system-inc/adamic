@@ -25,7 +25,7 @@ func TestNodeLibraryNamesUnimplementedMembers(t *testing.T) {
 	} {
 		t.Run(one.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, one.source)
+			_, err := lowerSourceAs(t, one.source, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, one.name) {
 				t.Fatalf("want named NotYet %s, got %v", one.name, err)
@@ -40,7 +40,7 @@ func TestNodeLibraryDoesNotRefuseTypeOnlyOrUserNames(t *testing.T) {
 		`import type {Stats} from 'node:fs'; type Size=Pick<Stats,'size'>; console.log('okay');`,
 		`import type {Stats} from 'node:fs'; function existsSync(path:string):boolean {return path==='x';} console.log(existsSync('x')?'yes':'no');`,
 	} {
-		lowersAndAgreesWithNode(t, source)
+		lowersAndAgreesWithNodeAs(t, source, ".ts")
 	}
 }
 
@@ -78,7 +78,7 @@ func TestNodeLibraryDistinguishesReceiverOwners(t *testing.T) {
 
 func TestNodeLibraryQualifiedTypeAssertion(t *testing.T) {
 	t.Parallel()
-	_, err := lowerSource(t, `import type {Stats} from 'node:fs'; const error=(new Error('plain') as NodeJS.ErrnoException); console.log('checked');`)
+	_, err := lowerSourceAs(t, `import type {Stats} from 'node:fs'; const error=(new Error('plain') as NodeJS.ErrnoException); console.log('checked');`, ".ts")
 	var refused *Refused
 	if !errors.As(err, &refused) || !strings.Contains(err.Error(), "adamic/no-optional-widening") {
 		t.Fatalf("want the qualified name checked without inventing optional fields, got %v", err)

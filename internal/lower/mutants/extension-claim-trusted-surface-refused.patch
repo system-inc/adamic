@@ -1,0 +1,13 @@
+diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
+index bb9e7f44e6..f2f9bf0051 100644
+--- a/internal/lower/extension_claim.go
++++ b/internal/lower/extension_claim.go
+@@ -225,8 +225,6 @@ func (l *lowering) moduleClaimBreak(specifier *ast.Node) importBreak {
+ 		switch {
+ 		case load.IsNodeLibrary(file):
+ 			return importHost
+-		case load.IsLibrary(file) || load.IsPrelude(file) || load.IsApple(file):
+-			broken = importKept
+ 		case declaration.Kind == ast.KindSourceFile && !file.IsDeclarationFile && strings.HasSuffix(l.program.FileName(file), ".a"):
+ 			broken = importKept
+ 		}
