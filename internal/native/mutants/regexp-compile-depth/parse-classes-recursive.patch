@@ -1,0 +1,67 @@
+diff --git a/internal/native_runtime/c/regexp_compile_parser.c b/internal/native_runtime/c/regexp_compile_parser.c
+--- a/internal/native_runtime/c/regexp_compile_parser.c
++++ b/internal/native_runtime/c/regexp_compile_parser.c
+@@ -645,46 +645,29 @@
+     *finished = regex_parse_finish_class(p, frame->negated, frame->left);
+     return *finished != NULL;
+ }
+-/* A class and every class nested in it, over a heap stack with a frame per
+- * class still open, so v-mode classes nest to any depth in constant C stack.
+- * A '[' operand opens a frame where the recursion called itself, and a nested
+- * class, once finished, is placed in the class below as the operand the
+- * recursion returned: its expression, under a negation when it was negated.
+- * Operands, set operations and errors meet the source in the recursion's
+- * order, and a failure ends the descent where the recursion unwound. */
+ static regex_node *regex_parse_class(regex_parser *p) {
+     adamic_regex_stack classes;
+     adamic_regex_stack_start(&classes, p->result, sizeof(regex_parse_class_frame));
+-    regex_node *outer = NULL;
+     bool open = regex_parse_class_open(p, &classes);
+-    while (open) {
+-        regex_parse_class_frame *frame = adamic_regex_stack_top(&classes, 0);
+-        regex_node *finished = NULL;
+-        if (!frame->operating && (regex_parse_done(p) || regex_parse_peek(p) == ']')) {
+-            finished = regex_parse_finish_class(p, frame->negated, frame->node);
+-            open = finished != NULL;
+-        } else if (regex_parse_sets(p) && regex_parse_peek(p) == '[') {
+-            open = regex_parse_class_open(p, &classes);
+-        } else {
+-            regex_node *operand = regex_parse_class_operand(p);
+-            open = operand != NULL && regex_parse_class_place(p, frame, operand, &finished);
+-        }
+-        /* A finished class leaves the stack and is placed in the class below,
+-         * which may finish it in turn. */
+-        while (open && finished != NULL) {
+-            adamic_regex_stack_pop(&classes);
+-            if (classes.count == 0) { outer = finished; open = false; break; }
+-            regex_node *operand = finished->left;
+-            if (finished->negated) {
+-                operand = regex_parse_new(p, REGEX_PARSE_NEGATION);
+-                if (operand != NULL) operand->left = finished->left;
++    regex_parse_class_frame frame = {0};
++    if (open) frame = *(regex_parse_class_frame *)adamic_regex_stack_top(&classes, 0);
++    adamic_regex_stack_free(&classes);
++    if (!open) return NULL;
++    for (;;) {
++        if (!frame.operating && (regex_parse_done(p) || regex_parse_peek(p) == ']')) return regex_parse_finish_class(p, frame.negated, frame.node);
++        regex_node *operand, *finished = NULL;
++        if (regex_parse_sets(p) && regex_parse_peek(p) == '[') {
++            regex_node *inner = regex_parse_class(p);
++            if (inner == NULL) return NULL;
++            operand = inner->left;
++            if (inner->negated) {
++                operand = regex_parse_new(p, REGEX_PARSE_NEGATION);
++                if (operand != NULL) operand->left = inner->left;
+             }
+-            finished = NULL;
+-            open = operand != NULL && regex_parse_class_place(p, adamic_regex_stack_top(&classes, 0), operand, &finished);
+-        }
++        } else operand = regex_parse_class_operand(p);
++        if (operand == NULL || !regex_parse_class_place(p, &frame, operand, &finished)) return NULL;
++        if (finished != NULL) return finished;
+     }
+-    adamic_regex_stack_free(&classes);
+-    return outer;
+ }
+ /* A group's opening, up to its body: its kind, its name or modifiers, and a
+  * capture's index, which it takes before any capture in its body does. */
