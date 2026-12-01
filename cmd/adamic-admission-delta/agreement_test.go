@@ -31,9 +31,10 @@ esac
 
 // agreementNode is the fixture's oracle/node.mjs: it prints a program's print lines, so Node and the JavaScript
 // backend print what a program's print lines say, and at a stop line it writes the line's message to stderr and
-// stops with exit 70, as a backend's checked stop does. A print-env line prints the variable it names, or unset. It
-// sets the exit code rather than exiting, so what it printed to a pipe is whole.
-const agreementNode = "import {readFileSync} from 'node:fs';\nfor (const line of readFileSync(process.argv[2], 'utf8').split('\\n')) {\n  if (line.startsWith('print: ')) console.log(line.slice('print: '.length));\n  else if (line.startsWith('print-env: ')) console.log(process.env[line.slice('print-env: '.length)] ?? 'unset');\n  else if (line.startsWith('stop: ')) { process.stderr.write(line.slice('stop: '.length) + '\\n'); process.exitCode = 70; break; }\n}\n"
+// stops with exit 70, as a backend's checked stop does. A print-env line prints the variable it names, or unset. An
+// exit-code line sets the exit code it names and runs on, as a program's own process.exitCode does. It sets the exit
+// code rather than exiting, so what it printed to a pipe is whole.
+const agreementNode = "import {readFileSync} from 'node:fs';\nfor (const line of readFileSync(process.argv[2], 'utf8').split('\\n')) {\n  if (line.startsWith('print: ')) console.log(line.slice('print: '.length));\n  else if (line.startsWith('print-env: ')) console.log(process.env[line.slice('print-env: '.length)] ?? 'unset');\n  else if (line.startsWith('exit-code: ')) process.exitCode = Number(line.slice('exit-code: '.length));\n  else if (line.startsWith('stop: ')) { process.stderr.write(line.slice('stop: '.length) + '\\n'); process.exitCode = 70; break; }\n}\n"
 
 // The four kinds of program the agreement mode tells apart, as agreementCompiler and agreementNode run them.
 const (
@@ -276,14 +277,98 @@ func TestAgreementFlagErrors(t *testing.T) {
 
 // The native program runs with ASAN_OPTIONS=detect_leaks=0, as the oracle's comparison run does, so a leak at exit,
 // which a ruled stop's exit 70 always has, never reaches stderr. The fake native reports a leak and exits 23 unless its
-// environment turns leak detection off, and the program must read as agreeing. Mutant (agreement.mutants.md): the
-// agreement mode's nativeEnv dropped, and the program disagrees.
+// environment names leak detection, off as the comparison's does, or on as the leak pass's does, where this fake has
+// nothing to report, and the program must read as agreeing. Mutant (agreement.mutants.md): the agreement mode's
+// nativeEnv dropped, and the program disagrees.
 func TestAgreementNativeRunsWithoutLeakDetection(t *testing.T) {
 	t.Parallel()
-	dir, sha, head := agreementFixture(t, []agreementSource{{"corpus/leaks.a", "print: 42\nnative: echo 42\nnative: case \"$ASAN_OPTIONS\" in *detect_leaks=0*) ;; *) echo '==1==ERROR: LeakSanitizer: detected memory leaks' >&2; exit 23;; esac\n"}})
+	dir, sha, head := agreementFixture(t, []agreementSource{{"corpus/leaks.a", "print: 42\nnative: echo 42\nnative: case \"$ASAN_OPTIONS\" in *detect_leaks=0*|*detect_leaks=1*) ;; *) echo '==1==ERROR: LeakSanitizer: detected memory leaks' >&2; exit 23;; esac\n"}})
 	o, r := agreementCommand(t, dir, sha, head)
 	if o.Exit != 0 || r.Agreeing != 1 || r.Disagreeing != 0 || !strings.HasSuffix(o.Stderr, "\nagreement: compared 1, agreeing 1, ruled 0, checked stops 0, pending 0, disagreeing 0, memory-unsafe 0, refused 0\n") {
 		t.Fatalf("exit %d, %+v, want the program agreeing with leak detection off: %s", o.Exit, r, o.Stderr)
+	}
+}
+
+// leakingNative is a native line that writes LeakSanitizer's report and exits 23, as LeakSanitizer ends a program that
+// leaked, only when its environment turns leak detection on: the comparison run, with detect_leaks=0, never shows it,
+// and the leak pass's run, with detect_leaks=1, always does.
+const leakingNative = "native: case \"$ASAN_OPTIONS\" in *detect_leaks=1*) echo '==1==ERROR: LeakSanitizer: detected memory leaks' >&2; exit 23;; esac\n"
+
+// leakPassJudgment is the one program's judgment in a run of the agreement mode on it, failing the test unless the run
+// judged exactly one.
+func leakPassJudgment(t *testing.T, r agreementReport, o observation) string {
+	t.Helper()
+	if len(r.Programs) != 1 {
+		t.Fatalf("programs %+v, want one: %s", r.Programs, o.Stderr)
+	}
+	return r.Programs[0].Judgment
+}
+
+// A program that agrees with Node and exits 0 finished, so the leak pass runs its native binary again with
+// detect_leaks=1, and the leak reported there makes it a memory-unsafe disagreement, its report kept as the
+// disagreement's native run and said on its line. Mutant (agreement.mutants.md): the leak pass skipped, so leaks.a
+// reads agreeing and the run exits 0.
+func TestAgreementLeakPassFindsALeak(t *testing.T) {
+	t.Parallel()
+	dir, sha, head := agreementFixture(t, []agreementSource{{"corpus/leaks.a", "print: 42\nnative: echo 42\n" + leakingNative}})
+	o, r := agreementCommand(t, dir, sha, head)
+	if o.Exit != 1 || r.Agreeing != 0 || r.Disagreeing != 1 || r.MemoryUnsafe != 1 || !strings.HasSuffix(o.Stderr, "\nagreement: compared 1, agreeing 0, ruled 0, checked stops 0, pending 0, disagreeing 1, memory-unsafe 1, refused 0\n") {
+		t.Fatalf("exit %d, %+v, want leaks.a a memory-unsafe disagreement: %s", o.Exit, r, o.Stderr)
+	}
+	if judgment := leakPassJudgment(t, r, o); judgment != "disagreeing" {
+		t.Fatalf("leaks.a judged %s, want disagreeing", judgment)
+	}
+	if len(r.Disagreements) != 1 || !r.Disagreements[0].MemoryUnsafe || r.Disagreements[0].Native.Exit != 23 || !strings.Contains(r.Disagreements[0].Native.Stderr, "ERROR: LeakSanitizer") {
+		t.Fatalf("disagreements %+v, want leaks.a memory-unsafe with the leak run's report as its native run", r.Disagreements)
+	}
+	if line := stderrLine(o.Stderr, "disagreeing corpus/leaks.a:"); !strings.HasSuffix(line, "; memory-unsafe, in the leak run with detect_leaks=1") || !strings.Contains(line, "LeakSanitizer") {
+		t.Fatalf("leaks.a's line: %q in %s", line, o.Stderr)
+	}
+}
+
+// A program that sets its own exit code, 3, and returns finished too, so the leak pass asks it, and its leak makes it a
+// memory-unsafe disagreement: only a stop is skipped, never an exit the program chose (Compiler, Nov 30). Mutants
+// (agreement.mutants.md): the leak pass skipped, or its skip widened to every nonzero exit, and exit3.a reads agreeing.
+func TestAgreementLeakPassAsksAProgramThatSetsItsOwnExit(t *testing.T) {
+	t.Parallel()
+	dir, sha, head := agreementFixture(t, []agreementSource{{"corpus/exit3.a", "print: 42\nexit-code: 3\nnative: echo 42\n" + leakingNative + "native: exit 3\n"}})
+	o, r := agreementCommand(t, dir, sha, head)
+	if o.Exit != 1 || r.Agreeing != 0 || r.Disagreeing != 1 || r.MemoryUnsafe != 1 || !strings.HasSuffix(o.Stderr, "\nagreement: compared 1, agreeing 0, ruled 0, checked stops 0, pending 0, disagreeing 1, memory-unsafe 1, refused 0\n") {
+		t.Fatalf("exit %d, %+v, want exit3.a a memory-unsafe disagreement: %s", o.Exit, r, o.Stderr)
+	}
+	if len(r.Disagreements) != 1 || r.Disagreements[0].Node.Exit != 3 || !r.Disagreements[0].MemoryUnsafe || !strings.Contains(r.Disagreements[0].Native.Stderr, "ERROR: LeakSanitizer") {
+		t.Fatalf("disagreements %+v, want exit3.a, exit 3 on Node, memory-unsafe with the leak run's report", r.Disagreements)
+	}
+}
+
+// A program that stops, exit 70 on Node and both backends alike as an uncaught throw or a ruled stop does, stopped
+// holding what it held, so the leak pass never asks it: its native leaks under detect_leaks=1, and it still reads
+// agreeing. Mutant: leakCheckStopped's exit 70 case made `case false:`, so stop.a is asked and reads memory-unsafe.
+func TestAgreementLeakPassSkipsAStop(t *testing.T) {
+	t.Parallel()
+	const message = "adamic: panic: Error: thrown and never caught"
+	dir, sha, head := agreementFixture(t, []agreementSource{{"corpus/stop.a", "print: 1\nstop: " + message + "\nnative: echo 1\n" + leakingNative + "native: echo '" + message + "' >&2\nnative: exit 70\n"}})
+	o, r := agreementCommand(t, dir, sha, head)
+	if o.Exit != 0 || r.Agreeing != 1 || r.Disagreeing != 0 || r.MemoryUnsafe != 0 || !strings.HasSuffix(o.Stderr, "\nagreement: compared 1, agreeing 1, ruled 0, checked stops 0, pending 0, disagreeing 0, memory-unsafe 0, refused 0\n") {
+		t.Fatalf("exit %d, %+v, want stop.a agreeing, never asked about leaks: %s", o.Exit, r, o.Stderr)
+	}
+	if judgment := leakPassJudgment(t, r, o); judgment != "agreeing" {
+		t.Fatalf("stop.a judged %s, want agreeing", judgment)
+	}
+}
+
+// A program that agrees and lets go of everything stays agreeing after the leak pass: its run with detect_leaks=1
+// writes a line to stderr that isn't LeakSanitizer's report, and only the report is read. Mutant: leakRunUnsafe's
+// report check made `leak.Stderr != ""`, so clean.a reads memory-unsafe.
+func TestAgreementLeakPassPassesAProgramThatLetsGo(t *testing.T) {
+	t.Parallel()
+	dir, sha, head := agreementFixture(t, []agreementSource{{"corpus/clean.a", "print: 42\nnative: echo 42\nnative: case \"$ASAN_OPTIONS\" in *detect_leaks=1*) echo 'asked about leaks, none held' >&2;; esac\n"}})
+	o, r := agreementCommand(t, dir, sha, head)
+	if o.Exit != 0 || r.Agreeing != 1 || r.Disagreeing != 0 || r.MemoryUnsafe != 0 || r.Void || !strings.HasSuffix(o.Stderr, "\nagreement: compared 1, agreeing 1, ruled 0, checked stops 0, pending 0, disagreeing 0, memory-unsafe 0, refused 0\n") {
+		t.Fatalf("exit %d, %+v, want clean.a agreeing: %s", o.Exit, r, o.Stderr)
+	}
+	if judgment := leakPassJudgment(t, r, o); judgment != "agreeing" {
+		t.Fatalf("clean.a judged %s, want agreeing", judgment)
 	}
 }
 
