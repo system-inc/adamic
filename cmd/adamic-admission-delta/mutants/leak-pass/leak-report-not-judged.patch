@@ -1,0 +1,12 @@
+diff --git a/cmd/adamic-admission-delta/agreement.go b/cmd/adamic-admission-delta/agreement.go
+--- a/cmd/adamic-admission-delta/agreement.go
++++ b/cmd/adamic-admission-delta/agreement.go
+@@ -582,7 +582,7 @@
+ // leakRunUnsafe says the leak pass's run shows LeakSanitizer's report, or anything memoryUnsafe reads in a native run:
+ // it is the comparison's binary, so a sanitizer's report or a signal there is the program's as much as a leak is.
+ func leakRunUnsafe(leak observation) bool {
+-	return strings.Contains(leak.Stderr, leakSanitizerReport) || memoryUnsafe(leak)
++	return memoryUnsafe(leak)
+ }
+ 
+ // memoryUnsafe says a native run shows a sanitizer's report, or died on a signal, which execute records as a crash
