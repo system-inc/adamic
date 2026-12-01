@@ -1,6 +1,6 @@
 # Probe runner
 
-`run.sh` runs a directory of `.a` and `.ts` probes on Node and on both of Adamic's backends, and prints one table: for each probe and each build, whether the JavaScript backend and the native binary (under ASan and UBSan) agree with Node, differ from it, or stopped at compile time and why. It's the runner Language's attacks use, checked in so no window rebuilds it (#y1p4qzt).
+`run.sh` runs a directory of `.a` and `.ts` probes on Node and on both of Adamic's backends, and prints one table: for each probe and each build, whether the JavaScript backend and the native binary (under ASan and UBSan) agree with Node, differ from it, or stopped at compile time and why. LeakSanitizer runs too, on by default, since `run.sh` sets no `ASAN_OPTIONS`. It's the runner Language's attacks use, checked in so no window rebuilds it (#y1p4qzt).
 
 ```sh
 cloud/probe/run.sh probe/mine                     # the head this checkout is at
