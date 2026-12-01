@@ -369,6 +369,16 @@ func runAgreement(agreement agreementRun) error {
 				}
 			}
 			switch {
+			case *record.Agree && memoryUnsafe(*record.Native):
+				// It agreed in exit and stdout, all outputsAgree compares, and its comparison run still shows a
+				// sanitizer's report: a UBSan runtime error that doesn't halt, say. Judged as any memory error is, a
+				// memory-unsafe disagreement holding the report. leakCheckStopped never asks such a run, so nothing
+				// after this reads it (#fsa1crc).
+				result.Disagreeing++
+				result.MemoryUnsafe++
+				judged.Judgment = "disagreeing"
+				result.Disagreements = append(result.Disagreements, agreementDisagreement{Path: record.Path, Corpus: record.Corpus, Node: *record.Node, JavaScript: *record.JavaScript, Native: *record.Native, JavaScriptCompile: *record.JavaScriptCompile, NativeCompile: *record.NativeCompile, MemoryUnsafe: true})
+				lines = append(lines, disagreementLine(*record, true)+", in a run whose exit and stdout agreed")
 			case *record.Agree && leaks[index] != nil && leakRunUnsafe(*leaks[index]):
 				// It agreed and finished, and its leak run reported: judged as a sanitizer's report is, a
 				// memory-unsafe disagreement, with the leak run as its native run so the report is kept.

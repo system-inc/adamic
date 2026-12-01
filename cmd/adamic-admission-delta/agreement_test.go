@@ -215,6 +215,28 @@ func TestAgreementMemoryUnsafe(t *testing.T) {
 	}
 }
 
+// A program whose native run agrees with Node in exit and stdout but writes a sanitizer's report, a UBSan runtime error
+// that doesn't halt, is a memory-unsafe disagreement holding the report, never agreeing: outputsAgree compares no stderr,
+// and leakCheckStopped never asks a run memoryUnsafe reads, so the judgment is the only read (#fsa1crc). Mutant
+// (agreeing-unsafe.mutants.md): the read dropped back to disagreements only, so ubsan.a reads agreeing.
+func TestAgreementAgreeingRunWithASanitizersReportIsMemoryUnsafe(t *testing.T) {
+	t.Parallel()
+	dir, sha, head := agreementFixture(t, []agreementSource{
+		{"corpus/ubsan.a", "print: 42\nnative: echo 42\nnative: echo 'main.c:3:5: runtime error: signed integer overflow' >&2\nnative: echo 'SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:3:5' >&2\n"},
+		{"corpus/clean.a", "print: 42\nnative: echo 42\n"},
+	})
+	o, r := agreementCommand(t, dir, sha, head)
+	if o.Exit != 1 || r.Agreeing != 1 || r.Disagreeing != 1 || r.MemoryUnsafe != 1 {
+		t.Fatalf("exit %d, %+v, want clean.a agreeing and ubsan.a a memory-unsafe disagreement: %s", o.Exit, r, o.Stderr)
+	}
+	if len(r.Disagreements) != 1 || r.Disagreements[0].Path != "corpus/ubsan.a" || !r.Disagreements[0].MemoryUnsafe || r.Disagreements[0].Native.Exit != 0 || !strings.Contains(r.Disagreements[0].Native.Stderr, "UndefinedBehaviorSanitizer") {
+		t.Fatalf("disagreements %+v, want ubsan.a memory-unsafe with its comparison run's report", r.Disagreements)
+	}
+	if line := stderrLine(o.Stderr, "disagreeing corpus/ubsan.a:"); !strings.HasSuffix(line, "; memory-unsafe, in a run whose exit and stdout agreed") || !strings.Contains(line, "exit node 0, javascript 0, native 0") {
+		t.Fatalf("ubsan.a's line: %q in %s", line, o.Stderr)
+	}
+}
+
 // --shard k/n keeps the programs whose position in the manifest's order is k-1 modulo n, each path counted once at its
 // first listing, so the shards are disjoint and together cover the corpus, and a shard alone is partial.
 func TestAgreementShardsPartitionTheCorpus(t *testing.T) {
