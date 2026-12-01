@@ -117,7 +117,7 @@ func TestNodeBufferRefusals(t *testing.T) {
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, probe.source)
+			_, err := lowerSourceAs(t, probe.source, ".ts")
 			if err == nil || !strings.Contains(err.Error(), probe.reason) {
 				t.Fatalf("want %q, got %v", probe.reason, err)
 			}
@@ -153,7 +153,7 @@ func TestNodeBufferStaysApartFromUint8Array(t *testing.T) {
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, prefix+probe.source)
+			_, err := lowerSourceAs(t, prefix+probe.source, ".ts")
 			if err == nil || !strings.Contains(err.Error(), probe.reason) {
 				t.Fatalf("want %q, got %v", probe.reason, err)
 			}
@@ -169,7 +169,7 @@ func TestNodeBufferStaysApartFromUint8Array(t *testing.T) {
 	} {
 		t.Run(control.name+" kept as Buffer", func(t *testing.T) {
 			t.Parallel()
-			if _, err := lowerSource(t, prefix+control.source); err != nil {
+			if _, err := lowerSourceAs(t, prefix+control.source, ".ts"); err != nil {
 				t.Fatalf("want it lowered, got %v", err)
 			}
 		})
@@ -195,7 +195,7 @@ func TestNodeBufferUnionSlotLowers(t *testing.T) {
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
-			if _, err := lowerSource(t, prefix+probe.source); err != nil {
+			if _, err := lowerSourceAs(t, prefix+probe.source, ".ts"); err != nil {
 				t.Fatalf("want it lowered, got %v", err)
 			}
 		})
@@ -207,7 +207,7 @@ func TestNodeBufferUnionSlotLowers(t *testing.T) {
 // encoding and toString's whole range, (0, Infinity).
 func TestNodeBufferUnionToStringLowers(t *testing.T) {
 	t.Parallel()
-	program, err := lowerSource(t, "import { Buffer } from 'node:buffer';\nlet held: string | Buffer = '';\nheld = Buffer.from('>ONE');\nfunction show(): string { return held.toString('ascii') + held.toString('hex'); }\nconsole.log(show());")
+	program, err := lowerSourceAs(t, "import { Buffer } from 'node:buffer';\nlet held: string | Buffer = '';\nheld = Buffer.from('>ONE');\nfunction show(): string { return held.toString('ascii') + held.toString('hex'); }\nconsole.log(show());", ".ts")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +242,7 @@ func TestNodeBufferUnionToStringLowers(t *testing.T) {
 // so the function holding it is one a throw can leave.
 func TestNodeBufferAllocUnsafeLowers(t *testing.T) {
 	t.Parallel()
-	program, err := lowerSource(t, "import { Buffer } from 'node:buffer';\nfunction make(size: number): number { return Buffer.allocUnsafe(size).length; }\nconsole.log(`${make((16000 + 16000 / 61) | 0)}`);")
+	program, err := lowerSourceAs(t, "import { Buffer } from 'node:buffer';\nfunction make(size: number): number { return Buffer.allocUnsafe(size).length; }\nconsole.log(`${make((16000 + 16000 / 61) | 0)}`);", ".ts")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,7 +271,7 @@ func TestNodeBufferAllocUnsafeLowers(t *testing.T) {
 // held as number | undefined, so an explicit undefined is the default as an omitted one is.
 func TestNodeBufferSliceLowers(t *testing.T) {
 	t.Parallel()
-	program, err := lowerSource(t, "import { Buffer } from 'node:buffer';\nfunction views(bytes: Buffer, end: number | undefined): number {\n\treturn bytes.slice().length + bytes.slice(1).length + bytes.subarray(1, -1).length + bytes.slice(undefined, end).length;\n}\nconsole.log(`${views(Buffer.from('abcdef'), 3)}`);")
+	program, err := lowerSourceAs(t, "import { Buffer } from 'node:buffer';\nfunction views(bytes: Buffer, end: number | undefined): number {\n\treturn bytes.slice().length + bytes.slice(1).length + bytes.subarray(1, -1).length + bytes.slice(undefined, end).length;\n}\nconsole.log(`${views(Buffer.from('abcdef'), 3)}`);", ".ts")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -305,10 +305,10 @@ func TestNodeBufferSliceLowers(t *testing.T) {
 func TestNodeBufferSliceLeavesUint8ArraySliceRefused(t *testing.T) {
 	t.Parallel()
 	const prefix = "import { Buffer } from 'node:buffer';\nconst shared = Buffer.from('abc').slice(1);\nconst bytes = new Uint8Array([1, 2, 3]);\n"
-	if _, err := lowerSource(t, prefix+"console.log(`${shared.length} ${bytes.slice(1).length}`);"); err == nil || !strings.Contains(err.Error(), "typed array method slice") {
+	if _, err := lowerSourceAs(t, prefix+"console.log(`${shared.length} ${bytes.slice(1).length}`);", ".ts"); err == nil || !strings.Contains(err.Error(), "typed array method slice") {
 		t.Fatalf("want a Uint8Array's slice refused as %q, got %v", "typed array method slice", err)
 	}
-	if _, err := lowerSource(t, prefix+"console.log(`${shared.length} ${bytes.subarray(1).length}`);"); err != nil {
+	if _, err := lowerSourceAs(t, prefix+"console.log(`${shared.length} ${bytes.subarray(1).length}`);", ".ts"); err != nil {
 		t.Fatalf("want a Uint8Array's subarray beside a Buffer's slice lowered, got %v", err)
 	}
 }
@@ -320,7 +320,7 @@ func TestNodeBufferSliceLeavesUint8ArraySliceRefused(t *testing.T) {
 // surrogates.
 func TestNodeBufferIndexOfLowers(t *testing.T) {
 	t.Parallel()
-	program, err := lowerSource(t, "import { Buffer } from 'node:buffer';\nfunction find(bytes: Buffer, from: number | undefined): number {\n\treturn bytes.indexOf('\\n') + bytes.indexOf(62, 1) + bytes.indexOf('AC', from) + bytes.indexOf('>', undefined);\n}\nconsole.log(`${find(Buffer.from('>A\\nAC'), -2)}`);")
+	program, err := lowerSourceAs(t, "import { Buffer } from 'node:buffer';\nfunction find(bytes: Buffer, from: number | undefined): number {\n\treturn bytes.indexOf('\\n') + bytes.indexOf(62, 1) + bytes.indexOf('AC', from) + bytes.indexOf('>', undefined);\n}\nconsole.log(`${find(Buffer.from('>A\\nAC'), -2)}`);", ".ts")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -363,10 +363,10 @@ func TestNodeBufferIndexOfLowers(t *testing.T) {
 func TestNodeBufferIndexOfLeavesUint8ArrayIndexOfRefused(t *testing.T) {
 	t.Parallel()
 	const prefix = "import { Buffer } from 'node:buffer';\nconst found = Buffer.from('abc').indexOf('b');\nconst bytes = new Uint8Array([1, 2, 3]);\n"
-	if _, err := lowerSource(t, prefix+"console.log(`${found} ${bytes.indexOf(2)}`);"); err == nil || !strings.Contains(err.Error(), "typed array method indexOf") {
+	if _, err := lowerSourceAs(t, prefix+"console.log(`${found} ${bytes.indexOf(2)}`);", ".ts"); err == nil || !strings.Contains(err.Error(), "typed array method indexOf") {
 		t.Fatalf("want a Uint8Array's indexOf refused as %q, got %v", "typed array method indexOf", err)
 	}
-	if _, err := lowerSource(t, prefix+"console.log(`${found} ${bytes.length}`);"); err != nil {
+	if _, err := lowerSourceAs(t, prefix+"console.log(`${found} ${bytes.length}`);", ".ts"); err != nil {
 		t.Fatalf("want a Buffer's indexOf beside a Uint8Array lowered, got %v", err)
 	}
 }
@@ -375,7 +375,7 @@ func TestNodeBufferIndexOfLeavesUint8ArrayIndexOfRefused(t *testing.T) {
 // an omitted one the default: 0 for the start, Infinity for the end.
 func TestNodeBufferAsciiLowers(t *testing.T) {
 	t.Parallel()
-	program, err := lowerSource(t, "import { Buffer } from 'node:buffer';\nfunction read(bytes: Buffer): string {\n\treturn bytes.toString('ascii') + bytes.toString('ascii', 1, 3) + bytes.toString('ascii', 2) + bytes.toString('ascii', 3, 9.5);\n}\nconsole.log(read(Buffer.from('>ONE')));")
+	program, err := lowerSourceAs(t, "import { Buffer } from 'node:buffer';\nfunction read(bytes: Buffer): string {\n\treturn bytes.toString('ascii') + bytes.toString('ascii', 1, 3) + bytes.toString('ascii', 2) + bytes.toString('ascii', 3, 9.5);\n}\nconsole.log(read(Buffer.from('>ONE')));", ".ts")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -17,19 +17,16 @@ interface Timers {
 const timers: Timers = { setTimeout };
 console.log(timers.setTimeout === undefined ? "none" : "some");
 `
-	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, source, extension)
-			if err == nil {
-				return
-			}
-			for _, refusal := range []string{"seen as one taking", "falls back to a constraint holding any", "a generic method setTimeout"} {
-				if strings.Contains(err.Error(), refusal) {
-					t.Fatalf("the provider's relation to the slot stopped: %v", err)
-				}
-			}
-		})
+	// The program imports node:timers, and a .a imports no node: module, so it's a .ts program: as a .a it
+	// would stop at the import, before the relation this pins.
+	_, err := lowerSourceAs(t, source, ".ts")
+	if err == nil {
+		return
+	}
+	for _, refusal := range []string{"seen as one taking", "falls back to a constraint holding any", "a generic method setTimeout"} {
+		if strings.Contains(err.Error(), refusal) {
+			t.Fatalf("the provider's relation to the slot stopped: %v", err)
+		}
 	}
 }
 

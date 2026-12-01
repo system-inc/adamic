@@ -55,10 +55,10 @@ func TestGeneratorMethodUseIsDecidedAcrossModules(t *testing.T) {
 	t.Parallel()
 	const generator = "Generator<number, void, unknown>"
 	for _, probe := range []struct{ name, library, main string }{
-		{"constructed and stepped in another module", "export class Box { *each(): " + generator + " { yield 1; } }\n", "import { Box } from './library';\nfor (const value of new Box().each()) console.log(String(value));\n"},
-		{"constructed and dropped in another module", "export class Box { *each(): " + generator + " { return; } }\n", "import { Box } from './library';\nnew Box().each();\nconsole.log('control');\n"},
-		{"reached through a static member that steps it", "export class Box { *each(): " + generator + " { yield 1; } }\nexport class Holder { static total(): number { let sum = 0; for (const value of new Box().each()) { sum += value; } return sum; } }\n", "import { Holder } from './library';\nconsole.log(String(Holder.total()));\n"},
-		{"reached through a static member that drops it", "export class Box { *each(): " + generator + " { return; } }\nexport class Holder { static run(): void { new Box().each(); } }\n", "import { Holder } from './library';\nHolder.run();\nconsole.log('control');\n"},
+		{"constructed and stepped in another module", "export class Box { *each(): " + generator + " { yield 1; } }\n", "import { Box } from './library.ts';\nfor (const value of new Box().each()) console.log(String(value));\n"},
+		{"constructed and dropped in another module", "export class Box { *each(): " + generator + " { return; } }\n", "import { Box } from './library.ts';\nnew Box().each();\nconsole.log('control');\n"},
+		{"reached through a static member that steps it", "export class Box { *each(): " + generator + " { yield 1; } }\nexport class Holder { static total(): number { let sum = 0; for (const value of new Box().each()) { sum += value; } return sum; } }\n", "import { Holder } from './library.ts';\nconsole.log(String(Holder.total()));\n"},
+		{"reached through a static member that drops it", "export class Box { *each(): " + generator + " { return; } }\nexport class Holder { static run(): void { new Box().each(); } }\n", "import { Holder } from './library.ts';\nHolder.run();\nconsole.log('control');\n"},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
@@ -73,7 +73,7 @@ func TestGeneratorMethodUseIsDecidedAcrossModules(t *testing.T) {
 		t.Parallel()
 		if _, err := lowerModules(t, map[string]string{
 			"library.ts": "export class Box { *each(): " + generator + " { yield 1; } }\nexport function label(): string { return 'library'; }\n",
-			"main.ts":    "import { label } from './library';\nconsole.log(label());\n",
+			"main.ts":    "import { label } from './library.ts';\nconsole.log(label());\n",
 		}); err != nil {
 			t.Fatalf("an exported class nothing constructs: %v", err)
 		}

@@ -68,7 +68,7 @@ func TestNodeFSRealpathClosureOptionsMutant(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := "import {realpathSync} from 'node:fs'; const resolve=realpathSync.native; console.log(resolve(" + strconv.Quote(input) + ",'latin1'));"
-	path := filepath.Join(t.TempDir(), "main.a")
+	path := filepath.Join(t.TempDir(), "main.ts")
 	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func TestNodeFSRealpathClosureOptionsMutant(t *testing.T) {
 		t.Fatalf("want explicit closure overload refusal, got %v", err)
 	}
 	truth := onNode(t, path)
-	mutantPath := filepath.Join(t.TempDir(), "main.a")
+	mutantPath := filepath.Join(t.TempDir(), "main.ts")
 	if err := os.WriteFile(mutantPath, []byte(strings.Replace(source, ",'latin1'", "", 1)), 0600); err != nil {
 		t.Fatal(err)
 	}
