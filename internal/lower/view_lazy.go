@@ -7,6 +7,15 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 	"strconv"
 	"strings"
+	"sync/atomic"
+	"time"
+)
+
+// w13FlowGraphs and w13FlowGraphNanoseconds count viewedAllocations' flow graphs and the time building them
+// (w13_probe.go).
+var (
+	w13FlowGraphs           atomic.Int64
+	w13FlowGraphNanoseconds atomic.Int64
 )
 
 // Unsupported contracts are descriptors, never certificates. Their users must
@@ -161,11 +170,20 @@ func (l *lowering) plainObjectIntersection(target *checker.Type) bool {
 // stores as shape certification. Unknown is never an empty proof of safety.
 // Gather, in a first-link run of findCycles, has judgeCheckedViewReads take every finding of the run.
 func (l *lowering) checkLazyViewReads(gather bool) error {
+	if w13 {
+		w13LazyDepth++
+		defer func() { w13LazyDepth-- }()
+	}
+	w13Enter("findCycles: checkLazyViewReads: certifyUntaggedCallableProducers")
 	l.certifyUntaggedCallableProducers()
+	w13Enter("findCycles: checkLazyViewReads: completeUntaggedRecursiveContracts")
 	l.completeUntaggedRecursiveContracts()
+	w13Enter("findCycles: checkLazyViewReads: checkViewArrays")
 	if err := l.checkViewArrays(); err != nil {
 		return err
 	}
+	w13Enter("findCycles: checkLazyViewReads: judgeCheckedViewReads")
+	w13Run.judged = true
 	return l.judgeCheckedViewReads(nil, gather)
 }
 
@@ -389,7 +407,15 @@ func (l *lowering) viewedAllocations(program *ir.Program, throughSpreads bool) (
 	if assignAllocationSites(program) && program == l.result {
 		l.resultSitings++
 	}
+	var w13Started time.Time
+	if w13 {
+		w13Started = time.Now()
+	}
 	graph := l.flowGraph(program)
+	if w13 {
+		w13FlowGraphs.Add(1)
+		w13FlowGraphNanoseconds.Add(int64(time.Since(w13Started)))
+	}
 	viewed, unknown := graph.viewedFrom(program.ViewOrigins, throughSpreads)
 	return graph, viewed, unknown
 }

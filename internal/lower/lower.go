@@ -162,6 +162,10 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 	lowering.debug = debug
 	lowering.moduleFormat = moduleFormat
 	lowering.firstLinkTraps = firstLinkTraps
+	if firstLinkTraps && w13 {
+		w13Begin()
+		defer w13Print("lowering-returned", 0)
+	}
 	lowering.result.ProgramRegion = discovery || plan != nil
 	if plan != nil {
 		lowering.result.ProgramTypes = plan.types

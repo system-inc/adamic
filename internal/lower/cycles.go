@@ -159,6 +159,9 @@ func (f *cycleFinder) stop(finding error, rerun bool) bool {
 	if f.gathered == nil {
 		return true
 	}
+	if w13 {
+		w13Run.noteArm(finding)
+	}
 	var nested *firstLinkFindings
 	if errors.As(finding, &nested) {
 		for _, each := range nested.stops {
@@ -176,10 +179,20 @@ func (f *cycleFinder) stop(finding error, rerun bool) bool {
 // proven not to close a cycle (fresh.go), or returns nil. A first-link lowering gathers every finding
 // of the run instead (cycleFinder.stop), and each run of it starts from the state the first did
 // (findCyclesFromStart).
-func (l *lowering) findCycles(modules []*ast.SourceFile) error {
+func (l *lowering) findCycles(modules []*ast.SourceFile) (err error) {
 	if counter := findCyclesRuns.Load(); counter != nil {
 		counter.Add(1)
 	}
+	if w13 {
+		w13FindCyclesRuns.Add(1)
+		w13Run = w13FindCyclesRun{arms: map[string]string{}, stopTexts: map[string]bool{}}
+		defer func() {
+			l.w13RunEnd(err)
+			w13Enter("findCycles returned")
+			w13Print("findCycles-returned", 0)
+		}()
+	}
+	w13Enter("findCycles: findCyclesFromStart")
 	l.findCyclesFromStart()
 	// Generated frame/Promise/reaction layouts are IR identities, never checker declarations.
 	// Only their runtime-owned protocol edges are exempt. Source types, including a class
@@ -191,6 +204,7 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 			}
 		}
 	}
+	w13Enter("findCycles: cycleDiscovery")
 	finder := l.cycleDiscovery(modules)
 	if l.firstLinkTraps {
 		finder.gathered = &firstLinkFindings{}
@@ -206,15 +220,18 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 		}
 	}
 	// Program membership changes ownership only after every ordinary graph check passes.
+	w13Enter("findCycles: graphTypes")
 	if err := finder.graphTypes(modules); err != nil {
 		return err
 	}
+	w13Enter("findCycles: jsonReferenceReach")
 	if err := finder.jsonReferenceReach(); err != nil {
 		return err
 	}
 	// A delegate is held by the Apple object it's handed to, a slot no declaration shows and no write
 	// can be proven fresh into, since Apple keeps it past the call: one that can reach back to its
 	// holder is a cycle.
+	w13Enter("findCycles: delegateHolds and captured locals")
 	for _, hold := range l.delegateHolds {
 		if l.firstLinkSkips(hold.node) {
 			continue
@@ -271,9 +288,11 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 	// resolveCountTypes stops where the checker's relation budget is spent partway through its targets, which ends
 	// the lowering, or in a first link is findCycles' stop past the spent budget (firstLinkPass) (#wavembw).
 	if l.programDiscovery {
+		w13Enter("findCycles: resolveCountTypes")
 		if err := l.resolveCountTypes(modules); err != nil {
 			return err
 		}
+		w13Enter("findCycles: selectProgramMembership")
 		l.programPlan = l.selectProgramMembership(finder, modules)
 		if err := l.checkLazyViewReads(finder.gathered != nil); err != nil && finder.stop(err, true) {
 			return err
@@ -285,9 +304,11 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 		}
 		return finder.findings()
 	}
+	w13Enter("findCycles: resolveCountTypes")
 	if err := l.resolveCountTypes(modules); err != nil {
 		return err
 	}
+	w13Enter("findCycles: node ABIs")
 	if err := l.nodeProcessStorageABI(modules); err != nil && finder.stop(err, true) {
 		return err
 	}

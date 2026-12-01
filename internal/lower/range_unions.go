@@ -161,6 +161,7 @@ func (l *lowering) checkRangeUnionReads() error {
 	operands := &rangeOperands{l: l}
 	var refused error
 	var gathered firstLinkFindings
+	var w13Uses map[int][]firstLinkHelperUse
 	// owners is where each site's stops lie (stopWheres), each read once a run: in a first link a stop in a helper's
 	// code is one at each of its live owners.
 	owners := map[stopSite][]string{}
@@ -189,6 +190,12 @@ func (l *lowering) checkRangeUnionReads() error {
 						if !l.firstLinkTraps {
 							refused = stop
 							return false
+						}
+						if w13 {
+							if w13Uses == nil {
+								w13Uses = l.firstLinkHelperUses()
+							}
+							l.w13RangeStop(site, stop, w13Uses)
 						}
 						gathered.add(stop)
 					}
