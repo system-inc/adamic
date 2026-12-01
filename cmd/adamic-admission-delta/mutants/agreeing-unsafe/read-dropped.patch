@@ -1,0 +1,13 @@
+diff --git a/cmd/adamic-admission-delta/agreement.go b/cmd/adamic-admission-delta/agreement.go
+index 96650abb9a..2006a5d5bf 100644
+--- a/cmd/adamic-admission-delta/agreement.go
++++ b/cmd/adamic-admission-delta/agreement.go
+@@ -369,7 +369,7 @@ func runAgreement(agreement agreementRun) error {
+ 				}
+ 			}
+ 			switch {
+-			case *record.Agree && memoryUnsafe(*record.Native):
++			case false && memoryUnsafe(*record.Native):
+ 				// It agreed in exit and stdout, all outputsAgree compares, and its comparison run still shows a
+ 				// sanitizer's report: a UBSan runtime error that doesn't halt, say. Judged as any memory error is, a
+ 				// memory-unsafe disagreement holding the report. leakCheckStopped never asks such a run, so nothing
