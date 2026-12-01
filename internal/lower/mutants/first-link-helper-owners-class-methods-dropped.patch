@@ -1,0 +1,10 @@
+--- a/internal/lower/view_flow.go
++++ b/internal/lower/view_flow.go
+@@ -349,7 +349,6 @@
+ 	"Method.Function":                0,
+ 	"ObjectLiteral.SpreadGetters":    0,
+ 	"Class.Constructor":              0,
+-	"Class.Methods":                  0,
+ 	"Accessor.Getter":                0,
+ 	"Accessor.Setter":                0,
+ 	"Local.NestedFunction":           1,

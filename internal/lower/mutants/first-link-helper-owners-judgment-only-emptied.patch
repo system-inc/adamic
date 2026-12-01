@@ -1,0 +1,11 @@
+--- a/internal/lower/first_link_helpers.go
++++ b/internal/lower/first_link_helpers.go
+@@ -173,7 +173,7 @@
+ // J-sv2176c; #wavembw wall 14, Compiler's ruling). TestFirstLinkJudgmentOnlyFieldsNoBackendReads holds each to a field
+ // internal/native, internal/javascript, internal/flow and internal/worker never name, so a field a backend starts to
+ // read leaves this list and is a table again.
+-var firstLinkJudgmentOnlyFields = map[string]bool{"ViewArrayUses": true, "ViewArrayCasts": true}
++var firstLinkJudgmentOnlyFields = map[string]bool{}
+ 
+ // firstLinkFunctionReferences notes every function index value holds in a field functionReferenceFields names, at
+ // its offset, key being the type and name of the field holding value ("Call.Function"), or "" for none. seen keeps a

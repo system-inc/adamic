@@ -289,11 +289,11 @@ func TestFirstLinkHelperCycleWithALiveCallerKeepsItsCode(t *testing.T) {
 	owners.stubbed(t, true, "the pass", owners.helpers...)
 }
 
-// gapKeepsTheCycle runs checkRangeUnionReads over a cycle of width's helpers that a use no unit holds keeps live,
-// and holds it to one Gap, in no unit, the judgment abandoned, and both helpers keeping their code.
-func (owners *firstLinkOwners) gapKeepsTheCycle(t *testing.T) {
+// gapKeepsLive runs checkRangeUnionReads over helpers of width's that a use no unit holds keeps live, and holds it
+// to one Gap, in no unit, the judgment abandoned, and each helper keeping its code before the pass and after it.
+func (owners *firstLinkOwners) gapKeepsLive(t *testing.T, helpers ...int) {
 	t.Helper()
-	owners.stubbed(t, false, "width's trap", owners.helpers...)
+	owners.stubbed(t, false, "width's trap", helpers...)
 	if err := owners.built.firstLinkPass("checkRangeUnionReads", false, owners.checkRangeUnionReads(), owners.checkRangeUnionReads); err != nil {
 		t.Fatalf("the pass: got %v, want its stop recorded and nil", err)
 	}
@@ -304,7 +304,7 @@ func (owners *firstLinkOwners) gapKeepsTheCycle(t *testing.T) {
 	if got := owners.built.result.TrapJudgmentsAbandoned; len(got) != 1 || got[0].Pass != "checkRangeUnionReads" || got[0].Why != "Gap" {
 		t.Errorf("TrapJudgmentsAbandoned: got %+v, want checkRangeUnionReads' Gap", got)
 	}
-	owners.stubbed(t, false, "the pass", owners.helpers...)
+	owners.stubbed(t, false, "the pass", helpers...)
 }
 
 // A cycle the program's table of exports names stays live with no unit's call: the table is a root no trap takes, so
@@ -318,7 +318,7 @@ func TestFirstLinkHelperCycleUsedFromATableStaysLive(t *testing.T) {
 	owners.call(owners.helpers[1], owners.helpers[0])
 	owners.built.result.Exports = append(owners.built.result.Exports, ir.Export{Name: "held", Function: owners.helpers[1]})
 	owners.trapWidth(t)
-	owners.gapKeepsTheCycle(t)
+	owners.gapKeepsLive(t, owners.helpers...)
 }
 
 // A cycle reached only through a value stored in a table stays live: a closure of the second helper held among the
@@ -332,5 +332,70 @@ func TestFirstLinkHelperCycleStoredInATableStaysLive(t *testing.T) {
 	owners.call(owners.helpers[1], owners.helpers[0])
 	owners.built.result.ViewOrigins = append(owners.built.result.ViewOrigins, ir.MakeClosure{Function: owners.helpers[1]})
 	owners.trapWidth(t)
-	owners.gapKeepsTheCycle(t)
+	owners.gapKeepsLive(t, owners.helpers...)
+}
+
+// A helper whose only use outside its trapped maker is a view-array record is stubbed with its maker: the record is a
+// copy, for checkViewArrays, of a value lowering made in width's code, which no backend reads and which never runs
+// (firstLinkJudgmentOnlyFields; narrowed_union_member and cast_array_arm on tsc, J-sv2176c, #wavembw wall 14,
+// Compiler's ruling). width calls its first helper, whose call a use of a view's array records, and its second,
+// whose value a cast to a writable view records; once width traps, neither is any table's, so both are stubbed, and
+// checkRangeUnionReads meets neither narrow: no Gap and no judgment abandoned.
+// Mutant (first-link-helper-owners.mutants.md, D): the list emptied, so each record is a table that keeps its helper
+// live, and the pass's stop in it is a Gap.
+func TestFirstLinkHelperUsedOnlyByAViewArrayRecordIsStubbed(t *testing.T) {
+	t.Parallel()
+	owners := firstLinkOwnersLowering(t)
+	built := owners.built
+	for _, helper := range owners.helpers {
+		owners.narrow(helper)
+		owners.call(owners.width, helper)
+	}
+	used := ir.Call{Function: owners.helpers[0], Returns: built.result.Functions[owners.helpers[0]].Returns}
+	built.result.ViewArrayUses = append(built.result.ViewArrayUses, ir.ViewArrayUse{Array: used, Where: owners.widthStatement, Member: "length"})
+	cast := ir.Call{Function: owners.helpers[1], Returns: built.result.Functions[owners.helpers[1]].Returns}
+	built.result.ViewArrayCasts = append(built.result.ViewArrayCasts, ir.ViewArrayCast{Value: cast, Where: owners.widthStatement})
+	owners.trapWidth(t)
+	if err := built.firstLinkPass("checkRangeUnionReads", false, owners.checkRangeUnionReads(), owners.checkRangeUnionReads); err != nil {
+		t.Fatalf("the pass: got %v, want nil", err)
+	}
+	if rows := firstLinkLocalSites(&ir.Program{Traps: built.traps[owners.rowsBeforeThePass:]}); len(rows) != 0 {
+		t.Fatalf("rows: got %+v, want none: a helper only a view-array record uses was kept live, so the pass met its narrow, a Gap", rows)
+	}
+	if got := built.result.TrapJudgmentsAbandoned; len(got) != 0 {
+		t.Errorf("TrapJudgmentsAbandoned: got %+v, want none", got)
+	}
+	owners.stubbed(t, true, "width's trap", owners.helpers...)
+}
+
+// A helper a view-array record uses and a table a backend reads names too stays live: the exports table, which the
+// JavaScript backend and the worker read, is a root, so the helper keeps its code with width trapped, and its stop is
+// a Gap, as any helper a table uses (TestFirstLinkHelperOwnedByATableIsAGap).
+func TestFirstLinkHelperInAViewArrayRecordAndABackendTableStaysLive(t *testing.T) {
+	t.Parallel()
+	owners := firstLinkOwnersLowering(t)
+	built := owners.built
+	owners.narrow(owners.helpers[0])
+	owners.call(owners.width, owners.helpers[0])
+	used := ir.Call{Function: owners.helpers[0], Returns: built.result.Functions[owners.helpers[0]].Returns}
+	built.result.ViewArrayUses = append(built.result.ViewArrayUses, ir.ViewArrayUse{Array: used, Where: owners.widthStatement, Member: "length"})
+	built.result.Exports = append(built.result.Exports, ir.Export{Name: "held", Function: owners.helpers[0]})
+	owners.trapWidth(t)
+	owners.gapKeepsLive(t, owners.helpers[0])
+}
+
+// A helper a live class dispatches to stays live: a class's method table (Class.Methods, counted in
+// functionReferenceFields) names width's first helper as a method, the only use of it once width traps, and the
+// class table is a root, so the helper keeps its code and its stop is a Gap. No source program makes a helper a
+// class's method, so the class is built as the IR these pins build. Missing the table stubbed a helper a live class
+// still calls (#wavembw wall 14, Compiler's ruling).
+// Mutant (first-link-helper-owners.mutants.md, E): Class.Methods dropped from functionReferenceFields, so the helper
+// has no use once width traps, and it's stubbed while the class dispatches to it.
+func TestFirstLinkHelperAClassDispatchesToStaysLive(t *testing.T) {
+	t.Parallel()
+	owners := firstLinkOwnersLowering(t)
+	owners.narrow(owners.helpers[0])
+	owners.built.result.Classes = append(owners.built.result.Classes, ir.Class{Name: "Dispatching", Constructor: -1, Methods: []int{owners.helpers[0]}})
+	owners.trapWidth(t)
+	owners.gapKeepsLive(t, owners.helpers[0])
 }

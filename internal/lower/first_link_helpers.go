@@ -21,8 +21,10 @@ import (
 // its owners (#wavembw wall 14, Compiler's ruling). A live one keeps its code, so a pass that meets it again records
 // a Gap and abandons its judgment loudly, and every run-time trap's reason stays true whatever a builder caches
 // across sites. A reference no unit holds, from a statement of Main outside every top-level statement's IR or from
-// the program's own tables, is a live root, which fails closed. A helper no unit made, a whole-program pass's, has
-// no owner and is left: its stop names no site (stopWhere), a Gap.
+// the program's own tables, is a live root, which fails closed, but for a table only a judging pass reads
+// (firstLinkJudgmentOnlyFields), whose copy of a unit's value never runs. A reference is any field
+// functionReferenceFields names, a class's methods and a function's forwarded arguments among them. A helper no unit
+// made, a whole-program pass's, has no owner and is left: its stop names no site (stopWhere), a Gap.
 
 // firstLinkNoteHelpers notes the unit whose lowering made each helper among the functions from on. The innermost
 // unit wins, since a nested body lowers, and notes, before the body holding it.
@@ -47,7 +49,7 @@ func (l *lowering) firstLinkNoteHelpers(from int, unit *ast.Node) {
 // function's field other than its body, or a statement of Main outside every top-level statement's IR, which stays
 // live, failing closed. From a live helper, every helper its code refers to is live, by every kind of use
 // firstLinkHelperUses finds, a call, a closure made of it, a bound method's factory, a closure call's direct code,
-// never by calls alone. A cycle of helpers no root reaches can't run, so it's stubbed: a helper that calls itself,
+// a class's method, never by calls alone. A cycle of helpers no root reaches can't run, so it's stubbed: a helper that calls itself,
 // as tsc's to_string_hint does, whose every caller is trapped, where weighing it live kept its code and a pass met
 // its stop again inside trapped units, an Echo (J-14hwcqk).
 func (l *lowering) firstLinkStubHelpers() {
@@ -119,8 +121,10 @@ type firstLinkHelperUse struct {
 }
 
 // firstLinkHelperUses is every reference to each noted helper: from each function's body, from each statement of
-// Main by the top-level statement whose IR holds it, and from the program's tables, which no unit holds. Locals are
-// passed over, since a local's Function is the function declaring it, never a reference.
+// Main by the top-level statement whose IR holds it, and from the program's tables, which no unit holds, Locals among
+// them: a local's Function is the function declaring it, which functionReferenceFields doesn't count, but its
+// NestedFunction and ConstantClosure name a function, and a use found there lies in no unit, a root, failing closed.
+// Every table firstLinkJudgmentOnlyFields names is passed over.
 func (l *lowering) firstLinkHelperUses() map[int][]firstLinkHelperUse {
 	uses := map[int][]firstLinkHelperUse{}
 	note := func(use firstLinkHelperUse) func(int) {
@@ -149,66 +153,64 @@ func (l *lowering) firstLinkHelperUses() map[int][]firstLinkHelperUse {
 			if name != "Body" {
 				use.function = -1
 			}
-			firstLinkFunctionReferences(function.Field(field), name, map[uintptr]bool{}, note(use))
+			firstLinkFunctionReferences(function.Field(field), "Function."+name, map[uintptr]bool{}, note(use))
 		}
 	}
 	program := reflect.ValueOf(l.result).Elem()
 	for field := 0; field < program.NumField(); field++ {
 		name := program.Type().Field(field).Name
-		if name == "Main" || name == "Functions" || name == "Locals" || !program.Type().Field(field).IsExported() {
+		if name == "Main" || name == "Functions" || firstLinkJudgmentOnlyFields[name] || !program.Type().Field(field).IsExported() {
 			continue
 		}
-		firstLinkFunctionReferences(program.Field(field), name, map[uintptr]bool{}, note(firstLinkHelperUse{function: -1}))
+		firstLinkFunctionReferences(program.Field(field), "Program."+name, map[uintptr]bool{}, note(firstLinkHelperUse{function: -1}))
 	}
 	return uses
 }
 
-// firstLinkFunctionFields are the IR's fields that name a function by its index, among them a call's, a closure's,
-// a comparator's, a class's constructor and accessors, a method's, a nested function's parent and the method
-// targets table. A field of another name naming one would be missed, so a new one belongs here.
-var firstLinkFunctionFields = map[string]bool{"Function": true, "Functions": true, "Comparator": true, "Constructor": true, "Getter": true, "Setter": true, "SpreadGetters": true, "NestedFunction": true, "NestedParent": true, "ForwardedNestedParent": true, "MethodTargets": true, "Factory": true}
+// firstLinkJudgmentOnlyFields are the program's tables only a judging pass reads, never a backend: each copies a value
+// lowering made in some unit's code, for checkViewArrays to judge, and is never code that runs. A helper used there is
+// used by that unit's code, which the walk of its body or statement finds; counted as a table, the copy kept a helper
+// whose every owner was trapped live forever, its stop a Gap (narrowed_union_member and cast_array_arm on tsc,
+// J-sv2176c; #wavembw wall 14, Compiler's ruling). TestFirstLinkJudgmentOnlyFieldsNoBackendReads holds each to a field
+// internal/native, internal/javascript, internal/flow and internal/worker never name, so a field a backend starts to
+// read leaves this list and is a table again.
+var firstLinkJudgmentOnlyFields = map[string]bool{"ViewArrayUses": true, "ViewArrayCasts": true}
 
-// firstLinkFunctionFieldsPlusOne are the IR's fields that name a function by its index plus one, zero for none: a
-// closure call's Direct, the sibling code it calls (local_uses.go's rows name every field that holds a function).
-var firstLinkFunctionFieldsPlusOne = map[string]bool{"Direct": true}
-
-// firstLinkFunctionReferences notes every function index value holds in a field firstLinkFunctionFields names, field
-// being the name of the field holding value. seen keeps a pointer cyclic in the IR from being walked twice in one
-// walk; each body and table is walked with its own, so a pointer two of them share is noted for each.
-func firstLinkFunctionReferences(value reflect.Value, field string, seen map[uintptr]bool, note func(int)) {
+// firstLinkFunctionReferences notes every function index value holds in a field functionReferenceFields names, at
+// its offset, key being the type and name of the field holding value ("Call.Function"), or "" for none. seen keeps a
+// pointer cyclic in the IR from being walked twice in one walk; each body and table is walked with its own, so a
+// pointer two of them share is noted for each.
+func firstLinkFunctionReferences(value reflect.Value, key string, seen map[uintptr]bool, note func(int)) {
 	switch value.Kind() {
 	case reflect.Interface:
 		if !value.IsNil() {
-			firstLinkFunctionReferences(value.Elem(), field, seen, note)
+			firstLinkFunctionReferences(value.Elem(), key, seen, note)
 		}
 	case reflect.Pointer:
 		if value.IsNil() || seen[value.Pointer()] {
 			return
 		}
 		seen[value.Pointer()] = true
-		firstLinkFunctionReferences(value.Elem(), field, seen, note)
+		firstLinkFunctionReferences(value.Elem(), key, seen, note)
 	case reflect.Struct:
 		for index := 0; index < value.NumField(); index++ {
 			if value.Type().Field(index).IsExported() {
-				firstLinkFunctionReferences(value.Field(index), value.Type().Field(index).Name, seen, note)
+				firstLinkFunctionReferences(value.Field(index), value.Type().Name()+"."+value.Type().Field(index).Name, seen, note)
 			}
 		}
 	case reflect.Slice, reflect.Array:
 		for index := 0; index < value.Len(); index++ {
-			firstLinkFunctionReferences(value.Index(index), field, seen, note)
+			firstLinkFunctionReferences(value.Index(index), key, seen, note)
 		}
 	case reflect.Map:
 		entries := value.MapRange()
 		for entries.Next() {
-			firstLinkFunctionReferences(entries.Key(), field, seen, note)
-			firstLinkFunctionReferences(entries.Value(), field, seen, note)
+			firstLinkFunctionReferences(entries.Key(), key, seen, note)
+			firstLinkFunctionReferences(entries.Value(), key, seen, note)
 		}
-	case reflect.Int:
-		if firstLinkFunctionFields[field] {
-			note(int(value.Int()))
-		}
-		if firstLinkFunctionFieldsPlusOne[field] && value.Int() > 0 {
-			note(int(value.Int()) - 1)
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		if offset, names := functionReferenceFields[key]; names && value.Int()-int64(offset) >= 0 {
+			note(int(value.Int()) - offset)
 		}
 	}
 }
