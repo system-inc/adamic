@@ -61,7 +61,7 @@ func TestNodeHostCallbackParameterViews(t *testing.T) {
 		{"any", "any", "a value of type any: any has no proven type"},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
-			_, err := lowerSource(t, prefix+`function listener(curr: `+probe.parameter+`):void{} hand(listener);`)
+			_, err := lowerSourceAs(t, prefix+`function listener(curr: `+probe.parameter+`):void{} hand(listener);`, ".ts")
 			if probe.want == "" {
 				if err != nil {
 					t.Fatal(err)

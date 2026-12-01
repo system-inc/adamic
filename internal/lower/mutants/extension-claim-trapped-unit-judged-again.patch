@@ -1,0 +1,15 @@
+diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
+index bb9e7f44e6..ffb0e84b86 100644
+--- a/internal/lower/extension_claim.go
++++ b/internal/lower/extension_claim.go
+@@ -130,10 +130,6 @@ func (l *lowering) extensionClaimRefusalUnder(module *ast.SourceFile, grandfathe
+ 		if found != nil {
+ 			return true
+ 		}
+-		if l.firstLinkTrapped[node] {
+-			// A first-link lowering's trapped unit is past judging (first_link_refusals.go).
+-			return false
+-		}
+ 		if specifier := importSpecifier(node); specifier != nil {
+ 			broken := extensionClaimBreak(claimed, specifier.Text())
+ 			if broken == importModule {

@@ -14,11 +14,11 @@ func TestNodePathBasenameSignatures(t *testing.T) {
 		`import {basename} from 'node:path'; console.log(basename('a/b.txt',undefined));`,
 		`import {basename} from 'node:path'; function name(path:string,suffix:string|undefined):string {return basename(path,suffix);}`,
 	} {
-		if _, err := lowerSource(t, source); err != nil {
+		if _, err := lowerSourceAs(t, source, ".ts"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	_, err := lowerSource(t, `import {basename} from 'node:path'; const names:[string]=['x']; console.log(basename(...names));`)
+	_, err := lowerSourceAs(t, `import {basename} from 'node:path'; const names:[string]=['x']; console.log(basename(...names));`, ".ts")
 	var notYet *NotYet
 	if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "node:path.basename") {
 		t.Fatalf("want named NotYet, got %v", err)

@@ -257,6 +257,10 @@ const key = keys[0] ?? "other";
 		{"w10 construction boxed", boxed(w10), "const handlers: Handlers = { names: first, [key]: quiet };", "const handlers: Handlers = { names: quiet };", true},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
+			if extension == ".a" && strings.Contains(probe.source, `from "node:`) {
+				// A .a imports no node: module, so both twins would stop at that one import and agree for it.
+				continue
+			}
 			t.Run(probe.name+" "+extension, func(t *testing.T) {
 				t.Parallel()
 				_, written := lowerSourceAs(t, probe.source+probe.write+"\nconsole.log('ran');\n", extension)
