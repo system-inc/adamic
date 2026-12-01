@@ -558,6 +558,11 @@ func (l *lowering) castRoad(node *ast.Node, source, target *checker.Type, stop f
 		}
 		return castProof{}, stop(cause, detail)
 	}
+	if _, objectWrite := l.unionMemberWriteGate(source); objectWrite {
+		if cast, err := l.kindUnionCast(node, source, target); cast != nil || err != nil {
+			return castProof{kindUnion: cast}, err
+		}
+	}
 	return l.unionMemberProof(node, source, target, stop)
 }
 
@@ -701,13 +706,9 @@ func (l *lowering) overlapTarget(members, targets []*checker.Type) bool {
 // cast, whose target's view contract the untagged arm's write judgment reads (untaggedWidening).
 func (l *lowering) unionMemberProof(node *ast.Node, source, target *checker.Type, stop func(castCause, string) error) (castProof, error) {
 	members, targets := castMembers(source), castMembers(target)
-	if field := l.castUnionWrites(source); field != "" {
-		// A primitive's apparent members (valueOf) and an array's methods (pop) read as writable fields here;
-		// such a cast is judged as a primitive's or an array's, not as a write.
-		for _, member := range members {
-			if castPrimitiveMember(member) || l.castArrayLike(member) {
-				return castProof{}, stop(l.unionCastCause(members, target), "")
-			}
+	if field, objectWrite := l.unionMemberWriteGate(source); field != "" {
+		if !objectWrite {
+			return castProof{}, stop(l.unionCastCause(members, target), "")
 		}
 		return castProof{}, stop(castUnionWrite, field)
 	}
@@ -778,6 +779,23 @@ func (l *lowering) unionMemberProof(node *ast.Node, source, target *checker.Type
 		return castProof{}, stop(castAmbiguousTag, ambiguous)
 	}
 	return castProof{}, stop(l.unionCastCause(members, target), "")
+}
+
+// unionMemberWriteGate reports the writable field that would stop the legacy
+// proof and whether the stop is the writable-object-union refusal.
+func (l *lowering) unionMemberWriteGate(source *checker.Type) (field string, objectWrite bool) {
+	field = l.castUnionWrites(source)
+	if field == "" {
+		return "", false
+	}
+	// Primitive and array methods can look like writable slots. Keep their
+	// own cast cause, rather than treating them as object-union writes.
+	for _, member := range source.Types() {
+		if castPrimitiveMember(member) || l.castArrayLike(member) {
+			return field, false
+		}
+	}
+	return field, true
 }
 
 // Writing through a union view must not change a member's tag or narrow payload promise. A common
