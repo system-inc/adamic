@@ -83,7 +83,7 @@ func TestPromiseIntoVoidRefusesTimerCallbacks(t *testing.T) {
 	} {
 		t.Run(source, func(t *testing.T) {
 			t.Parallel()
-			_, err := lowerSource(t, "import 'node:timers';\n"+source)
+			_, err := lowerSourceAs(t, "import 'node:timers';\n"+source, ".ts")
 			var refused *Refused
 			if !errors.As(err, &refused) || !strings.HasPrefix(refused.What, "an unawaited async task: a ") {
 				t.Fatalf("want the promise-into-void refusal, got %v", err)

@@ -1,0 +1,14 @@
+diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
+index bb9e7f44e6..258b4e4e20 100644
+--- a/internal/lower/extension_claim.go
++++ b/internal/lower/extension_claim.go
+@@ -122,6 +122,9 @@ func (l *lowering) extensionClaimRefusalUnder(module *ast.SourceFile, grandfathe
+ 	if module.IsDeclarationFile || load.IsPrelude(module) || load.IsLibrary(module) || load.IsApple(module) || strings.HasPrefix(l.program.FileName(module), "bundled://") {
+ 		return nil
+ 	}
++	if grandfathered[claimTextHash(module.Text())] {
++		return nil
++	}
+ 	// A grandfathered .a is judged as a .ts is, so rule 1 passes over it and rule 2 still holds.
+ 	claimed := strings.HasSuffix(l.program.FileName(module), ".a") && !grandfathered[claimTextHash(module.Text())]
+ 	var found error

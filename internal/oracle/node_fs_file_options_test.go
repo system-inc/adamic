@@ -72,7 +72,7 @@ func TestNodeFSConsumedOptionsMutants(t *testing.T) {
 			if !probe.input {
 				// Keep both original and mutant successful: the source catches the
 				// required missing-file exception, while the mutant returns instead.
-				path = filepath.Join(t.TempDir(), "main.a")
+				path = filepath.Join(t.TempDir(), "main.ts")
 				source := `import {statSync} from 'node:fs'; const options={throwIfNoEntry:true} as const; try {statSync('missing-host-options-mutant-entry',options); console.log('returned');} catch(error) {if(error instanceof Error)console.log('threw');}`
 				if err := os.WriteFile(path, []byte(source), 0600); err != nil {
 					t.Fatal(err)
@@ -134,7 +134,7 @@ func TestNodeFSRmUndefinedNodeMutant(t *testing.T) {
 	t.Parallel()
 	for _, name := range []string{"recursive", "force", "maxRetries", "retryDelay"} {
 		t.Run(name, func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), "main.a")
+			path := filepath.Join(t.TempDir(), "main.ts")
 			source := "import {rmSync} from 'node:fs'; try {rmSync('missing-host-rm-option-entry',{" + name + ":undefined});} catch(error) {if(error instanceof Error)console.log(error.message);}"
 			if err := os.WriteFile(path, []byte(source), 0600); err != nil {
 				t.Fatal(err)
@@ -156,7 +156,7 @@ func TestNodeFSRmUndefinedNodeMutant(t *testing.T) {
 			if name == "retryDelay" {
 				fallback = "100"
 			}
-			mutantPath := filepath.Join(t.TempDir(), "main.a")
+			mutantPath := filepath.Join(t.TempDir(), "main.ts")
 			if err := os.WriteFile(mutantPath, []byte(strings.Replace(source, name+":undefined", name+":"+fallback, 1)), 0600); err != nil {
 				t.Fatal(err)
 			}

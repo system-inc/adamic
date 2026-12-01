@@ -1,0 +1,15 @@
+diff --git a/internal/lower/extension_claim.go b/internal/lower/extension_claim.go
+index bf4f133aeb..6edbdc4bf0 100644
+--- a/internal/lower/extension_claim.go
++++ b/internal/lower/extension_claim.go
+@@ -171,10 +171,6 @@ func importSpecifier(node *ast.Node) *ast.Node {
+ 				specifier = arguments.Nodes[0]
+ 			}
+ 		}
+-	case ast.KindImportType:
+-		if argument := node.AsImportTypeNode().Argument; argument.Kind == ast.KindLiteralType {
+-			specifier = argument.AsLiteralTypeNode().Literal
+-		}
+ 	}
+ 	if specifier == nil || !ast.IsStringLiteralLike(specifier) {
+ 		return nil
