@@ -1,0 +1,11 @@
+--- a/internal/lower/cast_kind_union.go
++++ b/internal/lower/cast_kind_union.go
+@@ -148,7 +148,7 @@
+ 			continue
+ 		}
+ 		taken = true
+-		if l.widenedPastReadonly(member, held) != nil {
++		if l.widened(member, held, map[[2]*checker.Type]bool{}) != nil {
+ 			return true
+ 		}
+ 	}
