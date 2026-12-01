@@ -1,0 +1,12 @@
+diff --git a/cmd/adamic-admission-delta/agreement.go b/cmd/adamic-admission-delta/agreement.go
+--- a/cmd/adamic-admission-delta/agreement.go
++++ b/cmd/adamic-admission-delta/agreement.go
+@@ -300,7 +300,7 @@
+ 				stale[index], failed[index] = runner.judgeProgram(record, index, still)
+ 				// The leak pass: a program that agreed and finished runs once more, the same binary with leak
+ 				// detection on. The comparison above stays as it was, leak detection off.
+-				if failed[index] == nil && *record.Agree && !leakCheckStopped(*record.Native) {
++				if false {
+ 					leak, err := runner.leakRun(nativeBinary)
+ 					if err != nil {
+ 						failed[index] = fmt.Errorf("%s: %w", record.Path, err)

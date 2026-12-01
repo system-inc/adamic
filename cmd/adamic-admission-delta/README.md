@@ -452,7 +452,12 @@ oracle's comparison run does: a program that stops with exit 70 still holds
 what it held, and a leak report would break every ruled stop's exact stderr. A
 disagreement is memory-unsafe when the native run's stderr names
 AddressSanitizer or UndefinedBehaviorSanitizer, or the native process died on a
-signal.
+signal. Then a leak pass, the oracle's leakcheck rule: every program that agreed
+and finished, its own nonzero exit included, runs its native binary once more
+with `detect_leaks=1`, and a LeakSanitizer report there makes it a memory-unsafe
+disagreement. A ruled stop or uncaught throw (exit 70) and a sanitizer's exit
+stopped where they stood, so they aren't asked (agreement.go's
+leakCheckStopped, #anpw271).
 
 `--shard k/n` here keeps the programs whose position in the manifest's order,
 each path counted once at its first listing, is `k-1` modulo `n`, so the shards
