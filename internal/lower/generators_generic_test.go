@@ -104,9 +104,9 @@ func TestGenericGeneratorCalledOtherThanByItsNameIsNotYet(t *testing.T) {
 	t.Parallel()
 	library := "export function* each<T>(items: readonly T[]): SetIterator<T> { for (const item of items) { yield item; } }\n"
 	for _, probe := range []struct{ name, main string }{
-		{"namespace for-of", "import * as library from './library';\nfor (const value of library.each([1])) console.log(String(value));\n"},
-		{"namespace spread", "import * as library from './library';\nconsole.log([...library.each(['a'])].join(','));\n"},
-		{"namespace Array.from", "import * as library from './library';\nconsole.log(Array.from(library.each(['a'])).join(','));\n"},
+		{"namespace for-of", "import * as library from './library.ts';\nfor (const value of library.each([1])) console.log(String(value));\n"},
+		{"namespace spread", "import * as library from './library.ts';\nconsole.log([...library.each(['a'])].join(','));\n"},
+		{"namespace Array.from", "import * as library from './library.ts';\nconsole.log(Array.from(library.each(['a'])).join(','));\n"},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()

@@ -13,16 +13,15 @@ func TestNodeProcessTTYRefusals(t *testing.T) {
 		// stdout's isTTY is main's binding (library_node_stdout_istty_test.go); stderr's stays refused there.
 		{"process.stderr.isTTY ?? false", "node:process.Process.stderr.isTTY is not bound (fix: read process.stdout.isTTY)"},
 	} {
+		// A .a imports no node: module, so each program here is a .ts.
 		for _, expression := range []string{one.expression, strings.Split(one.expression, " ?? ")[0]} {
-			for _, extension := range []string{".a", ".ts"} {
-				t.Run(expression+extension, func(t *testing.T) {
-					_, err := lowerSourceAs(t, "import 'node:process'; console.log("+expression+");", extension)
-					var refused *NotYet
-					if !errors.As(err, &refused) || refused.What != one.reason {
-						t.Fatalf("want exact guarded TTY refusal %q, got %v", one.reason, err)
-					}
-				})
-			}
+			t.Run(expression, func(t *testing.T) {
+				_, err := lowerSourceAs(t, "import 'node:process'; console.log("+expression+");", ".ts")
+				var refused *NotYet
+				if !errors.As(err, &refused) || refused.What != one.reason {
+					t.Fatalf("want exact guarded TTY refusal %q, got %v", one.reason, err)
+				}
+			})
 		}
 	}
 
