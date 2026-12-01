@@ -7,7 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/system-inc/adamic/internal/native/runtimeproducts"
 	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/internal/wasitest"
 )
 
 func regExpRunnerShard(t *testing.T, corpus, name string, want outcomeKind) {
@@ -60,8 +62,13 @@ func TestRegExpRunnerConstructorLegacy(t *testing.T) {
 	regExpRunnerShard(t, "testdata/regexp-constructor-errors", "legacy", outcomeRefused)
 }
 
+// regExpRunnerWASIShard runs one RegExp runner fixture on wasm32-wasi. It skips unless ADAMIC_ORACLE_WASI is 1, the
+// setting its product, TestProduct_RegExpRunnerWASI, skips on, so the archive it reads is built wherever it runs; opted in
+// without WASI_SYSROOT it fails (#8me201p). Mutant: the Require dropped, so a run without the setting looks the archive
+// up and fails "not built ahead".
 func regExpRunnerWASIShard(t *testing.T, name string) {
 	t.Helper()
+	wasitest.Require(t, runtimeproducts.OracleWASI)
 	e := regExpCompilerEngine(t, "testdata/regexp")
 	one := regExpFixture(t, e.test262, name)
 	if err := os.WriteFile(filepath.Join(e.work, "program.a"), []byte(one.Program), 0600); err != nil {
