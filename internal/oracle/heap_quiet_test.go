@@ -260,7 +260,7 @@ func TestHeapQuietPoints(t *testing.T) {
 		if goruntime.NumCPU() < 2 {
 			t.Skip("with one processor the main thread runs every range, and no worker holds anything to give back")
 		}
-		program, path := build(t, "parked workers", ".a", heapQuietWorkers)
+		program, path := build(t, "parked workers", ".ts", heapQuietWorkers)
 		counted := execute(t, binary(t, program, true))
 		agrees(t, path, counted)
 		if released(counted.stderr) == 0 {

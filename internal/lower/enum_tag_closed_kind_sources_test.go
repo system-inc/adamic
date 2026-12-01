@@ -82,7 +82,7 @@ func TestClosedKindSourcesNarrowByThePredicate(t *testing.T) {
 // declaration files, fits the first row, so it takes no swing site and goes red.
 func TestClosedKindSourcesReadTypeOnlyImports(t *testing.T) {
 	t.Parallel()
-	const exports = "export type { K, Ex, Ident };\nimport type { WideIdent } from './lib';\nfunction wideOther(w: WideIdent): number { return w.other; }\n"
+	const exports = "export type { K, Ex, Ident };\nimport type { WideIdent } from './lib.d.ts';\nfunction wideOther(w: WideIdent): number { return w.other; }\n"
 	for _, probe := range []struct {
 		name, lib string
 		lowers    bool
