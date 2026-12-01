@@ -22,10 +22,10 @@ func TestGeneratorCalledOtherThanByItsNameIsNotYet(t *testing.T) {
 	t.Parallel()
 	library := "export function* letters(word: string): SetIterator<string> { for (let index = 0; index < word.length; index++) { yield word.charAt(index); } }\n"
 	for _, probe := range []struct{ name, main string }{
-		{"namespace for-of", "import * as library from './library';\nfor (const letter of library.letters('ab')) console.log(letter);\n"},
-		{"namespace spread", "import * as library from './library';\nconsole.log([...library.letters('ab')].join(','));\n"},
-		{"namespace Array.from", "import * as library from './library';\nconsole.log(Array.from(library.letters('ab')).join(','));\n"},
-		{"conditional callee for-of", "import { letters } from './library';\nconst pick: boolean = 'ab'.length > 1;\nfor (const letter of (pick ? letters : letters)('ab')) console.log(letter);\n"},
+		{"namespace for-of", "import * as library from './library.ts';\nfor (const letter of library.letters('ab')) console.log(letter);\n"},
+		{"namespace spread", "import * as library from './library.ts';\nconsole.log([...library.letters('ab')].join(','));\n"},
+		{"namespace Array.from", "import * as library from './library.ts';\nconsole.log(Array.from(library.letters('ab')).join(','));\n"},
+		{"conditional callee for-of", "import { letters } from './library.ts';\nconst pick: boolean = 'ab'.length > 1;\nfor (const letter of (pick ? letters : letters)('ab')) console.log(letter);\n"},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
