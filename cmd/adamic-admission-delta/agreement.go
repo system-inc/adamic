@@ -55,7 +55,8 @@ type agreementProgram struct {
 }
 
 // agreementDisagreement is a program that disagrees with Node, with what each of the three runs did and what each
-// backend's compile did.
+// backend's compile did. For a program that agreed and whose leak run reported a leak, Native is that leak run, so its
+// report is kept as a sanitizer's report in the comparison run is.
 type agreementDisagreement struct {
 	Path              string      `json:"path"`
 	Corpus            string      `json:"corpus"`
@@ -161,7 +162,8 @@ func agreementUsage(given map[string]bool, manifestPath, shard string) error {
 // runAgreement builds head's compiler, classifies every program of the manifest's shard by head alone, and runs every
 // one head accepts through the delta's own runner, natively under the sanitizers, judging each as the delta judges a
 // newly accepted program, then counting apart a listed held stop and a program whose pending sidecar names a task.
-// A disagreement, a compiler failure or a stale run-time stop exits 1, as the delta's red
+// A program that agrees and finished runs natively once more with leak detection on, and a leak report there makes it
+// a memory-unsafe disagreement. A disagreement, a compiler failure or a stale run-time stop exits 1, as the delta's red
 // does; a run that proved nothing for a timeout or a missing clang exits 3, as the delta's void does.
 func runAgreement(agreement agreementRun) error {
 	result := agreementReport{Shard: agreement.shard, Verdict: "pass", Disagreements: []agreementDisagreement{}, CompilerFailures: []agreementCompilerFailure{}, StaleRuntimeStops: []string{}, ClosedSidecars: []string{}, Programs: []agreementProgram{}}
@@ -266,11 +268,13 @@ func runAgreement(agreement agreementRun) error {
 		}
 	}
 	// Accepted programs run on agreement.workers at once, a corpus being thousands of sanitized builds. Each worker
-	// writes only its own program's record, stale and failed slot, and scratch files named by the program's index; the
-	// counting and the lines wait for the pool, in manifest order, so the output is the same whatever order the
-	// workers finish in. A timed-out run's retry here runs beside the other workers' runs, never wholly alone.
+	// writes only its own program's record, stale, failed and leak slot, and scratch files named by the program's
+	// index; the counting and the lines wait for the pool, in manifest order, so the output is the same whatever order
+	// the workers finish in. A timed-out run's retry here runs beside the other workers' runs, never wholly alone.
 	stale := make([]bool, len(programs))
 	failed := make([]error, len(programs))
+	// leaks holds the leak pass's run of each program it asked, nil for every other.
+	leaks := make([]*observation, len(programs))
 	var finished atomic.Int64
 	jobs := make(chan int)
 	var group sync.WaitGroup
@@ -281,12 +285,28 @@ func runAgreement(agreement agreementRun) error {
 			for index := range jobs {
 				record := &programs[index]
 				record.Sampled = true
-				still, err := runner.runProgram(record, fmt.Sprintf("program-%d", index))
+				name := fmt.Sprintf("program-%d", index)
+				still, err := runner.runProgram(record, name)
 				if err != nil {
 					failed[index] = err
 					continue
 				}
+				// The binary whose run was recorded: observe builds it as name in scratch, and observeAlone's retry
+				// after a timeout as name-alone.
+				nativeBinary := filepath.Join(runner.scratch, name)
+				if record.Retried {
+					nativeBinary += "-alone"
+				}
 				stale[index], failed[index] = runner.judgeProgram(record, index, still)
+				// The leak pass: a program that agreed and finished runs once more, the same binary with leak
+				// detection on. The comparison above stays as it was, leak detection off.
+				if failed[index] == nil && *record.Agree && !leakCheckStopped(*record.Native) {
+					leak, err := runner.leakRun(nativeBinary)
+					if err != nil {
+						failed[index] = fmt.Errorf("%s: %w", record.Path, err)
+					}
+					leaks[index] = &leak
+				}
 				if done := finished.Add(1); done%250 == 0 {
 					progress("%d of %d accepted programs run", done, accepted)
 				}
@@ -349,6 +369,21 @@ func runAgreement(agreement agreementRun) error {
 				}
 			}
 			switch {
+			case *record.Agree && leaks[index] != nil && leakRunUnsafe(*leaks[index]):
+				// It agreed and finished, and its leak run reported: judged as a sanitizer's report is, a
+				// memory-unsafe disagreement, with the leak run as its native run so the report is kept.
+				result.Disagreeing++
+				result.MemoryUnsafe++
+				judged.Judgment = "disagreeing"
+				result.Disagreements = append(result.Disagreements, agreementDisagreement{Path: record.Path, Corpus: record.Corpus, Node: *record.Node, JavaScript: *record.JavaScript, Native: *leaks[index], JavaScriptCompile: *record.JavaScriptCompile, NativeCompile: *record.NativeCompile, MemoryUnsafe: true})
+				leaked := *record
+				leaked.Native = leaks[index]
+				lines = append(lines, disagreementLine(leaked, true)+", in the leak run with detect_leaks=1")
+			case *record.Agree && leaks[index] != nil && leaks[index].Error == "timeout":
+				// A leak run that timed out said nothing either way, so the program proved nothing.
+				voids = append(voids, record.Path+": native leak run timeout")
+				judged.Judgment = "void"
+				judged.OutcomeHash = ""
 			case *record.Agree:
 				result.Agreeing++
 				judged.Judgment = "agreeing"
@@ -424,6 +459,61 @@ func runAgreement(agreement agreementRun) error {
 	return nil
 }
 
+// leakCheckStopped says a native run that agreed with Node stopped rather than finished, so the leak pass doesn't ask
+// it. Only a program that finished is asked, as internal/leakcheck asks: one that stopped stopped holding what it
+// held, which is no leak. A program that finished with its own nonzero exit, process.exitCode set to 3 say, finished,
+// so it is asked. A process.exit(3) is asked too, but it ends in _exit (adamic_process_exit_now), past the check
+// LeakSanitizer runs at exit, so its leak run reports nothing: intentional teardown, as leakcheck has it.
+func leakCheckStopped(native observation) bool {
+	switch {
+	case native.Exit == 70:
+		// A ruled stop: adamic_panic writes its line and exits 70 where the program stands. An uncaught throw is
+		// one: the native runtime's adamic_uncaught panics with String(error), and on Node oracle/adamic.mjs's
+		// uncaughtException handler writes the same line and exits 70, so an uncaught throw that agrees is exit 70
+		// on all three runs, and nothing tells it from any other ruled stop. A program's own process.exit(70)
+		// reads as one too.
+		return true
+	case memoryUnsafe(native):
+		// A sanitizer's exit: its report ended the program at the error, where it stood.
+		return true
+	}
+	return false
+}
+
+// leakRun runs a program's native binary, the one its comparison run ran, once more with leak detection on: the
+// comparison's environment with detect_leaks=1 in place of detect_leaks=0, under the same limit and in the same
+// directory. The error is a run that never started, a binary not where the pass looked for it, so a wrong path is
+// never read as a clean run; and an environment where detect_leaks=0 didn't become detect_leaks=1 in exactly one
+// variable, since a leak run left with leak detection off reads every program clean (Compiler's must on #anpw271).
+func (runner *programRunner) leakRun(nativeBinary string) (observation, error) {
+	env, err := leakDetectionOn(runner.nativeEnv)
+	if err != nil {
+		return observation{}, err
+	}
+	leak := executeWith(runner.headTree, runner.limit, env, nativeBinary)
+	if leak.Error != "" && leak.Error != "timeout" && leak.Error != "crash" {
+		return leak, fmt.Errorf("the native leak run didn't run: %s", leak.Error)
+	}
+	return leak, nil
+}
+
+// leakDetectionOn is the comparison's environment with detect_leaks=0 turned to detect_leaks=1, or an error unless
+// exactly one variable held it: a spelling the replacement misses would leave the leak run with leak detection off.
+func leakDetectionOn(comparison []string) ([]string, error) {
+	env := make([]string, len(comparison))
+	changed := 0
+	for index, variable := range comparison {
+		env[index] = strings.Replace(variable, "detect_leaks=0", "detect_leaks=1", 1)
+		if env[index] != variable {
+			changed++
+		}
+	}
+	if changed != 1 {
+		return nil, fmt.Errorf("the leak run's environment turned detect_leaks=0 on in %d variables of %q, want exactly 1", changed, comparison)
+	}
+	return env, nil
+}
+
 // pendingSidecar is a pending sidecar's message, the form internal/oracle's review test holds it to (reviewPending in
 // internal/oracle/review_test.go): awaits #<task>: <reason>, or awaits <branch>: <reason>.
 var pendingSidecar = regexp.MustCompile(`^awaits (#[0-9a-z]{6,9}|[A-Za-z0-9_./-]+): [^\r\n]+$`)
@@ -497,10 +587,21 @@ func outcomeHash(root string, node, javascript, native observation) string {
 
 // sanitizerNames are the sanitizers whose report in a native run's stderr makes a disagreement memory-unsafe. Each
 // names itself in its report: AddressSanitizer's ERROR line, UndefinedBehaviorSanitizer's SUMMARY. LeakSanitizer is not
-// among them: the native run has detect_leaks=0, as the oracle's comparison run has (internal/oracle's
-// nativelyUncached), since a program that stops with exit 70 still holds what it held, and a leak report would then
-// break every ruled stop's exact stderr.
+// among them: the comparison run has detect_leaks=0, as the oracle's comparison run has (internal/oracle's
+// nativelyUncached), so it stays leak-free for every ruled stop's exact stderr, since a program that stops with exit 70
+// still holds what it held. Leaks are judged by the leak pass instead, a second run with detect_leaks=1 of each
+// program that agreed and finished (leakCheckStopped, leakRunUnsafe).
 var sanitizerNames = []string{"AddressSanitizer", "UndefinedBehaviorSanitizer"}
+
+// leakSanitizerReport opens LeakSanitizer's report, as the oracle's nativelyCheckingLeaks reads it. Its fatal error,
+// leak detection failing to run at all, doesn't hold it.
+const leakSanitizerReport = "ERROR: LeakSanitizer"
+
+// leakRunUnsafe says the leak pass's run shows LeakSanitizer's report, or anything memoryUnsafe reads in a native run:
+// it is the comparison's binary, so a sanitizer's report or a signal there is the program's as much as a leak is.
+func leakRunUnsafe(leak observation) bool {
+	return strings.Contains(leak.Stderr, leakSanitizerReport) || memoryUnsafe(leak)
+}
 
 // memoryUnsafe says a native run shows a sanitizer's report, or died on a signal, which execute records as a crash
 // (a negative exit with no other error). A timeout is never one: execute records it as a timeout.
