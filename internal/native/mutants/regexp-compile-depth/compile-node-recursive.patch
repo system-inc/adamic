@@ -1,0 +1,207 @@
+diff --git a/internal/native_runtime/c/regexp_compile_bytecode.c b/internal/native_runtime/c/regexp_compile_bytecode.c
+--- a/internal/native_runtime/c/regexp_compile_bytecode.c
++++ b/internal/native_runtime/c/regexp_compile_bytecode.c
+@@ -123,57 +123,32 @@ static bool regex_compile_bound(regex_context *r, const char *digits, uint64_t *
+     }
+     return true;
+ }
+-/* What a frame of the descent finishes once the nodes it opened are compiled. */
+-enum { RegexCompileDisjunction, RegexCompileGroup, RegexCompileLook, RegexCompileQuantifier };
+-/* A frame of the descent, for a node whose child code comes between its own.
+- * Each holds its node with the flags and direction it was reached under, and
+- * whether its child is entered yet. A disjunction's holds the jumps its
+- * alternatives patch at its end, the next alternative, the split the current
+- * one opened and its terms with the next to compile; a lookaround's the
+- * program its child compiler fills; a quantifier's its repeat id, the choice
+- * it patches and the minimum its end repeats. */
+-typedef struct {
+-    int kind;
+-    bool entered, alternative_open;
+-    const regex_node *node, *alternative, **terms;
+-    unsigned flags;
+-    int direction;
+-    size_t *jumps, jump_count, split, term_count, term, id, choice;
+-    uint64_t minimum;
+-    adamic_regex_program *sub;
+-} regex_compile_frame;
+-/* The descent's frames, and the compiler of each lookaround open in it on a
+- * stack of their own, the innermost on top; the root's compiler is the
+- * caller's. Code goes to the innermost compiler open. */
+-typedef struct {
+-    regex_compiler *root;
+-    adamic_regex_stack frames, compilers;
+-} regex_compile_descent;
+-static regex_compiler *regex_compile_current(regex_compile_descent *d) {
+-    regex_compiler *child=adamic_regex_stack_top(&d->compilers,0);
+-    return child!=NULL ? child : d->root;
+-}
+-static regex_compile_frame *regex_compile_push(regex_compile_descent *d,int kind,const regex_node *node,unsigned flags,int direction) {
+-    regex_compile_frame *frame=adamic_regex_stack_push(&d->frames);if(frame==NULL)return NULL;
+-    frame->kind=kind;frame->node=node;frame->flags=flags;frame->direction=direction;return frame;
+-}
+-static bool regex_compile_disjunction(regex_compile_descent *d,const regex_node *node,unsigned flags,int direction) {
+-    regex_compiler *c=regex_compile_current(d);
++static bool regex_compile_node(regex_compiler *,const regex_node *,unsigned,int);
++static bool regex_compile_disjunction(regex_compiler *c,const regex_node *node,unsigned flags,int direction) {
+     size_t alternatives=0;for(const regex_node *a=node->children;a!=NULL;a=a->next)alternatives++;
+     if(alternatives>SIZE_MAX/sizeof(size_t)){c->result->status=2;return false;}
+     size_t *jumps=adamic_regex_parse_allocate(c->result,alternatives*sizeof(*jumps));if(jumps==NULL)return false;
+-    regex_compile_frame *frame=regex_compile_push(d,RegexCompileDisjunction,node,flags,direction);if(frame==NULL)return false;
+-    frame->jumps=jumps;frame->alternative=node->children;return true;
++    size_t jump_count=0;
++    for(const regex_node *a=node->children;a!=NULL;a=a->next) {
++        size_t split=SIZE_MAX;
++        if(a->next!=NULL){adamic_regex_instruction i=regex_compile_instruction(2);i.x=(int)c->count+1;split=regex_compile_emit(c,i);}
++        size_t count=0;for(const regex_node *term=a->children;term!=NULL;term=term->next)count++;
++        if(count>SIZE_MAX/sizeof(regex_node *)){c->result->status=2;return false;}
++        const regex_node **terms=adamic_regex_parse_allocate(c->result,count*sizeof(*terms));if(terms==NULL)return false;
++        size_t k=0;for(const regex_node *term=a->children;term!=NULL;term=term->next)terms[k++]=term;
++        for(size_t j=0;j<count;j++)if(!regex_compile_node(c,terms[direction<0 ? count-1-j : j],flags,direction))return false;
++        if(split!=SIZE_MAX) {jumps[jump_count++]=regex_compile_emit(c,regex_compile_instruction(3));if(c->result->status!=0)return false;
++            c->code[split].y=(int)c->count;}
++    }
++    for(size_t i=0;i<jump_count;i++)c->code[jumps[i]].x=(int)c->count;
++    return c->result->status==0;
+ }
+-/* The node's own code, or its code before its child and the frame that
+- * finishes it after. */
+-static bool regex_compile_node(regex_compile_descent *d,const regex_node *node,unsigned flags,int direction) {
+-    regex_compiler *c=regex_compile_current(d);
++static bool regex_compile_node(regex_compiler *c,const regex_node *node,unsigned flags,int direction) {
+     if(c->result->status!=0)return false;
+     regex_context *r=c->result;
+     adamic_regex_instruction base=regex_compile_instruction(0);base.direction=direction;base.flags=flags;
+     switch(node->type) {
+-    case REGEX_PARSE_DISJUNCTION:return regex_compile_disjunction(d,node,flags,direction);
++    case REGEX_PARSE_DISJUNCTION:return regex_compile_disjunction(c,node,flags,direction);
+     case REGEX_PARSE_CHARACTER:case REGEX_PARSE_CLASS:case REGEX_PARSE_DOT: {
+         adamic_regex_compile_set set={0};
+         if(node->type==REGEX_PARSE_CHARACTER)set=adamic_regex_compile_character(r,node,flags);
+@@ -193,20 +168,22 @@ static bool regex_compile_node(regex_compile_descent *d,const regex_node *node,u
+         else {size_t *id=adamic_regex_parse_allocate(r,sizeof(*id));if(id==NULL)return false;
+             *id=node->index;base.ids=id;base.id_count=1;}
+         regex_compile_emit(c,base);break;
+-    case REGEX_PARSE_GROUP:
++    case REGEX_PARSE_GROUP: {
++        unsigned modified=regex_compile_modified(flags,node);
+         if(node->kind>=2) {
++            int child_direction=node->kind==4||node->kind==5 ? -1 : 1;
+             adamic_regex_program *sub=adamic_regex_parse_allocate(r,sizeof(*sub));if(sub==NULL)return false;
+-            sub->flags=regex_compile_modified(flags,node);sub->captures=c->program->captures;sub->groups=c->program->groups;sub->group_count=c->program->group_count;sub->group_shape=c->program->group_shape;
+-            regex_compiler child={.result=r,.program=sub,.clear=c->clear,.spans=c->spans,.span_count=c->span_count};
+-            /* The push may move every compiler on the stack, c among them, so nothing reads c after it. */
+-            regex_compiler *slot=adamic_regex_stack_push(&d->compilers);if(slot==NULL)return false;*slot=child;
+-            regex_compile_frame *frame=regex_compile_push(d,RegexCompileLook,node,flags,direction);if(frame==NULL)return false;
+-            frame->sub=sub;
++            sub->flags=modified;sub->captures=c->program->captures;sub->groups=c->program->groups;sub->group_count=c->program->group_count;sub->group_shape=c->program->group_shape;
++            regex_compiler child={.result=r,.program=sub,.clear=c->clear,.spans=c->spans,.span_count=c->span_count};if(!regex_compile_disjunction(&child,node->left,modified,child_direction))return false;
++            regex_compile_emit(&child,regex_compile_instruction(0));sub->code=child.code;
++            base.op=6;base.look=sub;base.negative=node->kind==3||node->kind==5;regex_compile_emit(c,base);
+         } else {
+             if(node->kind==0){adamic_regex_instruction save=regex_compile_instruction(4);save.x=(int)(2*node->index)+(direction<0);regex_compile_emit(c,save);}
+-            if(regex_compile_push(d,RegexCompileGroup,node,flags,direction)==NULL)return false;
++            if(!regex_compile_disjunction(c,node->left,modified,direction))return false;
++            if(node->kind==0){adamic_regex_instruction save=regex_compile_instruction(4);save.x=(int)(2*node->index)+(direction>0);regex_compile_emit(c,save);}
+         }
+         break;
++    }
+     case REGEX_PARSE_QUANTIFIER: {
+         size_t id=c->program->repeats++;
+         adamic_regex_instruction initialize=regex_compile_instruction(8);initialize.x=(int)id;regex_compile_emit(c,initialize);
+@@ -216,83 +193,15 @@ static bool regex_compile_node(regex_compile_descent *d,const regex_node *node,u
+             if(span==NULL){regex_compile_refuse(r,"native regexp quantifier missing from the capture walk");return false;}
+             repeat.ids=span->count==0 ? NULL : c->clear+span->start;repeat.id_count=span->count;}
+         size_t choice=regex_compile_emit(c,repeat);
+-        regex_compile_frame *frame=regex_compile_push(d,RegexCompileQuantifier,node,flags,direction);if(frame==NULL)return false;
+-        frame->id=id;frame->choice=choice;frame->minimum=repeat.minimum;break;
++        if(!regex_compile_node(c,node->left,flags,direction))return false;
++        adamic_regex_instruction end=regex_compile_instruction(10);end.x=(int)id;end.y=(int)choice;end.minimum=repeat.minimum;regex_compile_emit(c,end);
++        if(r->status!=0)return false;
++        c->code[choice].y=(int)c->count;break;
+     }
+     default:regex_compile_refuse(r,"unsupported regexp syntax");return false;
+     }
+     return r->status==0;
+ }
+-/* One step of the descent on its top frame. A disjunction begins each
+- * alternative with its split, compiles its terms in the direction's order,
+- * closes the alternative with its jump, and at its end patches every jump to
+- * follow it. A group, lookaround or quantifier enters its child on its first
+- * step, and on its second, its child compiled, emits what follows it: a
+- * capture's closing save; a lookaround's terminating instruction in its own
+- * program, then the instruction that runs that program in its parent's; a
+- * quantifier's end, then the patch of its choice to follow it. Nothing reads
+- * the frame after a call that may push, since a push may move every frame. */
+-static void regex_compile_step(regex_compile_descent *d) {
+-    regex_compile_frame *frame=adamic_regex_stack_top(&d->frames,0);
+-    regex_compiler *c=regex_compile_current(d);
+-    const regex_node *node=frame->node;
+-    if(frame->kind==RegexCompileDisjunction) {
+-        if(frame->term<frame->term_count) {
+-            size_t j=frame->term++;
+-            regex_compile_node(d,frame->terms[frame->direction<0 ? frame->term_count-1-j : j],frame->flags,frame->direction);
+-        } else if(frame->alternative_open) {
+-            frame->alternative_open=false;
+-            if(frame->split!=SIZE_MAX){frame->jumps[frame->jump_count++]=regex_compile_emit(c,regex_compile_instruction(3));if(c->result->status==0)c->code[frame->split].y=(int)c->count;}
+-        } else if(frame->alternative!=NULL) {
+-            const regex_node *a=frame->alternative;frame->alternative=a->next;
+-            size_t split=SIZE_MAX;
+-            if(a->next!=NULL){adamic_regex_instruction i=regex_compile_instruction(2);i.x=(int)c->count+1;split=regex_compile_emit(c,i);}
+-            size_t count=0;for(const regex_node *term=a->children;term!=NULL;term=term->next)count++;
+-            if(count>SIZE_MAX/sizeof(regex_node *)){c->result->status=2;return;}
+-            const regex_node **terms=adamic_regex_parse_allocate(c->result,count*sizeof(*terms));if(terms==NULL)return;
+-            size_t k=0;for(const regex_node *term=a->children;term!=NULL;term=term->next)terms[k++]=term;
+-            frame->split=split;frame->terms=terms;frame->term_count=count;frame->term=0;frame->alternative_open=true;
+-        } else {
+-            for(size_t i=0;i<frame->jump_count;i++)c->code[frame->jumps[i]].x=(int)c->count;
+-            adamic_regex_stack_pop(&d->frames);
+-        }
+-        return;
+-    }
+-    if(!frame->entered) {
+-        frame->entered=true;
+-        unsigned flags=frame->flags;int direction=frame->direction;
+-        if(frame->kind==RegexCompileQuantifier)regex_compile_node(d,node->left,flags,direction);
+-        else if(frame->kind==RegexCompileLook)regex_compile_disjunction(d,node->left,regex_compile_modified(flags,node),node->kind==4||node->kind==5 ? -1 : 1);
+-        else regex_compile_disjunction(d,node->left,regex_compile_modified(flags,node),direction);
+-        return;
+-    }
+-    if(frame->kind==RegexCompileGroup) {
+-        if(node->kind==0){adamic_regex_instruction save=regex_compile_instruction(4);save.x=(int)(2*node->index)+(frame->direction>0);regex_compile_emit(c,save);}
+-    } else if(frame->kind==RegexCompileLook) {
+-        regex_compile_emit(c,regex_compile_instruction(0));frame->sub->code=c->code;
+-        adamic_regex_stack_pop(&d->compilers);
+-        adamic_regex_instruction base=regex_compile_instruction(0);base.direction=frame->direction;base.flags=frame->flags;
+-        base.op=6;base.look=frame->sub;base.negative=node->kind==3||node->kind==5;regex_compile_emit(regex_compile_current(d),base);
+-    } else {
+-        adamic_regex_instruction end=regex_compile_instruction(10);end.x=(int)frame->id;end.y=(int)frame->choice;end.minimum=frame->minimum;regex_compile_emit(c,end);
+-        if(c->result->status==0)c->code[frame->choice].y=(int)c->count;
+-    }
+-    adamic_regex_stack_pop(&d->frames);
+-}
+-/* The body's code, over heap stacks rather than a C frame per level, so a
+- * pattern nested to any depth compiles in constant C stack. The steps emit
+- * and patch exactly what the recursion did, in its order. Once the status
+- * fails nothing more is compiled, where the recursion unwound from the
+- * failure. The stacks are freed on every exit; the code is the arena's. */
+-static bool regex_compile_descend(regex_compiler *root,const regex_node *body,unsigned flags,int direction) {
+-    regex_context *r=root->result;
+-    regex_compile_descent d={.root=root};
+-    adamic_regex_stack_start(&d.frames,r,sizeof(regex_compile_frame));adamic_regex_stack_start(&d.compilers,r,sizeof(regex_compiler));
+-    regex_compile_disjunction(&d,body,flags,direction);
+-    while(r->status==0 && d.frames.count!=0)regex_compile_step(&d);
+-    adamic_regex_stack_free(&d.frames);adamic_regex_stack_free(&d.compilers);
+-    return r->status==0;
+-}
+ adamic_regex_program *adamic_regex_compile_bytecode(regex_context *result) {
+     if(result->status!=0)return NULL;
+     if(result->captures>INT_MAX/2){regex_compile_refuse(result,"native regexp capture count exceeds int");return NULL;}
+@@ -300,7 +209,7 @@ adamic_regex_program *adamic_regex_compile_bytecode(regex_context *result) {
+     program->flags=result->flags;program->captures=result->captures;
+     regex_compiler compiler={.result=result,.program=program};
+     if(!regex_compile_names(&compiler))return NULL;
+-    if(!regex_compile_descend(&compiler,result->body,result->flags,1))return NULL;
++    if(!regex_compile_disjunction(&compiler,result->body,result->flags,1))return NULL;
+     regex_compile_emit(&compiler,regex_compile_instruction(0));if(result->status!=0)return NULL;
+     program->code=compiler.code;return program;
+ }

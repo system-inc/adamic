@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -15,29 +16,21 @@ import (
 
 	"github.com/system-inc/adamic/internal/native_runtime"
 	reference "github.com/system-inc/adamic/internal/regexp"
+	"github.com/system-inc/adamic/internal/wasitest"
 )
 
-// The runtime compiler's walks and its V8 check keep their depth in heap
-// frames (#vt5112a wave 1). The parser's descent and the bytecode compiler
-// still recurse once per level until wave 2, so each shape is held, on each
-// build, at about two thirds of the depth where those recursions overflowed in
-// a sweep, and a shape's 10,000-deep row waits on wave 2 where they don't
-// reach it, unrun until then rather than skipped. wasm32 waits for wave 2 too: its 128 KiB stack holds the
-// recursions only near 50 levels, and a deep wasm32 witness must link through
-// WASILinkFlags or an emitted program, which link the stack first.
+// Every pass of the runtime compiler keeps its depth in heap frames: the walks
+// and the V8 check since #vt5112a's wave 1, the parser's group and class
+// descents and the bytecode compiler since its wave 2. So each shape compiles
+// 10,000 levels deep on every build, wasm32's 128 KiB stack among them, which
+// it reaches by linking through WASILinkFlags as an emitted program does.
 const runtimeCompilerNesting = 10000
 
 // Each shape is built from its parts: head, then open repeated one fewer
 // times than the depth, then middle, then close repeated depth times, then
-// tail. held is the depth run on each build today, by build name. On
-// adamic@99d0cd5b the sanitized build overflowed in the bytecode compiler at
-// 4,000 for optional and 7,000 for named, and the release build at 7,000 for
-// optional; named held 10,000 on release and class 10,000 on both, the
-// deepest the sweep asked (J-1vq65n1). The margin keeps a box whose stack or
-// frames differ a little from going red for wave 2's reason.
+// tail.
 type runtimeDepthShape struct {
 	name, head, open, middle, close, tail, flags, input string
-	held                                                map[string]int
 }
 
 // Each shape reaches walks the others don't. optional nests (?:...)? around
@@ -46,19 +39,27 @@ type runtimeDepthShape struct {
 // groups around two same-named captures in one disjunction and a reference
 // to them, so the reference, duplicate-name and name-pair walks and the name
 // collection run the whole depth. class nests v-mode classes under one
-// negation, so the strings check, the V8 class check and the class compiler
-// run the whole depth; the bytecode compiler doesn't nest on a class, so only
-// the parser's class descent bounds it.
+// negation, so the parser's class descent, the strings check, the V8 class
+// check and the class compiler run the whole depth; the bytecode compiler
+// doesn't nest on a class. optional and named run the parser's group descent
+// and the bytecode compiler the whole depth.
 var runtimeDepthShapes = []runtimeDepthShape{
-	{name: "optional", head: "(?:", open: "(?:", middle: "(a)", close: ")?", input: "a", held: map[string]int{"release": 4500, "sanitized": 2500}},
-	{name: "named", head: "(", open: "(", middle: "(?<n>a)|(?<n>b)", close: ")", tail: `\k<n>`, input: "bb", held: map[string]int{"release": runtimeCompilerNesting, "sanitized": 4500}},
-	{name: "class", head: "[^", open: "[", middle: "a", close: "]", flags: "v", input: "ab", held: map[string]int{"release": runtimeCompilerNesting, "sanitized": runtimeCompilerNesting}},
+	{name: "optional", head: "(?:", open: "(?:", middle: "(a)", close: ")?", input: "a"},
+	{name: "named", head: "(", open: "(", middle: "(?<n>a)|(?<n>b)", close: ")", tail: `\k<n>`, input: "bb"},
+	{name: "class", head: "[^", open: "[", middle: "a", close: "]", flags: "v", input: "ab"},
 }
 
-var runtimeDepthBuilds = []struct {
+type runtimeDepthBuildKind struct {
 	name    string
 	options native_runtime.Options
-}{{"release", native_runtime.Options{Release: true}}, {"sanitized", native_runtime.Options{Sanitize: true}}}
+}
+
+var runtimeDepthBuilds = []runtimeDepthBuildKind{{"release", native_runtime.Options{Release: true}}, {"sanitized", native_runtime.Options{Sanitize: true}}}
+
+// wasm32's leg, run when ADAMIC_TEST_WASI opts in. BuildFlags links it through
+// WASILinkFlags, so its stack is 128 KiB and placed first, and a pass that
+// still recursed once per level would trap there rather than answer.
+var runtimeDepthWASI = runtimeDepthBuildKind{"wasm32", native_runtime.Options{Target: "wasm32-wasi"}}
 
 func (shape runtimeDepthShape) pattern(depth int) string {
 	return shape.head + strings.Repeat(shape.open, depth-1) + shape.middle + strings.Repeat(shape.close, depth) + shape.tail
@@ -82,7 +83,7 @@ static adamic_string *string_of(const char *bytes){size_t n=strlen(bytes);adamic
 	return c.String()
 }
 
-const runtimeDepthIncludes = "#define ADAMIC_REGEXP_RUNTIME_COMPILER 1\n#include \"adamic.h\"\n#include \"regexp_compile_v8.h\"\n#include <pthread.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n"
+const runtimeDepthIncludes = "#define ADAMIC_REGEXP_RUNTIME_COMPILER 1\n#include \"adamic.h\"\n#include \"regexp_compile_v8.h\"\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n"
 
 // Compiles through the public constructor, then writes status 0 and the
 // program as the bytecode identity test does, then the exec result as its
@@ -101,23 +102,27 @@ func runtimeDepthConstructorProgram(shape runtimeDepthShape) string {
 `
 }
 
-// The V8 check alone on a thread whose stack is far smaller than one C frame
-// per level needs, so it passes only if it walks in constant stack. The
-// parser and the bytecode compiler, still recursive, run on the main thread.
-const runtimeDepthCheckStack = 256 << 10
+// Every pass of the compiler, the parser, the V8 check and the bytecode
+// compiler, on a thread whose stack is far smaller than one C frame per level
+// needs, so it passes only if each pass walks in constant stack. The program
+// is written out on the main thread, since the writer isn't the compiler.
+const runtimeDepthCompilerStack = 256 << 10
 
-func runtimeDepthV8StackProgram(shape runtimeDepthShape) string {
-	return runtimeDepthIncludes + runtimeBytecodeWriter + runtimeDepthPattern(shape) + fmt.Sprintf(`static void *check(void *result){return adamic_regex_compile_v8_check(result)?result:NULL;}
+func runtimeDepthStackProgram(shape runtimeDepthShape) string {
+	return runtimeDepthIncludes + "#include <pthread.h>\n" + runtimeBytecodeWriter + runtimeDepthPattern(shape) + fmt.Sprintf(`typedef struct {char *bytes;size_t length;adamic_regex_parse_result result;adamic_regex_program *program;} compilation;
+static void *compile(void *argument){compilation *c=argument;
+ adamic_regex_parse_native((const unsigned char *)c->bytes,c->length,(const unsigned char *)flag_text,strlen(flag_text),&c->result);
+ if(c->result.status==0)c->program=adamic_regex_compile_checked(&c->result);
+ return c;}
 int main(int argc,char **argv){adamic_start(argc,argv);
- size_t length;char *bytes=build(strtoull(argv[1],NULL,10),&length);
- adamic_regex_parse_result r;adamic_regex_parse_native((const unsigned char *)bytes,length,(const unsigned char *)flag_text,strlen(flag_text),&r);free(bytes);
- if(r.status!=0){fprintf(stderr,"parse status %%d\n",r.status);return 1;}
- pthread_attr_t attributes;pthread_t thread;void *checked=NULL;
- if(pthread_attr_init(&attributes)!=0||pthread_attr_setstacksize(&attributes,%d)!=0||pthread_create(&thread,&attributes,check,&r)!=0||pthread_join(thread,&checked)!=0){fprintf(stderr,"thread\n");return 1;}
- if(checked==NULL){fprintf(stderr,"V8 check status %%d\n",r.status);return 1;}
- adamic_regex_program *p=adamic_regex_compile_bytecode(&r);number((uint64_t)r.status);if(r.status==0)program(p);
- adamic_regex_parse_free(&r);return 0;}
-`, runtimeDepthCheckStack)
+ compilation c={0};c.bytes=build(strtoull(argv[1],NULL,10),&c.length);
+ pthread_attr_t attributes;pthread_t thread;void *compiled=NULL;
+ if(pthread_attr_init(&attributes)!=0||pthread_attr_setstacksize(&attributes,%d)!=0||pthread_create(&thread,&attributes,compile,&c)!=0||pthread_join(thread,&compiled)!=0){fprintf(stderr,"thread\n");return 1;}
+ free(c.bytes);
+ if(c.program==NULL){fprintf(stderr,"compile status %%d\n",c.result.status);return 1;}
+ number(0);program(c.program);
+ adamic_regex_parse_free(&c.result);return 0;}
+`, runtimeDepthCompilerStack)
 }
 
 func runtimeDepthBuild(t *testing.T, source string, options native_runtime.Options) string {
@@ -135,11 +140,16 @@ func runtimeDepthBuild(t *testing.T, source string, options native_runtime.Optio
 }
 
 // The program's output at a depth, or its failure with the head of its
-// diagnostics, where a sanitizer names the frame that overflowed.
-func runtimeDepthRun(binaryPath string, depth int) ([]byte, error) {
+// diagnostics, where a sanitizer names the frame that overflowed and wasm32
+// its trap. A wasm32 module runs under node:wasi, as the constructor archive's
+// wasm32 witnesses do.
+func runtimeDepthRun(binaryPath string, options native_runtime.Options, depth int) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	command := exec.CommandContext(ctx, binaryPath, strconv.Itoa(depth))
+	if options.Target == "wasm32-wasi" {
+		command = exec.CommandContext(ctx, "node", "--disable-warning=ExperimentalWarning", "../../oracle/wasi.mjs", binaryPath, strconv.Itoa(depth))
+	}
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
 	var stdout, stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
@@ -206,11 +216,11 @@ func jsArray(values ...string) string {
 	return "[" + strings.Join(quoted, ",") + "]"
 }
 
-func runtimeCompilerDepth(t *testing.T, shape runtimeDepthShape, binaryPath string, depth int) {
+func runtimeCompilerDepth(t *testing.T, shape runtimeDepthShape, binaryPath string, options native_runtime.Options, depth int) {
 	t.Helper()
 	want := runtimeDepthWant(t, shape, depth)
 	node := runtimeDepthNode(t, shape, depth)
-	got, err := runtimeDepthRun(binaryPath, depth)
+	got, err := runtimeDepthRun(binaryPath, options, depth)
 	if err != nil {
 		t.Fatalf("the %d-deep %s pattern: %v", depth, shape.name, err)
 	}
@@ -240,48 +250,52 @@ func runtimeCompilerDepth(t *testing.T, shape runtimeDepthShape, binaryPath stri
 	t.Logf("the %d-deep %s pattern compiles to Go's %d bytes", depth, shape.name, len(want)-8)
 }
 
-// Each shape at its held depth, through the constructor in the cached
-// compiler archive: bytecode equal to Go's, the match equal to Node's where
-// Node answers. A shape's 10,000-deep row runs only where it is held today;
-// wave 2 (#vt5112a) raises every held depth to 10,000, so no row is skipped
-// here, since a skip the census can't class reds every block that holds it
-// (Judge on #landing90, Dec 1).
+// Each shape 10,000 levels deep, through the constructor in the cached
+// compiler archive, on release and sanitized builds and, when ADAMIC_TEST_WASI
+// opts in, on wasm32: bytecode equal to Go's, the match equal to Node's where
+// Node answers. Without the opt-in the wasm32 leg isn't run and the log says
+// so; nothing here skips, since a skip the census can't class reds every
+// block that holds it (Judge on #landing90, Dec 1).
 func TestRegExpRuntimeCompilerDepth(t *testing.T) {
 	t.Parallel()
+	builds := runtimeDepthBuilds
+	if wasitest.Leg(t, "ADAMIC_TEST_WASI", "wasm32") {
+		builds = append(slices.Clone(builds), runtimeDepthWASI)
+	}
 	for _, shape := range runtimeDepthShapes {
-		for _, build := range runtimeDepthBuilds {
+		for _, build := range builds {
 			t.Run(shape.name+"/"+build.name, func(t *testing.T) {
 				t.Parallel()
 				binaryPath := runtimeDepthBuild(t, runtimeDepthConstructorProgram(shape), build.options)
-				held := shape.held[build.name]
-				t.Run(strconv.Itoa(held), func(t *testing.T) {
-					runtimeCompilerDepth(t, shape, binaryPath, held)
+				t.Run(strconv.Itoa(runtimeCompilerNesting), func(t *testing.T) {
+					runtimeCompilerDepth(t, shape, binaryPath, build.options, runtimeCompilerNesting)
 				})
 			})
 		}
 	}
 }
 
-// Each shape at its held depth with the V8 check on a 256 KiB thread, so a
-// check that recursed once per level would overflow it on either build.
-func TestRegExpRuntimeV8CheckStack(t *testing.T) {
+// Each shape 10,000 levels deep with every pass of the compiler on a 256 KiB
+// thread, so a pass that recursed once per level would overflow it on either
+// build, where the constructor's main thread might hold it.
+func TestRegExpRuntimeCompilerStack(t *testing.T) {
 	t.Parallel()
 	for _, shape := range runtimeDepthShapes {
 		for _, build := range runtimeDepthBuilds {
 			t.Run(shape.name+"/"+build.name, func(t *testing.T) {
 				t.Parallel()
-				binaryPath := runtimeDepthBuild(t, runtimeDepthV8StackProgram(shape), build.options)
-				held := shape.held[build.name]
-				want := runtimeDepthWant(t, shape, held)
-				got, err := runtimeDepthRun(binaryPath, held)
+				binaryPath := runtimeDepthBuild(t, runtimeDepthStackProgram(shape), build.options)
+				depth := runtimeCompilerNesting
+				want := runtimeDepthWant(t, shape, depth)
+				got, err := runtimeDepthRun(binaryPath, build.options, depth)
 				if err != nil {
-					t.Fatalf("the %d-deep %s pattern with the V8 check on a %d KiB stack: %v", held, shape.name, runtimeDepthCheckStack>>10, err)
+					t.Fatalf("the %d-deep %s pattern compiled on a %d KiB stack: %v", depth, shape.name, runtimeDepthCompilerStack>>10, err)
 				}
-				runtimeDepthSameBytecode(t, shape, held, want, got)
+				runtimeDepthSameBytecode(t, shape, depth, want, got)
 				if len(got) != len(want) {
-					t.Fatalf("the %d-deep %s pattern wrote %d bytes past its program", held, shape.name, len(got)-len(want))
+					t.Fatalf("the %d-deep %s pattern wrote %d bytes past its program", depth, shape.name, len(got)-len(want))
 				}
-				t.Logf("the %d-deep %s pattern's V8 check holds in %d KiB and its bytecode is Go's", held, shape.name, runtimeDepthCheckStack>>10)
+				t.Logf("the %d-deep %s pattern compiles in %d KiB of stack to Go's bytecode", depth, shape.name, runtimeDepthCompilerStack>>10)
 			})
 		}
 	}

@@ -1,0 +1,86 @@
+diff --git a/internal/native_runtime/c/regexp_compile_parser.c b/internal/native_runtime/c/regexp_compile_parser.c
+--- a/internal/native_runtime/c/regexp_compile_parser.c
++++ b/internal/native_runtime/c/regexp_compile_parser.c
+@@ -800,15 +800,6 @@
+     *frame->alternatives_tail = alternative; frame->alternatives_tail = &alternative->next;
+     frame->tail = &alternative->children;
+     return true;
+-}
+-/* A new disjunction and its first alternative, on top of the stack. */
+-static bool regex_parse_open(regex_parser *p, adamic_regex_stack *frames, regex_node *group, unsigned char stop) {
+-    regex_node *node = regex_parse_new(p, REGEX_PARSE_DISJUNCTION);
+-    if (node == NULL) return false;
+-    regex_parse_frame *frame = adamic_regex_stack_push(frames);
+-    if (frame == NULL) return false;
+-    *frame = (regex_parse_frame){.group = group, .disjunction = node, .alternatives_tail = &node->children, .stop = stop};
+-    return regex_parse_alternative(p, frame);
+ }
+ /* A term's quantifier, when one follows it, and its place at the end of the
+  * current alternative. */
+@@ -825,48 +816,38 @@
+     *frame->tail = term; frame->tail = &term->next;
+     return true;
+ }
+-/* The pattern's body and every group's, over a heap stack with a frame per
+- * disjunction still open, so groups nest to any depth in constant C stack. A
+- * '(' opens a frame where the recursion called itself, and a frame that ends
+- * closes its group and attaches it to the alternative below as the term the
+- * recursion returned, quantifier and all. Terms, quantifiers and errors meet
+- * the source in the recursion's order, and a failure ends the descent where
+- * the recursion unwound. */
+-static regex_node *regex_parse_disjunction(regex_parser *p) {
+-    adamic_regex_stack frames;
+-    adamic_regex_stack_start(&frames, p->result, sizeof(regex_parse_frame));
+-    regex_node *body = NULL;
+-    bool open = regex_parse_open(p, &frames, NULL, 0);
+-    while (open) {
+-        regex_parse_frame *frame = adamic_regex_stack_top(&frames, 0);
++static regex_node *regex_parse_descend(regex_parser *p, unsigned char stop) {
++    regex_node *node = regex_parse_new(p, REGEX_PARSE_DISJUNCTION);
++    if (node == NULL) return NULL;
++    regex_parse_frame frame = {.disjunction = node, .alternatives_tail = &node->children, .stop = stop};
++    if (!regex_parse_alternative(p, &frame)) return NULL;
++    for (;;) {
+         unsigned char next = regex_parse_peek(p);
+-        if (!regex_parse_done(p) && next != '|' && (frame->stop == 0 || next != frame->stop)) {
+-            if (next == ')' && frame->stop == 0) { regex_parse_fail(p, p->position, "unmatched closing parenthesis", "Unmatched ')'"); break; }
++        if (!regex_parse_done(p) && next != '|' && (stop == 0 || next != stop)) {
++            if (next == ')' && stop == 0) return regex_parse_fail(p, p->position, "unmatched closing parenthesis", "Unmatched ')'");
++            bool quantifiable;
+             if (next == '(') {
+                 regex_node *group = regex_parse_group_open(p);
+-                open = group != NULL && regex_parse_open(p, &frames, group, ')');
++                if (group == NULL) return NULL;
++                regex_node *body = regex_parse_descend(p, ')');
++                if (body == NULL || !regex_parse_group_close(p, group, body, &quantifiable) || !regex_parse_attach(p, &frame, group, quantifiable)) return NULL;
+                 continue;
+             }
+-            bool quantifiable;
+             regex_node *term = regex_parse_term(p, &quantifiable);
+-            open = term != NULL && regex_parse_attach(p, frame, term, quantifiable);
++            if (term == NULL || !regex_parse_attach(p, &frame, term, quantifiable)) return NULL;
+             continue;
+         }
+         if (!regex_parse_done(p) && next == '|') {
+             p->position++;
+-            open = regex_parse_alternative(p, frame);
++            if (!regex_parse_alternative(p, &frame)) return NULL;
+             continue;
+         }
+-        regex_parse_frame closed = *frame;
+-        adamic_regex_stack_pop(&frames);
+-        if (closed.group == NULL) { body = closed.disjunction; break; }
+-        bool quantifiable;
+-        open = regex_parse_group_close(p, closed.group, closed.disjunction, &quantifiable) &&
+-            regex_parse_attach(p, adamic_regex_stack_top(&frames, 0), closed.group, quantifiable);
++        return node;
+     }
+-    adamic_regex_stack_free(&frames);
+-    return body;
+ }
++static regex_node *regex_parse_disjunction(regex_parser *p) {
++    return regex_parse_descend(p, 0);
++}
+ static bool regex_parse_named_capture(const regex_node *node) {
+     return node->type == REGEX_PARSE_GROUP && node->kind == 0 && node->name != NULL;
+ }
