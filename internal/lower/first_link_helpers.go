@@ -15,12 +15,14 @@ import (
 //
 // A helper's owners are the unit whose lowering made it (firstLinkHelperUnits) and every unit whose code refers to
 // it: a declared function's unit, a top-level statement's, or, through a helper that refers to it, that helper's
-// owners, transitively. A helper is stubbed only once every owner is trapped, as the stub of the unit that made
-// it. One with a live owner keeps its code, so a pass that meets it again records a Gap and abandons its judgment
-// loudly, and every run-time trap's reason stays true whatever a builder caches across sites. A reference no unit
-// holds, from a statement of Main outside every top-level statement's IR or from the program's own tables, is a
-// live owner, which fails closed. A helper no unit made, a whole-program pass's, has no owner and is left: its stop
-// names no site (stopWhere), a Gap.
+// owners, transitively. A helper is live exactly when it's reachable from a live root through the references
+// helpers' code makes to helpers (firstLinkStubHelpers), and one not live is stubbed as the stub of the unit that
+// made it: a cycle of helpers with no live root can't run, so a helper that refers back to itself is stubbed with
+// its owners (#wavembw wall 14, Compiler's ruling). A live one keeps its code, so a pass that meets it again records
+// a Gap and abandons its judgment loudly, and every run-time trap's reason stays true whatever a builder caches
+// across sites. A reference no unit holds, from a statement of Main outside every top-level statement's IR or from
+// the program's own tables, is a live root, which fails closed. A helper no unit made, a whole-program pass's, has
+// no owner and is left: its stop names no site (stopWhere), a Gap.
 
 // firstLinkNoteHelpers notes the unit whose lowering made each helper among the functions from on. The innermost
 // unit wins, since a nested body lowers, and notes, before the body holding it.
@@ -36,9 +38,18 @@ func (l *lowering) firstLinkNoteHelpers(from int, unit *ast.Node) {
 	}
 }
 
-// firstLinkStubHelpers stubs every helper whose owners are all trapped, as the stub of the unit that made it, and
-// leaves every other. A function noted while its declaration's body was still to lower, a generic instance's, has
-// its declaration by now and is no helper.
+// firstLinkStubHelpers stubs every helper that isn't live, as the stub of the unit that made it, and leaves every
+// other. A helper is live exactly when it's reachable from a live root (#wavembw wall 14, Compiler's ruling). The
+// roots: a helper whose maker isn't trapped, or which has its declaration now, a generic instance's noted while its
+// declaration's body was still to lower, so no helper; a use in an untrapped declared function's body or an
+// untrapped top-level statement's IR; a use in the code of a function that's neither declared nor a noted helper;
+// and any use no unit holds, the program's tables (its exports and entries among them), a value stored in one, a
+// function's field other than its body, or a statement of Main outside every top-level statement's IR, which stays
+// live, failing closed. From a live helper, every helper its code refers to is live, by every kind of use
+// firstLinkHelperUses finds, a call, a closure made of it, a bound method's factory, a closure call's direct code,
+// never by calls alone. A cycle of helpers no root reaches can't run, so it's stubbed: a helper that calls itself,
+// as tsc's to_string_hint does, whose every caller is trapped, where weighing it live kept its code and a pass met
+// its stop again inside trapped units, an Echo (J-14hwcqk).
 func (l *lowering) firstLinkStubHelpers() {
 	pending := false
 	for index, unit := range l.firstLinkHelperUnits {
@@ -50,47 +61,50 @@ func (l *lowering) firstLinkStubHelpers() {
 		return
 	}
 	uses := l.firstLinkHelperUses()
-	const (
-		weighing = iota + 1
-		dead
-		live
-	)
-	state := map[int]int{}
-	var trappedWhole func(index int) bool
-	trappedWhole = func(index int) bool {
-		switch state[index] {
-		case dead:
-			return true
-		case weighing, live:
-			// A helper that refers back to itself, through any number of others, is weighed live, failing closed.
-			return false
+	live := map[int]bool{}
+	var reached []int
+	reach := func(index int) {
+		if !live[index] {
+			live[index] = true
+			reached = append(reached, index)
 		}
-		state[index] = weighing
-		_, trapped := l.firstLinkTrappedAt(l.firstLinkHelperUnits[index])
-		trapped = trapped && l.functionNodes[index] == nil
+	}
+	// refersTo is, for each noted helper, the helpers its code refers to: the edges liveness runs through.
+	refersTo := map[int][]int{}
+	for index, unit := range l.firstLinkHelperUnits {
+		if _, trapped := l.firstLinkTrappedAt(unit); !trapped || l.functionNodes[index] != nil {
+			reach(index)
+		}
 		for _, use := range uses[index] {
-			if !trapped {
-				break
-			}
 			switch {
 			case use.function >= 0 && l.functionNodes[use.function] != nil:
-				_, trapped = l.firstLinkTrappedAt(l.functionNodes[use.function])
+				if _, trapped := l.firstLinkTrappedAt(l.functionNodes[use.function]); !trapped {
+					reach(index)
+				}
 			case use.function >= 0:
-				trapped = trappedWhole(use.function)
+				if _, helper := l.firstLinkHelperUnits[use.function]; !helper {
+					reach(index)
+					continue
+				}
+				refersTo[use.function] = append(refersTo[use.function], index)
 			case use.statement != nil:
-				_, trapped = l.firstLinkTrappedAt(use.statement)
+				if _, trapped := l.firstLinkTrappedAt(use.statement); !trapped {
+					reach(index)
+				}
 			default:
-				trapped = false
+				reach(index)
 			}
 		}
-		state[index] = live
-		if trapped {
-			state[index] = dead
+	}
+	for len(reached) > 0 {
+		index := reached[len(reached)-1]
+		reached = reached[:len(reached)-1]
+		for _, referred := range refersTo[index] {
+			reach(referred)
 		}
-		return trapped
 	}
 	for index, unit := range l.firstLinkHelperUnits {
-		if trappedWhole(index) {
+		if !live[index] {
 			stub, _ := l.firstLinkTrappedAt(unit)
 			l.result.Functions[index].Body = []ir.Statement{stub}
 		}

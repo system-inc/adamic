@@ -209,3 +209,128 @@ func TestFirstLinkHelperValueAndDirectCallAreOwners(t *testing.T) {
 		t.Errorf("the helper: got %+v, want it stubbed once every owner is trapped", built.result.Functions[owners.helpers[0]].Body)
 	}
 }
+
+// trapAlso traps function by another earlier pass's stop at its body's first statement, so a helper's caller is
+// trapped before the pass, as width is.
+func (owners *firstLinkOwners) trapAlso(t *testing.T, function int) {
+	t.Helper()
+	where := owners.built.program.Where(owners.built.functionNodes[function].Body().AsBlock().Statements.Nodes[0])
+	if err := owners.built.firstLinkPass("anotherEarlierPass", false, &NotYet{Where: where, What: "another earlier pass's stop"}, nil); err != nil {
+		t.Fatalf("the other earlier pass: got %v, want function %d trapped", err, function)
+	}
+	if _, trapped := owners.built.firstLinkTrappedAt(owners.built.functionNodes[function]); !trapped {
+		t.Fatalf("function %d isn't trapped by the other earlier pass", function)
+	}
+	owners.rowsBeforeThePass = len(owners.built.traps)
+}
+
+// stubbed holds each helper to being stubbed, or to keeping its code, after what names.
+func (owners *firstLinkOwners) stubbed(t *testing.T, want bool, after string, helpers ...int) {
+	t.Helper()
+	for _, helper := range helpers {
+		if got := firstLinkStubBody(owners.built.result.Functions[helper].Body); got != want {
+			t.Errorf("helper %d after %s: stubbed %v, want %v: %+v", helper, after, got, want, owners.built.result.Functions[helper].Body)
+		}
+	}
+}
+
+// A helper is live exactly when it's reachable from a live root, and a cycle with no live root can't run, so it's
+// stubbed with its maker's stub (#wavembw wall 14, Compiler's ruling). This is tsc's to_string_hint: width's first
+// helper holds a narrow checkRangeUnionReads stops and calls itself, and other and third call it, so the stop is
+// placed at both, they trap in the one run, and with its only use left its own the helper is stubbed, so the run
+// again meets nothing, no Echo and no judgment abandoned, where weighed live it kept its code and the run again met
+// its stop inside trapped units, an Echo at utilities.ts:8630:39 (J-14hwcqk).
+// Mutant (first-link-helper-owners.mutants.md, C): a self-reference weighed live, an Echo row.
+func TestFirstLinkHelperCallingItselfIsStubbedWithItsCallers(t *testing.T) {
+	t.Parallel()
+	owners := firstLinkOwnersLowering(t)
+	owners.narrow(owners.helpers[0])
+	owners.call(owners.helpers[0], owners.helpers[0])
+	owners.call(owners.other, owners.helpers[0])
+	owners.call(owners.third, owners.helpers[0])
+	owners.trapWidth(t)
+	owners.stubbed(t, false, "width's trap", owners.helpers[0])
+	owners.pass(t, "main.ts other", "main.ts third")
+	owners.stubbed(t, true, "the pass", owners.helpers[0])
+}
+
+// Two helpers that call each other, other calling the first and third the second, are a cycle no root reaches once
+// other and third trap in the one run, so both are stubbed.
+// Mutant (first-link-helper-owners.mutants.md, C): a reference back weighed live, an Echo row here too.
+func TestFirstLinkHelpersCallingEachOtherAreStubbedWithTheirCallers(t *testing.T) {
+	t.Parallel()
+	owners := firstLinkOwnersLowering(t)
+	owners.narrow(owners.helpers[0])
+	owners.call(owners.helpers[0], owners.helpers[1])
+	owners.call(owners.helpers[1], owners.helpers[0])
+	owners.call(owners.other, owners.helpers[0])
+	owners.call(owners.third, owners.helpers[1])
+	owners.trapWidth(t)
+	owners.stubbed(t, false, "width's trap", owners.helpers...)
+	owners.pass(t, "main.ts other", "main.ts third")
+	owners.stubbed(t, true, "the pass", owners.helpers...)
+}
+
+// A cycle one live caller reaches keeps its code: third, which calls the second helper, is trapped by an earlier pass
+// as width is, and other, which calls the first, is live, so both helpers keep their code, and the stop in the
+// first's code is placed at other alone, which traps, and then both are stubbed.
+func TestFirstLinkHelperCycleWithALiveCallerKeepsItsCode(t *testing.T) {
+	t.Parallel()
+	owners := firstLinkOwnersLowering(t)
+	owners.narrow(owners.helpers[0])
+	owners.call(owners.helpers[0], owners.helpers[1])
+	owners.call(owners.helpers[1], owners.helpers[0])
+	owners.call(owners.other, owners.helpers[0])
+	owners.call(owners.third, owners.helpers[1])
+	owners.trapWidth(t)
+	owners.trapAlso(t, owners.third)
+	owners.stubbed(t, false, "width's and third's traps", owners.helpers...)
+	owners.pass(t, "main.ts other")
+	owners.stubbed(t, true, "the pass", owners.helpers...)
+}
+
+// gapKeepsTheCycle runs checkRangeUnionReads over a cycle of width's helpers that a use no unit holds keeps live,
+// and holds it to one Gap, in no unit, the judgment abandoned, and both helpers keeping their code.
+func (owners *firstLinkOwners) gapKeepsTheCycle(t *testing.T) {
+	t.Helper()
+	owners.stubbed(t, false, "width's trap", owners.helpers...)
+	if err := owners.built.firstLinkPass("checkRangeUnionReads", false, owners.checkRangeUnionReads(), owners.checkRangeUnionReads); err != nil {
+		t.Fatalf("the pass: got %v, want its stop recorded and nil", err)
+	}
+	rows := firstLinkLocalSites(&ir.Program{Traps: owners.built.traps[owners.rowsBeforeThePass:]})
+	if len(rows) != 1 || rows[0].Kind != "Gap" || rows[0].Unit != "" {
+		t.Fatalf("rows: got %+v, want one Gap, in no unit", rows)
+	}
+	if got := owners.built.result.TrapJudgmentsAbandoned; len(got) != 1 || got[0].Pass != "checkRangeUnionReads" || got[0].Why != "Gap" {
+		t.Errorf("TrapJudgmentsAbandoned: got %+v, want checkRangeUnionReads' Gap", got)
+	}
+	owners.stubbed(t, false, "the pass", owners.helpers...)
+}
+
+// A cycle the program's table of exports names stays live with no unit's call: the table is a root no trap takes, so
+// both helpers keep their code with width trapped, and the stop in the first's code is a Gap, as a helper a table
+// uses is (TestFirstLinkHelperOwnedByATableIsAGap).
+func TestFirstLinkHelperCycleUsedFromATableStaysLive(t *testing.T) {
+	t.Parallel()
+	owners := firstLinkOwnersLowering(t)
+	owners.narrow(owners.helpers[0])
+	owners.call(owners.helpers[0], owners.helpers[1])
+	owners.call(owners.helpers[1], owners.helpers[0])
+	owners.built.result.Exports = append(owners.built.result.Exports, ir.Export{Name: "held", Function: owners.helpers[1]})
+	owners.trapWidth(t)
+	owners.gapKeepsTheCycle(t)
+}
+
+// A cycle reached only through a value stored in a table stays live: a closure of the second helper held among the
+// program's view origins, as view keeps a value cast to one, is a use no unit holds, so both helpers keep
+// their code with width trapped, and the stop in the first's code is a Gap.
+func TestFirstLinkHelperCycleStoredInATableStaysLive(t *testing.T) {
+	t.Parallel()
+	owners := firstLinkOwnersLowering(t)
+	owners.narrow(owners.helpers[0])
+	owners.call(owners.helpers[0], owners.helpers[1])
+	owners.call(owners.helpers[1], owners.helpers[0])
+	owners.built.result.ViewOrigins = append(owners.built.result.ViewOrigins, ir.MakeClosure{Function: owners.helpers[1]})
+	owners.trapWidth(t)
+	owners.gapKeepsTheCycle(t)
+}

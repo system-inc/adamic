@@ -1,0 +1,82 @@
+--- a/internal/lower/first_link_helpers.go
++++ b/internal/lower/first_link_helpers.go
+@@ -61,50 +61,47 @@
+ 		return
+ 	}
+ 	uses := l.firstLinkHelperUses()
+-	live := map[int]bool{}
+-	var reached []int
+-	reach := func(index int) {
+-		if !live[index] {
+-			live[index] = true
+-			reached = append(reached, index)
++	const (
++		weighing = iota + 1
++		dead
++		live
++	)
++	state := map[int]int{}
++	var trappedWhole func(index int) bool
++	trappedWhole = func(index int) bool {
++		switch state[index] {
++		case dead:
++			return true
++		case weighing, live:
++			// A helper that refers back to itself, through any number of others, is weighed live, failing closed.
++			return false
+ 		}
+-	}
+-	// refersTo is, for each noted helper, the helpers its code refers to: the edges liveness runs through.
+-	refersTo := map[int][]int{}
+-	for index, unit := range l.firstLinkHelperUnits {
+-		if _, trapped := l.firstLinkTrappedAt(unit); !trapped || l.functionNodes[index] != nil {
+-			reach(index)
+-		}
++		state[index] = weighing
++		_, trapped := l.firstLinkTrappedAt(l.firstLinkHelperUnits[index])
++		trapped = trapped && l.functionNodes[index] == nil
+ 		for _, use := range uses[index] {
++			if !trapped {
++				break
++			}
+ 			switch {
+ 			case use.function >= 0 && l.functionNodes[use.function] != nil:
+-				if _, trapped := l.firstLinkTrappedAt(l.functionNodes[use.function]); !trapped {
+-					reach(index)
+-				}
++				_, trapped = l.firstLinkTrappedAt(l.functionNodes[use.function])
+ 			case use.function >= 0:
+-				if _, helper := l.firstLinkHelperUnits[use.function]; !helper {
+-					reach(index)
+-					continue
+-				}
+-				refersTo[use.function] = append(refersTo[use.function], index)
++				trapped = trappedWhole(use.function)
+ 			case use.statement != nil:
+-				if _, trapped := l.firstLinkTrappedAt(use.statement); !trapped {
+-					reach(index)
+-				}
++				_, trapped = l.firstLinkTrappedAt(use.statement)
+ 			default:
+-				reach(index)
++				trapped = false
+ 			}
+ 		}
+-	}
+-	for len(reached) > 0 {
+-		index := reached[len(reached)-1]
+-		reached = reached[:len(reached)-1]
+-		for _, referred := range refersTo[index] {
+-			reach(referred)
++		state[index] = live
++		if trapped {
++			state[index] = dead
+ 		}
++		return trapped
+ 	}
+ 	for index, unit := range l.firstLinkHelperUnits {
+-		if !live[index] {
++		if trappedWhole(index) {
+ 			stub, _ := l.firstLinkTrappedAt(unit)
+ 			l.result.Functions[index].Body = []ir.Statement{stub}
+ 		}
