@@ -159,13 +159,14 @@ func (l *lowering) plainObjectIntersection(target *checker.Type) bool {
 
 // Demand uses the same allocations, joined arguments/results and projected
 // stores as shape certification. Unknown is never an empty proof of safety.
-func (l *lowering) checkLazyViewReads() error {
+// Gather, in a first-link run of findCycles, has judgeCheckedViewReads take every finding of the run.
+func (l *lowering) checkLazyViewReads(gather bool) error {
 	l.certifyUntaggedCallableProducers()
 	l.completeUntaggedRecursiveContracts()
 	if err := l.checkViewArrays(); err != nil {
 		return err
 	}
-	return l.judgeCheckedViewReads(nil)
+	return l.judgeCheckedViewReads(nil, gather)
 }
 
 // judgeCheckedViewReads is checkLazyViewReads' rule for each checked read, and emission's
@@ -173,10 +174,30 @@ func (l *lowering) checkLazyViewReads() error {
 // receiver may hold a viewed allocation, or a read emission can't express. Only, when set, says
 // which reads to judge: checkViewWidenedReads judges the reads it marked checked after findCycles
 // ran this over the rest.
-func (l *lowering) judgeCheckedViewReads(only func(ir.Property) bool) error {
+//
+// Any lowering but a first-link run of findCycles stops at the first finding, checkViewWidenedReads' judgment of
+// its marked reads among them. Gather, in that run, takes every finding, each at its own unit, and walks on past
+// each (firstLinkFindings), so firstLinkPass traps them together and findCycles runs once for them rather than once
+// for each, as viewPairGuard and checkViewArrays do: on tsc's first link findCycles ran 16 times, and every run from
+// the second to the fifteenth trapped one new unit, each at this judgment's next finding (#wavembw wall 15,
+// J-p01sdpn, Compiler's ruling). A where that names no position, a write lowering kept no site of, is placed at the
+// function whose body the walk is in, or Main's statement, or a helper's live owners (stopWheres), as
+// checkViewArrays' walk places its stops, where the file alone was a Gap. A finding in code no trap takes away is
+// met again in the run again and counted by wall 12 A's repeat rule (firstLinkPass).
+func (l *lowering) judgeCheckedViewReads(only func(ir.Property) bool, gather bool) error {
 	program := l.result
+	var gathered firstLinkFindings
+	// unemittable judges the reads emission can't express, last: the judgment's answer, or in a gathering run more
+	// of its findings.
+	unemittable := func() error {
+		if !gather {
+			return unemittableCheckedViewRead(program, only, nil)
+		}
+		unemittableCheckedViewRead(program, only, &gathered)
+		return gathered.err()
+	}
 	if len(program.ViewOrigins) == 0 {
-		return unemittableCheckedViewRead(program, only)
+		return unemittable()
 	}
 	graph, viewed, unknown := l.viewedAllocations(program, true)
 	// Wider interfaces and instantiated helpers can give the same member a
@@ -204,6 +225,28 @@ func (l *lowering) judgeCheckedViewReads(only func(ir.Property) bool) error {
 		return held
 	}
 	var refused error
+	// site is where the walk is, in a gathering run: the function whose body it walks, or the statement of Main.
+	site := stopSite{function: -1, statement: -1}
+	// take keeps stop: in any lowering but a gathering one the first, which ends the walk, and in a gathering one each.
+	take := func(stop error) {
+		if gather {
+			gathered.add(stop)
+			return
+		}
+		refused = stop
+	}
+	// refuse takes the stop made gives for where, and ends the walk of the node holding it. A gathering run takes
+	// one at each place stopWheres gives for where and the walk's site: where itself, where it names a position.
+	refuse := func(where string, made func(where string) error) bool {
+		if !gather {
+			take(made(where))
+			return false
+		}
+		for _, each := range l.stopWheres(stopSite{where: where, function: site.function, statement: site.statement}) {
+			take(made(each))
+		}
+		return false
+	}
 	inspect := func(node any) bool {
 		if refused != nil {
 			return false
@@ -214,8 +257,9 @@ func (l *lowering) judgeCheckedViewReads(only func(ir.Property) bool) error {
 		if write, isWrite := node.(ir.SetProperty); isWrite {
 			if only == nil && write.ViewReceiverTypeID != 0 && program.CheckedField(write.ViewReceiverTypeID, write.Name) {
 				if why, unbuilt := strings.CutPrefix(viewFieldFamily(program, write.ViewReceiverTypeID, write.Name, unsupportedFields), unbuiltFieldFamily); unbuilt && demanded(write.Object) {
-					refused = &NotYet{Where: l.writeSiteWhere(write.Site), What: "a write through a checked view to field " + write.Name + " whose contract isn't built: " + why}
-					return false
+					return refuse(l.writeSiteWhere(write.Site), func(where string) error {
+						return &NotYet{Where: where, What: "a write through a checked view to field " + write.Name + " whose contract isn't built: " + why}
+					})
 				}
 			}
 			return true
@@ -230,7 +274,7 @@ func (l *lowering) judgeCheckedViewReads(only func(ir.Property) bool) error {
 				return true
 			}
 			if err := l.callableProducerViewRefusal(graph, read); err != nil {
-				refused = err
+				take(err)
 				return false
 			}
 			receiver, typeID, field, where = read.Object, read.ViewTypeID, read.Name, read.ViewWhere
@@ -256,47 +300,66 @@ func (l *lowering) judgeCheckedViewReads(only func(ir.Property) bool) error {
 		}
 		if demanded(receiver) {
 			if mutableViewArrayContract(program, contract, map[ir.ViewContractID]bool{}) || contract == 0 && mutableArrayFields[field] {
-				refused = &NotYet{Where: where, What: "a checked view of mutable array field " + field}
-				return false
+				return refuse(where, func(where string) error {
+					return &NotYet{Where: where, What: "a checked view of mutable array field " + field}
+				})
 			}
 			if strings.Contains(family, "array element") {
-				refused = &NotYet{Where: where, What: "a checked view array field " + field + " whose element contract is not checked yet"}
-				return false
+				return refuse(where, func(where string) error {
+					return &NotYet{Where: where, What: "a checked view array field " + field + " whose element contract is not checked yet"}
+				})
 			}
 			if family == intersectionPastDepthBound {
-				refused = &NotYet{Where: where, What: "a checked view read of field " + field + " through an " + family}
-				return false
+				return refuse(where, func(where string) error {
+					return &NotYet{Where: where, What: "a checked view read of field " + field + " through an " + family}
+				})
 			}
 			// Only the field's own contract says the field is callable: a family found through its receiver or
 			// by its name says nothing of this field, and keeps the refusal below.
 			if ownFamily == "callable" {
-				refused = &NotYet{Where: where, What: "a callable field " + field + " read through a checked view, which needs a check at the call (rulings.md:27)"}
-				return false
+				return refuse(where, func(where string) error {
+					return &NotYet{Where: where, What: "a callable field " + field + " read through a checked view, which needs a check at the call (rulings.md:27)"}
+				})
 			}
 			// A field whose own contract is a class instance asks the read to check the value's class, which
 			// stage 0 doesn't build yet: a program that holds a real instance there runs on Node, so it's owed,
 			// never refused (#bfvq5hd, Language's u05; the Oct 19 principle).
 			if ownFamily == "nominal class" {
-				refused = &NotYet{Where: where, What: "a class instance field " + field + " of class " + program.ViewContracts[contract-1].Name +
-					" read through a checked view, which needs a check of the value's class at the read"}
-				return false
+				return refuse(where, func(where string) error {
+					return &NotYet{Where: where, What: "a class instance field " + field + " of class " + program.ViewContracts[contract-1].Name +
+						" read through a checked view, which needs a check of the value's class at the read"}
+				})
 			}
 			if why, unbuilt := strings.CutPrefix(family, unbuiltFieldFamily); unbuilt {
-				refused = &NotYet{Where: where, What: "a checked view read of field " + field + " whose contract isn't built: " + why}
-				return false
+				return refuse(where, func(where string) error {
+					return &NotYet{Where: where, What: "a checked view read of field " + field + " whose contract isn't built: " + why}
+				})
 			}
-			refused = &Refused{Where: where, What: "checked view read of field " + field + " with unsupported " + family + " contract", Fix: "prove or implement the " + family + " contract before reading this field"}
+			// The walk goes on into the read's receiver, as it always has: in any lowering but a gathering one, only
+			// to find the refusal kept.
+			refuse(where, func(where string) error {
+				return &Refused{Where: where, What: "checked view read of field " + field + " with unsupported " + family + " contract", Fix: "prove or implement the " + family + " contract before reading this field"}
+			})
 		}
 		return true
 	}
-	walk(program.Main, inspect)
-	for _, function := range program.Functions {
+	if gather {
+		// One statement at a time, so a stop the walk makes knows the statement it lies in.
+		for index := range program.Main {
+			site = stopSite{function: -1, statement: index}
+			walk(program.Main[index], inspect)
+		}
+	} else {
+		walk(program.Main, inspect)
+	}
+	for index, function := range program.Functions {
+		site = stopSite{function: index, statement: -1}
 		walk(function.Body, inspect)
 	}
 	if refused != nil {
 		return refused
 	}
-	return unemittableCheckedViewRead(program, only)
+	return unemittable()
 }
 
 // viewFieldFamily is the unsupported family of field name in the contract of a receiver of type
@@ -426,12 +489,23 @@ func (graph *allocationFlowGraph) viewedFromNoting(origins []ir.Expression, thro
 // and checks a present one as any other read, through the adapter or in place. Neither carries a
 // callable's recorded signature.
 //
-// Only, when given and set, limits the judgment to the reads it says yes to (judgeCheckedViewReads).
-func unemittableCheckedViewRead(program *ir.Program, only ...func(ir.Property) bool) error {
+// Only, when set, limits the judgment to the reads it says yes to (judgeCheckedViewReads). Any lowering but a
+// first-link run of findCycles stops at the first read. Gathered, that run's findings (judgeCheckedViewReads), takes
+// every one, each at its read's own recorded where, and nil is returned.
+func unemittableCheckedViewRead(program *ir.Program, only func(ir.Property) bool, gathered *firstLinkFindings) error {
 	judged := func(read ir.Property) bool {
-		return len(only) == 0 || only[0] == nil || only[0](read)
+		return only == nil || only(read)
 	}
 	var refused error
+	// refuse takes stop, and ends the walk of the node holding it: the whole walk, unless gathered takes it.
+	refuse := func(stop error) bool {
+		if gathered != nil {
+			gathered.add(stop)
+		} else {
+			refused = stop
+		}
+		return false
+	}
 	inspect := func(node any) bool {
 		if refused != nil {
 			return false
@@ -443,8 +517,7 @@ func unemittableCheckedViewRead(program *ir.Program, only ...func(ir.Property) b
 			// ir.MethodCallee, so a narrowed callee's read is judged too and never reaches the emitters'
 			// compiler-bug panic for an optional call through a checked view (#6na4x1b).
 			if read, _, isMethod := ir.MethodCallee(call.Closure); isMethod && read.View != "" && viewReadOf(program, read) == viewReadChecks && judged(read) {
-				refused = &NotYet{Where: read.ViewWhere, What: "a checked view read of optional field " + read.Name + " of callable type " + read.ViewType}
-				return false
+				return refuse(&NotYet{Where: read.ViewWhere, What: "a checked view read of optional field " + read.Name + " of callable type " + read.ViewType})
 			}
 			return true
 		}
@@ -457,26 +530,22 @@ func unemittableCheckedViewRead(program *ir.Program, only ...func(ir.Property) b
 			descriptor := program.ViewContracts[contract-1]
 			if descriptor.Kind == ir.ViewUnion || descriptor.FixedTuple || descriptor.Kind == ir.ViewCallable && descriptor.ProducerCertified {
 				if (read.Optional || read.Absent) && (descriptor.Of == ir.Closure || read.Of == ir.Closure) {
-					refused = &NotYet{Where: read.ViewWhere, What: "a checked view read of optional field " + read.Name + " of callable type " + read.ViewType}
-					return false
+					return refuse(&NotYet{Where: read.ViewWhere, What: "a checked view read of optional field " + read.Name + " of callable type " + read.ViewType})
 				}
 				if read.Absent && !descriptor.Undefined {
-					refused = &NotYet{Where: read.ViewWhere, What: "a checked view read of optional field " + read.Name + " whose type " + read.ViewType + " doesn't hold undefined"}
-					return false
+					return refuse(&NotYet{Where: read.ViewWhere, What: "a checked view read of optional field " + read.Name + " whose type " + read.ViewType + " doesn't hold undefined"})
 				}
 				return true
 			}
 		}
 		if read.Absent {
-			refused = &NotYet{Where: read.ViewWhere, What: "a checked view read of optional field " + read.Name + " of type " + read.ViewType + " outside a union view contract"}
-			return false
+			return refuse(&NotYet{Where: read.ViewWhere, What: "a checked view read of optional field " + read.Name + " of type " + read.ViewType + " outside a union view contract"})
 		}
 		switch read.Of {
 		case ir.Number, ir.Boolean, ir.String, ir.Object, ir.Array, ir.Map:
 			return true
 		}
-		refused = &NotYet{Where: read.ViewWhere, What: "a checked view read of field " + read.Name + " of type " + read.ViewType + ", which is a " + typeName(read.Of) + " outside a union view contract"}
-		return false
+		return refuse(&NotYet{Where: read.ViewWhere, What: "a checked view read of field " + read.Name + " of type " + read.ViewType + ", which is a " + typeName(read.Of) + " outside a union view contract"})
 	}
 	walk(program.Main, inspect)
 	for _, function := range program.Functions {

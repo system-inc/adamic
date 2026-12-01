@@ -110,10 +110,10 @@ func (l *lowering) scanFindCycles(modules []*ast.SourceFile) error {
 	if l.programDiscovery {
 		l.resolveCountTypes(modules)
 		l.programPlan = l.scanSelectProgramMembership(finder, modules)
-		return l.checkLazyViewReads()
+		return l.checkLazyViewReads(false)
 	}
 	l.resolveCountTypes(modules)
-	return l.checkLazyViewReads()
+	return l.checkLazyViewReads(false)
 }
 
 func (f *scanCycleFinder) made(proven *checker.Type, where *ast.Node) {

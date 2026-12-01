@@ -45,7 +45,7 @@ func TestOptionalCheckedReadsReachOnlyWhatEmissionCanSay(t *testing.T) {
 				CheckedFields:     map[string]bool{ir.CheckedFieldKey(3, "name"): true},
 				Main:              []ir.Statement{ir.Evaluate{Value: read}},
 			}
-			err := unemittableCheckedViewRead(program)
+			err := unemittableCheckedViewRead(program, nil, nil)
 			var notYet *NotYet
 			if test.emitted && err != nil {
 				t.Fatalf("want the read handed to emission, got %v", err)
