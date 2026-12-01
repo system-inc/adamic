@@ -2649,5 +2649,26 @@
     "message": "\"inspector measurement row %d: the CommonJS load needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR\"",
     "class": "opt-in-lane",
     "provides": "The node-without-inspector host configuration (#cn4yapb): with ADAMIC_HOST_NODE_WITHOUT_INSPECTOR naming a Node v24.19.0 built --without-inspector, which the configuration's probe holds to `v24.19.0 false`, the inspector measurement row runs its CommonJS load of inspector, node:inspector and inspector/promises under it and holds each throw to the bytes the backends pin. Stock setup builds no such Node, so no gate sets it, and only this measurement skips: TestInspectorUnavailableBackends' Node, native and JavaScript comparisons run on every runner. An unknown configuration, bad metadata or a failed probe is a t.Fatal in hostconfiguration.Require, never a skip."
+  },
+  {
+    "file": "cmd/adamic-test262/regexp_shards_test.go",
+    "test": "regExpRunnerWASIShard",
+    "id": "TestRegExpRunnerMetadataWASI,TestRegExpRunnerUtilitiesWASI:921f92814260ee2f6589d0622ef62614cf832c199b7956ef8c8e68e17727ba2c",
+    "line": 71,
+    "condition": "wasitest.Require(t, runtimeproducts.OracleWASI): os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+    "reads": [
+      "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+      "os.Getenv(\"WASI_SYSROOT\")"
+    ],
+    "callers": [
+      "TestRegExpRunnerMetadataWASI",
+      "TestRegExpRunnerUtilitiesWASI"
+    ],
+    "message": "\"set ADAMIC_ORACLE_WASI=1 and WASI_SYSROOT to run this wasm32-wasi test\"",
+    "class": "opt-in-lane",
+    "provides": "The wasm32 RegExp runner lane (#8me201p): the two tests read the wasm runtime archive TestProduct_RegExpRunnerWASI settles, and that product skips unless ADAMIC_ORACLE_WASI=1 (runtimeproducts' skipUnlessSet), so the tests skip by the same setting through wasitest.Require(t, runtimeproducts.OracleWASI) and never run where their archive wasn't built (J-0bbp97p: keys equal, the product skipped, the reader red). cloud/block-report/run.sh exports ADAMIC_ORACLE_WASI=1 for products and tests alike, so Loom's block runs both; touched-packages-whole sets no WASI switch and reads them skipped. Opted in without WASI_SYSROOT, wasitest.Require fails the test, never skips it. The scanner reads _test.go files alone and can't see a skip inside wasitest, so this row is written by hand. Their native twins, TestRegExpRunnerMetadata and TestRegExpRunnerUtilities, run on every runner.",
+    "opt_in_off": [
+      "ADAMIC_ORACLE_WASI"
+    ]
   }
 ]
