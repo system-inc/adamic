@@ -20,11 +20,12 @@ type kindUnion struct {
 	literals []*checker.Type
 }
 
-// kindUnionCast is the judgment castProof makes of a plain interface source cast to a union target, after
-// interfaceCast, which takes one member, finds nothing. The target holds two or more members, each an object
+// kindUnionCast is the judgment castProof makes of a plain interface or a union of plain object
+// sources cast to a union target. A union source must hold a literal on the tested field in every member. The target holds two or more members, each an object
 // that isn't a class instance or an intersection of plain objects (viewableIntersection, tsc's
 // `RequireOrImportCall = CallExpression & { expression: Identifier; ... }`, #sm4tzrn), each assignable to the
-// source with no slot widened, and each holding one constant literal on the same tag field, a field the source
+// source with no slot widened (against a union source, member by member with a readonly-only difference passed
+// over, unionSourceWidened), and each holding one constant literal on the same tag field, a field the source
 // declares, every literal of one runtime type. An intersection member is sound on the same two legs as an
 // interface's: the tag proves the kind, and the member's view, which l.view builds from the checker's merged
 // properties as a cast to the intersection alone builds it (intersectionViewTarget), checks each field the
@@ -37,11 +38,19 @@ type kindUnion struct {
 // vacuous and refused, as interfaceCast refuses it. Nil and no error is a cast this judgment doesn't hold, which
 // castProof refuses as before.
 func (l *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (*kindUnion, error) {
-	if source.Flags()&checker.TypeFlagsObject == 0 || target.Flags()&checker.TypeFlagsUnion == 0 || len(target.Types()) < 2 {
+	unionSource := source.Flags()&checker.TypeFlagsUnion != 0
+	if source.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsUnion) == 0 || target.Flags()&checker.TypeFlagsUnion == 0 || len(target.Types()) < 2 {
 		return nil, nil
 	}
 	if from, known := l.representation(source); !known || from != ir.Object {
 		return nil, nil
+	}
+	if unionSource {
+		for _, member := range source.Types() {
+			if !l.plainViewObject(member) {
+				return nil, nil
+			}
+		}
 	}
 	members := target.Types()
 	for _, member := range members {
@@ -53,7 +62,14 @@ func (l *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (
 		if !admitted {
 			return nil, nil
 		}
-		if !l.checker.IsTypeAssignableTo(member, source) || l.widened(member, source, map[[2]*checker.Type]bool{}) != nil {
+		if !l.checker.IsTypeAssignableTo(member, source) {
+			return nil, nil
+		}
+		if unionSource {
+			if l.unionSourceWidened(member, source) {
+				return nil, nil
+			}
+		} else if l.widened(member, source, map[[2]*checker.Type]bool{}) != nil {
 			return nil, nil
 		}
 	}
@@ -62,6 +78,23 @@ func (l *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (
 		cast := &kindUnion{field: property.Name, members: members}
 		var fieldType ir.Type
 		valid := true
+		if unionSource {
+			for _, member := range source.Types() {
+				tag := l.checker.GetPropertyOfType(member, cast.field)
+				if tag == nil || accessorSymbol(tag) || tag.Flags&ast.SymbolFlagsOptional != 0 {
+					valid = false
+					break
+				}
+				literal := l.fieldLiteral(member, cast.field)
+				if literal == nil || l.tagHoldsAnyNumber(literal) {
+					valid = false
+					break
+				}
+			}
+			if !valid {
+				continue
+			}
+		}
 		for _, member := range members {
 			literal := l.fieldLiteral(member, cast.field)
 			if literal == nil {
@@ -97,6 +130,63 @@ func (l *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (
 		return nil, vacuous
 	}
 	return nil, nil
+}
+
+// unionSourceWidened is widened for a union source's target member, judged against each source member it can be,
+// as widened judges a union slot, but passing over a readonly-only difference: a source of Mutable<T>, which tsc's
+// bindContainer casts (Mutable<HasContainerFlags>), drops each field's readonly and keeps its type, so a readonly
+// field of the member seen as the source member's writable one of the same type writes nothing the member can't
+// read. That's the only difference passed over. A writable source slot wider than the member's still refuses the
+// cast, since the tag test proves which member a value is, never the width of its slots (Lower's must on
+// #1h9rbbr: `A { kind: "a"; x: number | string } | B` cast to `A2 { kind: "a"; x: number } | B` traps at A2's x
+// where Node reads the string, and the same cast from A alone is refused). A member no one source member takes is
+// one tsc let in by decomposing the source, judged by no slot here, so it refuses too.
+func (l *lowering) unionSourceWidened(member, source *checker.Type) bool {
+	taken := false
+	for _, held := range source.Types() {
+		if !l.checker.IsTypeAssignableTo(member, held) {
+			continue
+		}
+		taken = true
+		if l.widenedPastReadonly(member, held) != nil {
+			return true
+		}
+	}
+	return !taken
+}
+
+// widenedPastReadonly is widened of from seen as to, two object types, but a top-level field from keeps readonly and
+// to can write is judged as if from could write it too: the same field rule widenedProperties gives two writable
+// fields, then the walk into the field's type. Any other widening, one inside a field's type included, is returned
+// as widened finds it. Only a pair widened walks by its properties is lifted, never a record's index, a container's
+// elements or a signature's parameters, which reach readonlyField through a walk of their own.
+func (l *lowering) widenedPastReadonly(from, to *checker.Type) *widening {
+	found := l.widened(from, to, map[[2]*checker.Type]bool{})
+	byProperties := l.recordElement(to) == nil && len(l.containers(to)) == 0 && len(l.checker.GetSignaturesOfType(to, checker.SignatureKindCall)) == 0
+	lifted := map[string]bool{}
+	for found != nil && found.readonlyField != "" && byProperties && !lifted[found.readonlyField] {
+		viewed, inside := l.checker.GetPropertyOfType(to, found.readonlyField), l.checker.GetPropertyOfType(from, found.readonlyField)
+		if viewed == nil || inside == nil || l.checker.IsReadonlySymbol(viewed) || !l.checker.IsReadonlySymbol(inside) || (viewed.Flags|inside.Flags)&ast.SymbolFlagsMethod != 0 {
+			return found
+		}
+		source, target := l.checker.GetTypeOfSymbol(inside), l.checker.GetTypeOfSymbol(viewed)
+		if source != found.source || target != found.target {
+			// The readonly field widened reported is one inside a field's type that shares a top-level name.
+			return found
+		}
+		if !l.enumAssignable(target, source) || !l.checker.IsTypeAssignableTo(target, source) {
+			return &widening{source: source, target: target}
+		}
+		if l.writeHidesField(target, source) {
+			return l.hidingWrite(source, target, map[[2]*checker.Type]bool{})
+		}
+		if inner := l.widened(source, target, map[[2]*checker.Type]bool{}); inner != nil {
+			return inner
+		}
+		lifted[found.readonlyField] = true
+		found = l.widenedProperties(from, to, lifted, nil, false, map[[2]*checker.Type]bool{})
+	}
+	return found
 }
 
 // kindUnionValue lowers the cast kindUnionCast proved: the tag test over the target's literals, with the
