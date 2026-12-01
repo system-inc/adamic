@@ -270,7 +270,7 @@ func (l *lowering) checkViewWidenedReads() error {
 		// checkLazyViewReads judged every checked read when findCycles ran it, before these were marked, so the marked
 		// reads are judged now by the same rules: what emission can't express, or an unsupported contract family,
 		// stops here with its own message, never at an emitter's compiler-bug panic.
-		if err := l.judgeCheckedViewReads(func(read ir.Property) bool { return l.result.WidenedReads[ir.WidenedReadKey(read)] }); err != nil {
+		if err := l.judgeCheckedViewReads(func(read ir.Property) bool { return l.result.WidenedReads[ir.WidenedReadKey(read)] }, false); err != nil {
 			if stops(err) {
 				return err
 			}
