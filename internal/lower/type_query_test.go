@@ -30,7 +30,7 @@ func TestTypeQueryOfHostMemberIsNoUse(t *testing.T) {
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
-			if _, err := lowerSource(t, row.source+use); err != nil {
+			if _, err := lowerSourceAs(t, row.source+use, ".ts"); err != nil {
 				t.Fatal(err)
 			}
 		})

@@ -119,6 +119,13 @@ var nodeBuiltinModules = sync.OnceValue(func() map[string]bool {
 	return modules
 })
 
+// IsNodeBuiltin reports whether name, as an import writes it, is a module the pinned Node declarations declare, bare
+// (fs) or node: (node:fs). A reader with no checker tells Node's modules apart by it, as UsesNodeModules does to give a
+// program Node's declarations: the extension claim's guard reads a .a's imports so (internal/lower).
+func IsNodeBuiltin(name string) bool {
+	return nodeBuiltinModules()[name]
+}
+
 // Unit lowerers use declaration identity, not the spelling of an imported name.
 func IsNodeLibrary(file *ast.SourceFile) bool {
 	return file != nil && strings.HasPrefix(file.FileName().AsString(), nodeTypesDirectory+"/") && strings.HasSuffix(file.FileName().AsString(), ".d.ts")

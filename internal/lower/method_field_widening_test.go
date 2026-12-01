@@ -50,15 +50,12 @@ func TestMethodSeenAsWritableFieldIsRefused(t *testing.T) {
 func TestHostMethodSeenAsWritableFieldStops(t *testing.T) {
 	t.Parallel()
 	const source = "import { createHash } from 'node:crypto';\nconst hash = createHash('sha256');\nconst view: { digest: (encoding: 'hex') => string } = hash;\nview.digest = (encoding: 'hex'): string => `replaced ${encoding}`;\nconsole.log(view.digest('hex'));\n"
-	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, source, extension)
-			var notYet *NotYet
-			var refused *Refused
-			if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-				t.Fatalf("a host method written through a writable field view must stop, got %v", err)
-			}
-		})
+	// The program imports node:crypto, and a .a imports no node: module, so it's a .ts program: as a .a it
+	// would stop at the import, which says nothing about the view.
+	_, err := lowerSourceAs(t, source, ".ts")
+	var notYet *NotYet
+	var refused *Refused
+	if !errors.As(err, &notYet) && !errors.As(err, &refused) {
+		t.Fatalf("a host method written through a writable field view must stop, got %v", err)
 	}
 }

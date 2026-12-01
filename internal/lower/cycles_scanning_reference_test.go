@@ -1749,6 +1749,11 @@ func scanLowerWithElementKey(key *viewElementKey, program *load.Program, typeChe
 	lowering.result.Source = filepath.Base(program.FileName(entry))
 	// As lowerWithElementKey does: the program bit range types are held by, before any representation.
 	lowering.rangeArraysPresent()
+	// As lowerWithElementKey does: the claim each file's extension makes, judged over every file before moduleOrder
+	// or any other step can stop.
+	if err := lowering.extensionClaims(); err != nil {
+		return nil, err
+	}
 	modules, err := lowering.moduleOrder(entry)
 	if err != nil {
 		return nil, err
