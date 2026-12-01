@@ -1,0 +1,9 @@
+# judgeCheckedViewReads gathered in findCycles' gathered run, and every judgment of that run held to the gathering form (#wavembw wall 15, head 7)
+
+Each row is in the machine form `cloud/gates/mutants-red.sh` runs by its name,
+`internal/lower/first-link-checked-view-reads-gathered.mutants.md:<row>`: its patch applies at the head, and its Red test goes red.
+
+| Mutant | Patch | Red | Run | Edit | Failure |
+|---|---|---|---|---|---|
+| A. judgeCheckedViewReads back to its first finding | `internal/lower/mutants/first-link-checked-view-reads-first-only.patch` | `TestFirstLinkCheckedViewReadsGatherEveryFinding` | `source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sandboxed_npm stage3/api && sandboxed_products ./internal/lower; go test ./internal/lower/ -count=1 -run '^TestFirstLinkCheckedViewReadsGatherEveryFinding$'` | In judgeCheckedViewReads, keep the first finding alone in a first-link run of findCycles too, as any other lowering does. | first's read traps alone, then second's in a run of its own: findCycles runs three times where it wants two, and the count assertion fails, never a timeout. |
+| B. A first-only judgment added to findCycles' gathered run | `internal/lower/mutants/find-cycles-first-only-judgment-added.patch` | `TestFindCyclesJudgmentsGatherOrStayFirstOnlyOnPurpose` | `source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sandboxed_npm stage3/api && sandboxed_products ./internal/lower; go test ./internal/lower/ -count=1 -run '^TestFindCyclesJudgmentsGatherOrStayFirstOnlyOnPurpose$'` | In findCycles' tail, call a new judgment, firstOnlyMutantJudgment, that returns its first NotYet and holds no gathering form, and name it nowhere. | The walk reaches it by its stop edge, reads it first-only, and findCyclesFirstOnly doesn't name it: the test names firstOnlyMutantJudgment. |

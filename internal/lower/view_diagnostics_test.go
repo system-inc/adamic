@@ -131,7 +131,7 @@ func TestViewDiagnosticAnyField(t *testing.T) {
 		Main:              []ir.Statement{ir.Evaluate{Value: read}},
 	}
 	l := &lowering{result: program}
-	err := l.judgeCheckedViewReads(nil)
+	err := l.judgeCheckedViewReads(nil, false)
 	const want = "any.ts:1:1: Adamic 0.1 refuses checked view read of field value with unsupported any contract; prove or implement the any contract before reading this field"
 	var refused *Refused
 	if !errors.As(err, &refused) || err.Error() != want {
@@ -212,7 +212,7 @@ func TestViewDiagnosticClassInstanceReceiverKeepsRefusal(t *testing.T) {
 		Main:              []ir.Statement{ir.Evaluate{Value: read}},
 	}
 	l := &lowering{result: program}
-	err := l.judgeCheckedViewReads(nil)
+	err := l.judgeCheckedViewReads(nil, false)
 	const want = "receiver.ts:1:1: Adamic 0.1 refuses checked view read of field value with unsupported nominal class contract; prove or implement the nominal class contract before reading this field"
 	var refused *Refused
 	if !errors.As(err, &refused) || err.Error() != want {

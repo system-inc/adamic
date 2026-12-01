@@ -1,0 +1,29 @@
+--- a/internal/lower/cycles.go
++++ b/internal/lower/cycles.go
+@@ -292,6 +292,9 @@
+ 		return err
+ 	}
+ 	if err := l.nodeFSDirectoryClosureABI(); err != nil && finder.stop(err, true) {
++		return err
++	}
++	if err := l.firstOnlyMutantJudgment(); err != nil && finder.stop(err, true) {
+ 		return err
+ 	}
+ 	if err := l.checkLazyViewReads(finder.gathered != nil); err != nil && finder.stop(err, true) {
+@@ -308,6 +311,16 @@
+ 	return f.gathered.err()
+ }
+ 
++// firstOnlyMutantJudgment is a judgment with no gathering form, which stops at its first finding.
++func (l *lowering) firstOnlyMutantJudgment() error {
++	for _, function := range l.result.Functions {
++		if function.Name == "\x00" {
++			return &NotYet{Where: l.result.Source, What: "a function with no name"}
++		}
++	}
++	return nil
++}
++
+ // cycleDiscovery is a finder that has met every type the program uses, by findCycles' walk of every module and
+ // every instantiation lowering made. shared_allocation_test.go builds one after lowering the same way, to hold
+ // the sweep's cuts to the checker.

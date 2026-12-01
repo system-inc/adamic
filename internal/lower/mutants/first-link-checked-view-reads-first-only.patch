@@ -1,0 +1,11 @@
+--- a/internal/lower/view_lazy.go
++++ b/internal/lower/view_lazy.go
+@@ -229,7 +229,7 @@
+ 	site := stopSite{function: -1, statement: -1}
+ 	// take keeps stop: in any lowering but a gathering one the first, which ends the walk, and in a gathering one each.
+ 	take := func(stop error) {
+-		if gather {
++		if false {
+ 			gathered.add(stop)
+ 			return
+ 		}

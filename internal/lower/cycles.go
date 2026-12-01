@@ -265,7 +265,9 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 	}
 	// The tail runs in a gathered run too. resolveCountTypes reads nothing a trap changes, and writes only where
 	// nothing is written yet, so a run again writes the same; checkLazyViewReads and the two Node ABIs judge the
-	// IR, which a trap only takes code from, and each ends at its first finding, so a run again judges past it.
+	// IR, which a trap only takes code from. checkLazyViewReads' judgeCheckedViewReads gathers every finding of the
+	// run (#wavembw wall 15); its checkViewArrays, which gathers its own, ends it before that judgment when it finds
+	// any, and each Node ABI ends at its first finding, so a run again judges past them.
 	// resolveCountTypes stops where the checker's relation budget is spent partway through its targets, which ends
 	// the lowering, or in a first link is findCycles' stop past the spent budget (firstLinkPass) (#wavembw).
 	if l.programDiscovery {
@@ -273,7 +275,7 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 			return err
 		}
 		l.programPlan = l.selectProgramMembership(finder, modules)
-		if err := l.checkLazyViewReads(); err != nil && finder.stop(err, true) {
+		if err := l.checkLazyViewReads(finder.gathered != nil); err != nil && finder.stop(err, true) {
 			return err
 		}
 		// The plan was made on a program whose findings aren't trapped yet, so a run again makes it on the program
@@ -292,7 +294,7 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 	if err := l.nodeFSDirectoryClosureABI(); err != nil && finder.stop(err, true) {
 		return err
 	}
-	if err := l.checkLazyViewReads(); err != nil && finder.stop(err, true) {
+	if err := l.checkLazyViewReads(finder.gathered != nil); err != nil && finder.stop(err, true) {
 		return err
 	}
 	return finder.findings()
