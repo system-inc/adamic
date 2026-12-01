@@ -981,6 +981,13 @@ func (e *emitter) evaluate(expression ir.Expression) string {
 	case ir.NumberFormat:
 		return e.numberFormat(expression)
 	}
+	if use, isUse := expression.(ir.PlaceholderUse); isUse {
+		name := "?"
+		if e.functionIndex >= 0 && e.functionIndex < len(e.program.Functions) {
+			name = e.program.Functions[e.functionIndex].Name
+		}
+		panic(fmt.Sprintf("native: no C for ir.PlaceholderUse W16 function=%d name=%s origin=%q use=%q path=%q where=%q of=%v value=%T", e.functionIndex, name, use.Origin, use.Use, use.Path, use.Where, use.Of, use.Value))
+	}
 	panic(fmt.Sprintf("native: no C for %T", expression))
 }
 
