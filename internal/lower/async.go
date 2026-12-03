@@ -144,8 +144,8 @@ func (lowering *lowering) stringSite(node *ast.Node) int {
 // Object.assign or an escaped alias can add then before adoption. Only primitives
 // or fresh allocations at the adoption point prove assimilation does nothing.
 func (lowering *lowering) asyncPayload(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	proven := lowering.checker.GetTypeAtLocation(node)
+	unwrapped := ast.SkipParentheses(node)
+	proven := lowering.checker.GetTypeAtLocation(unwrapped)
 	if lowering.hasThen(proven) {
 		return false
 	}
@@ -164,9 +164,9 @@ func (lowering *lowering) asyncPayload(node *ast.Node) bool {
 	if primitive(proven) {
 		return true
 	}
-	switch node.Kind {
+	switch unwrapped.Kind {
 	case ast.KindObjectLiteralExpression:
-		for _, property := range node.AsObjectLiteralExpression().Properties.Nodes {
+		for _, property := range unwrapped.AsObjectLiteralExpression().Properties.Nodes {
 			// A record's computed key may be "then" even when its structural
 			// type exposes no named property to the checker.
 			if name := property.Name(); name != nil && name.Kind == ast.KindComputedPropertyName {
@@ -181,7 +181,7 @@ func (lowering *lowering) asyncPayload(node *ast.Node) bool {
 	case ast.KindArrayLiteralExpression, ast.KindArrowFunction, ast.KindFunctionExpression, ast.KindFunctionDeclaration:
 		return true
 	case ast.KindNewExpression:
-		callee := ast.SkipParentheses(node.AsNewExpression().Expression)
+		callee := ast.SkipParentheses(unwrapped.AsNewExpression().Expression)
 		if lowering.isLibraryGlobal(callee, "Error") ||
 			lowering.isLibraryGlobal(callee, "Map") ||
 			lowering.isLibraryGlobal(callee, "Set") {
@@ -199,11 +199,11 @@ func (lowering *lowering) asyncPayload(node *ast.Node) bool {
 	case ast.KindAwaitExpression:
 		// The library Promise's producers are independently checked at resolve/return.
 		return lowering.isLibraryType(
-			lowering.checker.GetTypeAtLocation(node.AsAwaitExpression().Expression),
+			lowering.checker.GetTypeAtLocation(unwrapped.AsAwaitExpression().Expression),
 			"Promise",
 		)
 	case ast.KindConditionalExpression:
-		choice := node.AsConditionalExpression()
+		choice := unwrapped.AsConditionalExpression()
 		return lowering.asyncPayload(choice.WhenTrue) && lowering.asyncPayload(choice.WhenFalse)
 
 	}

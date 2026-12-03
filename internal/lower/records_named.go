@@ -294,18 +294,18 @@ func (lowering *lowering) recordReadSlotView(
 // union, is declared as, or nil. It's the one test of where recordReadSlotView makes an origin, asked by
 // the element key's pre-pass too (collectViewedElements), so every origin's element is one the key saw.
 func (lowering *lowering) recordSlotArrayRead(node *ast.Node) *checker.Type {
-	n := ast.SkipParentheses(node)
+	unwrapped := ast.SkipParentheses(node)
 	var receiver *ast.Node
 	name := ""
-	switch n.Kind {
+	switch unwrapped.Kind {
 	case ast.KindPropertyAccessExpression:
-		receiver, name = n.AsPropertyAccessExpression().Expression, n.Name().Text()
+		receiver, name = unwrapped.AsPropertyAccessExpression().Expression, unwrapped.Name().Text()
 	case ast.KindElementAccessExpression:
-		receiver = n.AsElementAccessExpression().Expression
+		receiver = unwrapped.AsElementAccessExpression().Expression
 	default:
 		return nil
 	}
-	if !lowering.recordReadTarget(n) {
+	if !lowering.recordReadTarget(unwrapped) {
 		return nil
 	}
 	// The slot recordAccess reads: the record's own, or a union of like records'.
@@ -320,11 +320,25 @@ func (lowering *lowering) recordSlotArrayRead(node *ast.Node) *checker.Type {
 	if of, known := lowering.recordStorageType(element); !known || of != ir.Union {
 		return nil
 	}
-	declared := lowering.checker.GetNonNullableType(lowering.concrete(lowering.checker.GetTypeAtLocation(n)))
+	declared := lowering.checker.GetNonNullableType(lowering.concrete(lowering.checker.GetTypeAtLocation(unwrapped)))
 	if !lowering.isArrayType(declared) {
 		return nil
 	}
 	return declared
+}
+
+// recordSlotHeapClasses is each representation recordSlotMemberUnique tells apart at runtime: a scalar by
+// its box, a string, an array, a Map and a closure by their heap kinds, and a fixed object from a
+// dictionary by its shape.
+var recordSlotHeapClasses = map[ir.Type]bool{
+	ir.Number:  true,
+	ir.Boolean: true,
+	ir.String:  true,
+	ir.Array:   true,
+	ir.Map:     true,
+	ir.Closure: true,
+	ir.Object:  true,
+	ir.Record:  true,
 }
 
 // recordSlotMemberUnique is whether declared is the only member of receiver's index signature value
@@ -367,35 +381,42 @@ func (lowering *lowering) recordSlotMemberUnique(receiver *ast.Node, declared *c
 		lowering.sameRecordStorage(declared, unique, newRecordStorageWalk()))
 }
 
-// recordSlotHeapClasses is each representation recordSlotMemberUnique tells apart at runtime: a scalar by
-// its box, a string, an array, a Map and a closure by their heap kinds, and a fixed object from a
-// dictionary by its shape.
-var recordSlotHeapClasses = map[ir.Type]bool{
-	ir.Number:  true,
-	ir.Boolean: true,
-	ir.String:  true,
-	ir.Array:   true,
-	ir.Map:     true,
-	ir.Closure: true,
-	ir.Object:  true,
-	ir.Record:  true,
-}
-
 // An unrestricted key can hit a narrower named slot. Preserve that slot's
 // contract instead of trusting the checker's permissive index assignment.
 func (lowering *lowering) recordNamedWrite(access, value *ast.Node) error {
-	access = ast.SkipParentheses(access)
-	if access.Kind != ast.KindElementAccessExpression {
+	unwrapped := ast.SkipParentheses(access)
+	if unwrapped.Kind != ast.KindElementAccessExpression {
 		return nil
 	}
-	expression := access.AsElementAccessExpression()
+	expression := unwrapped.AsElementAccessExpression()
 	key := ast.SkipParentheses(expression.ArgumentExpression)
 	if key.Kind == ast.KindStringLiteral ||
 		key.Kind == ast.KindNoSubstitutionTemplateLiteral ||
 		key.Kind == ast.KindNumericLiteral {
 		return nil // The checker already applies the named property's write type.
 	}
-	return lowering.namedWriteStop(access, lowering.checker.GetTypeAtLocation(expression.Expression), value, nil)
+	return lowering.namedWriteStop(unwrapped, lowering.checker.GetTypeAtLocation(expression.Expression), value, nil)
+}
+
+// readGuardedInUnionSlot is each representation whose declared read from a slot boxed as a union is
+// proven to stop on a lie, each by a pin in TestNamedRecordWritesAreJudgedAsTheirDirectTwins. A number,
+// string or boolean is read through recordReadType's exact tag check, which stops loudly
+// (records_union_lying.ts is Adamic's .ts witness). A plain object or a dictionary that's the one
+// member of its heap class in the slot's union is read through a checked heap narrow
+// (recordReadHeapMember), which stops on the other class; beside another of its class it has no
+// checked tag, and neither has a Map, so their read is not yet: Language's b8 and p8, and r8, the
+// MapLike that records_union_options.ts, tsc's commandLineParser shape, declares. An array is read as a
+// checked view's origin (recordReadSlotView), so a lie under it stops at the first element read that
+// hands it out, or the read is not yet where V3 can't check its element: Language's a8. A function's tag
+// says only "function", so it's judged (b10), as is any representation not here.
+var readGuardedInUnionSlot = map[ir.Type]bool{
+	ir.Number:  true,
+	ir.String:  true,
+	ir.Boolean: true,
+	ir.Object:  true,
+	ir.Array:   true,
+	ir.Map:     true,
+	ir.Record:  true,
 }
 
 // recordComputedEntry is recordNamedWrite for a record literal's entry under a computed name, which is
@@ -460,27 +481,6 @@ func (lowering *lowering) recordComputedEntry(literal, entry *ast.Node, of ir.Ty
 		}
 	}
 	return nil
-}
-
-// readGuardedInUnionSlot is each representation whose declared read from a slot boxed as a union is
-// proven to stop on a lie, each by a pin in TestNamedRecordWritesAreJudgedAsTheirDirectTwins. A number,
-// string or boolean is read through recordReadType's exact tag check, which stops loudly
-// (records_union_lying.ts is Adamic's .ts witness). A plain object or a dictionary that's the one
-// member of its heap class in the slot's union is read through a checked heap narrow
-// (recordReadHeapMember), which stops on the other class; beside another of its class it has no
-// checked tag, and neither has a Map, so their read is not yet: Language's b8 and p8, and r8, the
-// MapLike that records_union_options.ts, tsc's commandLineParser shape, declares. An array is read as a
-// checked view's origin (recordReadSlotView), so a lie under it stops at the first element read that
-// hands it out, or the read is not yet where V3 can't check its element: Language's a8. A function's tag
-// says only "function", so it's judged (b10), as is any representation not here.
-var readGuardedInUnionSlot = map[ir.Type]bool{
-	ir.Number:  true,
-	ir.String:  true,
-	ir.Boolean: true,
-	ir.Object:  true,
-	ir.Array:   true,
-	ir.Map:     true,
-	ir.Record:  true,
 }
 
 // namedWriteStop stops a value written under a name the key can't promise into receiver, through its
@@ -549,29 +549,48 @@ func (lowering *lowering) sameRecordNamedContracts(
 		}
 		for _, property := range lowering.checker.GetPropertiesOfType(pair[0]) {
 			other := lowering.checker.GetPropertyOfType(pair[1], property.Name)
-			t := lowering.checker.GetNonMissingTypeOfSymbol(property)
+			propertyType := lowering.checker.GetNonMissingTypeOfSymbol(property)
 			if other == nil {
 				// A .ts view may drop the source's own contract (droppedContractRead), or add one the record's
 				// values don't promise (addedContractRead), each where every named read holds it.
-				if (lowering.checker.IsReadonlySymbol(property) || !lowering.checker.IsTypeAssignableTo(pair[2], t)) &&
-					!(index == 0 && lowering.droppedContractRead(t, inside, viewed)) &&
-					!(index == 1 && lowering.addedContractRead(property, t, inside, viewed)) {
+				if (lowering.checker.IsReadonlySymbol(property) ||
+					!lowering.checker.IsTypeAssignableTo(pair[2], propertyType)) &&
+					!(index == 0 && lowering.droppedContractRead(propertyType, inside, viewed)) &&
+					!(index == 1 && lowering.addedContractRead(property, propertyType, inside, viewed)) {
 					return false
 				}
 				continue
 			}
-			u := lowering.checker.GetNonMissingTypeOfSymbol(other)
+			otherType := lowering.checker.GetNonMissingTypeOfSymbol(other)
 			if lowering.checker.IsReadonlySymbol(property) != lowering.checker.IsReadonlySymbol(other) ||
-				!lowering.checker.IsTypeAssignableTo(t, u) ||
-				!lowering.checker.IsTypeAssignableTo(u, t) ||
-				!lowering.sameRecordStorage(t, u, walk) ||
-				lowering.widened(t, u, map[[2]*checker.Type]bool{}) != nil ||
-				lowering.widened(u, t, map[[2]*checker.Type]bool{}) != nil {
+				!lowering.checker.IsTypeAssignableTo(propertyType, otherType) ||
+				!lowering.checker.IsTypeAssignableTo(otherType, propertyType) ||
+				!lowering.sameRecordStorage(propertyType, otherType, walk) ||
+				lowering.widened(propertyType, otherType, map[[2]*checker.Type]bool{}) != nil ||
+				lowering.widened(otherType, propertyType, map[[2]*checker.Type]bool{}) != nil {
 				return false
 			}
 		}
 	}
 	return true
+}
+
+// droppedContractChecked is each representation droppedContractRead drops, and addedContractRead adds, a
+// property of, whose read from a slot boxed as a union recordReadDeclared holds to the declared type: a
+// scalar by its exact tag, and by its value where the declared type is literals (a number, string or
+// boolean, their literal unions and numeric enums), and an array as recordReadSlotView's view origin, which
+// checks every element it hands out and stops each other road at compile time (tsc's lib, types, typeRoots
+// and the other string[] options, #6c4swvt), and a dictionary or a fixed object by recordReadHeapMember's
+// checked narrow (tsc's paths and configFile). All three of droppedContractRead, addedContractRead and
+// the optional-widening rule's recordAddedNameChecked rest on its premise: every named read out of a slot
+// boxed as a union is checked by the declared type, whatever wrote the slot and through whatever view.
+var droppedContractChecked = map[ir.Type]bool{
+	ir.Number:  true,
+	ir.String:  true,
+	ir.Boolean: true,
+	ir.Array:   true,
+	ir.Record:  true,
+	ir.Object:  true,
 }
 
 // droppedContractRead is whether a .ts view (droppedContractsRead, set by recordStorageView) may drop
@@ -622,24 +641,6 @@ func (lowering *lowering) droppedContractRead(subjectType, held, seen *checker.T
 	}
 	stored, known := lowering.representation(subjectType)
 	return of == ir.Union && known && droppedContractChecked[stored.Present()]
-}
-
-// droppedContractChecked is each representation droppedContractRead drops, and addedContractRead adds, a
-// property of, whose read from a slot boxed as a union recordReadDeclared holds to the declared type: a
-// scalar by its exact tag, and by its value where the declared type is literals (a number, string or
-// boolean, their literal unions and numeric enums), and an array as recordReadSlotView's view origin, which
-// checks every element it hands out and stops each other road at compile time (tsc's lib, types, typeRoots
-// and the other string[] options, #6c4swvt), and a dictionary or a fixed object by recordReadHeapMember's
-// checked narrow (tsc's paths and configFile). All three of droppedContractRead, addedContractRead and
-// the optional-widening rule's recordAddedNameChecked rest on its premise: every named read out of a slot
-// boxed as a union is checked by the declared type, whatever wrote the slot and through whatever view.
-var droppedContractChecked = map[ir.Type]bool{
-	ir.Number:  true,
-	ir.String:  true,
-	ir.Boolean: true,
-	ir.Array:   true,
-	ir.Record:  true,
-	ir.Object:  true,
 }
 
 // parameterStorage is check run with droppedContractsRead cleared, then restored: a function's

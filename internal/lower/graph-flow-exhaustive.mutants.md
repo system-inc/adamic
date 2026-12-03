@@ -209,8 +209,8 @@ Old:
 ```go
 				if targets.Unknown {
 					// A spread argument is its array, the operand followed here like any other, and its id is 0.
-					for index, argument := range value.Arguments {
-						if index >= len(value.ArgumentTypeIDs) || mayHold(value.ArgumentTypeIDs[index]) {
+					for index, argument := range node.Arguments {
+						if index >= len(node.ArgumentTypeIDs) || mayHold(node.ArgumentTypeIDs[index]) {
 							quietly = append(quietly, argument)
 						}
 					}

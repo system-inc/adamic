@@ -50,8 +50,8 @@ var kindSetMutations = []kindSetMutation{
 	},
 	{
 		"DoubleGuard",
-		"if node.Kind == ast.KindPrefixUnaryExpression &&\n\t\tnode.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {",
-		"if false && node.Kind == ast.KindPrefixUnaryExpression && node.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {",
+		"if tested.Kind == ast.KindPrefixUnaryExpression &&\n\t\ttested.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {",
+		"if false && tested.Kind == ast.KindPrefixUnaryExpression && tested.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {",
 		"TestKindSetBodyGrammar/double_guard",
 		"kind-set grammar double_guard",
 	},

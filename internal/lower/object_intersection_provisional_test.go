@@ -133,8 +133,8 @@ func TestObjectIntersectionWrappedLowersInTime(test *testing.T) {
 		done <- lowerError
 	}()
 	select {
-	case err := <-done:
-		test.Logf("9 arms: %v", err)
+	case lowerError := <-done:
+		test.Logf("9 arms: %v", lowerError)
 	case <-time.After(60 * time.Second):
 		test.Fatal("9 arms: lowering still running after 60 s")
 	}
@@ -200,7 +200,9 @@ func (comparison *objectIntersectionComparison) lower(test *testing.T, path stri
 			test.Fatalf("%s: %v", path, failure)
 		}
 	}()
-	_, _ = Lower(context.Background(), loaded)
+	// Ignored: whether the program lowers is beside the point; a difference the comparison finds panics, and the
+	// recover above fails test with it.
+	Lower(context.Background(), loaded)
 }
 
 // objectIntersectionProgramShape is a source that may make an intersection: a type joined by &.
@@ -224,6 +226,8 @@ func TestObjectIntersectionKeepsTheReferenceWalksAnswers(test *testing.T) {
 		{"optional", objectIntersectionWrappedOptional, true},
 		{"never", objectIntersectionWrappedNever, false},
 	} {
+		// Not parallel: each row reads comparison.compared before and after its own answer, a count a sibling
+		// running beside it would move.
 		test.Run("wrapped_"+row.name, func(test *testing.T) {
 			before := comparison.compared.Load()
 			lowering, node := representationReasonParameter(
@@ -257,6 +261,8 @@ func TestObjectIntersectionKeepsTheReferenceWalksAnswers(test *testing.T) {
 		{"wrapped_lowered", objectIntersectionWrappedProgram(4)},
 		{"chain", objectIntersectionChain(4)},
 	} {
+		// Not parallel: each row reads comparison.compared before and after its own lowering, a count a sibling
+		// running beside it would move.
 		test.Run(row.name, func(test *testing.T) {
 			before := comparison.compared.Load()
 			path := writeAgreementSource(test, "main.ts", row.source)
@@ -289,6 +295,8 @@ func TestObjectIntersectionKeepsTheReferenceWalksAnswers(test *testing.T) {
 		}
 	}
 	before := comparison.compared.Load()
+	// Not parallel: the lines after it read comparison.compared as the count of the corpus's answers, which only a
+	// corpus finished by then has given.
 	test.Run("corpus", func(test *testing.T) {
 		for _, name := range programs {
 			test.Run(name, func(test *testing.T) {

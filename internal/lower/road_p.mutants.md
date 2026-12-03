@@ -74,7 +74,7 @@ Old:
 
 ```go
 		if parent.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken &&
-			parent.AsBinaryExpression().Left == node {
+			parent.AsBinaryExpression().Left == outer {
 ```
 
 New:

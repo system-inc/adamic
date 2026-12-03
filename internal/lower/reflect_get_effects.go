@@ -21,7 +21,7 @@ func (lowering *lowering) keyedGetterReadsAndThrows(getter int) bool {
 	return inspect(getter)
 }
 
-func (lowering *lowering) keyedGetterReadBody(body any, function int, inspect func(int) bool) bool {
+func (lowering *lowering) keyedGetterReadBody(body []ir.Statement, function int, inspect func(int) bool) bool {
 	allowed := true
 	walk(body, func(node any) bool {
 		if !allowed {
@@ -44,8 +44,13 @@ func (lowering *lowering) keyedGetterReadBody(body any, function int, inspect fu
 			allowed = node.Method == "get" || node.Method == "has" || node.Method == "hasOwn"
 		case ir.Throw:
 			if made, ok := node.Value.(ir.MakeError); ok && node.DirectError {
-				// Exempt just the Error itself. Its message and name have to pass the ordinary proof.
-				allowed = lowering.keyedGetterReadBody([]ir.Expression{made.Message, made.Name}, function, inspect)
+				// Exempt just the Error itself. Its message and name have to pass the ordinary proof, each read as an
+				// evaluated statement, which the proof allows around what it reads.
+				allowed = lowering.keyedGetterReadBody(
+					[]ir.Statement{ir.Evaluate{Value: made.Message}, ir.Evaluate{Value: made.Name}},
+					function,
+					inspect,
+				)
 				return false
 			}
 		case ir.Box:

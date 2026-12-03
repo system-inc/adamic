@@ -1,9 +1,6 @@
 package lower
 
-import (
-	"github.com/microsoft/TypeScript/tsc/shim/ast"
-	"github.com/system-inc/adamic/internal/ir"
-)
+import "github.com/system-inc/adamic/internal/ir"
 
 type switchGroup struct {
 	tests     []ir.Expression
@@ -27,6 +24,8 @@ func switchBodyLeaves(body []ir.Statement) bool {
 	case ir.Try:
 		return (statement.HasFinally && switchBodyLeaves(statement.Finally)) ||
 			(switchBodyLeaves(statement.Body) && (!statement.HasCatch || switchBodyLeaves(statement.Catch)))
+	default:
+		// Any other last statement may run on into the next group.
 	}
 	return false
 }
@@ -77,22 +76,4 @@ func (lowering *lowering) fallthroughSwitch(
 		dispatch,
 		ir.Switch{Value: ir.BooleanConstant{Value: true}, Default: bodies},
 	}}}
-}
-
-// labeledBreak resolves the source label to a breakable depth. Dispatch switches introduced by
-// fallthrough lowering finish before any source body, so they never change this depth.
-func (lowering *lowering) labeledBreak(node *ast.Node) ([]ir.Statement, error) {
-	depth := 0
-	for parent := node.Parent; parent != nil; parent = parent.Parent {
-		if parent.Kind != ast.KindSwitchStatement && !ast.IsIterationStatement(parent, false) {
-			continue
-		}
-		for label := parent.Parent; label != nil && label.Kind == ast.KindLabeledStatement; label = label.Parent {
-			if label.Label().Text() == node.Label().Text() {
-				return []ir.Statement{ir.Break{Depth: depth}}, nil
-			}
-		}
-		depth++
-	}
-	return nil, lowering.notYet(node, "a break to a label that is not a loop or switch")
 }

@@ -35,15 +35,15 @@ func (lowering *lowering) forStatement(node *ast.Node) ([]ir.Statement, error) {
 	statement := node.AsForStatement()
 	block := ir.Block{}
 	if initializer := statement.Initializer; initializer != nil {
-		var err error
+		var initializerError error
 		var initial []ir.Statement
 		if initializer.Kind == ast.KindVariableDeclarationList {
-			initial, err = lowering.variables(initializer)
+			initial, initializerError = lowering.variables(initializer)
 		} else {
-			initial, err = lowering.expressionStatement(initializer)
+			initial, initializerError = lowering.expressionStatement(initializer)
 		}
-		if err != nil {
-			return nil, err
+		if initializerError != nil {
+			return nil, initializerError
 		}
 		block.Body = append(block.Body, initial...)
 	}
@@ -78,7 +78,8 @@ func (lowering *lowering) forStatement(node *ast.Node) ([]ir.Statement, error) {
 
 // whileStatement lowers while and do...while.
 func (lowering *lowering) whileStatement(node *ast.Node) ([]ir.Statement, error) {
-	var expression, body *ast.Node
+	var expression *ast.Node
+	var body *ast.Node
 	checkAfter := node.Kind == ast.KindDoStatement
 	if checkAfter {
 		expression, body = node.AsDoStatement().Expression, node.AsDoStatement().Statement

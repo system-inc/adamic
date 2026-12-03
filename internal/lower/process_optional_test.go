@@ -259,12 +259,12 @@ func TestProcessOptionalFlagIsRedundantForReachableMembers(test *testing.T) {
 	registered := map[string]bool{}
 	var walk func(*checker.Type, string)
 	walk = func(proven *checker.Type, path string) {
-		proven = checked.GetNonNullableType(proven)
-		if seen[proven] {
+		nonNullable := checked.GetNonNullableType(proven)
+		if seen[nonNullable] {
 			return
 		}
-		seen[proven] = true
-		for _, symbol := range checked.GetPropertiesOfType(proven) {
+		seen[nonNullable] = true
+		for _, symbol := range checked.GetPropertiesOfType(nonNullable) {
 			memberPath := path + "." + symbol.Name
 			if implementedNodeMembers[nodeLibraryName(symbol)] {
 				registered[nodeLibraryName(symbol)] = true
@@ -272,7 +272,7 @@ func TestProcessOptionalFlagIsRedundantForReachableMembers(test *testing.T) {
 			}
 			walk(checked.GetTypeOfSymbol(symbol), memberPath)
 		}
-		for _, info := range checked.GetIndexInfosOfType(proven) {
+		for _, info := range checked.GetIndexInfosOfType(nonNullable) {
 			walk(info.ValueType(), path+"[key]")
 		}
 	}

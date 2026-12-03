@@ -356,7 +356,12 @@ func TestDelayedArrayMethodsAreClassified(test *testing.T) {
 				continue
 			}
 			for _, clause := range inner.Body.List {
-				for _, expression := range clause.(*ast.CaseClause).List {
+				// A switch statement's body holds only case clauses (go/ast's SwitchStmt).
+				caseClause, isCaseClause := clause.(*ast.CaseClause)
+				if !isCaseClause {
+					test.Fatalf("a switch body holds a %T", clause)
+				}
+				for _, expression := range caseClause.List {
 					if literal, isLiteral := expression.(*ast.BasicLit); isLiteral {
 						name, unquoteError := strconv.Unquote(literal.Value)
 						if unquoteError != nil {

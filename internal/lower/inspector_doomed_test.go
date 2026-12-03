@@ -2,7 +2,6 @@ package lower
 
 import (
 	"errors"
-	"fmt"
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/load"
@@ -54,6 +53,7 @@ func TestInspectorOtherRequireBindingsAreNotDoomed(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"fs", "source-map-support"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			lowering, file := inspectorDoomedAnalysis(
 				test,
 				"import 'node:process'; const value: typeof import('inspector') = require('"+name+"');",
@@ -130,6 +130,7 @@ func TestInspectorDoomedEscapedReadRefused(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"d1.ts", "d1-control.ts"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			source, readError := os.ReadFile(filepath.Join("testdata/inspector_doomed", name))
 			if readError != nil {
 				test.Fatal(readError)
@@ -200,7 +201,11 @@ func TestInspectorDoomedMemberValueHasPanic(test *testing.T) {
 		test.Fatal("missing Panic")
 	}
 	const want = `node:inspector.Session.post was reached through session, whose require("inspector") throws on every host Adamic targets`
-	if got := lowering.result.Strings[panic.Message.(ir.StringConstant).Index]; got != want {
+	message, isConstant := panic.Message.(ir.StringConstant)
+	if !isConstant {
+		test.Fatalf("the trap's message is %#v, not a string constant", panic.Message)
+	}
+	if got := lowering.result.Strings[message.Index]; got != want {
 		test.Fatalf("trap text: got %q want %q", got, want)
 	}
 	lowering.result.Main = []ir.Statement{ir.Evaluate{Value: value}}
@@ -221,6 +226,7 @@ func TestInspectorDoomedMemberFormsNeverCall(test *testing.T) {
 		"function accept(callback:(name:string)=>void):void{} accept(session.post);",
 	} {
 		test.Run(form, func(test *testing.T) {
+			test.Parallel()
 			program, lowerSourceAsError := lowerSourceAs(test, inspectorDoomedPrelude+form, ".ts")
 			if lowerSourceAsError != nil {
 				var stop *NotYet
@@ -308,7 +314,7 @@ func TestInspectorDoomedEnableMeterSites(test *testing.T) {
 		if !errors.As(lowerError, &stop) || !strings.Contains(stop.Where, "sys.ts:1646:") {
 			test.Fatalf("full enable shape must stop only at captured-let guard: %v", lowerError)
 		}
-		test.Log(fmt.Sprintf("full guard: %v", lowerError))
+		test.Logf("full guard: %v", lowerError)
 	}
 	isolated := strings.Replace(
 		source,
@@ -341,6 +347,7 @@ func TestInspectorDoomedDormantGenericsHaveNoObligation(test *testing.T) {
 		"module member": "import 'node:process'; const inspector: typeof import('inspector')=require('inspector'); function unused<T>(value:T):T { const ctor=inspector.Session; return value; }",
 	} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			if _, lowerSourceAsError := lowerSourceAs(test, source, ".ts"); lowerSourceAsError != nil {
 				test.Fatalf("an uninstantiated generic must not acquire a built-use obligation: %v", lowerSourceAsError)
 			}

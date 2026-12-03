@@ -72,6 +72,8 @@ func (lowering *lowering) parameterPropertyDefault(declaration, initializer *ast
 
 // A derived parameter-property declaration defines its own slot after super, resetting any
 // inherited property of the same name before the written field initializers run.
+//
+// Mutates: available is the names the written field initializers may read, each reset property's taken out of it.
 func (lowering *lowering) parameterPropertyResets(
 	declaration *ast.Node,
 	this int,

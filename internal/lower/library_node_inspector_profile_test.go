@@ -99,6 +99,7 @@ func TestInspectorProfileOtherMembersStayRefused(test *testing.T) {
 		"Session connect":      `import type {Session} from 'node:inspector'; function use(s:Session):void{s.connect();}`,
 	} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 			var notYet *NotYet
 			if !errors.As(lowerSourceAsError, &notYet) || !strings.Contains(notYet.What, "node:inspector.") {

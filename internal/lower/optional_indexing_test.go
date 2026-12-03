@@ -50,6 +50,7 @@ func TestOptionalIndexingKeepsUnsupportedStorageNotYet(test *testing.T) {
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, probe.source)
 			if probe.reason == "" {
 				if lowerSourceError != nil {

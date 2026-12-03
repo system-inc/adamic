@@ -279,8 +279,14 @@ func TestHostBindingAbsentMembersHeldToNode(test *testing.T) {
 				test.Run(model+"/"+member+"/"+mode, func(test *testing.T) {
 					test.Parallel()
 					at := strings.LastIndex(model, ".")
-					module, _ := json.Marshal(model[:at])
-					key, _ := json.Marshal(member)
+					module, moduleMarshalError := json.Marshal(model[:at])
+					if moduleMarshalError != nil {
+						test.Fatal(moduleMarshalError)
+					}
+					key, keyMarshalError := json.Marshal(member)
+					if keyMarshalError != nil {
+						test.Fatal(keyMarshalError)
+					}
 					source := "import object from " + string(module) + ";\n"
 					if mode == "commonjs" {
 						source = "const object = require(" + string(module) + ");\n"

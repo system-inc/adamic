@@ -86,6 +86,6 @@ func TestCallableContractPlainSpread(test *testing.T) {
 		test.Fatal(readError)
 	}
 	lowersAndAgreesWithNode(test, string(source))
-	// Native retains the ordinary receiver/rest ABI outside checked callable views.
+	// Native retains the ordinary receiver/rest calling convention outside checked callable views.
 
 }

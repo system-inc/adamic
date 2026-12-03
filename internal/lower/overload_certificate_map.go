@@ -90,8 +90,8 @@ func (lowering *lowering) overloadMapShapeOf(implementation *ast.Node) (overload
 	}
 	index := lowering.symbol(counters[0].Name())
 	counter := func(node *ast.Node) bool {
-		node = ast.SkipParentheses(node)
-		return ast.IsIdentifier(node) && lowering.symbol(node) == index
+		unwrapped := ast.SkipParentheses(node)
+		return ast.IsIdentifier(unwrapped) && lowering.symbol(unwrapped) == index
 	}
 	condition := iteration.Condition
 	if condition == nil ||
@@ -140,8 +140,8 @@ func (lowering *lowering) overloadMapShapeOf(implementation *ast.Node) (overload
 	}
 	element := lowering.symbol(read.Name())
 	isElement := func(node *ast.Node) bool {
-		node = ast.SkipParentheses(node)
-		return ast.IsIdentifier(node) && lowering.symbol(node) == element
+		unwrapped := ast.SkipParentheses(node)
+		return ast.IsIdentifier(unwrapped) && lowering.symbol(unwrapped) == element
 	}
 
 	// const key = makeKey(value): the key parameter's answer for the element, a const nothing rebinds.
@@ -155,8 +155,8 @@ func (lowering *lowering) overloadMapShapeOf(implementation *ast.Node) (overload
 	}
 	key := lowering.symbol(made.Name())
 	isKey := func(node *ast.Node) bool {
-		node = ast.SkipParentheses(node)
-		return ast.IsIdentifier(node) && lowering.symbol(node) == key
+		unwrapped := ast.SkipParentheses(node)
+		return ast.IsIdentifier(unwrapped) && lowering.symbol(unwrapped) == key
 	}
 
 	// if (key !== undefined) result.set(key, makeValue(value)): the global undefined, by its symbol, so the
@@ -282,11 +282,11 @@ func (lowering *lowering) overloadMapCertificate(implementation, overload *ast.N
 // that body. Any other default is refused, however it reads: a variable holding a function can be rebound
 // after the set is judged, and the name identity alone proves nothing.
 func (lowering *lowering) overloadIdentityDefault(initializer *ast.Node) bool {
-	initializer = ast.SkipParentheses(initializer)
-	if !ast.IsIdentifier(initializer) {
+	unwrapped := ast.SkipParentheses(initializer)
+	if !ast.IsIdentifier(unwrapped) {
 		return false
 	}
-	symbol := lowering.symbol(initializer)
+	symbol := lowering.symbol(unwrapped)
 	if symbol == nil || len(symbol.Declarations) != 1 || !overloadCertificateFunction(symbol.Declarations[0]) {
 		return false
 	}

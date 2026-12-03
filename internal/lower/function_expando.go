@@ -1,6 +1,8 @@
 package lower
 
 import (
+	"fmt"
+
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 )
@@ -32,10 +34,12 @@ func (lowering *lowering) functionExpandoRefusal(node *ast.Node) error {
 		// against the receiver, which carries the same assignment-declared member as dot access.
 		key := lowering.checker.GetTypeAtLocation(target.AsElementAccessExpression().ArgumentExpression)
 		if key.Flags()&checker.TypeFlagsStringLiteral != 0 {
-			member = lowering.checker.GetPropertyOfType(
-				lowering.checker.GetTypeAtLocation(receiver),
-				key.AsLiteralType().Value().(string),
-			)
+			spelled, isString := key.AsLiteralType().Value().(string)
+			if !isString {
+				// Invariant: the checker holds a string literal type's value as a Go string.
+				panic(fmt.Sprintf("lower: a string literal key holds a %T", key.AsLiteralType().Value()))
+			}
+			member = lowering.checker.GetPropertyOfType(lowering.checker.GetTypeAtLocation(receiver), spelled)
 		}
 	}
 	if member == nil || member.Flags&ast.SymbolFlagsAssignment == 0 {

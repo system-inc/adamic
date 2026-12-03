@@ -58,7 +58,7 @@ func TestDateISOStringTscShapeLowers(test *testing.T) {
 	}
 }
 
-func dateISOStringMethodMutant(test *testing.T) string {
+func dateIsoStringMethodMutant(test *testing.T) string {
 	test.Helper()
 	return buildcache.GoTestMutated(
 		test,
@@ -75,11 +75,11 @@ func dateISOStringMethodMutant(test *testing.T) string {
 }
 func TestProduct_DateISOStringMethodMutant(test *testing.T) {
 	test.Parallel()
-	dateISOStringMethodMutant(test)
+	dateIsoStringMethodMutant(test)
 }
 func TestDateISOStringMethodMutantIsCaught(test *testing.T) {
 	test.Parallel()
-	binary := dateISOStringMethodMutant(test)
+	binary := dateIsoStringMethodMutant(test)
 	timeoutContext, cancel := context.WithTimeout(test.Context(), 5*time.Minute)
 	defer cancel()
 	stdout, stderr, captureError := childguard.Capture(timeoutContext, exec.CommandContext(

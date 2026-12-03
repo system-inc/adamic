@@ -282,15 +282,16 @@ func (lowering *lowering) numericKeyedLookup(reference *ast.Node) bool {
 // numericKeyOuter is node with the parentheses, as, <T> and ! written around it. ast.IsAssignmentTarget
 // looks through parentheses and ! but not through as or <T>, and TypeScript lets `(table[k] as T) = v` write.
 func numericKeyOuter(node *ast.Node) *ast.Node {
-	for node.Parent != nil {
-		switch node.Parent.Kind {
+	outer := node
+	for outer.Parent != nil {
+		switch outer.Parent.Kind {
 		case ast.KindParenthesizedExpression, ast.KindAsExpression, ast.KindTypeAssertionExpression, ast.KindNonNullExpression:
-			node = node.Parent
+			outer = outer.Parent
 		default:
-			return node
+			return outer
 		}
 	}
-	return node
+	return outer
 }
 
 // orderedEnumFieldName is Adamic's Nov 26 18:00:59Z road on #bbssdcy.

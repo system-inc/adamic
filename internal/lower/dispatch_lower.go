@@ -55,6 +55,8 @@ func (lowering *lowering) dispatchCallee(declaration *ast.Node) *dispatchSite {
 
 // dispatchDeclaration lowers fn's declaration: one local, the kind, initialized by one read of x's kind, lowered as
 // that read lowers anywhere. Nothing else is made, and the site is recorded as checked.
+//
+// Mutates: site is the lowering's record of the dispatch, given the local its kind is held in for its uses to read.
 func (lowering *lowering) dispatchDeclaration(site *dispatchSite) ([]ir.Statement, error) {
 	kind, expressionError := lowering.expression(site.subjectKind)
 	if expressionError != nil {

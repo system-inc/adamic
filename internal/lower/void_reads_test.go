@@ -4,6 +4,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/system-inc/adamic/internal/ir"
 )
 
 // make returns 42 through a void type, so Node reads 42 wherever a void value is read and Adamic, which
@@ -17,7 +19,7 @@ func TestVoidReadsAreRefused(test *testing.T) {
 		// Language's probe: Node prints false, and both of our backends printed true.
 		{
 			"bound and read",
-			`const value = make(); console.log(` + "`${value === undefined}`" + `);`,
+			"const value = make(); console.log(`${value === undefined}`);",
 			"as an operand of ===",
 		},
 		{"compared", "console.log(`${make() === undefined}`);", "as an operand of ==="},
@@ -26,7 +28,7 @@ func TestVoidReadsAreRefused(test *testing.T) {
 		{"template", "console.log(`${make()}`);", "as a template literal part"},
 		{"assigned", `let slot: unknown = 0; slot = make(); console.log(typeof slot);`, "as an assigned value"},
 		{"bound wider", `const kept: unknown = make(); console.log(typeof kept);`, "as a binding's initializer"},
-		{"array element", `const all = [make()]; console.log(` + "`${all.length}`" + `);`, "as a value"},
+		{"array element", "const all = [make()]; console.log(`${all.length}`);", "as a value"},
 		{
 			"conditional branch",
 			`const pick = (go: boolean): unknown => go ? make() : 1; console.log(typeof pick(true));`,
@@ -35,7 +37,7 @@ func TestVoidReadsAreRefused(test *testing.T) {
 		// tsc folds void | undefined to void, so an optional call of a void function is a void read too.
 		{
 			"optional call",
-			`const maybe: (() => void) | undefined = make; const got = maybe?.(); console.log(` + "`${got === undefined}`" + `);`,
+			"const maybe: (() => void) | undefined = make; const got = maybe?.(); console.log(`${got === undefined}`);",
 			"as an operand of ===",
 		},
 		{"cast and read", `const seen = make() as unknown; console.log(typeof seen);`, "as a binding's initializer"},
@@ -131,7 +133,7 @@ func TestVoidBrandReadStaysLegal(test *testing.T) {
 	)
 }
 
-func lowerVoidProbe(test *testing.T, extension, source string) (any, error) {
+func lowerVoidProbe(test *testing.T, extension, source string) (*ir.Program, error) {
 	test.Helper()
 	if extension == ".ts" {
 		return lowerTypeScriptAssertionSource(test, source)
@@ -166,7 +168,7 @@ func TestVoidReadThroughNonNullIsRefused(test *testing.T) {
 	_, lowerVoidProbeError := lowerVoidProbe(
 		test,
 		".ts",
-		voidReadMake+"\n"+`const kept: unknown = make()!; console.log(typeof kept);`,
+		voidReadMake+"\nconst kept: unknown = make()!; console.log(typeof kept);",
 	)
 	var refused *Refused
 	if !errors.As(lowerVoidProbeError, &refused) ||

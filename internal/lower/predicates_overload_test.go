@@ -53,6 +53,7 @@ func TestPredicateOverloadRuntime(test *testing.T) {
 		{"overload_nominal", "called\ntrue\n", "called\n", "true", true},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			extension := ".a"
 			if probe.name == "parser_every_result" || probe.name == "overload_every" {
 				extension = ".ts"
@@ -63,7 +64,8 @@ func TestPredicateOverloadRuntime(test *testing.T) {
 			}
 			run := func(command *exec.Cmd, stdout, stderr string, code int) {
 				test.Helper()
-				var output, errors bytes.Buffer
+				var output bytes.Buffer
+				var errors bytes.Buffer
 				command.Stdout = &output
 				command.Stderr = &errors
 				runError := command.Run()

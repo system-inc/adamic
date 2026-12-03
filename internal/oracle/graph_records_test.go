@@ -452,7 +452,7 @@ var graphRecordMutants = []struct{ name, file, before, after, road string }{
 	{
 		name:   "M8 a record write's seed removed from collect",
 		file:   "internal/lower/graph_flow.go",
-		before: "\t\t\tcase ir.RecordCall:\n\t\t\t\tif (value.Method == \"set\" || value.Method == \"defineHidden\") && len(value.Arguments) == 3 {\n\t\t\t\t\tmembers(value.Arguments[2], recordSlot(value.Site), graphDemand{site: value.Site})\n\t\t\t\t}\n",
+		before: "\t\t\tcase ir.RecordCall:\n\t\t\t\tif (node.Method == \"set\" || node.Method == \"defineHidden\") && len(node.Arguments) == 3 {\n\t\t\t\t\tmembers(node.Arguments[2], recordSlot(node.Site), graphDemand{site: node.Site})\n\t\t\t\t}\n",
 		after:  "",
 		road:   "a computed-key write on the cycle",
 	},

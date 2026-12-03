@@ -2,6 +2,7 @@ package lower
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"strconv"
 	"strings"
@@ -202,17 +203,17 @@ func (lowering *lowering) declaredKeyWrite(node *ast.Node) error {
 // the name strings joined by + fold to (constantStringKey), which tsc types as string and doesn't
 // check, so ["" + "constructor"] is judged as constructor is; or nil, when it can be any name.
 func (lowering *lowering) writtenNames(key *ast.Node) (map[string]bool, bool) {
-	key = ast.SkipParentheses(key)
-	if key.Kind == ast.KindStringLiteral ||
-		key.Kind == ast.KindNoSubstitutionTemplateLiteral ||
-		key.Kind == ast.KindNumericLiteral {
+	unwrapped := ast.SkipParentheses(key)
+	if unwrapped.Kind == ast.KindStringLiteral ||
+		unwrapped.Kind == ast.KindNoSubstitutionTemplateLiteral ||
+		unwrapped.Kind == ast.KindNumericLiteral {
 		return nil, true
 	}
-	proven := lowering.checker.GetTypeAtLocation(key)
+	proven := lowering.checker.GetTypeAtLocation(unwrapped)
 	if proven.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsUniqueESSymbol) != 0 {
 		return nil, true
 	}
-	if folded, known := constantStringKey(key); known {
+	if folded, known := constantStringKey(unwrapped); known {
 		return map[string]bool{folded: true}, false
 	}
 	if proven.Flags()&checker.TypeFlagsUnion == 0 {
@@ -222,7 +223,12 @@ func (lowering *lowering) writtenNames(key *ast.Node) (map[string]bool, bool) {
 	for _, member := range proven.Types() {
 		switch {
 		case member.Flags()&checker.TypeFlagsStringLiteral != 0:
-			names[member.AsLiteralType().Value().(string)] = true
+			name, isString := member.AsLiteralType().Value().(string)
+			if !isString {
+				// Invariant: the checker holds a string literal type's value as a Go string.
+				panic(fmt.Sprintf("lower: a string literal key holds a %T", member.AsLiteralType().Value()))
+			}
+			names[name] = true
 		case member.Flags()&checker.TypeFlagsNumberLiteral != 0:
 			names[strconv.FormatFloat(reflect.ValueOf(member.AsLiteralType().Value()).Float(), 'f', -1, 64)] = true
 		default:
@@ -278,15 +284,16 @@ func (lowering *lowering) writtenWholly(receiver, written *checker.Type, names m
 // of ??=, ||= or &&=, which write it if they write, and its type; or no node and the type of what an
 // arithmetic compound assignment or ++ makes; or neither, when the target isn't one's.
 func (lowering *lowering) writtenValue(target *ast.Node) (*ast.Node, *checker.Type) {
-	for target.Parent != nil && target.Parent.Kind == ast.KindParenthesizedExpression {
-		target = target.Parent
+	outer := target
+	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
+		outer = outer.Parent
 	}
-	parent := target.Parent
+	parent := outer.Parent
 	switch {
 	case parent == nil:
 		return nil, nil
 	case parent.Kind == ast.KindBinaryExpression &&
-		parent.AsBinaryExpression().Left == target &&
+		parent.AsBinaryExpression().Left == outer &&
 		ast.IsAssignmentOperator(parent.AsBinaryExpression().OperatorToken.Kind):
 		switch parent.AsBinaryExpression().OperatorToken.Kind {
 		case ast.KindEqualsToken, ast.KindQuestionQuestionEqualsToken, ast.KindBarBarEqualsToken, ast.KindAmpersandAmpersandEqualsToken:
@@ -439,14 +446,15 @@ func (lowering *lowering) declaredKeyBinding(binding typeArgumentBinding) error 
 // in one branch of a conditional names that branch's type (viewed), not the conditional's own, which
 // tsc reduced to the wider side (Language's n24).
 func (lowering *lowering) declaredKeyRefusal(node *ast.Node, own, contextual *checker.Type, found *widening) error {
+	shown := own
 	if found.viewed != nil {
-		own = found.viewed
+		shown = found.viewed
 	}
 	if found.dictionary {
 		return &Refused{
 			Where: lowering.program.Where(node),
 			What: "a dictionary read through a declared property narrower than its values (" +
-				lowering.checker.TypeToString(own) +
+				lowering.checker.TypeToString(shown) +
 				" seen as " +
 				lowering.checker.TypeToString(contextual) +
 				": " +
@@ -464,7 +472,7 @@ func (lowering *lowering) declaredKeyRefusal(node *ast.Node, own, contextual *ch
 			node,
 		),
 		What: "a value with declared properties seen through a wider index signature, which can write under a declared property what it does not hold (" +
-			lowering.checker.TypeToString(own) +
+			lowering.checker.TypeToString(shown) +
 			" seen as " +
 			lowering.checker.TypeToString(contextual) +
 			": " +

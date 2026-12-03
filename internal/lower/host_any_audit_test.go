@@ -65,11 +65,11 @@ import 'node:net'; import 'node:path'; import 'node:os';`
 	if loadError != nil {
 		test.Fatal(loadError)
 	}
-	c, release := program.Checker(context.Background(), program.Files()[0])
+	typeChecker, release := program.Checker(context.Background(), program.Files()[0])
 	test.Cleanup(release)
 	audit := &hostAnyAudit{
 		program: program,
-		checker: c,
+		checker: typeChecker,
 		members: map[string]bool{},
 		roots:   map[string][]hostAnyRoot{},
 		types:   map[*checker.Type]bool{},
@@ -82,7 +82,7 @@ import 'node:net'; import 'node:path'; import 'node:os';`
 	// These two reads are bound by name on process.stdout without registration.
 	audit.members["node:tty.WriteStream.isTTY"] = true
 	audit.members["node:tty.WriteStream.columns"] = true
-	lowering := lowering{program: program, checker: c}
+	lowering := lowering{program: program, checker: typeChecker}
 	seen := map[string]map[*ast.Node]bool{}
 	// owners are the host types a registration may name a member by (nodeHostObject), as
 	// node:fs.FSWatcher.on names the on FSWatcher inherits.
@@ -129,7 +129,7 @@ import 'node:net'; import 'node:path'; import 'node:os';`
 	var imports ast.Visitor
 	imports = func(node *ast.Node) bool {
 		if node.Kind == ast.KindNamespaceImport {
-			processType = c.GetTypeAtLocation(node.Name())
+			processType = typeChecker.GetTypeAtLocation(node.Name())
 		}
 		node.ForEachChild(imports)
 		return false
@@ -141,7 +141,7 @@ import 'node:net'; import 'node:path'; import 'node:os';`
 		}
 		if strings.HasPrefix(name, "node:process.") && processType != nil {
 			member := strings.TrimPrefix(name, "node:process.")
-			if symbol := c.GetPropertyOfType(processType, member); symbol != nil {
+			if symbol := typeChecker.GetPropertyOfType(processType, member); symbol != nil {
 				for _, declaration := range symbol.Declarations {
 					if load.IsNodeLibrary(ast.GetSourceFileOfNode(declaration)) {
 						add(name, symbol, declaration)
@@ -150,7 +150,10 @@ import 'node:net'; import 'node:path'; import 'node:os';`
 			}
 		}
 		if dot := strings.LastIndex(name, "."); len(audit.roots[name]) == 0 && dot > 0 && owners[name[:dot]] != nil {
-			if symbol := c.GetPropertyOfType(c.GetTypeAtLocation(owners[name[:dot]]), name[dot+1:]); symbol != nil {
+			if symbol := typeChecker.GetPropertyOfType(
+				typeChecker.GetTypeAtLocation(owners[name[:dot]]),
+				name[dot+1:],
+			); symbol != nil {
 				for _, declaration := range symbol.Declarations {
 					if load.IsNodeLibrary(ast.GetSourceFileOfNode(declaration)) {
 						add(name, symbol, declaration)
@@ -250,18 +253,18 @@ func (audit *hostAnyAudit) run(test *testing.T, allowed map[string]bool) {
 	sort.Strings(names)
 	for _, name := range names {
 		type state struct {
-			typ *checker.Type
-			out bool
+			walked *checker.Type
+			out    bool
 		}
 		seen := map[state]bool{}
 		findingSeen := map[string]bool{}
 		var walk func(*checker.Type, bool, *ast.Node, string)
-		walk = func(typ *checker.Type, out bool, site *ast.Node, path string) {
-			if typ == nil {
+		walk = func(walked *checker.Type, out bool, site *ast.Node, path string) {
+			if walked == nil {
 				return
 			}
-			audit.types[typ] = true
-			if typ.Flags()&checker.TypeFlagsAny != 0 {
+			audit.types[walked] = true
+			if walked.Flags()&checker.TypeFlagsAny != 0 {
 				if !out || site == nil || !hostAnyLibraryFile(ast.GetSourceFileOfNode(site)) {
 					return
 				}
@@ -275,31 +278,31 @@ func (audit *hostAnyAudit) run(test *testing.T, allowed map[string]bool) {
 				}
 				return
 			}
-			if typ.Flags()&checker.TypeFlagsUnionOrIntersection != 0 {
-				for index, part := range typ.Types() {
+			if walked.Flags()&checker.TypeFlagsUnionOrIntersection != 0 {
+				for index, part := range walked.Types() {
 					walk(part, out, site, fmt.Sprintf("%s.arm[%d]", path, index))
 				}
 				return
 			}
-			if alias := typ.Alias(); alias != nil {
-				for index, arg := range alias.TypeArguments() {
-					walk(arg, out, site, fmt.Sprintf("%s.alias-argument[%d]", path, index))
+			if alias := walked.Alias(); alias != nil {
+				for index, argument := range alias.TypeArguments() {
+					walk(argument, out, site, fmt.Sprintf("%s.alias-argument[%d]", path, index))
 				}
 			}
-			if typ.Flags()&checker.TypeFlagsObject == 0 {
+			if walked.Flags()&checker.TypeFlagsObject == 0 {
 				return
 			}
-			if typ.ObjectFlags()&checker.ObjectFlagsReference != 0 {
-				for index, arg := range audit.checker.GetTypeArguments(typ) {
-					walk(arg, out, site, fmt.Sprintf("%s.type-argument[%d]", path, index))
+			if walked.ObjectFlags()&checker.ObjectFlagsReference != 0 {
+				for index, argument := range audit.checker.GetTypeArguments(walked) {
+					walk(argument, out, site, fmt.Sprintf("%s.type-argument[%d]", path, index))
 				}
 			}
-			if checker.IsTupleType(typ) {
+			if checker.IsTupleType(walked) {
 				return
 			}
 			// The library's own declarations are audited separately. Their type
 			// arguments were visited above, including host objects held in containers.
-			if symbol := typ.Symbol(); symbol != nil {
+			if symbol := walked.Symbol(); symbol != nil {
 				host := false
 				for _, declaration := range symbol.Declarations {
 					host = host || hostAnyLibraryFile(ast.GetSourceFileOfNode(declaration))
@@ -308,9 +311,9 @@ func (audit *hostAnyAudit) run(test *testing.T, allowed map[string]bool) {
 					return
 				}
 			}
-			canonical := typ
-			if typ.ObjectFlags()&checker.ObjectFlagsReference != 0 && typ.Target() != nil {
-				canonical = typ.Target()
+			canonical := walked
+			if walked.ObjectFlags()&checker.ObjectFlagsReference != 0 && walked.Target() != nil {
+				canonical = walked.Target()
 			}
 			key := state{canonical, out}
 			if seen[key] {
@@ -319,7 +322,7 @@ func (audit *hostAnyAudit) run(test *testing.T, allowed map[string]bool) {
 			seen[key] = true
 			audit.states++
 			for _, kind := range []checker.SignatureKind{checker.SignatureKindCall, checker.SignatureKindConstruct} {
-				for index, signature := range audit.checker.GetSignaturesOfType(typ, kind) {
+				for index, signature := range audit.checker.GetSignaturesOfType(walked, kind) {
 					declaration := signature.Declaration()
 					if declaration == nil {
 						declaration = site
@@ -342,7 +345,7 @@ func (audit *hostAnyAudit) run(test *testing.T, allowed map[string]bool) {
 					}
 				}
 			}
-			properties := slices.Clone(audit.checker.GetPropertiesOfType(typ))
+			properties := slices.Clone(audit.checker.GetPropertiesOfType(walked))
 			sort.Slice(properties, func(left, right int) bool { return properties[left].Name < properties[right].Name })
 			for _, property := range properties {
 				if !audit.admitted(property) {

@@ -32,21 +32,21 @@ func (lowering *lowering) kindPredicateBody(body, parameter *ast.Node) (string, 
 }
 
 func (setBody *kindSetBody) parameterRead(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	return node.Kind == ast.KindIdentifier && setBody.l.checker.GetSymbolAtLocation(node) == setBody.parameter
+	unwrapped := ast.SkipParentheses(node)
+	return unwrapped.Kind == ast.KindIdentifier && setBody.l.checker.GetSymbolAtLocation(unwrapped) == setBody.parameter
 }
 func (setBody *kindSetBody) read(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
+	unwrapped := ast.SkipParentheses(node)
 	if setBody.alias != nil {
-		return node.Kind == ast.KindIdentifier && setBody.l.checker.GetSymbolAtLocation(node) == setBody.alias
+		return unwrapped.Kind == ast.KindIdentifier && setBody.l.checker.GetSymbolAtLocation(unwrapped) == setBody.alias
 	}
 	if setBody.scalar {
-		return setBody.parameterRead(node)
+		return setBody.parameterRead(unwrapped)
 	}
-	if node.Kind != ast.KindPropertyAccessExpression || node.Flags&ast.NodeFlagsOptionalChain != 0 {
+	if unwrapped.Kind != ast.KindPropertyAccessExpression || unwrapped.Flags&ast.NodeFlagsOptionalChain != 0 {
 		return false
 	}
-	expression := node.AsPropertyAccessExpression()
+	expression := unwrapped.AsPropertyAccessExpression()
 	if expression.QuestionDotToken != nil || !setBody.parameterRead(expression.Expression) {
 		return false
 	}
@@ -58,12 +58,12 @@ func (setBody *kindSetBody) read(node *ast.Node) bool {
 	return true
 }
 func (setBody *kindSetBody) member(node *ast.Node) *checker.Type {
-	node = ast.SkipParentheses(node)
-	symbol := setBody.l.symbol(node)
+	unwrapped := ast.SkipParentheses(node)
+	symbol := setBody.l.symbol(unwrapped)
 	if symbol == nil || symbol.Flags&ast.SymbolFlagsEnumMember == 0 {
 		return nil
 	}
-	subjectType := setBody.l.checker.GetTypeAtLocation(node)
+	subjectType := setBody.l.checker.GetTypeAtLocation(unwrapped)
 	identity := setBody.l.enumIdentity(subjectType)
 	if identity == nil || setBody.enum != nil && setBody.enum != identity {
 		return nil
@@ -83,17 +83,17 @@ func (setBody *kindSetBody) add(subjectType *checker.Type) {
 // Only object-or-nullish parameters make p and !!p nullish guards. A primitive
 // truthiness test could exclude 0, false or an empty string as well.
 func (setBody *kindSetBody) guard(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindPrefixUnaryExpression &&
-		node.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {
-		node = ast.SkipParentheses(node.AsPrefixUnaryExpression().Operand)
-		if node.Kind != ast.KindPrefixUnaryExpression ||
-			node.AsPrefixUnaryExpression().Operator != ast.KindExclamationToken {
+	tested := ast.SkipParentheses(node)
+	if tested.Kind == ast.KindPrefixUnaryExpression &&
+		tested.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {
+		negated := ast.SkipParentheses(tested.AsPrefixUnaryExpression().Operand)
+		if negated.Kind != ast.KindPrefixUnaryExpression ||
+			negated.AsPrefixUnaryExpression().Operator != ast.KindExclamationToken {
 			return false
 		}
-		node = ast.SkipParentheses(node.AsPrefixUnaryExpression().Operand)
+		tested = ast.SkipParentheses(negated.AsPrefixUnaryExpression().Operand)
 	}
-	if !setBody.parameterRead(node) {
+	if !setBody.parameterRead(tested) {
 		return false
 	}
 	subjectType := setBody.l.checker.GetTypeOfSymbol(setBody.parameter)
@@ -110,14 +110,14 @@ func (setBody *kindSetBody) guard(node *ast.Node) bool {
 	return true
 }
 func (setBody *kindSetBody) comparisons(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindCallExpression {
-		return setBody.kindHelperCall(node)
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind == ast.KindCallExpression {
+		return setBody.kindHelperCall(unwrapped)
 	}
-	if node.Kind != ast.KindBinaryExpression {
+	if unwrapped.Kind != ast.KindBinaryExpression {
 		return false
 	}
-	expression := node.AsBinaryExpression()
+	expression := unwrapped.AsBinaryExpression()
 	if expression.OperatorToken.Kind == ast.KindBarBarToken {
 		return setBody.comparisons(expression.Left) && setBody.comparisons(expression.Right)
 	}
@@ -137,13 +137,13 @@ func (setBody *kindSetBody) comparisons(node *ast.Node) bool {
 	return false
 }
 func (setBody *kindSetBody) expression(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindBinaryExpression &&
-		node.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken {
-		expression := node.AsBinaryExpression()
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind == ast.KindBinaryExpression &&
+		unwrapped.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken {
+		expression := unwrapped.AsBinaryExpression()
 		return setBody.guard(expression.Left) && setBody.comparisons(expression.Right)
 	}
-	return setBody.comparisons(node)
+	return setBody.comparisons(unwrapped)
 }
 func kindSetFalse(node *ast.Node) bool {
 	return node.Kind == ast.KindReturnStatement &&

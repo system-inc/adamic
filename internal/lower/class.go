@@ -70,10 +70,8 @@ func (lowering *lowering) instantiate(
 	where *ast.Node,
 ) (*instance, error) {
 	// Box<T> inside Maker<Node> is a Box<Node>: what it is, for the cycle finder.
-	classType = lowering.concrete(classType)
-	if view := lowering.classView(classType, declaration); view != nil {
-		classType = view
-	} else {
+	viewType := lowering.classView(lowering.concrete(classType), declaration)
+	if viewType == nil {
 		return nil, lowering.notYet(where, "a method receiver without a nominal class view")
 	}
 	arguments := []ir.Type{}
@@ -81,7 +79,7 @@ func (lowering *lowering) instantiate(
 	parameters := declaration.TypeParameters()
 	var typeArguments []*checker.Type
 	if len(parameters) > 0 {
-		typeArguments = lowering.checker.GetTypeArguments(classType)
+		typeArguments = lowering.checker.GetTypeArguments(viewType)
 	}
 	if len(parameters) != len(typeArguments) {
 		return nil, lowering.notYet(where, "a class whose type arguments aren't known here")
@@ -109,7 +107,7 @@ func (lowering *lowering) instantiate(
 		arguments = append(arguments, representation)
 	}
 	key := lowering.classInstanceKey(declaration, typeArguments)
-	mapper := lowering.typeMapperOf(declaration, classType)
+	mapper := lowering.typeMapperOf(declaration, viewType)
 	if nominalTypeArgumentsError := lowering.nominalTypeArguments(
 		declaration,
 		typeArguments,
@@ -118,14 +116,14 @@ func (lowering *lowering) instantiate(
 	); nominalTypeArgumentsError != nil {
 		return nil, nominalTypeArgumentsError
 	}
-	lowering.instantiated = append(lowering.instantiated, classType)
+	lowering.instantiated = append(lowering.instantiated, viewType)
 	// Every request is judged, hit or miss, before the table is read (predicates_branded.go).
 	if brandedRequestError := lowering.brandedRequest("class:"+key, declaration, mapper); brandedRequestError != nil {
 		return nil, brandedRequestError
 	}
 	if existing, isLowered := lowering.instances[key]; isLowered {
 		for _, this := range existing.thisLocals {
-			lowering.noteAlso(this, classType)
+			lowering.noteAlso(this, viewType)
 		}
 		// The instance is shared, and so are its locals and function values: each is also what this
 		// instantiation makes it.
@@ -158,11 +156,11 @@ func (lowering *lowering) instantiate(
 		defer func() { lowering.genericDepth-- }()
 	}
 
-	base, baseInstanceError := lowering.baseInstance(declaration, classType)
+	base, baseInstanceError := lowering.baseInstance(declaration, viewType)
 	if baseInstanceError != nil {
 		return nil, baseInstanceError
 	}
-	if checkOverridesError := lowering.checkOverrides(declaration, classType); checkOverridesError != nil {
+	if checkOverridesError := lowering.checkOverrides(declaration, viewType); checkOverridesError != nil {
 		return nil, checkOverridesError
 	}
 
@@ -180,7 +178,7 @@ func (lowering *lowering) instantiate(
 		superReady:    -1,
 	}
 	source := lowering.functionSource(declaration)
-	source.Specialization = lowering.sourceTypeKey(classType, map[*checker.Type]bool{})
+	source.Specialization = lowering.sourceTypeKey(viewType, map[*checker.Type]bool{})
 	source.Role = "allocate"
 	source.Declaration = append(append([]string{}, source.Declaration...), "allocate")
 	lowering.result.Functions = append(
@@ -190,7 +188,7 @@ func (lowering *lowering) instantiate(
 	lowered.hasDescendants = lowering.derivedAncestors[lowering.symbol(declaration.Name())]
 	lowered.base = base
 	lowered.class = len(lowering.result.Classes) + 1
-	lowering.classHolder(lowered.class, classType)
+	lowering.classHolder(lowered.class, viewType)
 	metadata := ir.Class{
 		Source:      lowering.functionSource(declaration),
 		Name:        name,
@@ -260,7 +258,7 @@ func (lowering *lowering) instantiate(
 	outerSubstitution, outerLocals, outerInstance := lowering.substitution, lowering.locals, lowering.instance
 	outerClassType, outerClassNode, outerMapper := lowering.classType, lowering.classNode, lowering.typeMapper
 	lowering.substitution, lowering.instance = substitution, lowered
-	lowering.classType, lowering.classNode, lowering.typeMapper = classType, declaration.Name(), mapper
+	lowering.classType, lowering.classNode, lowering.typeMapper = viewType, declaration.Name(), mapper
 	defer func() {
 		lowering.classType, lowering.classNode, lowering.typeMapper = outerClassType, outerClassNode, outerMapper
 	}()
@@ -673,13 +671,13 @@ func (lowering *lowering) fieldWriteValue(
 	value ir.Expression,
 ) (ir.Expression, ir.Type, *checker.Type, error) {
 	declared := lowering.checker.GetTypeAtLocation(target)
-	of, err := lowering.typeOf(target)
+	of, typeOfError := lowering.typeOf(target)
 	if field != nil {
 		declared = lowering.checker.GetTypeOfSymbol(field)
 		// What the field is declared to keep, not what the checker narrowed this write to.
-		of, err = lowering.typeOfSymbol(target, field)
+		of, typeOfError = lowering.typeOfSymbol(target, field)
 	}
-	if err != nil || censusFieldSlotless(of) || censusFieldSlotless(value.Type()) {
+	if typeOfError != nil || censusFieldSlotless(of) || censusFieldSlotless(value.Type()) {
 		return nil, 0, nil, lowering.notYet(
 			target,
 			"storing "+lowering.checker.TypeToString(lowering.checker.GetTypeAtLocation(target))+" in a field",
@@ -801,11 +799,11 @@ func presentBeforeWrite(target *ast.Node) bool {
 }
 
 func testsPresence(condition *ast.Node, spelled string) bool {
-	condition = ast.SkipParentheses(condition)
-	if condition.Kind != ast.KindBinaryExpression {
+	unwrapped := ast.SkipParentheses(condition)
+	if unwrapped.Kind != ast.KindBinaryExpression {
 		return false
 	}
-	binary := condition.AsBinaryExpression()
+	binary := unwrapped.AsBinaryExpression()
 	switch binary.OperatorToken.Kind {
 	case ast.KindAmpersandAmpersandToken:
 		return testsPresence(binary.Left, spelled) || testsPresence(binary.Right, spelled)
@@ -836,15 +834,15 @@ func plainPropertyName(property *ast.Node) string {
 // accessPath spells a chain of names (this.a.b, node.flow), and gives "" for anything else, which
 // matches nothing.
 func accessPath(node *ast.Node) string {
-	node = ast.SkipParentheses(node)
-	switch node.Kind {
+	unwrapped := ast.SkipParentheses(node)
+	switch unwrapped.Kind {
 	case ast.KindIdentifier:
-		return node.Text()
+		return unwrapped.Text()
 	case ast.KindThisKeyword:
 		return "this"
 	case ast.KindPropertyAccessExpression:
-		if inner := accessPath(node.AsPropertyAccessExpression().Expression); inner != "" {
-			return inner + "." + node.AsPropertyAccessExpression().Name().Text()
+		if inner := accessPath(unwrapped.AsPropertyAccessExpression().Expression); inner != "" {
+			return inner + "." + unwrapped.AsPropertyAccessExpression().Name().Text()
 		}
 	}
 	return ""
@@ -854,11 +852,11 @@ func accessPath(node *ast.Node) string {
 // naming the field: a write's slot is there (absentOptionalFieldWrite), and so is a read's field that's
 // otherwise phantom.
 func (lowering *lowering) literalReceiverGivesField(receiver *ast.Node, name string) bool {
-	receiver = ast.SkipParentheses(receiver)
-	if receiver.Kind != ast.KindIdentifier {
+	unwrapped := ast.SkipParentheses(receiver)
+	if unwrapped.Kind != ast.KindIdentifier {
 		return false
 	}
-	symbol := lowering.checker.GetSymbolAtLocation(receiver)
+	symbol := lowering.checker.GetSymbolAtLocation(unwrapped)
 	if symbol == nil || symbol.ValueDeclaration == nil || symbol.ValueDeclaration.Kind != ast.KindVariableDeclaration {
 		return false
 	}
@@ -1223,6 +1221,8 @@ func (lowering *lowering) useOfThis(node *ast.Node) error {
 // The checker owns type identity, including recursive structural types. Reuse the
 // first representative's key rather than treating a fresh checker object as a new type.
 //
+// Unsafe: the checker go.mod pins declares isTypeIdenticalTo(source *Type, target *Type) bool, the signature this
+// repeats, and answers through its own identity relation, so a call here is one the checker makes of itself.
 //go:linkname identicalTypes github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isTypeIdenticalTo
 func identicalTypes(checker *checker.Checker, source, target *checker.Type) bool
 
@@ -1232,6 +1232,8 @@ func identicalTypes(checker *checker.Checker, source, target *checker.Type) bool
 // element (getGenericObjectFlags). Kept beside identicalTypes, the checker's identity, as lower's links to the
 // checker's own judgments of a type.
 //
+// Unsafe: the checker go.mod pins declares isGenericObjectType(t *Type) bool, the signature this repeats, and answers
+// from the generic flags it computes and caches on t, as it does for its own calls.
 //go:linkname allocationGeneric github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isGenericObjectType
 func allocationGeneric(checker *checker.Checker, proven *checker.Type) bool
 

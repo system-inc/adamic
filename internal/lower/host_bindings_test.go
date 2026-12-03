@@ -442,7 +442,8 @@ func TestHostBindingStopInJudgesTheCommonJSAnswer(test *testing.T) {
 	if hostBindingsError != nil {
 		test.Fatal(hostBindingsError)
 	}
-	var process, require load.HostBinding
+	var process load.HostBinding
+	var require load.HostBinding
 	for _, row := range rows {
 		switch {
 		case row.Name == "process" && row.Declaration.File == "core.ts":

@@ -12,11 +12,11 @@ import (
 )
 
 func (lowering *lowering) isArrayPredicateCall(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind != ast.KindCallExpression {
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind != ast.KindCallExpression {
 		return false
 	}
-	call := node.AsCallExpression()
+	call := unwrapped.AsCallExpression()
 	callee := ast.SkipParentheses(call.Expression)
 	return call.QuestionDotToken == nil &&
 		len(call.Arguments.Nodes) == 1 &&
@@ -74,27 +74,27 @@ func (lowering *lowering) arrayPredicateMembers(proven *checker.Type, array bool
 	members := []*checker.Type{}
 	var collect func(*checker.Type)
 	collect = func(member *checker.Type) {
-		member = lowering.concrete(member)
-		if member.Flags()&checker.TypeFlagsUnion != 0 {
-			for _, part := range member.Types() {
+		concrete := lowering.concrete(member)
+		if concrete.Flags()&checker.TypeFlagsUnion != 0 {
+			for _, part := range concrete.Types() {
 				collect(part)
 			}
 			return
 		}
-		if member.Flags()&checker.TypeFlagsUnknown != 0 {
+		if concrete.Flags()&checker.TypeFlagsUnknown != 0 {
 			if array {
-				members = append(members, predicateReadonlyArray(lowering.checker, member, true))
+				members = append(members, predicateReadonlyArray(lowering.checker, concrete, true))
 			} else {
-				members = append(members, member)
+				members = append(members, concrete)
 			}
 			return
 		}
-		if member.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsTypeParameter) != 0 {
+		if concrete.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsTypeParameter) != 0 {
 			return
 		}
-		_, _, nodeArray := lowering.nodeArrayLayoutOf(member)
-		if (lowering.isArrayType(member) || nodeArray) == array {
-			members = append(members, member)
+		_, _, nodeArray := lowering.nodeArrayLayoutOf(concrete)
+		if (lowering.isArrayType(concrete) || nodeArray) == array {
+			members = append(members, concrete)
 		}
 	}
 	collect(proven)
@@ -125,39 +125,41 @@ func (lowering *lowering) admitArrayPredicate(node *ast.Node, proven *checker.Ty
 
 // arrayPredicateArms is arrayPredicateDomain, adding to arms, when it isn't nil, each arm arrayExcludedArm or
 // arrayExcludedIndexArm admits.
+//
+// Mutates: arms is the caller's list of admitted arms, which admitArrayPredicate records for checkArrayArmViews.
 func (lowering *lowering) arrayPredicateArms(proven *checker.Type, arms *[]*checker.Type) bool {
-	proven = lowering.concrete(proven)
-	if proven.Flags()&checker.TypeFlagsUnion != 0 {
-		for _, member := range proven.Types() {
+	concrete := lowering.concrete(proven)
+	if concrete.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, member := range concrete.Types() {
 			if !lowering.arrayPredicateArms(member, arms) {
 				return false
 			}
 		}
 		return true
 	}
-	if proven.Flags()&checker.TypeFlagsUnknown != 0 {
+	if concrete.Flags()&checker.TypeFlagsUnknown != 0 {
 		return true
 	}
-	if proven.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsTypeParameter|checker.TypeFlagsIntersection) != 0 ||
-		checker.IsTupleType(proven) {
+	if concrete.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsTypeParameter|checker.TypeFlagsIntersection) != 0 ||
+		checker.IsTupleType(concrete) {
 		return false
 	}
-	if _, _, known := lowering.nodeArrayLayoutOf(proven); known {
+	if _, _, known := lowering.nodeArrayLayoutOf(concrete); known {
 		return true
 	}
-	if lowering.isArrayType(proven) {
+	if lowering.isArrayType(concrete) {
 		return true
 	}
-	if proven.Flags()&checker.TypeFlagsObject == 0 ||
-		isClassInstance(proven) ||
-		lowering.isLibraryType(proven, "Uint8Array", "Int32Array", "Float64Array") {
+	if concrete.Flags()&checker.TypeFlagsObject == 0 ||
+		isClassInstance(concrete) ||
+		lowering.isLibraryType(concrete, "Uint8Array", "Int32Array", "Float64Array") {
 		return true
 	}
-	if !lowering.arrayExcludedArm(proven) && !lowering.arrayExcludedIndexArm(proven) {
+	if !lowering.arrayExcludedArm(concrete) && !lowering.arrayExcludedIndexArm(concrete) {
 		return false
 	}
 	if arms != nil {
-		*arms = append(*arms, proven)
+		*arms = append(*arms, concrete)
 	}
 	return true
 }
@@ -263,6 +265,8 @@ func (lowering *lowering) arrayExcludedIndexArm(proven *checker.Type) bool {
 // value is what every property of the arm reads as, and the question is only whether that type can be a function.
 // seen ends a value type that refers to itself (the JSON union holds itself): a member met again was judged where it
 // was first met.
+//
+// Mutates: seen is the walk's types already met, shared through its recursion so a type that holds itself ends.
 func (lowering *lowering) indexValueAdmitsNoCallable(value *checker.Type, seen map[*checker.Type]bool) bool {
 	if value == nil {
 		return false
@@ -334,6 +338,8 @@ func numericPropertyName(name string) bool {
 // arrayStored is whether a value of proven is stored as an array: an array or a tuple, a phantom extension of one
 // (phantomExtension, tsc's SortedArray), lib's Array or ReadonlyArray, an interface or class whose base chain
 // reaches one (NodeArray's), or an intersection holding one.
+//
+// Mutates: seen is the walk's types already met, shared through its recursion so each is read once.
 func (lowering *lowering) arrayStored(proven *checker.Type, seen map[*checker.Type]bool) bool {
 	if proven == nil || seen[proven] {
 		return false
@@ -550,6 +556,8 @@ func (lowering *lowering) parametersMayHoldArrays(proven *checker.Type, names ma
 // has a property every value of it has and no array has. Anything else, a primitive, a literal, keyof, a template
 // literal or never, may not, since no array is one. seen ends a constraint that refers to itself, failing closed: one
 // met again may hold an array.
+//
+// Mutates: seen is the walk's constraints already met, shared through its recursion so one that refers to itself ends.
 func (lowering *lowering) constraintMayHoldArray(
 	constraint *checker.Type,
 	names map[string]bool,
@@ -586,6 +594,9 @@ func (lowering *lowering) constraintMayHoldArray(
 // The pinned checker owns construction of the readonly array type, just as it
 // owns predicate flow facts. This introduces no any element contract.
 //
+// Unsafe: the checker go.mod pins declares createArrayTypeEx(elementType *Type, readonly bool) *Type, the
+// signature this repeats, and builds the type from its own global Array or ReadonlyArray, as it does for its own
+// calls.
 //go:linkname predicateReadonlyArray github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).createArrayTypeEx
 func predicateReadonlyArray(receiver *checker.Checker, element *checker.Type, readonly bool) *checker.Type
 

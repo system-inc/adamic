@@ -338,11 +338,11 @@ func TestToPrimitiveSymbolAndBigIntReachNoUnknown(test *testing.T) {
 		"const value: unknown = Symbol('d');\nconsole.log(`${value}`);\n",
 		"const value: unknown = 1n;\nconsole.log(String(value));\n",
 	} {
-		checked, err := load.Load([]string{writeAgreementSource(test, "main.a", source)})
-		if err == nil {
-			_, err = Lower(context.Background(), checked)
+		checked, stop := load.Load([]string{writeAgreementSource(test, "main.a", source)})
+		if stop == nil {
+			_, stop = Lower(context.Background(), checked)
 		}
-		if err == nil {
+		if stop == nil {
 			test.Errorf("a symbol or a bigint reached an unknown, where String and a template part: %q", source)
 		}
 	}

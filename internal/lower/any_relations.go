@@ -98,6 +98,8 @@ type anyRelation struct {
 // signatures the library declares (anyRelatedSignatures). modelled is the site's object literal's members
 // that hostModelledNever names (hostModelledNeverMembers), skipped where source's own properties are read,
 // and nil one position in, where no expression is known.
+//
+// Mutates: seen is the walk's visited pairs, shared by every step of one walk so a cycle ends.
 func (lowering *lowering) anyRelated(
 	source, target *checker.Type,
 	callback bool,
@@ -315,11 +317,11 @@ func (lowering *lowering) hostModelledNeverMembers(node *ast.Node) map[*ast.Node
 // libraryCallResult is whether node, past parentheses, is a call or new expression whose resolved signature
 // the library declares: its result is the library's, until the axiom audit lands.
 func (lowering *lowering) libraryCallResult(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind != ast.KindCallExpression && node.Kind != ast.KindNewExpression {
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind != ast.KindCallExpression && unwrapped.Kind != ast.KindNewExpression {
 		return false
 	}
-	signature := lowering.checker.GetResolvedSignature(node)
+	signature := lowering.checker.GetResolvedSignature(unwrapped)
 	return signature != nil && librarySignature(signature)
 }
 

@@ -342,6 +342,7 @@ func (lowering *lowering) functionConstructorEligible(declaration *ast.Node, sym
 // branch a block of such statements or one of them. buildFunctionConstructor keeps each field's first write,
 // and the window lays the order a path runs them in.
 func functionConstructorWrites(statements []*ast.Node, writes []*ast.Node) ([]*ast.Node, bool) {
+	gathered := writes
 	for _, statement := range statements {
 		switch statement.Kind {
 		case ast.KindExpressionStatement:
@@ -359,7 +360,7 @@ func functionConstructorWrites(statements []*ast.Node, writes []*ast.Node) ([]*a
 			if containsThis(assignment.AsBinaryExpression().Right) {
 				return nil, false
 			}
-			writes = append(writes, target)
+			gathered = append(gathered, target)
 		case ast.KindIfStatement:
 			branching := statement.AsIfStatement()
 			if containsThis(branching.Expression) {
@@ -374,7 +375,7 @@ func functionConstructorWrites(statements []*ast.Node, writes []*ast.Node) ([]*a
 					inside = branch.AsBlock().Statements.Nodes
 				}
 				var admitted bool
-				if writes, admitted = functionConstructorWrites(inside, writes); !admitted {
+				if gathered, admitted = functionConstructorWrites(inside, gathered); !admitted {
 					return nil, false
 				}
 			}
@@ -382,7 +383,7 @@ func functionConstructorWrites(statements []*ast.Node, writes []*ast.Node) ([]*a
 			return nil, false
 		}
 	}
-	return writes, true
+	return gathered, true
 }
 
 // allocatorGetterCast is the function constructor an admitted cast names, nil for any other node.
@@ -404,12 +405,12 @@ func (lowering *lowering) allocatorGetterArrow(node *ast.Node) *functionConstruc
 // allocatorRelationSite is whether a relation site is an admitted getter arrow, or an allocator literal whose
 // every member is one: the any refuseAnyRelation finds there is the road's, deferred with its casts.
 func (lowering *lowering) allocatorRelationSite(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind != ast.KindArrowFunction && node.Kind != ast.KindObjectLiteralExpression {
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind != ast.KindArrowFunction && unwrapped.Kind != ast.KindObjectLiteralExpression {
 		return false
 	}
 	roads := lowering.functionConstructorRoads()
-	return roads.arrows[node] != nil || roads.literals[node]
+	return roads.arrows[unwrapped] != nil || roads.literals[unwrapped]
 }
 
 // functionConstructorAt is whether the function at index is a built function constructor's, whose this
@@ -467,6 +468,9 @@ func (lowering *lowering) functionConstructorIdentity(constructor *functionConst
 // are its this writes in first-write order at their declared types' storage, and its constructor function, which
 // makes the object, runs the body with this as the object, and returns it, as a class's constructor does
 // (inheritanceConstructor's single-function form).
+//
+// Mutates: constructor is the scan's record of the function constructor, given the classes and the function this
+// builds, so every later use finds them built.
 func (lowering *lowering) buildFunctionConstructor(constructor *functionConstructor) error {
 	if constructor.constructor >= 0 {
 		return nil
@@ -775,19 +779,19 @@ func (lowering *lowering) checkFunctionConstructorRoads() error {
 	caches := map[int]bool{}
 	totalCalls, admittedCalls := 0, 0
 	running(func(node any) bool {
-		switch value := node.(type) {
+		switch node := node.(type) {
 		case ir.Declare:
-			if _, isGetter := sealedGetter(value.Value); isGetter {
-				caches[value.Local] = true
+			if _, isGetter := sealedGetter(node.Value); isGetter {
+				caches[node.Local] = true
 				admittedCalls++
 			}
 		case ir.Assign:
-			if _, isGetter := sealedGetter(value.Value); isGetter {
-				caches[value.Local] = true
+			if _, isGetter := sealedGetter(node.Value); isGetter {
+				caches[node.Local] = true
 				admittedCalls++
 			}
 		case ir.CallClosure:
-			if _, isGetter := sealedGetter(value); isGetter {
+			if _, isGetter := sealedGetter(node); isGetter {
 				totalCalls++
 			}
 		}
@@ -861,20 +865,20 @@ func (lowering *lowering) checkFunctionConstructorRoads() error {
 	}
 	plainDeclares, otherDeclares := map[int]int{}, map[int]int{}
 	running(func(node any) bool {
-		switch value := node.(type) {
+		switch node := node.(type) {
 		case ir.Declare:
-			if value.Value == nil && !value.Uninitialized {
-				plainDeclares[value.Local]++
-			} else if value.Value != nil {
-				otherDeclares[value.Local]++
+			if node.Value == nil && !node.Uninitialized {
+				plainDeclares[node.Local]++
+			} else if node.Value != nil {
+				otherDeclares[node.Local]++
 			}
 		case ir.Coalesce:
-			read, isRead := value.Value.(ir.Read)
+			read, isRead := node.Value.(ir.Read)
 			if !isRead || !caches[read.Local] {
 				break
 			}
 			target := -1
-			switch fill := value.Fallback.(type) {
+			switch fill := node.Fallback.(type) {
 			case ir.Call:
 				if targets := lowering.result.CallTargets(fill); len(fill.Arguments) == 0 && len(targets) == 1 {
 					target = targets[0]
@@ -991,22 +995,27 @@ func (lowering *lowering) layFunctionConstructorWindows() error {
 			continue
 		}
 		body := lowering.result.Functions[constructor.constructor].Body
-		allocation := slices.IndexFunc(body, func(statement ir.Statement) bool {
-			declared, isDeclare := statement.(ir.Declare)
+		// The allocation is the Declare whose value is a literal of the constructor's class.
+		allocation := -1
+		var declared ir.Declare
+		var literal ir.ObjectLiteral
+		for index, statement := range body {
+			candidate, isDeclare := statement.(ir.Declare)
 			if !isDeclare {
-				return false
+				continue
 			}
-			literal, isLiteral := declared.Value.(ir.ObjectLiteral)
-			return isLiteral && literal.Class == constructor.class
-		})
+			made, isLiteral := candidate.Value.(ir.ObjectLiteral)
+			if isLiteral && made.Class == constructor.class {
+				allocation, declared, literal = index, candidate, made
+				break
+			}
+		}
 		if allocation < 0 {
 			return lowering.notYet(
 				constructor.declaration,
 				"a function constructor whose allocation of this can't be found to lay its fields",
 			)
 		}
-		declared := body[allocation].(ir.Declare)
-		literal := declared.Value.(ir.ObjectLiteral)
 		laid, unwritten := windowLayout(
 			literal.Fields,
 			fresh.ConstructionWindow(lowering.result, constructor.constructor, &body[allocation]),

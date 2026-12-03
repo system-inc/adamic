@@ -40,14 +40,14 @@ func TestGetterReachedByAStructuralReadIsACall(test *testing.T) {
 			test.Run(fixture.name+extension, func(test *testing.T) {
 				test.Parallel()
 				var program *ir.Program
-				var err error
+				var lowerError error
 				if extension == ".a" {
-					program, err = lowerSource(test, string(source))
+					program, lowerError = lowerSource(test, string(source))
 				} else {
-					program, err = lowerTypeScriptAssertionSource(test, string(source))
+					program, lowerError = lowerTypeScriptAssertionSource(test, string(source))
 				}
-				if err != nil {
-					test.Fatal(err)
+				if lowerError != nil {
+					test.Fatal(lowerError)
 				}
 				survivors := 0
 				inspect := func(node any) bool {
@@ -96,7 +96,8 @@ func TestGetterReachedByAStructuralReadIsACall(test *testing.T) {
 					exec.Command("node", "--disable-warning=ExperimentalWarning", runner, generated),
 				} {
 					command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-					var out, errs bytes.Buffer
+					var out bytes.Buffer
+					var errs bytes.Buffer
 					command.Stdout, command.Stderr = &out, &errs
 					if runError := command.Run(); runError != nil {
 						var exit *exec.ExitError

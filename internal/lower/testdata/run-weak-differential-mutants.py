@@ -17,7 +17,7 @@ METHOD = """				if inside := lowering.checker.GetPropertyOfType(from, viewed.Nam
 					return false
 				}
 """
-FILTER = 'return lowering.notYet(node, callee.Name().Text()+\n\t\t\t\t\t" callback over narrowed Weak elements whose parameter needs handle-to-target conversion; use a loop with an explicit narrowed copy")'
+FILTER = 'return lowering.notYet(unwrapped, callee.Name().Text()+\n\t\t\t\t\t" callback over narrowed Weak elements whose parameter needs handle-to-target conversion; use a loop with an explicit narrowed copy")'
 MUTANTS = [
     ("method-views", EXPRESSION, METHOD, "", "^TestWeakDifferential(ViewMethodParameter|ViewMethod)$",
      ["both backends unexpectedly admit the pinned view NotYet", 'release: exit=0 stdout="t1 none', "release: stdout differs", "AddressSanitizer"]),

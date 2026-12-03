@@ -5,17 +5,9 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-// nonObjectOwnProperty spells the descriptors of the values whose shape is fixed by the language.
-// A generated function keeps the receiver and key in parameters, so each is evaluated once, in
+// nonObjectOwnPropertyArguments spells the descriptors of the values whose shape is fixed by the language, for a
+// call's arguments. A generated function keeps the receiver and key in parameters, so each is evaluated once, in
 // JavaScript's order, even when the answer is constant. No native representation is read as an object.
-func (lowering *lowering) nonObjectOwnProperty(
-	node, receiver *ast.Node,
-	name string,
-	of ir.Type,
-) (ir.Expression, bool, error) {
-	return lowering.nonObjectOwnPropertyArguments(node, receiver, name, of, node.AsCallExpression().Arguments.Nodes)
-}
-
 func (lowering *lowering) nonObjectOwnPropertyArguments(
 	node, receiver *ast.Node,
 	name string,
@@ -137,14 +129,14 @@ func (lowering *lowering) functionPrototype(node *ast.Node, depth int) int {
 	if depth > 16 {
 		return -1
 	}
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindArrowFunction {
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind == ast.KindArrowFunction {
 		return 0
 	}
-	if !ast.IsIdentifier(node) {
+	if !ast.IsIdentifier(unwrapped) {
 		return -1
 	}
-	symbol := lowering.symbol(node)
+	symbol := lowering.symbol(unwrapped)
 	if _, found := lowering.functions[symbol]; found {
 		return 1
 	}

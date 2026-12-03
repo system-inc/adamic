@@ -13,7 +13,7 @@ const (
 // constructorSuperFlow follows normal paths. A this use must have an initialized binding
 // on every path reaching it; a deferred capture before initialization stays conservative.
 type constructorSuperFlow struct {
-	l         *lowering
+	lowering  *lowering
 	instance  *instance
 	breaks    []uint8
 	continues []uint8
@@ -33,7 +33,7 @@ func (flow *constructorSuperFlow) reads(node *ast.Node, state uint8) error {
 		}
 		if child.Kind == ast.KindCallExpression &&
 			ast.SkipParentheses(child.AsCallExpression().Expression).Kind == ast.KindSuperKeyword {
-			failed = flow.l.notYet(
+			failed = flow.lowering.notYet(
 				child,
 				"super used as a value or in a deferred function; call it as a statement in each branch",
 			)
@@ -46,26 +46,27 @@ func (flow *constructorSuperFlow) reads(node *ast.Node, state uint8) error {
 }
 
 func (flow *constructorSuperFlow) list(nodes []*ast.Node, state uint8) (uint8, error) {
+	current := state
 	for _, node := range nodes {
-		next, statementError := flow.statement(node, state)
+		next, statementError := flow.statement(node, current)
 		if statementError != nil {
 			return 0, statementError
 		}
-		state = next
+		current = next
 	}
-	return state, nil
+	return current, nil
 }
 
 func (flow *constructorSuperFlow) expression(node *ast.Node, state uint8) (uint8, error) {
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindCallExpression &&
-		ast.SkipParentheses(node.AsCallExpression().Expression).Kind == ast.KindSuperKeyword {
-		for _, argument := range nodesOf(node.AsCallExpression().Arguments) {
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind == ast.KindCallExpression &&
+		ast.SkipParentheses(unwrapped.AsCallExpression().Expression).Kind == ast.KindSuperKeyword {
+		for _, argument := range nodesOf(unwrapped.AsCallExpression().Arguments) {
 			if readsError := flow.reads(argument, state); readsError != nil {
 				return 0, readsError
 			}
 		}
-		flow.instance.superStates[node] |= state
+		flow.instance.superStates[unwrapped] |= state
 		if state == 0 {
 			return 0, nil
 		}
@@ -75,8 +76,8 @@ func (flow *constructorSuperFlow) expression(node *ast.Node, state uint8) (uint8
 		}
 		return superInitialized, nil
 	}
-	if node.Kind == ast.KindConditionalExpression {
-		expression := node.AsConditionalExpression()
+	if unwrapped.Kind == ast.KindConditionalExpression {
+		expression := unwrapped.AsConditionalExpression()
 		if readsError := flow.reads(expression.Condition, state); readsError != nil {
 			return 0, readsError
 		}
@@ -87,7 +88,7 @@ func (flow *constructorSuperFlow) expression(node *ast.Node, state uint8) (uint8
 		right, expressionError := flow.expression(expression.WhenFalse, state)
 		return left | right, expressionError
 	}
-	return state, flow.reads(node, state)
+	return state, flow.reads(unwrapped, state)
 }
 
 func (flow *constructorSuperFlow) statement(node *ast.Node, state uint8) (uint8, error) {
@@ -113,7 +114,7 @@ func (flow *constructorSuperFlow) statement(node *ast.Node, state uint8) (uint8,
 	case ast.KindThrowStatement:
 		return 0, flow.reads(node.AsThrowStatement().Expression, state)
 	case ast.KindReturnStatement:
-		return 0, flow.l.notYet(node, "an explicit return from a derived constructor")
+		return 0, flow.lowering.notYet(node, "an explicit return from a derived constructor")
 	case ast.KindTryStatement:
 		tried := node.AsTryStatement()
 		normal, statementError := flow.statement(tried.TryBlock, state)
@@ -159,7 +160,7 @@ func (lowering *lowering) prepareSuper(constructor *ast.Node, initializer int) (
 	instance := lowering.instance
 	instance.unreadyThis = map[*ast.Node]bool{}
 	instance.superStates = map[*ast.Node]uint8{}
-	flow := constructorSuperFlow{l: lowering, instance: instance}
+	flow := constructorSuperFlow{lowering: lowering, instance: instance}
 	for _, parameter := range constructor.Parameters() {
 		if readsError := flow.reads(parameter, superUninitialized); readsError != nil {
 			return 0, readsError
@@ -240,20 +241,26 @@ func (lowering *lowering) conditionalSuper(node *ast.Node) ([]ir.Statement, bool
 // Backedges may arrive with an initialized binding. Preserve zero-iteration and
 // break paths too; the flag checks missing or repeated initialization at runtime.
 func (flow *constructorSuperFlow) loop(node *ast.Node, state uint8) (uint8, error) {
-	var body, condition, increment *ast.Node
+	var body *ast.Node
+	var condition *ast.Node
+	var increment *ast.Node
+	// entered is the state the loop starts in, past a for's initializer.
+	entered := state
 	switch node.Kind {
 	case ast.KindForStatement:
 		loop := node.AsForStatement()
 		body, condition, increment = loop.Statement, loop.Condition, loop.Incrementor
 		if loop.Initializer != nil {
-			var err error
 			if loop.Initializer.Kind == ast.KindVariableDeclarationList {
-				err = flow.reads(loop.Initializer, state)
+				if readsError := flow.reads(loop.Initializer, state); readsError != nil {
+					return 0, readsError
+				}
 			} else {
-				state, err = flow.expression(loop.Initializer, state)
-			}
-			if err != nil {
-				return 0, err
+				initialized, expressionError := flow.expression(loop.Initializer, state)
+				if expressionError != nil {
+					return 0, expressionError
+				}
+				entered = initialized
 			}
 		}
 	case ast.KindWhileStatement:
@@ -263,12 +270,12 @@ func (flow *constructorSuperFlow) loop(node *ast.Node, state uint8) (uint8, erro
 	case ast.KindForOfStatement:
 		loop := node.AsForInOrOfStatement()
 		body = loop.Statement
-		if readsError := flow.reads(loop.Expression, state); readsError != nil {
+		if readsError := flow.reads(loop.Expression, entered); readsError != nil {
 			return 0, readsError
 		}
 	}
-	entry := state | superInitialized
-	if state == 0 {
+	entry := entered | superInitialized
+	if entered == 0 {
 		entry = 0
 	}
 	if node.Kind != ast.KindDoStatement {
@@ -301,7 +308,7 @@ func (flow *constructorSuperFlow) loop(node *ast.Node, state uint8) (uint8, erro
 	}
 	result := normal | broken
 	if node.Kind != ast.KindDoStatement {
-		result |= state
+		result |= entered
 	}
 	return result, nil
 }

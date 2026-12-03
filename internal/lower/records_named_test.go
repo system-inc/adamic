@@ -18,17 +18,18 @@ func TestNamedRecordReadTypes(test *testing.T) {
 		test.Fatal(lowerSourceError)
 	}
 	for _, function := range program.Functions {
-		if function.Name == "named" {
-			r := function.Body[len(function.Body)-1].(ir.Return)
-			if r.Value.Type() != ir.MaybeNumber {
-				test.Fatalf("named read used index type %v", r.Value.Type())
-			}
+		if function.Name != "named" && function.Name != "indexed" {
+			continue
 		}
-		if function.Name == "indexed" {
-			r := function.Body[len(function.Body)-1].(ir.Return)
-			if r.Value.Type() != ir.Union {
-				test.Fatalf("indexed read lost index type %v", r.Value.Type())
-			}
+		returned, isReturn := function.Body[len(function.Body)-1].(ir.Return)
+		if !isReturn {
+			test.Fatalf("%s ends with %T, not its return", function.Name, function.Body[len(function.Body)-1])
+		}
+		if function.Name == "named" && returned.Value.Type() != ir.MaybeNumber {
+			test.Fatalf("named read used index type %v", returned.Value.Type())
+		}
+		if function.Name == "indexed" && returned.Value.Type() != ir.Union {
+			test.Fatalf("indexed read lost index type %v", returned.Value.Type())
 		}
 	}
 }
@@ -48,12 +49,12 @@ func TestNullableRecordSlots(test *testing.T) {
 	for _, function := range program.Functions {
 		switch function.Name {
 		case "named":
-			if r := function.Body[len(function.Body)-1].(ir.Return); r.Value.Type() != ir.MaybeNumber {
-				test.Fatalf("named read used the slot type %v", r.Value.Type())
+			if returned := nullableRecordReturn(test, function); returned.Value.Type() != ir.MaybeNumber {
+				test.Fatalf("named read used the slot type %v", returned.Value.Type())
 			}
 		case "indexed":
-			if r := function.Body[len(function.Body)-1].(ir.Return); r.Value.Type() != ir.Union {
-				test.Fatalf("indexed read lost the slot type %v", r.Value.Type())
+			if returned := nullableRecordReturn(test, function); returned.Value.Type() != ir.Union {
+				test.Fatalf("indexed read lost the slot type %v", returned.Value.Type())
 			}
 		case "record_declared_member":
 			checked = true
@@ -64,6 +65,16 @@ func TestNullableRecordSlots(test *testing.T) {
 	}
 }
 
+// nullableRecordReturn is function's last statement, its return, failing test where it ends otherwise.
+func nullableRecordReturn(test *testing.T, function ir.Function) ir.Return {
+	test.Helper()
+	returned, isReturn := function.Body[len(function.Body)-1].(ir.Return)
+	if !isReturn {
+		test.Fatalf("%s ends with %T, not its return", function.Name, function.Body[len(function.Body)-1])
+	}
+	return returned
+}
+
 // typeof says object for a dictionary and a fixed object alike, so a local narrowed to one of them can't be checked
 // against the other after a call writes it again. Without the dictionary among the kinds that stop, native read the
 // record's storage as a Box and printed 4.6e-310 where Node prints 5.
@@ -71,6 +82,7 @@ func TestNarrowedUnionMemberBesideRecord(test *testing.T) {
 	test.Parallel()
 	for _, declared := range []string{"Box | Record<string, number>", "Box | Record<string, number> | null"} {
 		test.Run(declared, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, `class Box { v = 1; }
 let x: `+declared+` = new Box();
 function swap(): void { const d: Record<string, number> = {}; d["v"] = 5; x = d; }
@@ -113,7 +125,7 @@ interface Options { configFile?: Source; paths?: { [index: string]: string[] }; 
 			checked := false
 			for _, function := range program.Functions {
 				if function.Name == "record_declared_member" {
-					narrow, ok := function.Body[len(function.Body)-1].(ir.Return).Value.(ir.Narrow)
+					narrow, ok := nullableRecordReturn(test, function).Value.(ir.Narrow)
 					checked = checked || ok && narrow.Checked
 				}
 			}
@@ -193,6 +205,7 @@ func TestNamedRecordRefusals(test *testing.T) {
 				continue
 			}
 			test.Run(extension+" "+probe.source, func(test *testing.T) {
+				test.Parallel()
 				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				var ny *NotYet
 				if !errors.As(lowerSourceAsError, &ny) || !strings.Contains(lowerSourceAsError.Error(), probe.reason) {
@@ -227,6 +240,7 @@ func TestNamedRecordLiesAreRefusedInA(test *testing.T) {
 		},
 	} {
 		test.Run(probe.source, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, probe.source)
 			var refused *Refused
 			if !errors.As(lowerSourceError, &refused) || !strings.HasPrefix(refused.What, probe.reason) {
@@ -240,7 +254,7 @@ func TestNamedRecordLiesAreRefusedInA(test *testing.T) {
 // refusal registry with each named property's type as its slot (#b6m00y7, #npqr3sx), and stops as the
 // direct write to that property does: tsc relates the value to a named property structurally, and
 // recordNamedWrite's own list missed nominal ancestry, so native ran Point's describe on an Other and
-// printed POINT where Node prints OTHER (Language's w8), and void widening, so a () => void was read as
+// printed `point` where Node prints `other` (Language's w8), and void widening, so a () => void was read as
 // () => unknown (w10). A record literal's computed name is the same write, made as the literal is. An
 // honest write, a number into number properties, still lowers. The literal's twin, { names: quiet }, is
 // stopped a level up, at the whole literal's initializer through .names, so a construction is held to its
@@ -252,7 +266,7 @@ func TestNamedRecordLiesAreRefusedInA(test *testing.T) {
 // (a8) is a checked view's origin, whose element read stops on the lie natively. Each row stops in .a and
 // .ts alike, all but a8's .ts read, which lowers: in .a the declared-key write judges the value by the
 // same registry first (records_declared_keys.go). Mutants: slotType ignoring the slot a caller set lowers
-// w8, which then prints POINT natively; recordComputedEntry skipped lowers w8's literal and b10 in .ts;
+// w8, which then prints `point` natively; recordComputedEntry skipped lowers w8's literal and b10 in .ts;
 // refuseWidening's rules skipped in refuseInSlot's run lowers the invariance and enum pins.
 func TestNamedRecordWritesAreJudgedAsTheirDirectTwins(test *testing.T) {
 	test.Parallel()

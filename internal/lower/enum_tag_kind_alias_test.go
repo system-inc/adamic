@@ -20,7 +20,8 @@ const kindAliasValues = "const a: A = { kind: K.A, flag: F.X, a: 1 };\nconst b: 
 func kindAliasRecognized(test *testing.T, source string) string {
 	test.Helper()
 	lowering, statements := enumGuardProof(test, source)
-	var statement, reference *ast.Node
+	var statement *ast.Node
+	var reference *ast.Node
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		if node.Kind == ast.KindSwitchStatement {

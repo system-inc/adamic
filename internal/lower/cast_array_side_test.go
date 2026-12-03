@@ -89,25 +89,25 @@ func TestArrayArmCastIsRefusedInA(test *testing.T) {
 // end, which tsc's NodeArray holds) or a tuple; and a null. Each arm row says castArrayArm's words.
 func TestArrayArmCastStaysNotYet(test *testing.T) {
 	test.Parallel()
-	const p = "interface P { readonly p: number } "
+	const interfaceP = "interface P { readonly p: number } "
 	for _, probe := range []struct {
 		name, source string
 		arm          bool
 	}{
 		{
 			"element downcast",
-			p + "function f(x: P | readonly (string | number)[]): readonly string[] { return x as readonly string[]; }",
+			interfaceP + "function f(x: P | readonly (string | number)[]): readonly string[] { return x as readonly string[]; }",
 			false,
 		},
 		{
 			"one array member of several",
-			p +
+			interfaceP +
 				"function f(x: P | readonly string[] | readonly number[]): readonly string[] { return x as readonly string[]; }",
 			true,
 		},
 		{
 			"one object member of several",
-			p + "interface Q { readonly q: string } function f(x: P | Q | readonly string[]): P { return x as P; }",
+			interfaceP + "interface Q { readonly q: string } function f(x: P | Q | readonly string[]): P { return x as P; }",
 			true,
 		},
 		{
@@ -118,12 +118,12 @@ func TestArrayArmCastStaysNotYet(test *testing.T) {
 		{"tuple", p + "function f(x: P | readonly [string, string]): P { return x as P; }", true},
 		{
 			"null",
-			p + "function f(x: P | readonly string[] | null): readonly string[] { return x as readonly string[]; }",
+			interfaceP + "function f(x: P | readonly string[] | null): readonly string[] { return x as readonly string[]; }",
 			true,
 		},
 		{
 			"target keeps null",
-			p +
+			interfaceP +
 				"function f(x: P | readonly string[] | null): readonly string[] | null { return x as readonly string[] | null; }",
 			true,
 		},

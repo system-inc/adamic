@@ -28,7 +28,8 @@ func TestProgramRegionTscNodeMemberSites(test *testing.T) {
 	if lowerCheckedError != nil {
 		test.Fatal(lowerCheckedError)
 	}
-	var nodeType, arrayType *checker.Type
+	var nodeType *checker.Type
+	var arrayType *checker.Type
 	allocations := 0
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {

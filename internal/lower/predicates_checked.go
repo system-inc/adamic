@@ -593,28 +593,31 @@ func (lowering *lowering) checkedPredicateTagProvesLayout(source, target *checke
 	return lowering.checkedPredicateTagDomainSeen(source, target, true, map[[2]*checker.Type]bool{})
 }
 
+// checkedPredicateTagDomainSeen is checkedPredicateTagProvesLayout past the pairs already being judged on this path.
+//
+// Mutates: seen is the path's pairs in progress, each added while it's judged and taken out after.
 func (lowering *lowering) checkedPredicateTagDomainSeen(
 	source, target *checker.Type,
 	positive bool,
 	seen map[[2]*checker.Type]bool,
 ) bool {
-	source, target = lowering.concrete(source), lowering.concrete(target)
-	key := [2]*checker.Type{source, target}
+	concreteSource, concreteTarget := lowering.concrete(source), lowering.concrete(target)
+	key := [2]*checker.Type{concreteSource, concreteTarget}
 	if seen[key] {
 		return false
 	}
 	seen[key] = true
 	defer delete(seen, key)
-	if lowering.isArrayType(target) {
-		members := []*checker.Type{source}
-		if source.Flags()&checker.TypeFlagsUnion != 0 {
-			members = source.Types()
+	if lowering.isArrayType(concreteTarget) {
+		members := []*checker.Type{concreteSource}
+		if concreteSource.Flags()&checker.TypeFlagsUnion != 0 {
+			members = concreteSource.Types()
 		}
 		for _, member := range members {
 			if !lowering.isArrayType(member) {
 				continue
 			}
-			from, to := lowering.elementTypeOfArray(member), lowering.elementTypeOfArray(target)
+			from, to := lowering.elementTypeOfArray(member), lowering.elementTypeOfArray(concreteTarget)
 			if !checker.Checker_isTypeIdenticalTo(lowering.checker, from, to) &&
 				!lowering.checkedPredicateTagDomainSeen(from, to, positive, seen) {
 				return false
@@ -622,26 +625,28 @@ func (lowering *lowering) checkedPredicateTagDomainSeen(
 		}
 		return true
 	}
-	if target.Flags()&checker.TypeFlagsUnion != 0 {
-		for _, member := range target.Types() {
-			if !lowering.checkedPredicateTagDomainSeen(source, member, positive, seen) {
+	if concreteTarget.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, member := range concreteTarget.Types() {
+			if !lowering.checkedPredicateTagDomainSeen(concreteSource, member, positive, seen) {
 				return false
 			}
 		}
 		return true
 	}
-	if target.Flags()&checker.TypeFlagsObject == 0 || isClassInstance(target) || lowering.isArrayType(target) {
+	if concreteTarget.Flags()&checker.TypeFlagsObject == 0 ||
+		isClassInstance(concreteTarget) ||
+		lowering.isArrayType(concreteTarget) {
 		return true
 	}
-	tag := lowering.fieldLiteral(target, "kind")
+	tag := lowering.fieldLiteral(concreteTarget, "kind")
 	if tag == nil {
 		// Set membership registers a checked view for the true side. A false answer
 		// uses the set as a complete test, so outside members must be disjoint.
 		if !positive {
-			if tags := lowering.predicateKindSet(target); len(tags) != 0 {
-				for _, member := range flattenedMembers(source) {
+			if tags := lowering.predicateKindSet(concreteTarget); len(tags) != 0 {
+				for _, member := range flattenedMembers(concreteSource) {
 					if member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsVoid) != 0 ||
-						lowering.checker.IsTypeAssignableTo(member, target) {
+						lowering.checker.IsTypeAssignableTo(member, concreteTarget) {
 						continue
 					}
 					held := lowering.fieldLiteral(member, "kind")
@@ -664,9 +669,9 @@ func (lowering *lowering) checkedPredicateTagDomainSeen(
 	if !ok {
 		return false
 	}
-	members := []*checker.Type{source}
-	if source.Flags()&checker.TypeFlagsUnion != 0 {
-		members = source.Types()
+	members := []*checker.Type{concreteSource}
+	if concreteSource.Flags()&checker.TypeFlagsUnion != 0 {
+		members = concreteSource.Types()
 	}
 	for _, member := range members {
 		held := lowering.fieldLiteral(member, "kind")
@@ -677,7 +682,7 @@ func (lowering *lowering) checkedPredicateTagDomainSeen(
 			); member.Flags()&checker.TypeFlagsPrimitive == 0 &&
 				field != nil &&
 				lowering.tagHoldsAnyNumber(lowering.checker.GetTypeOfSymbol(field)) &&
-				!lowering.checker.IsTypeAssignableTo(member, target) {
+				!lowering.checker.IsTypeAssignableTo(member, concreteTarget) {
 				return false
 			}
 			continue
@@ -690,10 +695,12 @@ func (lowering *lowering) checkedPredicateTagDomainSeen(
 			return false
 		}
 		// A member whose kind is a one-member enum's member holds any number, so the wanted value too.
-		if positive && lowering.tagHoldsAnyNumber(held) && !lowering.checker.IsTypeAssignableTo(member, target) {
+		if positive &&
+			lowering.tagHoldsAnyNumber(held) &&
+			!lowering.checker.IsTypeAssignableTo(member, concreteTarget) {
 			return false
 		}
-		if key == wanted && !lowering.checker.IsTypeAssignableTo(member, target) {
+		if key == wanted && !lowering.checker.IsTypeAssignableTo(member, concreteTarget) {
 			return false
 		}
 	}
@@ -707,11 +714,11 @@ func (lowering *lowering) directPredicateCallee(callee, declaration *ast.Node) b
 	if declaration == nil || declaration.Kind != ast.KindFunctionDeclaration || declaration.Name() == nil {
 		return false
 	}
-	callee = ast.SkipParentheses(callee)
-	switch callee.Kind {
+	unwrapped := ast.SkipParentheses(callee)
+	switch unwrapped.Kind {
 	case ast.KindIdentifier:
 	case ast.KindPropertyAccessExpression:
-		object := lowering.symbol(ast.SkipParentheses(callee.Expression()))
+		object := lowering.symbol(ast.SkipParentheses(unwrapped.Expression()))
 		if object == nil ||
 			object.Flags&ast.SymbolFlagsModule == 0 ||
 			object.Flags&(ast.SymbolFlagsValue & ^ast.SymbolFlagsModule) != 0 {
@@ -722,7 +729,7 @@ func (lowering *lowering) directPredicateCallee(callee, declaration *ast.Node) b
 	}
 	// symbol follows import and re-export aliases with GetAliasedSymbol and maps
 	// the local declaration to its export symbol, on both sides of the comparison.
-	symbol := lowering.symbol(callee)
+	symbol := lowering.symbol(unwrapped)
 	return symbol != nil && symbol == lowering.symbol(declaration.Name())
 }
 
@@ -735,43 +742,45 @@ func (lowering *lowering) checkedPredicateResult(
 	if resolved == nil {
 		return value, nil
 	}
-	if declaration == nil {
-		declaration = resolved.Declaration()
+	declared := declaration
+	if declared == nil {
+		declared = resolved.Declaration()
 	}
 	// Inferred predicates still use their existing body proof admission path.
-	if declaration == nil || declaration.Type() == nil || declaration.Type().Kind != ast.KindTypePredicate {
+	if declared == nil || declared.Type() == nil || declared.Type().Kind != ast.KindTypePredicate {
 		return value, nil
 	}
-	if declaration.Kind != ast.KindFunctionDeclaration {
-		if lowering.checkedPredicateBodyProven(declaration.Type()) ||
-			lowering.predicateParameter(declaration.Type()) != nil ||
-			lowering.checkedPredicateClosure(declaration) {
+	if declared.Kind != ast.KindFunctionDeclaration {
+		if lowering.checkedPredicateBodyProven(declared.Type()) ||
+			lowering.predicateParameter(declared.Type()) != nil ||
+			lowering.checkedPredicateClosure(declared) {
 			return value, nil
 		}
 		return nil, lowering.notYet(call.AsNode(), "a checked predicate without a named implementation")
 	}
-	if implementation == nil {
-		implementation = declaration
+	implemented := implementation
+	if implemented == nil {
+		implemented = declared
 	}
-	if !lowering.checkedAssertionSource(declaration) {
+	if !lowering.checkedAssertionSource(declared) {
 		return value, nil
 	}
 	claim := predicateOfSignature(lowering.checker, resolved)
 	if claim == nil || (claim.Type() == nil &&
-		(claim.Kind() != checker.TypePredicateKindAssertsIdentifier || len(declaration.TypeParameters()) != 0)) {
+		(claim.Kind() != checker.TypePredicateKindAssertsIdentifier || len(declared.TypeParameters()) != 0)) {
 		return nil, lowering.notYet(call.AsNode(), "a checked predicate without a reifiable target")
 	}
 	assertion := claim.Kind() == checker.TypePredicateKindAssertsIdentifier
 	index := int(claim.ParameterIndex())
 	directions := lowering.checkedPredicateDirections(call, claim)
-	proven := lowering.checkedPredicateBodyProven(declaration.Type())
-	if declaration.Body() == nil {
-		proven = lowering.predicateOverloadProven(implementation, declaration)
+	proven := lowering.checkedPredicateBodyProven(declared.Type())
+	if declared.Body() == nil {
+		proven = lowering.predicateOverloadProven(implemented, declared)
 	}
-	name := implementation.Name().Text()
+	name := implemented.Name().Text()
 	site := ir.PredicateCallCheck{Where: lowering.program.Where(call.AsNode()), Function: name}
-	if declaration.Body() == nil {
-		site.Overload = lowering.predicateOverloadOrdinal(implementation, declaration)
+	if declared.Body() == nil {
+		site.Overload = lowering.predicateOverloadOrdinal(implemented, declared)
 	}
 	sourceName := "missing argument"
 	var argumentType *checker.Type
@@ -796,7 +805,7 @@ func (lowering *lowering) checkedPredicateResult(
 		}
 	}
 	invoked, ok := value.(ir.Call)
-	if !ok || !lowering.directPredicateCallee(call.Expression, declaration) {
+	if !ok || !lowering.directPredicateCallee(call.Expression, declared) {
 		return nil, lowering.notYet(call.AsNode(), "an indirect call of a checked predicate")
 	}
 	if index < 0 || index >= len(invoked.Arguments) {
@@ -869,7 +878,7 @@ func (lowering *lowering) checkedPredicateResult(
 		// An untagged claim judged relative to its source checks its false side by the remainder's view
 		// alone, at the false branch's first read (relativePredicateRemainder), so nothing is checked here.
 		taken, relativePredicateRemainderError := lowering.relativePredicateRemainder(
-			declaration,
+			declared,
 			call,
 			index,
 			source,
@@ -882,7 +891,7 @@ func (lowering *lowering) checkedPredicateResult(
 	}
 	check, checkedPredicateCheckError := lowering.checkedPredicateCheck(
 		call.AsNode(),
-		declaration,
+		declared,
 		arguments[index],
 		source,
 		claim.Type(),
@@ -903,7 +912,7 @@ func (lowering *lowering) checkedPredicateResult(
 		failure := ir.Panic{Message: ir.StringConstant{Index: lowering.constant(message("false"))}}
 		setup, membership, predicateMembershipHeldError := lowering.predicateMembershipHeld(
 			call.AsNode(),
-			declaration,
+			declared,
 			arguments[index],
 			source,
 			remainder,
@@ -927,6 +936,8 @@ func (lowering *lowering) checkedPredicateResult(
 // recordPredicateSite counts a checked call's directions into PredicateChecks and keeps its site: each
 // direction is proven, checked where the call's direction walk says a caller narrows on it, or
 // unobservable. An asserts claim has one direction.
+//
+// Mutates: site is the call's check, given each direction's report before it's kept.
 func (lowering *lowering) recordPredicateSite(
 	site *ir.PredicateCallCheck,
 	assertion, proven bool,
@@ -963,11 +974,11 @@ func (lowering *lowering) recordPredicateSite(
 
 // Rulings.md row 158(b), Nov 29: a checked assertion that drops only nullish arms checks definedness alone.
 func (lowering *lowering) checkedAssertionDropsNullish(source, target *checker.Type) bool {
-	source, target = lowering.concrete(source), lowering.concrete(target)
-	present := filterUnionView(lowering.checker, source, func(member *checker.Type) bool {
+	concreteSource, concreteTarget := lowering.concrete(source), lowering.concrete(target)
+	present := filterUnionView(lowering.checker, concreteSource, func(member *checker.Type) bool {
 		return member.Flags() != checker.TypeFlagsUndefined && member.Flags() != checker.TypeFlagsNull
 	})
-	return present != source && checker.Checker_isTypeIdenticalTo(lowering.checker, present, target)
+	return present != concreteSource && checker.Checker_isTypeIdenticalTo(lowering.checker, present, concreteTarget)
 }
 
 // checkedPredicateCheck is the one check a checked predicate's claim gets, wherever it's checked: at
@@ -1034,14 +1045,29 @@ func (lowering *lowering) checkedPredicateCheck(
 	// (relativePredicateMembership). With a false side it keeps predicateMembership's road.
 	var setup []ir.Statement
 	var membership ir.Expression
-	var err error
+	var membershipError error
 	if falseToo {
-		setup, membership, err = lowering.predicateMembership(declaration, argument, source, target, local, 0, true)
+		setup, membership, membershipError = lowering.predicateMembership(
+			declaration,
+			argument,
+			source,
+			target,
+			local,
+			0,
+			true,
+		)
 	} else {
-		setup, membership, err = lowering.predicateMembershipHeld(node, declaration, argument, source, target, local)
+		setup, membership, membershipError = lowering.predicateMembershipHeld(
+			node,
+			declaration,
+			argument,
+			source,
+			target,
+			local,
+		)
 	}
-	if err != nil {
-		return nil, err
+	if membershipError != nil {
+		return nil, membershipError
 	}
 	failure := func(branch string, condition ir.Expression) ir.Statement {
 		return ir.If{

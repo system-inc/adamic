@@ -60,7 +60,8 @@ func TestTypeParameterSourceIsReadAtItsConstraint(test *testing.T) {
 	typeChecker, release := program.Checker(context.Background(), file)
 	defer release()
 	lowering := &lowering{checker: typeChecker, program: program}
-	var kind, open *checker.Type
+	var kind *checker.Type
+	var open *checker.Type
 	for _, statement := range file.Statements.Nodes {
 		switch {
 		case statement.Kind == ast.KindEnumDeclaration && statement.Name().Text() == "SyntaxKind":

@@ -1121,16 +1121,17 @@ func checkArrayCallbackCensus(test *testing.T, source string) {
 
 func checkArrayCallbackCensusEntry(test *testing.T, path string) {
 	test.Helper()
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	entry := program.Files()[0]
-	err = func() error {
+	censusError := func() error {
 		checked, release := program.Checker(context.Background(), entry)
 		defer release()
 		lowering := &lowering{program: program, checker: checked, entry: entry, result: &ir.Program{}}
-		var overload, implementation *ast.Node
+		var overload *ast.Node
+		var implementation *ast.Node
 		for _, node := range entry.Statements.Nodes {
 			if node.Kind != ast.KindFunctionDeclaration || node.Name().Text() != "visit" {
 				continue
@@ -1148,8 +1149,8 @@ func checkArrayCallbackCensusEntry(test *testing.T, path string) {
 	}()
 	var stopped *Refused
 	const refusal = "overload 1 of visit parameter cb cannot be served by implementation parameter cb"
-	if !errors.As(err, &stopped) || stopped.What != refusal {
-		test.Fatalf("want %q, got %v", refusal, err)
+	if !errors.As(censusError, &stopped) || stopped.What != refusal {
+		test.Fatalf("want %q, got %v", refusal, censusError)
 	}
 	if _, lowerError := Lower(context.Background(), program); lowerError == nil {
 		test.Fatal("program unexpectedly lowered")

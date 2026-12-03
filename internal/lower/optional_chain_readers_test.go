@@ -11,98 +11,6 @@ import (
 	"testing"
 )
 
-// A step of an optional chain optionalChain guards keeps the parser's ?. and NodeFlagsOptionalChain, though
-// in the guard's present arm it runs as a plain step (#cdpxjmb, optional_chain.go). So a function that reads
-// either one raw, on a road a guarded chain's steps take, reads the root as optional and the steps as the
-// rest of an unguarded chain: an optional read of a held receiver typed as a maybe, or a stop the guard
-// had lifted. questionDot and inOptionalChain give the guard's answer. This holds the rule for the next
-// reader: every function of this package that reads a node's QuestionDotToken or NodeFlagsOptionalChain is
-// in optionalChainReaders with how many reads it makes and why it may make them raw, the way
-// TestReferenceWalksResolveShorthandNames holds symbol comparisons. The count holds a listed function to
-// the reads its why was read against, so one added to it later fails until it's read too. It reads
-// syntax only: a selector naming either field, a method call of QuestionDotToken among them. Mutant
-// (scratch-oc): eepPropertyPresence's l.questionDot(node) put back as access.QuestionDotToken != nil, and
-// this names it.
-func TestOptionalChainReadersGoThroughTheGuard(test *testing.T) {
-	test.Parallel()
-	entries, readDirectoryError := os.ReadDir(".")
-	if readDirectoryError != nil {
-		test.Fatal(readDirectoryError)
-	}
-	files := token.NewFileSet()
-	// reads is each function's reads, as file:line in function.
-	reads := map[string][]string{}
-	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
-			continue
-		}
-		file, parseFileError := parser.ParseFile(files, entry.Name(), nil, 0)
-		if parseFileError != nil {
-			test.Fatal(parseFileError)
-		}
-		for _, declaration := range file.Decls {
-			function, isFunction := declaration.(*ast.FuncDecl)
-			if !isFunction || function.Body == nil {
-				continue
-			}
-			name := symbolComparerName(function)
-			ast.Inspect(function.Body, func(node ast.Node) bool {
-				if selector, isSelector := node.(*ast.SelectorExpr); isSelector &&
-					(selector.Sel.Name == "QuestionDotToken" || selector.Sel.Name == "NodeFlagsOptionalChain") {
-					position := files.Position(selector.Sel.Pos())
-					reads[name] = append(reads[name], position.Filename+":"+strconv.Itoa(position.Line)+" in "+name)
-				}
-				return true
-			})
-		}
-	}
-	var unlisted, recounted []string
-	for name, found := range reads {
-		listed, isListed := optionalChainReaders[name]
-		if !isListed {
-			unlisted = append(unlisted, found...)
-			continue
-		}
-		if listed.count != len(found) {
-			sort.Strings(found)
-			recounted = append(recounted, name+
-				" is listed with "+
-				strconv.Itoa(listed.count)+
-				" and makes "+
-				strconv.Itoa(len(found))+
-				":\n"+
-				strings.Join(found, "\n"))
-		}
-	}
-	sort.Strings(unlisted)
-	sort.Strings(recounted)
-	if len(unlisted) > 0 {
-		test.Errorf(
-			"a function reads a node's ?. or NodeFlagsOptionalChain raw, which a guarded optional chain's steps keep though they run as plain steps (#cdpxjmb); use l.questionDot or l.inOptionalChain, or list it in optionalChainReaders with why no guarded chain reaches it with another answer:\n%s",
-			strings.Join(unlisted, "\n"),
-		)
-	}
-	for _, recount := range recounted {
-		test.Errorf(
-			"optionalChainReaders' count for a function differs from the reads it makes; read each one, and if its why holds them all, list the count it makes, or else use l.questionDot or l.inOptionalChain: %s",
-			recount,
-		)
-	}
-	var stale []string
-	for name := range optionalChainReaders {
-		if len(reads[name]) == 0 {
-			stale = append(stale, name)
-		}
-	}
-	sort.Strings(stale)
-	for _, name := range stale {
-		test.Errorf(
-			"optionalChainReaders names %s, which no longer reads a node's ?. or NodeFlagsOptionalChain; take it out",
-			name,
-		)
-	}
-}
-
 // optionalChainReader is a function that may read a node's ?. or NodeFlagsOptionalChain raw: how many reads it
 // makes, and why no guarded chain's step reaches it with an answer other than the guard's.
 type optionalChainReader struct {
@@ -293,4 +201,97 @@ var optionalChainReaders = map[string]optionalChainReader{
 	"dispatchCandidate": {2, "the lookup and its key: a ?. on either declines the dispatch, failing closed"},
 	"dispatchCalleeUse": {1, "fn?.(x): a call of a bare name, its ?. the whole chain, read as the scan records it"},
 	"dispatchCall":      {1, "fn?.(x): the same token the scan read, so the call's no-match arm is the one admitted"},
+}
+
+// A step of an optional chain optionalChain guards keeps the parser's ?. and NodeFlagsOptionalChain, though
+// in the guard's present arm it runs as a plain step (#cdpxjmb, optional_chain.go). So a function that reads
+// either one raw, on a road a guarded chain's steps take, reads the root as optional and the steps as the
+// rest of an unguarded chain: an optional read of a held receiver typed as a maybe, or a stop the guard
+// had lifted. questionDot and inOptionalChain give the guard's answer. This holds the rule for the next
+// reader: every function of this package that reads a node's QuestionDotToken or NodeFlagsOptionalChain is
+// in optionalChainReaders with how many reads it makes and why it may make them raw, the way
+// TestReferenceWalksResolveShorthandNames holds symbol comparisons. The count holds a listed function to
+// the reads its why was read against, so one added to it later fails until it's read too. It reads
+// syntax only: a selector naming either field, a method call of QuestionDotToken among them. Mutant
+// (scratch-oc): eepPropertyPresence's l.questionDot(node) put back as access.QuestionDotToken != nil, and
+// this names it.
+func TestOptionalChainReadersGoThroughTheGuard(test *testing.T) {
+	test.Parallel()
+	entries, readDirectoryError := os.ReadDir(".")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
+	}
+	files := token.NewFileSet()
+	// reads is each function's reads, as file:line in function.
+	reads := map[string][]string{}
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
+			continue
+		}
+		file, parseFileError := parser.ParseFile(files, entry.Name(), nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
+		}
+		for _, declaration := range file.Decls {
+			function, isFunction := declaration.(*ast.FuncDecl)
+			if !isFunction || function.Body == nil {
+				continue
+			}
+			name := symbolComparerName(function)
+			ast.Inspect(function.Body, func(node ast.Node) bool {
+				if selector, isSelector := node.(*ast.SelectorExpr); isSelector &&
+					(selector.Sel.Name == "QuestionDotToken" || selector.Sel.Name == "NodeFlagsOptionalChain") {
+					position := files.Position(selector.Sel.Pos())
+					reads[name] = append(reads[name], position.Filename+":"+strconv.Itoa(position.Line)+" in "+name)
+				}
+				return true
+			})
+		}
+	}
+	var unlisted []string
+	var recounted []string
+	for name, found := range reads {
+		listed, isListed := optionalChainReaders[name]
+		if !isListed {
+			unlisted = append(unlisted, found...)
+			continue
+		}
+		if listed.count != len(found) {
+			sort.Strings(found)
+			recounted = append(recounted, name+
+				" is listed with "+
+				strconv.Itoa(listed.count)+
+				" and makes "+
+				strconv.Itoa(len(found))+
+				":\n"+
+				strings.Join(found, "\n"))
+		}
+	}
+	sort.Strings(unlisted)
+	sort.Strings(recounted)
+	if len(unlisted) > 0 {
+		test.Errorf(
+			"a function reads a node's ?. or NodeFlagsOptionalChain raw, which a guarded optional chain's steps keep though they run as plain steps (#cdpxjmb); use l.questionDot or l.inOptionalChain, or list it in optionalChainReaders with why no guarded chain reaches it with another answer:\n%s",
+			strings.Join(unlisted, "\n"),
+		)
+	}
+	for _, recount := range recounted {
+		test.Errorf(
+			"optionalChainReaders' count for a function differs from the reads it makes; read each one, and if its why holds them all, list the count it makes, or else use l.questionDot or l.inOptionalChain: %s",
+			recount,
+		)
+	}
+	var stale []string
+	for name := range optionalChainReaders {
+		if len(reads[name]) == 0 {
+			stale = append(stale, name)
+		}
+	}
+	sort.Strings(stale)
+	for _, name := range stale {
+		test.Errorf(
+			"optionalChainReaders names %s, which no longer reads a node's ?. or NodeFlagsOptionalChain; take it out",
+			name,
+		)
+	}
 }

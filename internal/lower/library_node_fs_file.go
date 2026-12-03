@@ -38,25 +38,29 @@ func (lowering *lowering) nodeFSFile(node *ast.Node) (ir.Expression, bool, error
 				}
 				return nil, true, lowering.notYet(
 					node,
-					memberName+": "+"Date methods other than getTime, valueOf and toISOString in the fs file host",
+					memberName+": Date methods other than getTime, valueOf and toISOString in the fs file host",
 				)
 			}
 			if symbol.Name == "toISOString" {
 				if len(call.Arguments.Nodes) != 0 {
 					return nil, true, lowering.notYet(node, "toISOString: Date toISOString with arguments")
 				}
-				value, err := lowering.expression(receiver)
+				value, expressionError := lowering.expression(receiver)
 				return ir.NodeFSFile{
 					Operation: "date_iso_string",
 					Arguments: []ir.Expression{value},
 					Of:        ir.String,
-				}, true, err
+				}, true, expressionError
 			}
 			if len(call.Arguments.Nodes) != 0 {
-				return nil, true, lowering.notYet(node, memberName+": "+"Date getTime/valueOf with arguments")
+				return nil, true, lowering.notYet(node, memberName+": Date getTime/valueOf with arguments")
 			}
-			value, err := lowering.expression(receiver)
-			return ir.NodeFSFile{Operation: "date_time", Arguments: []ir.Expression{value}, Of: ir.Number}, true, err
+			value, expressionError := lowering.expression(receiver)
+			return ir.NodeFSFile{
+				Operation: "date_time",
+				Arguments: []ir.Expression{value},
+				Of:        ir.Number,
+			}, true, expressionError
 		}
 	}
 	if !load.IsNodeLibrary(source) {
@@ -69,7 +73,7 @@ func (lowering *lowering) nodeFSFile(node *ast.Node) (ir.Expression, bool, error
 	if parent == nil || (parent.Name().Text() != "node:fs" && parent.Name().Text() != "fs") {
 		return nil, false, nil
 	}
-	args := []ir.Expression{}
+	arguments := []ir.Expression{}
 	operation := ""
 	of := ir.Number // Void calls are only admitted as discarded statements.
 	switch symbol.Name {
@@ -88,11 +92,11 @@ func (lowering *lowering) nodeFSFile(node *ast.Node) (ir.Expression, bool, error
 			return nil, true, lowering.notYet(node, "node:fs.StatsBase."+memberName+" through an optional call")
 		}
 		if callee.Kind != ast.KindPropertyAccessExpression || len(call.Arguments.Nodes) != 0 {
-			return nil, true, lowering.notYet(node, memberName+": "+"a detached Stats method")
+			return nil, true, lowering.notYet(node, memberName+": a detached Stats method")
 		}
-		receiver, err := lowering.expression(callee.AsPropertyAccessExpression().Expression)
-		if err != nil {
-			return nil, true, err
+		receiver, expressionError := lowering.expression(callee.AsPropertyAccessExpression().Expression)
+		if expressionError != nil {
+			return nil, true, expressionError
 		}
 		return ir.NodeHostCall{
 			Module:    "node:fs",
@@ -145,7 +149,7 @@ func (lowering *lowering) nodeFSFile(node *ast.Node) (ir.Expression, bool, error
 			lowering.function != nil &&
 			lowering.function.Returns == 0
 		if !discarded && !returned {
-			return nil, true, lowering.notYet(node, memberName+": "+"fs void calls used as values")
+			return nil, true, lowering.notYet(node, memberName+": fs void calls used as values")
 		}
 	}
 	for index, argument := range call.Arguments.Nodes {
@@ -158,14 +162,14 @@ func (lowering *lowering) nodeFSFile(node *ast.Node) (ir.Expression, bool, error
 			// This intrinsic consumes an exact empty position as its existing sentinel; it stores no nullable view.
 			lowerArgument = lowering.value
 		}
-		value, err := lowerArgument(argument)
-		if err != nil {
-			if missing, ok := err.(*NotYet); ok {
-				err = lowering.notYet(node, "node:fs."+memberName+": "+missing.What)
+		value, argumentError := lowerArgument(argument)
+		if argumentError != nil {
+			if missing, ok := argumentError.(*NotYet); ok {
+				argumentError = lowering.notYet(node, "node:fs."+memberName+": "+missing.What)
 			}
-			return nil, true, err
+			return nil, true, argumentError
 		}
-		args = append(args, value)
+		arguments = append(arguments, value)
 	}
 	// Lower only the proven shapes implemented by this host. Broader declared
 	// Node overloads produce NotYet rather than reaching C with a wrong type.
@@ -197,7 +201,7 @@ func (lowering *lowering) nodeFSFile(node *ast.Node) (ir.Expression, bool, error
 						name == "encoding" {
 						return nil, lowering.notYet(
 							node,
-							memberName+": "+"fs options with optional fields, dynamic encoding or bigint",
+							memberName+": fs options with optional fields, dynamic encoding or bigint",
 						)
 					}
 					return ir.Property{Object: value, Name: name, Of: of}, nil
@@ -205,16 +209,16 @@ func (lowering *lowering) nodeFSFile(node *ast.Node) (ir.Expression, bool, error
 			}
 			return nil, lowering.notYet(
 				node,
-				memberName+": "+"fs options other than a fixed literal or its plain const binding",
+				memberName+": fs options other than a fixed literal or its plain const binding",
 			)
 		}
 		if literal.Spread != nil {
-			return nil, lowering.notYet(node, memberName+": "+"fs options containing a spread")
+			return nil, lowering.notYet(node, memberName+": fs options containing a spread")
 		}
 		// Splitting a literal into runtime parameters must neither drop effects
 		// from unused fields nor reorder the effects of its fields.
 		literalValue := func(value ir.Expression) ir.Expression {
-			// Nullable option context may box a constant under the union ABI.
+			// Nullable option context may box a constant as a union holds it.
 			// Only constants are effect-free; every other box keeps the effects refusal.
 			if boxed, ok := value.(ir.Box); ok {
 				switch boxed.Value.(type) {
@@ -235,7 +239,7 @@ func (lowering *lowering) nodeFSFile(node *ast.Node) (ir.Expression, bool, error
 			case ir.NumberConstant, ir.BooleanConstant, ir.StringConstant, ir.Undefined, ir.Null:
 			default:
 				return nil, lowering.notYet(node, memberName+
-					": "+"fs option literals containing evaluated expressions; bind a plain options object first")
+					": fs option literals containing evaluated expressions; bind a plain options object first")
 			}
 		}
 		for _, field := range literal.Fields {
@@ -268,56 +272,55 @@ func (lowering *lowering) nodeFSFile(node *ast.Node) (ir.Expression, bool, error
 			(lowering.result.Strings[text.Index] == "utf8" || lowering.result.Strings[text.Index] == "utf-8") {
 			return nil
 		}
-		return lowering.notYet(node, memberName+": "+"fs encodings other than constant utf8/utf-8")
+		return lowering.notYet(node, memberName+": fs encodings other than constant utf8/utf-8")
 	}
-	var err error
+	var optionError error
 	switch operation {
 	case "mkdtemp":
-		if len(args) > 1 {
-			enc := args[1]
+		if len(arguments) > 1 {
+			enc := arguments[1]
 			if enc.Type() == ir.Object {
-				enc, err = option(enc, "encoding", constant("utf8"))
-				if err != nil {
-					return nil, true, err
+				enc, optionError = option(enc, "encoding", constant("utf8"))
+				if optionError != nil {
+					return nil, true, optionError
 				}
 			}
-			if err = encoding(enc); err != nil {
-				return nil, true, err
+			if optionError = encoding(enc); optionError != nil {
+				return nil, true, optionError
 			}
 		}
 		if lowering.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsStringLike == 0 {
 			return nil, true, lowering.notYet(node, "node:fs.mkdtempSync outside the string UTF8 result")
 		}
-		args = args[:1]
+		arguments = arguments[:1]
 	case "rm":
 		recursive, force := ir.Expression(
 			ir.BooleanConstant{Value: false},
 		), ir.Expression(ir.BooleanConstant{Value: false})
-		if len(args) > 1 {
-			recursive, err = option(args[1], "recursive", recursive)
-			if err != nil {
-				return nil, true, err
+		if len(arguments) > 1 {
+			recursive, optionError = option(arguments[1], "recursive", recursive)
+			if optionError != nil {
+				return nil, true, optionError
 			}
-			force, err = option(args[1], "force", force)
-			if err != nil {
-				return nil, true, err
+			force, optionError = option(arguments[1], "force", force)
+			if optionError != nil {
+				return nil, true, optionError
 			}
 			for _, name := range []string{"maxRetries", "retryDelay"} {
-				fallback := number(0)
+				driverDefault := 0.0
 				if name == "retryDelay" {
-					fallback = number(100)
+					driverDefault = 100
 				}
-				value, e := option(args[1], name, fallback)
-				if e != nil {
-					return nil, true, e
+				value, retryError := option(arguments[1], name, number(driverDefault))
+				if retryError != nil {
+					return nil, true, retryError
 				}
-				if constant, ok := value.(ir.NumberConstant); !ok ||
-					constant.Value != fallback.(ir.NumberConstant).Value {
+				if constant, ok := value.(ir.NumberConstant); !ok || constant.Value != driverDefault {
 					return nil, true, lowering.notYet(node, "node:fs.rmSync retry options outside the driver defaults")
 				}
 			}
 		}
-		args = []ir.Expression{args[0], recursive, force}
+		arguments = []ir.Expression{arguments[0], recursive, force}
 	case "read_file":
 		raw := lowering.nodeBufferType(lowering.checker.GetTypeAtLocation(node), "Buffer")
 		if !raw && lowering.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsStringLike == 0 {
@@ -325,162 +328,162 @@ func (lowering *lowering) nodeFSFile(node *ast.Node) (ir.Expression, bool, error
 		}
 		flag := constant("r")
 		enc := ir.Expression(ir.Undefined{Of: ir.String})
-		if len(args) > 1 {
-			enc = args[1]
+		if len(arguments) > 1 {
+			enc = arguments[1]
 		}
 		if enc.Type() == ir.Object {
-			flag, err = option(enc, "flag", flag)
-			if err != nil {
-				return nil, true, err
+			flag, optionError = option(enc, "flag", flag)
+			if optionError != nil {
+				return nil, true, optionError
 			}
-			enc, err = option(enc, "encoding", constant("utf8"))
-			if err != nil {
-				return nil, true, err
+			enc, optionError = option(enc, "encoding", constant("utf8"))
+			if optionError != nil {
+				return nil, true, optionError
 			}
 		}
-		if err = encoding(enc); err != nil {
-			return nil, true, err
+		if optionError = encoding(enc); optionError != nil {
+			return nil, true, optionError
 		}
-		args = []ir.Expression{args[0], flag}
+		arguments = []ir.Expression{arguments[0], flag}
 		if raw {
 			operation, of = "read_buffer", ir.Uint8Array
 		}
 	case "open":
-		if args[1].Type() != ir.String {
-			return nil, true, lowering.notYet(node, memberName+": "+"numeric fs open flags")
+		if arguments[1].Type() != ir.String {
+			return nil, true, lowering.notYet(node, memberName+": numeric fs open flags")
 		}
-		if len(args) < 3 {
-			args = append(args, number(438))
+		if len(arguments) < 3 {
+			arguments = append(arguments, number(438))
 		}
-		if _, ok := args[2].(ir.Null); ok {
-			args[2] = number(438)
+		if _, ok := arguments[2].(ir.Null); ok {
+			arguments[2] = number(438)
 		}
-		if _, ok := args[2].(ir.Undefined); ok {
-			args[2] = number(438)
+		if _, ok := arguments[2].(ir.Undefined); ok {
+			arguments[2] = number(438)
 		}
-		if args[2].Type() != ir.Number {
-			return nil, true, lowering.notYet(node, memberName+": "+"fs mode other than a number")
+		if arguments[2].Type() != ir.Number {
+			return nil, true, lowering.notYet(node, memberName+": fs mode other than a number")
 		}
 	case "read_sync":
-		if _, missing := args[2].(ir.Undefined); missing {
-			args[2] = number(0)
+		if _, missing := arguments[2].(ir.Undefined); missing {
+			arguments[2] = number(0)
 		}
-		if _, missing := args[4].(ir.Undefined); missing {
-			args[4] = number(-1)
+		if _, missing := arguments[4].(ir.Undefined); missing {
+			arguments[4] = number(-1)
 		}
-		if _, null := args[4].(ir.Null); null {
-			args[4] = number(-1)
+		if _, null := arguments[4].(ir.Null); null {
+			arguments[4] = number(-1)
 		}
 	case "write":
 		position := number(-1)
-		if len(args) > 2 {
-			if _, ok := args[2].(ir.Undefined); !ok {
-				if _, null := args[2].(ir.Null); !null {
-					position = args[2]
+		if len(arguments) > 2 {
+			if _, ok := arguments[2].(ir.Undefined); !ok {
+				if _, null := arguments[2].(ir.Null); !null {
+					position = arguments[2]
 				}
 			}
 		}
-		if len(args) > 3 {
-			if err = encoding(args[3]); err != nil {
-				return nil, true, err
+		if len(arguments) > 3 {
+			if optionError = encoding(arguments[3]); optionError != nil {
+				return nil, true, optionError
 			}
 		}
 		if position.Type() != ir.Number {
-			return nil, true, lowering.notYet(node, memberName+": "+"a union write position")
+			return nil, true, lowering.notYet(node, memberName+": a union write position")
 		}
-		args = []ir.Expression{args[0], args[1], position}
+		arguments = []ir.Expression{arguments[0], arguments[1], position}
 	case "write_file":
-		if args[1].Type() == ir.Uint8Array &&
+		if arguments[1].Type() == ir.Uint8Array &&
 			lowering.nodeBufferType(lowering.checker.GetTypeAtLocation(call.Arguments.Nodes[1]), "Buffer") {
 			operation = "write_buffer"
 		}
 		flag, mode, flush := constant("w"), number(438), ir.Expression(ir.BooleanConstant{Value: false})
-		if len(args) > 2 {
-			value := args[2]
+		if len(arguments) > 2 {
+			value := arguments[2]
 			if value.Type() == ir.Object {
 				if _, null := value.(ir.Null); !null {
-					enc, e := option(value, "encoding", constant("utf8"))
-					if e != nil {
-						return nil, true, e
+					enc, encodingError := option(value, "encoding", constant("utf8"))
+					if encodingError != nil {
+						return nil, true, encodingError
 					}
-					if e = encoding(enc); e != nil {
-						return nil, true, e
+					if encodingError = encoding(enc); encodingError != nil {
+						return nil, true, encodingError
 					}
-					flag, err = option(value, "flag", flag)
-					if err != nil {
-						return nil, true, err
+					flag, optionError = option(value, "flag", flag)
+					if optionError != nil {
+						return nil, true, optionError
 					}
-					mode, err = option(value, "mode", mode)
-					if err != nil {
-						return nil, true, err
+					mode, optionError = option(value, "mode", mode)
+					if optionError != nil {
+						return nil, true, optionError
 					}
-					flush, err = option(value, "flush", flush)
-					if err != nil {
-						return nil, true, err
+					flush, optionError = option(value, "flush", flush)
+					if optionError != nil {
+						return nil, true, optionError
 					}
 				}
-			} else if err = encoding(value); err != nil {
-				return nil, true, err
+			} else if optionError = encoding(value); optionError != nil {
+				return nil, true, optionError
 			}
 		}
-		args = []ir.Expression{args[0], args[1], flag, mode, flush}
+		arguments = []ir.Expression{arguments[0], arguments[1], flag, mode, flush}
 	case "stat":
 		throws := ir.Expression(ir.BooleanConstant{Value: true})
-		if len(args) > 1 {
-			throws, err = option(args[1], "throwIfNoEntry", throws)
-			if err != nil {
-				return nil, true, err
+		if len(arguments) > 1 {
+			throws, optionError = option(arguments[1], "throwIfNoEntry", throws)
+			if optionError != nil {
+				return nil, true, optionError
 			}
-			bigint, e := option(args[1], "bigint", ir.BooleanConstant{Value: false})
-			if e != nil {
-				return nil, true, e
+			bigint, bigintError := option(arguments[1], "bigint", ir.BooleanConstant{Value: false})
+			if bigintError != nil {
+				return nil, true, bigintError
 			}
 			if constant, ok := bigint.(ir.BooleanConstant); !ok || constant.Value {
-				return nil, true, lowering.notYet(node, memberName+": "+"bigint fs Stats")
+				return nil, true, lowering.notYet(node, memberName+": bigint fs Stats")
 			}
 		}
-		args = []ir.Expression{args[0], throws}
+		arguments = []ir.Expression{arguments[0], throws}
 	case "mkdir":
 		recursive, mode := ir.Expression(ir.BooleanConstant{Value: false}), number(511)
-		if len(args) > 1 {
-			value := args[1]
+		if len(arguments) > 1 {
+			value := arguments[1]
 			if _, null := value.(ir.Null); !null {
 				if value.Type() == ir.Number {
 					mode = value
 				} else {
-					recursive, err = option(value, "recursive", recursive)
-					if err != nil {
-						return nil, true, err
+					recursive, optionError = option(value, "recursive", recursive)
+					if optionError != nil {
+						return nil, true, optionError
 					}
-					mode, err = option(value, "mode", mode)
-					if err != nil {
-						return nil, true, err
+					mode, optionError = option(value, "mode", mode)
+					if optionError != nil {
+						return nil, true, optionError
 					}
 				}
 			}
 		}
-		args = []ir.Expression{args[0], recursive, mode}
+		arguments = []ir.Expression{arguments[0], recursive, mode}
 	case "utimes":
-		if args[1].Type() == ir.Object && args[2].Type() == ir.Object {
+		if arguments[1].Type() == ir.Object && arguments[2].Type() == ir.Object {
 			operation = "utimes_dates"
-		} else if args[1].Type() == ir.Object {
+		} else if arguments[1].Type() == ir.Object {
 			operation = "utimes_atime_date"
-		} else if args[2].Type() == ir.Object {
+		} else if arguments[2].Type() == ir.Object {
 			operation = "utimes_mtime_date"
 		}
 
 	}
 	// Separate descriptor operations preserve Node's ownership of caller fds.
-	if operation == "read_file" && args[0].Type() == ir.Number {
+	if operation == "read_file" && arguments[0].Type() == ir.Number {
 		operation = "read_fd"
 	}
-	if operation == "read_buffer" && args[0].Type() == ir.Number {
+	if operation == "read_buffer" && arguments[0].Type() == ir.Number {
 		operation = "read_buffer_fd"
 	}
-	if operation == "write_buffer" && args[0].Type() == ir.Number {
+	if operation == "write_buffer" && arguments[0].Type() == ir.Number {
 		operation = "write_buffer_fd"
 	}
-	if operation == "write_file" && args[0].Type() == ir.Number {
+	if operation == "write_file" && arguments[0].Type() == ir.Number {
 		operation = "write_fd"
 	}
 	types := map[string][]ir.Type{
@@ -507,15 +510,15 @@ func (lowering *lowering) nodeFSFile(node *ast.Node) (ir.Expression, bool, error
 		"unlink":            {ir.String},
 		"utimes":            {ir.String, ir.Number, ir.Number},
 	}
-	for index, t := range types[operation] {
-		if args[index].Type() != t {
+	for index, wanted := range types[operation] {
+		if arguments[index].Type() != wanted {
 			return nil, true, lowering.notYet(
 				node,
-				memberName+": "+"fs arguments outside the implemented host signatures",
+				memberName+": fs arguments outside the implemented host signatures",
 			)
 		}
 	}
-	return ir.NodeFSFile{Operation: operation, Arguments: args, Of: of}, true, nil
+	return ir.NodeFSFile{Operation: operation, Arguments: arguments, Of: of}, true, nil
 }
 
 // Node declarations are separate from the bundled library used by libraryMember.

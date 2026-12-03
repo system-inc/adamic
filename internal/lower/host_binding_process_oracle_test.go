@@ -22,6 +22,7 @@ func TestHostBindingProcessOracleIR(test *testing.T) {
 	if of == "" {
 		for _, of := range []string{"boolean", "string", "number"} {
 			test.Run(of, func(test *testing.T) {
+				test.Parallel()
 				path, absolutePathError := filepath.Abs(
 					filepath.Join("..", "oracle", "testdata", "host_bindings", "process_browser_"+of, "main.ts"),
 				)
@@ -35,7 +36,8 @@ func TestHostBindingProcessOracleIR(test *testing.T) {
 				_, lowerError := Lower(test.Context(), loaded)
 				var notYet *NotYet
 				var refused *Refused
-				var where, what string
+				var where string
+				var what string
 				switch {
 				case errors.As(lowerError, &notYet):
 					where, what = notYet.Where, notYet.What
@@ -92,9 +94,14 @@ func TestHostBindingProcessOracleIR(test *testing.T) {
 	if createError != nil {
 		test.Fatal(createError)
 	}
-	defer file.Close()
 	ir.RegisterGob()
-	if encodeError := gob.NewEncoder(file).Encode(program); encodeError != nil {
+	encodeError := gob.NewEncoder(file).Encode(program)
+	// The parent reads the file once this process exits, so a close that fails is an IR it can't trust.
+	closeError := file.Close()
+	if encodeError != nil {
 		test.Fatal(encodeError)
+	}
+	if closeError != nil {
+		test.Fatal(closeError)
 	}
 }

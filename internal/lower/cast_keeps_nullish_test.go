@@ -59,11 +59,11 @@ func TestKeepsNullishCastLowersAsItsPresentRoad(test *testing.T) {
 			false,
 		},
 	} {
-		test.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			program, lowerSourceAsError := lowerSourceAs(t, probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			program, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			if lowerSourceAsError != nil {
-				t.Fatal(lowerSourceAsError)
+				test.Fatal(lowerSourceAsError)
 			}
 			composed := 0
 			for _, function := range program.Functions {
@@ -78,7 +78,7 @@ func TestKeepsNullishCastLowersAsItsPresentRoad(test *testing.T) {
 					}
 					composed++
 					if len(effects.Body) != 1 {
-						t.Fatalf("the cast's effects are %#v, want the operand's one Declare", effects.Body)
+						test.Fatalf("the cast's effects are %#v, want the operand's one Declare", effects.Body)
 					}
 					declare, declared := effects.Body[0].(ir.Declare)
 					read, isRead := kept.WhenTrue.(ir.Read)
@@ -86,42 +86,42 @@ func TestKeepsNullishCastLowersAsItsPresentRoad(test *testing.T) {
 						!isRead ||
 						declare.Local != read.Local ||
 						!program.Locals[read.Local].ExpressionAssigned {
-						t.Fatalf(
+						test.Fatalf(
 							"the nullish arm is %#v after %#v, want the local the operand is declared into",
 							kept.WhenTrue,
 							effects.Body[0],
 						)
 					}
-					test := kept.Condition
+					condition := kept.Condition
 					if probe.null {
-						either, isOr := test.(ir.Binary)
+						either, isOr := condition.(ir.Binary)
 						if isNull, ok := either.Right.(ir.IsNull); !isOr ||
 							either.Operator != ir.Or ||
 							!ok ||
 							isNull.Value != ir.Expression(read) {
-							t.Fatalf("the test is %#v, want undefined or null of the local", kept.Condition)
+							test.Fatalf("the test is %#v, want undefined or null of the local", kept.Condition)
 						}
-						test = either.Left
+						condition = either.Left
 					}
-					if undefined, ok := test.(ir.IsUndefined); !ok || undefined.Value != ir.Expression(read) {
-						t.Fatalf("the test is %#v, want undefined of the local", kept.Condition)
+					if undefined, ok := condition.(ir.IsUndefined); !ok || undefined.Value != ir.Expression(read) {
+						test.Fatalf("the test is %#v, want undefined of the local", kept.Condition)
 					}
 					cast, ok := kept.WhenNot.(ir.CheckedCast)
 					if !ok || cast.Value != ir.Expression(read) || cast.Field != probe.field {
-						t.Fatalf(
+						test.Fatalf(
 							"the present arm is %#v, want the inner cast's check of %s over the local",
 							kept.WhenNot,
 							probe.field,
 						)
 					}
 					if cast.Message != probe.message {
-						t.Fatalf("message %q, want %q", cast.Message, probe.message)
+						test.Fatalf("message %q, want %q", cast.Message, probe.message)
 					}
 					return true
 				})
 			}
 			if composed != 1 {
-				t.Fatalf("got %d composed casts, want 1", composed)
+				test.Fatalf("got %d composed casts, want 1", composed)
 			}
 		})
 	}

@@ -1,6 +1,7 @@
 package lower
 
 import (
+	"fmt"
 	"math"
 	"reflect"
 
@@ -23,12 +24,12 @@ var errorClasses = []string{"Error", "TypeError", "RangeError", "ReferenceError"
 
 // errorClass names the built-in Error class a new expression makes, or "" for any other node.
 func (lowering *lowering) errorClass(node *ast.Node) string {
-	node = ast.SkipParentheses(node)
-	if node.Kind != ast.KindNewExpression {
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind != ast.KindNewExpression {
 		return ""
 	}
 	for _, class := range errorClasses {
-		if lowering.isLibraryGlobal(node.AsNewExpression().Expression, class) {
+		if lowering.isLibraryGlobal(unwrapped.AsNewExpression().Expression, class) {
 			return class
 		}
 	}
@@ -55,14 +56,14 @@ func (lowering *lowering) throwStatement(node *ast.Node) ([]ir.Statement, error)
 		if value == nil {
 			return false
 		}
-		value = ast.SkipParentheses(value)
-		if value.Kind == ast.KindNewExpression {
-			return lowering.errorClass(value) != ""
+		unwrapped := ast.SkipParentheses(value)
+		if unwrapped.Kind == ast.KindNewExpression {
+			return lowering.errorClass(unwrapped) != ""
 		}
-		if !ast.IsIdentifier(value) {
+		if !ast.IsIdentifier(unwrapped) {
 			return false
 		}
-		symbol := lowering.symbol(value)
+		symbol := lowering.symbol(unwrapped)
 		if symbol == nil || seen[symbol] || len(symbol.Declarations) != 1 {
 			return false
 		}
@@ -370,7 +371,12 @@ func (lowering *lowering) throwsOut(statements []ir.Statement) bool {
 				found = true
 			}
 		case ir.CallClosure, ir.ArrayMap, ir.ArrayVisit, ir.ArrayReduce, ir.MapForEach:
-			if lowering.result.ClosureMayThrow(node.(ir.Expression)) {
+			expression, isExpression := node.(ir.Expression)
+			if !isExpression {
+				// Invariant: every type this case names is an ir.Expression.
+				panic(fmt.Sprintf("lower: a %T among the closure calls is no ir.Expression", node))
+			}
+			if lowering.result.ClosureMayThrow(expression) {
 				found = true
 			}
 		case ir.ArrayFrom:
@@ -397,6 +403,8 @@ func (lowering *lowering) throwsOut(statements []ir.Statement) bool {
 // libraryFailure names the first library call statements can reach, directly or through the
 // functions they call, that throws in JavaScript for some argument and isn't given a constant that
 // can't fail, or returns "".
+//
+// Mutates: visited is the walk's functions already read, shared through its recursion so each is read once.
 func (lowering *lowering) libraryFailure(statements []ir.Statement, visited map[int]bool) string {
 	failing := ""
 	callsClosures := false
@@ -473,7 +481,7 @@ func (lowering *lowering) libraryFailure(statements []ir.Statement, visited map[
 
 // walk visits every IR statement and expression in a value, depth first, while visit says to go on
 // into each. It doesn't go into a function's body: a call is visited as a call.
-func walk(value any, visit func(node any) bool) {
+func walk[Tree any](value Tree, visit func(node any) bool) {
 	walkValue(reflect.ValueOf(value), visit)
 }
 

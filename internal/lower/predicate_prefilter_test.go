@@ -27,7 +27,11 @@ func TestPredicatePrefilterSkipsOnlyOtherNames(test *testing.T) {
 	if loadError != nil {
 		test.Fatal(loadError)
 	}
-	var argument, declaration, sameName, otherName, propertyName *ast.Node
+	var argument *ast.Node
+	var declaration *ast.Node
+	var sameName *ast.Node
+	var otherName *ast.Node
+	var propertyName *ast.Node
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		switch {

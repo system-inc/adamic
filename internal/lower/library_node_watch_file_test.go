@@ -101,6 +101,7 @@ func TestNodeWatchFileCallbackViews(test *testing.T) {
 		{"unknown", "unknown", "hides a host object"},
 	} {
 		test.Run(parameter.name, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, `import * as fs from 'node:fs';
 function changed(curr:`+parameter.of+`,prev:fs.Stats):void{}
 fs.watchFile('x',{persistent:true,interval:10},changed);`)

@@ -23,37 +23,37 @@ func (rules *workerEnvironmentRules) kvRefused(node *ast.Node, form string) erro
 		Fix:   "read a declared environment binding and keep it in an exact const local or parameter",
 	}
 }
-func (rules *workerEnvironmentRules) kvSlot(n *ast.Node, subjectType *checker.Type) bool {
+func (rules *workerEnvironmentRules) kvSlot(slot *ast.Node, subjectType *checker.Type) bool {
 	if !rules.kv(subjectType) {
 		return false
 	}
-	switch n.Kind {
+	switch slot.Kind {
 	case ast.KindParameter:
-		declaration := n.AsParameterDeclaration()
-		return !ast.IsThisIdentifier(n.Name()) &&
+		declaration := slot.AsParameterDeclaration()
+		return !ast.IsThisIdentifier(slot.Name()) &&
 			declaration.QuestionToken == nil &&
 			declaration.DotDotDotToken == nil &&
-			!ast.HasSyntacticModifier(n, ast.ModifierFlagsParameterPropertyModifier)
+			!ast.HasSyntacticModifier(slot, ast.ModifierFlagsParameterPropertyModifier)
 	case ast.KindVariableDeclaration:
-		return n.Parent.Flags&ast.NodeFlagsConst != 0 && workerEnvironmentFunction(n) != nil
+		return slot.Parent.Flags&ast.NodeFlagsConst != 0 && workerEnvironmentFunction(slot) != nil
 	case ast.KindBindingElement:
-		for p := n.Parent; p != nil && !ast.IsFunctionLike(p); p = p.Parent {
-			if p.Kind == ast.KindParameter {
-				return rules.exact(rules.l.checker.GetTypeAtLocation(p))
+		for ancestor := slot.Parent; ancestor != nil && !ast.IsFunctionLike(ancestor); ancestor = ancestor.Parent {
+			if ancestor.Kind == ast.KindParameter {
+				return rules.exact(rules.l.checker.GetTypeAtLocation(ancestor))
 			}
-			if p.Kind == ast.KindVariableDeclaration {
-				return p.Name().Kind == ast.KindObjectBindingPattern &&
-					p.Initializer() != nil &&
-					rules.environmentValue(rules.l.checker.GetTypeAtLocation(p.Initializer())) &&
-					p.Parent.Flags&ast.NodeFlagsConst != 0 &&
-					workerEnvironmentFunction(p) != nil
+			if ancestor.Kind == ast.KindVariableDeclaration {
+				return ancestor.Name().Kind == ast.KindObjectBindingPattern &&
+					ancestor.Initializer() != nil &&
+					rules.environmentValue(rules.l.checker.GetTypeAtLocation(ancestor.Initializer())) &&
+					ancestor.Parent.Flags&ast.NodeFlagsConst != 0 &&
+					workerEnvironmentFunction(ancestor) != nil
 			}
 		}
 	case ast.KindPropertySignature:
 		if rules.environment != nil {
 			for _, symbol := range rules.l.checker.GetPropertiesOfType(rules.environment) {
 				for _, declaration := range symbol.Declarations {
-					if declaration == n {
+					if declaration == slot {
 						return true
 					}
 				}
@@ -63,16 +63,16 @@ func (rules *workerEnvironmentRules) kvSlot(n *ast.Node, subjectType *checker.Ty
 	return false
 }
 func (rules *workerEnvironmentRules) kvOrigin(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if (node.Kind == ast.KindPropertyAccessExpression || node.Kind == ast.KindElementAccessExpression) &&
-		rules.environmentValue(rules.l.checker.GetTypeAtLocation(node.Expression())) &&
-		rules.declared(node) {
+	unwrapped := ast.SkipParentheses(node)
+	if (unwrapped.Kind == ast.KindPropertyAccessExpression || unwrapped.Kind == ast.KindElementAccessExpression) &&
+		rules.environmentValue(rules.l.checker.GetTypeAtLocation(unwrapped.Expression())) &&
+		rules.declared(unwrapped) {
 		return true
 	}
-	if node.Kind != ast.KindIdentifier {
+	if unwrapped.Kind != ast.KindIdentifier {
 		return false
 	}
-	symbol := rules.l.checker.GetSymbolAtLocation(node)
+	symbol := rules.l.checker.GetSymbolAtLocation(unwrapped)
 	if symbol == nil {
 		return false
 	}
@@ -89,10 +89,11 @@ func (rules *workerEnvironmentRules) kvFunction(symbol *ast.Symbol) bool {
 	if symbol == nil {
 		return false
 	}
+	resolved := symbol
 	if symbol.Flags&ast.SymbolFlagsAlias != 0 {
-		symbol = rules.l.checker.GetAliasedSymbol(symbol)
+		resolved = rules.l.checker.GetAliasedSymbol(symbol)
 	}
-	for _, declaration := range symbol.Declarations {
+	for _, declaration := range resolved.Declarations {
 		if !ast.IsFunctionLike(declaration) {
 			continue
 		}
@@ -145,11 +146,11 @@ func (rules *workerEnvironmentRules) noteCapability(node *ast.Node, subjectType 
 	}
 }
 func (rules *workerEnvironmentRules) envOrigin(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind != ast.KindIdentifier {
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind != ast.KindIdentifier {
 		return false
 	}
-	symbol := rules.l.checker.GetSymbolAtLocation(node)
+	symbol := rules.l.checker.GetSymbolAtLocation(unwrapped)
 	if symbol == nil || !rules.exact(rules.l.checker.GetTypeOfSymbol(symbol)) {
 		return false
 	}

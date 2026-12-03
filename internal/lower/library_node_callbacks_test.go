@@ -75,6 +75,7 @@ func TestNodeHostCallbackParameterViews(test *testing.T) {
 		{"any", "any", "a value of type any: any has no proven type"},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(
 				test,
 				prefix+`function listener(curr: `+probe.parameter+`):void{} hand(listener);`,
@@ -137,6 +138,7 @@ func TestNodeHostCallbackDirectionAndSignaturePositions(test *testing.T) {
 	}
 	for _, probe := range probes {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			source := `import type {Stats} from 'node:fs'; declare const own: ` +
 				probe.own +
 				`; declare const view: ` +
@@ -197,6 +199,13 @@ func TestNodeRegisteredCallbacksFindAHandedHostObject(test *testing.T) {
 	}
 }
 
+// nodeRegistrableKinds are the declarations a registered name can spell.
+var nodeRegistrableKinds = map[ast.Kind]bool{
+	ast.KindFunctionDeclaration: true, ast.KindVariableDeclaration: true, ast.KindClassDeclaration: true,
+	ast.KindInterfaceDeclaration: true, ast.KindPropertySignature: true, ast.KindMethodSignature: true,
+	ast.KindPropertyDeclaration: true, ast.KindMethodDeclaration: true,
+}
+
 // nodeRegisteredDeclarations loads a program that brings in the Node library files, and resolves
 // each name in registered to the symbol whose declaration nodeLibraryName spells that way.
 func nodeRegisteredDeclarations(test *testing.T, registered map[string]bool) (*lowering, map[string]*ast.Symbol) {
@@ -251,13 +260,6 @@ func nodeRegisteredDeclarations(test *testing.T, registered map[string]bool) (*l
 	return lowering, resolved
 }
 
-// nodeRegistrableKinds are the declarations a registered name can spell.
-var nodeRegistrableKinds = map[ast.Kind]bool{
-	ast.KindFunctionDeclaration: true, ast.KindVariableDeclaration: true, ast.KindClassDeclaration: true,
-	ast.KindInterfaceDeclaration: true, ast.KindPropertySignature: true, ast.KindMethodSignature: true,
-	ast.KindPropertyDeclaration: true, ast.KindMethodDeclaration: true,
-}
-
 // nodeCallbackHostObject is the first host object a member hands the program through a callback,
 // as "a Readable to its listener", or "".
 func (lowering *lowering) nodeCallbackHostObject(member *ast.Symbol) string {
@@ -286,25 +288,26 @@ func (lowering *lowering) nodeHeldHostObject(proven *checker.Type, depth int) *c
 	if proven == nil || depth > 8 {
 		return nil
 	}
-	proven = lowering.checker.GetNonNullableType(proven)
+	nonNullable := lowering.checker.GetNonNullableType(proven)
 	// A generic's slot is judged by its constraint before nodeHostObject is asked: a type parameter
 	// declared in a Node file carries a Node library name (setTimeout's TArgs is node:timers.TArgs),
 	// so nodeHostObject would call the parameter itself a host object, where it holds only what its
 	// constraint can.
-	if proven.Flags()&(checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess) != 0 {
-		if constraint := lowering.checker.GetBaseConstraintOfType(proven); constraint != nil && constraint != proven {
+	if nonNullable.Flags()&(checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess) != 0 {
+		constraint := lowering.checker.GetBaseConstraintOfType(nonNullable)
+		if constraint != nil && constraint != nonNullable {
 			return lowering.nodeHeldHostObject(constraint, depth+1)
 		}
 		return nil
 	}
-	if _, host := lowering.nodeHostObject(proven); host {
-		return proven
+	if _, host := lowering.nodeHostObject(nonNullable); host {
+		return nonNullable
 	}
 	members := []*checker.Type{}
-	if proven.Flags()&checker.TypeFlagsUnion != 0 {
-		members = proven.Types()
-	} else if lowering.checker.IsArrayType(proven) || checker.IsTupleType(proven) {
-		members = lowering.checker.GetTypeArguments(proven)
+	if nonNullable.Flags()&checker.TypeFlagsUnion != 0 {
+		members = nonNullable.Types()
+	} else if lowering.checker.IsArrayType(nonNullable) || checker.IsTupleType(nonNullable) {
+		members = lowering.checker.GetTypeArguments(nonNullable)
 	}
 	for _, member := range members {
 		if host := lowering.nodeHeldHostObject(member, depth+1); host != nil {

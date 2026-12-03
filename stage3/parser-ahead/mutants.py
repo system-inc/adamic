@@ -7,7 +7,7 @@ source=p.read_text()
 mutants={
  'branch-union':('yes.written[field] && no.written[field]','yes.written[field] || no.written[field]'),
  'omit-escape-missing':('analysis.result.BeforeEscape[field] = false','analysis.result.BeforeEscape[field] = true'),
- 'erase-earlier-read':('Checked: !state.written[node.Name().Text()] || state.escaped', 'Checked: false'),
+ 'erase-earlier-read':('Checked: !state.written[unwrapped.Name().Text()] || state.escaped', 'Checked: false'),
  'trust-assertion':('return !forged &&\n\t\tinterfaceScalar(actual)', 'return (forged || !forged) &&\n\t\tinterfaceScalar(actual)'),
 }
 rows=[]

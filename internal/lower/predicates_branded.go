@@ -54,8 +54,8 @@ type brandedViewKey struct{ source, target *checker.Type }
 func (lowering *lowering) brandedSupertypeViews(node *ast.Node, source, target *checker.Type) error {
 	proofs := lowering.proofs()
 	key := brandedViewKey{source, target}
-	if err, done := proofs.brandedViews[key]; done {
-		return predicateFailureCopy(err)
+	if storedError, done := proofs.brandedViews[key]; done {
+		return predicateFailureCopy(storedError)
 	}
 	registerBrandedSupertypeViewsError := lowering.registerBrandedSupertypeViews(node, source, target)
 	proofs.brandedViews[key] = registerBrandedSupertypeViewsError
@@ -65,30 +65,32 @@ func (lowering *lowering) brandedSupertypeViews(node *ast.Node, source, target *
 // brandedMembership is whether target's membership check, as predicateMembership builds it, holds a
 // branded supertype's: through a union's members or an array's elements, it can't be negated. visited
 // ends a recursive alias, such as `type Nodes = Identifier | Nodes[]`, on its second visit.
+//
+// Mutates: visited is the walk's types already met, shared through its recursion so a recursive alias ends.
 func (lowering *lowering) brandedMembership(target *checker.Type, visited map[*checker.Type]bool) bool {
-	target = lowering.concrete(target)
-	if visited[target] {
+	concrete := lowering.concrete(target)
+	if visited[concrete] {
 		return false
 	}
-	visited[target] = true
-	if target.Flags()&checker.TypeFlagsUnion != 0 {
-		for _, member := range target.Types() {
+	visited[concrete] = true
+	if concrete.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, member := range concrete.Types() {
 			if lowering.brandedMembership(member, visited) {
 				return true
 			}
 		}
 		return false
 	}
-	if lowering.isArrayType(target) {
-		return lowering.brandedMembership(lowering.elementTypeOfArray(target), visited)
+	if lowering.isArrayType(concrete) {
+		return lowering.brandedMembership(lowering.elementTypeOfArray(concrete), visited)
 	}
-	if base, _ := lowering.brandedRefinement(target); base != nil {
+	if base, _ := lowering.brandedRefinement(concrete); base != nil {
 		return true
 	}
-	return target.Flags()&checker.TypeFlagsObject != 0 &&
-		!isClassInstance(target) &&
-		lowering.fieldLiteral(target, "kind") == nil &&
-		lowering.brandedSupertype(target)
+	return concrete.Flags()&checker.TypeFlagsObject != 0 &&
+		!isClassInstance(concrete) &&
+		lowering.fieldLiteral(concrete, "kind") == nil &&
+		lowering.brandedSupertype(concrete)
 }
 
 // brandedRefinement splits a branded base with refined parts, tsc's NamedDeclaration & { name:
@@ -742,8 +744,9 @@ func (lowering *lowering) brandedChainUse(use, top *ast.Node, declared *checker.
 // brandedChainTop is the outermost expression a chain of `||` and `&&` makes around node, through
 // parentheses, or node itself when it's no operand of one.
 func brandedChainTop(node *ast.Node) *ast.Node {
-	for node.Parent != nil {
-		parent := node.Parent
+	top := node
+	for top.Parent != nil {
+		parent := top.Parent
 		if parent.Kind == ast.KindBinaryExpression {
 			operator := parent.AsBinaryExpression().OperatorToken.Kind
 			if operator != ast.KindBarBarToken && operator != ast.KindAmpersandAmpersandToken {
@@ -752,9 +755,9 @@ func brandedChainTop(node *ast.Node) *ast.Node {
 		} else if parent.Kind != ast.KindParenthesizedExpression {
 			break
 		}
-		node = parent
+		top = parent
 	}
-	return node
+	return top
 }
 
 // brandedChainReturner is the function whose result value is, when value is an arrow's expression body or
@@ -861,6 +864,8 @@ func (lowering *lowering) brandedIntersectionReceiver(receiver *checker.Type) *c
 // mentionsTypeParameter is whether `subjectType` is instantiable, or names an instantiable type through a union's or
 // intersection's members, its alias's type arguments, or a reference's type arguments, as Readonly<T>
 // and Holder<K> do. visited ends a recursive type on its second visit.
+//
+// Mutates: visited is the walk's types already met, shared through its recursion so a recursive type ends.
 func (lowering *lowering) mentionsTypeParameter(subjectType *checker.Type, visited map[*checker.Type]bool) bool {
 	if visited[subjectType] {
 		return false

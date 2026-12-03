@@ -57,6 +57,8 @@ import (
 // T extends Options binds T to its own type, extra and all, and Options never sees extra. It's the
 // checker's own, pulled from its package as generic_function_value.go pulls instantiateSignatureInContextOf.
 //
+// Unsafe: the checker go.mod pins declares getRegularTypeOfObjectLiteral(t *Type) *Type, the signature this repeats,
+// and builds the regular type through its own cache, as it does for its own calls.
 //go:linkname regularTypeOfObjectLiteral github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getRegularTypeOfObjectLiteral
 func regularTypeOfObjectLiteral(receiver *checker.Checker, proven *checker.Type) *checker.Type
 
@@ -96,12 +98,12 @@ func (lowering *lowering) constraintRelation(binding typeArgumentBinding) error 
 		}
 		return lowering.boundRecordStorage(binding)
 	}
-	judged, err := lowering.boundArgumentsRefusal(binding)
-	if err == nil && !judged {
-		err = lowering.judgeBinding(binding.site, nil, binding.argument, binding.constraint)
+	judged, bindingError := lowering.boundArgumentsRefusal(binding)
+	if bindingError == nil && !judged {
+		bindingError = lowering.judgeBinding(binding.site, nil, binding.argument, binding.constraint)
 	}
-	if err != nil {
-		return err
+	if bindingError != nil {
+		return bindingError
 	}
 	return lowering.boundRecordStorage(binding)
 }
@@ -262,15 +264,16 @@ func (lowering *lowering) judgeBinding(where, value *ast.Node, source, target *c
 	if target.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
 		return nil // Nothing is read through an any or an unknown that a value can hide or be written.
 	}
+	unwrapped := value
 	if value != nil {
-		value = ast.SkipParentheses(value)
-		switch value.Kind {
+		unwrapped = ast.SkipParentheses(value)
+		switch unwrapped.Kind {
 		case ast.KindObjectLiteralExpression:
-			return lowering.judgeBoundObject(value, target)
+			return lowering.judgeBoundObject(unwrapped, target)
 		case ast.KindArrayLiteralExpression:
-			return lowering.judgeBoundArray(value, target)
+			return lowering.judgeBoundArray(unwrapped, target)
 		case ast.KindConditionalExpression:
-			conditional := value.AsConditionalExpression()
+			conditional := unwrapped.AsConditionalExpression()
 			for _, branch := range []*ast.Node{conditional.WhenTrue, conditional.WhenFalse} {
 				if judgeBindingError := lowering.judgeBinding(
 					branch,
@@ -285,8 +288,8 @@ func (lowering *lowering) judgeBinding(where, value *ast.Node, source, target *c
 		}
 	}
 	var found *widening
-	if value != nil {
-		found = lowering.freshOrWidened(value, source, target)
+	if unwrapped != nil {
+		found = lowering.freshOrWidened(unwrapped, source, target)
 	} else {
 		found = lowering.widened(source, target, map[[2]*checker.Type]bool{})
 	}
@@ -294,8 +297,8 @@ func (lowering *lowering) judgeBinding(where, value *ast.Node, source, target *c
 		return lowering.wideningRefusal(where, source, target, found)
 	}
 	var hidden *optionalWidening
-	if value != nil {
-		hidden = lowering.optionalValue(value, target)
+	if unwrapped != nil {
+		hidden = lowering.optionalValue(unwrapped, target)
 	} else {
 		hidden = lowering.optionalWidened(source, target, nil, map[[2]*checker.Type]bool{})
 	}

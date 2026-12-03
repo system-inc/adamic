@@ -321,6 +321,8 @@ func (lowering *lowering) viewWalkCompared(
 			lowering.viewWalkPlaces(targets(lowering.sourceSlotWrites)))
 	}
 	if len(differences) != 0 {
+		// Invariant: the indexed walk answers for every view what the whole walk does (#q1hyhzc), which this
+		// comparison, run only where a test turns it on, holds it to.
 		panic("view walk comparison (#q1hyhzc): the indexed walk of the view at " +
 			lowering.program.Where(node) +
 			" isn't the whole walk's; " +

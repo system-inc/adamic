@@ -118,6 +118,8 @@ type graphViewGuardRow struct {
 
 // judgeGraphViewGuardRows sets each row's view alone on a kept lowering and runs the guard with a
 // new finder, so no row's relation or field caches answer for another's.
+//
+// Mutates: lowered is the kept lowering, whose viewSources each row sets to its own view before the guard runs.
 func judgeGraphViewGuardRows(
 	test *testing.T,
 	lowered *lowering,

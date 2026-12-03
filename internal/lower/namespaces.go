@@ -457,16 +457,17 @@ func (lowering *lowering) namespaceInitialization(modules []*ast.SourceFile) err
 // direct functions and immutable initializer chains identify a single body.
 func (lowering *lowering) namespaceCallable(callee *ast.Node) *ast.Node {
 	seen := map[*ast.Symbol]bool{}
-	for callee != nil {
-		callee = ast.SkipParentheses(callee)
-		if branch := lowering.literalCallableBranch(callee); branch != nil {
-			callee = branch
+	current := callee
+	for current != nil {
+		current = ast.SkipParentheses(current)
+		if branch := lowering.literalCallableBranch(current); branch != nil {
+			current = branch
 			continue
 		}
-		if callee.Kind == ast.KindArrowFunction || callee.Kind == ast.KindFunctionExpression {
-			return callee
+		if current.Kind == ast.KindArrowFunction || current.Kind == ast.KindFunctionExpression {
+			return current
 		}
-		symbol := lowering.symbol(callee)
+		symbol := lowering.symbol(current)
 		if symbol == nil || seen[symbol] || symbol.ValueDeclaration == nil {
 			return nil
 		}
@@ -484,12 +485,12 @@ func (lowering *lowering) namespaceCallable(callee *ast.Node) *ast.Node {
 			if declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
 				return nil
 			}
-			callee = declaration.Initializer()
+			current = declaration.Initializer()
 		case ast.KindPropertyAssignment:
 			if !lowering.checker.IsReadonlySymbol(symbol) {
 				return nil
 			}
-			callee = declaration.Initializer()
+			current = declaration.Initializer()
 		default:
 			return nil
 		}
@@ -523,13 +524,16 @@ func (lowering *lowering) namespaceReadyLocal(declaration *ast.Node) int {
 
 func (lowering *lowering) namespaceReadyReads(node *ast.Node, writing bool) []ir.Expression {
 	checks := []ir.Expression{}
-	for node != nil && ast.SkipParentheses(node).Kind == ast.KindPropertyAccessExpression {
-		node = ast.SkipParentheses(node)
-		member := node.Name().Text()
-		setting := writing
-		writing = false
-		node = ast.SkipParentheses(node.Expression())
-		if declaration := lowering.namespaceDeclaration(node); declaration != nil && namespaceRuntime(declaration) {
+	// Only the outermost member is written; every namespace under it is read.
+	written := writing
+	access := node
+	for access != nil && ast.SkipParentheses(access).Kind == ast.KindPropertyAccessExpression {
+		access = ast.SkipParentheses(access)
+		member := access.Name().Text()
+		setting := written
+		written = false
+		access = ast.SkipParentheses(access.Expression())
+		if declaration := lowering.namespaceDeclaration(access); declaration != nil && namespaceRuntime(declaration) {
 			message := "TypeError: Cannot read properties of undefined (reading '" + member + "')"
 			if setting {
 				message = "TypeError: Cannot set properties of undefined (setting '" + member + "')"
@@ -573,11 +577,12 @@ func (lowering *lowering) namespaceReadyCall(node *ast.Node, value ir.Expression
 	for _, check := range checks {
 		body = append(body, ir.Evaluate{Value: check})
 	}
+	result := value
 	if value.Type() == 0 {
 		body = append(body, ir.Evaluate{Value: value})
-		value = ir.Undefined{}
+		result = ir.Undefined{}
 	}
-	return ir.Effects{Body: body, Result: value}
+	return ir.Effects{Body: body, Result: result}
 }
 
 // namespaceVariable identifies direct singleton storage, excluding function-local var.

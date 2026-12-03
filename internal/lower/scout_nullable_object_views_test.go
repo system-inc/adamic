@@ -25,6 +25,7 @@ func TestNullableObjectUnionUsesGraphOwnership(test *testing.T) {
 	test.Parallel()
 	const source = `interface Link {next:Link|null|undefined} const link:Link={next:null}; link.next=link;`
 	test.Run("untagged lookup stays NotYet", func(test *testing.T) {
+		test.Parallel()
 		_, lowerSourceError := lowerSource(test, source+
 			`interface Item {readonly name:string} const old:readonly (Item|null)[]=[null]; console.log(String(old[0]===null));`)
 		var pending *NotYet
@@ -35,6 +36,7 @@ func TestNullableObjectUnionUsesGraphOwnership(test *testing.T) {
 		test.Logf("tag hazard remains refused: %s", pending.What)
 	})
 	test.Run("graph ownership agrees with Node", func(test *testing.T) {
+		test.Parallel()
 		graphAccepted(test, source)
 		graphAccepted(test, source+`console.log(String(link.next===link));`)
 		test.Log("original and observable cycle agree with Node, JavaScript, sanitized native, and leak checks")

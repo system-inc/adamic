@@ -47,7 +47,8 @@ func (lowering *lowering) rangeArraysPresent() bool {
 // those are walked; every other file is walked whole, since an interface may be declared in a function's body.
 func (lowering *lowering) nodeArrayDeclared() bool {
 	seen := map[*ast.Symbol]bool{}
-	var statements, whole ast.Visitor
+	var statements ast.Visitor
+	var whole ast.Visitor
 	statements = func(node *ast.Node) bool {
 		switch node.Kind {
 		case ast.KindInterfaceDeclaration:
@@ -79,6 +80,8 @@ func (lowering *lowering) nodeArrayDeclared() bool {
 // its ancestry, as nodeArrayBase finds one, and pos and end among its properties. Array and ReadonlyArray
 // themselves are no NodeArray (nodeArrayLayoutOf). A declaration with no extends clause is passed over, since
 // the symbol's declaration that has one is visited too.
+//
+// Mutates: seen is nodeArrayDeclared's interfaces already judged, which each declaration of one symbol shares.
 func (lowering *lowering) nodeArrayInterface(node *ast.Node, seen map[*ast.Symbol]bool) bool {
 	if len(nodesOf(node.AsInterfaceDeclaration().HeritageClauses)) == 0 {
 		return false
@@ -151,22 +154,22 @@ func (lowering *lowering) rangeShapeAsked(proven *checker.Type) bool {
 // range type held as one, or a union with such a member. A type parameter no instantiation fixed may be one,
 // so it fails closed.
 func (lowering *lowering) holdsRangeUnion(proven *checker.Type) bool {
-	proven = lowering.concrete(proven)
-	if proven == nil {
+	concrete := lowering.concrete(proven)
+	if concrete == nil {
 		return false
 	}
-	if proven.Flags()&checker.TypeFlagsTypeParameter != 0 {
+	if concrete.Flags()&checker.TypeFlagsTypeParameter != 0 {
 		return true
 	}
-	if proven.Flags()&checker.TypeFlagsUnion != 0 {
-		for _, member := range proven.Types() {
+	if concrete.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, member := range concrete.Types() {
 			if lowering.holdsRangeUnion(member) {
 				return true
 			}
 		}
 		return false
 	}
-	return lowering.rangeHeldAsUnion(proven)
+	return lowering.rangeHeldAsUnion(concrete)
 }
 
 // rangeWhereObjectGoes is the stop for a value held as a range type's Union going where its slot holds an

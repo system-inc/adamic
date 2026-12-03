@@ -56,10 +56,10 @@ const intlCollatorOnly = `(only tsc's { usage: "sort", sensitivity: "variant", n
 // isIntlCollator reports whether node is the library's Intl.Collator, its constructor read off the
 // Intl global.
 func (lowering *lowering) isIntlCollator(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	return node.Kind == ast.KindPropertyAccessExpression &&
-		node.Name().Text() == "Collator" &&
-		lowering.isLibraryGlobal(node.AsPropertyAccessExpression().Expression, "Intl")
+	unwrapped := ast.SkipParentheses(node)
+	return unwrapped.Kind == ast.KindPropertyAccessExpression &&
+		unwrapped.Name().Text() == "Collator" &&
+		lowering.isLibraryGlobal(unwrapped.AsPropertyAccessExpression().Expression, "Intl")
 }
 
 // isIntlCollatorType reports whether a type is the library's Intl.Collator, the interface a collator

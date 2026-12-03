@@ -337,7 +337,8 @@ func (lowering *lowering) checkIterableViews() error {
 		reaches := graph.ReachingAllocations(proven)
 		unproven := slices.Clone(reaches.Reasons)
 		var differently []string
-		var generators, builtins []iterableOrigin
+		var generators []iterableOrigin
+		var builtins []iterableOrigin
 		collections := false
 		for _, number := range reaches.Sites {
 			if number < 1 || number > len(origins) {
@@ -515,10 +516,11 @@ func (lowering *lowering) checkGeneratorArguments() error {
 // wrapper is no read of a view: the parameter isn't mapped to it, and the proof doesn't see through
 // it.
 func iterableViewRead(iterated ir.Expression) (ir.Read, bool) {
+	bare := iterated
 	if defined, isDefined := iterated.(ir.Defined); isDefined {
-		iterated = defined.Value
+		bare = defined.Value
 	}
-	read, isRead := iterated.(ir.Read)
+	read, isRead := bare.(ir.Read)
 	return read, isRead
 }
 
@@ -839,7 +841,8 @@ func (lowering *lowering) oneGeneratorFunction(view iterableView, generators []i
 func (lowering *lowering) dispatchView(view iterableView, functions []int, builtin builtinDispatch) error {
 	held := ir.Read{Local: view.holder, Of: ir.Object}
 	var yields ir.Type
-	var step, index ir.Read
+	var step ir.Read
+	var index ir.Read
 	if len(functions) != 0 {
 		// generatorFunctions has held every function's yields to the first's.
 		yields = lowering.result.Functions[functions[0]].Yields

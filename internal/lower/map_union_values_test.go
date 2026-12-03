@@ -42,6 +42,7 @@ func TestMapUnionValueBoundaries(test *testing.T) {
 		{"union_keys", `const map = new Map<string | number, string>();`, "a Map whose keys", false},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, probe.source)
 			if probe.refused {
 				var refused *Refused

@@ -54,12 +54,12 @@ func TestInspectorDoomedGateSeesImportedModule(test *testing.T) {
 	if len(program.Files()) != 1 {
 		test.Fatal("the second module must not be a named root")
 	}
-	p, lowerError := Lower(test.Context(), program)
+	lowered, lowerError := Lower(test.Context(), program)
 	if lowerError != nil {
 		test.Fatalf("inspector require in a second module: %v", lowerError)
 	}
 	const message = `node:inspector.Session.post was reached through session, whose require("inspector") throws on every host Adamic targets`
-	if !slices.Contains(p.Strings, message) {
+	if !slices.Contains(lowered.Strings, message) {
 		test.Fatal("the graph gate lost the imported module's doomed-use Panic")
 	}
 }

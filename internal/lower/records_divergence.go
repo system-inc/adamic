@@ -91,31 +91,31 @@ func init() {
 }
 
 func (lowering *lowering) recordAccessPrototypeKey(node *ast.Node) string {
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindPropertyAccessExpression {
-		name := node.Name().Text()
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind == ast.KindPropertyAccessExpression {
+		name := unwrapped.Name().Text()
 		if recordPrototypeName(name) {
 			return name
 		}
 		return ""
 	}
-	return lowering.recordPrototypeKey(node.AsElementAccessExpression().ArgumentExpression, 0)
+	return lowering.recordPrototypeKey(unwrapped.AsElementAccessExpression().ArgumentExpression, 0)
 }
 func (lowering *lowering) recordPrototypeKey(node *ast.Node, depth int) string {
 	if node == nil || depth > 12 {
 		return ""
 	}
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindStringLiteral || node.Kind == ast.KindNoSubstitutionTemplateLiteral {
-		if recordPrototypeName(node.Text()) {
-			return node.Text()
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind == ast.KindStringLiteral || unwrapped.Kind == ast.KindNoSubstitutionTemplateLiteral {
+		if recordPrototypeName(unwrapped.Text()) {
+			return unwrapped.Text()
 		}
 		return ""
 	}
-	if !ast.IsIdentifier(node) {
+	if !ast.IsIdentifier(unwrapped) {
 		return ""
 	}
-	symbol := lowering.symbol(node)
+	symbol := lowering.symbol(unwrapped)
 	if symbol == nil || len(symbol.Declarations) != 1 {
 		return ""
 	}
@@ -138,18 +138,18 @@ func (lowering *lowering) recordPrototypeKey(node *ast.Node, depth int) string {
 	}
 	result := ""
 	var visit ast.Visitor
-	visit = func(node *ast.Node) bool {
-		if node.Kind == ast.KindCallExpression {
-			signature := lowering.checker.GetResolvedSignature(node)
-			args := node.AsCallExpression().Arguments.Nodes
-			if signature != nil && signature.Declaration() == owner && index < len(args) {
-				if key := lowering.recordPrototypeKey(args[index], depth+1); key != "" {
+	visit = func(child *ast.Node) bool {
+		if child.Kind == ast.KindCallExpression {
+			signature := lowering.checker.GetResolvedSignature(child)
+			arguments := child.AsCallExpression().Arguments.Nodes
+			if signature != nil && signature.Declaration() == owner && index < len(arguments) {
+				if key := lowering.recordPrototypeKey(arguments[index], depth+1); key != "" {
 					result = key
 					return true
 				}
 			}
 		}
-		return node.ForEachChild(visit)
+		return child.ForEachChild(visit)
 	}
 	for _, file := range lowering.program.CompilerProgram().GetSourceFiles() {
 		if result != "" {
@@ -162,24 +162,24 @@ func (lowering *lowering) recordPrototypeKey(node *ast.Node, depth int) string {
 	return result
 }
 func (lowering *lowering) recordExplicitOwn(receiver *ast.Node, key string) bool {
-	receiver = ast.SkipParentheses(receiver)
-	if ast.IsIdentifier(receiver) {
-		symbol := lowering.symbol(receiver)
+	object := ast.SkipParentheses(receiver)
+	if ast.IsIdentifier(object) {
+		symbol := lowering.symbol(object)
 		if symbol == nil ||
 			len(symbol.Declarations) != 1 ||
 			symbol.Declarations[0].Kind != ast.KindVariableDeclaration {
 			return false
 		}
-		receiver = symbol.Declarations[0].AsVariableDeclaration().Initializer
-		if receiver == nil {
+		initializer := symbol.Declarations[0].AsVariableDeclaration().Initializer
+		if initializer == nil {
 			return false
 		}
-		receiver = ast.SkipParentheses(receiver)
+		object = ast.SkipParentheses(initializer)
 	}
-	if receiver.Kind != ast.KindObjectLiteralExpression {
+	if object.Kind != ast.KindObjectLiteralExpression {
 		return false
 	}
-	for _, node := range receiver.AsObjectLiteralExpression().Properties.Nodes {
+	for _, node := range object.AsObjectLiteralExpression().Properties.Nodes {
 		if node.Kind != ast.KindPropertyAssignment {
 			continue
 		}
@@ -223,25 +223,25 @@ func (lowering *lowering) recordInterveningMutation(node *ast.Node) bool {
 	}
 	found := false
 	var mutation ast.Visitor
-	mutation = func(n *ast.Node) bool {
-		if ast.IsFunctionLike(n) {
+	mutation = func(child *ast.Node) bool {
+		if ast.IsFunctionLike(child) {
 			return false
 		}
-		if n.Kind == ast.KindDeleteExpression && lowering.recordTarget(n.AsDeleteExpression().Expression) {
-			if lowering.symbol(ast.SkipParentheses(recordReceiver(n.AsDeleteExpression().Expression))) == symbol &&
-				lowering.recordSameSlot(n.AsDeleteExpression().Expression, node) {
+		if child.Kind == ast.KindDeleteExpression && lowering.recordTarget(child.AsDeleteExpression().Expression) {
+			if lowering.symbol(ast.SkipParentheses(recordReceiver(child.AsDeleteExpression().Expression))) == symbol &&
+				lowering.recordSameSlot(child.AsDeleteExpression().Expression, node) {
 				found = true
 			}
 		}
-		if n.Kind == ast.KindBinaryExpression &&
-			n.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken &&
-			lowering.recordTarget(n.AsBinaryExpression().Left) {
-			if lowering.symbol(ast.SkipParentheses(recordReceiver(n.AsBinaryExpression().Left))) == symbol &&
-				lowering.recordSameSlot(n.AsBinaryExpression().Left, node) {
+		if child.Kind == ast.KindBinaryExpression &&
+			child.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken &&
+			lowering.recordTarget(child.AsBinaryExpression().Left) {
+			if lowering.symbol(ast.SkipParentheses(recordReceiver(child.AsBinaryExpression().Left))) == symbol &&
+				lowering.recordSameSlot(child.AsBinaryExpression().Left, node) {
 				found = true
 			}
 		}
-		return n.ForEachChild(mutation)
+		return child.ForEachChild(mutation)
 	}
 	var calls ast.Visitor
 	calls = func(node *ast.Node) bool {
@@ -268,14 +268,14 @@ func (lowering *lowering) recordInterveningMutation(node *ast.Node) bool {
 // Restrict invalidation to the same literal slot, rather than every mutation of
 // its container. Unrelated record writes preserve a scalar narrowing.
 func (lowering *lowering) recordSameSlot(left, right *ast.Node) bool {
-	key := func(n *ast.Node) string {
-		n = ast.SkipParentheses(n)
-		if n.Kind == ast.KindPropertyAccessExpression {
-			return n.Name().Text()
+	key := func(access *ast.Node) string {
+		unwrapped := ast.SkipParentheses(access)
+		if unwrapped.Kind == ast.KindPropertyAccessExpression {
+			return unwrapped.Name().Text()
 		}
-		k := ast.SkipParentheses(n.AsElementAccessExpression().ArgumentExpression)
-		if k.Kind == ast.KindStringLiteral || k.Kind == ast.KindNoSubstitutionTemplateLiteral {
-			return k.Text()
+		argument := ast.SkipParentheses(unwrapped.AsElementAccessExpression().ArgumentExpression)
+		if argument.Kind == ast.KindStringLiteral || argument.Kind == ast.KindNoSubstitutionTemplateLiteral {
+			return argument.Text()
 		}
 		return ""
 	}

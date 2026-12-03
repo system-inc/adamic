@@ -43,11 +43,11 @@ func (lowering *lowering) sameWeakMethodSlots(from, to *checker.Type) bool {
 // target pointer. Indexing and for...of already load those handles correctly;
 // refuse only a callback call that needs the missing handle-to-target adapter.
 func (lowering *lowering) weakArrayCallback(node *ast.Node) error {
-	node = ast.SkipParentheses(node)
-	if node.Kind != ast.KindCallExpression {
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind != ast.KindCallExpression {
 		return nil
 	}
-	call := node.AsCallExpression()
+	call := unwrapped.AsCallExpression()
 	callee := ast.SkipParentheses(call.Expression)
 	if callee.Kind != ast.KindPropertyAccessExpression ||
 		!lowering.libraryMember(callee) ||
@@ -87,7 +87,7 @@ func (lowering *lowering) weakArrayCallback(node *ast.Node) error {
 				lowering.concrete(lowering.checker.GetTypeOfSymbol(parameters[index])),
 			)
 			if known && takes != ir.Weak {
-				return lowering.notYet(node, callee.Name().Text()+
+				return lowering.notYet(unwrapped, callee.Name().Text()+
 					" callback over narrowed Weak elements whose parameter needs handle-to-target conversion; use a loop with an explicit narrowed copy")
 			}
 		}

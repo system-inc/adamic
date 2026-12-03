@@ -6,7 +6,6 @@
 package lower
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
@@ -103,21 +102,21 @@ func (lowering *lowering) scanFindCycles(modules []*ast.SourceFile) error {
 		finder.use(proven, lowering.classNodeFor(proven))
 	}
 	// Program membership changes ownership only after every ordinary graph check passes.
-	if err := finder.graphTypes(modules); err != nil {
-		return err
+	if graphTypesError := finder.graphTypes(modules); graphTypesError != nil {
+		return graphTypesError
 	}
 	// JSON admission is a post-check added after the frozen cycle algorithm. Use its
 	// independently collected shapes and graph result without replacing that algorithm.
 	json := &cycleFinder{l: lowering, shapes: finder.shapes, shaped: finder.shaped}
-	if err := json.jsonReferenceReach(); err != nil {
-		return err
+	if jsonReferenceReachError := json.jsonReferenceReach(); jsonReferenceReachError != nil {
+		return jsonReferenceReachError
+	}
+	if resolveCountTypesError := lowering.resolveCountTypes(modules); resolveCountTypesError != nil {
+		return resolveCountTypesError
 	}
 	if lowering.programDiscovery {
-		lowering.resolveCountTypes(modules)
 		lowering.programPlan = lowering.scanSelectProgramMembership(finder, modules)
-		return lowering.checkLazyViewReads()
 	}
-	lowering.resolveCountTypes(modules)
 	return lowering.checkLazyViewReads()
 }
 
@@ -617,8 +616,9 @@ func (finder *scanCycleFinder) related(one *checker.Type, other *checker.Type) b
 	// A fresh literal is related by its regular widened type, as shape holds it beside the fresh one
 	// (the census): the relation judges a fresh type for excess properties, so { name, back } as Named would
 	// otherwise never be what a value seen as Named reaches (#sbvnh96).
-	one, other = finder.l.relatedShape(one), finder.l.relatedShape(other)
-	return finder.l.checker.IsTypeAssignableTo(one, other) || finder.l.checker.IsTypeAssignableTo(other, one)
+	oneShape, otherShape := finder.l.relatedShape(one), finder.l.relatedShape(other)
+	return finder.l.checker.IsTypeAssignableTo(oneShape, otherShape) ||
+		finder.l.checker.IsTypeAssignableTo(otherShape, oneShape)
 }
 
 func (finder *scanCycleFinder) unproven(kind fresh.WriteKind, holder *checker.Type, name string) *fresh.Write {
@@ -659,16 +659,16 @@ func (finder *scanCycleFinder) graphTypes(modules []*ast.SourceFile) error {
 	// Graph regions don't follow record values, so a cycle through a record stays refused rather than seeded.
 	for _, proven := range finder.seen {
 		if finder.l.recordElement(proven) != nil {
-			if err := finder.slotsOf(proven); err != nil {
-				return err
+			if slotsOfError := finder.slotsOf(proven); slotsOfError != nil {
+				return slotsOfError
 			}
 		}
 	}
 	seeds := map[cycleNode]bool{}
 	for _, proven := range finder.seen {
-		seed, err := graphSeed(finder.slotsOf(proven))
-		if err != nil {
-			return err
+		seed, graphSeedError := graphSeed(finder.slotsOf(proven))
+		if graphSeedError != nil {
+			return graphSeedError
 		}
 		if seed {
 			seeds[cycleNode{proven: proven}] = true
@@ -1119,12 +1119,9 @@ func (finder *scanCycleFinder) graphAdoptionBoundary() error {
 func (finder *scanCycleFinder) graphFlows() {
 	program := finder.l.result
 	next := 0
-	program.Main = graphAllocationSites(reflect.ValueOf(program.Main), &next).Interface().([]ir.Statement)
+	program.Main = graphStatementSites(program.Main, &next)
 	for index := range program.Functions {
-		program.Functions[index].Body = graphAllocationSites(
-			reflect.ValueOf(program.Functions[index].Body),
-			&next,
-		).Interface().([]ir.Statement)
+		program.Functions[index].Body = graphStatementSites(program.Functions[index].Body, &next)
 	}
 
 	var graphType func(*checker.Type) bool
@@ -1185,8 +1182,8 @@ func (finder *scanCycleFinder) graphFlows() {
 			}
 			return false
 		}
-		args := finder.graphArguments(holder)
-		return argument < len(args) && graphType(args[argument])
+		arguments := finder.graphArguments(holder)
+		return argument < len(arguments) && graphType(arguments[argument])
 	}
 	// A counted aggregate can have graph-typed fields/elements. Seed those
 	// initializer slots individually, rather than promoting its whole payload.
@@ -1237,64 +1234,64 @@ func (finder *scanCycleFinder) graphFlows() {
 	}
 	collect := func(body []ir.Statement, function int) {
 		walk(body, func(node any) bool {
-			switch value := node.(type) {
+			switch node := node.(type) {
 			case ir.Declare:
-				members(value.Value, finder.l.localTypes[value.Local])
-				sources[value.Local+1] = append(sources[value.Local+1], value.Value)
+				members(node.Value, finder.l.localTypes[node.Local])
+				sources[node.Local+1] = append(sources[node.Local+1], node.Value)
 			case ir.Assign:
-				members(value.Value, finder.l.localTypes[value.Local])
-				sources[value.Local+1] = append(sources[value.Local+1], value.Value)
+				members(node.Value, finder.l.localTypes[node.Local])
+				sources[node.Local+1] = append(sources[node.Local+1], node.Value)
 			case ir.Return:
-				members(value.Value, returns[function])
+				members(node.Value, returns[function])
 				if function >= 0 {
-					sources[resultNode(function)] = append(sources[resultNode(function)], value.Value)
+					sources[resultNode(function)] = append(sources[resultNode(function)], node.Value)
 				}
 			case ir.Call:
-				for _, target := range program.CallTargets(value) {
+				for _, target := range program.CallTargets(node) {
 					if target < 0 || target >= len(program.Functions) {
 						continue
 					}
 					for index, parameter := range program.Functions[target].Parameters {
-						if index < len(value.Arguments) {
-							sources[parameter+1] = append(sources[parameter+1], value.Arguments[index])
+						if index < len(node.Arguments) {
+							sources[parameter+1] = append(sources[parameter+1], node.Arguments[index])
 						}
 					}
 				}
 			case ir.CallClosure:
-				targets := program.ClosureTargets(value)
+				targets := program.ClosureTargets(node)
 				if targets.Unknown {
 					// Opaque function values are a documented leak-only frontier.
 					break
 				}
 				for _, target := range targets.Functions {
 					for index, parameter := range program.Functions[target].Parameters {
-						if index < len(value.Arguments) {
-							sources[parameter+1] = append(sources[parameter+1], value.Arguments[index])
+						if index < len(node.Arguments) {
+							sources[parameter+1] = append(sources[parameter+1], node.Arguments[index])
 						}
 					}
 				}
 			case ir.SetProperty:
-				if slot(value.Site, value.Name, 0) {
-					pending = append(pending, value.Value)
+				if slot(node.Site, node.Name, 0) {
+					pending = append(pending, node.Value)
 				}
 			case ir.SetIndex:
-				if slot(value.Site, "", 0) {
-					pending = append(pending, value.Value)
+				if slot(node.Site, "", 0) {
+					pending = append(pending, node.Value)
 				}
 			case ir.ArrayPush:
-				if slot(value.Site, "", 0) {
-					pending = append(pending, value.Value)
+				if slot(node.Site, "", 0) {
+					pending = append(pending, node.Value)
 				}
 			case ir.MapSet:
-				if slot(value.Site, "", 0) {
-					pending = append(pending, value.Key)
+				if slot(node.Site, "", 0) {
+					pending = append(pending, node.Key)
 				}
-				if slot(value.Site, "", 1) {
-					pending = append(pending, value.Value)
+				if slot(node.Site, "", 1) {
+					pending = append(pending, node.Value)
 				}
 			case ir.SetAdd:
-				if slot(value.Site, "", 0) {
-					pending = append(pending, value.Value)
+				if slot(node.Site, "", 0) {
+					pending = append(pending, node.Value)
 				}
 			}
 			return true
@@ -1311,19 +1308,23 @@ func (finder *scanCycleFinder) graphFlows() {
 		}
 		value := reflect.ValueOf(expression)
 		if field := value.FieldByName("GraphTypes"); field.IsValid() {
-			ids := field.Interface().([]int)
+			ids, isIds := field.Interface().([]int)
+			if !isIds {
+				// Invariant: every IR expression with a GraphTypes field declares it a []int (ir.go).
+				panic(fmt.Sprintf("lower: %T's GraphTypes is a %s", expression, field.Type()))
+			}
 			program.GraphTypes[ids[len(ids)-1]] = true
 			return
 		}
-		switch value := expression.(type) {
+		switch expression := expression.(type) {
 		case ir.Read:
-			demand(value.Local + 1)
+			demand(expression.Local + 1)
 		case ir.Call:
-			for _, target := range program.CallTargets(value) {
+			for _, target := range program.CallTargets(expression) {
 				demand(resultNode(target))
 			}
 		case ir.CallClosure:
-			targets := program.ClosureTargets(value)
+			targets := program.ClosureTargets(expression)
 			if targets.Unknown {
 				return
 			}
@@ -1331,16 +1332,16 @@ func (finder *scanCycleFinder) graphFlows() {
 				demand(resultNode(target))
 			}
 		case ir.Conditional:
-			follow(value.WhenTrue)
-			follow(value.WhenNot)
+			follow(expression.WhenTrue)
+			follow(expression.WhenNot)
 		case ir.Box:
-			follow(value.Value)
+			follow(expression.Value)
 		case ir.Narrow:
-			follow(value.Value)
+			follow(expression.Value)
 		case ir.Unwrap:
-			follow(value.Value)
+			follow(expression.Value)
 		case ir.CheckedCast:
-			follow(value.Value)
+			follow(expression.Value)
 		}
 	}
 	for _, expression := range pending {
@@ -1848,32 +1849,6 @@ func (lowering *lowering) scanSelectProgramMembership(
 	return plan
 }
 
-func scanLowerWithOptions(callerContext context.Context, program *load.Program, options Options) (*ir.Program, error) {
-	files := program.Files()
-	if len(files) != 1 {
-		return nil, fmt.Errorf("lower: stage 0 compiles a program from one entry file, got %d", len(files))
-	}
-	entry := files[0]
-	// Stage 0 checks single-threaded, so one checker answers for every file.
-	typeChecker, release := program.Checker(callerContext, entry)
-	defer release()
-
-	var plan *programMembership
-	if options.ProgramRegion {
-		discovery, err := scanLowerChecked(program, typeChecker, entry, nil, true)
-		if err != nil {
-			return nil, err
-		}
-		plan = discovery.programPlan
-	}
-	built, err := scanLowerChecked(program, typeChecker, entry, plan, false, options.OwnershipQuery)
-	if err != nil {
-		return nil, err
-	}
-
-	return built.result, nil
-}
-
 func scanLowerChecked(
 	program *load.Program,
 	typeChecker *checker.Checker,
@@ -1898,7 +1873,7 @@ func scanLowerCheckedWithCycleTypes(
 	ownershipQuery ...bool,
 ) (*lowering, error) {
 	key := &viewElementKey{}
-	built, err := scanLowerWithElementKey(
+	built, scanLowerWithElementKeyError := scanLowerWithElementKey(
 		key,
 		program,
 		typeChecker,
@@ -1909,7 +1884,7 @@ func scanLowerCheckedWithCycleTypes(
 		ownershipQuery...,
 	)
 	if len(key.misses) == 0 {
-		return built, err
+		return built, scanLowerWithElementKeyError
 	}
 	return scanLowerWithElementKey(
 		&viewElementKey{every: true},
@@ -1932,7 +1907,7 @@ func scanLowerWithElementKey(
 	discovery bool,
 	cycleTypes map[int]*checker.Type,
 	ownershipQuery ...bool,
-) (built *lowering, err error) {
+) (built *lowering, lowerError error) {
 	lowering := &lowering{
 		cycleTypes:       cycleTypes,
 		program:          program,
@@ -1947,7 +1922,7 @@ func scanLowerWithElementKey(
 	}
 	// As lowerWithElementKey does: a stop before checkHostMemberWrites judges a deferred host member
 	// write is main's stop at that write.
-	defer func() { err = lowering.hostMemberPending(lowering.regexpServedPending(err)) }()
+	defer func() { lowerError = lowering.hostMemberPending(lowering.regexpServedPending(lowerError)) }()
 	lowering.result.ProgramRegion = discovery || plan != nil
 	if plan != nil {
 		lowering.result.ProgramTypes = plan.types
@@ -1957,30 +1932,30 @@ func scanLowerWithElementKey(
 	lowering.result.Source = filepath.Base(program.FileName(entry))
 	// As lowerWithElementKey does: the program bit range types are held by, before any representation.
 	lowering.rangeArraysPresent()
-	modules, err := lowering.moduleOrder(entry)
-	if err != nil {
-		return nil, err
+	modules, moduleOrderError := lowering.moduleOrder(entry)
+	if moduleOrderError != nil {
+		return nil, moduleOrderError
 	}
 	// As lowerWithElementKey does: the expansive-generic pre-pass, then the view pre-pass, before any view
 	// is made or any element read lowers.
-	if err := lowering.expansiveGenerics(modules); err != nil {
-		return nil, err
+	if expansiveGenericsError := lowering.expansiveGenerics(modules); expansiveGenericsError != nil {
+		return nil, expansiveGenericsError
 	}
-	if err := lowering.collectViewedElements(modules); err != nil {
-		return nil, err
+	if collectViewedElementsError := lowering.collectViewedElements(modules); collectViewedElementsError != nil {
+		return nil, collectViewedElementsError
 	}
 	lowering.noteInheritance(modules)
-	if err := lowering.enumInitialization(modules); err != nil {
-		return nil, err
+	if enumInitializationError := lowering.enumInitialization(modules); enumInitializationError != nil {
+		return nil, enumInitializationError
 	}
 	lowering.noteAccessorNames(modules)
 	lowering.noteOmittedOptionals(modules)
-	if err := lowering.namespaceInitialization(modules); err != nil {
-		return nil, err
+	if namespaceInitializationError := lowering.namespaceInitialization(modules); namespaceInitializationError != nil {
+		return nil, namespaceInitializationError
 	}
 	for _, module := range modules {
-		if err := lowering.refuse(module); err != nil {
-			return nil, err
+		if refuseError := lowering.refuse(module); refuseError != nil {
+			return nil, refuseError
 		}
 	}
 	// Link every declaration before lowering any function body, including across back edges.
@@ -1988,16 +1963,16 @@ func scanLowerWithElementKey(
 	for _, module := range modules {
 		declarations = append(declarations, module.Statements.Nodes...)
 	}
-	if err := lowering.declareModule(declarations); err != nil {
-		return nil, err
+	if declareModuleError := lowering.declareModule(declarations); declareModuleError != nil {
+		return nil, declareModuleError
 	}
-	if err := lowering.recordExports(entry); err != nil {
-		return nil, err
+	if recordExportsError := lowering.recordExports(entry); recordExportsError != nil {
+		return nil, recordExportsError
 	}
 	for _, module := range modules {
-		body, err := lowering.moduleStatements(module)
-		if err != nil {
-			return nil, err
+		body, moduleStatementsError := lowering.moduleStatements(module)
+		if moduleStatementsError != nil {
+			return nil, moduleStatementsError
 		}
 		lowering.result.Main = append(lowering.result.Main, body...)
 	}
@@ -2006,66 +1981,69 @@ func scanLowerWithElementKey(
 	}
 	lowering.result.Main = append(lowering.forwarderValues, lowering.result.Main...)
 	lowering.finishClassCalls()
-	if err := lowering.finishWeakHeapReads(); err != nil {
-		return nil, err
+	if finishWeakHeapReadsError := lowering.finishWeakHeapReads(); finishWeakHeapReadsError != nil {
+		return nil, finishWeakHeapReadsError
 	}
 	// As lowerWithElementKey does, before certifySourceSlots: a recorded read a spread copy's stop would meet is read
 	// by name in both modes alike (#vjvcnnj head 3).
 	lowering.spreadAccessorReads()
 	// As lowerWithElementKey does, before the accessors' dispatchers: the certificate adds checked
 	// fields and view contracts, which both modes' IR must hold alike.
-	if err := lowering.certifySourceSlots(); err != nil {
-		return nil, err
+	if certifySourceSlotsError := lowering.certifySourceSlots(); certifySourceSlotsError != nil {
+		return nil, certifySourceSlotsError
 	}
 	// As lowerWithElementKey does, refuse a .a spread whose type declares as a field a member a class holds
 	// on its prototype before the accessors' dispatchers, so both modes refuse it alike.
-	if err := lowering.checkSpreadPrototypeMembers(modules); err != nil {
-		return nil, err
+	if checkSpreadPrototypeMembersError := lowering.checkSpreadPrototypeMembers(
+		modules,
+	); checkSpreadPrototypeMembersError != nil {
+		return nil, checkSpreadPrototypeMembersError
 	}
 	// As lowerWithElementKey does, before finishAccessors: a read of a prototype member from a generic
 	// spread's copy stops in both modes alike (#y4gjeb8).
-	if err := lowering.checkGenericSpreadCopyReads(); err != nil {
-		return nil, err
+	checkGenericSpreadCopyReadsError := lowering.checkGenericSpreadCopyReads()
+	if checkGenericSpreadCopyReadsError != nil {
+		return nil, checkGenericSpreadCopyReadsError
 	}
-	if err := lowering.finishAccessors(); err != nil {
-		return nil, err
+	if finishAccessorsError := lowering.finishAccessors(); finishAccessorsError != nil {
+		return nil, finishAccessorsError
 	}
 	lowering.finishToPrimitive()
 	// As lowerWithElementKey does, before exceptions: a view a generator feeds is rewritten
 	// into its dispatch there, interning the dispatch's panic message, so both modes' IR and string
 	// tables agree (#qk8rztp S2c-1).
-	if err := lowering.checkIterableViews(); err != nil {
-		return nil, err
+	if checkIterableViewsError := lowering.checkIterableViews(); checkIterableViewsError != nil {
+		return nil, checkIterableViewsError
 	}
-	if err := lowering.exceptions(); err != nil {
-		return nil, err
+	if exceptionsError := lowering.exceptions(); exceptionsError != nil {
+		return nil, exceptionsError
 	}
-	if err := lowering.checkLibrarySpreads(modules); err != nil {
-		return nil, err
+	if checkLibrarySpreadsError := lowering.checkLibrarySpreads(modules); checkLibrarySpreadsError != nil {
+		return nil, checkLibrarySpreadsError
 	}
 	// As lowerWithElementKey does, judge every served value read after all relations.
-	if err := lowering.checkRegExpServedValues(); err != nil {
-		return nil, err
+	if checkRegExpServedValuesError := lowering.checkRegExpServedValues(); checkRegExpServedValuesError != nil {
+		return nil, checkRegExpServedValuesError
 	}
-	if err := lowering.checkAccessorSpreads(); err != nil {
-		return nil, err
+	if checkAccessorSpreadsError := lowering.checkAccessorSpreads(); checkAccessorSpreadsError != nil {
+		return nil, checkAccessorSpreadsError
 	}
 	// As lowerWithElementKey does, so a program with a run-time key read and a class getter that
 	// read can't call stops alike in both, at the read (#52zja36's stop_getter_null.a).
-	if err := lowering.checkDynamicKeyedGetters(); err != nil {
-		return nil, err
+	if checkDynamicKeyedGettersError := lowering.checkDynamicKeyedGetters(); checkDynamicKeyedGettersError != nil {
+		return nil, checkDynamicKeyedGettersError
 	}
 	// As lowerWithElementKey does, so a generator program stops or lowers alike in both.
-	if err := checkGeneratorRoads(lowering.result); err != nil {
-		return nil, err
+	if checkGeneratorRoadsError := checkGeneratorRoads(lowering.result); checkGeneratorRoadsError != nil {
+		return nil, checkGeneratorRoadsError
 	}
-	if err := flow.NormalizeAsync(lowering.result); err != nil {
+	if normalizeAsyncError := flow.NormalizeAsync(lowering.result); normalizeAsyncError != nil {
 		where := entry.AsNode()
 		var located *flow.AsyncError
-		if errors.As(err, &located) && located.Site > 0 && located.Site <= len(lowering.asyncSites) {
+		if errors.As(normalizeAsyncError, &located) && located.Site > 0 && located.Site <= len(lowering.asyncSites) {
 			where = lowering.asyncSites[located.Site-1]
 		}
-		return nil, &NotYet{Where: lowering.program.Where(where), What: err.Error()}
+		return nil, &NotYet{Where: lowering.program.Where(where), What: normalizeAsyncError.Error()}
 	}
 	if lowering.result.AsyncEntry > 0 {
 		// NormalizeAsync moved module bodies into one scheduler entry. Main now
@@ -2078,75 +2056,79 @@ func scanLowerWithElementKey(
 		lowering.result.Functions[lowering.result.AsyncEntry-1].Source = source
 		lowering.result.MainModules = []ir.MainModule{{Module: source.Module, Statements: len(lowering.result.Main)}}
 	}
-	if err := lowering.scanFindCycles(modules); err != nil {
-		return nil, err
+	if scanFindCyclesError := lowering.scanFindCycles(modules); scanFindCyclesError != nil {
+		return nil, scanFindCyclesError
 	}
-	if err := lowering.checkBoundArguments(); err != nil {
-		return nil, err
+	if checkBoundArgumentsError := lowering.checkBoundArguments(); checkBoundArgumentsError != nil {
+		return nil, checkBoundArgumentsError
 	}
 	// As lowerWithElementKey does: a write admitted only where every allocation reaching it holds its field's slot
 	// (an optional field's, or one through a kind-checked cast's union) is judged by reach once the program is
 	// lowered, numbering its allocation sites, and refuses alike in both modes (#b5w3ycg head 2, #w8nanzw).
-	if err := lowering.checkSlotWrites(); err != nil {
-		return nil, err
+	if checkSlotWritesError := lowering.checkSlotWrites(); checkSlotWritesError != nil {
+		return nil, checkSlotWritesError
 	}
 	// As lowerWithElementKey does: an enumeration the accessor guard admitted is held against every checked view
 	// once the program is lowered, and refuses alike in both modes (#1atvfp5).
-	if err := lowering.checkEnumerationReachViews(); err != nil {
-		return nil, err
+	checkEnumerationReachViewsError := lowering.checkEnumerationReachViews()
+	if checkEnumerationReachViewsError != nil {
+		return nil, checkEnumerationReachViewsError
 	}
 	// As lowerWithElementKey does: an arm Array.isArray's brand decides is held against every checked view once the
 	// program is lowered, and refuses alike in both modes (#9z2ksv7).
-	if err := lowering.checkArrayArmViews(); err != nil {
-		return nil, err
+	if checkArrayArmViewsError := lowering.checkArrayArmViews(); checkArrayArmViewsError != nil {
+		return nil, checkArrayArmViewsError
 	}
 	// As lowerWithElementKey does: an allocator getter's road to a function constructor's new is judged by its
 	// seal, its uses and its reach once the program is lowered, and refuses alike in both modes (#837zjkt).
-	if err := lowering.checkFunctionConstructorRoads(); err != nil {
-		return nil, err
+	checkFunctionConstructorRoadsError := lowering.checkFunctionConstructorRoads()
+	if checkFunctionConstructorRoadsError != nil {
+		return nil, checkFunctionConstructorRoadsError
 	}
 	// As lowerWithElementKey does: each built function constructor's instance is laid by its construction window,
 	// and a field the window never writes stops alike in both modes (#w8nanzw (B)).
-	if err := lowering.layFunctionConstructorWindows(); err != nil {
-		return nil, err
+	layFunctionConstructorWindowsError := lowering.layFunctionConstructorWindows()
+	if layFunctionConstructorWindowsError != nil {
+		return nil, layFunctionConstructorWindowsError
 	}
 	// As lowerWithElementKey does: it numbers a copy of the program, never the program, and stops a
 	// presence test of an optional member alike in both modes (#p2n17c4 shape 1).
-	if err := lowering.checkOptionalMemberPresence(); err != nil {
-		return nil, err
+	checkOptionalMemberPresenceError := lowering.checkOptionalMemberPresence()
+	if checkOptionalMemberPresenceError != nil {
+		return nil, checkOptionalMemberPresenceError
 	}
 	// As lowerWithElementKey does: without it, TestCycleFinderEquality goes red on the
 	// reland_refused view_spread fixtures, which the reference lowers where lowering stops.
-	if err := lowering.checkViewCopies(); err != nil {
-		return nil, err
+	if checkViewCopiesError := lowering.checkViewCopies(); checkViewCopiesError != nil {
+		return nil, checkViewCopiesError
 	}
-	if err := lowering.checkRelationViewsTaken(); err != nil {
-		return nil, err
+	if checkRelationViewsTakenError := lowering.checkRelationViewsTaken(); checkRelationViewsTakenError != nil {
+		return nil, checkRelationViewsTakenError
 	}
-	if err := lowering.checkViewWidenedReads(); err != nil {
-		return nil, err
+	if checkViewWidenedReadsError := lowering.checkViewWidenedReads(); checkViewWidenedReadsError != nil {
+		return nil, checkViewWidenedReadsError
 	}
-	if err := lowering.checkRangeUnionReads(); err != nil {
-		return nil, err
+	if checkRangeUnionReadsError := lowering.checkRangeUnionReads(); checkRangeUnionReadsError != nil {
+		return nil, checkRangeUnionReadsError
 	}
 	// As lowerWithElementKey does: it numbers the program's allocation sites when a host member write
 	// was deferred, so both modes' IR agree, and stops such a write alike in both (#fj0vqtf).
-	if err := lowering.checkHostMemberWrites(); err != nil {
-		return nil, err
+	if checkHostMemberWritesError := lowering.checkHostMemberWrites(); checkHostMemberWritesError != nil {
+		return nil, checkHostMemberWritesError
 	}
 	if len(lowering.asyncPayloadFailures) > 0 {
 		return nil, lowering.asyncPayloadFailures[0]
 	}
-	if err := lowering.checkPromiseConsumption(); err != nil {
-		return nil, err
+	if checkPromiseConsumptionError := lowering.checkPromiseConsumption(); checkPromiseConsumptionError != nil {
+		return nil, checkPromiseConsumptionError
 	}
-	if err := lowering.checkViewLogicalWrites(); err != nil {
-		return nil, err
+	if checkViewLogicalWritesError := lowering.checkViewLogicalWrites(); checkViewLogicalWritesError != nil {
+		return nil, checkViewLogicalWritesError
 	}
 	// As lowerWithElementKey does: a spread through a function value is judged against every target its layout
 	// packs for once FunctionTypeTargets is filled, and refuses alike in both modes (#wzr4atz).
-	if err := lowering.checkClosureSpreadLayouts(); err != nil {
-		return nil, err
+	if checkClosureSpreadLayoutsError := lowering.checkClosureSpreadLayouts(); checkClosureSpreadLayoutsError != nil {
+		return nil, checkClosureSpreadLayoutsError
 	}
 	if discovery || plan != nil {
 		if lowering.result.HasAsync() {
@@ -2164,8 +2146,8 @@ func scanLowerWithElementKey(
 		}
 	}
 	if plan != nil {
-		if err := lowering.applyProgramMetadata(plan); err != nil {
-			return nil, err
+		if applyProgramMetadataError := lowering.applyProgramMetadata(plan); applyProgramMetadataError != nil {
+			return nil, applyProgramMetadataError
 		}
 	}
 	if len(ownershipQuery) > 0 && ownershipQuery[0] && lowering.hasMovedParallelMap {
@@ -2182,25 +2164,26 @@ func scanLowerWithElementKey(
 	}
 	// As lowerWithElementKey does: a field read through a union whose members store it as different references
 	// is held to its reaching allocations once the program is lowered, and refuses alike in both modes (#bjv781r).
-	if err := lowering.checkUnionReferenceReads(); err != nil {
-		return nil, err
+	if checkUnionReferenceReadsError := lowering.checkUnionReferenceReads(); checkUnionReferenceReadsError != nil {
+		return nil, checkUnionReferenceReadsError
 	}
 	readiness(lowering.result)
 	borrow(lowering.result)
 	counters(lowering.result)
 	// Last, once nothing more changes the program: its walk of the method tables is the one the
 	// emitter reads too (ir.Program's MethodsNamed).
-	if err := lowering.voidDiscards(); err != nil {
-		return nil, err
+	if voidDiscardsError := lowering.voidDiscards(); voidDiscardsError != nil {
+		return nil, voidDiscardsError
 	}
-	if err := lowering.checkInspectorDoomedContracts(); err != nil {
-		return nil, err
+	checkInspectorDoomedContractsError := lowering.checkInspectorDoomedContracts()
+	if checkInspectorDoomedContractsError != nil {
+		return nil, checkInspectorDoomedContractsError
 	}
 	// As lowerWithElementKey does: Rule C's nullable-field stop is held at the view walk and given back here
 	// where its statement was lowered, so both modes stop on the same write (#5qx6qv4). Before, the view walk
 	// gave it in both; without this the reference lowers what the real pipeline stops (TestCycleFinderEquality).
-	if err := lowering.checkSourceSlotPending(); err != nil {
-		return nil, err
+	if checkSourceSlotPendingError := lowering.checkSourceSlotPending(); checkSourceSlotPendingError != nil {
+		return nil, checkSourceSlotPendingError
 	}
 	// Once no pass builds or changes a view contract: each admission reads its fields' finished
 	// contracts, and only the emitters read it (finishViewStaticsAdmitted).

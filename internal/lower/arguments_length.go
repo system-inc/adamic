@@ -10,11 +10,11 @@ import (
 )
 
 func (lowering *lowering) builtinArguments(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind != ast.KindIdentifier || node.Text() != "arguments" {
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind != ast.KindIdentifier || unwrapped.Text() != "arguments" {
 		return false
 	}
-	symbol := lowering.checker.GetSymbolAtLocation(node)
+	symbol := lowering.checker.GetSymbolAtLocation(unwrapped)
 	return symbol != nil && len(symbol.Declarations) == 0
 }
 
@@ -85,6 +85,9 @@ func (lowering *lowering) argumentsRefusal(node *ast.Node) error {
 
 func (lowering *lowering) readArgumentsCount() ir.Expression {
 	if lowering.function == nil {
+		// Invariant: the checker binds the arguments object only inside a non-arrow function, and
+		// argumentsRefusal stops one an arrow reads before lowering starts, so a read of its length is
+		// lowered only inside the function that set lowering.function.
 		panic("lower: arguments.length outside a function")
 	}
 	lowering.function.ReadsArguments = true
@@ -343,6 +346,8 @@ func (lowering *lowering) resolveCountTypes(modules []*ast.SourceFile) error {
 	return nil
 }
 
+// Mutates: arguments is the call's argument list, fitted in place to the rest slot each lands in, since the
+// caller packs that same list next.
 func (lowering *lowering) fitCallArguments(function int, arguments []ir.Expression, spread []bool) {
 	// Fixed arguments are fitted by the native call boundary, after ownership
 	// planning. Fitting them here creates extra owned Weak and Union values.
@@ -375,6 +380,9 @@ func (lowering *lowering) fitCallArguments(function int, arguments []ir.Expressi
 // receiver, have no node and aren't judged. slots are the callee's parameters before its rest, and
 // rest its rest's element, or 0 for none: a function's from its locals (functionSlots), a function
 // value's from its one signature (signatureSlots). Stopping here fails closed.
+//
+// Mutates: arguments is the call's argument list, converted in place to what each slot reads, since the
+// caller packs that same list next.
 func (lowering *lowering) spreadPackFit(
 	nodes []*ast.Node,
 	arguments []ir.Expression,
@@ -597,7 +605,8 @@ func (lowering *lowering) checkClosureSpreadLayouts() error {
 		position := 0
 		expanded := false
 		for index, held := range site.call.Packs {
-			var landing, tails []ir.Type
+			var landing []ir.Type
+			var tails []ir.Type
 			switch {
 			case len(site.call.Spread) > index && site.call.Spread[index]:
 				expanded = true

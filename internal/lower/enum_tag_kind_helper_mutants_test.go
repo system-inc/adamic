@@ -63,7 +63,7 @@ var kindHelperMutations = []kindHelperMutation{
 	{
 		"Call",
 		"internal/lower/enum_tag_kind_set.go",
-		"return setBody.kindHelperCall(node)",
+		"return setBody.kindHelperCall(unwrapped)",
 		"return false",
 		"TestKindHelperShapesAgreeWithNode/default_chain",
 		"kind-helper grammar default_chain",
@@ -72,7 +72,7 @@ var kindHelperMutations = []kindHelperMutation{
 	{
 		"Scalar",
 		"internal/lower/enum_tag_kind_set.go",
-		"if setBody.scalar {\n\t\treturn setBody.parameterRead(node)\n\t}",
+		"if setBody.scalar {\n\t\treturn setBody.parameterRead(unwrapped)\n\t}",
 		"if setBody.scalar {\n\t\treturn false\n\t}",
 		"TestKindHelperShapesAgreeWithNode/default_chain",
 		"kind-helper grammar default_chain",

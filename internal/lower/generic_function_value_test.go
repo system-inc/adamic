@@ -130,7 +130,7 @@ func TestGenericFunctionValueIdentityCallsAreNotYet(test *testing.T) {
 function identity<T>(x: T): T { return x; }
 const first: (x: string) => string = identity;
 const second: (x: string) => string = identity;
-`+"const observed = "+expression+`;`)
+const observed = `+expression+`;`)
 			if lowerSourceError == nil || !strings.Contains(lowerSourceError.Error(), "function identity observation") {
 				test.Fatalf("want identity observation NotYet, got %v", lowerSourceError)
 			}

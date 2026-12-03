@@ -261,6 +261,8 @@ func runPlaceholderSlotsShard(test *testing.T, shard uint64) {
 	}
 	programs := placeholderSlotsShardPrograms(names, shard)
 	var compared atomic.Int64
+	// Not parallel: the lines after it read compared as every program's count, which only programs finished by then
+	// have added to.
 	test.Run("programs", func(test *testing.T) {
 		for _, name := range programs {
 			test.Run(name, func(test *testing.T) {
@@ -283,8 +285,9 @@ func runPlaceholderSlotsShard(test *testing.T, shard uint64) {
 				defer release()
 				cache := &placeholderSlotCache{}
 				placeholderSlotsLowering(loaded, check, cache).notePlaceholderSlots()
-				// Its error is no matter here: whatever it asked of the checker before it stopped is asked.
-				_, _ = lowerChecked(loaded, check, entry, nil, false, false)
+				// Ignored: whatever the lowering asked of the checker before it stopped is asked, which is all this
+				// reads.
+				lowerChecked(loaded, check, entry, nil, false, false)
 				hit := placeholderSlotsLowering(loaded, check, cache)
 				hit.notePlaceholderSlots()
 				if len(hit.result.PlaceholderSources) != 0 {

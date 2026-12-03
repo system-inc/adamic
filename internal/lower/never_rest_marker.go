@@ -326,6 +326,8 @@ func (lowering *lowering) neverRestCaptureStackTrace(call *ast.Node) bool {
 // parameter, or a rest, destructured or defaulted parameter at position answers no. A never-rest slot is
 // asked for so the slot's binding is never's (type_argument_bindings.go) and no call through it lowers
 // (callClosure).
+//
+// Mutates: visited is the walk's parameters being proved, shared through its recursion as its greatest fixpoint.
 func (lowering *lowering) neverRestParameter(call *ast.Node, position int, visited map[*ast.Symbol]bool) bool {
 	callee := ast.SkipParentheses(call.AsCallExpression().Expression)
 	var named *ast.Node

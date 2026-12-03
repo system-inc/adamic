@@ -16,12 +16,12 @@ import (
 // a comparison, which names the member. So the proof is read off the program's own syntax: the
 // comparisons that guard the read (comparedMembers), each member they name fitting the slot.
 func (lowering *lowering) enumComparedMember(node *ast.Node, identity *ast.Symbol, slot *checker.Type) bool {
-	node = ast.SkipParentheses(node)
-	if !ast.IsIdentifier(node) {
+	unwrapped := ast.SkipParentheses(node)
+	if !ast.IsIdentifier(unwrapped) {
 		return false
 	}
 	// A shorthand's name is the property to the checker; the proof belongs to the local it reads.
-	symbol := lowering.valueSymbol(node)
+	symbol := lowering.valueSymbol(unwrapped)
 	if symbol == nil || symbol.ValueDeclaration == nil {
 		return false
 	}
@@ -29,7 +29,7 @@ func (lowering *lowering) enumComparedMember(node *ast.Node, identity *ast.Symbo
 		symbol.ValueDeclaration.Parent.Flags&ast.NodeFlagsConst == 0 {
 		return false
 	}
-	members := lowering.comparedMembers(node, symbol, identity)
+	members := lowering.comparedMembers(unwrapped, symbol, identity)
 	if members == nil {
 		return false
 	}
@@ -134,11 +134,11 @@ func (lowering *lowering) caseMembers(child, clause *ast.Node, identity *ast.Sym
 // intersected where both do. Anything else proves nothing: `!==` and `!=` leave every other number in, and
 // a call, a predicate and `!` are held for a later ruling.
 func (lowering *lowering) provedMembers(condition *ast.Node, symbol, identity *ast.Symbol) []*checker.Type {
-	condition = ast.SkipParentheses(condition)
-	if condition.Kind != ast.KindBinaryExpression {
+	unwrapped := ast.SkipParentheses(condition)
+	if unwrapped.Kind != ast.KindBinaryExpression {
 		return nil
 	}
-	binary := condition.AsBinaryExpression()
+	binary := unwrapped.AsBinaryExpression()
 	switch binary.OperatorToken.Kind {
 	case ast.KindEqualsEqualsEqualsToken, ast.KindEqualsEqualsToken:
 		if member := lowering.comparedMember(binary.Left, binary.Right, symbol, identity); member != nil {
@@ -181,8 +181,8 @@ func (lowering *lowering) provedMembers(condition *ast.Node, symbol, identity *a
 // comparedMember is the member a comparison's member side names, when its other side reads symbol and the
 // member is one of identity's.
 func (lowering *lowering) comparedMember(read, member *ast.Node, symbol, identity *ast.Symbol) *checker.Type {
-	read = ast.SkipParentheses(read)
-	if !ast.IsIdentifier(read) || lowering.valueSymbol(read) != symbol {
+	unwrapped := ast.SkipParentheses(read)
+	if !ast.IsIdentifier(unwrapped) || lowering.valueSymbol(unwrapped) != symbol {
 		return nil
 	}
 	return lowering.identityMember(member, identity)

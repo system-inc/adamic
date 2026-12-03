@@ -6,16 +6,6 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-// The array adapter on compiler/views-v4 uses this interface classification.
-func viewInterfaceType(target *checker.Type) bool {
-	if target.ObjectFlags()&checker.ObjectFlagsInterface != 0 {
-		return true
-	}
-	return target.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
-		target.Target() != nil &&
-		target.Target().ObjectFlags()&checker.ObjectFlagsInterface != 0
-}
-
 // An untagged structural cast installs the same checked reads without a tag test.
 // Admission preserves nominal identity and the existing writable-slot restrictions.
 //

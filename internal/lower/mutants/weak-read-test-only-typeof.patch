@@ -1,10 +1,10 @@
 diff --git a/internal/lower/method_presence.go b/internal/lower/method_presence.go
 --- a/internal/lower/method_presence.go
 +++ b/internal/lower/method_presence.go
-@@ -125,6 +125,9 @@
- 		node = node.Parent
+@@ -128,6 +128,9 @@
+ 		outer = outer.Parent
  	}
- 	parent := node.Parent
+ 	parent := outer.Parent
 +	if parent != nil && parent.Kind == ast.KindTypeOfExpression {
 +		return true
 +	}

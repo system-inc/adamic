@@ -71,9 +71,9 @@ console.log(String(walkA(top) + walkB(outer)));
 	defer poll.Stop()
 	for lowered := false; !lowered; {
 		select {
-		case err := <-done:
-			if err != nil {
-				test.Fatalf("want it lowered, got %v", err)
+		case lowerError := <-done:
+			if lowerError != nil {
+				test.Fatalf("want it lowered, got %v", lowerError)
 			}
 			lowered = true
 		case <-poll.C:

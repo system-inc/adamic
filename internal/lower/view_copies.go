@@ -96,9 +96,9 @@ func (lowering *lowering) checkedViewType(copied *checker.Type, receivers map[in
 	if receivers[lowering.viewFieldReceiverTypeID(nil, copied)] {
 		return copied
 	}
-	copied = lowering.checker.GetNonNullableType(lowering.concrete(copied))
-	if copied.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
-		for _, member := range copied.Types() {
+	present := lowering.checker.GetNonNullableType(lowering.concrete(copied))
+	if present.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
+		for _, member := range present.Types() {
 			if view := lowering.checkedViewType(member, receivers); view != nil {
 				return view
 			}

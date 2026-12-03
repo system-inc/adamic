@@ -84,32 +84,32 @@ func (proof *destructuredMethodProof) value(node *ast.Node, field string) bool {
 	if node == nil {
 		return false
 	}
-	node = ast.SkipParentheses(node)
-	if proof.active[node] {
+	unwrapped := ast.SkipParentheses(node)
+	if proof.active[unwrapped] {
 		return false
 	}
-	proof.active[node] = true
-	defer delete(proof.active, node)
+	proof.active[unwrapped] = true
+	defer delete(proof.active, unwrapped)
 
-	switch node.Kind {
+	switch unwrapped.Kind {
 	case ast.KindArrowFunction:
 		return field == ""
 	case ast.KindCallExpression:
-		callee := ast.SkipParentheses(node.AsCallExpression().Expression)
+		callee := ast.SkipParentheses(unwrapped.AsCallExpression().Expression)
 		if field == "" &&
 			callee.Kind == ast.KindPropertyAccessExpression &&
 			callee.Name().Text() == "bind" &&
 			proof.libraryMember(callee) {
 			return true // Ordinary lowering still judges the bind and its arguments.
 		}
-		fn := proof.directFunction(callee)
-		return fn != nil && proof.results(fn.Body(), field)
+		function := proof.directFunction(callee)
+		return function != nil && proof.results(function.Body(), field)
 	case ast.KindObjectLiteralExpression:
-		return field != "" && proof.literalMember(node, field)
+		return field != "" && proof.literalMember(unwrapped, field)
 	case ast.KindNewExpression:
-		return field != "" && proof.instanceMember(node, field)
+		return field != "" && proof.instanceMember(unwrapped, field)
 	case ast.KindIdentifier:
-		symbol := proof.valueSymbol(node)
+		symbol := proof.valueSymbol(unwrapped)
 		if symbol == nil || len(symbol.Declarations) != 1 || proof.assignedSymbol(symbol) {
 			return false
 		}
@@ -137,12 +137,12 @@ func (proof *destructuredMethodProof) value(node *ast.Node, field string) bool {
 			return proof.patternSource(declaration.Parent.Parent, name.Text())
 		}
 	case ast.KindConditionalExpression:
-		choice := node.AsConditionalExpression()
+		choice := unwrapped.AsConditionalExpression()
 		return proof.value(choice.WhenTrue, field) && proof.value(choice.WhenFalse, field)
 	case ast.KindAsExpression:
-		return proof.value(node.AsAsExpression().Expression, field)
+		return proof.value(unwrapped.AsAsExpression().Expression, field)
 	case ast.KindNonNullExpression:
-		return proof.value(node.AsNonNullExpression().Expression, field)
+		return proof.value(unwrapped.AsNonNullExpression().Expression, field)
 	}
 	return false
 }
@@ -256,11 +256,11 @@ func (proof *destructuredMethodProof) freshParameterSource(owner *ast.Node) bool
 		return false
 	}
 	return proof.parameterArguments(owner, func(argument *ast.Node) bool {
-		argument = ast.SkipParentheses(argument)
-		if argument.Kind != ast.KindObjectLiteralExpression {
+		unwrapped := ast.SkipParentheses(argument)
+		if unwrapped.Kind != ast.KindObjectLiteralExpression {
 			return false
 		}
-		for _, member := range argument.AsObjectLiteralExpression().Properties.Nodes {
+		for _, member := range unwrapped.AsObjectLiteralExpression().Properties.Nodes {
 			switch member.Kind {
 			case ast.KindPropertyAssignment, ast.KindShorthandPropertyAssignment, ast.KindMethodDeclaration:
 			default:
@@ -294,11 +294,11 @@ func (proof *destructuredMethodProof) parameterArguments(owner *ast.Node, prove 
 	if name := owner.Name(); ast.IsIdentifier(name) && proof.assignedSymbol(proof.symbol(name)) {
 		return false
 	}
-	fn := owner.Parent
-	if fn.Kind != ast.KindFunctionDeclaration || fn.Name() == nil {
+	function := owner.Parent
+	if function.Kind != ast.KindFunctionDeclaration || function.Name() == nil {
 		return false
 	}
-	symbol := proof.valueSymbol(fn.Name())
+	symbol := proof.valueSymbol(function.Name())
 	if symbol == nil || len(symbol.Declarations) != 1 || proof.assignedSymbol(symbol) {
 		return false
 	}
@@ -310,7 +310,7 @@ func (proof *destructuredMethodProof) parameterArguments(owner *ast.Node, prove 
 			}
 		}
 	}
-	parameters := fn.Parameters()
+	parameters := function.Parameters()
 	// An explicit this parameter is first and consumes no call argument.
 	if len(parameters) > 0 && ast.IsIdentifier(parameters[0].Name()) && parameters[0].Name().Text() == "this" {
 		return false
@@ -345,7 +345,7 @@ func (proof *destructuredMethodProof) parameterArguments(owner *ast.Node, prove 
 			}
 		}
 		if ast.IsIdentifier(node) &&
-			node != fn.Name() &&
+			node != function.Name() &&
 			!ast.IsPartOfTypeNode(node) &&
 			proof.valueSymbol(node) == symbol {
 			return true // Aliasing or an opaque call can add another provider.

@@ -16,105 +16,6 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-// The checker keeps a binding's narrowing across a call that writes it (#h9tz4xe): after flow = makeL(),
-// replace() writes a U, and flow.v.length reads the U through L's layout. Rule 3350 stopped every such read as
-// not yet. Adamic's ruling on #qjcwp8v gives the binding road property road 1's floor (narrowedArmView): where
-// the binding is narrowed to an arm whose every member is stored as an object, the read goes in .ts through a
-// checked view of the binding's declared type, so a stale arm stops loudly at the field it lacks, exit 70, on
-// release native, sanitized native and the JavaScript backend alike (STOP), and an honest one, whose call writes
-// the narrowed arm, reads and agrees with Node (AGREE). In .a it's refused at the read in road 1's words with the
-// binding's fix. The rows, each measured (J-7bj9wv1, J-wp2d43y):
-//   - #h9tz4xe's program 1 (U.v a number, L.v a string) stops where Node prints undefined, and its honest twin
-//     agrees. Its program 2 (L.v an array) and binder.ts's own FlowLabel shape (antecedents: FlowNode[]) keep the
-//     view's own not yet, "a checked view of mutable array field", which fails closed: binder.ts's currentFlow
-//     sites wait on a view that holds a mutable array field. A FlowLabel read by a scalar field (id) stops stale
-//     and agrees honest.
-//   - Language's class arm, a let narrowed by instanceof to Circle and rewritten by a call to a Square: a view of
-//     a class arm registers, then refuses its nominal class contract at the read it demands, a gap in the view
-//     and not a program 0.1 forbids, so in .ts the floor leaves a class arm to 3350's not yet before any view is
-//     asked, no site, and the field read and the method call stop there. The method call never dispatches
-//     through the stale class's slot. .a refuses each, as ruled.
-//   - An interface arm holding a callable field: its view registers and stops the call at its own not yet, a
-//     callable field read through a checked view needs a check at the call (rulings.md:27).
-//   - A view the program also reads by element access elsewhere (other["v"]) is refused as it registers, "view
-//     member read by element access is not yet checked": in .ts the floor gives 3350's not yet at the read in that
-//     refusal's place (narrowedArmViewGap), with the site the view was asked at.
-//   - A closure made inside the narrowed branch and called after the rewrite reads the binding at its declared
-//     union, since tsc drops a captured let's narrowing there, so it lowers and agrees with Node in .ts and .a
-//     alike, with no site (Language's over-refusal check).
-//   - An array arm and a scalar arm, tracing.ts:76's mode narrowed to "project" | "server", aren't stored as
-//     objects, so they keep 3350's not yet in both dialects, as does any Map, Set, record, closure or string arm.
-//     So does a tuple arm: lowering stores it as an object, but it's an array at run time, one of the array-like
-//     arms the ruling keeps out (without that exclusion the floor took it: .a refused it, and .ts met its own gap).
-//
-// Each row whose view .ts asks for records a site at its read (narrowedArmViewSites) and each it doesn't, the class
-// arm, those three arms, the closure and a read with nothing between, records none.
-func TestNarrowedArmLetRead(test *testing.T) {
-	test.Parallel()
-	for _, row := range narrowedArmLetRows {
-		test.Run(row.name, func(test *testing.T) {
-			test.Parallel()
-			at := narrowedArmLetAt(test, row.source, row.read, ".ts")
-			sites := narrowedArmViewedAt(test, row.source)
-			if row.viewed != (len(sites) > 0) ||
-				len(sites) > 0 && (len(sites) != 1 || !strings.HasSuffix(sites[0], at)) {
-				test.Fatalf("want a view taken %v at %s, got sites %v", row.viewed, at, sites)
-			}
-			switch row.ts {
-			case "STOP", "AGREE":
-				classes, observed := narrowedArmLetClasses(test, row.source)
-				for backend, class := range classes {
-					if class != row.ts {
-						test.Fatalf("want %s on every backend, got %s on %s; %s", row.ts, class, backend, observed)
-					}
-				}
-			case "NotYet":
-				_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
-				where, words := at, row.what
-				if row.tsAt != "" {
-					where, words = narrowedArmLetAt(test, row.source, row.tsAt, ".ts"), row.tsWords
-				}
-				var notYet *NotYet
-				if !errors.As(lowerSourceAsError, &notYet) ||
-					!strings.HasSuffix(notYet.Where, where) ||
-					notYet.What != words {
-					test.Fatalf("in .ts want a not yet at %s, %q, got %v", where, words, lowerSourceAsError)
-				}
-			case "LOWERS":
-				program := lowersAndAgreesWithNodeAs(test, row.source, ".ts")
-				narrowedArmLetNativesPrint(test, program, row.tsWords)
-			default:
-				test.Fatalf("row %s wants %q in .ts", row.name, row.ts)
-			}
-			where := narrowedArmLetAt(test, row.source, row.read, ".a")
-			switch {
-			case row.floor:
-				_, lowerSourceAsError := lowerSourceAs(test, row.source, ".a")
-				want := where +
-					": Adamic 0.1 refuses " +
-					row.what +
-					": the narrowing is kept across the call, which nothing proves leaves it holding; " +
-					narrowedArmBindingFix
-				var refused *Refused
-				if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
-					test.Fatalf("in .a want a refusal ending %q, got %v", want, lowerSourceAsError)
-				}
-			case row.ts == "NotYet":
-				_, lowerSourceAsError := lowerSourceAs(test, row.source, ".a")
-				var notYet *NotYet
-				if !errors.As(lowerSourceAsError, &notYet) ||
-					!strings.HasSuffix(notYet.Where, where) ||
-					notYet.What != row.what {
-					test.Fatalf("in .a want a not yet at %s, %q, got %v", where, row.what, lowerSourceAsError)
-				}
-			default:
-				program := lowersAndAgreesWithNodeAs(test, row.source, ".a")
-				narrowedArmLetNativesPrint(test, program, row.tsWords)
-			}
-		})
-	}
-}
-
 // narrowedArmLetRow is one program and what each dialect gives it.
 type narrowedArmLetRow struct {
 	name, source string
@@ -124,8 +25,8 @@ type narrowedArmLetRow struct {
 	// floor is whether the floor takes the read, which .a refuses in what's words; viewed is whether .ts asks a
 	// checked view for it, which leaves a site.
 	floor, viewed bool
-	// ts is what .ts gives: STOP or AGREE on every backend; NotYet, in what's words at read, or tsWords at tsAt where
-	// tsAt is set; or LOWERS, agreeing with Node and printing tsWords natively, as .a does too.
+	// ts is what .ts gives: `STOP` or `AGREE` on every backend; NotYet, in what's words at read, or tsWords at tsAt
+	// where tsAt is set; or `LOWERS`, agreeing with Node and printing tsWords natively, as .a does too.
 	ts, tsAt, tsWords string
 	// what is 3350's words at the read, which .a's refusal begins with, and which both dialects stop with where the
 	// floor passes the read over.
@@ -369,6 +270,105 @@ var narrowedArmLetRows = []narrowedArmLetRow{
 	},
 }
 
+// The checker keeps a binding's narrowing across a call that writes it (#h9tz4xe): after flow = makeL(),
+// replace() writes a U, and flow.v.length reads the U through L's layout. Rule 3350 stopped every such read as
+// not yet. Adamic's ruling on #qjcwp8v gives the binding road property road 1's floor (narrowedArmView): where
+// the binding is narrowed to an arm whose every member is stored as an object, the read goes in .ts through a
+// checked view of the binding's declared type, so a stale arm stops loudly at the field it lacks, exit 70, on
+// release native, sanitized native and the JavaScript backend alike (`STOP`), and an honest one, whose call writes
+// the narrowed arm, reads and agrees with Node (`AGREE`). In .a it's refused at the read in road 1's words with the
+// binding's fix. The rows, each measured (J-7bj9wv1, J-wp2d43y):
+//   - #h9tz4xe's program 1 (U.v a number, L.v a string) stops where Node prints undefined, and its honest twin
+//     agrees. Its program 2 (L.v an array) and binder.ts's own FlowLabel shape (antecedents: FlowNode[]) keep the
+//     view's own not yet, "a checked view of mutable array field", which fails closed: binder.ts's currentFlow
+//     sites wait on a view that holds a mutable array field. A FlowLabel read by a scalar field (id) stops stale
+//     and agrees honest.
+//   - Language's class arm, a let narrowed by instanceof to Circle and rewritten by a call to a Square: a view of
+//     a class arm registers, then refuses its nominal class contract at the read it demands, a gap in the view
+//     and not a program 0.1 forbids, so in .ts the floor leaves a class arm to 3350's not yet before any view is
+//     asked, no site, and the field read and the method call stop there. The method call never dispatches
+//     through the stale class's slot. .a refuses each, as ruled.
+//   - An interface arm holding a callable field: its view registers and stops the call at its own not yet, a
+//     callable field read through a checked view needs a check at the call (rulings.md:27).
+//   - A view the program also reads by element access elsewhere (other["v"]) is refused as it registers, "view
+//     member read by element access is not yet checked": in .ts the floor gives 3350's not yet at the read in that
+//     refusal's place (narrowedArmViewGap), with the site the view was asked at.
+//   - A closure made inside the narrowed branch and called after the rewrite reads the binding at its declared
+//     union, since tsc drops a captured let's narrowing there, so it lowers and agrees with Node in .ts and .a
+//     alike, with no site (Language's over-refusal check).
+//   - An array arm and a scalar arm, tracing.ts:76's mode narrowed to "project" | "server", aren't stored as
+//     objects, so they keep 3350's not yet in both dialects, as does any Map, Set, record, closure or string arm.
+//     So does a tuple arm: lowering stores it as an object, but it's an array at run time, one of the array-like
+//     arms the ruling keeps out (without that exclusion the floor took it: .a refused it, and .ts met its own gap).
+//
+// Each row whose view .ts asks for records a site at its read (narrowedArmViewSites) and each it doesn't, the class
+// arm, those three arms, the closure and a read with nothing between, records none.
+func TestNarrowedArmLetRead(test *testing.T) {
+	test.Parallel()
+	for _, row := range narrowedArmLetRows {
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			at := narrowedArmLetAt(test, row.source, row.read, ".ts")
+			sites := narrowedArmViewedAt(test, row.source)
+			if row.viewed != (len(sites) > 0) ||
+				len(sites) > 0 && (len(sites) != 1 || !strings.HasSuffix(sites[0], at)) {
+				test.Fatalf("want a view taken %v at %s, got sites %v", row.viewed, at, sites)
+			}
+			switch row.ts {
+			case "STOP", "AGREE":
+				classes, observed := narrowedArmLetClasses(test, row.source)
+				for backend, class := range classes {
+					if class != row.ts {
+						test.Fatalf("want %s on every backend, got %s on %s; %s", row.ts, class, backend, observed)
+					}
+				}
+			case "NotYet":
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
+				where, words := at, row.what
+				if row.tsAt != "" {
+					where, words = narrowedArmLetAt(test, row.source, row.tsAt, ".ts"), row.tsWords
+				}
+				var notYet *NotYet
+				if !errors.As(lowerSourceAsError, &notYet) ||
+					!strings.HasSuffix(notYet.Where, where) ||
+					notYet.What != words {
+					test.Fatalf("in .ts want a not yet at %s, %q, got %v", where, words, lowerSourceAsError)
+				}
+			case "LOWERS":
+				program := lowersAndAgreesWithNodeAs(test, row.source, ".ts")
+				narrowedArmLetNativesPrint(test, program, row.tsWords)
+			default:
+				test.Fatalf("row %s wants %q in .ts", row.name, row.ts)
+			}
+			where := narrowedArmLetAt(test, row.source, row.read, ".a")
+			switch {
+			case row.floor:
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, ".a")
+				want := where +
+					": Adamic 0.1 refuses " +
+					row.what +
+					": the narrowing is kept across the call, which nothing proves leaves it holding; " +
+					narrowedArmBindingFix
+				var refused *Refused
+				if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+					test.Fatalf("in .a want a refusal ending %q, got %v", want, lowerSourceAsError)
+				}
+			case row.ts == "NotYet":
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, ".a")
+				var notYet *NotYet
+				if !errors.As(lowerSourceAsError, &notYet) ||
+					!strings.HasSuffix(notYet.Where, where) ||
+					notYet.What != row.what {
+					test.Fatalf("in .a want a not yet at %s, %q, got %v", where, row.what, lowerSourceAsError)
+				}
+			default:
+				program := lowersAndAgreesWithNodeAs(test, row.source, ".a")
+				narrowedArmLetNativesPrint(test, program, row.tsWords)
+			}
+		})
+	}
+}
+
 // narrowedArmLetAt is where the last occurrence of read starts in source, as main<extension>:line:column.
 func narrowedArmLetAt(test *testing.T, source, read, extension string) string {
 	test.Helper()
@@ -459,7 +459,8 @@ func narrowedArmLetNative(test *testing.T, program *ir.Program, sanitize bool) (
 	}
 	command := exec.Command(binary)
 	command.Env = os.Environ()
-	var out, errs bytes.Buffer
+	var out bytes.Buffer
+	var errs bytes.Buffer
 	command.Stdout, command.Stderr = &out, &errs
 	code := 0
 	if runError := command.Run(); runError != nil {

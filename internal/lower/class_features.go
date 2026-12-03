@@ -51,8 +51,8 @@ func (lowering *lowering) privateName(spelling string, class *ast.Node) string {
 }
 
 func (lowering *lowering) hasPrivateStorage(proven *checker.Type) bool {
-	proven = lowering.concrete(proven)
-	for _, property := range lowering.checker.GetPropertiesOfType(proven) {
+	concrete := lowering.concrete(proven)
+	for _, property := range lowering.checker.GetPropertiesOfType(concrete) {
 		for _, declaration := range property.Declarations {
 			if declaration.Kind == ast.KindPropertyDeclaration && declaration.Name().Kind == ast.KindPrivateIdentifier {
 				return true

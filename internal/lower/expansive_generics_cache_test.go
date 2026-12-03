@@ -93,7 +93,15 @@ func TestExpansiveGenericsIsWalkedOncePerCheckerAndProgram(test *testing.T) {
 		}
 		walks.Store(0)
 		for range 3 {
-			expansiveGenericsLowering(program, check, nil).expansiveGenerics(modules)
+			unshared := expansiveGenericsLowering(program, check, nil).expansiveGenerics(modules)
+			if !expansiveGenericsSame(unshared, walked) {
+				test.Errorf(
+					"%s: a lowering with no cache gave %s, not the fixture's walk's %s",
+					row.name,
+					expansiveGenericsText(unshared),
+					expansiveGenericsText(walked),
+				)
+			}
 		}
 		if count := walks.Load(); count != 3 {
 			test.Errorf("%s: three lowerings with no cache walked %d times, not once each", row.name, count)
@@ -116,9 +124,13 @@ func TestExpansiveGenericsCompareCatchesAWrongAnswer(test *testing.T) {
 		writeAgreementSource(test, "main.ts", expansiveGenericsCachePrograms[0].source),
 	)
 	cache := &expansiveGenericsCache{}
-	expansiveGenericsLowering(program, check, cache).expansiveGenerics(modules)
+	if stored := expansiveGenericsLowering(program, check, cache).expansiveGenerics(modules); stored != nil {
+		test.Fatalf("the first lowering through the cache gave %v, not no stop", stored)
+	}
 	// The stored stop is a fresh walk's, so taking it under the comparison doesn't panic (#bmqm0k1).
-	expansiveGenericsLowering(program, check, cache).expansiveGenerics(modules)
+	if taken := expansiveGenericsLowering(program, check, cache).expansiveGenerics(modules); taken != nil {
+		test.Fatalf("the second lowering through the cache gave %v, not the stored no stop", taken)
+	}
 	key := expansiveGenericsKey{checker: check, program: program}
 	answer, found := cache.answers[key]
 	if !found {
@@ -132,5 +144,6 @@ func TestExpansiveGenericsCompareCatchesAWrongAnswer(test *testing.T) {
 			test.Fatalf("a planted stop taken under the comparison gave %v, not its panic", failure)
 		}
 	}()
-	expansiveGenericsLowering(program, check, cache).expansiveGenerics(modules)
+	planted := expansiveGenericsLowering(program, check, cache).expansiveGenerics(modules)
+	test.Errorf("a planted stop taken under the comparison gave back %v instead of panicking", planted)
 }

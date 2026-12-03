@@ -85,26 +85,30 @@ func (lowering *lowering) untaggedPredicateMembership(
 	}, matches, nil
 }
 
+// predicateFieldHasMethods is whether field, through a union's or intersection's members and an array's or tuple's
+// elements, is a callable view or declares a method, the library's own types aside.
+//
+// Mutates: visited is the walk's types already met, shared through its recursion so a recursive type ends.
 func (lowering *lowering) predicateFieldHasMethods(field *checker.Type, visited map[*checker.Type]bool) bool {
-	field = lowering.concrete(field)
-	if visited[field] {
+	concrete := lowering.concrete(field)
+	if visited[concrete] {
 		return false
 	}
-	visited[field] = true
+	visited[concrete] = true
 	switch {
-	case field.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0:
-		return slices.ContainsFunc(field.Types(), func(part *checker.Type) bool {
+	case concrete.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0:
+		return slices.ContainsFunc(concrete.Types(), func(part *checker.Type) bool {
 			return lowering.predicateFieldHasMethods(part, visited)
 		})
-	case lowering.isArrayType(field) || checker.IsTupleType(field):
-		return slices.ContainsFunc(lowering.checker.GetTypeArguments(field), func(element *checker.Type) bool {
+	case lowering.isArrayType(concrete) || checker.IsTupleType(concrete):
+		return slices.ContainsFunc(lowering.checker.GetTypeArguments(concrete), func(element *checker.Type) bool {
 			return lowering.predicateFieldHasMethods(element, visited)
 		})
-	case field.Flags()&checker.TypeFlagsObject == 0 || lowering.isLibrary(field):
+	case concrete.Flags()&checker.TypeFlagsObject == 0 || lowering.isLibrary(concrete):
 		return false
 	}
-	return lowering.callableViewContract(field) ||
-		slices.ContainsFunc(lowering.checker.GetPropertiesOfType(field), func(property *ast.Symbol) bool {
+	return lowering.callableViewContract(concrete) ||
+		slices.ContainsFunc(lowering.checker.GetPropertiesOfType(concrete), func(property *ast.Symbol) bool {
 			return property.Flags&ast.SymbolFlagsMethod != 0
 		})
 }
@@ -121,7 +125,8 @@ func (lowering *lowering) untaggedPredicateFieldTest(
 		return lowering.jsonObjectArmTest(value), nil
 	}
 	var test ir.Expression = ir.BooleanConstant{Value: false}
-	var object, array bool
+	var object bool
+	var array bool
 	for _, member := range of.Types() {
 		var name string
 		// A literal takes its primitive's typeof test, and the checked view checks its exact value.

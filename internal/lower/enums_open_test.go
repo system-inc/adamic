@@ -130,6 +130,7 @@ func TestNumericEnumNeverProof(test *testing.T) {
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			program, lowerSourceError := lowerSource(test, probe.source)
 			if lowerSourceError != nil {
 				test.Fatal(lowerSourceError)
@@ -177,6 +178,7 @@ func TestNumericEnumLiteralPromises(test *testing.T) {
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, probe.source)
 			var refused *Refused
 			if !errors.As(lowerSourceError, &refused) {

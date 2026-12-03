@@ -13,6 +13,8 @@ import (
 // graphAllocationSites copies the IR tree before assigning unique allocation
 // IDs. Pointer and map children must be copied too, so their sites do not depend
 // solely on a checker identity. Nil containers preserve their original shape.
+//
+// Mutates: next is the run's next allocation site id, counted down across every tree the run copies.
 func graphAllocationSites(value reflect.Value, next *int) reflect.Value {
 	var sites func(reflect.Value) reflect.Value
 	sites = func(value reflect.Value) reflect.Value {
@@ -49,7 +51,8 @@ func graphAllocationSites(value reflect.Value, next *int) reflect.Value {
 			}
 			if field := result.FieldByName("GraphTypes"); field.IsValid() && field.Type() == reflect.TypeOf([]int{}) {
 				*next--
-				field.Set(reflect.ValueOf(append(append([]int{}, field.Interface().([]int)...), *next)))
+				grown := reflect.AppendSlice(reflect.MakeSlice(field.Type(), 0, field.Len()+1), field)
+				field.Set(reflect.Append(grown, reflect.ValueOf(*next)))
 			}
 			return result
 		case reflect.Slice:
@@ -76,6 +79,17 @@ func graphAllocationSites(value reflect.Value, next *int) reflect.Value {
 	return sites(value)
 }
 
+// graphStatementSites is statements copied by graphAllocationSites, with a unique allocation site on every node.
+func graphStatementSites(statements []ir.Statement, next *int) []ir.Statement {
+	made := graphAllocationSites(reflect.ValueOf(statements), next)
+	sited, isStatements := made.Interface().([]ir.Statement)
+	if !isStatements {
+		// Invariant: graphAllocationSites gives back a value of the type it was given, a nil slice as it came.
+		panic(fmt.Sprintf("lower: graph allocation sites made a %s of a []ir.Statement", made.Type()))
+	}
+	return sited
+}
+
 // graphLocalWrites is how graphFlows' collect takes every IR field that writes a local, keyed as
 // view_flow.go's flowLocalWrites is: empty for a source, a node whose Value collect seeds as the
 // local's (Declare and Assign), and otherwise how collect takes it, and why. Its rows are exactly
@@ -96,6 +110,8 @@ var graphLocalWrites = map[string]string{
 // follow, with the stop a graph-typed demand of it is (graphLocalWrites' unknown rows). A thrown value
 // is always an Error today (exceptions.go) and none is graph-typed, so a catch's stop is defense; a
 // pattern over an array literal binds its elements' parts, which no source names (#hny64km).
+//
+// Mutates: unknown is graphFlows' table of unknown writers, which this fills for each node of its walk.
 func graphUnknownWriters(node any, unknown map[int]string) {
 	switch value := node.(type) {
 	case ir.Try:
@@ -127,12 +143,9 @@ func graphUnknownWriters(node any, unknown map[int]string) {
 func (finder *cycleFinder) graphFlows() error {
 	program := finder.l.result
 	next := 0
-	program.Main = graphAllocationSites(reflect.ValueOf(program.Main), &next).Interface().([]ir.Statement)
+	program.Main = graphStatementSites(program.Main, &next)
 	for index := range program.Functions {
-		program.Functions[index].Body = graphAllocationSites(
-			reflect.ValueOf(program.Functions[index].Body),
-			&next,
-		).Interface().([]ir.Statement)
+		program.Functions[index].Body = graphStatementSites(program.Functions[index].Body, &next)
 	}
 	// Every node holds one site id more now, which a run again of findCycles drops (findCyclesFromStart).
 	finder.l.resultSitings++
@@ -217,9 +230,9 @@ func (finder *cycleFinder) graphFlows() error {
 			}
 			return nil
 		}
-		args := finder.graphArguments(holder)
-		if argument < len(args) {
-			return args[argument]
+		arguments := finder.graphArguments(holder)
+		if argument < len(arguments) {
+			return arguments[argument]
 		}
 		return nil
 	}
@@ -302,42 +315,42 @@ func (finder *cycleFinder) graphFlows() error {
 	collect := func(body []ir.Statement, function int) {
 		walk(body, func(node any) bool {
 			graphUnknownWriters(node, unknownWriter)
-			switch value := node.(type) {
+			switch node := node.(type) {
 			case ir.Declare:
-				members(value.Value, finder.l.localTypes[value.Local], graphDemand{node: value.Local + 1})
-				sources[value.Local+1] = append(sources[value.Local+1], value.Value)
+				members(node.Value, finder.l.localTypes[node.Local], graphDemand{node: node.Local + 1})
+				sources[node.Local+1] = append(sources[node.Local+1], node.Value)
 			case ir.Assign:
-				members(value.Value, finder.l.localTypes[value.Local], graphDemand{node: value.Local + 1})
-				sources[value.Local+1] = append(sources[value.Local+1], value.Value)
+				members(node.Value, finder.l.localTypes[node.Local], graphDemand{node: node.Local + 1})
+				sources[node.Local+1] = append(sources[node.Local+1], node.Value)
 			case ir.Return:
 				at := graphDemand{}
 				if function >= 0 {
 					at.node = resultNode(function)
-					sources[at.node] = append(sources[at.node], value.Value)
+					sources[at.node] = append(sources[at.node], node.Value)
 				}
-				members(value.Value, returns[function], at)
+				members(node.Value, returns[function], at)
 			case ir.Yield:
 				// A generator's step is the value its body yields (GeneratorNext's rule).
 				if function >= 0 {
-					sources[yieldNode(function)] = append(sources[yieldNode(function)], value.Value)
+					sources[yieldNode(function)] = append(sources[yieldNode(function)], node.Value)
 				}
 			case ir.Call:
-				for _, target := range program.CallTargets(value) {
+				for _, target := range program.CallTargets(node) {
 					if target < 0 || target >= len(program.Functions) {
 						continue
 					}
 					for index, parameter := range program.Functions[target].Parameters {
-						if index < len(value.Arguments) {
-							sources[parameter+1] = append(sources[parameter+1], value.Arguments[index])
+						if index < len(node.Arguments) {
+							sources[parameter+1] = append(sources[parameter+1], node.Arguments[index])
 						}
 					}
 				}
 			case ir.CallClosure:
-				targets := program.ClosureTargets(value)
+				targets := program.ClosureTargets(node)
 				if targets.Unknown {
 					// A spread argument is its array, the operand followed here like any other, and its id is 0.
-					for index, argument := range value.Arguments {
-						if index >= len(value.ArgumentTypeIDs) || mayHold(value.ArgumentTypeIDs[index]) {
+					for index, argument := range node.Arguments {
+						if index >= len(node.ArgumentTypeIDs) || mayHold(node.ArgumentTypeIDs[index]) {
 							quietly = append(quietly, argument)
 						}
 					}
@@ -345,20 +358,20 @@ func (finder *cycleFinder) graphFlows() error {
 				}
 				for _, target := range targets.Functions {
 					for index, parameter := range program.Functions[target].Parameters {
-						if index < len(value.Arguments) {
-							sources[parameter+1] = append(sources[parameter+1], value.Arguments[index])
+						if index < len(node.Arguments) {
+							sources[parameter+1] = append(sources[parameter+1], node.Arguments[index])
 						}
 					}
 				}
 			case ir.ArrayReduce:
 				// The callback is handed Initial as its first accumulator and the array itself; its
 				// elements were planned where they were stored.
-				if program.ClosureTargets(value).Unknown {
-					if mayHold(value.InitialTypeID) {
-						quietly = append(quietly, value.Initial)
+				if program.ClosureTargets(node).Unknown {
+					if mayHold(node.InitialTypeID) {
+						quietly = append(quietly, node.Initial)
 					}
-					if mayHold(value.ArrayTypeID) {
-						quietly = append(quietly, value.Array)
+					if mayHold(node.ArrayTypeID) {
+						quietly = append(quietly, node.Array)
 					}
 				}
 			// A slot write is seeded through members, as a declaration's value is, so a literal written
@@ -368,58 +381,58 @@ func (finder *cycleFinder) graphFlows() error {
 			// RecordCoalesce's below, and the entries form's SetProperty{Record} is refused in a graph
 			// program with its ObjectLiteral{Record} (graphAdoptionBoundary).
 			case ir.SetProperty:
-				proven := slotType(value.Site, value.Name, 0)
+				proven := slotType(node.Site, node.Name, 0)
 				if proven == nil {
-					proven = recordSlot(value.Site)
+					proven = recordSlot(node.Site)
 				}
-				members(value.Value, proven, graphDemand{site: value.Site})
+				members(node.Value, proven, graphDemand{site: node.Site})
 			case ir.SetIndex:
-				proven := slotType(value.Site, "", 0)
+				proven := slotType(node.Site, "", 0)
 				if proven == nil {
-					proven = recordSlot(value.Site)
+					proven = recordSlot(node.Site)
 				}
-				members(value.Value, proven, graphDemand{site: value.Site})
+				members(node.Value, proven, graphDemand{site: node.Site})
 			// A record's writes store into its table, the runtime taking what they store into a graph
 			// record's region (runtime record.c's take_in): set's and defineHidden's value, Arguments[2],
 			// and ??='s Value, each demanded at its write site by the record's value type, as a Map's value
 			// is (#1vb0x5s). A record's delete stores nothing. Object.assign never takes a record target (it
 			// stops, records.go's recordObjectCallArguments), and no other library call writes one.
 			case ir.RecordCall:
-				if (value.Method == "set" || value.Method == "defineHidden") && len(value.Arguments) == 3 {
-					members(value.Arguments[2], recordSlot(value.Site), graphDemand{site: value.Site})
+				if (node.Method == "set" || node.Method == "defineHidden") && len(node.Arguments) == 3 {
+					members(node.Arguments[2], recordSlot(node.Site), graphDemand{site: node.Site})
 				}
 			case ir.RecordCoalesce:
-				members(value.Value, recordSlot(value.Site), graphDemand{site: value.Site})
+				members(node.Value, recordSlot(node.Site), graphDemand{site: node.Site})
 			case ir.ArrayPush:
-				members(value.Value, slotType(value.Site, "", 0), graphDemand{site: value.Site})
+				members(node.Value, slotType(node.Site, "", 0), graphDemand{site: node.Site})
 			// fill in place and splice's inserted items write into the array as a push does (#dnb0yhj,
 			// s2 and s3). A new array's fill is the array, which follow enters when it's demanded.
 			case ir.ArrayFill:
-				if value.Array != nil {
-					members(value.Value, slotType(value.Site, "", 0), graphDemand{site: value.Site})
+				if node.Array != nil {
+					members(node.Value, slotType(node.Site, "", 0), graphDemand{site: node.Site})
 				}
 			case ir.ArraySplice:
-				for _, item := range value.Items {
-					members(item, slotType(value.Site, "", 0), graphDemand{site: value.Site})
+				for _, item := range node.Items {
+					members(item, slotType(node.Site, "", 0), graphDemand{site: node.Site})
 				}
 			// A for-of binding over an array literal is each of its elements, the binding's sources as
 			// an assignment's value would be (#dnb0yhj, s5). Over anything else, an element was stored
 			// by a write this seeds where it was made. A pattern's locals aren't sources here:
 			// graphUnknownWriters takes them (graphLocalWrites).
 			case ir.ForOf:
-				if literal, isLiteral := value.Iterable.(ir.ArrayLiteral); isLiteral && value.Pattern == nil {
-					sources[value.Local+1] = append(sources[value.Local+1], literal.Elements...)
+				if literal, isLiteral := node.Iterable.(ir.ArrayLiteral); isLiteral && node.Pattern == nil {
+					sources[node.Local+1] = append(sources[node.Local+1], literal.Elements...)
 				}
 			case ir.MapSet:
-				if slot(value.Site, "", 0) {
-					pending = append(pending, graphPending{value.Key, graphDemand{site: value.Site}})
+				if slot(node.Site, "", 0) {
+					pending = append(pending, graphPending{node.Key, graphDemand{site: node.Site}})
 				}
-				if slot(value.Site, "", 1) {
-					pending = append(pending, graphPending{value.Value, graphDemand{site: value.Site}})
+				if slot(node.Site, "", 1) {
+					pending = append(pending, graphPending{node.Value, graphDemand{site: node.Site}})
 				}
 			case ir.SetAdd:
-				if slot(value.Site, "", 0) {
-					pending = append(pending, graphPending{value.Value, graphDemand{site: value.Site}})
+				if slot(node.Site, "", 0) {
+					pending = append(pending, graphPending{node.Value, graphDemand{site: node.Site}})
 				}
 			}
 			return true
@@ -557,6 +570,8 @@ const graphReachScalar = checker.TypeFlagsStringLike | checker.TypeFlagsNumberLi
 // holding nothing of the instance, so its fields alone are its parts (cycles.go's fields). judged keeps
 // each answer: a type asked about, and every type a type that reaches none reached, since a part of it
 // reaches none either (#x490w4a).
+//
+// Mutates: judged is the caller's memo of answers, kept across every type it asks about.
 func (finder *cycleFinder) mayReachGraph(proven *checker.Type, judged map[*checker.Type]bool) bool {
 	if proven == nil {
 		return true

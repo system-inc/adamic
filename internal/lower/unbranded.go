@@ -75,10 +75,11 @@ func (lowering *lowering) isArrayType(subjectType *checker.Type) bool {
 
 // elementTypeOfArray is the checker's element type of `subjectType` held as its base.
 func (lowering *lowering) elementTypeOfArray(subjectType *checker.Type) *checker.Type {
+	array := subjectType
 	if picked := lowering.pickedArray(subjectType); picked != nil {
-		subjectType = picked
+		array = picked
 	}
-	return lowering.checker.GetElementTypeOfArrayType(lowering.unbranded(subjectType))
+	return lowering.checker.GetElementTypeOfArrayType(lowering.unbranded(array))
 }
 
 // pickedArray is the array behind `Pick<A[], K>` when every key in K is one of the methods Array declares,

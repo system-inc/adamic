@@ -2,7 +2,7 @@ diff --git a/internal/lower/method_presence.go b/internal/lower/method_presence.
 index ec016a39bb..d3f82f1374 100644
 --- a/internal/lower/method_presence.go
 +++ b/internal/lower/method_presence.go
-@@ -143,6 +143,11 @@ func (lowering *lowering) nullishComparisonOnly(node *ast.Node) bool {
+@@ -146,6 +146,11 @@ func (lowering *lowering) nullishComparisonOnly(node *ast.Node) bool {
  		other = binary.Left
  	}
  	other = ast.SkipParentheses(other)

@@ -44,6 +44,8 @@ const foreign = overload<number>([3]);
 	readTarget := types.GetSignatureFromDeclaration(statements[0])
 	withoutMapper := *types.GetResolvedSignature(readCall)
 	mapper := reflect.ValueOf(&withoutMapper).Elem().FieldByName("mapper")
+	// Unsafe: mapper is a field of withoutMapper, a copy this frame holds, so its address stays live and holds a value
+	// of mapper's own type while the zero is written through it.
 	reflect.NewAt(mapper.Type(), unsafe.Pointer(mapper.UnsafeAddr())).Elem().SetZero()
 	if withoutMapper.Target() != readTarget || !lowering.signatureReachesVoid(readTarget, &withoutMapper) {
 		test.Fatal("the copied signature must reach fallback with read's exact target")
@@ -81,8 +83,9 @@ const foreign = overload<number>([3]);
 		// Production function calls reject missing signatures before this judgment (generic.go).
 		{"nil resolved signature", statements[0], readCall, nil, "read's T = void (read from the signature)"},
 	} {
+		// Not parallel: these subtests share the parent's checker lease and its lowering's diagnostic memo,
+		// genericVoidVerdicts, which each one resets.
 		test.Run(probe.name, func(test *testing.T) {
-			// These subtests share the parent's checker lease and diagnostic memo.
 			lowering.genericVoidVerdicts = nil
 			target := types.GetSignatureFromDeclaration(probe.declaration)
 			refuseGenericVoidReadsError := lowering.refuseGenericVoidReads(
@@ -235,6 +238,7 @@ console.log(String(watch(config)));
 		{"extra optional parameter", ", unused?: number"},
 	} {
 		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			path := writeAgreementSource(test, "main.ts", strings.Replace(source, "%s", row.extra, 1))
 			program := agreeEntry(test, path, nil, 0, nil, nil)
 			binary := filepath.Join(test.TempDir(), "native")
@@ -281,6 +285,7 @@ func TestGenericVoidSelectedOverloadFallback(test *testing.T) {
 		},
 	} {
 		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			source := `
 interface B { value: number }
 interface Narrow extends B { label: string }

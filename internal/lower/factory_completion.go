@@ -81,13 +81,16 @@ func (analysis *factoryAnalysis) alias(node *ast.Node, state *factoryState) bool
 	if node == nil {
 		return false
 	}
-	node = ast.SkipParentheses(node)
-	for node.Kind == ast.KindAsExpression {
-		node = ast.SkipParentheses(node.AsAsExpression().Expression)
+	unwrapped := ast.SkipParentheses(node)
+	for unwrapped.Kind == ast.KindAsExpression {
+		unwrapped = ast.SkipParentheses(unwrapped.AsAsExpression().Expression)
 	}
-	return ast.IsIdentifier(node) && state.aliases[analysis.checker.GetSymbolAtLocation(node)]
+	return ast.IsIdentifier(unwrapped) && state.aliases[analysis.checker.GetSymbolAtLocation(unwrapped)]
 }
 
+// escape records node as where the allocation escapes, with the required fields not yet written there.
+//
+// Mutates: state is the walk's flow state at node, marked escaped from here on.
 func (analysis *factoryAnalysis) escape(node *ast.Node, state *factoryState) {
 	if !state.allocated {
 		return
@@ -110,18 +113,18 @@ func (analysis *factoryAnalysis) typed(value *ast.Node, field string) bool {
 	}
 	forged := false
 	var visit ast.Visitor
-	visit = func(n *ast.Node) bool {
-		if n.Kind == ast.KindAsExpression {
-			t := n.AsAsExpression().Type
-			if t.Kind != ast.KindTypeReference || t.AsTypeReferenceNode().TypeName.Text() != "const" {
+	visit = func(child *ast.Node) bool {
+		if child.Kind == ast.KindAsExpression {
+			asserted := child.AsAsExpression().Type
+			if asserted.Kind != ast.KindTypeReference || asserted.AsTypeReferenceNode().TypeName.Text() != "const" {
 				forged = true
 			}
 		}
-		if n.Kind == ast.KindTypeAssertionExpression || n.Kind == ast.KindNonNullExpression {
+		if child.Kind == ast.KindTypeAssertionExpression || child.Kind == ast.KindNonNullExpression {
 			forged = true
 		}
 		if !forged {
-			n.ForEachChild(visit)
+			child.ForEachChild(visit)
 		}
 		return forged
 	}
@@ -134,52 +137,55 @@ func (analysis *factoryAnalysis) typed(value *ast.Node, field string) bool {
 		analysis.checker.IsTypeAssignableTo(actual, wanted)
 }
 
+// expression follows node's reads, writes and escapes of the allocation.
+//
+// Mutates: state is the walk's flow state, which node's writes and escapes advance.
 func (analysis *factoryAnalysis) expression(node *ast.Node, state *factoryState) {
 	if node == nil {
 		return
 	}
-	node = ast.SkipParentheses(node)
-	switch node.Kind {
+	unwrapped := ast.SkipParentheses(node)
+	switch unwrapped.Kind {
 	case ast.KindPropertyAccessExpression:
-		if analysis.alias(node.AsPropertyAccessExpression().Expression, state) &&
-			analysis.fields[node.Name().Text()] != nil {
+		if analysis.alias(unwrapped.AsPropertyAccessExpression().Expression, state) &&
+			analysis.fields[unwrapped.Name().Text()] != nil {
 			analysis.result.Reads = append(analysis.result.Reads, FactoryRead{
-				Node:    node,
-				Field:   node.Name().Text(),
-				Checked: !state.written[node.Name().Text()] || state.escaped,
+				Node:    unwrapped,
+				Field:   unwrapped.Name().Text(),
+				Checked: !state.written[unwrapped.Name().Text()] || state.escaped,
 			})
 		}
 	case ast.KindConditionalExpression:
 		analysis.result.Unknown = true
-		analysis.escape(node, state)
+		analysis.escape(unwrapped, state)
 		state.written = map[string]bool{}
 		return
 	case ast.KindCallExpression, ast.KindNewExpression:
 		analysis.result.Unknown = true
 		// Evaluate nested effects before this call's escape. With no effect summary,
 		// a call could reach the object through a captured or previously exposed alias.
-		node.ForEachChild(func(node *ast.Node) bool { analysis.expression(node, state); return false })
-		analysis.escape(node, state)
+		unwrapped.ForEachChild(func(child *ast.Node) bool { analysis.expression(child, state); return false })
+		analysis.escape(unwrapped, state)
 		state.written = map[string]bool{}
 		return
 	case ast.KindArrowFunction, ast.KindFunctionExpression:
 		analysis.result.Unknown = true
-		analysis.escape(node, state)
+		analysis.escape(unwrapped, state)
 		return
 	case ast.KindBinaryExpression:
-		expression := node.AsBinaryExpression()
+		expression := unwrapped.AsBinaryExpression()
 		if expression.OperatorToken.Kind == ast.KindAmpersandAmpersandToken ||
 			expression.OperatorToken.Kind == ast.KindBarBarToken ||
 			expression.OperatorToken.Kind == ast.KindQuestionQuestionToken {
 			analysis.result.Unknown = true
-			analysis.escape(node, state)
+			analysis.escape(unwrapped, state)
 			state.written = map[string]bool{}
 			return
 		}
 		if ast.IsAssignmentOperator(expression.OperatorToken.Kind) {
 			if expression.OperatorToken.Kind != ast.KindEqualsToken {
 				analysis.result.Unknown = true
-				analysis.escape(node, state)
+				analysis.escape(unwrapped, state)
 				return
 			}
 			left := ast.SkipParentheses(expression.Left)
@@ -199,34 +205,34 @@ func (analysis *factoryAnalysis) expression(node *ast.Node, state *factoryState)
 				}
 				if analysis.alias(expression.Right, state) {
 					analysis.result.Unknown = true
-					analysis.escape(node, state)
+					analysis.escape(unwrapped, state)
 				}
 				delete(state.aliases, symbol)
 				return
 			}
-			analysis.escape(node, state)
+			analysis.escape(unwrapped, state)
 			analysis.result.Unknown = true
 			return
 		}
 	}
-	node.ForEachChild(func(node *ast.Node) bool { analysis.expression(node, state); return false })
+	unwrapped.ForEachChild(func(child *ast.Node) bool { analysis.expression(child, state); return false })
 }
 
-func cloneFactoryState(s factoryState) factoryState {
-	c := factoryState{
+func cloneFactoryState(state factoryState) factoryState {
+	clone := factoryState{
 		aliases:   map[*ast.Symbol]bool{},
 		written:   map[string]bool{},
-		allocated: s.allocated,
-		active:    s.active,
-		escaped:   s.escaped,
+		allocated: state.allocated,
+		active:    state.active,
+		escaped:   state.escaped,
 	}
-	for key, value := range s.aliases {
-		c.aliases[key] = value
+	for key, value := range state.aliases {
+		clone.aliases[key] = value
 	}
-	for key, value := range s.written {
-		c.written[key] = value
+	for key, value := range state.written {
+		clone.written[key] = value
 	}
-	return c
+	return clone
 }
 
 // Look at initializer types, never an asserted/contextual interface as evidence of payload.
@@ -249,14 +255,17 @@ func interfaceLiteralFields(node *ast.Node) (map[string]*ast.Node, bool) {
 	return fields, true
 }
 
+// statement follows node's effects on the allocation, joining an if's branches.
+//
+// Mutates: state is the walk's flow state, which node's effects advance.
 func (analysis *factoryAnalysis) statement(node *ast.Node, state *factoryState) {
 	if node == nil || !state.active {
 		return
 	}
 	switch node.Kind {
 	case ast.KindBlock:
-		for _, n := range node.AsBlock().Statements.Nodes {
-			analysis.statement(n, state)
+		for _, nested := range node.AsBlock().Statements.Nodes {
+			analysis.statement(nested, state)
 		}
 	case ast.KindVariableStatement:
 		for _, declaration := range node.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {

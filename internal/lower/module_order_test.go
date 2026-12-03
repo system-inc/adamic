@@ -85,7 +85,11 @@ func TestModuleOrderIsComputedOncePerLowering(test *testing.T) {
 	}
 	// A caller's change to the order it was handed reaches no other caller.
 	first[0] = nil
-	if again, _ := held.moduleOrder(entry); again[0] == nil {
+	again, moduleOrderError := held.moduleOrder(entry)
+	if moduleOrderError != nil {
+		test.Fatal(moduleOrderError)
+	}
+	if again[0] == nil {
 		test.Fatal("a caller's edit reached the held order")
 	}
 }

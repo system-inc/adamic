@@ -36,11 +36,11 @@ func (lowering *lowering) flagEnum(symbol *ast.Symbol) bool {
 }
 
 func (lowering *lowering) flagLiteral(node *ast.Node, value float64) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind != ast.KindNumericLiteral {
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind != ast.KindNumericLiteral {
 		return false
 	}
-	literal := lowering.checker.GetTypeAtLocation(node)
+	literal := lowering.checker.GetTypeAtLocation(unwrapped)
 	if literal.Flags()&checker.TypeFlagsNumberLiteral == 0 {
 		return false
 	}
@@ -49,17 +49,17 @@ func (lowering *lowering) flagLiteral(node *ast.Node, value float64) bool {
 }
 
 func (lowering *lowering) flagInitializer(node, declaration *ast.Node, memberAllowed bool) bool {
-	node = ast.SkipParentheses(node)
-	if member := lowering.enumMember(node); member != nil {
+	unwrapped := ast.SkipParentheses(node)
+	if member := lowering.enumMember(unwrapped); member != nil {
 		return member.Parent == declaration
 	}
-	if lowering.flagLiteral(node, 0) && !memberAllowed {
+	if lowering.flagLiteral(unwrapped, 0) && !memberAllowed {
 		return true
 	}
-	if node.Kind != ast.KindBinaryExpression {
+	if unwrapped.Kind != ast.KindBinaryExpression {
 		return false
 	}
-	binary := node.AsBinaryExpression()
+	binary := unwrapped.AsBinaryExpression()
 	switch binary.OperatorToken.Kind {
 	case ast.KindLessThanLessThanToken:
 		if memberAllowed || !lowering.flagLiteral(binary.Left, 1) {
@@ -82,27 +82,30 @@ func (lowering *lowering) flagTarget(proven *checker.Type) *ast.Symbol {
 	if proven == nil {
 		return nil
 	}
-	proven = lowering.checker.GetNonNullableType(proven)
-	if proven == nil || proven.Flags()&checker.TypeFlagsEnumLike == 0 {
+	nonNullable := lowering.checker.GetNonNullableType(proven)
+	if nonNullable == nil || nonNullable.Flags()&checker.TypeFlagsEnumLike == 0 {
 		return nil
 	}
-	symbol := lowering.enumIdentity(proven)
-	if !lowering.flagEnum(symbol) || proven != lowering.checker.GetTypeAtLocation(symbol.ValueDeclaration.Name()) {
+	symbol := lowering.enumIdentity(nonNullable)
+	if !lowering.flagEnum(symbol) || nonNullable != lowering.checker.GetTypeAtLocation(symbol.ValueDeclaration.Name()) {
 		return nil
 	}
 	return symbol
 }
 
-// No runtime validation is needed: AND cannot add bits, while OR and XOR need both proofs.
+// No runtime validation is needed: `&` cannot add bits, while `|` and `^` need both proofs.
 // Complement, arithmetic and shifts never gain a proof, even if their current value fits.
 func (lowering *lowering) flagDomain(node *ast.Node, target *ast.Symbol) bool {
 	return lowering.flagDomainSeen(node, target, map[*ast.Node]bool{})
 }
 
+// flagDomainSeen is flagDomain past the const declarations already being read on this path.
+//
+// Mutates: seen is the path's declarations in progress, each added while its value is read and taken out after.
 func (lowering *lowering) flagDomainSeen(node *ast.Node, target *ast.Symbol, seen map[*ast.Node]bool) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindBinaryExpression {
-		binary := node.AsBinaryExpression()
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind == ast.KindBinaryExpression {
+		binary := unwrapped.AsBinaryExpression()
 		switch binary.OperatorToken.Kind {
 		case ast.KindAmpersandToken:
 			return lowering.flagDomainSeen(binary.Left, target, seen) ||
@@ -114,21 +117,21 @@ func (lowering *lowering) flagDomainSeen(node *ast.Node, target *ast.Symbol, see
 			return lowering.flagDomainSeen(binary.Left, target, seen) &&
 				lowering.flagDomainSeen(binary.Right, target, seen)
 		default:
-			proven := lowering.checker.GetTypeAtLocation(node)
+			proven := lowering.checker.GetTypeAtLocation(unwrapped)
 			return proven.Flags()&checker.TypeFlagsEnumLike != 0 && lowering.enumIdentity(proven) == target
 		}
 	}
-	if node.Kind == ast.KindPrefixUnaryExpression || node.Kind == ast.KindPostfixUnaryExpression {
+	if unwrapped.Kind == ast.KindPrefixUnaryExpression || unwrapped.Kind == ast.KindPostfixUnaryExpression {
 		return false
 	}
-	if node.Kind == ast.KindConditionalExpression {
-		conditional := node.AsConditionalExpression()
+	if unwrapped.Kind == ast.KindConditionalExpression {
+		conditional := unwrapped.AsConditionalExpression()
 		return lowering.flagDomainSeen(conditional.WhenTrue, target, seen) &&
 			lowering.flagDomainSeen(conditional.WhenFalse, target, seen)
 	}
-	proven := lowering.checker.GetTypeAtLocation(node)
-	if proven.Flags()&checker.TypeFlagsEnumLike == 0 && ast.IsIdentifier(node) {
-		symbol := lowering.flagValueSymbol(node)
+	proven := lowering.checker.GetTypeAtLocation(unwrapped)
+	if proven.Flags()&checker.TypeFlagsEnumLike == 0 && ast.IsIdentifier(unwrapped) {
+		symbol := lowering.flagValueSymbol(unwrapped)
 		if symbol != nil && symbol.ValueDeclaration != nil {
 			declaration := symbol.ValueDeclaration
 			if declaration.Kind == ast.KindVariableDeclaration &&

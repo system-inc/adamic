@@ -377,15 +377,15 @@ func (lowering *lowering) predicateOverloadBinding(implementation *ast.Node, loc
 // literal, or a strict comparison or negation of those, through parentheses. A loose == can call an
 // object's valueOf, and a property read can run a getter, so neither is quiet.
 func predicateOverloadQuiet(expression *ast.Node) bool {
-	expression = ast.SkipParentheses(expression)
-	switch expression.Kind {
+	unwrapped := ast.SkipParentheses(expression)
+	switch unwrapped.Kind {
 	case ast.KindIdentifier, ast.KindStringLiteral, ast.KindNumericLiteral, ast.KindTrueKeyword, ast.KindFalseKeyword, ast.KindNullKeyword, ast.KindNoSubstitutionTemplateLiteral:
 		return true
 	case ast.KindPrefixUnaryExpression:
-		unary := expression.AsPrefixUnaryExpression()
+		unary := unwrapped.AsPrefixUnaryExpression()
 		return unary.Operator == ast.KindExclamationToken && predicateOverloadQuiet(unary.Operand)
 	case ast.KindBinaryExpression:
-		binary := expression.AsBinaryExpression()
+		binary := unwrapped.AsBinaryExpression()
 		operator := binary.OperatorToken.Kind
 		return (operator == ast.KindEqualsEqualsEqualsToken || operator == ast.KindExclamationEqualsEqualsToken) &&
 			predicateOverloadQuiet(binary.Left) &&

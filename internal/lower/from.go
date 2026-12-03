@@ -82,18 +82,19 @@ func (lowering *lowering) arrayFrom(node *ast.Node) (ir.Expression, bool, error)
 		property.Name().Text() != "length" {
 		return nil, true, lowering.notYet(arguments[0], "Array.from of anything but { length }")
 	}
-	element, err := lowering.elementType(node)
-	if err != nil {
-		return nil, true, err
+	element, elementTypeError := lowering.elementType(node)
+	if elementTypeError != nil {
+		return nil, true, elementTypeError
 	}
 	var length ir.Expression
+	var lengthError error
 	if property.Kind == ast.KindPropertyAssignment {
-		length, err = lowering.expression(property.AsPropertyAssignment().Initializer)
+		length, lengthError = lowering.expression(property.AsPropertyAssignment().Initializer)
 	} else {
-		length, err = lowering.shorthand(property)
+		length, lengthError = lowering.shorthand(property)
 	}
-	if err != nil {
-		return nil, true, err
+	if lengthError != nil {
+		return nil, true, lengthError
 	}
 	if length.Type() != ir.Number {
 		return nil, true, lowering.notYet(property, "Array.from with a length that isn't a number")
@@ -129,9 +130,9 @@ func (lowering *lowering) arrayFrom(node *ast.Node) (ir.Expression, bool, error)
 			}
 		}
 	}
-	mapped, err := lowering.expression(callback)
-	if err != nil {
-		return nil, true, err
+	mapped, expressionError := lowering.expression(callback)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	// What the callback receives first is undefined, held as its first parameter holds undefined: a
 	// null reference, or a maybe scalar's packed word.

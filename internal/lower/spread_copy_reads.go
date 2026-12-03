@@ -204,6 +204,8 @@ func (lowering *lowering) spreadCopyRead(
 // (spreadWithCopied), so a program without one stops nothing new here. The names literal itself writes aren't taken
 // off here: a copy of a SpreadWith copy is laid out by its own spread, which may find no getter to route it by, so
 // its write of the name is judged as the read of a copy that may lack it, failing closed.
+//
+// Mutates: seen is the walk's allocation sites already read, shared through its recursion so each is read once.
 func (lowering *lowering) spreadWithSourceGetter(
 	reach *accessorReach,
 	literal ir.ObjectLiteral,

@@ -67,6 +67,13 @@ var containerFitCapStop = "a fit walk past " + strconv.Itoa(containerFitPairCap)
 // containerMentionDepth bounds mentionsHeld. Reaching it counts as a mention, so it fails closed too.
 const containerMentionDepth = 16
 
+// containerHeld is what either direction carries: a map or a weak collection, and for the converse an
+// array too.
+var containerHeld = []ir.Type{ir.Map, ir.Array, ir.WeakCollection}
+
+// containerFitNoLean is a leans that leans on nothing.
+const containerFitNoLean = math.MaxInt
+
 // containerWhereOtherGoes is the stop for a value of type value, going where target is expected, that
 // carries a value held one way to where a container is held another, or "" if it carries none, in either
 // direction: a value held other than as a map where a map is held (#efx3yb9), or a real Map, Set or array
@@ -112,9 +119,6 @@ type containerFitAnswer struct {
 	leans   int
 }
 
-// containerFitNoLean is a leans that leans on nothing.
-const containerFitNoLean = math.MaxInt
-
 // containerFitWalk is one containerWhereOtherGoes walk's state. busy is each pair in progress by its
 // stack index; done is each pair judged in this walk; frame is the running pair's taint and leans,
 // gathered from what it reached; held is each done fit still leaning on a pair in progress, waiting for
@@ -140,10 +144,6 @@ func (walk *containerFitWalk) absorb(answer containerFitAnswer) {
 	walk.frame.leans = min(walk.frame.leans, answer.leans)
 }
 
-// containerHeld is what either direction carries: a map or a weak collection, and for the converse an
-// array too.
-var containerHeld = []ir.Type{ir.Map, ir.Array, ir.WeakCollection}
-
 // mentionsHeld reports whether a value of type proven can hold a value held as one of held anywhere
 // inside (eachReached), and past containerMentionDepth it answers yes.
 func (lowering *lowering) mentionsHeld(
@@ -167,6 +167,8 @@ func (lowering *lowering) mentionsHeld(
 // do, since it has no type arguments to say it. A type parameter holds what its constraint does. Each type is read
 // once. It answers true when visit does, and past containerMentionDepth too, so a caller reading true as a mention
 // fails closed.
+//
+// Mutates: seen is the walk's visited types, shared by every step of one walk so each type is read once.
 func (lowering *lowering) eachReached(
 	proven *checker.Type,
 	depth int,
@@ -257,6 +259,8 @@ func (lowering *lowering) eachReached(
 // the inner one's stop, so forgetting by the lowest lean alone would keep a stale yes). A stop
 // is kept at once: assuming fits only hides stops, so a stop found under that assumption is a stop
 // without it. A pair met again after it was judged answers what it was judged, never "" for a stop.
+//
+// Mutates: walk is the walk's state, which every pair of one containerWhereOtherGoes walk reads and adds to.
 func (lowering *lowering) containerPairGoes(
 	value *checker.Type,
 	target *checker.Type,
@@ -370,6 +374,8 @@ func (lowering *lowering) containerFitInstanceBound(proven *checker.Type) bool {
 }
 
 // containerPairJudged is containerPairGoes' judgment of a pair it hasn't met.
+//
+// Mutates: walk is the walk's state, whose running pair's taint and count past the depth this judgment adds to.
 func (lowering *lowering) containerPairJudged(
 	value *checker.Type,
 	target *checker.Type,
@@ -418,6 +424,7 @@ func (lowering *lowering) containerPairJudged(
 	if value.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsNever) != 0 {
 		return ""
 	}
+	judgedTarget := target
 	if picked := lowering.pickedArray(target); picked != nil {
 		// A Pick of an array's methods is held as the array (pickedArray), but tsc lets any value with those
 		// methods go there: an object literal with a push, or a class instance with one, both held as
@@ -426,9 +433,9 @@ func (lowering *lowering) containerPairJudged(
 		if held, known := lowering.representation(value); !known || held != ir.Array {
 			return pickedArrayFitStop
 		}
-		target = picked
+		judgedTarget = picked
 	}
-	if slot, known := lowering.representation(target); known && slot == ir.Map {
+	if slot, known := lowering.representation(judgedTarget); known && slot == ir.Map {
 		held, known := lowering.representation(value)
 		if known && held != ir.Map {
 			return containerFitStop
@@ -448,12 +455,12 @@ func (lowering *lowering) containerPairJudged(
 		// A map's keys and values go where the slot's go.
 		return lowering.pairwiseContainerPairGoes(
 			lowering.typeArguments(value),
-			lowering.typeArguments(target),
+			lowering.typeArguments(judgedTarget),
 			depth,
 			walk,
 		)
 	}
-	if slot, known := lowering.representation(target); known && slot == ir.WeakCollection {
+	if slot, known := lowering.representation(judgedTarget); known && slot == ir.WeakCollection {
 		// A WeakMap's or WeakSet's slot takes only a real one: anything else tsc lets through (an object
 		// implementing the interface, which needs [Symbol.toStringTag], a computed field that stops already)
 		// would reach the runtime's weak table as an object. Its keys and values are invariance's.
@@ -462,7 +469,7 @@ func (lowering *lowering) containerPairJudged(
 		}
 		return ""
 	}
-	if stop, judged := lowering.shapeFit(value, target, libraryArgument); judged {
+	if stop, judged := lowering.shapeFit(value, judgedTarget, libraryArgument); judged {
 		// The converse: a map or an array where a structural object type is held, a leaf that costs
 		// nothing at any depth, like the map slot above.
 		return stop
@@ -473,26 +480,26 @@ func (lowering *lowering) containerPairJudged(
 	// walk) and the same memo, cycle and cap state. The reproducer needs only this
 	// yield arm: IteratorReturnResult and every other protocol pair keep their ordinary
 	// walk; raising the depth for all protocol types would be a broader claim.
-	if containerYieldResultPair(value, target) {
+	if containerYieldResultPair(value, judgedTarget) {
 		return lowering.pairwiseContainerPairGoes(
 			lowering.typeArguments(value),
-			lowering.typeArguments(target),
+			lowering.typeArguments(judgedTarget),
 			depth,
 			walk,
 		)
 	}
 	if depth > containerFitDepth {
-		if lowering.containerFitGeneric(value) || lowering.containerFitGeneric(target) {
+		if lowering.containerFitGeneric(value) || lowering.containerFitGeneric(judgedTarget) {
 			if !lowering.mentionsHeld(value, []ir.Type{ir.Map}, 0, map[*checker.Type]bool{}) &&
-				!lowering.mentionsHeld(target, []ir.Type{ir.Map}, 0, map[*checker.Type]bool{}) {
+				!lowering.mentionsHeld(judgedTarget, []ir.Type{ir.Map}, 0, map[*checker.Type]bool{}) {
 				// A generic pair this deep that can't reach a map stops only if an array either side can
 				// hold could go where a shape the other side can hold is (shape_fit.go). Its answer holds
 				// only this deep.
 				walk.frame.tainted = true
-				if stop := lowering.shapeFitReached(value, target); stop != "" {
+				if stop := lowering.shapeFitReached(value, judgedTarget); stop != "" {
 					return stop
 				}
-				return lowering.shapeFitReached(target, value)
+				return lowering.shapeFitReached(judgedTarget, value)
 			}
 			if !valueOpen || !targetOpen {
 				// A side is a generic growing deeper on this path, which could go on forever, so the walk
@@ -512,9 +519,9 @@ func (lowering *lowering) containerPairJudged(
 		}
 	}
 	if (lowering.isArrayType(value) || checker.IsTupleType(value)) &&
-		(lowering.isArrayType(target) || checker.IsTupleType(target)) {
-		values, targets := lowering.typeArguments(value), lowering.typeArguments(target)
-		if lowering.isArrayType(target) && len(targets) == 1 {
+		(lowering.isArrayType(judgedTarget) || checker.IsTupleType(judgedTarget)) {
+		values, targets := lowering.typeArguments(value), lowering.typeArguments(judgedTarget)
+		if lowering.isArrayType(judgedTarget) && len(targets) == 1 {
 			// Every element of a tuple goes where the array's element goes.
 			for _, element := range values {
 				if stop := lowering.containerPairGoes(element, targets[0], false, depth+1, walk); stop != "" {
@@ -526,7 +533,7 @@ func (lowering *lowering) containerPairJudged(
 		return lowering.pairwiseContainerPairGoes(values, targets, depth, walk)
 	}
 	if value.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 ||
-		target.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 {
+		judgedTarget.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 {
 		// An intersection carries no TypeFlagsObject, but its fields and signatures read as an object's
 		// do, so it's walked the same way: { m: ReadonlyMap } & { tag: 1 } fed { m: shaped, tag: 1 }, or
 		// { m: Fake } & { tag: 1 } seen as { readonly m: ReadonlyMap }, both lowered and crashed natively
@@ -535,20 +542,20 @@ func (lowering *lowering) containerPairJudged(
 		return ""
 	}
 	if value.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
-		target.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		judgedTarget.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
 		value.Target() != nil &&
-		value.Target() == target.Target() {
+		value.Target() == judgedTarget.Target() {
 		// Two instantiations of one generic (Promise<Map> as Promise<ReadonlyMap>, Box<A> as Box<B>) hold
 		// what their type arguments say, and an argument may flow either way (a parameter of T), so each
 		// pair is judged both ways rather than walking members whose generic methods never end.
-		values, targets := lowering.typeArguments(value), lowering.typeArguments(target)
+		values, targets := lowering.typeArguments(value), lowering.typeArguments(judgedTarget)
 		if stop := lowering.pairwiseContainerPairGoes(values, targets, depth, walk); stop != "" {
 			return stop
 		}
 		return lowering.pairwiseContainerPairGoes(targets, values, depth, walk)
 	}
 	valueSignatures := lowering.checker.GetSignaturesOfType(value, checker.SignatureKindCall)
-	targetSignatures := lowering.checker.GetSignaturesOfType(target, checker.SignatureKindCall)
+	targetSignatures := lowering.checker.GetSignaturesOfType(judgedTarget, checker.SignatureKindCall)
 	if len(valueSignatures) == 1 && len(targetSignatures) == 1 {
 		// A function: what it returns goes where the target's result goes, and what the target is
 		// called with goes to its parameters.
@@ -580,7 +587,7 @@ func (lowering *lowering) containerPairJudged(
 		}
 		return ""
 	}
-	for _, field := range lowering.checker.GetPropertiesOfType(target) {
+	for _, field := range lowering.checker.GetPropertiesOfType(judgedTarget) {
 		if inside := lowering.checker.GetPropertyOfType(value, field.Name); inside != nil {
 			if stop := lowering.containerPairGoes(
 				lowering.checker.GetTypeOfSymbol(inside),
@@ -593,7 +600,7 @@ func (lowering *lowering) containerPairJudged(
 			}
 		}
 	}
-	for _, info := range lowering.checker.GetIndexInfosOfType(target) {
+	for _, info := range lowering.checker.GetIndexInfosOfType(judgedTarget) {
 		// A dictionary's values: the value's own dictionary values, and each field it has.
 		for _, own := range lowering.checker.GetIndexInfosOfType(value) {
 			if own.KeyType() == info.KeyType() {

@@ -214,6 +214,7 @@ func TestNodeHostConsumesArgument(test *testing.T) {
 		{"missing argument", `import {rmSync} from 'node:fs'; rmSync('missing');`, 1, false},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			file := filepath.Join(test.TempDir(), "main.a")
 			if writeError := os.WriteFile(file, []byte(probe.source), 0o600); writeError != nil {
 				test.Fatal(writeError)
@@ -289,6 +290,7 @@ func TestNodeHostOptionsRefusalBoundaries(test *testing.T) {
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, probe.source)
 			var refused *Refused
 			rule := "adamic/invariant-mutable"
@@ -376,6 +378,7 @@ func TestNodeHostRmPresentUndefinedRefused(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"recursive", "force", "maxRetries", "retryDelay"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(
 				test,
 				"import {rmSync} from 'node:fs'; rmSync('missing',{"+name+":undefined});",

@@ -91,6 +91,8 @@ func (lowering *lowering) narrowOverloadJudged(overload *ast.Node) bool {
 // constraint at the declaration and as its instance at each call. An array, an intersection, an untagged
 // interface and anything else stays refused (:126): a container's elements would be checked once while
 // the result may alias a wider mutable view, and an untagged record has no failing field to check.
+//
+// Mutates: visited is the walk's types in progress, each added while it's judged and taken out after.
 func (lowering *lowering) overloadResultCheckable(promised *checker.Type, visited map[*checker.Type]bool) bool {
 	if promised == nil || visited[promised] {
 		return false
@@ -336,6 +338,8 @@ func (lowering *lowering) walkLoweredRegions(modules []*ast.SourceFile, each fun
 func (lowering *lowering) checkOverloadResults(modules []*ast.SourceFile) {
 	lowering.walkLoweredRegions(modules, func(node *ast.Node) {
 		if lowering.narrowOverloadCall(node) && !lowering.overloadCalls[node] && !lowering.firstLinkSkips(node) {
+			// Invariant: censusOverload accepts a narrow overload only on the condition that every call of it
+			// lowers with its result check, which notes the call in overloadCalls.
 			panic(fmt.Sprintf(
 				"lower: compiler bug: a call to an overload accepted narrow at %s lowered without its result check",
 				lowering.program.Where(node),
@@ -344,6 +348,8 @@ func (lowering *lowering) checkOverloadResults(modules []*ast.SourceFile) {
 	})
 	for node, settled := range lowering.overloadCalls {
 		if !settled && !lowering.firstLinkSkips(node) {
+			// Invariant: each road that notes a narrow overload call settles it, checked, proven or erased, as
+			// censusOverload's acceptance asks.
 			panic(fmt.Sprintf(
 				"lower: compiler bug: a call to an overload accepted narrow at %s lowered without its result check",
 				lowering.program.Where(node),

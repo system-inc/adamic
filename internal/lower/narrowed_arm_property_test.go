@@ -22,10 +22,10 @@ func init() { narrowedArmViewSites = &enumTagSwingRecord{} }
 // representation), so on .ts every such read goes through a checked view of the declared type, as the swing reads
 // an open-enum refinement it can't prove, and on .a it's refused at compile time, pinned by the string and enum
 // direct lies. Each lie lowers and stops loudly at the checked read, exit 70, on sanitized native and
-// the JavaScript backend (STOP), and each honest twin, whose call writes an A, lowers and agrees with Node on both
-// (AGREE). The lies are string tags and an open enum's, read directly and handed on, through an element by a literal
+// the JavaScript backend (`STOP`), and each honest twin, whose call writes an A, lowers and agrees with Node on both
+// (`AGREE`). The lies are string tags and an open enum's, read directly and handed on, through an element by a literal
 // index (Language's r08), a const index (e02) or a const enum member (e05), and a stale value whose field comes from
-// a base class (-12). A stale B holding v at A's own representation agrees with Node on both backends (AGREE): the
+// a base class (-12). A stale B holding v at A's own representation agrees with Node on both backends (`AGREE`): the
 // checked view checks the field being read, and the stale B holds it at the same representation, so the read
 // returns Node's value. Those are both arms holding v as a string, a type no stale value can be declaring v as a
 // string (the unrelated declarer), an unrelated literal's computed key, and the base class twin, whose inherited v is
@@ -277,7 +277,9 @@ func narrowedArmViewedAt(test *testing.T, source string) []string {
 	if loadError != nil {
 		test.Fatalf("Load: %v", loadError)
 	}
-	_, _ = Lower(context.Background(), loaded) // The rows judge the lowering's answer themselves.
+	// Ignored: only the view sites the lowering records on its way are read here, whatever it answers, and each row
+	// judges the lowering's answer itself.
+	Lower(context.Background(), loaded)
 	narrowedArmViewSites.mutex.Lock()
 	defer narrowedArmViewSites.mutex.Unlock()
 	sites := slices.Clone(narrowedArmViewSites.sites[filepath.Dir(path)])

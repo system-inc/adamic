@@ -22,6 +22,7 @@ func TestNodeProcessTTYRefusals(test *testing.T) {
 		for _, expression := range []string{one.expression, strings.Split(one.expression, " ?? ")[0]} {
 			for _, extension := range []string{".a", ".ts"} {
 				test.Run(expression+extension, func(test *testing.T) {
+					test.Parallel()
 					_, lowerSourceAsError := lowerSourceAs(
 						test,
 						"import 'node:process'; console.log("+expression+");",

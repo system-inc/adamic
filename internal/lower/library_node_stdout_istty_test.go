@@ -53,6 +53,7 @@ func TestNodeStdoutIsTTYRefusesOpaqueUses(test *testing.T) {
 	} {
 		for _, ext := range []string{".a", ".ts"} {
 			test.Run(source+ext, func(test *testing.T) {
+				test.Parallel()
 				_, lowerSourceAsError := lowerSourceAs(test, "import process from 'node:process';"+source, ext)
 				var ny *NotYet
 				want := "node:process.Process.stdout used as a value"

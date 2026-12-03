@@ -107,9 +107,9 @@ func ESMModuleOrder(typeChecker *checker.Checker, entry *ast.SourceFile) ([]*ast
 // call knows what the function it calls returns wherever that function is declared, and two
 // functions can call each other. Then each body is lowered.
 func (lowering *lowering) declareModule(statements []*ast.Node) error {
-	statements = namespaceDeclarations(statements)
+	flattened := namespaceDeclarations(statements)
 	declarations := []*ast.Node{}
-	for _, statement := range statements {
+	for _, statement := range flattened {
 		switch statement.Kind {
 		case ast.KindVariableStatement:
 			if lowering.hostBindingDeclared(statement) {
@@ -243,7 +243,7 @@ func (lowering *lowering) declareModule(statements []*ast.Node) error {
 			return signatureError
 		}
 	}
-	for _, statement := range statements {
+	for _, statement := range flattened {
 		if statement.Kind == ast.KindClassDeclaration && lowering.needsStatics(statement) {
 			if lowering.firstLinkTraps {
 				// Statics that stop trap their class's statement instead (first_link_traps.go).

@@ -227,12 +227,12 @@ func (lowering *lowering) refuseInSlot(value *ast.Node, slot *checker.Type) erro
 	}
 	deferred := lowering.refusal.deferred
 	lowering.refusal.deferred = nil
-	err := lowering.refuseNode(value)
-	if err == nil {
-		err = lowering.refusal.deferred
+	refusalError := lowering.refuseNode(value)
+	if refusalError == nil {
+		refusalError = lowering.refusal.deferred
 	}
 	lowering.refusal.deferred = deferred
-	return err
+	return refusalError
 }
 
 // syntaxRefusal refuses the constructs refusals names by kind.
@@ -394,12 +394,13 @@ func (lowering *lowering) methodValueStop(node *ast.Node) error {
 // called reports whether a property access is what a call calls, through any parentheses around it:
 // a method called on its object, which keeps it.
 func called(node *ast.Node) bool {
-	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
-		node = node.Parent
+	outer := node
+	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
+		outer = outer.Parent
 	}
-	return node.Parent != nil &&
-		node.Parent.Kind == ast.KindCallExpression &&
-		node.Parent.AsCallExpression().Expression == node
+	return outer.Parent != nil &&
+		outer.Parent.Kind == ast.KindCallExpression &&
+		outer.Parent.AsCallExpression().Expression == outer
 }
 
 // assertedCallee reports whether a property access is the operand of a non-null assertion that is what a
@@ -407,10 +408,11 @@ func called(node *ast.Node) bool {
 // object as a method call does, the assertion's check made on what the lookup finds (callClosure's
 // ir.Coalesce arm, ir.MethodCallee, #0bxc4jh).
 func assertedCallee(node *ast.Node) bool {
-	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
-		node = node.Parent
+	outer := node
+	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
+		outer = outer.Parent
 	}
-	return node.Parent != nil && node.Parent.Kind == ast.KindNonNullExpression && called(node.Parent)
+	return outer.Parent != nil && outer.Parent.Kind == ast.KindNonNullExpression && called(outer.Parent)
 }
 
 // scannedText is an identifier's name, or this.

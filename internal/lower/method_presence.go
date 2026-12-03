@@ -67,10 +67,11 @@ func (lowering *lowering) alwaysPresentMethod(node *ast.Node) bool {
 // presenceConsumer reports whether what consumes node, through any parentheses around it, only tests
 // it: typeof, the left of &&, or any position truthinessOnly names, the right of an && among them.
 func presenceConsumer(node *ast.Node) bool {
-	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
-		node = node.Parent
+	outer := node
+	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
+		outer = outer.Parent
 	}
-	parent := node.Parent
+	parent := outer.Parent
 	if parent == nil {
 		return false
 	}
@@ -79,11 +80,11 @@ func presenceConsumer(node *ast.Node) bool {
 		return true
 	case ast.KindBinaryExpression:
 		if parent.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken &&
-			parent.AsBinaryExpression().Left == node {
+			parent.AsBinaryExpression().Left == outer {
 			return true
 		}
 	}
-	return truthinessOnly(node)
+	return truthinessOnly(outer)
 }
 
 // truthinessOnly reports whether node's value, through any parentheses around it, is used only for its
@@ -95,10 +96,11 @@ func presenceConsumer(node *ast.Node) bool {
 // its falsy left is that value. So const v = flag && h.m, a return, an argument, typeof (flag && h.m) and
 // the right of || all keep the value, and stay refused.
 func truthinessOnly(node *ast.Node) bool {
-	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
-		node = node.Parent
+	outer := node
+	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
+		outer = outer.Parent
 	}
-	parent := node.Parent
+	parent := outer.Parent
 	if parent == nil {
 		return false
 	}
@@ -106,15 +108,15 @@ func truthinessOnly(node *ast.Node) bool {
 	case ast.KindPrefixUnaryExpression:
 		return parent.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken
 	case ast.KindIfStatement:
-		return parent.AsIfStatement().Expression == node
+		return parent.AsIfStatement().Expression == outer
 	case ast.KindWhileStatement:
-		return parent.AsWhileStatement().Expression == node
+		return parent.AsWhileStatement().Expression == outer
 	case ast.KindDoStatement:
-		return parent.AsDoStatement().Expression == node
+		return parent.AsDoStatement().Expression == outer
 	case ast.KindForStatement:
-		return parent.AsForStatement().Condition == node
+		return parent.AsForStatement().Condition == outer
 	case ast.KindConditionalExpression:
-		return parent.AsConditionalExpression().Condition == node
+		return parent.AsConditionalExpression().Condition == outer
 	case ast.KindBinaryExpression:
 		return parent.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken &&
 			truthinessOnly(parent)
@@ -126,10 +128,11 @@ func truthinessOnly(node *ast.Node) bool {
 // global undefined, through any parentheses on either operand. Loose == and !=, any other
 // literal, and a shadowed undefined leave the weak read subject to its declared field type.
 func (lowering *lowering) nullishComparisonOnly(node *ast.Node) bool {
-	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
-		node = node.Parent
+	outer := node
+	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
+		outer = outer.Parent
 	}
-	parent := node.Parent
+	parent := outer.Parent
 	if parent == nil || parent.Kind != ast.KindBinaryExpression {
 		return false
 	}
@@ -139,7 +142,7 @@ func (lowering *lowering) nullishComparisonOnly(node *ast.Node) bool {
 		return false
 	}
 	other := binary.Right
-	if node == binary.Right {
+	if outer == binary.Right {
 		other = binary.Left
 	}
 	other = ast.SkipParentheses(other)
@@ -161,6 +164,10 @@ func (read methodPresenceRead) then(result ir.Expression) ir.Expression {
 	}
 	return ir.Effects{Body: read.effects, Result: result}
 }
+
+// methodPresenceUnproven is what a presence test stops as where nothing about how the receiver was made
+// proves the method there.
+const methodPresenceUnproven = "a presence test of a method whose presence the receiver's construction doesn't prove; a view or host value has to read it"
 
 // methodPresence lowers operand's receiver when operand is a method read only to test for it; handled
 // is false for any other operand, which its consumer lowers as it always has.
@@ -267,10 +274,6 @@ func (lowering *lowering) requiredStructuralMethod(node *ast.Node) bool {
 	return true
 }
 
-// methodPresenceUnproven is what a presence test stops as where nothing about how the receiver was made
-// proves the method there.
-const methodPresenceUnproven = "a presence test of a method whose presence the receiver's construction doesn't prove; a view or host value has to read it"
-
 // libraryDeclaredMethod reports whether every declaration of the method node reads is TypeScript's
 // bundled library's.
 func (lowering *lowering) libraryDeclaredMethod(node *ast.Node) bool {
@@ -373,15 +376,17 @@ func (lowering *lowering) hostOriginMethod(node *ast.Node) bool {
 //     literal, all agreeing (hostOriginReturned);
 //  6. anything else is unknown: a let, a parameter, a cast, a call through a value, an await, a
 //     property of a value the walk didn't follow to a literal.
+//
+// Mutates: visited is the walk's nodes already met, shared through its recursion so a cycle answers unknown.
 func (lowering *lowering) hostOrigin(node *ast.Node, path []string, visited map[*ast.Node]bool) *checker.Type {
-	node = ast.SkipParentheses(node)
-	if visited[node] {
+	unwrapped := ast.SkipParentheses(node)
+	if visited[unwrapped] {
 		return nil
 	}
-	visited[node] = true
-	switch node.Kind {
+	visited[unwrapped] = true
+	switch unwrapped.Kind {
 	case ast.KindIdentifier:
-		if row, _ := lowering.hostBindingOf(node); row != nil && lowering.hostBindingRouted(*row) {
+		if row, _ := lowering.hostBindingOf(unwrapped); row != nil && lowering.hostBindingRouted(*row) {
 			// The walk never follows a host object's own properties.
 			if model := lowering.hostBindingModel(*row); len(path) == 0 {
 				if _, host := lowering.nodeHostObject(model); host {
@@ -390,23 +395,23 @@ func (lowering *lowering) hostOrigin(node *ast.Node, path []string, visited map[
 			}
 			break
 		}
-		if model := lowering.hostOriginExport(node, path); model != nil {
+		if model := lowering.hostOriginExport(unwrapped, path); model != nil {
 			return model
 		}
-		if value, read := lowering.hostOriginBinding(node, path); value != nil {
+		if value, read := lowering.hostOriginBinding(unwrapped, path); value != nil {
 			return lowering.hostOrigin(value, read, visited)
 		}
 	case ast.KindPropertyAccessExpression:
-		access := node.AsPropertyAccessExpression()
+		access := unwrapped.AsPropertyAccessExpression()
 		if access.QuestionDotToken == nil && ast.IsIdentifier(access.Name()) {
 			return lowering.hostOrigin(access.Expression, append([]string{access.Name().Text()}, path...), visited)
 		}
 	case ast.KindObjectLiteralExpression:
-		if value := hostOriginProperty(node, path); value != nil {
+		if value := hostOriginProperty(unwrapped, path); value != nil {
 			return lowering.hostOrigin(value, path[1:], visited)
 		}
 	case ast.KindCallExpression:
-		if model := lowering.hostOriginReturned(node, path, visited); model != nil {
+		if model := lowering.hostOriginReturned(unwrapped, path, visited); model != nil {
 			return model
 		}
 	}
@@ -562,12 +567,14 @@ func (lowering *lowering) hostOriginReads(node *ast.Node, symbol *ast.Symbol) bo
 
 // hostOriginScope is the function a node is in, or its file.
 func hostOriginScope(node *ast.Node) *ast.Node {
-	for node = node.Parent; node != nil &&
-		node.Kind != ast.KindSourceFile &&
-		!ast.IsFunctionLike(node) &&
-		node.Kind != ast.KindClassStaticBlockDeclaration; node = node.Parent {
+	scope := node.Parent
+	for scope != nil &&
+		scope.Kind != ast.KindSourceFile &&
+		!ast.IsFunctionLike(scope) &&
+		scope.Kind != ast.KindClassStaticBlockDeclaration {
+		scope = scope.Parent
 	}
-	return node
+	return scope
 }
 
 // hostOriginContainedUse reports whether one reference to a const is a use hostOriginContained allows.
@@ -739,14 +746,14 @@ func (lowering *lowering) hostOriginFunction(node *ast.Node) *ast.Node {
 // hostOriginNullish reports whether an expression is null or the global undefined, not a local that
 // shadows its name.
 func (lowering *lowering) hostOriginNullish(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindNullKeyword {
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind == ast.KindNullKeyword {
 		return true
 	}
-	if !ast.IsIdentifier(node) || node.Text() != "undefined" {
+	if !ast.IsIdentifier(unwrapped) || unwrapped.Text() != "undefined" {
 		return false
 	}
-	symbol := lowering.checker.GetSymbolAtLocation(node)
+	symbol := lowering.checker.GetSymbolAtLocation(unwrapped)
 	return symbol == nil || len(symbol.Declarations) == 0
 }
 

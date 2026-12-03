@@ -10,6 +10,8 @@ import (
 
 // Mutability belongs to the array type, independently of whether its containing
 // property is readonly. Optional and union fields retain every array arm's rule.
+//
+// Mutates: seen is the walk's contracts already met, shared through its recursion so each is read once.
 func mutableViewArrayContract(program *ir.Program, id ir.ViewContractID, seen map[ir.ViewContractID]bool) bool {
 	if id <= 0 || int(id) > len(program.ViewContracts) || seen[id] {
 		return false
@@ -349,6 +351,11 @@ func (lowering *lowering) viewArrayIndex(node, source *ast.Node, read ir.ArrayIn
 	}, nil
 }
 
+// elementContractCheckable is whether a load can check an element against the contract id, and every contract it
+// holds.
+//
+// Mutates: seen is the walk's contracts already met, shared through its recursion so a contract that holds itself
+// ends.
 func elementContractCheckable(program *ir.Program, id ir.ViewContractID, seen map[ir.ViewContractID]bool) bool {
 	if id <= 0 || int(id) > len(program.ViewContracts) {
 		return false
@@ -377,7 +384,7 @@ func elementContractCheckable(program *ir.Program, id ir.ViewContractID, seen ma
 		return contract.ArrayReadonly && elementContractCheckable(program, contract.Element, seen)
 	case ir.ViewUnion:
 		// Legacy nullable pointers do not store a separate null tag. The array's
-		// reference-storage byte cannot prove which nullish value NULL meant.
+		// reference-storage byte cannot prove which nullish value `NULL` meant.
 		if contract.Of.IsReference() && contract.Of != ir.Union {
 			for _, member := range contract.Members {
 				if program.ViewContracts[member-1].Kind == ir.ViewNull {
@@ -471,53 +478,53 @@ func (lowering *lowering) checkViewArrays() error {
 			}
 		}
 		visit := func(node any) bool {
-			switch value := node.(type) {
+			switch node := node.(type) {
 			case ir.ArrayLiteral:
-				for _, item := range value.Elements {
-					mark(item, value)
+				for _, item := range node.Elements {
+					mark(item, node)
 				}
 			case ir.ObjectLiteral:
-				for _, field := range value.Fields {
-					mark(field.Value, value)
+				for _, field := range node.Fields {
+					mark(field.Value, node)
 				}
-				mark(value.Spread, value)
+				mark(node.Spread, node)
 			case ir.ArrayPush:
-				mark(value.Value, value.Array)
+				mark(node.Value, node.Array)
 			case ir.SetIndex:
-				mark(value.Value, value.Array)
+				mark(node.Value, node.Array)
 			case ir.SetProperty:
-				mark(value.Value, value.Object)
+				mark(node.Value, node.Object)
 			case ir.SetAdd:
-				mark(value.Value, value.Set)
+				mark(node.Value, node.Set)
 			case ir.MapSet:
-				mark(value.Key, value.Map)
-				mark(value.Value, value.Map)
+				mark(node.Key, node.Map)
+				mark(node.Value, node.Map)
 			case ir.ArrayMap:
-				mark(value.Array, value)
+				mark(node.Array, node)
 			case ir.ArrayVisit:
-				if value.Method == "filter" {
-					mark(value.Array, value)
+				if node.Method == "filter" {
+					mark(node.Array, node)
 				}
 			case ir.SetValues:
-				mark(value.Set, value)
+				mark(node.Set, node)
 			case ir.MapKeys:
-				mark(value.Map, value)
+				mark(node.Map, node)
 			case ir.MapValues:
-				mark(value.Map, value)
+				mark(node.Map, node)
 			case ir.MapEntries:
-				mark(value.Map, value)
+				mark(node.Map, node)
 			case ir.ObjectCall:
-				if value.Method == "values" || value.Method == "entries" {
-					for _, argument := range value.Arguments {
-						mark(argument, value)
+				if node.Method == "values" || node.Method == "entries" {
+					for _, argument := range node.Arguments {
+						mark(argument, node)
 					}
 				}
 			}
 			return true
 		}
 		walk(program.Main, visit)
-		for _, fn := range program.Functions {
-			walk(fn.Body, visit)
+		for _, function := range program.Functions {
+			walk(function.Body, visit)
 		}
 	}
 
@@ -586,111 +593,111 @@ func (lowering *lowering) checkViewArrays() error {
 		var element ir.Expression
 		whole := false
 		road := viewArrayRoadOf(node)
-		switch value := node.(type) {
+		switch node := node.(type) {
 		case ir.ViewElement:
-			if value.Position || value.Certified {
+			if node.Position || node.Certified {
 				// A NodeArray tuple position's read is checked whatever the array reaches (nodeArrayTupleRead),
 				// and so is road B's keyed read (overloadGuardedElementCheck), so only a contract no load can
 				// check, or storage that can't tell its nullish values apart, stops it.
 				if program.ViewLegacyNullArrays ||
-					!elementContractCheckable(program, value.Contract, map[ir.ViewContractID]bool{}) {
-					stop(value.Where, road.member)
+					!elementContractCheckable(program, node.Contract, map[ir.ViewContractID]bool{}) {
+					stop(node.Where, road.member)
 				}
 				return node
 			}
-			element = value
-			array = value.Array
+			element = node
+			array = node.Array
 			check = &ir.ViewElementCheck{
-				Contract:  value.Contract,
-				Where:     value.Where,
-				View:      value.View,
-				ViewType:  value.ViewType,
-				Unrelated: value.Unrelated,
+				Contract:  node.Contract,
+				Where:     node.Where,
+				View:      node.View,
+				ViewType:  node.ViewType,
+				Unrelated: node.Unrelated,
 			}
 		case ir.ArrayPush:
-			array = value.Array
+			array = node.Array
 		case ir.ArrayIndex:
-			element = value
-			array = value.Array
+			element = node
+			array = node.Array
 		case ir.ArrayVisit:
-			element = ir.ArrayIndex{Array: value.Array, Index: ir.NumberConstant{Value: -1}, Element: value.Element}
-			array = value.Array
-			check = value.ElementCheck
+			element = ir.ArrayIndex{Array: node.Array, Index: ir.NumberConstant{Value: -1}, Element: node.Element}
+			array = node.Array
+			check = node.ElementCheck
 		case ir.ArrayMap:
-			element = ir.ArrayIndex{Array: value.Array, Index: ir.NumberConstant{Value: -1}, Element: value.Element}
-			array = value.Array
-			check = value.ElementCheck
+			element = ir.ArrayIndex{Array: node.Array, Index: ir.NumberConstant{Value: -1}, Element: node.Element}
+			array = node.Array
+			check = node.ElementCheck
 		case ir.ArrayReduce:
-			element = ir.ArrayIndex{Array: value.Array, Index: ir.NumberConstant{Value: -1}, Element: value.Element}
-			array = value.Array
-			check = value.ElementCheck
+			element = ir.ArrayIndex{Array: node.Array, Index: ir.NumberConstant{Value: -1}, Element: node.Element}
+			array = node.Array
+			check = node.ElementCheck
 		case ir.ForOf:
-			if value.Iterable.Type() == ir.Array {
-				array = value.Iterable
+			if node.Iterable.Type() == ir.Array {
+				array = node.Iterable
 				element = ir.ArrayIndex{
-					Array:   value.Iterable,
+					Array:   node.Iterable,
 					Index:   ir.NumberConstant{Value: -1},
-					Element: value.Element,
+					Element: node.Element,
 				}
-				check = value.ElementCheck
-				if value.Pattern != nil {
+				check = node.ElementCheck
+				if node.Pattern != nil {
 					road.handout = false
 					road.member = "destructuring"
 				}
 			}
 		case ir.ParallelMap:
-			array = value.Items
+			array = node.Items
 		case ir.ArrayFrom:
-			array = value
-			element = ir.ArrayIndex{Array: value, Index: ir.NumberConstant{Value: -1}, Element: value.Element}
+			array = node
+			element = ir.ArrayIndex{Array: node, Index: ir.NumberConstant{Value: -1}, Element: node.Element}
 		case ir.ArrayConcat:
-			array = value.Array
-			for _, other := range value.Others {
+			array = node.Array
+			for _, other := range node.Others {
 				if demanded(other) {
 					stop(program.Source, "concat")
 				}
 			}
 		case ir.JSONEncode:
 			whole = true
-			array = value.Value
+			array = node.Value
 			road.member = "JSON.stringify"
 		case ir.JSONStringify:
 			whole = true
-			array = value.Value
+			array = node.Value
 			road.member = "JSON.stringify"
 		case ir.CollectionIterator:
-			array = value.Collection
-			road.member = value.Part
+			array = node.Collection
+			road.member = node.Part
 		case ir.SetNew:
-			array = value.Values
+			array = node.Values
 			road.member = "Set constructor"
 		case ir.MapNew:
-			array = value.Pairs
+			array = node.Pairs
 			road.member = "Map constructor"
 		case ir.ObjectCall:
-			if value.Method == "values" || value.Method == "entries" {
-				for _, arg := range value.Arguments {
-					if arg.Type() == ir.Array && demanded(arg) {
+			if node.Method == "values" || node.Method == "entries" {
+				for _, argument := range node.Arguments {
+					if argument.Type() == ir.Array && demanded(argument) {
 						// Only an array let through the earlier Object.values/entries refusal reaches this stop; today
 						// none is.
-						stop(program.Source, "Object."+value.Method)
+						stop(program.Source, "Object."+node.Method)
 					}
 				}
 			}
-			if value.Method == "keys" || value.Method == "values" || value.Method == "entries" {
-				for _, arg := range value.Arguments {
-					if elementDemanded(arg) {
-						stop(program.Source, "Object."+value.Method)
+			if node.Method == "keys" || node.Method == "values" || node.Method == "entries" {
+				for _, argument := range node.Arguments {
+					if elementDemanded(argument) {
+						stop(program.Source, "Object."+node.Method)
 					}
 				}
 			}
 		case ir.ObjectKeys:
-			if elementDemanded(value.Object) {
+			if elementDemanded(node.Object) {
 				stop(program.Source, "Object.keys")
 			}
 		case ir.ArrayLiteral:
-			for index, item := range value.Elements {
-				if index < len(value.Spread) && value.Spread[index] && demanded(item) {
+			for index, item := range node.Elements {
+				if index < len(node.Spread) && node.Spread[index] && demanded(item) {
 					stop(program.Source, "spread")
 				}
 			}
@@ -833,8 +840,8 @@ func (lowering *lowering) checkViewArrays() error {
 			return !live
 		}
 		walk(program.Main, inspect)
-		for _, fn := range program.Functions {
-			walk(fn.Body, inspect)
+		for _, function := range program.Functions {
+			walk(function.Body, inspect)
 		}
 		if !live {
 			program.ViewContracts = nil
@@ -880,6 +887,10 @@ func (lowering *lowering) cast(node *ast.Node) (ir.Expression, error) {
 	return value, nil
 }
 
+// viewMakesArrayWritable is whether target holds a writable array anywhere: itself, a readonly array's element, a
+// union's or intersection's member, a tuple's element or an object's field.
+//
+// Mutates: seen is the walk's types already met, shared through its recursion so a type that holds itself ends.
 func (lowering *lowering) viewMakesArrayWritable(target *checker.Type, seen map[*checker.Type]bool) bool {
 	if target == nil || seen[target] {
 		return false
@@ -944,7 +955,7 @@ func (lowering *lowering) erasedWritableViewCast(node *ast.Node) error {
 	return nil
 }
 
-// Reference arrays currently share NULL for legacy null and undefined slots.
+// Reference arrays currently share `NULL` for legacy null and undefined slots.
 // Until storage preserves a distinct tag, an erased or checked handout cannot
 // reconstruct that value from its heap header. Never guess from the static view.
 func (lowering *lowering) noteViewArrayStorage(node *ast.Node, value ir.Expression) error {

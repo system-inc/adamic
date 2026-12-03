@@ -89,7 +89,8 @@ func firstLinkRuns(test *testing.T, program *ir.Program) []firstLinkRun {
 	runs := []firstLinkRun{}
 	for _, one := range commands {
 		one.command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-		var out, errs bytes.Buffer
+		var out bytes.Buffer
+		var errs bytes.Buffer
 		one.command.Stdout, one.command.Stderr = &out, &errs
 		code := 0
 		if runError := one.command.Run(); runError != nil {
@@ -104,6 +105,9 @@ func firstLinkRuns(test *testing.T, program *ir.Program) []firstLinkRun {
 	return runs
 }
 
+// firstLinkLocalSite is a path ending in a file:line:col site, with the site's file from its base name on.
+var firstLinkLocalSite = regexp.MustCompile(`[^\s]*/([^/\s]+:[0-9]+:[0-9]+)`)
+
 // firstLinkLocalSites is program's Traps with every site in a Site or a Reason read from its file's base name
 // on: load names a file by the path it was loaded from, a test's temporary directory here, which differs on
 // every run.
@@ -116,9 +120,6 @@ func firstLinkLocalSites(program *ir.Program) []ir.Trap {
 	}
 	return rows
 }
-
-// firstLinkLocalSite is a path ending in a file:line:col site, with the site's file from its base name on.
-var firstLinkLocalSite = regexp.MustCompile(`[^\s]*/([^/\s]+:[0-9]+:[0-9]+)`)
 
 // firstLinkFromFile is a stop's text from its site's file's base name on.
 func firstLinkFromFile(stop error, file string) string {

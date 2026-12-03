@@ -112,6 +112,7 @@ func TestNamespaceLimitsStayLoud(test *testing.T) {
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			extension := ".a"
 			if probe.name == "class merge" {
 				extension = ".ts"
@@ -207,6 +208,7 @@ func TestNamespaceInitializationReachability(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"direct", "helper", "cycle"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			source, readError := os.ReadFile("testdata/namespaces_notyet/reaching_" + name + ".a")
 			if readError != nil {
 				test.Fatal(readError)

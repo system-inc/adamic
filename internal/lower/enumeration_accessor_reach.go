@@ -39,6 +39,8 @@ type enumerationAccessorReach struct {
 // reads: when what it reads is unknown, when the accessor's owner can't be named, or when an owner is
 // assignable (the checker's IsTypeAssignableTo) to a type it reads. Subclasses and interface views come
 // out of the assignability: a class whose getter implements interface I reaches an operand typed I.
+//
+// Mutates: reach is the enumeration's lazy record, whose read types this collects the first time an accessor asks.
 func (lowering *lowering) enumerationAccessorReaches(accessor *ast.Node, reach *enumerationAccessorReach) bool {
 	if !reach.read {
 		reach.read = true
@@ -185,6 +187,8 @@ func (lowering *lowering) enumerationPrimitive(proven *checker.Type) bool {
 // accessor's name is declared by it. Inside type parameters an owner relates for no instantiation in
 // particular, and an accessor held anywhere else has no owner to name: both are not known. A class's
 // own type parameters are the exception, taken at any (enumerationAnyInstance).
+//
+// Mutates: reach is the enumeration's lazy record, whose classes this collects the first time a class accessor asks.
 func (lowering *lowering) enumerationAccessorOwners(
 	accessor *ast.Node,
 	reach *enumerationAccessorReach,

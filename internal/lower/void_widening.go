@@ -179,6 +179,10 @@ type voidWidening struct {
 	contained bool
 }
 
+// voidWidened is where a value of source, seen as target, hides a void call's discarded result behind a type
+// that reads it, or nil where it hides none.
+//
+// Mutates: seen is the walk's pairs already met, shared through its recursion so a recursive pair ends.
 func (lowering *lowering) voidWidened(
 	source, target *checker.Type,
 	depth int,
@@ -574,10 +578,10 @@ func (lowering *lowering) returnsOnlyUndefined(node *ast.Node) bool {
 
 // provablyUndefined is whether expression is void's result or the value undefined.
 func (lowering *lowering) provablyUndefined(expression *ast.Node) bool {
-	expression = ast.SkipParentheses(expression)
-	return expression.Kind == ast.KindVoidExpression || ast.IsIdentifier(expression) &&
-		expression.Text() == "undefined" &&
-		lowering.checker.GetTypeAtLocation(expression).Flags() == checker.TypeFlagsUndefined
+	unwrapped := ast.SkipParentheses(expression)
+	return unwrapped.Kind == ast.KindVoidExpression || ast.IsIdentifier(unwrapped) &&
+		unwrapped.Text() == "undefined" &&
+		lowering.checker.GetTypeAtLocation(unwrapped).Flags() == checker.TypeFlagsUndefined
 }
 
 // voidRelatedPositions is how many parameter positions of to flow into from. A function never sees an
