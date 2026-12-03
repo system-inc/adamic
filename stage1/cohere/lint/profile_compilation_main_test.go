@@ -48,9 +48,9 @@ func compilationCase(test *testing.T) string {
 }
 
 func compilationShard(key string) int {
-	h := fnv.New64a()
-	h.Write([]byte(key))
-	return int(h.Sum64() % testProfileCompilationShards)
+	hash64 := fnv.New64a()
+	hash64.Write([]byte(key))
+	return int(hash64.Sum64() % testProfileCompilationShards)
 }
 
 func TestProfileCompilationUnion(test *testing.T) {
@@ -375,9 +375,9 @@ func compilationEmission(test *testing.T, inputs buildcache.Inputs, kind string)
 // and Wait returns when the child does; the group kill is the whole bound.
 func compilationCommand(test *testing.T, name string, args ...string) *exec.Cmd {
 	test.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	test.Cleanup(cancel)
-	command := exec.CommandContext(ctx, name, args...)
+	command := exec.CommandContext(timeoutContext, name, args...)
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error {
 		killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)

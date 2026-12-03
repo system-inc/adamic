@@ -98,14 +98,14 @@ func jsonPortDedicatedUnion(all, ordinary []textCase, shards []nativeChunk, dedi
 		}
 		expected[item.Name] = item
 	}
-	for i, item := range combined {
+	for index, item := range combined {
 		if want, exists := expected[item.Name]; !exists || want != item {
 			return fmt.Errorf("dedicated union changed %s", item.Name)
 		}
-		if i < len(ordinary) && slices.Contains(jsonPortDedicatedKeys, item.Name) {
+		if index < len(ordinary) && slices.Contains(jsonPortDedicatedKeys, item.Name) {
 			return fmt.Errorf("dedicated case %s retained in ordinary shard", item.Name)
 		}
-		if i >= len(ordinary) && !slices.Contains(jsonPortDedicatedKeys, item.Name) {
+		if index >= len(ordinary) && !slices.Contains(jsonPortDedicatedKeys, item.Name) {
 			return fmt.Errorf("unexpected dedicated case %s", item.Name)
 		}
 	}
@@ -378,9 +378,9 @@ func TestJSONDedicatedShardOwnership(test *testing.T) {
 		for _, items := range owners {
 			answers := make([]answer, len(items))
 			_, want := protocol(items, answers)
-			for i, item := range items {
+			for index, item := range items {
 				if item.Name == key {
-					answers[i].Output = "planted disagreement"
+					answers[index].Output = "planted disagreement"
 				}
 			}
 			_, got := protocol(items, answers)

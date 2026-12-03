@@ -79,8 +79,8 @@ func TestDecodedOptionsAndMutantUnion(test *testing.T) {
 		}
 		registrations[shard]++
 		calls := 0
-		ast.Inspect(function.Body, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
+		ast.Inspect(function.Body, func(node ast.Node) bool {
+			call, ok := node.(*ast.CallExpr)
 			if !ok {
 				return true
 			}
@@ -256,7 +256,7 @@ func decodedOptionsPrepare(test *testing.T) *decodedOptionsProducts {
 func decodedOptionsSetupTest(test *testing.T) {
 	test.Helper()
 	started := time.Now()
-	ctx, cancel := context.WithCancel(context.Background())
+	cancelContext, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	path := filepath.Join(sharedDirectory, "decoded-options-setup.json")
 	// Both original and mutant source copies live in the content-addressed
@@ -291,7 +291,7 @@ func decodedOptionsSetupTest(test *testing.T) {
 		Module: filepath.Join(lowered, "lint.mjs"), ChangedModule: filepath.Join(changed, "lint.mjs"),
 		Binary: filepath.Join(nativeProduct, "scanner"), Oracle: lintGoOracleProduct(test), Manifest: manifestPath,
 	}
-	ready.Want = decodedOptionsExecute(test, ctx, ready.Oracle, "--manifest", manifestPath)
+	ready.Want = decodedOptionsExecute(test, cancelContext, ready.Oracle, "--manifest", manifestPath)
 	decodedOptionsReady = &ready
 	test.Logf("decoded-options shared preparation: %s; own-work deadline starts afterward", time.Since(started))
 }
@@ -406,9 +406,9 @@ func decodedOptionsLowered(test *testing.T, mutated bool) (buildcache.Inputs, fu
 	}
 }
 
-func decodedOptionsExecute(test *testing.T, ctx context.Context, name string, args ...string) []byte {
+func decodedOptionsExecute(test *testing.T, callerContext context.Context, name string, args ...string) []byte {
 	test.Helper()
-	command := lintCommand(ctx, "", name, args...)
+	command := lintCommand(callerContext, "", name, args...)
 	output, temporaryFileError := os.CreateTemp(test.TempDir(), "stdout-")
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
@@ -417,8 +417,8 @@ func decodedOptionsExecute(test *testing.T, ctx context.Context, name string, ar
 	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = output, &stderr
 	runError := command.Run()
-	if ctx.Err() != nil {
-		test.Fatalf("cooked: shard exceeded 90s: %v", ctx.Err())
+	if callerContext.Err() != nil {
+		test.Fatalf("cooked: shard exceeded 90s: %v", callerContext.Err())
 	}
 	if runError != nil || len(commandDiagnostics(name, stderr.Bytes())) != 0 {
 		test.Fatalf("%s %v: %v\n%s", name, args, runError, &stderr)
@@ -432,10 +432,10 @@ func decodedOptionsExecute(test *testing.T, ctx context.Context, name string, ar
 
 func decodedOptionsShard(test *testing.T, shard int) {
 	test.Helper()
-	s := decodedOptionsPrepare(test)
+	products := decodedOptionsPrepare(test)
 	// No build, registry generation, oracle preparation, or lock acquisition is
 	// allowed below this boundary. Each leaf owns only its case deadline.
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	started := time.Now()
 	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
@@ -448,62 +448,69 @@ func decodedOptionsShard(test *testing.T, shard int) {
 		case 0:
 			got = decodedOptionsExecute(
 				test,
-				ctx,
+				timeoutContext,
 				"node",
 				"--disable-warning=ExperimentalWarning",
 				runner,
-				filepath.Join(s.Directory, "main.ts"),
+				filepath.Join(products.Directory, "main.ts"),
 				"--manifest",
-				s.Manifest,
+				products.Manifest,
 			)
 		case 1:
 			got = decodedOptionsExecute(
 				test,
-				ctx,
+				timeoutContext,
 				"node",
 				"--disable-warning=ExperimentalWarning",
 				runner,
-				s.Module,
+				products.Module,
 				"--manifest",
-				s.Manifest,
+				products.Manifest,
 			)
 		case 2:
-			got = decodedOptionsExecute(test, ctx, s.Binary, "--manifest", s.Manifest)
+			got = decodedOptionsExecute(test, timeoutContext, products.Binary, "--manifest", products.Manifest)
 		case 3:
-			got = decodedOptionsExecute(test, ctx, s.Oracle, "--manifest", s.Manifest, "--count")
+			got = decodedOptionsExecute(
+				test,
+				timeoutContext,
+				products.Oracle,
+				"--manifest",
+				products.Manifest,
+				"--count",
+			)
 		case 4:
 			got = decodedOptionsExecute(
 				test,
-				ctx,
+				timeoutContext,
 				"node",
 				"--disable-warning=ExperimentalWarning",
 				runner,
-				filepath.Join(s.Changed, "main.ts"),
+				filepath.Join(products.Changed, "main.ts"),
 				"--manifest",
-				s.Manifest,
+				products.Manifest,
 			)
 		case 5:
 			got = decodedOptionsExecute(
 				test,
-				ctx,
+				timeoutContext,
 				"node",
 				"--disable-warning=ExperimentalWarning",
 				runner,
-				s.ChangedModule,
+				products.ChangedModule,
 				"--manifest",
-				s.Manifest,
+				products.Manifest,
 			)
 		default:
 			test.Fatalf("unhandled case %d", index)
 		}
-		if decodedOptionsCheckError := decodedOptionsCheck(index, got, s.Want); decodedOptionsCheckError != nil {
+		if decodedOptionsCheckError := decodedOptionsCheck(index, got, products.Want); decodedOptionsCheckError != nil {
 			test.Fatal(decodedOptionsCheckError)
 		}
 		if index >= 4 {
 			test.Logf(
 				"ignored decoded-option mutant caught on %s: %s",
 				decodedOptionsCases()[index],
-				difference(got, s.Want),
+				difference(got, products.Want),
 			)
 		}
 	}

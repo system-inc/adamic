@@ -81,9 +81,9 @@ func TestAbbreviatedIdentifierTypedOwnershipGap(test *testing.T) {
 	} {
 		test.Run(side.name, func(test *testing.T) {
 			test.Parallel()
-			ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+			timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 			defer cancel()
-			got := ownedWitnessExecute(test, ctx, side.command, side.arguments...).output
+			got := ownedWitnessExecute(test, timeoutContext, side.command, side.arguments...).output
 			if contextualKeyGapAgreementError := contextualKeyGapAgreement(
 				path,
 				got,

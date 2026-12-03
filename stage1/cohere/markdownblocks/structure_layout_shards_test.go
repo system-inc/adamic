@@ -213,7 +213,7 @@ func buildStructureLayoutProducts(test *testing.T, root string) structureLayoutP
 }
 
 func structureLayoutBuildProduct(test *testing.T, root, target string) structureLayoutProducts {
-	p := structureLayoutProducts{root: root}
+	products := structureLayoutProducts{root: root}
 	main, absolutePathError := filepath.Abs("testdata/list_probe.ts")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -256,15 +256,15 @@ func structureLayoutBuildProduct(test *testing.T, root, target string) structure
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	p.javascript, readError = os.ReadFile(filepath.Join(lowerDir, "program.mjs"))
+	products.javascript, readError = os.ReadFile(filepath.Join(lowerDir, "program.mjs"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
 	if target == "lowered" {
-		return p
+		return products
 	}
 	if runtime.GOOS == "darwin" {
-		p.program = lowered(test, main)
+		products.program = lowered(test, main)
 	}
 	if target == "" || target == "native" {
 		options := native_runtime.Options{Sanitize: true}
@@ -298,15 +298,15 @@ func structureLayoutBuildProduct(test *testing.T, root, target string) structure
 			_, resultError := release.result()
 			return resultError
 		})
-		p.sanitized = filepath.Join(nativeDir, "sanitized")
-		p.release = filepath.Join(nativeDir, "release")
+		products.sanitized = filepath.Join(nativeDir, "sanitized")
+		products.release = filepath.Join(nativeDir, "release")
 	}
 	if target == "native" {
-		return p
+		return products
 	}
 	goProducts := oracles.StructureLayoutGoProducts(test, root, target)
-	p.goList, p.goLayout = goProducts.List, goProducts.Document
-	return p
+	products.goList, products.goLayout = goProducts.List, goProducts.Document
+	return products
 }
 
 func structureLayoutMutants(test *testing.T, fixture *layoutFixture) {

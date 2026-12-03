@@ -77,9 +77,9 @@ func threePortShards(test *testing.T) []threePortShard {
 	if len(names) != testThreePortMutantsShards {
 		test.Fatalf("top-level enumeration: %d, declared %d", len(names), testThreePortMutantsShards)
 	}
-	for i := 0; i < testThreePortMutantsShards; i++ {
-		if !names[fmt.Sprintf("TestThreePortMutants_%03d", i)] {
-			test.Fatalf("missing shard %03d", i)
+	for index := 0; index < testThreePortMutantsShards; index++ {
+		if !names[fmt.Sprintf("TestThreePortMutants_%03d", index)] {
+			test.Fatalf("missing shard %03d", index)
 		}
 	}
 	return threePortShardPlan(test, generated(), threePortMutations(), testThreePortMutantsShards)
@@ -92,8 +92,8 @@ func threePortShardPlan(test *testing.T, cases []string, mutations []threePortMu
 	for m, mutation := range mutations {
 		witnesses := 0
 		var pairs []threePortCase
-		for i, text := range cases {
-			pair := threePortCase{m, i, strings.Contains(text, mutation.witness)}
+		for index, text := range cases {
+			pair := threePortCase{m, index, strings.Contains(text, mutation.witness)}
 			if pair.witness {
 				witnesses++
 			}
@@ -270,11 +270,15 @@ func threePortNativeProduct(test *testing.T, mutation threePortMutation) string 
 	inputs.Flags = append(inputs.Flags, "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
 	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
 	binary := buildcache.Product(test, inputs, func(dir string) error {
-		c, readError := os.ReadFile(filepath.Join(lowered, "program.c"))
+		content, readError := os.ReadFile(filepath.Join(lowered, "program.c"))
 		if readError != nil {
 			return readError
 		}
-		return native.Build(string(c), filepath.Join(dir, "port"), native_runtime.Options{Sanitize: true, Split: true})
+		return native.Build(
+			string(content),
+			filepath.Join(dir, "port"),
+			native_runtime.Options{Sanitize: true, Split: true},
+		)
 	})
 	return filepath.Join(binary, "port")
 }
@@ -358,8 +362,8 @@ func threePortReady(test *testing.T) *threePortPrepared {
 // copying under a two-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF two seconds
 // after the child exited, so an oracle, Node, native or proof run that had finished could fail its shard under load
 // (#n3gk22h's shape). Each caller's deadline ends a hung run.
-func threePortCommand(ctx context.Context, name string, args ...string) *exec.Cmd {
-	command := exec.CommandContext(ctx, name, args...)
+func threePortCommand(callerContext context.Context, name string, args ...string) *exec.Cmd {
+	command := exec.CommandContext(callerContext, name, args...)
 	// A tool named bare (go, node) is toolchain's program, under toolchain's environment; a binary named by its path
 	// runs as itself.
 	if !strings.ContainsRune(name, filepath.Separator) {
@@ -380,10 +384,10 @@ func threePortCommand(ctx context.Context, name string, args ...string) *exec.Cm
 	return command
 }
 
-func threePortExecute(test *testing.T, ctx context.Context, name string, args ...string) []byte {
+func threePortExecute(test *testing.T, callerContext context.Context, name string, args ...string) []byte {
 	test.Helper()
-	output, stderr, captureError := childguard.Capture(ctx, threePortCommand(ctx, name, args...))
-	if ctx.Err() != nil {
+	output, stderr, captureError := childguard.Capture(callerContext, threePortCommand(callerContext, name, args...))
+	if callerContext.Err() != nil {
 		test.Fatalf("cooked: %s exceeded leaf's 90s deadline", test.Name())
 	}
 	if captureError != nil || len(stderr) != 0 {
@@ -456,7 +460,7 @@ func runThreePortShard(test *testing.T, index int) {
 	shards := threePortShards(test)
 	shard := shards[index]
 	if planted := os.Getenv("ADAMIC_THREE_PORT_PROOF"); planted != "" {
-		m, parseError := strconv.Atoi(planted)
+		number, parseError := strconv.Atoi(planted)
 		if parseError != nil {
 			test.Fatal(parseError)
 		}
@@ -465,7 +469,7 @@ func runThreePortShard(test *testing.T, index int) {
 			if pair.witness {
 				source, native = []byte("mutant"), []byte("mutant")
 			}
-			if pair.mutant == m && pair.witness {
+			if pair.mutant == number && pair.witness {
 				native = want
 			}
 			if checkThreePortCaseError := checkThreePortCase(
@@ -488,8 +492,8 @@ func runThreePortShard(test *testing.T, index int) {
 	oracle := prepared.Oracle
 	sourcePath, binary := prepared.Ports[m].Source, prepared.Ports[m].Native
 	texts := make([]string, len(shard.cases))
-	for i, pair := range shard.cases {
-		texts[i] = generated()[pair.index]
+	for index, pair := range shard.cases {
+		texts[index] = generated()[pair.index]
 	}
 	list := manifest(test, texts)
 	want := threePortCanonicalRecords(test, threePortExecute(test, ctx, oracle, "--manifest", list), len(texts))
@@ -504,12 +508,12 @@ func runThreePortShard(test *testing.T, index int) {
 		list,
 	), len(texts))
 	native := threePortCanonicalRecords(test, threePortExecute(test, ctx, binary, "--manifest", list), len(texts))
-	for i, pair := range shard.cases {
+	for index, pair := range shard.cases {
 		if checkThreePortCaseError := checkThreePortCase(
 			pair,
-			want[i],
-			source[i],
-			native[i],
+			want[index],
+			source[index],
+			native[index],
 		); checkThreePortCaseError != nil {
 			test.Fatal(checkThreePortCaseError)
 		}
@@ -551,12 +555,18 @@ func TestThreePortMutants_ShardProof(test *testing.T) {
 		}
 		for s := range shards {
 			name := fmt.Sprintf("TestThreePortMutants_%03d", s)
-			ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-			command := threePortCommand(ctx, executable, "-test.run=^"+name+"$", "-test.timeout=90s", "-test.v")
+			timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+			command := threePortCommand(
+				timeoutContext,
+				executable,
+				"-test.run=^"+name+"$",
+				"-test.timeout=90s",
+				"-test.v",
+			)
 			command.Env = append(os.Environ(), fmt.Sprintf("ADAMIC_THREE_PORT_PROOF=%d", m))
-			stdout, stderr, captureError := childguard.Capture(ctx, command)
+			stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
 			output := append(stdout, stderr...)
-			deadlineError := ctx.Err()
+			deadlineError := timeoutContext.Err()
 			cancel()
 			if deadlineError != nil {
 				test.Fatalf("proof child exceeded 90s: %v", deadlineError)

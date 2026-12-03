@@ -20,13 +20,13 @@ type printerMutantProductOnce struct {
 	path string
 }
 
-func (p *printerMutantProductOnce) get(test *testing.T, build func() string) string {
+func (once *printerMutantProductOnce) get(test *testing.T, build func() string) string {
 	test.Helper()
-	p.once.Do(func() { p.path = build() })
-	if p.path == "" {
+	once.once.Do(func() { once.path = build() })
+	if once.path == "" {
 		test.Fatal("shared GraphQL product preparation failed")
 	}
-	return p.path
+	return once.path
 }
 
 var mutantSources, mutantLowered, mutantSanitized [3]printerMutantProductOnce
@@ -223,9 +223,9 @@ func printerMutantUnit(test *testing.T, unit int) {
 
 func printerMutantCases(number int, enumeration []printerCase) []printerCase {
 	owned := make([]printerCase, len(enumeration))
-	for i, item := range enumeration {
+	for index, item := range enumeration {
 		item.id = fmt.Sprintf("mutant-%03d/%s", number, item.id)
-		owned[i] = item
+		owned[index] = item
 	}
 	return owned
 }

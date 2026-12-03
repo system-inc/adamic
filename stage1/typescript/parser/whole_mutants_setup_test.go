@@ -33,7 +33,7 @@ var wholeMutantsPrepared *wholeMutantsPreparedInputs
 var wholeMutantsPrepareOnce sync.Once
 
 // Children receive the parent's ready products, never a setup-test prerequisite.
-func TestMain(m *testing.M) {
+func TestMain(suite *testing.M) {
 	if descriptor := os.Getenv(wholeMutantsInputsEnv); descriptor != "" {
 		data, err := os.ReadFile(descriptor)
 		if err == nil {
@@ -44,7 +44,7 @@ func TestMain(m *testing.M) {
 			os.Exit(1)
 		}
 	}
-	os.Exit(m.Run())
+	os.Exit(suite.Run())
 }
 
 // wholeMutantsTreeScanner is the scanner's absolute path as another checkout wrote it into a mutant copy: copyPort
@@ -120,19 +120,19 @@ func wholeMutantsBuildInputs(test *testing.T) {
 	}
 	binaries := make([]string, len(directories))
 	var builds sync.WaitGroup
-	for i, source := range directories {
+	for index, source := range directories {
 		builds.Add(1)
 		go func() {
 			defer builds.Done()
-			binaries[i] = wholeMutantBuildPortProduct(test, source, true)
+			binaries[index] = wholeMutantBuildPortProduct(test, source, true)
 		}()
 	}
 	builds.Wait()
-	for i, source := range directories {
-		if binaries[i] == "" {
+	for index, source := range directories {
+		if binaries[index] == "" {
 			test.Fatal("setup product build did not complete")
 		}
-		inputs.Binaries[wholeMutantsSourceHash(test, source)] = binaries[i]
+		inputs.Binaries[wholeMutantsSourceHash(test, source)] = binaries[index]
 	}
 	wholeMutantsPrepared = inputs
 	wholeMutantsCheckInputs(test)
@@ -191,14 +191,20 @@ func wholeMutantsRunShard(test *testing.T, index int) {
 	}
 	environment := wholeMutantsChildEnvironment(test)
 	// Shared setup is already ready: only this case is inside the deadline.
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	command := wholeMutantCommandContext(ctx, os.Args[0], "-test.run=^"+test.Name()+"$", "-test.v", "-test.timeout=90s")
+	command := wholeMutantCommandContext(
+		timeoutContext,
+		os.Args[0],
+		"-test.run=^"+test.Name()+"$",
+		"-test.v",
+		"-test.timeout=90s",
+	)
 	command.Env = append(environment, wholeMutantsCaseChildEnv+"=1")
 	// Read through childguard.Capture for wholeMutantCommandContext's reason, stdout then stderr.
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
 	output := append(stdout, stderr...)
-	if ctx.Err() != nil {
+	if timeoutContext.Err() != nil {
 		test.Fatalf("cooked: %s exceeded 90 seconds", test.Name())
 	}
 	if captureError != nil {

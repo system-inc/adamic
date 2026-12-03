@@ -7,12 +7,12 @@ import (
 )
 
 // Not parallel: changes the working directory and enables production before tests run.
-func TestMain(m *testing.M) {
+func TestMain(suite *testing.M) {
 	if chdirError := os.Chdir(".."); chdirError != nil {
 		panic(chdirError)
 	}
 	producer = true
-	os.Exit(m.Run())
+	os.Exit(suite.Run())
 }
 
 func TestProduct_TypedOwnership(test *testing.T) {

@@ -6,9 +6,9 @@ import (
 )
 
 func LintGoOracle(test *testing.T) string { ensureEnvironment(); return lintGoOracleProduct(test) }
-func CompleteSuggestionOracle(ctx context.Context, test *testing.T, directory string) string {
+func CompleteSuggestionOracle(callerContext context.Context, test *testing.T, directory string) string {
 	ensureEnvironment()
-	return completeSuggestionOracleProduct(ctx, test, directory)
+	return completeSuggestionOracleProduct(callerContext, test, directory)
 }
 func JSXParserOracle(test *testing.T) string { ensureEnvironment(); return jsxParserOracle(test) }
 func JSXMembershipOracle(test *testing.T) string {
@@ -31,8 +31,8 @@ type CheckerRow struct{ Path, Key, Rule string }
 func CheckerAllAnswer(test *testing.T, rows []CheckerRow) []byte {
 	ensureEnvironment()
 	owned := make([]compilerAgreementCase, len(rows))
-	for i, c := range rows {
-		owned[i] = compilerAgreementCase{path: c.Path, key: c.Key, rule: c.Rule}
+	for index, row := range rows {
+		owned[index] = compilerAgreementCase{path: row.Path, key: row.Key, rule: row.Rule}
 	}
 	return compilerAgreementCheckerAllAnswer(test, owned)
 }
