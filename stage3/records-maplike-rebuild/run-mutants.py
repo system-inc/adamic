@@ -22,7 +22,7 @@ def replace(file, before, after):
 
 def early(file, function, statement):
     source = text(file)
-    at = source.index('func (l *lowering) ' + function + '(')
+    at = source.index('func (lowering *lowering) ' + function + '(')
     insert = source.index('\n', at) + 1
     return source[:insert] + '\t' + statement + '\n' + source[insert:]
 
@@ -32,16 +32,16 @@ proto = replace('records.go', 'if read && (n.Kind == ast.KindStringLiteral', 'if
 proto = proto.replace('if read && recordPrototypeName(name)', 'if false')
 proto = proto.replace('if recordPrototypeName(name) {', 'if false {')
 cycles = text('cycles.go')
-start = cycles.index('\tcase l.recordElement(holder) != nil:')
-end = cycles.index('\tcase l.isLibraryType(holder, "ReadonlyMap")', start)
-cycles = cycles[:start] + '\tcase l.recordElement(holder) != nil:\n' + cycles[end:]
-invariant = replace('invariance.go', 'if source, target := l.recordElement(from), l.recordElement(to); source != nil && target != nil {', 'if source, target := l.recordElement(from), l.recordElement(to); source != nil && target != nil {\n\t\treturn nil // deliberate mutant')
-spread = replace('records.go', 'if widened := l.widened(element, t, map[[2]*checker.Type]bool{}); widened != nil {', 'if widened := l.widened(element, t, map[[2]*checker.Type]bool{}); false && widened != nil {')
+start = cycles.index('\tcase lowering.recordElement(holder) != nil:')
+end = cycles.index('\tcase lowering.isLibraryType(holder, "ReadonlyMap")', start)
+cycles = cycles[:start] + '\tcase lowering.recordElement(holder) != nil:\n' + cycles[end:]
+invariant = replace('invariance.go', 'if source, target := lowering.recordElement(from), lowering.recordElement(to); source != nil && target != nil {', 'if source, target := lowering.recordElement(from), lowering.recordElement(to); source != nil && target != nil {\n\t\treturn nil // deliberate mutant')
+spread = replace('records.go', 'if widened := lowering.widened(element, subjectType, map[[2]*checker.Type]bool{}); widened != nil {', 'if widened := lowering.widened(element, subjectType, map[[2]*checker.Type]bool{}); false && widened != nil {')
 nullable = replace('expression.go', ' || of == ir.Record || of == ir.String', ' || of == ir.String')
 nullable = nullable.replace('if shared == ir.Record && l.includesNull(proven) {', 'if false {')
 mutants = [
     ('readonly-index', {'records.go': replace('records.go', ' || infos[0].IsReadonly() ||', ' || false ||')}, 'TestRecordRefusals', 'want "signature"'),
-    ('numeric-index', {'records.go': replace('records.go', 'infos[0].KeyType().Flags() != checker.TypeFlagsString || infos[0].IsReadonly()', 'false || infos[0].IsReadonly()')}, 'TestRecordRefusals', 'want "signature"'),
+    ('numeric-index', {'records.go': replace('records.go', 'infos[0].KeyType().Flags() != checker.TypeFlagsString ||\n\t\tinfos[0].IsReadonly()', 'false ||\n\t\tinfos[0].IsReadonly()')}, 'TestRecordRefusals', 'want "signature"'),
     ('prototype-literal', {'records.go': proto}, 'TestRecordPrototypeLiteralNames', 'want literal member refusal'),
     ('storage-views', {'records.go': early('records.go', 'sameRecordStorage', 'return true')}, 'TestRecordRefusals', 'want "seen as"'),
     ('mutable-invariance', {'invariance.go': invariant}, 'TestRecordRefusals', 'want "invariant-mutable"'),
@@ -49,7 +49,7 @@ mutants = [
     ('spread-invariance', {'records.go': spread}, 'TestRecordRefusals', 'want "invariant-mutable"'),
     ('logical-record-conversion', {'expression.go': replace('expression.go', 'if left.Type() == ir.Record && of != ir.Record && of != ir.Union && !of.IsMaybe() {', 'if false {')}, 'TestRecordRefusals', 'want "logical record operand"'),
     ('nullable-record-container', {'expression.go': nullable}, 'TestRecordRefusals', 'want "value of type"'),
-    ('opaque-own-argument', {'detached_own.go': replace('detached_own.go', 'if contextual != nil && contextual.Flags()&checker.TypeFlagsNonPrimitive != 0 && l.detachedOwnOpaqueArgument(at) {', 'if false && contextual != nil && contextual.Flags()&checker.TypeFlagsNonPrimitive != 0 && l.detachedOwnOpaqueArgument(at) {')}, 'TestDetachedOwnRepresentation', 'must not compile'),
+    ('opaque-own-argument', {'detached_own.go': replace('detached_own.go', 'if contextual != nil &&\n\t\t\tcontextual.Flags()&checker.TypeFlagsNonPrimitive != 0 &&\n\t\t\tlowering.detachedOwnOpaqueArgument(at) {', 'if false && contextual != nil &&\n\t\t\tcontextual.Flags()&checker.TypeFlagsNonPrimitive != 0 &&\n\t\t\tlowering.detachedOwnOpaqueArgument(at) {')}, 'TestDetachedOwnRepresentation', 'must not compile'),
     ('shorthand-own-escape', {'detached_own.go': replace('detached_own.go', 'if node.Kind == ast.KindShorthandPropertyAssignment {', 'if false {')}, 'TestDetachedOwnRefusals', 'want detached-method refusal'),
     ('type-only-index-admission', {'refusals.go': replace('refusals.go', 'var refusals = map[ast.Kind]refusal{', 'var refusals = map[ast.Kind]refusal{\n\tast.KindIndexSignature: {"an index signature", "deliberate mutant"},')}, 'TestRecordForms', 'refuses'),
 ]

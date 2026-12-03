@@ -36,7 +36,7 @@ def main():
 \t\t}
 '''
     alias = original.replace(seam, insertion+seam)
-    seam = '\t\t\tif value.Kind != ast.KindNumericLiteral && value.Kind != ast.KindTrueKeyword && value.Kind != ast.KindFalseKeyword {\n'
+    seam = '\t\t\tif value.Kind != ast.KindNumericLiteral &&\n\t\t\t\tvalue.Kind != ast.KindTrueKeyword &&\n\t\t\t\tvalue.Kind != ast.KindFalseKeyword {\n'
     assert original.count(seam) == 1
     nested = original.replace(seam, '\t\t\tif false { // mutant: treat nested graph as flat\n')
     evidence = []

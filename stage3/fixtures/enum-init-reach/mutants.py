@@ -20,15 +20,15 @@ def mutant(name, relative, before, after, pattern, evidence):
         subject.write_text(original)
 
 mutant('unreaching', 'internal/lower/namespaces_call_graph.go',
-       '\t\t\tif declaration := g.lowering.namespaceRuntimeEnum(node); declaration != nil {\n\t\t\t\tentry.reads[declaration] = node\n\t\t\t}\n', '',
+       '\t\t\tif declaration := graph.lowering.namespaceRuntimeEnum(node); declaration != nil {\n\t\t\t\tentry.reads[declaration] = node\n\t\t\t}\n', '',
        '^TestEnumInitializationReach/reaching-', 'pending enum read on line 2 must stay refused: <nil>')
 mutant('no-memo', 'internal/lower/namespaces_call_graph.go',
-       'if cached := g.functions[function]; cached != nil {',
-       'if cached := g.functions[function]; cached != nil && cached.active {',
+       'if cached := graph.functions[function]; cached != nil {',
+       'if cached := graph.functions[function]; cached != nil && cached.active {',
        '^TestEnumInitializationGraphMemo/12$', 'nonlinear enum function walks: got 8191, want 13')
 mutant('no-readiness', 'internal/lower/locals.go',
-       'Checked: l.result.Locals[local].NamespaceState || l.checkedModuleRead(node, local)',
-       'Checked: (l.result.Locals[local].NamespaceState || l.checkedModuleRead(node, local)) && l.namespaceRuntimeEnum(node) == nil',
+       'Checked:   lowering.result.Locals[local].NamespaceState || lowering.checkedModuleRead(node, local)',
+       'Checked:   (lowering.result.Locals[local].NamespaceState || lowering.checkedModuleRead(node, local)) && lowering.namespaceRuntimeEnum(node) == nil',
        '^TestEnumInitializationUnknownPinned$', '--- FAIL: TestEnumInitializationUnknownPinned')
 mutant('wrong-callable-branch', 'internal/lower/literal_callable_branch.go',
        'case ast.KindTrueKeyword:\n\t\treturn expression.WhenTrue',

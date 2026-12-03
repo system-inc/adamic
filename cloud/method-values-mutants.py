@@ -14,14 +14,14 @@ MUTANTS = [
     ("opaque return", LOWER, [("if !constMethodInitializer(node) {", "if false {")]),
     ("opaque identity", LOWER, [("if !constMethodInitializer(node) {", "if false {")]),
     ("opaque shorthand", REFUSALS, [("if node.Kind == ast.KindShorthandPropertyAssignment {", "if false {")]),
-    ("absent array", LOWER, [("if l.mayBeUndefined(receiver) {", "if false {")]),
-    ("array element erasure", LOWER, [("if from == nil || to == nil || from != to || !l.sameKeeping(from, to, map[[2]*checker.Type]bool{}) {", "if from == nil || to == nil {")]),
-    ("apply spread", LOWER, [("return nil, true, l.notYet(node, \"apply with holes or spread (argument presence is not proven)\")", "written = written[:1]\n\t\t\t\tbreak")]),
+    ("absent array", LOWER, [("if lowering.mayBeUndefined(receiver) {", "if false {")]),
+    ("array element erasure", LOWER, [("if from == nil || to == nil || from != to || !lowering.sameKeeping(from, to, map[[2]*checker.Type]bool{}) {", "if from == nil || to == nil {")]),
+    ("apply spread", LOWER, [("return nil, true, lowering.notYet(node, \"apply with holes or spread (argument presence is not proven)\")", "written = written[:1]\n\t\t\t\tbreak")]),
     ("call spread", LOWER, [("if hasSpread(node) {", "if false {"), ("written := call.Arguments.Nodes", "written := call.Arguments.Nodes\n\tif hasSpread(node) { written = written[:2] }")]),
     ("string receiver", LOWER, [("of != ir.String {", "of == 0 {")]),
     ("number receiver", LOWER, [("if value.Type() != ir.Number {", "if false {")]),
-    ("bind arity", LOWER, [("default:\n\t\treturn nil, l.notYet(node, \"bind of a method with optional, required or partial arguments (its argument adapter is not lowered); use an arrow\")", "default:")]),
-    ("bind absent receiver", LOWER, [("if receiver.Type() != ir.String || l.mayBeUndefined(written[0]) {", "if receiver.Type() != ir.String {")]),
+    ("bind arity", LOWER, [("default:\n\t\treturn nil, lowering.notYet(\n\t\t\tnode,\n\t\t\t\"bind of a method with optional, required or partial arguments (its argument adapter is not lowered); use an arrow\",\n\t\t)", "default:")]),
+    ("bind absent receiver", LOWER, [("if receiver.Type() != ir.String || lowering.mayBeUndefined(written[0]) {", "if receiver.Type() != ir.String {")]),
 ]
 
 

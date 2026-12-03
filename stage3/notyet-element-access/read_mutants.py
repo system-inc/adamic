@@ -11,7 +11,7 @@ label = 'tuple' if tuple_mode else 'presence' if presence_mode else 'read'
 original = source.read_text()
 mutants = {
  'wrong-dispatch': ('Operator: ir.Equal', 'Operator: ir.NotEqual'),
- 'unrelated-getter-name': ('l.accessorNames[name] && field.Flags&ast.SymbolFlagsOptional != 0', 'l.accessorNames[name]'),
+ 'unrelated-getter-name': ('lowering.accessorNames[name] && field.Flags&ast.SymbolFlagsOptional != 0', 'lowering.accessorNames[name]'),
  'missing-absence': ('Absent: fields[index].Flags&ast.SymbolFlagsOptional != 0', 'Absent: false'),
  'repeated-receiver': ('[]ir.Expression{object, key}', '[]ir.Expression{object, key, object}'),
 }
@@ -19,11 +19,11 @@ if tuple_mode:
  mutants = {
   'fractional-index': ('Operator: ir.Equal', 'Operator: ir.LessOrEqual'),
   'missing-slot': ('Absent: absent', 'Absent: false'),
-  'out-of-range': ('b.finish("element_access_tuple", missing)', 'b.finish("element_access_tuple", fit(ir.Property{Object: heldObject, Name: "0", Of: stored[0]}, result))'),
+  'out-of-range': ('builder.finish("element_access_tuple", missing)', 'builder.finish("element_access_tuple", fit(ir.Property{Object: heldObject, Name: "0", Of: stored[0]}, result))'),
   'repeated-receiver': ('[]ir.Expression{object, key}', '[]ir.Expression{object, key, object}'),
  }
 if presence_mode:
- mutants = {'missing-presence-check': ('return l.computedFieldPresence(node, value), nil', 'return value, nil')}
+ mutants = {'missing-presence-check': ('return lowering.computedFieldPresence(node, value), nil', 'return value, nil')}
 for name, (before, after) in mutants.items():
  assert before in original, name
  try:

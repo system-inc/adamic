@@ -8,8 +8,8 @@ subject = root / 'internal/lower/namespaces.go'
 original = subject.read_text()
 scratch = Path('/tmp/namespaces-reach-mutants')
 scratch.mkdir(exist_ok=True)
-start = original.index('func (l *lowering) namespaceReadyReads(')
-end = original.index('func (l *lowering) namespaceReadyValue(', start)
+start = original.index('func (lowering *lowering) namespaceReadyReads(')
+end = original.index('func (lowering *lowering) namespaceReadyValue(', start)
 header = original[start:original.index('{', start)+1]
 mutations = [
     ('reaching-as-unreaching', original.replace('case ast.KindFunctionDeclaration:\n\t\t\tif declaration.Body() != nil {\n\t\t\t\treturn declaration\n\t\t\t}', 'case ast.KindFunctionDeclaration:\n\t\t\treturn nil'), './internal/lower', '^TestNamespaceInitializationReachability$', 'reaching call lost its initialization refusal'),
@@ -32,7 +32,7 @@ for name, changed, package, pattern, expected in mutations:
 # Removing only the const-enum hook must also fail by behavior, not by a warning.
 enums = root / 'internal/lower/enums.go'
 enum_original = enums.read_text()
-needle = '\t\t\tif err == nil {\n\t\t\t\tvalue = l.namespaceReadyValue(node, value)\n\t\t\t}\n'
+needle = '\t\t\tif enumConstantError == nil {\n\t\t\t\tvalue = lowering.namespaceReadyValue(node, value)\n\t\t\t}\n'
 assert needle in enum_original
 try:
     enums.write_text(enum_original.replace(needle, '', 1))

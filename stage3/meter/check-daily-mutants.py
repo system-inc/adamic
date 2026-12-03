@@ -46,9 +46,9 @@ with tempfile.TemporaryDirectory() as temporary:
            'import sys,unittest;sys.path.insert(0,' + repr(str(scratch)) + ');sys.path.insert(1,' + repr(str(root / 'stage3/meter')) + ');'
            'import report_test;unittest.main(module=report_test,defaultTest="PreviousRunTests")'])
     statecopy = (root / 'stage3/census/latent/statecopy/main.go').read_text()
-    start = statecopy.index('if name == "lowering" && id.Name == "impliedTargetQuery"')
+    start = statecopy.index('if name == "lowering" &&\n\t\t\t\t\t\tid.Name == "impliedTargetQuery"')
     end = statecopy.index('} else {', start)
-    permissive = statecopy[:start] + 'if _, ok := field.Type.(*ast.FuncType); ok { expr = "value." + id.Name; ' + statecopy[end:]
+    permissive = statecopy[:start] + 'if _, ok := field.Type.(*ast.FuncType); ok { expression = "value." + id.Name; ' + statecopy[end:]
     hook = scratch / 'any-hook.go'
     hook.write_text(permissive)
     caught('any-hook', ['python3', '-m', 'unittest', 'discover', '-s', 'stage3/meter', '-p', 'generator_test.py'],

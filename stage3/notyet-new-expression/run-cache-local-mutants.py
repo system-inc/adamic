@@ -10,7 +10,7 @@ source = root / "internal/lower/new_class_value.go"
 original = source.read_text()
 mutants = [
     ("eager", "return ir.Coalesce{Value: left, Fallback: right, Of: ir.Object}, nil", "_ = left; return right, nil", "TestNativeAgreesWithNode/internal/oracle/testdata/new_expression_class_cache_local", "stdout differs"),
-    ("no-store", "b.body = statements", "b.body = statements[:0]", "TestNativeAgreesWithNode/internal/oracle/testdata/new_expression_class_cache_local", "exit codes differ"),
+    ("no-store", "builder.body = statements", "builder.body = statements[:0]", "TestNativeAgreesWithNode/internal/oracle/testdata/new_expression_class_cache_local", "exit codes differ"),
     ("extra-capture", "if !closed {", "if false && !closed {", "TestNewExpressionCacheCaptureRemainsNotYet", "want additional-capture NotYet, got <nil>"),
 ]
 for name, anchor, replacement, test, failure in mutants:

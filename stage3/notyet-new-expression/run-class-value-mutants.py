@@ -13,22 +13,22 @@ mutants = [
      'return ir.Coalesce{Value: left, Fallback: right, Of: ir.Object}, nil',
      '_ = left; return right, nil'),
     ('cache-do-not-store',
-     'b.body = statements', 'b.body = statements[:0]'),
+     'builder.body = statements', 'builder.body = statements[:0]'),
     ('static-allocator',
      'Condition: ir.InstanceOf{Value: receiver, Class: candidate.identity, Exact: true}',
      'Condition: ir.Binary{Operator: ir.Or, Left: ir.BooleanConstant{Value: true}, Right: ir.InstanceOf{Value: receiver, Class: candidate.identity, Exact: true}}'),
     ('reread-after-arguments',
-     'receiver := b.read(b.parameters[0])',
-     'receiver := b.read(b.parameters[0])\n'
-     '\tif read, ok := constructor.(ir.Read); ok && l.result.Locals[read.Local].Global { receiver = constructor }'),
+     'receiver := builder.read(builder.parameters[0])',
+     'receiver := builder.read(builder.parameters[0])\n'
+     '\tif read, ok := constructor.(ir.Read); ok && lowering.result.Locals[read.Local].Global { receiver = constructor }'),
     ('repeat-constructor',
-     'receiver := b.read(b.parameters[0])',
-     'receiver := b.read(b.parameters[0])\n'
-     '\tif _, call := constructor.(ir.Call); call { b.body = append(b.body, ir.Evaluate{Value: constructor}) }'),
+     'receiver := builder.read(builder.parameters[0])',
+     'receiver := builder.read(builder.parameters[0])\n'
+     '\tif _, call := constructor.(ir.Call); call { builder.body = append(builder.body, ir.Evaluate{Value: constructor}) }'),
     ('repeat-argument',
-     'receiver := b.read(b.parameters[0])',
-     'receiver := b.read(b.parameters[0])\n'
-     '\tif len(arguments) > 1 { if _, call := arguments[1].(ir.Call); call { b.body = append(b.body, ir.Evaluate{Value: arguments[1]}) } }'),
+     'receiver := builder.read(builder.parameters[0])',
+     'receiver := builder.read(builder.parameters[0])\n'
+     '\tif len(arguments) > 1 { if _, call := arguments[1].(ir.Call); call { builder.body = append(builder.body, ir.Evaluate{Value: arguments[1]}) } }'),
 ]
 command = ['go', 'test', './internal/oracle', '-run',
            'TestNativeAgreesWithNode/internal/oracle/testdata/new_expression_class_value',

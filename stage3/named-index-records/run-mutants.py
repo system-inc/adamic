@@ -15,8 +15,8 @@ mutants = [
     ("erase-named-contract", "sameRecordNamedContracts", "return true", "TestNamedRecordRefusals", "want NotYet seen as"),
 ]
 for name, function, replacement, test, witness in mutants:
-    at = original.index("func (l *lowering) " + function + "(")
-    insert = original.index("\n", at) + 1
+    at = original.index("func (lowering *lowering) " + function + "(")
+    insert = original.index(" {\n", at) + 3
     try:
         source.write_text(original[:insert] + "\t" + replacement + " // deliberate mutant\n" + original[insert:])
         log = logs / (name + ".log")
