@@ -74,6 +74,8 @@ func (plan Plan) Run(directory string) error {
 		if temporaryDirectoryError != nil {
 			return temporaryDirectoryError
 		}
+		// Ignored: the scratch directory holds only the overlay and its copies, which this build alone reads and is
+		// done with once it returns, so one left behind in the temporary directory costs disk, never a product.
 		defer os.RemoveAll(scratch)
 		replace := map[string]string{}
 		maps.Copy(replace, plan.replace)
@@ -114,7 +116,7 @@ func (plan Plan) Run(directory string) error {
 	)
 	command.Dir, command.Env = plan.command.Directory, plan.command.Environment
 	if combined, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
-		return fmt.Errorf("go %s %s: %v\n%s", plan.command.Verb, plan.command.Package, combinedOutputError, combined)
+		return fmt.Errorf("go %s %s: %w\n%s", plan.command.Verb, plan.command.Package, combinedOutputError, combined)
 	}
 	return nil
 }

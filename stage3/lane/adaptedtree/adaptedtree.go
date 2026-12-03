@@ -35,7 +35,7 @@ const pinFlag = "typescript "
 // files: buildcache.PinnedGit asks the input's git for the pinned commit's objects as a pack, as key-time work, and
 // the key names the commit in a flag, so the key moves with the pin and the read set holds the commit, the adaptation
 // scripts, stage3/api's packages and the tools, never 81,500 walked files. The pack is indexed into a repository of
-// the product's own, which checks the pin out detached, so the tree's HEAD is the pinned commit itself, as
+// the product's own, which checks the pin out detached, so the tree's `HEAD` is the pinned commit itself, as
 // stage3/lane/check.py's API check reads it, and stage3/apply.py --adapt-checkout adapts it in place.
 //
 // The tree is then built: hereby local and hereby tests make TypeScript's own adapted compiler and its test harness
@@ -159,7 +159,7 @@ func build(handed buildcache.Handed, directory string) error {
 	if gitError := git(nil, "checkout", "--quiet", "--detach", pin); gitError != nil {
 		return gitError
 	}
-	// -E and -S keep python off the box's PYTHON* settings and site directories, whose listing would enter the read
+	// -E and -S keep python off the box's `PYTHON*` settings and site directories, whose listing would enter the read
 	// set; not -I, which would also drop the script's directory, where apply.py finds caches.py.
 	adapt := isolated(
 		home,
@@ -225,7 +225,7 @@ func build(handed buildcache.Handed, directory string) error {
 
 // keepEmptyDirectories writes an empty .keep into each directory under root that holds nothing (#rhj78rk, Node's
 // ruling). The house's lay keeps no empty directory, and git finds a repository only with refs/ beside objects/ and
-// HEAD: a laid copy of this tree's .git, whose refs/heads and refs/tags are empty since the pin is checked out
+// `HEAD`: a laid copy of this tree's .git, whose refs/heads and refs/tags are empty since the pin is checked out
 // detached, would read "not a git repository" to stage3/lane/check.py's API check. git's loose-ref walk skips every
 // name beginning with a dot, as no ref name may begin with one, so a .keep is read as no ref and the tree reads as
 // before.
@@ -268,6 +268,8 @@ func pinOf(inputs buildcache.Inputs) (string, error) {
 // product for /tmp/adamic-gate/node-compile-cache. With no `HOME` at all, node's os.homedir() asks the user database,
 // and /etc/passwd differs between boxes (chg_cjg1c5e4, red on Cloud), so the home is set, never dropped: reads inside
 // the product's own directory are its build's, never its inputs.
+//
+// Mutates: command is the caller's to run, so isolated sets its environment and hands the same command back.
 func isolated(home string, command *exec.Cmd) *exec.Cmd {
 	command.Env = slices.DeleteFunc(command.Env, func(setting string) bool {
 		return strings.HasPrefix(setting, "HOME=") || strings.HasPrefix(setting, "XDG_CONFIG_HOME=")

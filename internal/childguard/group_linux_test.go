@@ -78,7 +78,9 @@ func TestCaptureCancelSignalsTheGroupOnlyBeforeTheReap(test *testing.T) {
 	for step := range 20 {
 		timeoutContext, cancel := context.WithTimeout(context.Background(), time.Duration(step)*10*time.Millisecond)
 		var watch reapWatch
-		_ = captureTo(timeoutContext, child("finish"), nil, nil, watch.signal)
+		// Ignored: the short child finishing, its kill's exit and ctx ending the reads are each a right end here,
+		// varying with the step; what this loop holds is when the group was signalled, which watch keeps.
+		captureTo(timeoutContext, child("finish"), nil, nil, watch.signal)
 		cancel()
 		// A kill started as stop() ran may still be waiting on the lock; it must find the leader reaped and do nothing.
 		time.Sleep(10 * time.Millisecond)

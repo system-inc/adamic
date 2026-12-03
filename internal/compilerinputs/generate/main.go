@@ -13,12 +13,18 @@ import (
 func main() {
 	root := flag.String("root", ".", "repository root")
 	flag.Parse()
-	table, err := compilerinputs.Generate(*root)
-	if err == nil {
-		err = os.WriteFile(filepath.Join(*root, "internal/compilerinputs/compilerinputs_table.go"), table, 0o644)
+	table, generateError := compilerinputs.Generate(*root)
+	if generateError != nil {
+		fail(generateError)
 	}
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+	path := filepath.Join(*root, "internal/compilerinputs/compilerinputs_table.go")
+	if writeError := os.WriteFile(path, table, 0o644); writeError != nil {
+		fail(writeError)
 	}
+}
+
+func fail(sourceError error) {
+	// Ignored: a failed write leaves nowhere to say why, and the exit status below already says the run failed.
+	fmt.Fprintln(os.Stderr, sourceError)
+	os.Exit(1)
 }

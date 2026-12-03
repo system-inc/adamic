@@ -14,10 +14,11 @@ import (
 
 // BuildPlatform is the goos and goarch a build is for: the environment's `GOOS` and `GOARCH`, read by
 // toolchain.Platform (buildPlatformOf), the one reader cgo's compilers read too, so a build cross-compiled for arm64 on
-// an amd64 box names, keys and links arm64 (#5xsd2ha). Either one unset or empty is this process's own, runtime.GOOS or
-// runtime.GOARCH, which is what go itself builds for then. That fallback is a person's road, running adamic or go test
-// by hand, never Loom's: every unit environment Loom builds carries both. The two are read by name, so runtimeproducts'
-// census sees which variables a build reads; the process's environment holds one setting of each, as the list does.
+// an amd64 box names, keys and links arm64 (#5xsd2ha). Either one unset or empty is this process's own, `runtime.GOOS`
+// or `runtime.GOARCH`, which is what go itself builds for then. That fallback is a person's road, running adamic or go
+// test by hand, never Loom's: every unit environment Loom builds carries both. The two are read by name, so
+// runtimeproducts' census sees which variables a build reads; the process's environment holds one setting of each, as
+// the list does.
 func BuildPlatform() (goos string, goarch string) {
 	return buildPlatformOf([]string{"GOOS=" + os.Getenv("GOOS"), "GOARCH=" + os.Getenv("GOARCH")})
 }
@@ -29,7 +30,7 @@ func buildPlatformOf(environment []string) (goos string, goarch string) {
 }
 
 // DarwinBuild says whether the build is for macOS (BuildPlatform): its link is ld64's, which loads an archive whole
-// with -force_load and records each object it links in a debug map, where an ELF link takes --whole-archive and lld.
+// with -force_load and records each object it links in a debug map, where an `ELF` link takes --whole-archive and lld.
 func DarwinBuild() bool {
 	goos, _ := BuildPlatform()
 	return goos == "darwin"
@@ -82,29 +83,29 @@ func NativeTargetRefusal(triple string) error {
 
 // ValidateOptions refuses unsupported combinations before invoking clang.
 func ValidateOptions(options Options) error {
-	options, resolveTargetError := ResolveTarget(options)
+	resolved, resolveTargetError := ResolveTarget(options)
 	if resolveTargetError != nil {
 		return resolveTargetError
 	}
-	if (options.ProgramRegion || os.Getenv("ADAMIC_PROGRAM_REGION") == "1") &&
-		(options.Request || options.Target == "wasm32-wasi") {
+	if (resolved.ProgramRegion || os.Getenv("ADAMIC_PROGRAM_REGION") == "1") &&
+		(resolved.Request || resolved.Target == "wasm32-wasi") {
 		return fmt.Errorf("native: Program regions require a one-shot native CLI")
 	}
-	if options.Request && options.Target != "wasm32-wasi" {
+	if resolved.Request && resolved.Target != "wasm32-wasi" {
 		return fmt.Errorf("native: request exports require wasm32-wasi")
 	}
-	if options.Target != "wasm32-wasi" {
-		return NativeTargetRefusal(options.Target)
+	if resolved.Target != "wasm32-wasi" {
+		return NativeTargetRefusal(resolved.Target)
 	}
-	if options.Sanitize {
+	if resolved.Sanitize {
 		return fmt.Errorf("native: sanitizers are not supported for wasm32-wasi")
 	}
-	// The WASI emitter writes no #line directives and WASILinkFlags strips debug sections, so a debug
+	// The `WASI` emitter writes no #line directives and WASILinkFlags strips debug sections, so a debug
 	// module would be the release one, built slower, and say nothing.
-	if options.Debug {
+	if resolved.Debug {
 		return fmt.Errorf("native: debug builds are not supported for wasm32-wasi")
 	}
-	if options.CPU != "" {
+	if resolved.CPU != "" {
 		return fmt.Errorf("native: native CPU selection is not supported for wasm32-wasi")
 	}
 	sysroot := os.Getenv("WASI_SYSROOT")
@@ -126,7 +127,7 @@ const WASISDKVersion = "27"
 // wasiClangVersion is how that release's clang begins its --version output.
 const wasiClangVersion = "clang version 20.1.8-wasi-sdk"
 
-type wasiClangCheck struct{ err error }
+type wasiClangCheck struct{ checkError error }
 
 // Each clang path is checked once per process; the oracle builds hundreds of modules.
 var wasiClangChecks sync.Map
@@ -135,14 +136,20 @@ var wasiClangChecks sync.Map
 func WASIClang() (string, error) {
 	candidate := filepath.Join(filepath.Dir(filepath.Dir(os.Getenv("WASI_SYSROOT"))), "bin", "clang")
 	if checked, ok := wasiClangChecks.Load(candidate); ok {
-		return candidate, checked.(wasiClangCheck).err
+		check, isCheck := checked.(wasiClangCheck)
+		if !isCheck {
+			// Invariant: wasiClangChecks is this file's, and the Store below is the one place it is stored to, always
+			// with a wasiClangCheck.
+			panic(fmt.Sprintf("native: wasiClangChecks holds a %T", checked))
+		}
+		return candidate, check.checkError
 	}
-	checkWasiClangError := checkWASIClang(candidate)
+	checkWasiClangError := checkWasiClang(candidate)
 	wasiClangChecks.Store(candidate, wasiClangCheck{checkWasiClangError})
 	return candidate, checkWasiClangError
 }
 
-func checkWASIClang(path string) error {
+func checkWasiClang(path string) error {
 	info, statError := os.Stat(path)
 	if statError != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 {
 		return fmt.Errorf(

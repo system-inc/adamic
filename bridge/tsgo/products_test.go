@@ -68,7 +68,7 @@ func bridgeProductInputs(test testing.TB, repository, name string) buildcache.In
 	inputs.Files = append(inputs.Files, sources.files...)
 	inputs.Flags = append(inputs.Flags, sources.external...)
 
-	// Go reports effective values, including settings loaded from GOENV. Runtime
+	// Go reports effective values, including settings loaded from `GOENV`. Runtime
 	// cache locations and logging switches do not change the compiled product.
 	inputs.Flags = append(inputs.Flags, buildcache.Tool(
 		"go",
@@ -134,7 +134,7 @@ func bridgeProductInputs(test testing.TB, repository, name string) buildcache.In
 		}
 	}
 	// "repository=" names the checkout by role: Key spells its path <repository> (#t37sw0f), so a checkout at any path
-	// asks for what Workshop built. Every go build here passes -trimpath itself rather than trusting GOFLAGS for it
+	// asks for what Workshop built. Every go build here passes -trimpath itself rather than trusting `GOFLAGS` for it
 	// (Loom's tree builder sets only -buildvcs=false), so stage 0, the oracle and the archives name no checkout: go
 	// then maps the module's directory out of cgo's C compiles too (-ffile-prefix-map), and the drivers and natives
 	// linking an archive carry none of its paths (#ax8mr31: tsgo-asan.a gave bridge-test-api 689).
@@ -144,6 +144,11 @@ func bridgeProductInputs(test testing.TB, repository, name string) buildcache.In
 // bridgeSources is the part of every bridge product's key that doesn't depend on its name: the repository's files
 // the products compile, sorted, and each module-cache source as a named content fingerprint.
 type bridgeSources struct{ files, external []string }
+
+var bridgeDiscovered struct {
+	sync.Mutex
+	sources map[string]bridgeSources
+}
 
 // bridgeDependencies discovers the bridge's sources with go list, once per process for each repository: every
 // product a unit asks for keys by them, and they ran go list about 86 times a run. Parallel units wait on the
@@ -197,7 +202,7 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 			}
 			// Module-cache sources cannot be repository-relative Files. Include
 			// their content fingerprints as named flags, without copying them.
-			// GOROOT belongs to Toolchain; generated test mains are not sources.
+			// `GOROOT` belongs to Toolchain; generated test mains are not sources.
 			if dependency.Module != nil {
 				module, relativePathError := filepath.Rel(repository, dependency.Module.Dir)
 				if relativePathError == nil &&
@@ -272,24 +277,23 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 	return sources
 }
 
-var bridgeDiscovered struct {
-	sync.Mutex
-	sources map[string]bridgeSources
-}
+var bridgeProducts sync.Map
 
 // bridgeProduct is the product name of the bridge recipe, built ahead. Its path is remembered for the process, since
 // a unit fetches each product more than once and every fetch hashes all of cmd/adamic's sources again.
 func bridgeProduct(test testing.TB, repository, name string) string {
 	test.Helper()
-	if path, ok := bridgeProducts.Load(repository + "\x00" + name); ok {
-		return path.(string)
+	if stored, ok := bridgeProducts.Load(repository + "\x00" + name); ok {
+		path, isPath := stored.(string)
+		if !isPath {
+			test.Fatalf("product %s: the remembered path is a %T, not a string", name, stored)
+		}
+		return path
 	}
 	path := fetchBridgeProduct(test, repository, name)
 	bridgeProducts.Store(repository+"\x00"+name, path)
 	return path
 }
-
-var bridgeProducts sync.Map
 
 func fetchBridgeProduct(test testing.TB, repository, name string) string {
 	test.Helper()
@@ -330,9 +334,9 @@ func fetchBridgeProduct(test testing.TB, repository, name string) string {
 // combined proof's -p=12 build the six archives, building at once, were all still running when 5 minutes killed them
 // (and every native waiting on them failed at 456 to 469 s). With no test deadline (go test -timeout=0), the build
 // is bounded only by the run's, as Loom's unit ceiling bounds it.
-func bridgeProductDeadline(t testing.TB) (context.Context, context.CancelFunc) {
-	if test, ok := t.(interface{ Deadline() (time.Time, bool) }); ok {
-		if deadline, ok := test.Deadline(); ok {
+func bridgeProductDeadline(test testing.TB) (context.Context, context.CancelFunc) {
+	if timed, ok := test.(interface{ Deadline() (time.Time, bool) }); ok {
+		if deadline, ok := timed.Deadline(); ok {
 			return context.WithDeadline(context.Background(), deadline.Add(-10*time.Second))
 		}
 	}
@@ -340,7 +344,7 @@ func bridgeProductDeadline(t testing.TB) (context.Context, context.CancelFunc) {
 }
 
 func buildBridgeProduct(test testing.TB, repository, directory, name string) error {
-	ctx, cancel := bridgeProductDeadline(test)
+	buildContext, cancel := bridgeProductDeadline(test)
 	defer cancel()
 	run := func(command *exec.Cmd) error {
 		command.Dir = repository
@@ -386,7 +390,7 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 	// A tool named bare (go, clang) is toolchain's program, under toolchain's environment; stage 0, named by its
 	// path, runs as itself.
 	command := func(tool string, arguments ...string) *exec.Cmd {
-		command := exec.CommandContext(ctx, tool, arguments...)
+		command := exec.CommandContext(buildContext, tool, arguments...)
 		if !strings.ContainsRune(tool, filepath.Separator) {
 			resolved := toolchain.Command(tool, arguments...)
 			command.Path, command.Err, command.Env = resolved.Path, resolved.Err, resolved.Env

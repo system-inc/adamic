@@ -13,11 +13,11 @@ type Options struct {
 	// ProgramRegion enables the one-shot CLI Program region.
 	ProgramRegion bool
 
-	// Target is the triple clang compiles for: a native one of Triple's table, or wasm32-wasi for a WASI module. Empty
-	// is the build's own native triple (ResolveTarget), which every flag and key names in its place.
+	// Target is the triple clang compiles for: a native one of Triple's table, or wasm32-wasi for a `WASI` module.
+	// Empty is the build's own native triple (ResolveTarget), which every flag and key names in its place.
 	Target string
 
-	// Request selects a WASI reactor containing the emitted request ABI.
+	// Request selects a `WASI` reactor containing the emitted request `ABI`.
 	Request bool
 
 	// Split compiles generated functions in separate translation units. Off by default, and only
@@ -65,11 +65,11 @@ type Options struct {
 // with the same ones, so what it finds is what Build would. They always name the target, a native build's triple
 // resolved from the build's platform when Target is empty, so every key that holds them holds the target too.
 func Flags(options Options) []string {
-	options, resolveTargetError := ResolveTarget(options)
+	resolved, resolveTargetError := ResolveTarget(options)
 	if resolveTargetError != nil {
-		// Every build validates its options before clang runs (ValidateOptions), refusing a platform the table holds no
-		// row for by its name, so this is only a caller asking for a key's flags on such a platform: there is no native
-		// build there to name.
+		// Invariant: every build validates its options before clang runs (ValidateOptions), refusing a platform the
+		// table holds no row for by its name, so this is only a caller asking for a key's flags on such a platform:
+		// there is no native build there to name.
 		panic(resolveTargetError)
 	}
 	// A program may declare a variable, a function or a parameter it never uses, or assign a variable
@@ -93,10 +93,10 @@ func Flags(options Options) []string {
 	// 0.1 * 10 - 1 is then 5.551115123125783e-17 instead of 0. V8's own build doesn't fuse either;
 	// Node's arm64 release does, since GCC contracts by default, and its last bits aren't the
 	// language's answer (#4z1nx1s): what Node gives on x86-64 is.
-	if options.Debug {
+	if resolved.Debug {
 		flags = append(flags, "-g")
 	}
-	if options.Contract {
+	if resolved.Contract {
 		flags = append(flags, "-ffp-contract=fast")
 	} else {
 		flags = append(flags, "-ffp-contract=off")
@@ -105,7 +105,7 @@ func Flags(options Options) []string {
 	// that clang turns into a jump never makes a frame: a self tail call becomes a loop, and recursion
 	// with no end runs forever where Node's runs out of stack. Every call keeps its frame, as V8's do.
 	flags = append(flags, "-fno-optimize-sibling-calls")
-	if options.Target == "wasm32-wasi" {
+	if resolved.Target == "wasm32-wasi" {
 		flags = append(
 			flags,
 			"--target=wasm32-wasi",
@@ -114,28 +114,30 @@ func Flags(options Options) []string {
 			"-mno-atomics",
 		)
 	}
-	if options.Target != "wasm32-wasi" {
-		flags = append(flags, "--target="+options.Target, "-pthread")
+	if resolved.Target != "wasm32-wasi" {
+		flags = append(flags, "--target="+resolved.Target, "-pthread")
 	}
-	if options.ProgramRegion {
+	if resolved.ProgramRegion {
 		flags = append(flags, "-DADAMIC_PROGRAM_REGION")
 	}
-	if options.Count {
+	if resolved.Count {
 		flags = append(flags, "-DADAMIC_COUNT")
 	}
-	if options.Slabs {
+	if resolved.Slabs {
 		flags = append(flags, "-DADAMIC_SLABS")
 	}
-	if options.CPU != "" {
-		flags = append(flags, "-march="+options.CPU)
+	if resolved.CPU != "" {
+		flags = append(flags, "-march="+resolved.CPU)
 	}
-	if options.Sanitize && options.ThreadSanitize {
+	if resolved.Sanitize && resolved.ThreadSanitize {
+		// Invariant: ThreadSanitize is set only by internal/native's race-check tests, never beside Sanitize, and no
+		// command line sets it.
 		panic("native: ASan and TSan cannot be combined")
 	}
-	if options.ThreadSanitize {
+	if resolved.ThreadSanitize {
 		return append(flags, "-O1", "-g", "-fsanitize=thread", "-DADAMIC_TSAN_TEST")
 	}
-	if options.Sanitize {
+	if resolved.Sanitize {
 		// UBSan keeps each check's source location as a string in the object, a header's by the path clang found it at,
 		// and no prefix map reaches those strings: a sysroot under the tools directory put its root in every object
 		// that checks code from its headers (Hot's arm64, #8wgk65j). A report names its file alone; the line and column
@@ -149,11 +151,11 @@ func Flags(options Options) []string {
 			"-fsanitize-undefined-strip-path-components=-1",
 		)
 	}
-	if options.Target == "wasm32-wasi" {
+	if resolved.Target == "wasm32-wasi" {
 		return append(flags, "-Oz")
 	}
 	flags = append(flags, "-O2")
-	if ShippedRelease(options) {
+	if ShippedRelease(resolved) {
 		flags = append(flags, "-flto=thin")
 	}
 	return flags

@@ -65,7 +65,7 @@ func runBridgeCase(test *testing.T, index int) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	run := &bridgeRun{t: test, repository: repository, scratch: test.TempDir(), ctx: timeoutContext}
+	run := &bridgeRun{test: test, repository: repository, scratch: test.TempDir(), timeoutContext: timeoutContext}
 	unit := bridgeCases[index]
 	for _, name := range bridgeCaseProducts(unit.piece) {
 		run.product(name)
@@ -88,42 +88,42 @@ func runBridgeCase(test *testing.T, index int) {
 }
 
 type bridgeRun struct {
-	t                   *testing.T
+	test                *testing.T
 	repository, scratch string
-	ctx                 context.Context
+	timeoutContext      context.Context
 }
 
 func (run *bridgeRun) product(name string) string {
-	run.t.Helper()
-	return bridgeProduct(run.t, run.repository, name)
+	run.test.Helper()
+	return bridgeProduct(run.test, run.repository, name)
 }
 func (run *bridgeRun) sample() string {
 	return filepath.Join(run.repository, "bridge/tsgo/testdata/sample.ts")
 }
-func (run *bridgeRun) config() string {
+func (run *bridgeRun) configuration() string {
 	return filepath.Join(run.repository, "bridge/tsgo/testdata/tsconfig.json")
 }
 func (run *bridgeRun) command(binary string, arguments ...string) *exec.Cmd {
-	command := exec.CommandContext(run.ctx, binary, arguments...)
+	command := exec.CommandContext(run.timeoutContext, binary, arguments...)
 	command.Dir = run.repository
 	return command
 }
 func (run *bridgeRun) run(name string, command *exec.Cmd) ([]byte, error) {
-	run.t.Helper()
+	run.test.Helper()
 	output, combinedOutputError := command.CombinedOutput()
 	if write := os.WriteFile(filepath.Join(run.scratch, name+".log"), output, 0o644); write != nil {
-		run.t.Fatal(write)
+		run.test.Fatal(write)
 	}
-	if run.ctx.Err() != nil {
-		run.t.Fatalf("bridge subprocess exceeded five minutes: %v", run.ctx.Err())
+	if run.timeoutContext.Err() != nil {
+		run.test.Fatalf("bridge subprocess exceeded five minutes: %v", run.timeoutContext.Err())
 	}
 	return output, combinedOutputError
 }
 func (run *bridgeRun) mustRun(name string, command *exec.Cmd) []byte {
-	run.t.Helper()
+	run.test.Helper()
 	output, runError := run.run(name, command)
 	if runError != nil {
-		run.t.Fatalf("%s: %v\n%s", name, runError, output)
+		run.test.Fatalf("%s: %v\n%s", name, runError, output)
 	}
 	return output
 }
@@ -146,7 +146,7 @@ func bridgePositions(text []byte) []int {
 	return positions
 }
 func (run *bridgeRun) arguments(file string) []string {
-	run.t.Helper()
+	run.test.Helper()
 	roots := bridgeRoots(run.repository)
 	var queries strings.Builder
 	count := 0
@@ -156,7 +156,7 @@ func (run *bridgeRun) arguments(file string) []string {
 		}
 		text, readError := os.ReadFile(path)
 		if readError != nil {
-			run.t.Fatal(readError)
+			run.test.Fatal(readError)
 		}
 		for _, position := range bridgePositions(text) {
 			fmt.Fprintf(&queries, "%s\t%d\n", path, position)
@@ -164,17 +164,17 @@ func (run *bridgeRun) arguments(file string) []string {
 		}
 	}
 	if count == 0 {
-		run.t.Fatal("no queries in the active corpus piece")
+		run.test.Fatal("no queries in the active corpus piece")
 	}
 	manifest := filepath.Join(run.scratch, "queries.tsv")
 	if writeError := os.WriteFile(manifest, []byte(queries.String()), 0o644); writeError != nil {
-		run.t.Fatal(writeError)
+		run.test.Fatal(writeError)
 	}
-	run.t.Logf("queries: %s, %d positions, %d unchanged program roots", file, count, len(roots))
-	return append([]string{run.config(), manifest}, roots...)
+	run.test.Logf("queries: %s, %d positions, %d unchanged program roots", file, count, len(roots))
+	return append([]string{run.configuration(), manifest}, roots...)
 }
 func (run *bridgeRun) answers(name, binary string, arguments []string, timing bool) []byte {
-	run.t.Helper()
+	run.test.Helper()
 	command := run.command(binary, arguments...)
 	if timing {
 		command.Env = append(os.Environ(), "ADAMIC_TSGO_TIMING=1")
@@ -183,29 +183,29 @@ func (run *bridgeRun) answers(name, binary string, arguments []string, timing bo
 	command.Stderr = &stderr
 	stdout, outputError := command.Output()
 	if write := os.WriteFile(filepath.Join(run.scratch, name+".log"), stderr.Bytes(), 0o644); write != nil {
-		run.t.Fatal(write)
+		run.test.Fatal(write)
 	}
 	if outputError != nil {
-		run.t.Fatalf("%s: %v\n%s", name, outputError, stderr.String())
+		run.test.Fatalf("%s: %v\n%s", name, outputError, stderr.String())
 	}
 	if timing {
-		run.t.Logf("%s: %s", name, strings.TrimSpace(stderr.String()))
+		run.test.Logf("%s: %s", name, strings.TrimSpace(stderr.String()))
 	} else if stderr.Len() != 0 {
-		run.t.Fatalf("%s sanitizer stderr: %s", name, stderr.String())
+		run.test.Fatalf("%s sanitizer stderr: %s", name, stderr.String())
 	}
 	return stdout
 }
-func bridgeABI(run *bridgeRun, _ string, _ int) {
-	output := run.mustRun("api", run.command(run.product("api"), run.config(), run.sample(), "check"))
-	run.t.Logf("C ABI: 100 queries, owned outputs, handles and argument checks; %s", output)
+func bridgeAbi(run *bridgeRun, _ string, _ int) {
+	output := run.mustRun("api", run.command(run.product("api"), run.configuration(), run.sample(), "check"))
+	run.test.Logf("C ABI: 100 queries, owned outputs, handles and argument checks; %s", output)
 }
 func bridgeExpectedFailure(run *bridgeRun, name, driver, mode, message string) {
-	run.t.Helper()
-	output, runError := run.run(name, run.command(run.product(driver), run.config(), run.sample(), mode))
+	run.test.Helper()
+	output, runError := run.run(name, run.command(run.product(driver), run.configuration(), run.sample(), mode))
 	if runError == nil || !bytes.Contains(output, []byte(message)) {
-		run.t.Fatalf("%s escaped: %v\n%s", name, runError, output)
+		run.test.Fatalf("%s escaped: %v\n%s", name, runError, output)
 	}
-	run.t.Logf("%s: %s", name, message)
+	run.test.Logf("%s: %s", name, message)
 }
 func bridgeInputLength(run *bridgeRun, _ string, _ int) {
 	bridgeExpectedFailure(run, "input-length", "api", "length", "AddressSanitizer: heap-buffer-overflow")
@@ -232,9 +232,9 @@ func bridgeUnlinked(run *bridgeRun, mode string, _ int) {
 	}
 	output, runError := run.run("refusal-"+mode, run.command(run.product("stage0"), arguments...))
 	if runError == nil || !bytes.Contains(output, []byte("unlinked typescript-go library call")) {
-		run.t.Fatalf("unlinked %s was not refused: %v\n%s", mode, runError, output)
+		run.test.Fatalf("unlinked %s was not refused: %v\n%s", mode, runError, output)
 	}
-	run.t.Logf("%s refuses unlinked checker calls", mode)
+	run.test.Logf("%s refuses unlinked checker calls", mode)
 }
 func bridgeUnlinkedBuild(run *bridgeRun, _ string, _ int)      { bridgeUnlinked(run, "build", 0) }
 func bridgeUnlinkedC(run *bridgeRun, _ string, _ int)          { bridgeUnlinked(run, "c", 0) }
@@ -244,9 +244,9 @@ func bridgeOracle(run *bridgeRun, file string, _ int) {
 	truth := run.answers("go", run.product("oracle"), arguments, true)
 	observed := run.answers("native-asan", run.product("native-asan"), arguments, false)
 	if !bytes.Equal(truth, observed) {
-		run.t.Fatalf("native oracle mismatch at byte %d", firstDifference(truth, observed))
+		run.test.Fatalf("native oracle mismatch at byte %d", firstDifference(truth, observed))
 	}
-	run.t.Logf("oracle: %s, %d bytes identical under ASan/UBSan/LSan", file, len(truth))
+	run.test.Logf("oracle: %s, %d bytes identical under ASan/UBSan/LSan", file, len(truth))
 }
 func bridgeTiming(run *bridgeRun, file string, round int) {
 	arguments := run.arguments(file)
@@ -254,7 +254,7 @@ func bridgeTiming(run *bridgeRun, file string, round int) {
 	observed := run.answers(fmt.Sprintf("native-round-%d", round), run.product("native"), arguments, true)
 	direct := run.answers(fmt.Sprintf("go-round-%d", round), run.product("oracle"), arguments, true)
 	if !bytes.Equal(truth, observed) || !bytes.Equal(truth, direct) {
-		run.t.Fatal("timed answers changed")
+		run.test.Fatal("timed answers changed")
 	}
 }
 func bridgeWrongPosition(run *bridgeRun, file string, _ int) {
@@ -262,9 +262,9 @@ func bridgeWrongPosition(run *bridgeRun, file string, _ int) {
 	truth := run.answers("go", run.product("oracle"), arguments, true)
 	observed := run.answers("wrong-position", run.product("wrong-native"), arguments, false)
 	if bytes.Equal(truth, observed) {
-		run.t.Fatal("wrong-position type string escaped oracle")
+		run.test.Fatal("wrong-position type string escaped oracle")
 	}
-	run.t.Logf("wrong-position: oracle mismatch at byte %d", firstDifference(truth, observed))
+	run.test.Logf("wrong-position: oracle mismatch at byte %d", firstDifference(truth, observed))
 }
 func bridgeLinkage(run *bridgeRun, _ string, _ int) {
 	command := run.command(
@@ -277,50 +277,52 @@ func bridgeLinkage(run *bridgeRun, _ string, _ int) {
 	command.Dir = filepath.Join(run.repository, "bridge/tsgo")
 	output, runError := run.run("linkage-mutant", command)
 	if runError == nil || !bytes.Contains(output, []byte("lowering accepted an unlinked checker call")) {
-		run.t.Fatalf("linkage mutant escaped refusal test: %v\n%s", runError, output)
+		run.test.Fatalf("linkage mutant escaped refusal test: %v\n%s", runError, output)
 	}
-	run.t.Log("linkage mutant: refusal test catches the missing guard")
+	run.test.Log("linkage mutant: refusal test catches the missing guard")
 }
 func bridgeRegion(run *bridgeRun, _ string, _ int) {
 	manifest := filepath.Join(run.scratch, "region.tsv")
 	if writeError := os.WriteFile(manifest, []byte(run.sample()+"\t14\n"), 0o644); writeError != nil {
-		run.t.Fatal(writeError)
+		run.test.Fatal(writeError)
 	}
-	arguments := []string{run.config(), manifest, run.sample()}
+	arguments := []string{run.configuration(), manifest, run.sample()}
 	run.mustRun("region-oracle", run.command(run.product("oracle"), arguments...))
 	truth := run.answers("region-frame", run.product("oracle"), arguments, true)
 	frame := bytes.SplitN(truth, []byte("\n"), 2)
-	var kind, symbolLength, typeLength int
+	var kind int
+	var symbolLength int
+	var typeLength int
 	if len(frame) != 2 {
-		run.t.Fatal("invalid region oracle frame")
+		run.test.Fatal("invalid region oracle frame")
 	}
 	if _, scanError := fmt.Sscanf(string(frame[0]), "%d %d %d", &kind, &symbolLength, &typeLength); scanError != nil {
-		run.t.Fatal(scanError)
+		run.test.Fatal(scanError)
 	}
 	if symbolLength+typeLength > len(frame[1]) {
-		run.t.Fatal("short region oracle frame")
+		run.test.Fatal("short region oracle frame")
 	}
 	expected := fmt.Sprintf("%d\n", len(utf16.Encode([]rune(string(frame[1][:symbolLength+typeLength])))))
-	command := run.command(run.product("healthy-region"), run.config(), run.sample())
+	command := run.command(run.product("healthy-region"), run.configuration(), run.sample())
 	var report bytes.Buffer
 	command.Stderr = &report
 	answer, outputError := command.Output()
 	if outputError != nil || string(answer) != expected || !strings.HasSuffix(report.String(), " regions 1\n") {
-		run.t.Fatalf(
+		run.test.Fatalf(
 			"region probe did not use one region and agree with Go: %v stdout=%q stderr=%s",
 			outputError,
 			answer,
 			report.String(),
 		)
 	}
-	run.t.Logf(
+	run.test.Logf(
 		"region probe: Go and native answer %s; %s",
 		strings.TrimSpace(expected),
 		strings.TrimSpace(report.String()),
 	)
 }
 func bridgeRegionOwnership(run *bridgeRun, _ string, _ int) {
-	command := run.command(run.product("region-native"), run.config(), run.sample())
+	command := run.command(run.product("region-native"), run.configuration(), run.sample())
 	// LeakSanitizer counts a stale copy of the leaked pointer, left on a stack or in a register, as a root, and then
 	// misses the leak. Whether one survives depends on the code the native links: with its archive's cgo built by clang
 	// rather than gcc (toolchain.Env), the default options missed it in 4 of 10 runs on Workshop. Without those roots,
@@ -333,7 +335,7 @@ func bridgeRegionOwnership(run *bridgeRun, _ string, _ int) {
 	// result.
 	suppressions := filepath.Join(run.scratch, "region-ownership.supp")
 	if writeError := os.WriteFile(suppressions, []byte("leak:runtime.newm\n"), 0o644); writeError != nil {
-		run.t.Fatal(writeError)
+		run.test.Fatal(writeError)
 	}
 	options := "LSAN_OPTIONS=use_stacks=0:use_registers=0:print_suppressions=0:suppressions=" + suppressions
 	command.Env = append(os.Environ(), options)
@@ -342,17 +344,17 @@ func bridgeRegionOwnership(run *bridgeRun, _ string, _ int) {
 	// below is the unowned result's, not the options' (Markup's review).
 	// Mutants: the control run on region-native reds it (an owned variant that leaks), and the check run on
 	// healthy-region reds it (a leaking variant with no report).
-	control := run.command(run.product("healthy-region"), run.config(), run.sample())
+	control := run.command(run.product("healthy-region"), run.configuration(), run.sample())
 	control.Env = append(os.Environ(), options)
 	if output, runError := run.run(
 		"region-ownership-control",
 		control,
 	); runError != nil || bytes.Contains(output, []byte("LeakSanitizer")) {
-		run.t.Fatalf("owned region variant reported under %s: %v\n%s", options, runError, output)
+		run.test.Fatalf("owned region variant reported under %s: %v\n%s", options, runError, output)
 	}
 	output, runError := run.run("region-ownership", command)
 	if runError == nil || !bytes.Contains(output, []byte("LeakSanitizer: detected memory leaks")) {
-		run.t.Fatalf("heap result in region variant escaped LSan: %v\n%s", runError, output)
+		run.test.Fatalf("heap result in region variant escaped LSan: %v\n%s", runError, output)
 	}
-	run.t.Log("region ownership: LeakSanitizer catches the unowned heap result")
+	run.test.Log("region ownership: LeakSanitizer catches the unowned heap result")
 }

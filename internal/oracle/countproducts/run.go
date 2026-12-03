@@ -73,9 +73,9 @@ func captured(callerContext context.Context, name string, command *exec.Cmd) (ru
 
 // runEnvironment is the whole environment every Plain and Input row runs with, and a ParallelMap row's before its pool
 // and sanitizer settings, a fresh slice each time, with temporary, the run's own temporary directory (makeTemporary),
-// as its TMPDIR. What a counted program reads from its environment decides its counts (node_process_os_namespace.a
+// as its `TMPDIR`. What a counted program reads from its environment decides its counts (node_process_os_namespace.a
 // reads ADAMIC_PROCESS_NAMESPACE_MISSING, the runtime ADAMIC_THREADS at parallel.c's start, and node:os's tmpdir reads
-// TMPDIR, whose spelling and mode move host_watch's, host_watch_file's and stats_fields' mode counts), and a count is
+// `TMPDIR`, whose spelling and mode move host_watch's, host_watch_file's and stats_fields' mode counts), and a count is
 // reused on every box and across landings, so it's a function of its row and never of its host: nothing of the
 // process's environment reaches it (adamic-loom's must and ruling on #a4frknq), and both variables are the harness's.
 func runEnvironment(temporary string) []string {
@@ -83,7 +83,7 @@ func runEnvironment(temporary string) []string {
 }
 
 // temporaryParent and temporaryHexDigits make a counted run's temporary directory's spelling the same length on every
-// box, whoever runs it and whatever its own TMPDIR is: /tmp is there on Linux and macOS alike, and a name of a fixed
+// box, whoever runs it and whatever its own `TMPDIR` is: /tmp is there on Linux and macOS alike, and a name of a fixed
 // number of hex digits after it keeps the path a fixture builds under it a fixed length. temporaryMode is /tmp's own,
 // sticky and open to all, so an Input row dropped to nobody can still make its directories there.
 const (
@@ -105,18 +105,17 @@ func makeTemporary() (string, error) {
 	}
 	// Mkdir's mode passes through the umask, and drops the sticky bit; this one is meant whole.
 	if changeModeError := os.Chmod(directory, temporaryMode); changeModeError != nil {
-		os.Remove(directory)
-		return "", changeModeError
+		return "", errors.Join(changeModeError, os.Remove(directory))
 	}
 	return directory, nil
 }
 
 // execute runs a command with environment as its whole environment.
 func execute(environment []string, name string, arguments ...string) (run, error) {
-	ctx, cancel, command := bounded(name, arguments...)
+	timeoutContext, cancel, command := bounded(name, arguments...)
 	defer cancel()
 	command.Env = environment
-	return captured(ctx, name, command)
+	return captured(timeoutContext, name, command)
 }
 
 // inputRun is where and as whom one input fixture runs.
@@ -136,12 +135,15 @@ func executeInput(how inputRun, environment []string, name string, arguments ...
 	if pathError != nil {
 		return run{}, pathError
 	}
-	ctx, cancel, command := bounded("/bin/sh", append([]string{"-c", `umask 0; exec "$0" "$@"`, path}, arguments...)...)
+	timeoutContext, cancel, command := bounded(
+		"/bin/sh",
+		append([]string{"-c", `umask 0; exec "$0" "$@"`, path}, arguments...)...,
+	)
 	defer cancel()
 	command.Dir = how.directory
 	command.Env = environment
 	command.SysProcAttr.Credential = how.credential
-	return captured(ctx, name, command)
+	return captured(timeoutContext, name, command)
 }
 
 // executeParallel runs a program that calls the pool with threads workers, environment and the sanitizers' settings
@@ -179,8 +181,7 @@ func sharedDirectory() (string, error) {
 		return "", temporaryDirectoryError
 	}
 	if changeModeError := os.Chmod(directory, 0o755); changeModeError != nil {
-		os.RemoveAll(directory)
-		return "", changeModeError
+		return "", errors.Join(changeModeError, os.RemoveAll(directory))
 	}
 	return directory, nil
 }
@@ -270,8 +271,7 @@ func fsFilePrepare(shared string, name string) (inputRun, func() error, error) {
 		return inputRun{}, nil, changeModeError
 	}
 	if changeModeError := os.Chmod(filepath.Join(root, "closed"), 0o000); changeModeError != nil {
-		restore()
-		return inputRun{}, nil, changeModeError
+		return inputRun{}, nil, errors.Join(changeModeError, restore())
 	}
 	how := inputRun{directory: root, arguments: []string{root}}
 	if os.Geteuid() == 0 {
@@ -283,10 +283,10 @@ func fsFilePrepare(shared string, name string) (inputRun, func() error, error) {
 // environmentRun runs a program with exactly variables beside the sanitizers' settings: no inherited box variables, for
 // the missing key and the Object.prototype witness.
 func environmentRun(variables []string, name string) (run, error) {
-	ctx, cancel, command := bounded(name)
+	timeoutContext, cancel, command := bounded(name)
 	defer cancel()
 	command.Env = append([]string{"ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1"}, variables...)
-	return captured(ctx, name, command)
+	return captured(timeoutContext, name, command)
 }
 
 // realpathLayout makes root, a directory that isn't there, the filesystem node:fs's realpath fixtures observe.
@@ -302,7 +302,7 @@ func realpathLayout(root string) error {
 			return writeError
 		}
 	}
-	// The NUL mutant must resolve the truncated path, rather than fail ENOENT.
+	// The NUL mutant must resolve the truncated path, rather than fail `ENOENT`.
 	if writeError := os.WriteFile(filepath.Join(root, "a"), []byte("data"), 0o600); writeError != nil {
 		return writeError
 	}
@@ -322,9 +322,9 @@ func realpathLayout(root string) error {
 
 // realpathRun runs a program in cwd with only the sanitizers' settings for its environment.
 func realpathRun(cwd string, name string) (run, error) {
-	ctx, cancel, command := bounded(name)
+	timeoutContext, cancel, command := bounded(name)
 	defer cancel()
 	command.Dir = cwd
 	command.Env = []string{"ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1"}
-	return captured(ctx, name, command)
+	return captured(timeoutContext, name, command)
 }

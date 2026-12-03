@@ -31,7 +31,7 @@ func TestBridgeUnitsCoverEveryPiece(test *testing.T) {
 		"region-ownership",
 	}
 	helpers := []string{
-		"bridgeABI",
+		"bridgeAbi",
 		"bridgeInputLength",
 		"bridgeUnlinkedBuild",
 		"bridgeUnlinkedC",
@@ -46,8 +46,8 @@ func TestBridgeUnitsCoverEveryPiece(test *testing.T) {
 	files := []string{"sample.ts", "checker.ts", "parser.ts", "types.ts", "utilities.ts"}
 	pieces := []string{"oracle", "timing-1", "timing-2", "timing-3", "wrong-position"}
 	seen := map[string]bool{}
-	nameOf := func(fn any) string {
-		name := runtime.FuncForPC(reflect.ValueOf(fn).Pointer()).Name()
+	nameOf := func(binding func(*testing.T)) string {
+		name := runtime.FuncForPC(reflect.ValueOf(binding).Pointer()).Name()
 		return name[strings.LastIndex(name, ".")+1:]
 	}
 	for index, unit := range bridgeCases {
@@ -55,7 +55,9 @@ func TestBridgeUnitsCoverEveryPiece(test *testing.T) {
 			test.Fatalf("bridge binding %d: %s", index, unit.name)
 		}
 		seen[unit.name] = true
-		var piece, file, helper string
+		var piece string
+		var file string
+		var helper string
 		round := 0
 		if index < len(core) {
 			piece = core[index]

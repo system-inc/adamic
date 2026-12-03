@@ -23,27 +23,34 @@ func TestChild(test *testing.T) {
 	if mode == "" {
 		return
 	}
+	// write is the child's output, and a write that doesn't land fails the child, whose parent then reads its exit
+	// and the output it never got.
+	write := func(file *os.File, text string) {
+		if _, writeError := file.WriteString(text); writeError != nil {
+			test.Fatalf("child %s writing %q: %v", mode, text, writeError)
+		}
+	}
 	switch mode {
 	case "silent":
 		time.Sleep(time.Hour)
 	case "progress":
 		time.Sleep(3 * time.Second)
 		for index := 0; index < 5; index++ {
-			fmt.Fprintln(os.Stdout, "progress")
+			write(os.Stdout, "progress\n")
 			time.Sleep(time.Second)
 		}
 	case "stall":
-		fmt.Fprintln(os.Stderr, "once")
+		write(os.Stderr, "once\n")
 		time.Sleep(time.Hour)
 	case "ceiling":
 		for {
-			fmt.Fprintln(os.Stdout, "progress")
+			write(os.Stdout, "progress\n")
 			time.Sleep(20 * time.Millisecond)
 		}
 	case "finish":
-		fmt.Fprintln(os.Stdout, "ready")
+		write(os.Stdout, "ready\n")
 		time.Sleep(100 * time.Millisecond)
-		fmt.Fprintln(os.Stdout, "done")
+		write(os.Stdout, "done\n")
 	case "exit":
 		os.Exit(7)
 	case "descendant", "escaped":
@@ -55,23 +62,27 @@ func TestChild(test *testing.T) {
 			grandchild.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 		}
 		if startError := grandchild.Start(); startError != nil {
-			fmt.Fprintln(os.Stderr, startError)
-			os.Exit(1)
+			test.Fatalf("child %s starting its descendant: %v", mode, startError)
 		}
-		fmt.Fprintf(os.Stdout, "parent %d\n", grandchild.Process.Pid)
+		write(os.Stdout, fmt.Sprintf("parent %d\n", grandchild.Process.Pid))
 	case "large":
 		line := strings.Repeat("x", 1023) + "\n"
-		done := make(chan struct{})
+		done := make(chan error, 1)
 		go func() {
 			for range 1024 {
-				fmt.Fprint(os.Stderr, line)
+				if _, writeError := os.Stderr.WriteString(line); writeError != nil {
+					done <- writeError
+					return
+				}
 			}
-			close(done)
+			done <- nil
 		}()
 		for range 1024 {
-			fmt.Fprint(os.Stdout, line)
+			write(os.Stdout, line)
 		}
-		<-done
+		if stderrError := <-done; stderrError != nil {
+			test.Fatalf("child %s writing stderr: %v", mode, stderrError)
+		}
 	}
 	os.Exit(0)
 }
@@ -115,6 +126,8 @@ func TestStalled(test *testing.T) {
 		!strings.Contains(runError.Error(), "stalled: no output for 200ms after") {
 		test.Fatalf("want stalled, got %v", runError)
 	}
+	// Timing assertion: the guard firing near its 200ms window is what this test is for. It runs alone in this
+	// package, and the second of slack past the window is for the machine's load, so a guard later still waited.
 	if elapsed := time.Since(start); elapsed < 200*time.Millisecond || elapsed > 1200*time.Millisecond {
 		test.Fatalf("stall took %s", elapsed)
 	}
@@ -131,6 +144,8 @@ func TestCeiling(test *testing.T) {
 	if !errors.As(runError, &guard) || guard.Reason != "ceiling" || !strings.HasPrefix(runError.Error(), "ceiling: ") {
 		test.Fatalf("want ceiling, got %v", runError)
 	}
+	// Timing assertion: the guard firing near its 400ms ceiling is what this test is for. It runs alone in this
+	// package, and the second of slack past the ceiling is for the machine's load, so a guard later still waited.
 	if time.Since(start) > 1400*time.Millisecond {
 		test.Fatal("ceiling was late")
 	}
@@ -152,10 +167,10 @@ func TestKillsProcessGroup(test *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- Run(command, Options{Stall: 200 * time.Millisecond, Ceiling: time.Second}) }()
 	select {
-	case err := <-done:
+	case runError := <-done:
 		var guard *Error
-		if !errors.As(err, &guard) || guard.Reason != "stalled" {
-			test.Fatalf("want stalled group, got %v", err)
+		if !errors.As(runError, &guard) || guard.Reason != "stalled" {
+			test.Fatalf("want stalled group, got %v", runError)
 		}
 	case <-time.After(2 * time.Second):
 		test.Fatal("descendant kept output pipes open after group kill")
@@ -177,6 +192,9 @@ func TestNoFirstOutput(test *testing.T) {
 		!strings.Contains(runError.Error(), "no first output for 300ms") {
 		test.Fatalf("want first-output stall, got %v", runError)
 	}
+	// Timing assertion: the guard firing near its 300ms first-output window is what this test is for. It runs alone
+	// in this package, and the second of slack past the window is for the machine's load, so a guard later still
+	// waited.
 	if elapsed := time.Since(start); elapsed < 300*time.Millisecond || elapsed > 1300*time.Millisecond {
 		test.Fatalf("first-output stall took %s", elapsed)
 	}
@@ -262,6 +280,8 @@ func TestCaptureReadsPastADescendant(test *testing.T) {
 	if captureError != nil || !strings.HasPrefix(string(stdout), "parent ") || len(stderr) != 0 {
 		test.Fatalf("err %v, stdout %q, stderr %q", captureError, stdout, stderr)
 	}
+	// Timing assertion: the descendant sleeps for an hour, so a Capture that waited on it takes two orders of
+	// magnitude longer than 30 seconds, far past anything load adds to one that didn't.
 	if elapsed := time.Since(start); elapsed > 30*time.Second {
 		test.Fatalf("Capture waited %s on the descendant", elapsed)
 	}
@@ -295,8 +315,16 @@ func TestCaptureEndsWithAWriterOutsideTheGroup(test *testing.T) {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	stdout, _, captureError := Capture(timeoutContext, child("escaped"))
-	if pid, parsed := strconv.Atoi(strings.TrimSpace(strings.TrimPrefix(string(stdout), "parent "))); parsed == nil {
-		defer syscall.Kill(pid, syscall.SIGKILL)
+	// The escaped descendant sleeps for an hour unless it is killed here, by the pid its parent printed, which is a
+	// process's own only above 1: 0 and -1 would signal this group and every process this user owns.
+	printed := strings.TrimSpace(strings.TrimPrefix(string(stdout), "parent "))
+	if pid, parseError := strconv.Atoi(printed); parseError == nil && pid > 1 {
+		defer func() {
+			killError := syscall.Kill(pid, syscall.SIGKILL)
+			if killError != nil && !errors.Is(killError, syscall.ESRCH) {
+				test.Errorf("killing the escaped descendant %d: %v", pid, killError)
+			}
+		}()
 	}
 	if !errors.Is(captureError, context.DeadlineExceeded) ||
 		!strings.Contains(captureError.Error(), "outside its group") ||
@@ -380,9 +408,9 @@ func TestContextCancellationKillsProcessGroup(test *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- Run(command, Options{Unbounded: true}) }()
 	select {
-	case err := <-done:
-		if err == nil || timeoutContext.Err() != context.DeadlineExceeded {
-			test.Fatalf("want cancelled child, got %v, context %v", err, timeoutContext.Err())
+	case runError := <-done:
+		if runError == nil || timeoutContext.Err() != context.DeadlineExceeded {
+			test.Fatalf("want cancelled child, got %v, context %v", runError, timeoutContext.Err())
 		}
 		if output.String() != "started\n" {
 			test.Fatalf("child did not start: %q", output.String())

@@ -148,9 +148,9 @@ func unfollowedEntries(test *testing.T, root string, entries []string) []string 
 	context := build.Default
 	context.GOOS, context.GOARCH = "linux", "amd64"
 	directory := filepath.Join(root, "internal", "oracle", "countproducts")
-	listed, err := context.ImportDir(directory, 0)
-	if err != nil {
-		test.Fatal(err)
+	listed, importError := context.ImportDir(directory, 0)
+	if importError != nil {
+		test.Fatal(importError)
 	}
 	var findings []string
 	for _, name := range listed.GoFiles {

@@ -14,9 +14,9 @@ import (
 )
 
 //go:embed rules.json
-var rulesJSON []byte
+var rulesJson []byte
 
-// Rules is rules.json: every rule the file sets, each in the shape the queue's POST /rules takes for it.
+// Rules is rules.json: every rule the file sets, each in the shape the queue's `POST /rules` takes for it.
 type Rules struct {
 	// Blocks: with them on, the queue opens a block of every checked change waiting, in line order up to the budget,
 	// the instant no block is in flight, and the longest green prefix lands.
@@ -161,9 +161,27 @@ type RestackRule struct {
 	On *bool `json:"on"`
 }
 
+// witnessAtPattern is the queue's WitnessAtPattern and the lander's: a UTC time of day, hours 00 to 23 and minutes 00
+// to 59, two digits each.
+var witnessAtPattern = regexp.MustCompile(`^(?:[01][0-9]|2[0-3]):[0-5][0-9]$`)
+
+// changeIdPattern is a change id as the queue mints it, the lander's own test (Loom's lander/rules.go).
+var changeIdPattern = regexp.MustCompile(`^chg_[0-9a-hjkmnp-tv-z]{26}$`)
+
+// builderPattern is a box name as a coordinator token's box claim carries it, the Loom Worker's Token.ts BoxPattern and
+// the lander's own (Node on #kqsehcq), so a rules name no token can carry is refused rather than never leased.
+var builderPattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]{0,31}$`)
+
+// handPattern is a hand's name, the Loom Worker's Token.ts HandPattern and the lander's.
+var handPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
+
+// imageDigestPattern is an image digest as the queue reads one, 64 lowercase hex (Blobs.ts Sha256Pattern), and the
+// lander's.
+var imageDigestPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
 // ReadRules is rules.json as landed with this package.
 func ReadRules() (Rules, error) {
-	return ParseRules(rulesJSON)
+	return ParseRules(rulesJson)
 }
 
 // ParseRules reads a rules file strictly: a rule the queue doesn't know, a field a rule doesn't take, a missing field,
@@ -371,7 +389,7 @@ func ParseRules(data []byte) (Rules, error) {
 	}
 	seen := map[string]bool{}
 	for _, change := range rules.First {
-		if !changeIDPattern.MatchString(change) || seen[change] {
+		if !changeIdPattern.MatchString(change) || seen[change] {
 			return Rules{}, fmt.Errorf(
 				"rules.json: first names change ids (chg_ and 26 base32 characters), each once, not %q",
 				change,
@@ -457,21 +475,3 @@ func checkWitness(raw json.RawMessage) error {
 	}
 	return nil
 }
-
-// witnessAtPattern is the queue's WitnessAtPattern and the lander's: a UTC time of day, hours 00 to 23 and minutes 00
-// to 59, two digits each.
-var witnessAtPattern = regexp.MustCompile(`^(?:[01][0-9]|2[0-3]):[0-5][0-9]$`)
-
-// changeIDPattern is a change id as the queue mints it, the lander's own test (Loom's lander/rules.go).
-var changeIDPattern = regexp.MustCompile(`^chg_[0-9a-hjkmnp-tv-z]{26}$`)
-
-// builderPattern is a box name as a coordinator token's box claim carries it, the Loom Worker's Token.ts BoxPattern and
-// the lander's own (Node on #kqsehcq), so a rules name no token can carry is refused rather than never leased.
-var builderPattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]{0,31}$`)
-
-// handPattern is a hand's name, the Loom Worker's Token.ts HandPattern and the lander's.
-var handPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
-
-// imageDigestPattern is an image digest as the queue reads one, 64 lowercase hex (Blobs.ts Sha256Pattern), and the
-// lander's.
-var imageDigestPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)

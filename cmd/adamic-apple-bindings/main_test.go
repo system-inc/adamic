@@ -9,9 +9,9 @@ import (
 
 func TestCommandRefusesBadArgumentsAndWritesBindings(test *testing.T) {
 	test.Parallel()
-	for _, args := range [][]string{nil, {"AppKit"}, {"AppKit", "-o"}, {"AppKit", "-unknown"}} {
-		if runError := run(args); runError == nil {
-			test.Errorf("invalid command accepted: %v", args)
+	for _, arguments := range [][]string{nil, {"AppKit"}, {"AppKit", "-o"}, {"AppKit", "-unknown"}} {
+		if runError := run(arguments); runError == nil {
+			test.Errorf("invalid command accepted: %v", arguments)
 		}
 	}
 	directory := test.TempDir()

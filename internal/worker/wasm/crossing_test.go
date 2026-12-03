@@ -41,7 +41,7 @@ func crossingProduct(test *testing.T) string {
 	})
 }
 
-// Not parallel: prepares shared WASI module inputs before the harnesses.
+// Not parallel: prepares shared `WASI` module inputs before the harnesses.
 func TestProduct_GeneratedCrossingInputs(test *testing.T) { crossingProduct(test) }
 
 func TestGeneratedCrossing(test *testing.T) {
@@ -151,6 +151,7 @@ encoder0.offset += 8;`, "compare", "recordValue input bytes differ"},
 	}
 	for _, mutant := range mutants {
 		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			scratch := test.TempDir()
 			for _, name := range []string{"crossing.mjs", "wtf8.mjs", "crossing-runtime.mjs", "wasi.mjs"} {
 				data, readError := os.ReadFile(filepath.Join(directory, name))
@@ -173,7 +174,9 @@ encoder0.offset += 8;`, "compare", "recordValue input bytes differ"},
 						)
 					}
 				}
-				write(filepath.Join(scratch, name), source)
+				if writeError := os.WriteFile(filepath.Join(scratch, name), []byte(source), 0o644); writeError != nil {
+					test.Fatal(writeError)
+				}
 			}
 			timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 			defer cancel()

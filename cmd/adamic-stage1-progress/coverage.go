@@ -1,7 +1,7 @@
 package main
 
 // The names are reviewed source boundaries, not statuses inferred from directory
-// names. GAPS.md and the production/test files must exist in the measured tree.
+// names. `GAPS.md` and the production/test files must exist in the measured tree.
 // Partial functions are deliberately not credited. New slices fail closed until
 // their upstream mapping is reviewed. Full files include comments and blank lines;
 // declaration spans include their attached documentation. See the methodology.

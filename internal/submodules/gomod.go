@@ -36,7 +36,7 @@ func GoModReplacements(content []byte) ([]Replacement, error) {
 	for number, line := range strings.Split(string(content), "\n") {
 		tokens, goModTokensError := goModTokens(line)
 		if goModTokensError != nil {
-			return nil, fmt.Errorf("line %d: %v", number+1, goModTokensError)
+			return nil, fmt.Errorf("line %d: %w", number+1, goModTokensError)
 		}
 		var arguments []goModToken
 		switch {
@@ -94,7 +94,7 @@ func ReadGoModReplacements(name string) ([]Replacement, error) {
 	}
 	replacements, goModReplacementsError := GoModReplacements(content)
 	if goModReplacementsError != nil {
-		return nil, fmt.Errorf("%s: %v", name, goModReplacementsError)
+		return nil, fmt.Errorf("%s: %w", name, goModReplacementsError)
 	}
 	return replacements, nil
 }

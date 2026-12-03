@@ -11,7 +11,7 @@ import (
 // wasi-sdk's own clang accepted. Fake compilers stand in for both, so this runs on every gate.
 //
 // Not parallel: it writes executables and runs them, and a parallel sibling that forks between a write and its exec
-// holds the script open for writing, so the exec fails with `ETXTBSY`, which checkWASIClang reads as an empty version
+// holds the script open for writing, so the exec fails with `ETXTBSY`, which checkWasiClang reads as an empty version
 // (#nf1x9fp, at load 80 on Loom). Serial tests run before the package's parallel ones resume.
 func TestWASIClangIsPinned(test *testing.T) {
 	fake := func(test *testing.T, version string) string {
@@ -26,7 +26,7 @@ func TestWASIClangIsPinned(test *testing.T) {
 		}
 		return path
 	}
-	if checkWasiClangError := checkWASIClang(fake(
+	if checkWasiClangError := checkWasiClang(fake(
 		test,
 		"clang version 20.1.8-wasi-sdk (https://github.com/llvm/llvm-project 87f0227cb60147a26a1eeb4fb06e3b505e9c7261)",
 	)); checkWasiClangError != nil {
@@ -38,7 +38,7 @@ func TestWASIClangIsPinned(test *testing.T) {
 		"clang version 20.1.8",
 		"Apple clang version 21.0.0 (clang-2100.3.34.2)",
 	} {
-		checkWasiClangError := checkWASIClang(fake(test, version))
+		checkWasiClangError := checkWasiClang(fake(test, version))
 		if checkWasiClangError == nil {
 			test.Errorf("accepted %q as wasi-sdk %s's clang", version, WASISDKVersion)
 			continue
@@ -57,12 +57,12 @@ func TestWASIClangIsPinned(test *testing.T) {
 	); writeError != nil {
 		test.Fatal(writeError)
 	}
-	if checkWasiClangError := checkWASIClang(
+	if checkWasiClangError := checkWasiClang(
 		broken,
 	); checkWasiClangError == nil || !strings.Contains(checkWasiClangError.Error(), "--version failed: exit status 3") {
 		test.Errorf("a clang that fails to run must be refused with its failure: %v", checkWasiClangError)
 	}
-	if checkWasiClangError := checkWASIClang(
+	if checkWasiClangError := checkWasiClang(
 		filepath.Join(test.TempDir(), "clang"),
 	); checkWasiClangError == nil || !strings.Contains(checkWasiClangError.Error(), "cloud/setup.sh --wasi-sdk") {
 		test.Errorf("a missing clang must say how to install the pinned one: %v", checkWasiClangError)

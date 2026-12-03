@@ -84,6 +84,28 @@ func TestProduct_BridgeInputProofs(test *testing.T) {
 	}
 }
 
+var bridgeProductBindings = map[string]func(*testing.T){
+	"tsgo.a":         TestProduct_TsgoArchive,
+	"tsgo-asan.a":    TestProduct_TsgoSanitizedArchive,
+	"length.a":       TestProduct_LengthArchive,
+	"stale.a":        TestProduct_StaleArchive,
+	"wrong.a":        TestProduct_WrongArchive,
+	"leak.a":         TestProduct_LeakArchive,
+	"stage0":         TestProduct_Stage0,
+	"oracle":         TestProduct_Oracle,
+	"api":            TestProduct_ApiDriver,
+	"length-driver":  TestProduct_LengthDriver,
+	"stale-driver":   TestProduct_StaleDriver,
+	"leak-driver":    TestProduct_LeakDriver,
+	"native-asan":    TestProduct_SanitizedNative,
+	"native":         TestProduct_Native,
+	"wrong-native":   TestProduct_WrongNative,
+	"healthy-region": TestProduct_HealthyRegion,
+	"region-stage0":  TestProduct_RegionStage0,
+	"region-native":  TestProduct_RegionNative,
+	"linkage.test":   TestProduct_LinkageTest,
+}
+
 func TestBridgeProductUnitsCoverEveryProduct(test *testing.T) {
 	test.Parallel()
 	if len(bridgeProductNames) != 19 || len(bridgeProductBindings) != 19 {
@@ -105,28 +127,6 @@ func TestBridgeProductUnitsCoverEveryProduct(test *testing.T) {
 			}
 		}
 	}
-}
-
-var bridgeProductBindings = map[string]func(*testing.T){
-	"tsgo.a":         TestProduct_TsgoArchive,
-	"tsgo-asan.a":    TestProduct_TsgoSanitizedArchive,
-	"length.a":       TestProduct_LengthArchive,
-	"stale.a":        TestProduct_StaleArchive,
-	"wrong.a":        TestProduct_WrongArchive,
-	"leak.a":         TestProduct_LeakArchive,
-	"stage0":         TestProduct_Stage0,
-	"oracle":         TestProduct_Oracle,
-	"api":            TestProduct_ApiDriver,
-	"length-driver":  TestProduct_LengthDriver,
-	"stale-driver":   TestProduct_StaleDriver,
-	"leak-driver":    TestProduct_LeakDriver,
-	"native-asan":    TestProduct_SanitizedNative,
-	"native":         TestProduct_Native,
-	"wrong-native":   TestProduct_WrongNative,
-	"healthy-region": TestProduct_HealthyRegion,
-	"region-stage0":  TestProduct_RegionStage0,
-	"region-native":  TestProduct_RegionNative,
-	"linkage.test":   TestProduct_LinkageTest,
 }
 
 func TestBridgeProductInput_TsgoArchive(test *testing.T) {

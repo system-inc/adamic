@@ -12,11 +12,11 @@ import (
 
 // Main owns the cache; this adapter verifies every member of the test bundle.
 func bridgeProductGet(key string, build func(string) error) (string, error) {
-	directory, err := buildcache.Get(buildcache.Inputs{Name: "bridge-test-bundle", Flags: []string{key}}, build)
-	if err == nil {
-		err = bridgeProductCheck(directory)
+	directory, getError := buildcache.Get(buildcache.Inputs{Name: "bridge-test-bundle", Flags: []string{key}}, build)
+	if getError != nil {
+		return directory, getError
 	}
-	return directory, err
+	return directory, bridgeProductCheck(directory)
 }
 
 func bridgeProductCheck(directory string) error {

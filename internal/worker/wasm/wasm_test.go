@@ -13,7 +13,7 @@ import (
 )
 
 // Not parallel: builds several reactors and runs the lifetime and independent mutant probes.
-func workersWASMProduct(test *testing.T) string {
+func workersWasmProduct(test *testing.T) string {
 	test.Helper()
 	return buildcache.Product(test, integrationInputs(test, "workersWASMProduct"), func(directory string) error {
 		root, absolutePathError := filepath.Abs("../../..")
@@ -107,8 +107,8 @@ func workersWASMProduct(test *testing.T) string {
 	})
 }
 
-// Not parallel: prepares shared WASI module inputs before the harnesses.
-func TestProduct_WorkersWASMInputs(test *testing.T) { workersWASMProduct(test) }
+// Not parallel: prepares shared `WASI` module inputs before the harnesses.
+func TestProduct_WorkersWASMInputs(test *testing.T) { workersWasmProduct(test) }
 
 func TestWorkersWASM(test *testing.T) {
 	test.Parallel()
@@ -116,7 +116,7 @@ func TestWorkersWASM(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	product := workersWASMProduct(test)
+	product := workersWasmProduct(test)
 	directory := test.TempDir()
 	if copyFsError := os.CopyFS(directory, os.DirFS(product)); copyFsError != nil {
 		test.Fatal(copyFsError)
@@ -196,6 +196,7 @@ __attribute__((export_name("adamic_release"))) void release(void *value) { (void
 	}
 	for _, mutant := range mutants {
 		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			scratch := test.TempDir()
 			for _, name := range []string{"harness.mjs", "host.mjs", "wasi.mjs", "bridge.mjs"} {
 				data, readError := os.ReadFile(filepath.Join(root, "internal/worker/wasm", name))
@@ -217,7 +218,9 @@ __attribute__((export_name("adamic_release"))) void release(void *value) { (void
 						)
 					}
 				}
-				write(filepath.Join(scratch, name), source)
+				if writeError := os.WriteFile(filepath.Join(scratch, name), []byte(source), 0o644); writeError != nil {
+					test.Fatal(writeError)
+				}
 			}
 			timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
 			defer cancel()

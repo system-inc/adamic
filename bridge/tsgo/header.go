@@ -1,4 +1,4 @@
-// Package tsgo holds the public C ABI of the external checker library.
+// Package tsgo holds the public C binary interface of the external checker library.
 package tsgo
 
 import _ "embed"

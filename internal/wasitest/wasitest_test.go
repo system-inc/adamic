@@ -6,25 +6,27 @@ import (
 	"testing"
 )
 
-// A recordingTB is a testing.TB that records what Skipf, Fatalf and Logf are given and lets its caller go on, so a
+// A recordingTb is a testing.TB that records what Skipf, Fatalf and Logf are given and lets its caller go on, so a
 // test can read what this package did with a test it was handed. Any other method is its nil TB's, and panics.
-type recordingTB struct {
+type recordingTb struct {
 	testing.TB
 	skipped, failed string
 	logged          []string
 }
 
-func (recorder *recordingTB) Helper() {}
+func (recorder *recordingTb) Helper() {
+	// A recording marks no frames: nothing it records names a line.
+}
 
-func (recorder *recordingTB) Skipf(format string, arguments ...any) {
+func (recorder *recordingTb) Skipf(format string, arguments ...any) {
 	recorder.skipped = fmt.Sprintf(format, arguments...)
 }
 
-func (recorder *recordingTB) Fatalf(format string, arguments ...any) {
+func (recorder *recordingTb) Fatalf(format string, arguments ...any) {
 	recorder.failed = fmt.Sprintf(format, arguments...)
 }
 
-func (recorder *recordingTB) Logf(format string, arguments ...any) {
+func (recorder *recordingTb) Logf(format string, arguments ...any) {
 	recorder.logged = append(recorder.logged, fmt.Sprintf(format, arguments...))
 }
 
@@ -43,7 +45,7 @@ func TestRequireSkipsATestNotOptedIn(test *testing.T) {
 		{"WASI_SYSROOT": "/sdk/share/wasi-sysroot"},
 		{"ADAMIC_TEST_WASI": "0", "WASI_SYSROOT": "/sdk/share/wasi-sysroot"},
 	} {
-		recorder := &recordingTB{}
+		recorder := &recordingTb{}
 		if sysroot := require(recorder, environment(values), "ADAMIC_TEST_WASI"); sysroot != "" {
 			test.Errorf("%v: handed sysroot %q to a test not opted in", values, sysroot)
 		}
@@ -63,7 +65,7 @@ func TestRequireSkipsATestNotOptedIn(test *testing.T) {
 // skipping when opted in without a sysroot, as runWASIUnit's "WASI toolchain missing" skip did.
 func TestRequireFailsAnOptedInTestWithNoSysroot(test *testing.T) {
 	test.Parallel()
-	recorder := &recordingTB{}
+	recorder := &recordingTb{}
 	if sysroot := require(
 		recorder,
 		environment(map[string]string{"ADAMIC_TEST_WASI": "1"}),
@@ -86,7 +88,7 @@ func TestRequireFailsAnOptedInTestWithNoSysroot(test *testing.T) {
 // before it reads WASI_SYSROOT, handing an opted-in test an empty sysroot.
 func TestRequireHandsAnOptedInTestItsSysroot(test *testing.T) {
 	test.Parallel()
-	recorder := &recordingTB{}
+	recorder := &recordingTb{}
 	sysroot := require(
 		recorder,
 		environment(map[string]string{"ADAMIC_ORACLE_WASI": "1", "WASI_SYSROOT": "/sdk/share/wasi-sysroot"}),
@@ -111,7 +113,7 @@ func TestRequireHandsAnOptedInTestItsSysroot(test *testing.T) {
 // nothing in the log, as the oracle's opt-in legs with no else did.
 func TestLegNotOptedInIsLoggedAndTheTestGoesOn(test *testing.T) {
 	test.Parallel()
-	recorder := &recordingTB{}
+	recorder := &recordingTb{}
 	if runsLeg(
 		recorder,
 		environment(map[string]string{"WASI_SYSROOT": "/sdk/share/wasi-sysroot"}),
@@ -133,7 +135,7 @@ func TestLegNotOptedInIsLoggedAndTheTestGoesOn(test *testing.T) {
 // leg without asking for the sysroot, which then fails later as a wasm32 build error instead of naming WASI_SYSROOT.
 func TestLegOptedInRunsOrFails(test *testing.T) {
 	test.Parallel()
-	recorder := &recordingTB{}
+	recorder := &recordingTb{}
 	if !runsLeg(
 		recorder,
 		environment(map[string]string{"ADAMIC_ORACLE_WASI": "1", "WASI_SYSROOT": "/sdk/share/wasi-sysroot"}),
@@ -150,7 +152,7 @@ func TestLegOptedInRunsOrFails(test *testing.T) {
 			recorder.logged,
 		)
 	}
-	recorder = &recordingTB{}
+	recorder = &recordingTb{}
 	if runsLeg(
 		recorder,
 		environment(map[string]string{"ADAMIC_ORACLE_WASI": "1"}),
@@ -181,7 +183,7 @@ func TestSysrootLegRunsFailsOrIsLogged(test *testing.T) {
 		{"WASI_SYSROOT": "/sdk/share/wasi-sysroot"},
 		{"ADAMIC_ORACLE_WASI": "1", "WASI_SYSROOT": "/sdk/share/wasi-sysroot"},
 	} {
-		recorder := &recordingTB{}
+		recorder := &recordingTb{}
 		sysroot, runs := sysrootFor(
 			recorder,
 			environment(values),
@@ -204,7 +206,7 @@ func TestSysrootLegRunsFailsOrIsLogged(test *testing.T) {
 			)
 		}
 	}
-	recorder := &recordingTB{}
+	recorder := &recordingTb{}
 	if _, runs := sysrootFor(
 		recorder,
 		environment(map[string]string{"ADAMIC_ORACLE_WASI": "1"}),
@@ -219,7 +221,7 @@ func TestSysrootLegRunsFailsOrIsLogged(test *testing.T) {
 	) || len(recorder.logged) != 0 {
 		test.Errorf("opted in: failed %q, logged %q; want a failure, not a log line", recorder.failed, recorder.logged)
 	}
-	recorder = &recordingTB{}
+	recorder = &recordingTb{}
 	if _, runs := sysrootFor(
 		recorder,
 		environment(map[string]string{}),

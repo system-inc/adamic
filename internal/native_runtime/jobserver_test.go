@@ -36,7 +36,11 @@ func jobserverWith(test *testing.T, count int) (*Jobserver, string) {
 	if openError != nil {
 		test.Fatal(openError)
 	}
-	test.Cleanup(func() { filler.Close() })
+	test.Cleanup(func() {
+		if closeError := filler.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	})
 	if _, writeError := filler.Write([]byte(strings.Repeat("+", count))); writeError != nil {
 		test.Fatal(writeError)
 	}
@@ -44,7 +48,11 @@ func jobserverWith(test *testing.T, count int) (*Jobserver, string) {
 	if openJobserverError != nil {
 		test.Fatal(openJobserverError)
 	}
-	test.Cleanup(func() { jobserver.fifo.Close() })
+	test.Cleanup(func() {
+		if closeError := jobserver.fifo.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	})
 	return jobserver, path
 }
 
@@ -53,7 +61,8 @@ func jobserverWith(test *testing.T, count int) (*Jobserver, string) {
 func TestCompilesHoldAJobserverTokenEach(test *testing.T) {
 	test.Parallel()
 	jobserver, _ := jobserverWith(test, 2)
-	var running, most atomic.Int32
+	var running atomic.Int32
+	var most atomic.Int32
 	var group sync.WaitGroup
 	for range 8 {
 		group.Add(1)
@@ -93,14 +102,15 @@ func TestAFailedOrPanickingCompileGivesItsTokenBack(test *testing.T) {
 	}
 	func() {
 		defer func() { recover() }()
-		jobserver.Hold(func() error { panic("clang's caller panicked") })
+		holdError := jobserver.Hold(func() error { panic("clang's caller panicked") })
+		test.Fatalf("a panicking compile returned %v instead of panicking", holdError)
 	}()
 	done := make(chan error, 1)
 	go func() { done <- jobserver.Hold(func() error { return nil }) }()
 	select {
-	case err := <-done:
-		if err != nil {
-			test.Fatal(err)
+	case holdError := <-done:
+		if holdError != nil {
+			test.Fatal(holdError)
 		}
 	case <-time.After(10 * time.Second):
 		test.Fatal("the next compile is still waiting for the token a failed or panicking one held")
@@ -174,13 +184,13 @@ func TestNativeReadsNoJobserverVariable(test *testing.T) {
 const childVariable = "ADAMIC_NATIVE_JOBSERVER_CHILD"
 
 // inChild runs this test binary again for the one test named, with environment added, and returns its output. A run
-// that fails, or runs past bound, fails t, naming it. The child runs with no jobserver variable, so a FIFO the unit
+// that fails, or runs past bound, fails test, naming it. The child runs with no jobserver variable, so a FIFO the unit
 // names can never set the child's jobserver before its test does, whatever package of its binary reads the variable.
-func inChild(t *testing.T, test string, bound time.Duration, environment ...string) string {
-	t.Helper()
+func inChild(test *testing.T, name string, bound time.Duration, environment ...string) string {
+	test.Helper()
 	runContext, cancel := context.WithTimeout(context.Background(), bound)
 	defer cancel()
-	command := exec.CommandContext(runContext, os.Args[0], "-test.run", "^"+test+"$", "-test.count=1", "-test.v")
+	command := exec.CommandContext(runContext, os.Args[0], "-test.run", "^"+name+"$", "-test.count=1", "-test.v")
 	// The name spelled in two pieces, as TestNativeReadsNoJobserverVariable spells it.
 	variable := "ADAMIC_CC_" + "JOBSERVER"
 	inherited := slices.DeleteFunc(
@@ -190,10 +200,10 @@ func inChild(t *testing.T, test string, bound time.Duration, environment ...stri
 	command.Env = append(append(inherited, childVariable+"=1"), environment...)
 	output, combinedOutputError := command.CombinedOutput()
 	if runContext.Err() != nil {
-		t.Fatalf("%s ran past %s, waiting on a token it shouldn't need:\n%s", test, bound, output)
+		test.Fatalf("%s ran past %s, waiting on a token it shouldn't need:\n%s", name, bound, output)
 	}
-	if combinedOutputError != nil || !strings.Contains(string(output), "--- PASS: "+test) {
-		t.Fatalf("%s: %v\n%s", test, combinedOutputError, output)
+	if combinedOutputError != nil || !strings.Contains(string(output), "--- PASS: "+name) {
+		test.Fatalf("%s: %v\n%s", name, combinedOutputError, output)
 	}
 	return string(output)
 }
@@ -421,12 +431,12 @@ var temporaryName = regexp.MustCompile(`(adamic-[a-z-]+-|\.build-|\.unit-)[0-9]+
 // and every random temporary name spelled alike, so two runs' command lines compare. The commands are sorted, since
 // the archive's units compile in whatever order they start.
 func sameDirectories(commands, archive string) string {
-	commands = strings.ReplaceAll(commands, archive, "<archive>")
+	spelled := strings.ReplaceAll(commands, archive, "<archive>")
 	if resolved, resolveSymlinksError := filepath.EvalSymlinks(archive); resolveSymlinksError == nil {
-		commands = strings.ReplaceAll(commands, resolved, "<archive>")
+		spelled = strings.ReplaceAll(spelled, resolved, "<archive>")
 	}
-	commands = temporaryName.ReplaceAllString(commands, "${1}<random>")
-	lines := strings.SplitAfter(commands, "end\n")
+	spelled = temporaryName.ReplaceAllString(spelled, "${1}<random>")
+	lines := strings.SplitAfter(spelled, "end\n")
 	slices.Sort(lines)
 	return strings.Join(lines, "")
 }

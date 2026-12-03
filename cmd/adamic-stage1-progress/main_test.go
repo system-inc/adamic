@@ -80,22 +80,22 @@ func TestGitSnapshotAndEvidenceBoundary(test *testing.T) {
 	if createDirectoryError := os.MkdirAll(cohere, 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
-	command := func(directory string, args ...string) string {
+	command := func(directory string, arguments ...string) string {
 		test.Helper()
-		command := toolchain.GitCommand(append([]string{"-C", directory}, args...)...)
+		command := toolchain.GitCommand(append([]string{"-C", directory}, arguments...)...)
 		out, combinedOutputError := command.CombinedOutput()
 		if combinedOutputError != nil {
-			test.Fatalf("git %v: %v %s", args, combinedOutputError, out)
+			test.Fatalf("git %v: %v %s", arguments, combinedOutputError, out)
 		}
 		return strings.TrimSpace(string(out))
 	}
 	write := func(name, text string) {
 		test.Helper()
-		name = filepath.Join(root, name)
-		if createDirectoryError := os.MkdirAll(filepath.Dir(name), 0o755); createDirectoryError != nil {
+		path := filepath.Join(root, name)
+		if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
 		}
-		if writeError := os.WriteFile(name, []byte(text), 0o644); writeError != nil {
+		if writeError := os.WriteFile(path, []byte(text), 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}

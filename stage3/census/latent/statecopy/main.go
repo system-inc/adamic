@@ -3,6 +3,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/format"
@@ -21,18 +22,18 @@ type generator struct {
 	sortedMap *ast.TypeSpec
 	positions *token.FileSet
 	// The unexported fields of exported IR structs, as Type.field, each one named in irPrivateFields.
-	privateIRFields []string
+	privateIrFields []string
 }
 
 // How both latent copies treat each unexported field of an exported IR struct. latentCopyIR copies an IR
 // value by reflection, which can't write an unexported field, so every such field is named here with what the
 // copy does instead, and loadGenerator refuses one that isn't (#fwbnwn3: methodTables arrived Oct 20 and every
 // full-mode unit that copied a Program panicked on it until this table existed).
-type privateIRField int
+type privateIrField int
 
 const (
 	// privateNil: a cache a census never fills; the copy accepts it only nil, and refuses a populated one.
-	privateNil privateIRField = iota
+	privateNil privateIrField = iota
 	// privateEmpty: a cache the IR rebuilds from exported fields when it's nil; the copy starts it empty.
 	privateEmpty
 	// privateShared: an identity compared by pointer; the copy shares the owning pointer, whose value nothing
@@ -40,7 +41,7 @@ const (
 	privateShared
 )
 
-var irPrivateFields = map[string]privateIRField{
+var irPrivateFields = map[string]privateIrField{
 	"Program.argumentFacts":       privateNil,    // Backend-only derivation; a census must not populate it.
 	"Program.methodTables":        privateEmpty,  // Rebuilt from the copied method declarations.
 	"BoundaryStringTable.indexes": privateEmpty,  // Rebuilt from copied Values.
@@ -55,7 +56,7 @@ type loweringFieldPolicy uint8
 
 const (
 	programFact loweringFieldPolicy = iota + 1
-	scopedASTIdentity
+	scopedAstIdentity
 	scopedUnitState
 	speculativeState // Snapshot-owned state; not carried between different program IRs.
 )
@@ -96,7 +97,7 @@ var loweringFieldPolicies = map[string]loweringFieldPolicy{
 	"closureSpreadSites": speculativeState,
 	// Scoped to one optionalIntrinsic invocation; snapshots preserve its immutable AST identity.
 	// It is not a carried program fact.
-	"optionalReceiverCall": scopedASTIdentity,
+	"optionalReceiverCall": scopedAstIdentity,
 	// Scoped binding: AST identities stay shared; the Read and use counter copy by value.
 	"optionalReceiverBinding":    scopedUnitState,
 	"omittedOptionals":           programFact, // Contextual omission facts are program-only; installations and snapshots own their map.
@@ -108,6 +109,8 @@ var loweringFieldPolicies = map[string]loweringFieldPolicy{
 func printed(node ast.Node) string {
 	var buffer bytes.Buffer
 	if nodeError := format.Node(&buffer, token.NewFileSet(), node); nodeError != nil {
+		// Invariant: every node printed here came from parser.ParseFile, which format.Node prints whole, into a
+		// bytes.Buffer, whose writes never fail.
 		panic(nodeError)
 	}
 	return buffer.String()
@@ -290,14 +293,14 @@ func loadGenerator(repository, lowerInput string) generator {
 									key,
 								))
 							}
-							generator.privateIRFields = append(generator.privateIRFields, key)
+							generator.privateIrFields = append(generator.privateIrFields, key)
 						}
 					}
 				}
 			}
 		}
 	}
-	generator.checkIRFields(irPositions, irSpecFields)
+	generator.checkIrFields(irPositions, irSpecFields)
 	paths, globError := filepath.Glob(filepath.Join(repository, "internal/lower/*.go"))
 	if globError != nil {
 		panic(globError)
@@ -328,7 +331,8 @@ func loadGenerator(repository, lowerInput string) generator {
 }
 func generate(repository, lowerInput string) []byte {
 	generator := loadGenerator(repository, lowerInput)
-	if _, ok := generator.types["lowering"].(*ast.StructType); !ok {
+	lowering, isLowering := generator.types["lowering"].(*ast.StructType)
+	if !isLowering {
 		panic("state copy: lowering: expected a struct")
 	}
 	var body strings.Builder
@@ -346,7 +350,13 @@ func generate(repository, lowerInput string) []byte {
 		}
 		for _, name := range names {
 			done[name] = true
-			fields := generator.types[name].(*ast.StructType).Fields.List
+			structure, isStruct := generator.types[name].(*ast.StructType)
+			if !isStruct {
+				// Invariant: needed holds lowering, a struct by the check above, and the names copy adds, each only
+				// once it has found that name's type to be a struct.
+				panic("state copy: " + name + " is needed but isn't a struct")
+			}
+			fields := structure.Fields.List
 			fmt.Fprintf(&body, "func latentCopy_%s(value %s, seen map[any]any) %s {result:=value;", name, name, name)
 			for _, field := range fields {
 				if len(field.Names) == 0 {
@@ -354,7 +364,7 @@ func generate(repository, lowerInput string) []byte {
 				}
 				for _, id := range field.Names {
 					var expression string
-					if name == "lowering" && loweringFieldPolicies[id.Name] == scopedASTIdentity {
+					if name == "lowering" && loweringFieldPolicies[id.Name] == scopedAstIdentity {
 						if printed(field.Type) != "*ast.Node" {
 							panic("state copy: scoped AST identity type changed: " + id.Name)
 						}
@@ -465,7 +475,7 @@ func generate(repository, lowerInput string) []byte {
 	// Capture/install only the fields explicitly marked as carried program facts.
 	// The ordinary typed snapshot above retains these scalars through rollback.
 	facts := []string{}
-	for _, field := range generator.types["lowering"].(*ast.StructType).Fields.List {
+	for _, field := range lowering.Fields.List {
 		for _, id := range field.Names {
 			if loweringFieldPolicies[id.Name] == programFact {
 				if ty := printed(field.Type); ty != "bool" && ty != "map[*ast.Node]bool" && ty != "map[string]bool" {
@@ -479,7 +489,7 @@ func generate(repository, lowerInput string) []byte {
 	if len(facts) > 0 {
 		body.WriteString("type latentProgramFacts struct {")
 		for _, name := range facts {
-			for _, field := range generator.types["lowering"].(*ast.StructType).Fields.List {
+			for _, field := range lowering.Fields.List {
 				for _, id := range field.Names {
 					if id.Name == name {
 						fmt.Fprintf(&body, "%s %s;", name, printed(field.Type))
@@ -559,10 +569,16 @@ func generate(repository, lowerInput string) []byte {
 }
 func main() {
 	if len(os.Args) != 4 {
-		panic("usage: statecopy repository overlaid-lower.go output.go")
+		fail(errors.New("usage: statecopy repository overlaid-lower.go output.go"))
 	}
 	text := generate(os.Args[1], os.Args[2])
 	if writeError := os.WriteFile(os.Args[3], text, 0o600); writeError != nil {
-		panic(writeError)
+		fail(fmt.Errorf("writing %s: %w", os.Args[3], writeError))
 	}
+}
+
+func fail(sourceError error) {
+	// Ignored: a failed write leaves nowhere to say why, and the exit status below already says the run failed.
+	fmt.Fprintln(os.Stderr, "statecopy:", sourceError)
+	os.Exit(1)
 }

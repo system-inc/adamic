@@ -15,14 +15,14 @@ type capturePrefix struct {
 	failure error
 }
 
-func (prefix *capturePrefix) Write(p []byte) (int, error) {
-	prefix.total += len(p)
+func (prefix *capturePrefix) Write(data []byte) (int, error) {
+	prefix.total += len(data)
 	if prefix.failure != nil {
 		return 0, prefix.failure
 	}
 	remaining := prefix.limit - len(prefix.kept)
-	prefix.kept = append(prefix.kept, p[:min(remaining, len(p))]...)
-	return len(p), nil
+	prefix.kept = append(prefix.kept, data[:min(remaining, len(data))]...)
+	return len(data), nil
 }
 
 func TestCaptureToBoundedWriters(test *testing.T) {

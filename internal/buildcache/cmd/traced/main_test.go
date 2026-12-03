@@ -87,7 +87,10 @@ func TestARunStartsFromTheWavesTreeState(test *testing.T) {
 // Not parallel: test.Setenv(ADAMIC_TRACE_REPORT), which is process-wide.
 func TestTheReportsFileNeverReachesTheCommand(test *testing.T) {
 	test.Setenv("ADAMIC_TRACE_REPORT", "logs/product-1.trace.jsonl")
-	report := traceReport()
+	report, traceReportError := traceReport()
+	if traceReportError != nil {
+		test.Fatal(traceReportError)
+	}
 	if !filepath.IsAbs(report) || !strings.HasSuffix(report, filepath.Join("logs", "product-1.trace.jsonl")) {
 		test.Errorf("the report's file read as %q", report)
 	}

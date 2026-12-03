@@ -92,9 +92,9 @@ var runtimeSupplier atomic.Pointer[func(RuntimeRequest) (string, error)]
 var suppliedRuntimes sync.Map
 
 type suppliedRuntime struct {
-	once    sync.Once
-	library string
-	err     error
+	once        sync.Once
+	library     string
+	supplyError error
 }
 
 // SupplyRuntimes has supplier provide every archive of the embedded runtime this process links, instead of the runtime
@@ -104,7 +104,19 @@ type suppliedRuntime struct {
 // buildcache product, which a runner reads and never builds (#sqmn7jk: lap 3's red was these archives compiled inside
 // the first test to need one, 27 s alone where the program takes 5).
 func SupplyRuntimes(supplier func(RuntimeRequest) (string, error)) {
-	runtimeSupplier.Store(&supplier)
+	stored := supplier
+	runtimeSupplier.Store(&stored)
+}
+
+// runtimeFeatures are the runtime's features a program's C turns on with a leading #define (cProgram), in the order
+// their -D flags are given.
+var runtimeFeatures = []string{
+	"ADAMIC_CLOSURE_CONVENTION",
+	"ADAMIC_CANONICAL_CLOSURES",
+	"ADAMIC_CLOSURE_RECEIVERS",
+	"ADAMIC_REGEXP_REPLACE_CALLBACK",
+	"ADAMIC_NODE_HOST",
+	"ADAMIC_CLOSURE_DISCARDS",
 }
 
 // RuntimeRequestFor is the request a build of a program with these features (as Features names them) and options
@@ -122,17 +134,6 @@ func RuntimeRequestFor(options Options, features ...string) (RuntimeRequest, err
 		return RuntimeRequest{}, runtimeInputsError
 	}
 	return RuntimeRequestOf(files, flags, compiler, version, options)
-}
-
-// runtimeFeatures are the runtime's features a program's C turns on with a leading #define (cProgram), in the order
-// their -D flags are given.
-var runtimeFeatures = []string{
-	"ADAMIC_CLOSURE_CONVENTION",
-	"ADAMIC_CANONICAL_CLOSURES",
-	"ADAMIC_CLOSURE_RECEIVERS",
-	"ADAMIC_REGEXP_REPLACE_CALLBACK",
-	"ADAMIC_NODE_HOST",
-	"ADAMIC_CLOSURE_DISCARDS",
 }
 
 // RuntimeFeatures are every runtime feature a program's C can turn on, in their order, a copy of runtimeFeatures, for a
@@ -197,19 +198,24 @@ func RuntimeLibraryFromInputs(
 			return "", runtimeRequestOfError
 		}
 		value, _ := suppliedRuntimes.LoadOrStore(PartsKey(request.Parts), &suppliedRuntime{})
-		supplied := value.(*suppliedRuntime)
+		supplied, isSupplied := value.(*suppliedRuntime)
+		if !isSupplied {
+			// Invariant: suppliedRuntimes is this file's, and the LoadOrStore above is the one place it is stored to,
+			// always with a *suppliedRuntime.
+			panic(fmt.Sprintf("native: suppliedRuntimes holds a %T", value))
+		}
 		supplied.once.Do(func() {
-			held, err := (*supplier)(request)
-			if err != nil {
-				supplied.err = err
+			held, supplierError := (*supplier)(request)
+			if supplierError != nil {
+				supplied.supplyError = supplierError
 				return
 			}
 			supplied.library = filepath.Join(held, "runtime.a")
 			if info, statError := os.Stat(supplied.library); statError != nil || !info.Mode().IsRegular() {
-				supplied.err = fmt.Errorf("native: the supplied runtime %s holds no runtime.a", held)
+				supplied.supplyError = fmt.Errorf("native: the supplied runtime %s holds no runtime.a", held)
 			}
 		})
-		return supplied.library, supplied.err
+		return supplied.library, supplied.supplyError
 	}
 	cache, cacheDirectoryError := CacheDirectory(namespace)
 	if cacheDirectoryError != nil {
@@ -291,8 +297,8 @@ func RuntimeInputs(
 
 // CacheDirectory is where a native cache named name is written: under the build cache, or the output directory of a
 // process that only reads the cache (location.Output), never under this machine's home on native's own account, so a
-// sandboxed build that names its cache writes nothing under HOME. An entry is looked for there first, then at the same
-// place under the build cache (location.ReadPlaces).
+// sandboxed build that names its cache writes nothing under `HOME`. An entry is looked for there first, then at the
+// same place under the build cache (location.ReadPlaces).
 func CacheDirectory(name string) (string, error) {
 	cache, outputError := location.Output()
 	if outputError != nil {
@@ -315,9 +321,9 @@ func CachedFile(file string) (string, bool) {
 // ReadRuntime is every .c and .h file directly under root in sources, in the order fs.ReadDir lists them: Sources at
 // "c" for the embedded runtime, or another checkout's runtime directory.
 func ReadRuntime(sources fs.FS, root string) ([]RuntimeFile, error) {
-	entries, err := fs.ReadDir(sources, root)
-	if err != nil {
-		return nil, err
+	entries, readDirectoryError := fs.ReadDir(sources, root)
+	if readDirectoryError != nil {
+		return nil, readDirectoryError
 	}
 	var files []RuntimeFile
 	for _, entry := range entries {
@@ -374,7 +380,7 @@ func runtimePlatformParts() []string {
 	// reused. v3: the map covers the directory's resolved spelling too, so a v2 archive a Mac built under /private/var
 	// isn't reused. v4: the archive's members carry no time (ZERO_AR_DATE), so a v3 archive Apple's ar stamped isn't
 	// reused. v5: clang and ar run under toolchain.Env, not the caller's environment, so a v4 archive built under
-	// whatever the caller had set (CPATH, SDKROOT, CCC_OVERRIDE_OPTIONS) isn't reused.
+	// whatever the caller had set (`CPATH`, `SDKROOT`, CCC_OVERRIDE_OPTIONS) isn't reused.
 	// v6: the key is a list of named parts, each file by the sha256 of what it holds, so a product can be keyed by
 	// them. v7: objects no longer carry where the compiler is installed or the sysroot sits (ClangIn), so a v6 archive
 	// whose debug info named either is never reused (#8wgk65j).
@@ -422,7 +428,7 @@ func RuntimeRequestOf(
 	version string,
 	options Options,
 ) (RuntimeRequest, error) {
-	options, resolveTargetError := ResolveTarget(options)
+	resolved, resolveTargetError := ResolveTarget(options)
 	if resolveTargetError != nil {
 		return RuntimeRequest{}, resolveTargetError
 	}
@@ -442,7 +448,7 @@ func RuntimeRequestOf(
 		Compiler: compiler,
 		Archiver: ArchiverName(compiler),
 		Features: features,
-		Options:  options,
+		Options:  resolved,
 		Files:    files,
 		Flags:    flags,
 	}, nil
@@ -450,23 +456,24 @@ func RuntimeRequestOf(
 
 // PortableKeyParts are runtimeKeyParts as every machine spells them: without the compiler, its version and the
 // archiver, which a caller keys by their reports, and with each header and flag that names a path inside the
-// compiler's installation (clang's resource headers, a WASI sysroot) naming it from there as <compiler>/..., however
+// compiler's installation (clang's resource headers, a `WASI` sysroot) naming it from there as <compiler>/..., however
 // this machine reached the compiler. A path outside it (the C library's headers) is the same path on every machine.
 func PortableKeyParts(files []RuntimeFile, flags []string, compiler string, headers string) []string {
 	installation := compilerInstallation(compiler)
 	relocate := func(path string) string {
+		resolved := path
 		if real, resolveSymlinksError := filepath.EvalSymlinks(path); resolveSymlinksError == nil {
-			path = real
+			resolved = real
 		}
 		if installation != "" {
 			if relative, relativePathError := filepath.Rel(
 				installation,
-				path,
+				resolved,
 			); relativePathError == nil && relative != ".." && !strings.HasPrefix(relative, "../") {
 				return "<compiler>/" + filepath.ToSlash(relative)
 			}
 		}
-		return path
+		return resolved
 	}
 	var lines []string
 	for _, line := range strings.Split(headers, "\n") {
@@ -512,7 +519,12 @@ func CachedRuntime(files []RuntimeFile, flags []string, compiler string, version
 	directory := filepath.Join(cache, runtimeKey(files, flags, compiler, version, headers))
 	library := filepath.Join(directory, "runtime.a")
 	value, _ := runtimeBuilds.LoadOrStore(directory, &sync.Mutex{})
-	lock := value.(*sync.Mutex)
+	lock, isLock := value.(*sync.Mutex)
+	if !isLock {
+		// Invariant: runtimeBuilds is this file's, and the LoadOrStore above is the one place it is stored to, always
+		// with a *sync.Mutex.
+		panic(fmt.Sprintf("native: runtimeBuilds holds a %T", value))
+	}
 	lock.Lock()
 	defer lock.Unlock()
 	if found, ok := CachedFile(library); ok {
@@ -534,6 +546,9 @@ func CachedRuntime(files []RuntimeFile, flags []string, compiler string, version
 	if temporaryDirectoryError != nil {
 		return "", fmt.Errorf("native: %w", temporaryDirectoryError)
 	}
+	// Ignored: after a publish the directory is gone and there is nothing to remove; a build directory left behind
+	// after a failure is named .build-<random>, which no key names and no lookup reads, so it costs disk, never an
+	// archive.
 	defer os.RemoveAll(temporary)
 	if changeModeError := os.Chmod(temporary, 0o755); changeModeError != nil {
 		return "", changeModeError
@@ -578,12 +593,18 @@ func CompileRuntime(
 	jobserver *Jobserver,
 	key string,
 ) error {
+	// featuredFiles are files with adamic.h opening on the #define of each feature the flags turn on, copied before the
+	// first one so the caller's files keep what they held.
+	featuredFiles := files
 	for _, feature := range runtimeFeatures {
 		if slicesContain(flags, "-D"+feature+"=1") {
-			files = append([]RuntimeFile(nil), files...)
-			for index := range files {
-				if files[index].Name == "adamic.h" {
-					files[index].Contents = append([]byte("#define "+feature+" 1\n"), files[index].Contents...)
+			featuredFiles = append([]RuntimeFile(nil), featuredFiles...)
+			for index := range featuredFiles {
+				if featuredFiles[index].Name == "adamic.h" {
+					featuredFiles[index].Contents = append(
+						[]byte("#define "+feature+" 1\n"),
+						featuredFiles[index].Contents...,
+					)
 				}
 			}
 		}
@@ -591,7 +612,7 @@ func CompileRuntime(
 
 	// Headers live beside the archive, from the same snapshot that produced its objects.
 	var sources []string
-	for _, file := range files {
+	for _, file := range featuredFiles {
 		if writeError := os.WriteFile(filepath.Join(directory, file.Name), file.Contents, 0o644); writeError != nil {
 			return writeError
 		}
@@ -626,7 +647,10 @@ func CompileRuntime(
 			var output []byte
 			var clang time.Duration
 			if holdError := jobserver.Hold(func() error {
-				return Timed(&clang, func() (err error) { output, err = command.CombinedOutput(); return err })
+				return Timed(&clang, func() (combinedOutputError error) {
+					output, combinedOutputError = command.CombinedOutput()
+					return combinedOutputError
+				})
 			}); holdError != nil {
 				failures[index] = fmt.Errorf("native: compiling runtime %s: %w\n%s", source, holdError, output)
 				return
@@ -635,8 +659,8 @@ func CompileRuntime(
 		})
 	}
 	compiles.Wait()
-	if err := errors.Join(failures...); err != nil {
-		return err
+	if compileError := errors.Join(failures...); compileError != nil {
+		return compileError
 	}
 	// Each member carries no time: Apple's ar stamps the time it ran into a member's header, which ld's debug map
 	// copies beside the member's name, so two builds of one program linked against runtimes archived a second apart
@@ -649,7 +673,10 @@ func CompileRuntime(
 	var output []byte
 	if timedError := Timed(
 		&archiving,
-		func() (err error) { output, err = archive.CombinedOutput(); return err },
+		func() (combinedOutputError error) {
+			output, combinedOutputError = archive.CombinedOutput()
+			return combinedOutputError
+		},
 	); timedError != nil {
 		return fmt.Errorf("native: archiving runtime: %w\n%s", timedError, output)
 	}
@@ -689,13 +716,14 @@ func ClangIn(directory string, compiler string, arguments ...string) *exec.Cmd {
 // reports and its headers from <compiler> (PortableKeyParts), never where it sits, so neither may reach the bytes. The
 // installation is read from the compiler's own path, never the environment.
 func toolMaps(compiler string, arguments []string) []string {
+	program := compiler
 	if !filepath.IsAbs(compiler) {
 		if path, pathError := toolchain.Path(compiler); pathError == nil {
-			compiler = path
+			program = path
 		}
 	}
 	var maps []string
-	if installation := compilerInstallation(compiler); installation != "" {
+	if installation := compilerInstallation(program); installation != "" {
 		maps = append(maps, PrefixMaps(installation, "/adamic-compiler")...)
 	}
 	for _, argument := range arguments {
@@ -713,10 +741,10 @@ func toolMaps(compiler string, arguments []string) []string {
 var headerScans sync.Map
 
 type headerScan struct {
-	lock    sync.Mutex
-	scanned bool
-	headers string
-	err     error
+	lock      sync.Mutex
+	scanned   bool
+	headers   string
+	scanError error
 }
 
 // HeadersRead is every header outside the runtime's own sources that compiling them reads, as the compiler lists its
@@ -727,15 +755,20 @@ type headerScan struct {
 // is the answer as it was, since nothing it listed can be checked.
 func HeadersRead(files []RuntimeFile, flags []string, compiler string) (string, error) {
 	value, _ := headerScans.LoadOrStore(runtimeKey(files, flags, compiler, "", ""), &headerScan{})
-	scan := value.(*headerScan)
+	scan, isScan := value.(*headerScan)
+	if !isScan {
+		// Invariant: headerScans is this file's, and the LoadOrStore above is the one place it is stored to, always
+		// with a *headerScan.
+		panic(fmt.Sprintf("native: headerScans holds a %T", value))
+	}
 	scan.lock.Lock()
 	defer scan.lock.Unlock()
-	if scan.scanned && (scan.err != nil || headersHold(scan.headers)) {
-		return scan.headers, scan.err
+	if scan.scanned && (scan.scanError != nil || headersHold(scan.headers)) {
+		return scan.headers, scan.scanError
 	}
-	scan.headers, scan.err = scanHeaders(files, flags, compiler)
+	scan.headers, scan.scanError = scanHeaders(files, flags, compiler)
 	scan.scanned = true
-	return scan.headers, scan.err
+	return scan.headers, scan.scanError
 }
 
 // headersHold says whether every header of a scan (scanHeaders' lines, each a path and the sha256 of what it held)
@@ -784,6 +817,8 @@ func scanHeadersIn(
 	if temporaryDirectoryError != nil {
 		return "", fmt.Errorf("native: runtime headers: %w", temporaryDirectoryError)
 	}
+	// Ignored: the directory holds only copies of the runtime's files for clang -M to read, in the system's
+	// temporary directory, so one left behind costs disk and changes no scan.
 	defer os.RemoveAll(directory)
 	var sources []string
 	for _, file := range files {
@@ -797,15 +832,18 @@ func scanHeadersIn(
 	if len(sources) == 0 {
 		return "", nil
 	}
-	runs = min(max(1, runs), len(sources))
-	outputs := make([][]byte, runs)
-	failures := make([]error, runs)
+	groups := min(max(1, runs), len(sources))
+	outputs := make([][]byte, groups)
+	failures := make([]error, groups)
 	var scans sync.WaitGroup
-	for run := range runs {
-		group := sources[run*len(sources)/runs : (run+1)*len(sources)/runs]
+	for run := range groups {
+		group := sources[run*len(sources)/groups : (run+1)*len(sources)/groups]
 		scans.Go(func() {
 			command := ClangIn(directory, compiler, append(append(append([]string{}, flags...), "-M"), group...)...)
-			holdError := jobserver.Hold(func() (err error) { outputs[run], err = command.Output(); return err })
+			holdError := jobserver.Hold(func() (outputError error) {
+				outputs[run], outputError = command.Output()
+				return outputError
+			})
 			if holdError != nil {
 				var exit *exec.ExitError
 				if errors.As(holdError, &exit) {
@@ -817,8 +855,8 @@ func scanHeadersIn(
 		})
 	}
 	scans.Wait()
-	if err := errors.Join(failures...); err != nil {
-		return "", err
+	if listError := errors.Join(failures...); listError != nil {
+		return "", listError
 	}
 	seen := map[string]bool{}
 	var headers []string
@@ -909,7 +947,7 @@ func slicesContain(values []string, wanted string) bool {
 // BuildLog appends one line about a clang step to $ADAMIC_BUILD_LOG when it is set, beside buildcache's census lines
 // (internal/buildcache's record): '<kind> <name> <key12> hit|miss|off <seconds>'. kind is cCompile for a translation
 // unit, cArchive for the runtime's archive, cLink for a link, and cBuild for one clang call that compiles a program's
-// one unit and links it (a WASI module's build, or a lean build's off macOS), so neither half is taken for the other.
+// one unit and links it (a `WASI` module's build, or a lean build's off macOS), so neither half is taken for the other.
 // Where main.c's compile is keyed (objectTrustVariable), cPreprocess is the preprocessing its key reads, and cRecheck
 // the preprocessing again after a miss's compile with the look again at every file the first read.
 // name is the unit, archive or output it made; key12 is the first 12 of the cache key the step was looked up by, or -
@@ -929,8 +967,9 @@ func BuildLog(kind, name, key, outcome string, seconds time.Duration) {
 	if path == "" {
 		return
 	}
+	shownKey := key
 	if key == "" {
-		key = "-"
+		shownKey = "-"
 	}
 	// Every whitespace character in name becomes _, so an output path holding a tab or a newline can neither split the
 	// line nor write a second one.
@@ -938,17 +977,21 @@ func BuildLog(kind, name, key, outcome string, seconds time.Duration) {
 		"%s %s %s %s %.3f\n",
 		kind,
 		strings.Join(strings.Fields(name), "_"),
-		key[:min(12, len(key))],
+		shownKey[:min(12, len(shownKey))],
 		outcome,
 		seconds.Seconds(),
 	)
 	if file, openError := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); openError == nil {
+		// Ignored: the log never reaches what is built, so a line that doesn't land fails nothing, as record's doesn't.
 		file.WriteString(line)
+		// Ignored: as the line above, a log left unclosed fails nothing that is built.
 		file.Close()
 	}
 }
 
 // Timed runs step and adds how long it took to total.
+//
+// Mutates: total is where the caller sums the time of its steps, so each one Timed runs adds to it.
 func Timed(total *time.Duration, step func() error) error {
 	started := time.Now()
 	stepError := step()

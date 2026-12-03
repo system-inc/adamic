@@ -139,12 +139,12 @@ func TestEveryTestHasOneDescriptiveName(test *testing.T) {
 	var tests []nameCensusTest
 	parallelCheckEachTestError := parallelCheckEachTest(root, func(
 		rel string,
-		fn *ast.FuncDecl,
+		function *ast.FuncDecl,
 		_ string,
 		_ *token.FileSet,
 		_ []string,
 	) {
-		tests = append(tests, nameCensusTest{Package: path.Dir(rel), File: rel, Function: fn.Name.Name})
+		tests = append(tests, nameCensusTest{Package: path.Dir(rel), File: rel, Function: function.Name.Name})
 	})
 	if parallelCheckEachTestError != nil {
 		test.Fatal(parallelCheckEachTestError)
@@ -300,7 +300,8 @@ func nameCensus(tests []nameCensusTest, pinned []nameCensusEntry) []nameCensusRe
 	var refusals []nameCensusRefusal
 	for _, identifier := range identifiers {
 		seenPackages, seenFiles := make(map[string]bool), make(map[string]bool)
-		var packages, where []string
+		var packages []string
+		var where []string
 		for _, testCase := range byIdentifier[identifier] {
 			if !seenPackages[testCase.Package] {
 				seenPackages[testCase.Package] = true

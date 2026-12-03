@@ -39,7 +39,9 @@ func lockRuntime(directory string) func() {
 	lock, openError := os.OpenFile(directory+".lock", os.O_CREATE|os.O_RDWR, 0o644)
 	if openError != nil {
 		fmt.Fprintf(os.Stderr, "native: building runtime %s without its lock: %v\n", key, openError)
-		return func() {}
+		return func() {
+			// No lock was taken, so there is nothing to release.
+		}
 	}
 	// A try that would block returns at once, so the wait is bounded by the deadline rather than by the holder.
 	deadline := time.Now().Add(runtimeLockWait)
@@ -47,16 +49,24 @@ func lockRuntime(directory string) func() {
 		flockError := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
 		if flockError == nil {
 			return func() {
+				// Ignored: flock's lock goes with its open file, so the close below releases it whatever unlocking
+				// said.
 				syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
+				// Ignored: the file holds nothing, and its descriptor is released even when close reports an error,
+				// which drops the lock with it.
 				lock.Close()
 			}
 		}
 		if !errors.Is(flockError, syscall.EWOULDBLOCK) && !errors.Is(flockError, syscall.EINTR) {
+			// Ignored: the file holds nothing and no lock was taken on it, so a close that fails loses nothing.
 			lock.Close()
 			fmt.Fprintf(os.Stderr, "native: building runtime %s without its lock: %v\n", key, flockError)
-			return func() {}
+			return func() {
+				// No lock was taken, so there is nothing to release.
+			}
 		}
 		if time.Now().After(deadline) {
+			// Ignored: the file holds nothing and no lock was taken on it, so a close that fails loses nothing.
 			lock.Close()
 			fmt.Fprintf(
 				os.Stderr,
@@ -64,7 +74,9 @@ func lockRuntime(directory string) func() {
 				key,
 				runtimeLockWait,
 			)
-			return func() {}
+			return func() {
+				// No lock was taken, so there is nothing to release.
+			}
 		}
 		time.Sleep(runtimeLockPoll)
 	}

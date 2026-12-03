@@ -68,12 +68,12 @@ type activity struct {
 	seen bool
 }
 type watched struct {
-	dst      io.Writer
-	activity *activity
+	destination io.Writer
+	activity    *activity
 }
 
-func (watched *watched) Write(p []byte) (int, error) {
-	if len(p) > 0 {
+func (watched *watched) Write(data []byte) (int, error) {
+	if len(data) > 0 {
 		watched.activity.Lock()
 		watched.activity.last = time.Now()
 		watched.activity.seen = true
@@ -83,12 +83,15 @@ func (watched *watched) Write(p []byte) (int, error) {
 		default:
 		}
 	}
-	return watched.dst.Write(p)
+	return watched.destination.Write(data)
 }
 
 // Run starts an unstarted command in its own process group and waits for it.
 // Output is forwarded to the command's original writers (nil means discard).
 // Context commands also cancel the whole process group.
+//
+// Mutates: command is the caller's to run, so Run sets its process group and Cancel, and lays its watched writers
+// over Stdout and Stderr while it runs, putting the caller's back before it returns.
 func Run(command *exec.Cmd, options Options) error {
 	if options.FirstOutput == 0 {
 		options.FirstOutput = DefaultFirstOutput
@@ -125,9 +128,9 @@ func Run(command *exec.Cmd, options Options) error {
 	activity := &activity{last: start, progress: make(chan struct{}, 1)}
 	wrap := func(destination io.Writer) io.Writer {
 		if destination == nil {
-			destination = io.Discard
+			return &watched{destination: io.Discard, activity: activity}
 		}
-		return &watched{dst: destination, activity: activity}
+		return &watched{destination: destination, activity: activity}
 	}
 	command.Stdout = wrap(originalOut)
 	// Preserve exec's serialization when both streams share a writer.
@@ -152,14 +155,14 @@ func Run(command *exec.Cmd, options Options) error {
 	defer timer.Stop()
 	for {
 		select {
-		case err := <-done:
-			return err
+		case waitError := <-done:
+			return waitError
 		case <-activity.progress:
 			timer.Reset(0)
 		case <-timer.C:
 			select {
-			case err := <-done:
-				return err
+			case waitError := <-done:
+				return waitError
 			default:
 			}
 			now := time.Now()
@@ -215,7 +218,8 @@ func Run(command *exec.Cmd, options Options) error {
 // ends the reads with ctx's error. A command bound to ctx should be exec.CommandContext with the same ctx. Its exit
 // status is err's, as cmd.Run reports it.
 func Capture(callerContext context.Context, command *exec.Cmd) (stdout, stderr []byte, captureError error) {
-	var out, diagnostic bytes.Buffer
+	var out bytes.Buffer
+	var diagnostic bytes.Buffer
 	captureToError := CaptureTo(callerContext, command, &out, &diagnostic)
 	return out.Bytes(), diagnostic.Bytes(), captureToError
 }
@@ -229,6 +233,9 @@ func CaptureTo(callerContext context.Context, command *exec.Cmd, stdout, stderr 
 }
 
 // captureTo is CaptureTo with the group's signal given, so a test can see when each kill lands.
+//
+// Mutates: command is the caller's to run, so captureTo sets its process group, and gives it the pipes' write ends as
+// Stdout and Stderr while it runs, clearing them before it returns.
 func captureTo(
 	callerContext context.Context,
 	command *exec.Cmd,
@@ -249,19 +256,23 @@ func captureTo(
 		copyError   error
 	}
 	pipes := make([]*pipe, 2)
-	closeAll := func() {
+	// abandon is failure once every pipe made so far is closed, with the closes' own errors when they fail too.
+	abandon := func(failure error) error {
+		var closeErrors []error
 		for _, pipe := range pipes {
 			if pipe != nil {
-				pipe.read.Close()
-				pipe.write.Close()
+				closeErrors = append(closeErrors, pipe.read.Close(), pipe.write.Close())
 			}
 		}
+		if closeError := errors.Join(closeErrors...); closeError != nil {
+			return errors.Join(failure, closeError)
+		}
+		return failure
 	}
 	for index := range pipes {
 		read, write, pipeError := os.Pipe()
 		if pipeError != nil {
-			closeAll()
-			return pipeError
+			return abandon(pipeError)
 		}
 		destination := []io.Writer{stdout, stderr}[index]
 		if destination == nil {
@@ -274,11 +285,12 @@ func captureTo(
 	command.Stdout, command.Stderr = pipes[0].write, pipes[1].write
 	defer func() { command.Stdout, command.Stderr = nil, nil }()
 	if startError := command.Start(); startError != nil {
-		closeAll()
-		return startError
+		return abandon(startError)
 	}
 	var reads sync.WaitGroup
 	for _, pipe := range pipes {
+		// Ignored: the child holds its own copy of this end, and closing ours releases the descriptor even when close
+		// reports an error, so the read still ends when the child's last writer does.
 		pipe.write.Close()
 		reads.Add(1)
 		go func() {
@@ -286,7 +298,9 @@ func captureTo(
 			_, pipe.copyError = io.Copy(pipe.output, pipe.read)
 			if pipe.copyError != nil {
 				// A failing destination must not leave the child blocked on a full pipe.
-				_, _ = io.Copy(io.Discard, pipe.read)
+				// Ignored: this drain only keeps the child writing; the destination's failure is already the error this
+				// read reports, and the drain ends with the pipe either way.
+				io.Copy(io.Discard, pipe.read)
 			}
 		}()
 	}
@@ -298,6 +312,8 @@ func captureTo(
 	stop()
 	closeReads := func() {
 		for _, pipe := range pipes {
+			// Ignored: the read ends are only read, and closeReads runs a second time after captureEnd has closed
+			// them when ctx ended first, so a close's error, `os.ErrClosed` then, loses nothing read.
 			pipe.read.Close()
 		}
 	}
@@ -386,10 +402,15 @@ func killGroup(leader int) {
 	if leader < 2 {
 		return
 	}
-	_ = syscall.Kill(-leader, syscall.SIGKILL)
+	// Ignored: a group with nothing left in it answers `ESRCH`, the usual case once the leader has exited alone, and a
+	// group that can't be signalled is still reaped by cmd.Wait, its reads then ended by ctx.
+	syscall.Kill(-leader, syscall.SIGKILL)
 }
 
 // CombinedOutput is Run with both streams captured in one buffer.
+//
+// Mutates: command is the caller's to run, so CombinedOutput gives it the buffer as Stdout and Stderr while it runs,
+// clearing them before it returns.
 func CombinedOutput(command *exec.Cmd, options Options) ([]byte, error) {
 	if command.Stdout != nil || command.Stderr != nil {
 		return nil, fmt.Errorf("childguard: output already configured")

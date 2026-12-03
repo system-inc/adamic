@@ -66,15 +66,15 @@ func TestBuiltinImportsScopeFollowsOwnerPins(test *testing.T) {
 	proofs := filepath.Join(root, "stage3/adapt/93-builtin-imports/proofs")
 	run := func(script, mode string, want string) {
 		test.Helper()
-		args := []string{
+		arguments := []string{
 			filepath.Join(proofs, script),
 			filepath.Join(scratch, "before"),
 			filepath.Join(scratch, "after"),
 		}
 		if mode != "" {
-			args = append(args, mode)
+			arguments = append(arguments, mode)
 		}
-		command := toolchain.CommandContextIn(timeoutContext, "", "node", args...)
+		command := toolchain.CommandContextIn(timeoutContext, "", "node", arguments...)
 		command.Env = append(command.Env, "NODE_PATH="+filepath.Join(root, "stage3/api/node_modules"))
 		output, combinedOutputError := command.CombinedOutput()
 		if want == "" {

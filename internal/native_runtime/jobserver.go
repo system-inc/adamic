@@ -37,7 +37,10 @@ func OpenJobserver(path string) (*Jobserver, error) {
 // Hold runs compile holding one of the jobserver's tokens, given back however compile ends, a panic included; a nil
 // jobserver runs it unbounded. A token that can't be taken fails the compile, naming the jobserver, rather than letting
 // it run unbounded.
-func (jobserver *Jobserver) Hold(compile func() error) error {
+//
+// A token that can't be given back is the compile's error too, joined to any compile returned: the jobserver is then
+// one token short for every build on the box, which someone needs to hear.
+func (jobserver *Jobserver) Hold(compile func() error) (holdError error) {
 	if jobserver == nil {
 		return compile()
 	}
@@ -45,7 +48,14 @@ func (jobserver *Jobserver) Hold(compile func() error) error {
 	if _, readError := jobserver.fifo.Read(token); readError != nil {
 		return fmt.Errorf("native: taking a compile token from the jobserver %s: %w", jobserver.path, readError)
 	}
-	defer jobserver.fifo.Write(token)
+	defer func() {
+		if _, writeError := jobserver.fifo.Write(token); writeError != nil {
+			holdError = errors.Join(
+				holdError,
+				fmt.Errorf("native: giving a compile token back to the jobserver %s: %w", jobserver.path, writeError),
+			)
+		}
+	}()
 	return compile()
 }
 
@@ -55,7 +65,7 @@ var processJobserver struct {
 	mutex     sync.Mutex
 	set       bool
 	jobserver *Jobserver
-	err       error
+	openError error
 }
 
 // ErrJobserverSet is UseJobserver given another jobserver than the one the process already has.
@@ -71,12 +81,12 @@ func UseJobserver(jobserver *Jobserver, sourceError error) error {
 	processJobserver.mutex.Lock()
 	defer processJobserver.mutex.Unlock()
 	if processJobserver.set {
-		if processJobserver.jobserver == jobserver && processJobserver.err == sourceError {
+		if processJobserver.jobserver == jobserver && processJobserver.openError == sourceError {
 			return nil
 		}
 		return ErrJobserverSet
 	}
-	processJobserver.set, processJobserver.jobserver, processJobserver.err = true, jobserver, sourceError
+	processJobserver.set, processJobserver.jobserver, processJobserver.openError = true, jobserver, sourceError
 	return nil
 }
 
@@ -92,5 +102,5 @@ func UseJobserver(jobserver *Jobserver, sourceError error) error {
 func DefaultJobserver() (*Jobserver, error) {
 	processJobserver.mutex.Lock()
 	defer processJobserver.mutex.Unlock()
-	return processJobserver.jobserver, processJobserver.err
+	return processJobserver.jobserver, processJobserver.openError
 }

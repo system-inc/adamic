@@ -367,7 +367,13 @@ func TestProcessesAskingForOneRuntimeBuildItOnce(test *testing.T) {
 		if readError != nil {
 			test.Fatal(readError)
 		}
-		fmt.Printf("runtime.a %s %x\n", filepath.Base(filepath.Dir(library)), sha256.Sum256(archive))
+		if _, printError := fmt.Printf(
+			"runtime.a %s %x\n",
+			filepath.Base(filepath.Dir(library)),
+			sha256.Sum256(archive),
+		); printError != nil {
+			test.Fatal(printError)
+		}
 		return
 	}
 	directory := test.TempDir()

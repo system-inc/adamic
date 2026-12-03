@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,11 +14,15 @@ import (
 
 func main() {
 	if runError := run(os.Args[1:]); runError != nil {
+		// Ignored: a failed write leaves nowhere to say why, and the exit status below already says the run failed.
 		fmt.Fprintln(os.Stderr, "adamic-apple-bindings:", runError)
 		os.Exit(1)
 	}
 }
-func run(arguments []string) error {
+
+// run generates the bindings its arguments ask for. A temporary umbrella header it writes is removed before it
+// returns, and a removal that fails is its error when nothing else failed first.
+func run(arguments []string) (runError error) {
 	directory := ""
 	sdk := "macosx"
 	platform := ""
@@ -27,15 +32,15 @@ func run(arguments []string) error {
 	names := []string{}
 	// Accept flags after framework operands, as documented by the command's API.
 	for index := 0; index < len(arguments); index++ {
-		arg := arguments[index]
-		switch arg {
+		argument := arguments[index]
+		switch argument {
 		case "-o", "-sdk", "-platform", "-clang", "-umbrella", "-headers":
 			if index+1 == len(arguments) {
-				return fmt.Errorf("%s needs a value", arg)
+				return fmt.Errorf("%s needs a value", argument)
 			}
 			index++
 			value := arguments[index]
-			switch arg {
+			switch argument {
 			case "-o":
 				directory = value
 			case "-sdk":
@@ -50,10 +55,10 @@ func run(arguments []string) error {
 				headerRoot = value
 			}
 		default:
-			if strings.HasPrefix(arg, "-") {
-				return fmt.Errorf("unknown flag %s", arg)
+			if strings.HasPrefix(argument, "-") {
+				return fmt.Errorf("unknown flag %s", argument)
 			}
-			names = append(names, arg)
+			names = append(names, argument)
 		}
 	}
 	if directory == "" || len(names) == 0 {
@@ -81,11 +86,14 @@ func run(arguments []string) error {
 		if temporaryFileError != nil {
 			return temporaryFileError
 		}
-		defer os.Remove(file.Name())
+		defer func() {
+			if removeError := os.Remove(file.Name()); removeError != nil && runError == nil {
+				runError = fmt.Errorf("removing the umbrella header: %w", removeError)
+			}
+		}()
 		for _, name := range names {
 			if _, fprintfError := fmt.Fprintf(file, "#import <%s/%s.h>\n", name, name); fprintfError != nil {
-				file.Close()
-				return fprintfError
+				return errors.Join(fprintfError, file.Close())
 			}
 		}
 		if closeError := file.Close(); closeError != nil {

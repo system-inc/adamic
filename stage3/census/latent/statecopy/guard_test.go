@@ -61,7 +61,10 @@ func TestLatentStatecopyCoversEveryLoweringStateField(test *testing.T) {
 			}
 			done[name] = true
 			progressed = true
-			structure := generator.types[name].(*ast.StructType)
+			structure, isStruct := generator.types[name].(*ast.StructType)
+			if !isStruct {
+				test.Fatalf("%s is needed but isn't a struct", name)
+			}
 			for _, field := range structure.Fields.List {
 				for _, id := range field.Names {
 					if name == "lowering" &&
@@ -97,7 +100,12 @@ func TestLatentStatecopyCoversEveryLoweringStateField(test *testing.T) {
 }
 
 func fieldSource(root, name string) string {
-	paths, _ := filepath.Glob(filepath.Join(root, "internal/lower/*.go"))
+	paths, globError := filepath.Glob(filepath.Join(root, "internal/lower/*.go"))
+	if globError != nil {
+		// Invariant: the pattern is a directory and *.go, which filepath.Match accepts, and Glob fails for nothing
+		// but a malformed pattern.
+		panic(globError)
+	}
 	for _, path := range paths {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
@@ -186,7 +194,7 @@ func TestLatentStatecopyNamesEveryPrivateIRField(test *testing.T) {
 	}
 	generator := loadGenerator(root, filepath.Join(root, "internal/lower/lower.go"))
 	declared := map[string]bool{}
-	for _, key := range generator.privateIRFields {
+	for _, key := range generator.privateIrFields {
 		declared[key] = true
 	}
 	for key := range irPrivateFields {
@@ -220,7 +228,11 @@ func carryFactGuardGaps(root, lowerInput string) []string {
 	}
 	generator := loadGenerator(root, lowerInput)
 	declared := map[string]string{}
-	for _, field := range generator.types["lowering"].(*ast.StructType).Fields.List {
+	lowering, isLowering := generator.types["lowering"].(*ast.StructType)
+	if !isLowering {
+		test.Fatal("lowering isn't a struct")
+	}
+	for _, field := range lowering.Fields.List {
 		for _, id := range field.Names {
 			declared[id.Name] = printed(field.Type)
 		}
@@ -306,7 +318,7 @@ func TestLatentCarryFactsIgnoresUncarriedFields(test *testing.T) {
 // LATENT_STATECOPY_MUTANT selects an old full.go.txt saved under a mutant filename.
 var latentStatecopyMutant = os.Getenv("LATENT_STATECOPY_MUTANT")
 
-// Trimmed test binaries do not embed GOROOT. The standard source importer uses
+// Trimmed test binaries do not embed `GOROOT`. The standard source importer uses
 // build.Default and offers no custom Context. Resolve its read-only source root
 // once during package initialization, before any tests run in parallel.
 var latentProbeSourceRootError = func() error {
@@ -345,7 +357,14 @@ func TestLatentSpeculativePrivateIRFields(test *testing.T) {
 	if latentStatecopyMutant != "" {
 		full = latentStatecopyMutant
 	}
-	extract := func(path string, source any, names map[string]bool) string {
+	read := func(path string) []byte {
+		data, readError := os.ReadFile(path)
+		if readError != nil {
+			test.Fatal(readError)
+		}
+		return data
+	}
+	extract := func(path string, source []byte, names map[string]bool) string {
 		fs := token.NewFileSet()
 		file, parseFileError := parser.ParseFile(fs, path, source, 0)
 		if parseFileError != nil {
@@ -353,8 +372,8 @@ func TestLatentSpeculativePrivateIRFields(test *testing.T) {
 		}
 		result := ""
 		for _, decl := range file.Decls {
-			if fn, ok := decl.(*ast.FuncDecl); ok && names[fn.Name.Name] {
-				result += printed(fn) + "\n"
+			if function, ok := decl.(*ast.FuncDecl); ok && names[function.Name.Name] {
+				result += printed(function) + "\n"
 			}
 			if group, ok := decl.(*ast.GenDecl); ok && group.Tok == token.VAR {
 				for _, spec := range group.Specs {
@@ -373,8 +392,9 @@ func TestLatentSpeculativePrivateIRFields(test *testing.T) {
 		"latentSpecCopyFunction":    true,
 		"latentSpecIRMutableFields": true,
 	})
-	source += extract(full, nil, map[string]bool{"latentCopyIR": true, "latentEmptyArgumentCache": true})
-	source += extract(filepath.Join(root, "stage3/census/latent/speculative.go.txt"), nil, map[string]bool{
+	source += extract(full, read(full), map[string]bool{"latentCopyIR": true, "latentEmptyArgumentCache": true})
+	speculative := filepath.Join(root, "stage3/census/latent/speculative.go.txt")
+	source += extract(speculative, read(speculative), map[string]bool{
 		"latentSpeculativeEnabled":    true,
 		"latentSpecImmutable":         true,
 		"latentSpecImmutableTypes":    true,
@@ -384,17 +404,17 @@ func TestLatentSpeculativePrivateIRFields(test *testing.T) {
 
 	// Check the static ownership assertion before type checking so the historical
 	// mutant is rejected for sharing private fields, even if its old helpers drift.
-	fullAST, parseFileError := parser.ParseFile(token.NewFileSet(), full, nil, 0)
+	fullAst, parseFileError := parser.ParseFile(token.NewFileSet(), full, nil, 0)
 	if parseFileError != nil {
 		test.Fatal(parseFileError)
 	}
-	generatedAST, parseFileError := parser.ParseFile(token.NewFileSet(), "generated.go", generated, 0)
+	generatedAst, parseFileError := parser.ParseFile(token.NewFileSet(), "generated.go", generated, 0)
 	if parseFileError != nil {
 		test.Fatal(parseFileError)
 	}
 	if latentPrivateCopyProofError := latentPrivateCopyProof(
-		fullAST,
-		generatedAST,
+		fullAst,
+		generatedAst,
 	); latentPrivateCopyProofError != nil {
 		test.Fatal(latentPrivateCopyProofError)
 	}
@@ -461,7 +481,7 @@ func TestLatentSpeculativeBoundaryPolicyRequiredAtBuild(test *testing.T) {
 			test.Fatalf("missing Boundary must fail at generation, naming it: %v", failure)
 		}
 	}()
-	generator.checkIRFields(token.NewFileSet(), policies)
+	generator.checkIrFields(token.NewFileSet(), policies)
 }
 
 func TestLatentSpeculativeEveryIRFieldPolicyIsCurrent(test *testing.T) {
@@ -509,7 +529,15 @@ type latentProbeSourceImporter struct {
 
 func (sourceImporter latentProbeSourceImporter) Import(name string) (*types.Package, error) {
 	if name == "github.com/system-inc/adamic/internal/ir" {
-		return sourceImporter.Importer.(types.ImporterFrom).ImportFrom("./internal/ir", sourceImporter.root, 0)
+		importerFrom, isImporterFrom := sourceImporter.Importer.(types.ImporterFrom)
+		if !isImporterFrom {
+			return nil, fmt.Errorf(
+				"the source importer, a %T, can't import %s from the source root",
+				sourceImporter.Importer,
+				name,
+			)
+		}
+		return importerFrom.ImportFrom("./internal/ir", sourceImporter.root, 0)
 	}
 	return sourceImporter.Importer.Import(name)
 }
@@ -528,12 +556,13 @@ func latentProbeFunction(file *ast.File, name string) *ast.FuncDecl {
 // This deliberately rejects new write shapes until their ownership is proved.
 func latentPrivateCopyProof(full, generated *ast.File) error {
 	fail := func(reason string) error { return fmt.Errorf("speculative private-field AST proof: %s", reason) }
-	copyIR := latentProbeFunction(full, "latentCopyIR")
-	if copyIR == nil {
+	copyIr := latentProbeFunction(full, "latentCopyIR")
+	if copyIr == nil {
 		return fail("missing IR copier")
 	}
-	var structure, pointer *ast.CaseClause
-	ast.Inspect(copyIR, func(node ast.Node) bool {
+	var structure *ast.CaseClause
+	var pointer *ast.CaseClause
+	ast.Inspect(copyIr, func(node ast.Node) bool {
 		clause, ok := node.(*ast.CaseClause)
 		if ok && len(clause.List) == 1 {
 			switch printed(clause.List[0]) {
@@ -713,6 +742,7 @@ func TestLatentStatecopyRefusesFixedArrayNeedingCopy(test *testing.T) {
 	for _, element := range []string{"entry", "map[int]int", "[]int", "ir.Value"} {
 		for _, named := range []bool{false, true} {
 			test.Run(element+fmt.Sprint(named), func(test *testing.T) {
+				test.Parallel()
 				array, parseExpressionError := parser.ParseExpr("[2]" + element)
 				if parseExpressionError != nil {
 					test.Fatal(parseExpressionError)
@@ -748,13 +778,17 @@ func TestLatentScopedOptionalReceiverCallCopyPolicy(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	if loweringFieldPolicies["optionalReceiverCall"] != scopedASTIdentity {
+	if loweringFieldPolicies["optionalReceiverCall"] != scopedAstIdentity {
 		test.Fatal("optionalReceiverCall must preserve scoped AST identity, not carry a program fact")
 	}
 	input := filepath.Join(root, "internal/lower/lower.go")
 	generator := loadGenerator(root, input)
 	found := false
-	for _, field := range generator.types["lowering"].(*ast.StructType).Fields.List {
+	lowering, isLowering := generator.types["lowering"].(*ast.StructType)
+	if !isLowering {
+		test.Fatal("lowering isn't a struct")
+	}
+	for _, field := range lowering.Fields.List {
 		for _, id := range field.Names {
 			if id.Name == "optionalReceiverCall" {
 				found = true

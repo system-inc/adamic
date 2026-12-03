@@ -37,7 +37,7 @@ import (
 // every shard's key moves, with every row's digest internal/oracle makes of it (countDigest). v2: built lean
 // (native.BuildLean) with the archive native.Build would link, here, where v1 built in oracle through native.Build. v3:
 // every Plain and Input row runs with runEnvironment alone, where v2 inherited the process's environment, which no key
-// names. v4: with a TMPDIR the harness makes, of a fixed spelling length and mode (makeTemporary), never the host's,
+// names. v4: with a `TMPDIR` the harness makes, of a fixed spelling length and mode (makeTemporary), never the host's,
 // which moved seven rows' counts; they're measured again under it.
 const Harness = "counts-harness-v4"
 
@@ -395,11 +395,12 @@ func BuildCountMeasurements(handed buildcache.Handed, directory string) error {
 	for range countWorkers {
 		workers.Go(func() {
 			for index := range next {
-				archive, err := archiveFor(sets, archives, rows[index].C)
-				if err == nil {
-					lines[index], err = Measure(rows[index], handed.Paths[1], handed.Paths[2], archive)
+				archive, archiveForError := archiveFor(sets, archives, rows[index].C)
+				if archiveForError != nil {
+					failures[index] = archiveForError
+					continue
 				}
-				failures[index] = err
+				lines[index], failures[index] = Measure(rows[index], handed.Paths[1], handed.Paths[2], archive)
 			}
 		})
 	}
@@ -408,8 +409,8 @@ func BuildCountMeasurements(handed buildcache.Handed, directory string) error {
 	}
 	close(next)
 	workers.Wait()
-	if err := errors.Join(failures...); err != nil {
-		return err
+	if measureError := errors.Join(failures...); measureError != nil {
+		return measureError
 	}
 	var table strings.Builder
 	for index, row := range rows {
@@ -438,16 +439,16 @@ func Measure(row Row, compiler string, repository string, archive string) (strin
 	default:
 		return "", fmt.Errorf("countproducts: %s runs as %q, which no row runs as", row.Key, row.Run)
 	}
-	scratch, err := os.MkdirTemp("", "adamic-count-")
-	if err != nil {
-		return "", err
+	scratch, temporaryDirectoryError := os.MkdirTemp("", "adamic-count-")
+	if temporaryDirectoryError != nil {
+		return "", temporaryDirectoryError
 	}
-	result, err := measured(row, compiler, repository, archive, scratch)
-	if removed := os.RemoveAll(scratch); removed != nil && err == nil {
-		err = fmt.Errorf("its scratch directory stays behind: %w", removed)
+	result, measuredError := measured(row, compiler, repository, archive, scratch)
+	if removed := os.RemoveAll(scratch); removed != nil && measuredError == nil {
+		measuredError = fmt.Errorf("its scratch directory stays behind: %w", removed)
 	}
-	if err != nil {
-		return "", fmt.Errorf("countproducts: %s: %w", row.Key, err)
+	if measuredError != nil {
+		return "", fmt.Errorf("countproducts: %s: %w", row.Key, measuredError)
 	}
 	if row.Checked && result.exitCode != row.Exit {
 		return "", fmt.Errorf(
@@ -480,7 +481,7 @@ func Measure(row Row, compiler string, repository string, archive string) (strin
 }
 
 // measured builds row's C, written into scratch, a directory of its own, and runs it as its row runs, a Plain or Input
-// row with a temporary directory of the harness's own as its TMPDIR (runEnvironment).
+// row with a temporary directory of the harness's own as its `TMPDIR` (runEnvironment).
 func measured(
 	row Row,
 	compiler string,

@@ -4,15 +4,15 @@
 //	go run ./internal/buildcache/cmd/traced -- go test -count=1 -run '^TestProduct_' ./stage1/cohere/...
 //
 // Run it inside the adamic tree, with the environment the command builds in (ADAMIC_BUILD_CACHE_DIR,
-// ADAMIC_BUILD_OUTPUT_DIR, GOFLAGS). Workshop's tree builder sets ADAMIC_BUILD_STORE=traced, which refuses any product
-// built outside a trace; what settles stays in the cache, which Loom ships, read sets and all, and nothing is written
-// to the store. With ADAMIC_BUILD_OUTPUT_DIR set, the run reads the cache and writes everything there instead, the
-// trace too, for Loom to copy into the cache. The command runs under strace -f with ADAMIC_BUILD_TRACE naming a trace
-// directory under the build cache (or the output directory), so every process that builds a product marks it in the
-// trace and journals it; the trace streams through a pipe into buildcache.Settle, never to disk.
-// GOENV is off unless set, so go never reads a configuration file in the home directory, which no key can name.
+// ADAMIC_BUILD_OUTPUT_DIR, `GOFLAGS`). Workshop's tree builder sets ADAMIC_BUILD_STORE=traced, which refuses any
+// product built outside a trace; what settles stays in the cache, which Loom ships, read sets and all, and nothing is
+// written to the store. With ADAMIC_BUILD_OUTPUT_DIR set, the run reads the cache and writes everything there instead,
+// the trace too, for Loom to copy into the cache. The command runs under strace -f with ADAMIC_BUILD_TRACE naming a
+// trace directory under the build cache (or the output directory), so every process that builds a product marks it in
+// the trace and journals it; the trace streams through a pipe into buildcache.Settle, never to disk.
+// `GOENV` is off unless set, so go never reads a configuration file in the home directory, which no key can name.
 //
-// The tree is taken as git sees it (HEAD, status, each submodule) before the run and after: a read set is valued when
+// The tree is taken as git sees it (`HEAD`, status, each submodule) before the run and after: a read set is valued when
 // the run ends, so a run whose tree changed meanwhile refuses every product, as does one that wrote into the tree.
 // traced -tree-state <file> takes it and writes it to the file, nothing more; a run with ADAMIC_TRACE_TREE_STATE naming
 // that file starts from it rather than taking its own (Loom's build-tree, once for each wave of product tests that
@@ -74,8 +74,7 @@ var straceArguments = []string{"-f", "--seccomp-bpf", "--decode-fds=path", "-q",
 
 func main() {
 	flag.Usage = func() {
-		fmt.Fprintln(
-			os.Stderr,
+		complain(
 			"usage: traced -- <command> [arguments...]\n       traced -tree-state <file>\n       traced -machinery < paths",
 		)
 		flag.PrintDefaults()
@@ -97,16 +96,21 @@ func main() {
 			os.Exit(2)
 		}
 		if printMachineryError := printMachinery(os.Stdin, os.Stdout); printMachineryError != nil {
-			fmt.Fprintln(os.Stderr, "traced:", printMachineryError)
+			complain("traced:", printMachineryError)
 			os.Exit(2)
 		}
 		return
 	}
 	if *treeState != "" && flag.NArg() == 0 {
 		if writeTreeStateError := writeTreeState(*treeState); writeTreeStateError != nil {
-			fmt.Fprintln(os.Stderr, "traced:", writeTreeStateError)
+			complain("traced:", writeTreeStateError)
 			if errors.Is(writeTreeStateError, buildcache.ErrSourceNotClosed) {
-				exitNeverStarted(traceReport(), writeTreeStateError)
+				report, traceReportError := traceReport()
+				if traceReportError != nil {
+					complain("traced:", traceReportError)
+					os.Exit(2)
+				}
+				exitNeverStarted(report, writeTreeStateError)
 			}
 			os.Exit(2)
 		}
@@ -116,30 +120,43 @@ func main() {
 		flag.Usage()
 		os.Exit(2)
 	}
-	report := traceReport()
+	report, traceReportError := traceReport()
+	if traceReportError != nil {
+		complain("traced:", traceReportError)
+		os.Exit(2)
+	}
 	if report != "" {
 		if writeError := os.WriteFile(report, nil, 0o644); writeError != nil {
-			fmt.Fprintln(os.Stderr, "traced: ADAMIC_TRACE_REPORT:", writeError)
+			complain("traced: ADAMIC_TRACE_REPORT:", writeError)
 			os.Exit(2)
 		}
 	}
 	status, runError := run(flag.Args(), report)
 	if runError != nil {
-		fmt.Fprintln(os.Stderr, "traced:", runError)
+		complain("traced:", runError)
 		// Only the tree's state before the run is TreeState's own error (Settle words the state after it as a lost
 		// line), so a refusal here is one from before strace started anything.
 		if errors.Is(runError, buildcache.ErrSourceNotClosed) {
 			exitNeverStarted(report, runError)
 		}
 		if report != "" {
-			buildcache.WriteReport(
+			if writeReportError := buildcache.WriteReport(
 				report,
 				[]buildcache.Report{{Outcome: buildcache.ReportLost, Reason: "traced: " + runError.Error()}},
-			)
+			); writeReportError != nil {
+				complain("traced: ADAMIC_TRACE_REPORT:", writeReportError)
+			}
 		}
 		os.Exit(2)
 	}
 	os.Exit(status)
+}
+
+// complain writes one line to standard error, where traced says what went wrong and why its status is what it is.
+func complain(words ...any) {
+	// Ignored: standard error is the one place traced can say this, so a write there that fails leaves nowhere else to
+	// say it, and the exit status and the report still carry the verdict.
+	fmt.Fprintln(os.Stderr, words...)
 }
 
 // printMachinery writes each line of paths that names the build machinery, in order, to out.
@@ -167,7 +184,7 @@ func run(command []string, report string) (int, error) {
 	probe := exec.Command("strace", append(append([]string{}, straceArguments...), "-o", "/dev/null", "true")...)
 	if output, combinedOutputError := probe.CombinedOutput(); combinedOutputError != nil {
 		return 0, fmt.Errorf(
-			"this strace can't trace as Settle needs (strace 6 with --seccomp-bpf and --decode-fds=path): %v\n%s",
+			"this strace can't trace as Settle needs (strace 6 with --seccomp-bpf and --decode-fds=path): %w\n%s",
 			combinedOutputError,
 			output,
 		)
@@ -197,22 +214,28 @@ func run(command []string, report string) (int, error) {
 		return 0, fmt.Errorf("the tree's state before the run: %w", treeStateBeforeError)
 	}
 	// Settle sees the environment the command runs in: the same cache, the same store, the same trace.
-	os.Setenv("ADAMIC_BUILD_TRACE", directory)
+	if setTraceError := os.Setenv("ADAMIC_BUILD_TRACE", directory); setTraceError != nil {
+		return 0, fmt.Errorf("naming the trace in ADAMIC_BUILD_TRACE: %w", setTraceError)
+	}
 	if os.Getenv("GOENV") == "" {
-		os.Setenv("GOENV", "off")
+		if setGoEnvironmentError := os.Setenv("GOENV", "off"); setGoEnvironmentError != nil {
+			return 0, fmt.Errorf("turning GOENV off: %w", setGoEnvironmentError)
+		}
 	}
 	type settled struct {
-		settlement buildcache.Settlement
-		err        error
+		settlement  buildcache.Settlement
+		settleError error
 	}
 	done := make(chan settled, 1)
 	go func() {
 		// Opening blocks until strace opens the pipe to write; the trace ends when strace exits.
 		reader, openError := os.Open(pipe)
 		if openError != nil {
-			done <- settled{err: openError}
+			done <- settled{settleError: openError}
 			return
 		}
+		// Ignored: this is the read end of the trace's pipe, closed once Settle has read it to its end or given up on
+		// it, so a failing close loses nothing Settle read and changes nothing it decided.
 		defer reader.Close()
 		settlement, settleError := buildcache.Settle(directory, reader, before, report)
 		done <- settled{settlement, settleError}
@@ -229,6 +252,8 @@ func run(command []string, report string) (int, error) {
 		if !errors.As(runError, &exit) {
 			// strace never opened the pipe: open it ourselves so the reader ends.
 			if writer, openError := os.OpenFile(pipe, os.O_WRONLY, 0); openError == nil {
+				// Ignored: nothing is written through this end, and the descriptor is released even when close
+				// reports an error, so the reader still sees the pipe end.
 				writer.Close()
 			}
 			<-done
@@ -237,8 +262,8 @@ func run(command []string, report string) (int, error) {
 		status = exit.ExitCode()
 	}
 	result := <-done
-	if result.err != nil {
-		return 0, fmt.Errorf("settling %s: %v", directory, result.err)
+	if result.settleError != nil {
+		return 0, fmt.Errorf("settling %s: %w", directory, result.settleError)
 	}
 	// strace exits with the command's status, but exits 1 when ptrace(PTRACE_LISTEN) fails on a tracee already gone,
 	// which loses nothing: a tracee still running would never have been resumed, and the run couldn't have ended
@@ -246,18 +271,17 @@ func run(command []string, report string) (int, error) {
 	// run's status is the command's own exit, as the trace holds it. After any other complaint of strace's, the trace
 	// may be missing events, so strace's status stands and the run reads as failed.
 	if result.settlement.CommandExited && status != result.settlement.CommandStatus && complaints.onlyListen() {
-		fmt.Fprintf(
-			os.Stderr,
-			"traced: strace exited %d after %d failed PTRACE_LISTEN on tracees already gone; the command exited %d, the run's status\n",
+		complain(fmt.Sprintf(
+			"traced: strace exited %d after %d failed PTRACE_LISTEN on tracees already gone; the command exited %d, the run's status",
 			status,
 			len(complaints.lines),
 			result.settlement.CommandStatus,
-		)
+		))
 		status = result.settlement.CommandStatus
 	}
 	lost := tracerLost(result.settlement.CommandExited, status, complaints)
 	if lost != "" {
-		fmt.Fprintln(os.Stderr, "traced:", lost)
+		complain("traced:", lost)
 		result.settlement.Reports = append(
 			[]buildcache.Report{{Outcome: buildcache.ReportLost, Reason: "traced: " + lost}},
 			result.settlement.Reports...,
@@ -265,7 +289,7 @@ func run(command []string, report string) (int, error) {
 	}
 	if report != "" {
 		if writeReportError := buildcache.WriteReport(report, result.settlement.Reports); writeReportError != nil {
-			return 0, fmt.Errorf("ADAMIC_TRACE_REPORT: %v", writeReportError)
+			return 0, fmt.Errorf("ADAMIC_TRACE_REPORT: %w", writeReportError)
 		}
 	}
 	lines := append(append([]string{}, result.settlement.Settled...), result.settlement.Refused...)
@@ -273,14 +297,20 @@ func run(command []string, report string) (int, error) {
 		lines = append(lines, result.settlement.TestReads)
 	}
 	text := strings.Join(lines, "\n") + "\n"
-	os.WriteFile(filepath.Join(directory, "settled.txt"), []byte(text), 0o644)
-	fmt.Print(text)
-	fmt.Printf(
-		"traced: %d settled, %d refused; journal and report in %s\n",
+	// The products settled and the report is written, so neither copy of these lines below decides the run: one
+	// that can't be written is said on standard error and the run's status stands.
+	if writeError := os.WriteFile(filepath.Join(directory, "settled.txt"), []byte(text), 0o644); writeError != nil {
+		complain("traced: settled.txt:", writeError)
+	}
+	if _, printError := fmt.Printf(
+		"%straced: %d settled, %d refused; journal and report in %s\n",
+		text,
 		len(result.settlement.Settled),
 		len(result.settlement.Refused),
 		directory,
-	)
+	); printError != nil {
+		complain("traced: printing what settled:", printError)
+	}
 	if lost != "" {
 		return 2, nil
 	}
@@ -306,16 +336,18 @@ func writeTreeState(path string) error {
 
 // traceReport is the file ADAMIC_TRACE_REPORT names, made absolute, or "". The variable is unset, so nothing the
 // command runs sees it, or can find the report traced writes its verdict to; traced passes the path on (Settle) rather
-// than read the variable again.
-func traceReport() string {
+// than read the variable again. A variable that can't be unset is its error.
+func traceReport() (string, error) {
 	report := os.Getenv("ADAMIC_TRACE_REPORT")
-	os.Unsetenv("ADAMIC_TRACE_REPORT")
+	if unsetError := os.Unsetenv("ADAMIC_TRACE_REPORT"); unsetError != nil {
+		return "", fmt.Errorf("ADAMIC_TRACE_REPORT: %w", unsetError)
+	}
 	if report != "" {
 		if absolute, absolutePathError := filepath.Abs(report); absolutePathError == nil {
 			report = absolute
 		}
 	}
-	return report
+	return report, nil
 }
 
 // exitNeverStarted ends traced before it started any command, the source being unpacked and not proven closed
@@ -329,14 +361,14 @@ func exitNeverStarted(report string, sourceError error) {
 // stderr: exit 4 never stands without the line that says the command never started.
 func neverStarted(report string, sourceError error) int {
 	if report == "" {
-		fmt.Fprintln(os.Stderr, "traced: no ADAMIC_TRACE_REPORT to say the command never started")
+		complain("traced: no ADAMIC_TRACE_REPORT to say the command never started")
 		return 2
 	}
 	if writeError := buildcache.WriteReport(
 		report,
 		[]buildcache.Report{{Outcome: buildcache.ReportNeverStarted, Reason: "traced: " + sourceError.Error()}},
 	); writeError != nil {
-		fmt.Fprintln(os.Stderr, "traced: ADAMIC_TRACE_REPORT:", writeError)
+		complain("traced: ADAMIC_TRACE_REPORT:", writeError)
 		return 2
 	}
 	return 4
@@ -348,13 +380,15 @@ func neverStarted(report string, sourceError error) int {
 // either way, so nothing the command runs sees it, or keys the file it names.
 func treeStateBefore(take func() (string, error)) (string, error) {
 	path := os.Getenv("ADAMIC_TRACE_TREE_STATE")
-	os.Unsetenv("ADAMIC_TRACE_TREE_STATE")
+	if unsetError := os.Unsetenv("ADAMIC_TRACE_TREE_STATE"); unsetError != nil {
+		return "", fmt.Errorf("ADAMIC_TRACE_TREE_STATE: %w", unsetError)
+	}
 	if path == "" {
 		return take()
 	}
 	state, readError := os.ReadFile(path)
 	if readError != nil {
-		return "", fmt.Errorf("ADAMIC_TRACE_TREE_STATE: %v", readError)
+		return "", fmt.Errorf("ADAMIC_TRACE_TREE_STATE: %w", readError)
 	}
 	if len(state) == 0 {
 		return "", fmt.Errorf("ADAMIC_TRACE_TREE_STATE: %s holds no state", path)
@@ -402,7 +436,7 @@ func (complaints *straceComplaints) Write(data []byte) (int, error) {
 
 var listenFailed = regexp.MustCompile(`^strace: ptrace\(PTRACE_LISTEN,pid:\d+,sig:\d+\): Input/output error$`)
 
-// onlyListen says strace complained, and only of PTRACE_LISTEN failing with EIO.
+// onlyListen says strace complained, and only of PTRACE_LISTEN failing with `EIO`.
 func (complaints *straceComplaints) onlyListen() bool {
 	for _, line := range complaints.lines {
 		if !listenFailed.MatchString(line) {

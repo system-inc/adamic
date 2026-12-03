@@ -21,9 +21,9 @@ func Name() string {
 
 // Resolve selects the compiler's declared constants without importing the compiler
 // (the scratch lower overlay itself imports this package).
-func Resolve[T ~string](commonJSBundle, ecmaScript T) T {
+func Resolve[T ~string](commonJsBundle, ecmaScript T) T {
 	if Name() == "EcmaScript" {
 		return ecmaScript
 	}
-	return commonJSBundle
+	return commonJsBundle
 }

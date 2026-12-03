@@ -36,7 +36,7 @@ func TestWASITargetFlags(test *testing.T) {
 // Not parallel: test.Setenv changes the process environment variable WASI_SYSROOT.
 func TestWASIRefusesUnsupportedOptions(test *testing.T) {
 	test.Setenv("WASI_SYSROOT", test.TempDir())
-	// Each refusal by its own words: past them a WASI build fails anyway on the empty sysroot's missing SDK clang, so
+	// Each refusal by its own words: past them a `WASI` build fails anyway on the empty sysroot's missing SDK clang, so
 	// an error alone can't tell a dropped refusal from a kept one.
 	for _, refusal := range []struct {
 		options Options
@@ -126,9 +126,9 @@ func TestValidateOptionsTakesTheTable(test *testing.T) {
 
 // An empty target is the build's own triple, read from `GOOS` and `GOARCH`, and this process's platform only where
 // they're unset; a build for a darwin platform not the host's is refused by name, and one for a platform the table has
-// no row for names it. Mutants: BuildPlatform reading runtime.GOOS and runtime.GOARCH alone; the darwin refusal
+// no row for names it. Mutants: BuildPlatform reading `runtime.GOOS` and `runtime.GOARCH` alone; the darwin refusal
 // dropped.
-// Not parallel: test.Setenv changes the process environment variables GOOS and GOARCH.
+// Not parallel: test.Setenv changes the process environment variables `GOOS` and `GOARCH`.
 func TestAnEmptyTargetIsTheBuildsTriple(test *testing.T) {
 	test.Setenv("GOOS", "")
 	test.Setenv("GOARCH", "")
@@ -147,7 +147,10 @@ func TestAnEmptyTargetIsTheBuildsTriple(test *testing.T) {
 	for _, arch := range []string{"amd64", "arm64"} {
 		test.Setenv("GOOS", "linux")
 		test.Setenv("GOARCH", arch)
-		triple, _ := toolchain.Triple("linux", arch)
+		triple, tripleError := toolchain.Triple("linux", arch)
+		if tripleError != nil {
+			test.Fatal(tripleError)
+		}
 		if resolved, resolveTargetError := ResolveTarget(
 			Options{},
 		); resolveTargetError != nil || resolved.Target != triple {
@@ -200,7 +203,7 @@ func TestAnEmptyTargetIsTheBuildsTriple(test *testing.T) {
 // that arch is pinned yet, and without one clang would compile against this host's C library and headers (#5xsd2ha).
 // TestACrossBuildKeysTheBuildsArch holds such a build's flags and keys; this holds that it never builds. Mutant: the
 // linux branch of NativeTargetRefusal dropped, and the build is taken.
-// Not parallel: test.Setenv changes the process environment variables GOOS and GOARCH.
+// Not parallel: test.Setenv changes the process environment variables `GOOS` and `GOARCH`.
 func TestALinuxCrossBuildIsRefusedUntilItsSysrootIsPinned(test *testing.T) {
 	other := map[string]string{"amd64": "arm64", "arm64": "amd64"}[goruntime.GOARCH]
 	if goruntime.GOOS != "linux" || other == "" {
@@ -245,7 +248,7 @@ func TestALinuxCrossBuildIsRefusedUntilItsSysrootIsPinned(test *testing.T) {
 // which buildPlatformOf is handed since the process's own environment holds only one, the last one wins in both. Mutant
 // C: buildPlatformOf reading os.Getenv rather than its list, which keeps every case but the list's, where it reads this
 // process's.
-// Not parallel: test.Setenv changes the process environment variables GOOS and GOARCH.
+// Not parallel: test.Setenv changes the process environment variables `GOOS` and `GOARCH`.
 func TestATargetsPlatformIsToolchainsPlatform(test *testing.T) {
 	for _, setting := range []struct{ goos, goarch string }{{"linux", "arm64"}, {"darwin", "amd64"}, {"", ""}} {
 		test.Setenv("GOOS", setting.goos)
@@ -264,8 +267,11 @@ func TestATargetsPlatformIsToolchainsPlatform(test *testing.T) {
 			)
 		}
 	}
-	os.Unsetenv("GOOS")
-	os.Unsetenv("GOARCH")
+	for _, name := range []string{"GOOS", "GOARCH"} {
+		if unsetError := os.Unsetenv(name); unsetError != nil {
+			test.Fatal(unsetError)
+		}
+	}
 	if goos, goarch := BuildPlatform(); goos != goruntime.GOOS || goarch != goruntime.GOARCH {
 		test.Errorf(
 			"unset, native's platform is %s/%s, want this process's %s/%s",
@@ -300,7 +306,7 @@ func TestATargetsPlatformIsToolchainsPlatform(test *testing.T) {
 // native program key one, by Flags and the compiler's report, with no platform part of their own, so the triple
 // Flags passes as --target is the only thing that tells the two arches apart. Mutant A: Flags without the --target, and
 // the two keys collide here.
-// Not parallel: test.Setenv changes the process environment variables GOOS and GOARCH.
+// Not parallel: test.Setenv changes the process environment variables `GOOS` and `GOARCH`.
 func TestAProductKeysEachArchApart(test *testing.T) {
 	repository, absolutePathError := filepath.Abs("../..")
 	if absolutePathError != nil {
@@ -329,8 +335,8 @@ func TestAProductKeysEachArchApart(test *testing.T) {
 // and keys it in the runtime archive's key, as this machine and as every machine spell it, with that arch as the key's
 // platform: an arm64 build on an amd64 box holds aarch64-linux-gnu and arm64, never x86_64-linux-gnu or amd64. The
 // archive's key is read from its parts, with no clang run, since this host has no headers for the other arch. Mutant B:
-// BuildPlatform returning runtime.GOARCH always, so the cross build keys as this host's arch, and this goes red.
-// Not parallel: test.Setenv changes the process environment variables GOOS and GOARCH.
+// BuildPlatform returning `runtime.GOARCH` always, so the cross build keys as this host's arch, and this goes red.
+// Not parallel: test.Setenv changes the process environment variables `GOOS` and `GOARCH`.
 func TestACrossBuildKeysTheBuildsArch(test *testing.T) {
 	other := map[string]string{"amd64": "arm64", "arm64": "amd64"}[goruntime.GOARCH]
 	if other == "" {

@@ -47,12 +47,13 @@ const FileName = ".gitmodules"
 // the deprecated [submodule.name] header, a path that is absolute or climbs out with "..", and a
 // section with no path, which git itself ignores and which can't be found.
 func Parse(content []byte) ([]Submodule, error) {
-	content = bytes.TrimPrefix(content, []byte("\xef\xbb\xbf"))
+	// unmarked is content without a leading byte-order mark, which git reads past.
+	unmarked := bytes.TrimPrefix(content, []byte("\xef\xbb\xbf"))
 	var submodules []Submodule
 	// current is the index in submodules of the section being read, or -1 inside any other section.
 	current := -1
 	section := ""
-	for index, line := range strings.Split(string(content), "\n") {
+	for index, line := range strings.Split(string(unmarked), "\n") {
 		number := index + 1
 		line = strings.TrimSuffix(line, "\r")
 		rest := strings.TrimLeft(line, " \t")
@@ -62,7 +63,7 @@ func Parse(content []byte) ([]Submodule, error) {
 		if rest[0] == '[' {
 			name, subsection, quoted, parseHeaderError := parseHeader(rest)
 			if parseHeaderError != nil {
-				return nil, fmt.Errorf("line %d: %v: %s", number, parseHeaderError, line)
+				return nil, fmt.Errorf("line %d: %w: %s", number, parseHeaderError, line)
 			}
 			section = name
 			current = -1
@@ -82,7 +83,7 @@ func Parse(content []byte) ([]Submodule, error) {
 		}
 		key, value, hasValue, parseVariableError := parseVariable(rest)
 		if parseVariableError != nil {
-			return nil, fmt.Errorf("line %d: %v: %s", number, parseVariableError, line)
+			return nil, fmt.Errorf("line %d: %w: %s", number, parseVariableError, line)
 		}
 		if section == "" {
 			return nil, fmt.Errorf("line %d: a key before any section: %s", number, line)
@@ -99,7 +100,7 @@ func Parse(content []byte) ([]Submodule, error) {
 		}
 		cleaned, cleanPathError := cleanPath(value)
 		if cleanPathError != nil {
-			return nil, fmt.Errorf("line %d: submodule %q: %v", number, submodules[current].Name, cleanPathError)
+			return nil, fmt.Errorf("line %d: submodule %q: %w", number, submodules[current].Name, cleanPathError)
 		}
 		submodules[current].Path = cleaned
 	}
@@ -271,7 +272,7 @@ func Read(root string) ([]Submodule, error) {
 	}
 	top, parseError := Parse(content)
 	if parseError != nil {
-		return nil, fmt.Errorf("%s: %v", filepath.Join(root, FileName), parseError)
+		return nil, fmt.Errorf("%s: %w", filepath.Join(root, FileName), parseError)
 	}
 	all := top
 	for next := 0; next < len(all); next++ {
@@ -286,7 +287,7 @@ func Read(root string) ([]Submodule, error) {
 		}
 		inner, parseError := Parse(content)
 		if parseError != nil {
-			return nil, fmt.Errorf("%s: %v", filepath.Join(root, filepath.FromSlash(declared)), parseError)
+			return nil, fmt.Errorf("%s: %w", filepath.Join(root, filepath.FromSlash(declared)), parseError)
 		}
 		for _, submodule := range inner {
 			submodule.Path = path.Join(enclosing.Path, submodule.Path)
@@ -345,7 +346,7 @@ func Path(root, name string) (string, error) {
 	}
 	submodule, findError := Find(submodules, name)
 	if findError != nil {
-		return "", fmt.Errorf("%s: %v", root, findError)
+		return "", fmt.Errorf("%s: %w", root, findError)
 	}
 	return submodule.Path, nil
 }

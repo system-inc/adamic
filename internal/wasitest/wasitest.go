@@ -13,7 +13,7 @@ import (
 	"testing"
 )
 
-// sysrootVariable names the WASI SDK's sysroot, which every wasm32-wasi build reads (native's ValidateOptions refuses
+// sysrootVariable names the `WASI` SDK's sysroot, which every wasm32-wasi build reads (native's ValidateOptions refuses
 // the target without it) and whose SDK's clang sits beside it.
 const sysrootVariable = "WASI_SYSROOT"
 

@@ -43,7 +43,10 @@ func TestPublishedCopyModeIsPrivate(test *testing.T) {
 	runError := command.Run()
 	closeError := log.Close()
 	if runError != nil {
-		text, _ := os.ReadFile(logPath)
+		text, readError := os.ReadFile(logPath)
+		if readError != nil {
+			test.Fatalf("generator failed: %v, and its log can't be read: %v", runError, readError)
+		}
 		test.Fatalf("generator failed: %v\n%s", runError, text)
 	}
 	if closeError != nil {
