@@ -364,8 +364,9 @@ func changeEachInput(
 		previous = fresh
 		for _, way := range []string{"cold"} {
 			test.Setenv("ADAMIC_BUILD_CACHE_DIR", cold)
+			// Before the first build nothing has written the log yet: an absent log is an empty one.
 			before, readError := os.ReadFile(log)
-			if readError != nil {
+			if readError != nil && !errors.Is(readError, fs.ErrNotExist) {
 				test.Fatal(readError)
 			}
 			// Each step changed the tree under this process, which a unit's never does: key it afresh.
