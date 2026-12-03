@@ -230,6 +230,8 @@ func (mainEngine *engine) runFilter(filter string, limit int, classifyOnly bool)
 		<-ready[index]
 		report.add(results[index])
 		if (index+1)%50 == 0 || index+1 == len(files) {
+			// Ignored: progress is for whoever watches the run, and the report it counts toward is written
+			// separately, with its write checked.
 			fmt.Fprintf(mainEngine.log, "%s %d/%d pass=%d fail=%d refused=%d crashed=%d skipped=%d\n",
 				filter, index+1, len(files), report.Pass, report.Fail, report.Refused, report.Crashed, report.Skipped)
 		}
@@ -248,6 +250,15 @@ func (mainEngine *engine) programDirectory(test classified) string {
 	return filepath.Join(mainEngine.cache.directory, "programs", cacheKey(test.Program, mainEngine.nodeContext))
 }
 
+var nativeEnvironment = []string{
+	// Leaks off: decide reads a pass from both exits and stdout and stderr, and with abort_on_error a leak report would
+	// end a passing test on `SIGABRT`, a crash. A known exception to "under sanitizers means leaks too" (#anpw271).
+	"ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:halt_on_error=1",
+	"UBSAN_OPTIONS=halt_on_error=1:abort_on_error=1",
+}
+
+const outputLimit = 256 << 10
+
 func (mainEngine *engine) attempt(test classified) result {
 	profile := mainEngine.profile.begin(test.Path, mainEngine.worker)
 	defer profile.finish()
@@ -262,22 +273,24 @@ func (mainEngine *engine) attempt(test classified) result {
 			return base
 		}
 	}
-	lock, err := os.OpenFile(filepath.Join(directory, ".lock"), os.O_CREATE|os.O_RDWR, 0o600)
-	if err != nil && directory != mainEngine.work {
+	lock, openLockError := os.OpenFile(filepath.Join(directory, ".lock"), os.O_CREATE|os.O_RDWR, 0o600)
+	if openLockError != nil && directory != mainEngine.work {
 		directory = mainEngine.work
-		lock, err = os.OpenFile(filepath.Join(directory, ".lock"), os.O_CREATE|os.O_RDWR, 0o600)
+		lock, openLockError = os.OpenFile(filepath.Join(directory, ".lock"), os.O_CREATE|os.O_RDWR, 0o600)
 	}
-	if err != nil {
+	if openLockError != nil {
 		base.Kind = outcomeCrashed
-		base.Reason = err.Error()
+		base.Reason = openLockError.Error()
 		return base
 	}
+	// Ignored: the lock file is never written, so closing it can lose nothing, and the close releases its lock.
 	defer lock.Close()
 	if flockError := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); flockError != nil {
 		base.Kind = outcomeCrashed
 		base.Reason = flockError.Error()
 		return base
 	}
+	// Ignored: the deferred close just after this releases the lock whether or not the unlock took.
 	defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
 	typescript := filepath.Join(directory, "program.a")
 	module := filepath.Join(directory, "program.mts")
@@ -331,13 +344,18 @@ func (mainEngine *engine) attempt(test classified) result {
 	binary := filepath.Join(directory, "program.bin")
 	options := native_runtime.Options{Sanitize: true}
 	var library string
+	var runtimeLibraryError error
 	if mainEngine.runtimeLibrary != nil {
-		library, err = mainEngine.runtimeLibrary(lowered.Stdout, options)
+		library, runtimeLibraryError = mainEngine.runtimeLibrary(lowered.Stdout, options)
 	} else {
-		library, err = native_runtime.RuntimeLibraryForSource(mainEngine.include, lowered.Stdout, options)
+		library, runtimeLibraryError = native_runtime.RuntimeLibraryForSource(
+			mainEngine.include,
+			lowered.Stdout,
+			options,
+		)
 	}
-	if err != nil {
-		base.Kind, base.Reason = outcomeCrashed, err.Error()
+	if runtimeLibraryError != nil {
+		base.Kind, base.Reason = outcomeCrashed, runtimeLibraryError.Error()
 		return base
 	}
 	arguments := append(
@@ -376,6 +394,7 @@ func (mainEngine *engine) attempt(test classified) result {
 			linkFailed = true
 			return linked, false
 		}
+		// Ignored: a binary left behind sits in this program's own directory, where its next link writes over it.
 		defer os.Remove(binary)
 		return profile.command(
 			"native",
@@ -453,36 +472,34 @@ func dependentProgram(program string) bool {
 	return importedProgram.MatchString(codeOnly(program)) || referencedProgram.MatchString(program)
 }
 
-var nativeEnvironment = []string{
-	// Leaks off: decide reads a pass from both exits and stdout and stderr, and with abort_on_error a leak report would
-	// end a passing test on SIGABRT, a crash. A known exception to "under sanitizers means leaks too" (#anpw271).
-	"ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:halt_on_error=1",
-	"UBSAN_OPTIONS=halt_on_error=1:abort_on_error=1",
-}
-
-const outputLimit = 256 << 10
-
 // Test programs get a CPU budget; time waiting for a core does not spend it.
 // Keep a wall-clock backstop for programs that block without consuming CPU.
-func runProgram(cpuLimit time.Duration, extra []string, name string, args ...string) execution {
+func runProgram(cpuLimit time.Duration, extra []string, name string, programArguments ...string) execution {
 	seconds := int64((cpuLimit + time.Second - 1) / time.Second)
-	// Set only the soft limit so the kernel delivers SIGXCPU, not SIGKILL.
+	// Set only the soft limit so the kernel delivers `SIGXCPU`, not `SIGKILL`.
 	wrapper := fmt.Sprintf(`ulimit -S -t %d || exit; exec "$0" "$@"`, seconds)
-	arguments := append([]string{"-c", wrapper, name}, args...)
+	arguments := append([]string{"-c", wrapper, name}, programArguments...)
 	return runCommand(2*time.Minute, extra, "/bin/sh", arguments...)
 }
 
-func runCommand(timeout time.Duration, extra []string, name string, args ...string) execution {
-	return runCommandWithLimit(timeout, extra, outputLimit, name, args...)
+func runCommand(timeout time.Duration, extra []string, name string, arguments ...string) execution {
+	return runCommandWithLimit(timeout, extra, outputLimit, name, arguments...)
 }
 
 // Generated C is an artifact, not program output: give it room, and never compile a truncated one.
-func runCommandWithLimit(timeout time.Duration, extra []string, limit int, name string, args ...string) execution {
+func runCommandWithLimit(
+	timeout time.Duration,
+	extra []string,
+	limit int,
+	name string,
+	arguments ...string,
+) execution {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	command := exec.CommandContext(timeoutContext, name, args...)
+	command := exec.CommandContext(timeoutContext, name, arguments...)
 	command.Env = childEnvironment(extra...)
-	var stdout, stderr limitedBuffer
+	var stdout limitedBuffer
+	var stderr limitedBuffer
 	stdout.limit = limit
 	stderr.limit = limit
 	captureToError := childguard.CaptureTo(timeoutContext, command, &stdout, &stderr)
@@ -503,7 +520,7 @@ func runCommandWithLimit(timeout time.Duration, extra []string, limit int, name 
 	exit, isExit := captureToError.(*exec.ExitError)
 	if !isExit {
 		result.Exit = -1
-		result.Stderr = result.Stderr + captureToError.Error()
+		result.Stderr += captureToError.Error()
 		return result
 	}
 	if status, ok := exit.Sys().(syscall.WaitStatus); ok {
@@ -527,27 +544,24 @@ func runCommandWithLimit(timeout time.Duration, extra []string, limit int, name 
 // limitedBuffer keeps the start of a stream and drops the rest, so a test that prints without end
 // cannot fill memory before its timeout.
 type limitedBuffer struct {
-	buf      bytes.Buffer
+	kept     bytes.Buffer
 	limit    int
 	exceeded bool
 }
 
 func (buffer *limitedBuffer) Write(data []byte) (int, error) {
 	written := len(data)
-	room := buffer.limit - buffer.buf.Len()
+	room := buffer.limit - buffer.kept.Len()
 	if written > room {
 		buffer.exceeded = true
 	}
 	if room > 0 {
-		if len(data) > room {
-			data = data[:room]
-		}
-		_, _ = buffer.buf.Write(data)
+		buffer.kept.Write(data[:min(len(data), room)])
 	}
 	return written, nil
 }
 
-func (buffer *limitedBuffer) String() string { return buffer.buf.String() }
+func (buffer *limitedBuffer) String() string { return buffer.kept.String() }
 
 func listTests(test262 string, filter string) ([]string, error) {
 	root := filepath.Join(test262, "test")
@@ -737,7 +751,7 @@ func test262Commit(test262 string) string {
 	return strings.TrimSpace(string(output))
 }
 
-func writeJSON(writer io.Writer, document reportDocument) error {
+func writeJson(writer io.Writer, document reportDocument) error {
 	encoded, encodeError := json.MarshalIndent(document, "", "  ")
 	if encodeError != nil {
 		return encodeError
@@ -749,21 +763,21 @@ func writeJSON(writer io.Writer, document reportDocument) error {
 // The normal worker does not execute the backup compiler. Build it only if worker transport
 // fails, once across all workers, so isolation still has the original diagnostic fallback.
 type compilerFallback struct {
-	once sync.Once
-	err  error
+	once       sync.Once
+	buildError error
 }
 
 func (mainEngine *engine) fallbackCompile(path string) execution {
 	if mainEngine.fallback != nil && mainEngine.inProcess {
 		mainEngine.fallback.once.Do(func() {
 			if mainEngine.buildAdamic == nil {
-				mainEngine.fallback.err = fmt.Errorf("this engine has no stage 0 compiler to fall back to")
+				mainEngine.fallback.buildError = fmt.Errorf("this engine has no stage 0 compiler to fall back to")
 				return
 			}
-			mainEngine.fallback.err = mainEngine.buildAdamic(mainEngine.adamic)
+			mainEngine.fallback.buildError = mainEngine.buildAdamic(mainEngine.adamic)
 		})
-		if mainEngine.fallback.err != nil {
-			return execution{Exit: -1, Stderr: mainEngine.fallback.err.Error()}
+		if mainEngine.fallback.buildError != nil {
+			return execution{Exit: -1, Stderr: mainEngine.fallback.buildError.Error()}
 		}
 	}
 	return runCommandWithLimit(2*time.Minute, nil, 16<<20, mainEngine.adamic, "c", path)

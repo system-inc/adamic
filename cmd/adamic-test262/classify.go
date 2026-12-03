@@ -33,7 +33,7 @@ type classified struct {
 // classify decides whether a test is attempted. Skipped tests are the ones Adamic will not learn
 // from by compiling: a feature 0.1 refuses or has not built (Proxy, Symbol, eval, with, getters,
 // async, and the same kind of thing), a negative parse or early error (test262's phase "parse"
-// covers both, per INTERPRETING.md; an older "early" is kept), a negative resolution, or a harness
+// covers both, per `INTERPRETING.md`; an older "early" is kept), a negative resolution, or a harness
 // include the prelude cannot stand in for. A missing library method is not skipped. It is attempted,
 // and the refusal reason is what the library waves measure.
 //

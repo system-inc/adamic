@@ -20,7 +20,7 @@
 // != where both sides already have the same type, and throw new Test262Error to throw new Error
 // when nothing observes the constructor. The checkout is not modified.
 //
-// -jobs defaults to GOMAXPROCS. Reports and progress lines retain serial order. The runtime is
+// -jobs defaults to `GOMAXPROCS`. Reports and progress lines retain serial order. The runtime is
 // cached per source/toolchain/flag set, with the address and undefined-behavior sanitizers.
 // Successful C generation, Node and native observations are cached under the user cache directory,
 // with exact program,
@@ -28,6 +28,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -51,7 +52,7 @@ func run(arguments []string) (exit int) {
 		"",
 		"write phase durations, cache hits and worker timeline to this JSON file",
 	)
-	asJSON := flags.Bool("json", false, "write the report as JSON on stdout; the table goes to stderr")
+	asJson := flags.Bool("json", false, "write the report as JSON on stdout; the table goes to stderr")
 	classifyOnly := flags.Bool("classify-only", false, "classify every test and do not compile or run")
 	adapt := flags.Bool(
 		"adapt",
@@ -66,10 +67,12 @@ func run(arguments []string) (exit int) {
 	jobs := flags.Int("jobs", runtime.GOMAXPROCS(0), "number of concurrent tests")
 	limit := flags.Int("limit", 0, "run at most this many attempted tests per filter (0 is all)")
 	flags.Usage = func() {
-		fmt.Fprintf(os.Stderr, "usage: adamic-test262 [flags] <filter>...\n\n")
-		fmt.Fprintf(
+		// Ignored: stderr is the last place left to report on, and the exit code says the arguments were wrong
+		// either way.
+		fmt.Fprint(
 			os.Stderr,
-			"  filter is a directory under test262's test/, like built-ins/String/prototype/padStart\n\n",
+			"usage: adamic-test262 [flags] <filter>...\n\n"+
+				"  filter is a directory under test262's test/, like built-ins/String/prototype/padStart\n\n",
 		)
 		flags.PrintDefaults()
 	}
@@ -77,8 +80,7 @@ func run(arguments []string) (exit int) {
 		return 2
 	}
 	if *jobs < 1 {
-		fmt.Fprintln(os.Stderr, "jobs must be positive")
-		return 2
+		return reportFailure(errors.New("jobs must be positive"), 2)
 	}
 	if *test262 == "" || flags.NArg() == 0 {
 		flags.Usage()
@@ -89,8 +91,7 @@ func run(arguments []string) (exit int) {
 		var temporaryDirectoryError error
 		workDirectory, temporaryDirectoryError = os.MkdirTemp("", "adamic-test262-")
 		if temporaryDirectoryError != nil {
-			fmt.Fprintln(os.Stderr, temporaryDirectoryError)
-			return 1
+			return reportFailure(temporaryDirectoryError, 1)
 		}
 	}
 	var profile *runProfile
@@ -98,8 +99,7 @@ func run(arguments []string) (exit int) {
 		profile = newRunProfile()
 		defer func() {
 			if writeError := profile.write(*profilePath); writeError != nil {
-				fmt.Fprintln(os.Stderr, writeError)
-				exit = 1
+				exit = reportFailure(writeError, 1)
 			}
 		}()
 	}
@@ -121,8 +121,7 @@ func run(arguments []string) (exit int) {
 			inProcess,
 		)
 		if prepareModeError != nil {
-			fmt.Fprintln(os.Stderr, prepareModeError)
-			return 1
+			return reportFailure(prepareModeError, 1)
 		}
 	} else {
 		prepared = &engine{test262: *test262, log: os.Stderr, adapt: *adapt}
@@ -134,40 +133,52 @@ func run(arguments []string) (exit int) {
 	for _, filter := range flags.Args() {
 		report, runFilterError := prepared.runFilter(filter, *limit, *classifyOnly)
 		if runFilterError != nil {
-			fmt.Fprintln(os.Stderr, runFilterError)
-			return 1
+			return reportFailure(runFilterError, 1)
 		}
 		document.Filters = append(document.Filters, report)
 	}
-	if *asJSON {
-		printTables(os.Stderr, document)
-		if writeJsonError := writeJSON(os.Stdout, document); writeJsonError != nil {
-			fmt.Fprintln(os.Stderr, writeJsonError)
-			return 1
+	if *asJson {
+		if printError := printTables(os.Stderr, document); printError != nil {
+			return reportFailure(printError, 1)
+		}
+		if writeJsonError := writeJson(os.Stdout, document); writeJsonError != nil {
+			return reportFailure(writeJsonError, 1)
 		}
 		return 0
 	}
-	printTables(os.Stdout, document)
+	if printError := printTables(os.Stdout, document); printError != nil {
+		return reportFailure(printError, 1)
+	}
 	return 0
 }
 
-func printTables(writer io.Writer, document reportDocument) {
+// reportFailure writes problem to stderr for the person who ran the command, and returns exit, the code that tells a
+// script the run failed.
+func reportFailure(problem error, exit int) int {
+	// Ignored: stderr is the last place left to report on, and the exit code says the run failed either way.
+	fmt.Fprintln(os.Stderr, problem)
+	return exit
+}
+
+// printTables writes document's tables to writer in one write, built whole first so a failed write is one error.
+func printTables(writer io.Writer, document reportDocument) error {
+	var tables strings.Builder
 	if document.Commit != "" {
-		fmt.Fprintf(writer, "test262 %s\n", document.Commit)
+		fmt.Fprintf(&tables, "test262 %s\n", document.Commit)
 	}
 	if document.Adapt {
-		fmt.Fprintf(writer, "adapt on\n")
+		fmt.Fprintf(&tables, "adapt on\n")
 	} else {
-		fmt.Fprintf(writer, "adapt off\n")
+		fmt.Fprintf(&tables, "adapt off\n")
 	}
-	fmt.Fprintln(writer)
+	fmt.Fprintln(&tables)
 	for _, filter := range document.Filters {
-		fmt.Fprintf(writer, "%s\n", filter.Path)
+		fmt.Fprintf(&tables, "%s\n", filter.Path)
 		if filter.Unrun > 0 {
-			fmt.Fprintf(writer, "pass %d   fail %d   refused %d   crashed %d   skipped %d   not run %d   total %d\n\n",
+			fmt.Fprintf(&tables, "pass %d   fail %d   refused %d   crashed %d   skipped %d   not run %d   total %d\n\n",
 				filter.Pass, filter.Fail, filter.Refused, filter.Crashed, filter.Skipped, filter.Unrun, filter.Total)
 		} else {
-			fmt.Fprintf(writer, "pass %d   fail %d   refused %d   crashed %d   skipped %d   total %d\n\n",
+			fmt.Fprintf(&tables, "pass %d   fail %d   refused %d   crashed %d   skipped %d   total %d\n\n",
 				filter.Pass, filter.Fail, filter.Refused, filter.Crashed, filter.Skipped, filter.Total)
 		}
 		width := len("directory")
@@ -177,7 +188,7 @@ func printTables(writer io.Writer, document reportDocument) {
 			}
 		}
 		fmt.Fprintf(
-			writer,
+			&tables,
 			"%-*s  %6s  %6s  %8s  %8s  %8s\n",
 			width,
 			"directory",
@@ -189,7 +200,7 @@ func printTables(writer io.Writer, document reportDocument) {
 		)
 		for _, directory := range filter.Directories {
 			fmt.Fprintf(
-				writer,
+				&tables,
 				"%-*s  %6d  %6d  %8d  %8d  %8d\n",
 				width,
 				directory.Path,
@@ -200,34 +211,38 @@ func printTables(writer io.Writer, document reportDocument) {
 				directory.Skipped,
 			)
 		}
-		fmt.Fprintln(writer)
-		printReasons(writer, "refusal reasons", filter.RefusalReasons)
-		printReasons(writer, "skip reasons", filter.SkipReasons)
-		printReasons(writer, "fail reasons", filter.FailReasons)
-		printReasons(writer, "crash reasons", filter.CrashReasons)
-		printReasons(writer, "adaptations", filter.Adaptations)
+		fmt.Fprintln(&tables)
+		printReasons(&tables, "refusal reasons", filter.RefusalReasons)
+		printReasons(&tables, "skip reasons", filter.SkipReasons)
+		printReasons(&tables, "fail reasons", filter.FailReasons)
+		printReasons(&tables, "crash reasons", filter.CrashReasons)
+		printReasons(&tables, "adaptations", filter.Adaptations)
 		if len(filter.Passes) > 0 {
-			fmt.Fprintf(writer, "passes (%d)\n", len(filter.Passes))
+			fmt.Fprintf(&tables, "passes (%d)\n", len(filter.Passes))
 			shown := filter.Passes
 			if len(shown) > 40 {
 				shown = shown[:40]
 			}
 			for _, path := range shown {
-				fmt.Fprintf(writer, "  %s\n", path)
+				fmt.Fprintf(&tables, "  %s\n", path)
 			}
 			if len(filter.Passes) > len(shown) {
-				fmt.Fprintf(writer, "  ... and %d more\n", len(filter.Passes)-len(shown))
+				fmt.Fprintf(&tables, "  ... and %d more\n", len(filter.Passes)-len(shown))
 			}
-			fmt.Fprintln(writer)
+			fmt.Fprintln(&tables)
 		}
 	}
+	if _, writeError := io.WriteString(writer, tables.String()); writeError != nil {
+		return fmt.Errorf("writing the report tables: %w", writeError)
+	}
+	return nil
 }
 
-func printReasons(writer io.Writer, title string, reasons []reasonCount) {
+func printReasons(tables *strings.Builder, title string, reasons []reasonCount) {
 	if len(reasons) == 0 {
 		return
 	}
-	fmt.Fprintf(writer, "%s\n", title)
+	fmt.Fprintf(tables, "%s\n", title)
 	shown := reasons
 	if len(shown) > 15 {
 		shown = shown[:15]
@@ -240,18 +255,18 @@ func printReasons(writer io.Writer, title string, reasons []reasonCount) {
 	}
 	digits := len(fmt.Sprintf("%d", width))
 	for _, reason := range shown {
-		fmt.Fprintf(writer, "  %*d  %s\n", digits, reason.Count, oneLine(reason.Reason))
+		fmt.Fprintf(tables, "  %*d  %s\n", digits, reason.Count, oneLine(reason.Reason))
 	}
 	if len(reasons) > len(shown) {
-		fmt.Fprintf(writer, "  ... and %d more\n", len(reasons)-len(shown))
+		fmt.Fprintf(tables, "  ... and %d more\n", len(reasons)-len(shown))
 	}
-	fmt.Fprintln(writer)
+	fmt.Fprintln(tables)
 }
 
 func oneLine(text string) string {
-	text = strings.ReplaceAll(text, "\n", " ")
-	if len(text) > 160 {
-		return text[:160] + "..."
+	flattened := strings.ReplaceAll(text, "\n", " ")
+	if len(flattened) > 160 {
+		return flattened[:160] + "..."
 	}
-	return text
+	return flattened
 }

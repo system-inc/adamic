@@ -76,7 +76,11 @@ func (cache *resultCache) observe(key string, execute func() (execution, bool)) 
 // Tests exercise disk reuse independently of the integration gate's environment bypass.
 func (cache *resultCache) reuse(key string, execute func() (execution, bool)) execution {
 	value, _ := cache.locks.LoadOrStore(key, &sync.Mutex{})
-	lock := value.(*sync.Mutex)
+	lock, isMutex := value.(*sync.Mutex)
+	if !isMutex {
+		// Invariant: locks holds only what this LoadOrStore stores, a *sync.Mutex for every key.
+		panic(fmt.Sprintf("cache lock for %s is a %T", key, value))
+	}
 	lock.Lock()
 	defer lock.Unlock()
 	path := filepath.Join(cache.directory, key+".json")
@@ -107,11 +111,15 @@ func (cache *resultCache) reuse(key string, execute func() (execution, bool)) ex
 	if temporaryFileError != nil {
 		return result
 	}
+	// Ignored: after the rename the temporary name is gone, so this fails by design; otherwise a failed remove leaves
+	// only a stray dot file that no lookup reads.
 	defer os.Remove(temporary.Name())
 	_, writeError := temporary.Write(contents)
 	closeError := temporary.Close()
 	if writeError == nil && closeError == nil {
-		_ = os.Rename(temporary.Name(), path)
+		// Ignored: the cache is best effort, so a failed rename costs only a miss on the next run, which observes
+		// again.
+		os.Rename(temporary.Name(), path)
 	}
 	return result
 }
@@ -123,7 +131,7 @@ func (cache *resultCache) reuse(key string, execute func() (execution, bool)) ex
 // it. ASAN_OPTIONS and UBSAN_OPTIONS are absent on purpose: the engine sets both for the native run,
 // and nativeEnvironment is already part of the native command's key.
 var resultEnvironment = []string{
-	// The compiler is a Go process, and GODEBUG switches runtime and standard library behavior.
+	// The compiler is a Go process, and `GODEBUG` switches runtime and standard library behavior.
 	"GODEBUG",
 	// clang finds the linker through PATH, and the sanitizers find the symbolizer whose frames are
 	// part of a crash's stderr through it. Builder's resolver will name these tools instead.
@@ -216,9 +224,9 @@ func resolveTools() (runnerTools, error) {
 // prepareCache derives the execution context every observation is keyed under. root is the checkout
 // under test, as prepareMode gets it, and tools are the programs its runs execute.
 func prepareCache(root string, tools runnerTools) (*resultCache, string, string, error) {
-	directory, err := os.UserCacheDir()
-	if err != nil {
-		return nil, "", "", err
+	directory, userCacheDirectoryError := os.UserCacheDir()
+	if userCacheDirectoryError != nil {
+		return nil, "", "", userCacheDirectoryError
 	}
 	versionCommand := exec.Command(tools.node, "--version")
 	versionCommand.Env = childEnvironment()
@@ -321,9 +329,10 @@ var runnerSources embed.FS
 func nodeHarnessIdentity() string { return nodeHarnessSourceIdentity(runnerSources) }
 
 func nodeHarnessSourceIdentity(sources fs.FS) string {
-	entries, err := fs.ReadDir(sources, ".")
-	if err != nil {
-		panic(err)
+	entries, readDirectoryError := fs.ReadDir(sources, ".")
+	if readDirectoryError != nil {
+		// Invariant: sources is the runner's embedded files or a test's in-memory map, and both list their root.
+		panic(readDirectoryError)
 	}
 	parts := []string{"test262-node-harness-v2"}
 	for _, entry := range entries {
@@ -333,6 +342,7 @@ func nodeHarnessSourceIdentity(sources fs.FS) string {
 		}
 		contents, readFileError := fs.ReadFile(sources, name)
 		if readFileError != nil {
+			// Invariant: name came from listing sources itself, so the file it names is there to read.
 			panic(readFileError)
 		}
 		parts = append(parts, name, string(contents))

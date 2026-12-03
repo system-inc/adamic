@@ -35,7 +35,9 @@ func newRunProfile() *runProfile            { return &runProfile{origin: time.No
 func (profile *runProfile) offset() float64 { return time.Since(profile.origin).Seconds() }
 func (profile *runProfile) preparing(stage string) func() {
 	if profile == nil {
-		return func() {}
+		return func() {
+			// Profiling is off, so no phase began and there is none to record.
+		}
 	}
 	start := profile.offset()
 	return func() {

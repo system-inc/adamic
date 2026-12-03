@@ -14,7 +14,7 @@ import (
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
-// Not parallel: changes runtime.GOMAXPROCS and saturates all CPUs in the saturated subtest.
+// Not parallel: changes `runtime.GOMAXPROCS` and saturates all CPUs in the saturated subtest.
 func TestProgramCPUDeadline(test *testing.T) {
 	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
 		test.Skip("CPU limits require Linux or macOS")
@@ -59,18 +59,21 @@ int main(int argc, char **argv) {
 		if !result.TimedOut || result.Exit != -1 || result.Signal != "" {
 			test.Fatalf("spinning child: %+v, want TimedOut with Exit -1", result)
 		}
+		// Timing assertion: the budget is one CPU second and the bound a minute of wall time, sixty times that and half
+		// the two-minute backstop, so the box must starve the child sixtyfold before a correct run can reach it.
 		if time.Since(start) >= time.Minute {
 			test.Fatal("spinning child reached the wall backstop instead of the CPU limit")
 		}
 	})
-	// Not parallel: changes runtime.GOMAXPROCS and saturates all the unit's CPUs (GOMAXPROCS, never the host's cores, so a
-	// runner's unit saturates its own share and not 128 threads' worth of a 64-core box).
+	// Not parallel: changes `runtime.GOMAXPROCS` and saturates all the unit's CPUs (`GOMAXPROCS`, never the host's
+	// cores, so a runner's unit saturates its own share and not 128 threads' worth of a 64-core box).
 	test.Run("saturated", func(test *testing.T) {
 		processors := runtime.GOMAXPROCS(0)
 		previous := runtime.GOMAXPROCS(2 * processors)
 		defer runtime.GOMAXPROCS(previous)
 		var stop atomic.Bool
-		var ready, workers sync.WaitGroup
+		var ready sync.WaitGroup
+		var workers sync.WaitGroup
 		for range 2 * processors {
 			ready.Add(1)
 			workers.Go(func() {

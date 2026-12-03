@@ -3,7 +3,6 @@ package main
 import (
 	"sort"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 )
 
@@ -11,10 +10,10 @@ import (
 // test262 checkout. A rewrite that would change meaning is not applied: the test stays as written,
 // and the refusal stays a fact about Adamic rather than about test262's spelling.
 const (
-	adaptVarToLet      = "var-to-let"
-	adaptCallbackParam = "callback-param"
-	adaptStrictEq      = "strict-eq"
-	adaptThrowError    = "throw-error"
+	adaptVarDeclarationToLet = "var-to-let"
+	adaptCallbackParameter   = "callback-param"
+	adaptStrictEq            = "strict-eq"
+	adaptThrowError          = "throw-error"
 )
 
 // adapted is one test body after --adapt, plus how many times each rewrite fired.
@@ -45,277 +44,13 @@ type edit struct {
 
 func applyEdits(source string, edits []edit) string {
 	sort.Slice(edits, func(left int, right int) bool { return edits[left].start < edits[right].start })
+	edited := source
 	for index := len(edits) - 1; index >= 0; index-- {
 		change := edits[index]
-		source = source[:change.start] + change.text + source[change.end:]
+		edited = edited[:change.start] + change.text + edited[change.end:]
 	}
-	return source
+	return edited
 }
-
-type token struct {
-	kind          string
-	text          string
-	start         int
-	end           int
-	newlineBefore bool
-}
-
-func tokenize(source string) []token {
-	var tokens []token
-	lineStart := true
-	for index := 0; index < len(source); {
-		character := source[index]
-		if character == ' ' || character == '\t' || character == '\r' || character == '\n' {
-			if character == '\n' {
-				lineStart = true
-			}
-			index++
-			continue
-		}
-		if character == '/' && index+1 < len(source) && source[index+1] == '/' {
-			end := strings.IndexByte(source[index:], '\n')
-			if end < 0 {
-				break
-			}
-			index += end
-			continue
-		}
-		if character == '/' && index+1 < len(source) && source[index+1] == '*' {
-			end := strings.Index(source[index+2:], "*/")
-			if end < 0 {
-				return nil
-			}
-			if strings.Contains(source[index:index+2+end+2], "\n") {
-				lineStart = true
-			}
-			index += 2 + end + 2
-			continue
-		}
-		newline := lineStart
-		lineStart = false
-		if character == '\'' || character == '"' {
-			end := endOfString(source, index)
-			tokens = append(
-				tokens,
-				token{kind: "str", text: source[index:end], start: index, end: end, newlineBefore: newline},
-			)
-			index = end
-			continue
-		}
-		if character == '`' {
-			end := endOfTemplate(source, index)
-			if end < 0 {
-				return nil
-			}
-			tokens = append(
-				tokens,
-				token{kind: "tmpl", text: source[index:end], start: index, end: end, newlineBefore: newline},
-			)
-			index = end
-			continue
-		}
-		if character == '/' && allowsRegex(tokens) {
-			end := endOfRegex(source, index)
-			if end < 0 {
-				return nil
-			}
-			tokens = append(
-				tokens,
-				token{kind: "regexp", text: source[index:end], start: index, end: end, newlineBefore: newline},
-			)
-			index = end
-			continue
-		}
-		if isDigit(character) || (character == '.' && index+1 < len(source) && isDigit(source[index+1])) {
-			end := endOfNumber(source, index)
-			tokens = append(
-				tokens,
-				token{kind: "num", text: source[index:end], start: index, end: end, newlineBefore: newline},
-			)
-			index = end
-			continue
-		}
-		runeValue, size := utf8.DecodeRuneInString(source[index:])
-		if isIdentifierStart(runeValue) || (runeValue >= 0x80 && unicode.IsLetter(runeValue)) {
-			end := endOfIdent(source, index)
-			tokens = append(
-				tokens,
-				token{kind: "ident", text: source[index:end], start: index, end: end, newlineBefore: newline},
-			)
-			index = end
-			continue
-		}
-		_ = size
-		end := index + 1
-		if index+2 < len(source) {
-			three := source[index : index+3]
-			if three == "===" || three == "!==" || three == ">>>" || three == "..." {
-				end = index + 3
-			}
-		}
-		if end == index+1 && index+1 < len(source) {
-			two := source[index : index+2]
-			switch two {
-			case "==", "!=", "<=", ">=", "=>", "++", "--", "&&", "||", "??", "+=", "-=", "*=", "/=",
-				"%=", "&=", "|=", "^=", "**", "?.", "<<", ">>":
-				end = index + 2
-			}
-		}
-		tokens = append(
-			tokens,
-			token{kind: "punct", text: source[index:end], start: index, end: end, newlineBefore: newline},
-		)
-		index = end
-	}
-	return tokens
-}
-
-func allowsRegex(tokens []token) bool {
-	if len(tokens) == 0 {
-		return true
-	}
-	previous := tokens[len(tokens)-1]
-	switch previous.kind {
-	case "num", "str", "regexp", "tmpl":
-		return false
-	case "ident":
-		switch previous.text {
-		case "return", "throw", "case", "else", "do", "typeof", "void", "in", "of", "new",
-			"delete", "yield", "await", "instanceof", "extends":
-			return true
-		default:
-			return false
-		}
-	}
-	switch previous.text {
-	case ")", "]", "}", "++", "--":
-		return false
-	default:
-		return true
-	}
-}
-
-func endOfRegex(source string, index int) int {
-	index++
-	inClass := false
-	for index < len(source) {
-		character := source[index]
-		if character == '\\' && index+1 < len(source) {
-			index += 2
-			continue
-		}
-		if character == '[' {
-			inClass = true
-		} else if character == ']' {
-			inClass = false
-		} else if character == '/' && !inClass {
-			index++
-			for index < len(source) && isIdentByte(source[index]) {
-				index++
-			}
-			return index
-		} else if character == '\n' {
-			return -1
-		}
-		index++
-	}
-	return -1
-}
-
-func endOfTemplate(source string, index int) int {
-	index++
-	for index < len(source) {
-		if source[index] == '\\' && index+1 < len(source) {
-			index += 2
-			continue
-		}
-		if source[index] == '`' {
-			return index + 1
-		}
-		if source[index] == '$' && index+1 < len(source) && source[index+1] == '{' {
-			_, next, ok := expressionInside(source, index+2, 1)
-			if !ok {
-				return -1
-			}
-			index = next
-			continue
-		}
-		index++
-	}
-	return -1
-}
-
-func endOfNumber(source string, index int) int {
-	if source[index] == '0' && index+1 < len(source) {
-		switch source[index+1] {
-		case 'x', 'X', 'b', 'B', 'o', 'O':
-			index += 2
-			for index < len(source) && (isHex(source[index]) || source[index] == '_') {
-				index++
-			}
-			return index
-		}
-	}
-	sawDigit := false
-	for index < len(source) && (isDigit(source[index]) || source[index] == '_') {
-		if isDigit(source[index]) {
-			sawDigit = true
-		}
-		index++
-	}
-	if index < len(source) && source[index] == '.' {
-		index++
-		for index < len(source) && (isDigit(source[index]) || source[index] == '_') {
-			if isDigit(source[index]) {
-				sawDigit = true
-			}
-			index++
-		}
-	}
-	if !sawDigit {
-		return index
-	}
-	if index < len(source) && (source[index] == 'e' || source[index] == 'E') {
-		next := index + 1
-		if next < len(source) && (source[next] == '+' || source[next] == '-') {
-			next++
-		}
-		if next < len(source) && isDigit(source[next]) {
-			index = next + 1
-			for index < len(source) && isDigit(source[index]) {
-				index++
-			}
-		}
-	}
-	if index < len(source) && (source[index] == 'n') {
-		index++
-	}
-	return index
-}
-
-func endOfIdent(source string, index int) int {
-	for index < len(source) {
-		runeValue, size := utf8.DecodeRuneInString(source[index:])
-		if runeValue < 0x80 && !isIdentifierPart(runeValue) {
-			break
-		}
-		if runeValue >= 0x80 &&
-			!unicode.IsLetter(runeValue) &&
-			!unicode.IsDigit(runeValue) &&
-			runeValue != '_' &&
-			runeValue != '$' {
-			break
-		}
-		index += size
-	}
-	return index
-}
-
-func isDigit(character byte) bool { return character >= '0' && character <= '9' }
-func isHex(character byte) bool {
-	return isDigit(character) || (character >= 'a' && character <= 'f') || (character >= 'A' && character <= 'F')
-}
-func isIdentByte(character byte) bool { return isIdentifierPart(rune(character)) }
 
 // jtype is a type the scan proved. A nil type is unknown, and unknown is never annotated and
 // never used to justify rewriting ==.
@@ -326,8 +61,8 @@ type jtype struct {
 }
 
 type jfield struct {
-	name string
-	typ  *jtype
+	name      string
+	fieldType *jtype
 }
 
 func (kind *jtype) string() string {
@@ -352,7 +87,7 @@ func (kind *jtype) string() string {
 		}
 		parts := make([]string, 0, len(kind.fields))
 		for _, field := range kind.fields {
-			rendered := field.typ.string()
+			rendered := field.fieldType.string()
 			if rendered == "" || !identText(field.name) {
 				return ""
 			}
@@ -397,7 +132,7 @@ func sameType(left *jtype, right *jtype) bool {
 		}
 		for index := range left.fields {
 			if left.fields[index].name != right.fields[index].name ||
-				!sameType(left.fields[index].typ, right.fields[index].typ) {
+				!sameType(left.fields[index].fieldType, right.fields[index].fieldType) {
 				return false
 			}
 		}
@@ -410,7 +145,7 @@ func sameType(left *jtype, right *jtype) bool {
 // strictEqualOK reports whether == and === agree on every value of these two types.
 // The same primitive does not coerce. Two objects compare by reference either way.
 // null compared with undefined does coerce, and that pair is not the same kind, so it stays.
-func strictEqualOK(left *jtype, right *jtype) bool {
+func strictEqualOk(left *jtype, right *jtype) bool {
 	if left == nil || right == nil || left.kind != right.kind {
 		return false
 	}
@@ -438,32 +173,32 @@ func arrayOf(elem *jtype) *jtype {
 }
 
 type texpr struct {
-	op        string
+	kind      string
 	name      string
-	prop      string
+	property  string
 	scope     *scope
-	fn        *fnInfo
+	function  *functionInfo
 	left      *texpr
 	right     *texpr
 	elems     []*texpr
-	fields    []namedExpr
+	fields    []namedExpression
 	arrayCtor bool
 }
 
-type namedExpr struct {
-	name string
-	expr *texpr
+type namedExpression struct {
+	name       string
+	expression *texpr
 }
 
 type binding struct {
-	kind     string
-	name     string
-	fn       *fnInfo
-	init     *texpr
-	assigns  []assignNote
-	typ      *jtype
-	poison   bool
-	visiting bool
+	kind       string
+	name       string
+	function   *functionInfo
+	init       *texpr
+	assigns    []assignNote
+	provenType *jtype
+	poison     bool
+	visiting   bool
 }
 
 type assignNote struct {
@@ -471,12 +206,12 @@ type assignNote struct {
 	inc bool
 }
 
-type fnInfo struct {
-	params []param
-	scope  *scope
+type functionInfo struct {
+	parameters []functionParameter
+	scope      *scope
 }
 
-type param struct {
+type functionParameter struct {
 	name       string
 	nameEnd    int
 	typed      bool
@@ -486,13 +221,13 @@ type param struct {
 }
 
 type scope struct {
-	kind   string
-	parent *scope
-	fn     *scope
-	loop   *scope
-	start  int
-	end    int
-	names  map[string]*binding
+	kind          string
+	parent        *scope
+	functionScope *scope
+	loop          *scope
+	start         int
+	end           int
+	names         map[string]*binding
 }
 
 type reference struct {
@@ -503,35 +238,35 @@ type reference struct {
 }
 
 type varDecl struct {
-	name    string
-	binding *binding
-	nameAt  int
-	block   *scope
-	fn      *scope
-	loop    *scope
-	loopVar bool
-	stmt    *varStmt
-	unsafe  bool
+	name                 string
+	binding              *binding
+	nameAt               int
+	block                *scope
+	functionScope        *scope
+	loop                 *scope
+	declaredInLoopHeader bool
+	statement            *varStatement
+	unsafe               bool
 }
 
-type varStmt struct {
+type varStatement struct {
 	keyword token
 	decls   []*varDecl
 }
 
 type callNote struct {
-	method  string
-	recv    *texpr
-	args    []*texpr
-	viaCall bool
+	method    string
+	receiver  *texpr
+	arguments []*texpr
+	viaCall   bool
 }
 
 type cmpNote struct {
-	op    string
-	start int
-	end   int
-	left  *texpr
-	right *texpr
+	operator string
+	start    int
+	end      int
+	left     *texpr
+	right    *texpr
 }
 
 type throwNote struct {
@@ -546,21 +281,21 @@ type lateAssign struct {
 }
 
 type parser struct {
-	toks              []token
-	pos               int
-	scope             *scope
-	failed            bool
-	unsafeVars        bool
-	edits             []edit
-	counts            map[string]int
-	refs              []reference
-	varStmts          []*varStmt
-	calls             []callNote
-	cmps              []cmpNote
-	throws            []throwNote
-	lateAssigns       []lateAssign
-	initializing      *binding
-	instanceOfTest262 bool
+	toks                  []token
+	position              int
+	scope                 *scope
+	failed                bool
+	unsafeVarDeclarations bool
+	edits                 []edit
+	counts                map[string]int
+	refs                  []reference
+	varStatements         []*varStatement
+	calls                 []callNote
+	cmps                  []cmpNote
+	throws                []throwNote
+	lateAssigns           []lateAssign
+	initializing          *binding
+	instanceOfTest262     bool
 }
 
 func parseBody(source string) *parser {
@@ -575,30 +310,30 @@ func parseBody(source string) *parser {
 		}
 	}
 	parsed.scope = &scope{kind: "module", names: map[string]*binding{}, start: 0}
-	parsed.scope.fn = parsed.scope
+	parsed.scope.functionScope = parsed.scope
 	parsed.parseStatements(true)
 	if parsed.scope != nil && parsed.scope.kind == "module" {
 		parsed.scope.end = len(parsed.toks)
 	}
-	if !parsed.failed && parsed.pos < len(parsed.toks) {
+	if !parsed.failed && parsed.position < len(parsed.toks) {
 		parsed.failed = true
 	}
 	return parsed
 }
 
 func (parser *parser) peek() token {
-	if parser.pos >= len(parser.toks) {
+	if parser.position >= len(parser.toks) {
 		return token{kind: "eof", text: "eof"}
 	}
-	return parser.toks[parser.pos]
+	return parser.toks[parser.position]
 }
 
-func (parser *parser) eof() bool { return parser.pos >= len(parser.toks) }
+func (parser *parser) eof() bool { return parser.position >= len(parser.toks) }
 
 func (parser *parser) next() token {
 	tok := parser.peek()
-	if parser.pos < len(parser.toks) {
-		parser.pos++
+	if parser.position < len(parser.toks) {
+		parser.position++
 	}
 	return tok
 }
@@ -623,9 +358,9 @@ func (parser *parser) parseStatements(top bool) {
 		if !top && parser.is("}") {
 			return
 		}
-		before := parser.pos
+		before := parser.position
 		parser.parseStatement()
-		if parser.pos == before {
+		if parser.position == before {
 			parser.fail()
 			return
 		}
@@ -652,7 +387,7 @@ func (parser *parser) parseStatement() {
 		return
 	case "class":
 		parser.skipBraced()
-		parser.unsafeVars = true
+		parser.unsafeVarDeclarations = true
 		return
 	case "if":
 		parser.next()
@@ -721,16 +456,16 @@ func (parser *parser) parseStatement() {
 	}
 	if parser.peek().kind == "ident" &&
 		!isKeyword(parser.peek().text) &&
-		parser.pos+1 < len(parser.toks) &&
-		parser.toks[parser.pos+1].text == ":" {
+		parser.position+1 < len(parser.toks) &&
+		parser.toks[parser.position+1].text == ":" {
 		parser.next()
 		parser.next()
 		parser.parseStatement()
 		return
 	}
 	if parser.peek().text == "async" &&
-		parser.pos+1 < len(parser.toks) &&
-		parser.toks[parser.pos+1].text == "function" {
+		parser.position+1 < len(parser.toks) &&
+		parser.toks[parser.position+1].text == "function" {
 		parser.fail()
 		return
 	}
@@ -754,15 +489,15 @@ func (parser *parser) parseBlock() {
 
 func (parser *parser) push(kind string) *scope {
 	child := &scope{
-		kind:   kind,
-		parent: parser.scope,
-		names:  map[string]*binding{},
-		start:  parser.pos,
-		fn:     parser.scope.fn,
-		loop:   parser.scope.loop,
+		kind:          kind,
+		parent:        parser.scope,
+		names:         map[string]*binding{},
+		start:         parser.position,
+		functionScope: parser.scope.functionScope,
+		loop:          parser.scope.loop,
 	}
 	if kind == "func" {
-		child.fn = child
+		child.functionScope = child
 		child.loop = nil
 	}
 	if kind == "loop" {
@@ -772,8 +507,11 @@ func (parser *parser) push(kind string) *scope {
 	return child
 }
 
+// pop ends child at the current token and makes its parent the open scope again.
+//
+// Mutates: child the scope push opened, which learns where it ends only now
 func (parser *parser) pop(child *scope) {
-	child.end = parser.pos
+	child.end = parser.position
 	if parser.scope == child {
 		parser.scope = child.parent
 	}
@@ -795,7 +533,7 @@ func (parser *parser) semi() {
 
 func (parser *parser) parseDeclaration(forHeader bool) {
 	keyword := parser.next()
-	statement := &varStmt{keyword: keyword}
+	statement := &varStatement{keyword: keyword}
 	for !parser.failed {
 		if parser.peek().kind != "ident" || isKeyword(parser.peek().text) {
 			parser.fail()
@@ -804,19 +542,19 @@ func (parser *parser) parseDeclaration(forHeader bool) {
 		nameTok := parser.next()
 		binding := &binding{kind: keyword.text, name: nameTok.text}
 		decl := &varDecl{
-			name:    nameTok.text,
-			binding: binding,
-			nameAt:  parser.pos - 1,
-			block:   parser.scope,
-			fn:      parser.scope.fn,
-			loop:    parser.scope.loop,
-			loopVar: forHeader && keyword.text == "var",
-			stmt:    statement,
+			name:                 nameTok.text,
+			binding:              binding,
+			nameAt:               parser.position - 1,
+			block:                parser.scope,
+			functionScope:        parser.scope.functionScope,
+			loop:                 parser.scope.loop,
+			declaredInLoopHeader: forHeader && keyword.text == "var",
+			statement:            statement,
 		}
 		if keyword.text == "var" {
-			existing := parser.scope.fn.names[nameTok.text]
+			existing := parser.scope.functionScope.names[nameTok.text]
 			if existing == nil {
-				parser.scope.fn.names[nameTok.text] = binding
+				parser.scope.functionScope.names[nameTok.text] = binding
 			} else if existing.kind == "var" {
 				existing.poison = true
 				decl.binding = existing
@@ -836,8 +574,8 @@ func (parser *parser) parseDeclaration(forHeader bool) {
 			parser.initializing = binding
 			binding.init = parser.parseAssign(forHeader)
 			parser.initializing = saved
-			if binding.init != nil && binding.init.op == "fn" && binding.fn == nil {
-				binding.fn = binding.init.fn
+			if binding.init != nil && binding.init.kind == "fn" && binding.function == nil {
+				binding.function = binding.init.function
 			}
 		}
 		statement.decls = append(statement.decls, decl)
@@ -848,7 +586,7 @@ func (parser *parser) parseDeclaration(forHeader bool) {
 		break
 	}
 	if keyword.text == "var" {
-		parser.varStmts = append(parser.varStmts, statement)
+		parser.varStatements = append(parser.varStatements, statement)
 	}
 }
 
@@ -921,9 +659,9 @@ func (parser *parser) parseSwitch() {
 			parser.expect(":")
 			continue
 		}
-		before := parser.pos
+		before := parser.position
 		parser.parseStatement()
-		if parser.pos == before {
+		if parser.position == before {
 			parser.fail()
 			return
 		}
@@ -966,17 +704,17 @@ func (parser *parser) parseThrow() {
 		return
 	}
 	if parser.is("new") &&
-		parser.pos+1 < len(parser.toks) &&
-		parser.toks[parser.pos+1].text == "Test262Error" &&
+		parser.position+1 < len(parser.toks) &&
+		parser.toks[parser.position+1].text == "Test262Error" &&
 		!parser.instanceOfTest262 {
-		name := parser.toks[parser.pos+1]
+		name := parser.toks[parser.position+1]
 		parser.throws = append(parser.throws, throwNote{start: name.start, end: name.end})
 	}
 	parser.parseSequence(false)
 	parser.semi()
 }
 
-func (parser *parser) parseFunction(statement bool) *fnInfo {
+func (parser *parser) parseFunction(statement bool) *functionInfo {
 	parser.next()
 	var name string
 	var nameTok token
@@ -987,19 +725,19 @@ func (parser *parser) parseFunction(statement bool) *fnInfo {
 		parser.fail()
 		return nil
 	}
-	fnScope := parser.push("func")
-	info := &fnInfo{scope: fnScope}
+	functionScope := parser.push("func")
+	info := &functionInfo{scope: functionScope}
 	if statement && name != "" {
-		binding := &binding{kind: "func", name: name, fn: info}
-		parent := fnScope.parent
+		binding := &binding{kind: "func", name: name, function: info}
+		parent := functionScope.parent
 		if existing := parent.names[name]; existing != nil {
 			existing.poison = true
-			existing.fn = nil
+			existing.function = nil
 		} else {
 			parent.names[name] = binding
 		}
 	}
-	parser.parseParamList(info, fnScope)
+	parser.parseParamList(info, functionScope)
 	if parser.is(":") {
 		parser.next()
 		parser.skipType()
@@ -1007,18 +745,21 @@ func (parser *parser) parseFunction(statement bool) *fnInfo {
 	parser.expect("{")
 	if !statement && name != "" {
 		// The expression's own name is visible inside it, and it is not the binding a call site sees.
-		fnScope.names[name] = &binding{kind: "func", name: name, poison: true}
+		functionScope.names[name] = &binding{kind: "func", name: name, poison: true}
 	}
 	parser.parseStatements(false)
 	parser.expect("}")
-	parser.pop(fnScope)
+	parser.pop(functionScope)
 	return info
 }
 
-func (parser *parser) parseParamList(info *fnInfo, fnScope *scope) {
+// parseParamList reads a parameter list into info and declares each named parameter in functionScope.
+//
+// Mutates: info the function being parsed, which gains its parameters here
+func (parser *parser) parseParamList(info *functionInfo, functionScope *scope) {
 	parser.expect("(")
 	for !parser.failed && !parser.is(")") && !parser.eof() {
-		parameter := param{}
+		parameter := functionParameter{}
 		if parser.is("...") {
 			parser.next()
 			parameter.rest = true
@@ -1041,13 +782,13 @@ func (parser *parser) parseParamList(info *fnInfo, fnScope *scope) {
 				parser.parseAssign(false)
 			}
 			if parameter.name != "" {
-				fnScope.names[parameter.name] = &binding{kind: "param", name: parameter.name}
+				functionScope.names[parameter.name] = &binding{kind: "param", name: parameter.name}
 			}
 		} else {
 			parser.fail()
 			break
 		}
-		info.params = append(info.params, parameter)
+		info.parameters = append(info.parameters, parameter)
 		if parser.is(",") {
 			parser.next()
 			continue
@@ -1136,14 +877,19 @@ func (parser *parser) parseAssign(noIn bool) *texpr {
 	if parser.failed || left == nil {
 		return left
 	}
-	op := parser.peek().text
-	if op == "=" || op == "+=" || op == "-=" || op == "*=" || op == "/=" || op == "%=" {
+	operator := parser.peek().text
+	if operator == "=" ||
+		operator == "+=" ||
+		operator == "-=" ||
+		operator == "*=" ||
+		operator == "/=" ||
+		operator == "%=" {
 		parser.next()
 		right := parser.parseAssign(noIn)
-		if left.op == "name" {
+		if left.kind == "name" {
 			note := assignNote{rhs: right}
-			if op != "=" {
-				note.rhs = &texpr{op: "unknown"}
+			if operator != "=" {
+				note.rhs = &texpr{kind: "unknown"}
 				note.inc = false
 			}
 			if binding := lookup(left.scope, left.name); binding != nil {
@@ -1155,10 +901,10 @@ func (parser *parser) parseAssign(noIn bool) *texpr {
 				)
 			}
 		}
-		if op == "=" {
+		if operator == "=" {
 			return right
 		}
-		return &texpr{op: "unknown"}
+		return &texpr{kind: "unknown"}
 	}
 	return left
 }
@@ -1172,27 +918,27 @@ func (parser *parser) parseConditional(noIn bool) *texpr {
 	yes := parser.parseAssign(false)
 	parser.expect(":")
 	no := parser.parseAssign(noIn)
-	return &texpr{op: "ternary", left: yes, right: no, elems: []*texpr{expression}}
+	return &texpr{kind: "ternary", left: yes, right: no, elems: []*texpr{expression}}
 }
 
 func (parser *parser) parseBinary(noIn bool, minimum int) *texpr {
 	left := parser.parseUnary()
 	for !parser.failed {
-		op := parser.peek()
-		prec := precedence(op.text, noIn)
+		operator := parser.peek()
+		prec := precedence(operator.text, noIn)
 		if prec < minimum {
 			break
 		}
 		parser.next()
 		right := parser.parseBinary(noIn, prec+1)
-		if (op.text == "==" || op.text == "!=") && left != nil && right != nil {
+		if (operator.text == "==" || operator.text == "!=") && left != nil && right != nil {
 			parser.cmps = append(
 				parser.cmps,
-				cmpNote{op: op.text, start: op.start, end: op.end, left: left, right: right},
+				cmpNote{operator: operator.text, start: operator.start, end: operator.end, left: left, right: right},
 			)
 		}
 		kind := "unknown"
-		switch op.text {
+		switch operator.text {
 		case "==", "!=", "===", "!==", "<", ">", "<=", ">=", "instanceof", "in":
 			kind = "bool"
 		case "+":
@@ -1204,13 +950,13 @@ func (parser *parser) parseBinary(noIn bool, minimum int) *texpr {
 		case "&&", "||", "??":
 			kind = "logic"
 		}
-		left = &texpr{op: kind, left: left, right: right}
+		left = &texpr{kind: kind, left: left, right: right}
 	}
 	return left
 }
 
-func precedence(op string, noIn bool) int {
-	switch op {
+func precedence(operator string, noIn bool) int {
+	switch operator {
 	case "??":
 		return 1
 	case "||":
@@ -1243,26 +989,26 @@ func (parser *parser) parseUnary() *texpr {
 		parser.next()
 		operand := parser.parseUnary()
 		parser.noteInc(operand)
-		return &texpr{op: "inc", left: operand}
+		return &texpr{kind: "inc", left: operand}
 	case "+", "-", "!", "~", "typeof", "void", "delete":
-		op := parser.next().text
+		operator := parser.next().text
 		operand := parser.parseUnary()
-		switch op {
+		switch operator {
 		case "typeof":
-			return &texpr{op: "typeof", left: operand}
+			return &texpr{kind: "typeof", left: operand}
 		case "void":
-			return &texpr{op: "void"}
+			return &texpr{kind: "void"}
 		case "!":
-			return &texpr{op: "bool"}
+			return &texpr{kind: "bool"}
 		case "+":
-			return &texpr{op: "num"}
+			return &texpr{kind: "num"}
 		case "-":
-			if operand != nil && operand.op == "num" {
+			if operand != nil && operand.kind == "num" {
 				return operand
 			}
-			return &texpr{op: "num", left: operand}
+			return &texpr{kind: "num", left: operand}
 		default:
-			return &texpr{op: "unknown"}
+			return &texpr{kind: "unknown"}
 		}
 	case "await", "yield":
 		parser.fail()
@@ -1272,7 +1018,7 @@ func (parser *parser) parseUnary() *texpr {
 }
 
 func (parser *parser) noteInc(operand *texpr) {
-	if operand == nil || operand.op != "name" {
+	if operand == nil || operand.kind != "name" {
 		return
 	}
 	note := assignNote{inc: true}
@@ -1293,8 +1039,8 @@ func (parser *parser) parsePostfix() *texpr {
 		case parser.is(".") || parser.is("?."):
 			optional := parser.next().text == "?."
 			if optional && parser.is("(") {
-				parser.parseCall(&texpr{op: "unknown"})
-				expression = &texpr{op: "unknown"}
+				parser.parseCall(&texpr{kind: "unknown"})
+				expression = &texpr{kind: "unknown"}
 				continue
 			}
 			name := parser.peek()
@@ -1303,11 +1049,11 @@ func (parser *parser) parsePostfix() *texpr {
 				return expression
 			}
 			parser.next()
-			expression = &texpr{op: "member", prop: name.text, left: expression}
+			expression = &texpr{kind: "member", property: name.text, left: expression}
 		case parser.is("("):
-			if expression.op == "name" && expression.name == "Array" {
+			if expression.kind == "name" && expression.name == "Array" {
 				call := parser.finishCall(expression)
-				expression = &texpr{op: "array", elems: call, arrayCtor: true}
+				expression = &texpr{kind: "array", elems: call, arrayCtor: true}
 				continue
 			}
 			expression = parser.parseCall(expression)
@@ -1315,11 +1061,11 @@ func (parser *parser) parsePostfix() *texpr {
 			parser.next()
 			parser.parseSequence(false)
 			parser.expect("]")
-			expression = &texpr{op: "index", left: expression}
+			expression = &texpr{kind: "index", left: expression}
 		case (parser.is("++") || parser.is("--")) && !parser.peek().newlineBefore:
 			parser.noteInc(expression)
 			parser.next()
-			expression = &texpr{op: "inc", left: expression}
+			expression = &texpr{kind: "inc", left: expression}
 		default:
 			return expression
 		}
@@ -1328,21 +1074,21 @@ func (parser *parser) parsePostfix() *texpr {
 }
 
 func (parser *parser) parseCall(callee *texpr) *texpr {
-	args := parser.finishCall(callee)
-	parser.noteCall(callee, args)
-	return &texpr{op: "call", left: callee, elems: args}
+	arguments := parser.finishCall(callee)
+	parser.noteCall(callee, arguments)
+	return &texpr{kind: "call", left: callee, elems: arguments}
 }
 
 func (parser *parser) finishCall(callee *texpr) []*texpr {
 	parser.expect("(")
-	var args []*texpr
+	var arguments []*texpr
 	for !parser.failed && !parser.is(")") && !parser.eof() {
 		if parser.is("...") {
 			parser.next()
 			parser.parseAssign(false)
-			args = append(args, &texpr{op: "unknown"})
+			arguments = append(arguments, &texpr{kind: "unknown"})
 		} else {
-			args = append(args, parser.parseAssign(false))
+			arguments = append(arguments, parser.parseAssign(false))
 		}
 		if parser.is(",") {
 			parser.next()
@@ -1352,22 +1098,28 @@ func (parser *parser) finishCall(callee *texpr) []*texpr {
 	}
 	parser.expect(")")
 	_ = callee
-	return args
+	return arguments
 }
 
-func (parser *parser) noteCall(callee *texpr, args []*texpr) {
-	if callee == nil || callee.op != "member" {
+func (parser *parser) noteCall(callee *texpr, arguments []*texpr) {
+	if callee == nil || callee.kind != "member" {
 		return
 	}
-	if callee.prop == "call" && callee.left != nil && callee.left.op == "member" && callbackMethod(callee.left.prop) {
+	if callee.property == "call" &&
+		callee.left != nil &&
+		callee.left.kind == "member" &&
+		callbackMethod(callee.left.property) {
 		parser.calls = append(
 			parser.calls,
-			callNote{method: callee.left.prop, recv: callee.left.left, args: args, viaCall: true},
+			callNote{method: callee.left.property, receiver: callee.left.left, arguments: arguments, viaCall: true},
 		)
 		return
 	}
-	if callbackMethod(callee.prop) {
-		parser.calls = append(parser.calls, callNote{method: callee.prop, recv: callee.left, args: args})
+	if callbackMethod(callee.property) {
+		parser.calls = append(
+			parser.calls,
+			callNote{method: callee.property, receiver: callee.left, arguments: arguments},
+		)
 	}
 }
 
@@ -1387,23 +1139,23 @@ func (parser *parser) parsePrimary() *texpr {
 	case "num":
 		parser.next()
 		if strings.HasSuffix(tok.text, "n") {
-			return &texpr{op: "unknown"}
+			return &texpr{kind: "unknown"}
 		}
-		return &texpr{op: "num"}
+		return &texpr{kind: "num"}
 	case "str":
 		parser.next()
-		return &texpr{op: "str"}
+		return &texpr{kind: "str"}
 	case "regexp":
 		parser.next()
-		return &texpr{op: "unknown"}
+		return &texpr{kind: "unknown"}
 	case "tmpl":
 		parser.next()
 		if strings.Contains(tok.text, "${") {
 			// A template can close over a var. Missing that reference would make var to let a lie,
 			// so the whole file keeps its vars. The template text itself is not rewritten.
-			parser.unsafeVars = true
+			parser.unsafeVarDeclarations = true
 		}
-		return &texpr{op: "str"}
+		return &texpr{kind: "str"}
 	}
 	switch tok.text {
 	case "[":
@@ -1411,7 +1163,7 @@ func (parser *parser) parsePrimary() *texpr {
 	case "{":
 		return parser.parseObject()
 	case "function":
-		return &texpr{op: "fn", fn: parser.parseFunction(false)}
+		return &texpr{kind: "fn", function: parser.parseFunction(false)}
 	case "new":
 		return parser.parseNew()
 	case "(":
@@ -1439,29 +1191,29 @@ func (parser *parser) parseNew() *texpr {
 		return expression
 	}
 	if expression != nil &&
-		expression.op == "call" &&
+		expression.kind == "call" &&
 		expression.left != nil &&
-		expression.left.op == "name" &&
+		expression.left.kind == "name" &&
 		expression.left.name == "Array" {
-		return &texpr{op: "array", elems: expression.elems, arrayCtor: true}
+		return &texpr{kind: "array", elems: expression.elems, arrayCtor: true}
 	}
-	return &texpr{op: "unknown"}
+	return &texpr{kind: "unknown"}
 }
 
 func (parser *parser) parseIdent() *texpr {
 	tok := parser.next()
 	switch tok.text {
 	case "true", "false":
-		return &texpr{op: "bool"}
+		return &texpr{kind: "bool"}
 	case "null":
-		return &texpr{op: "null"}
+		return &texpr{kind: "null"}
 	case "undefined":
 		if lookup(parser.scope, "undefined") == nil {
-			return &texpr{op: "undefined"}
+			return &texpr{kind: "undefined"}
 		}
 	case "NaN", "Infinity":
 		if lookup(parser.scope, tok.text) == nil {
-			return &texpr{op: "num"}
+			return &texpr{kind: "num"}
 		}
 	}
 	if isKeyword(tok.text) {
@@ -1469,9 +1221,9 @@ func (parser *parser) parseIdent() *texpr {
 		return nil
 	}
 	if parser.is("=>") {
-		fnScope := parser.push("func")
-		fnScope.names[tok.text] = &binding{kind: "param", name: tok.text}
-		return parser.finishArrow([]param{{name: tok.text, nameEnd: tok.end}}, fnScope)
+		functionScope := parser.push("func")
+		functionScope.names[tok.text] = &binding{kind: "param", name: tok.text}
+		return parser.finishArrow([]functionParameter{{name: tok.text, nameEnd: tok.end}}, functionScope)
 	}
 	resolved := lookup(parser.scope, tok.text)
 	inInit := parser.initializing
@@ -1480,9 +1232,9 @@ func (parser *parser) parseIdent() *texpr {
 	}
 	parser.refs = append(
 		parser.refs,
-		reference{name: tok.text, scope: parser.scope, at: parser.pos - 1, inInit: inInit},
+		reference{name: tok.text, scope: parser.scope, at: parser.position - 1, inInit: inInit},
 	)
-	return &texpr{op: "name", name: tok.text, scope: parser.scope}
+	return &texpr{kind: "name", name: tok.text, scope: parser.scope}
 }
 
 func (parser *parser) parseArray() *texpr {
@@ -1510,14 +1262,14 @@ func (parser *parser) parseArray() *texpr {
 	}
 	parser.expect("]")
 	if hole {
-		return &texpr{op: "unknown"}
+		return &texpr{kind: "unknown"}
 	}
-	return &texpr{op: "array", elems: elems}
+	return &texpr{kind: "array", elems: elems}
 }
 
 func (parser *parser) parseObject() *texpr {
 	parser.expect("{")
-	var fields []namedExpr
+	var fields []namedExpression
 	pure := true
 	for !parser.failed && !parser.is("}") && !parser.eof() {
 		if parser.is("...") {
@@ -1548,11 +1300,11 @@ func (parser *parser) parseObject() *texpr {
 				pure = false
 			} else if parser.is(":") {
 				parser.next()
-				fields = append(fields, namedExpr{name: name, expr: parser.parseAssign(false)})
+				fields = append(fields, namedExpression{name: name, expression: parser.parseAssign(false)})
 			} else if (parser.is(",") || parser.is("}")) && key.kind == "ident" && !isKeyword(key.text) {
 				fields = append(
 					fields,
-					namedExpr{name: name, expr: &texpr{op: "name", name: name, scope: parser.scope}},
+					namedExpression{name: name, expression: &texpr{kind: "name", name: name, scope: parser.scope}},
 				)
 				resolved := lookup(parser.scope, name)
 				inInit := parser.initializing
@@ -1561,7 +1313,7 @@ func (parser *parser) parseObject() *texpr {
 				}
 				parser.refs = append(
 					parser.refs,
-					reference{name: name, scope: parser.scope, at: parser.pos - 1, inInit: inInit},
+					reference{name: name, scope: parser.scope, at: parser.position - 1, inInit: inInit},
 				)
 			} else {
 				parser.fail()
@@ -1579,9 +1331,9 @@ func (parser *parser) parseObject() *texpr {
 	}
 	parser.expect("}")
 	if !pure {
-		return &texpr{op: "unknown"}
+		return &texpr{kind: "unknown"}
 	}
-	return &texpr{op: "object", fields: fields}
+	return &texpr{kind: "object", fields: fields}
 }
 
 func isModifier(text string) bool {
@@ -1597,13 +1349,13 @@ func (parser *parser) parseMethodTail(alreadyNamed bool) {
 		parser.fail()
 		return
 	}
-	fnScope := parser.push("func")
-	info := &fnInfo{scope: fnScope}
-	parser.parseParamList(info, fnScope)
+	functionScope := parser.push("func")
+	info := &functionInfo{scope: functionScope}
+	parser.parseParamList(info, functionScope)
 	parser.expect("{")
 	parser.parseStatements(false)
 	parser.expect("}")
-	parser.pop(fnScope)
+	parser.pop(functionScope)
 }
 
 func (parser *parser) looksArrow() bool {
@@ -1611,7 +1363,7 @@ func (parser *parser) looksArrow() bool {
 		return false
 	}
 	depth := 0
-	for index := parser.pos; index < len(parser.toks); index++ {
+	for index := parser.position; index < len(parser.toks); index++ {
 		text := parser.toks[index].text
 		if text == "(" {
 			depth++
@@ -1627,10 +1379,10 @@ func (parser *parser) looksArrow() bool {
 
 func (parser *parser) parseArrow() *texpr {
 	parser.next()
-	fnScope := parser.push("func")
-	var parameters []param
+	functionScope := parser.push("func")
+	var parameters []functionParameter
 	for !parser.failed && !parser.is(")") && !parser.eof() {
-		parameter := param{}
+		parameter := functionParameter{}
 		if parser.is("...") {
 			parser.next()
 			parameter.rest = true
@@ -1653,7 +1405,7 @@ func (parser *parser) parseArrow() *texpr {
 				parser.next()
 				parser.parseAssign(false)
 			}
-			fnScope.names[parameter.name] = &binding{kind: "param", name: parameter.name}
+			functionScope.names[parameter.name] = &binding{kind: "param", name: parameter.name}
 		} else {
 			parser.fail()
 			break
@@ -1666,11 +1418,11 @@ func (parser *parser) parseArrow() *texpr {
 		break
 	}
 	parser.expect(")")
-	return parser.finishArrow(parameters, fnScope)
+	return parser.finishArrow(parameters, functionScope)
 }
 
-func (parser *parser) finishArrow(parameters []param, fnScope *scope) *texpr {
-	info := &fnInfo{params: parameters, scope: fnScope}
+func (parser *parser) finishArrow(parameters []functionParameter, functionScope *scope) *texpr {
+	info := &functionInfo{parameters: parameters, scope: functionScope}
 	parser.expect("=>")
 	if parser.is("{") {
 		parser.next()
@@ -1679,8 +1431,8 @@ func (parser *parser) finishArrow(parameters []param, fnScope *scope) *texpr {
 	} else {
 		parser.parseAssign(false)
 	}
-	parser.pop(fnScope)
-	return &texpr{op: "fn", fn: info}
+	parser.pop(functionScope)
+	return &texpr{kind: "fn", function: info}
 }
 
 func isKeyword(text string) bool {
@@ -1697,11 +1449,10 @@ func isKeyword(text string) bool {
 }
 
 func lookup(scope *scope, name string) *binding {
-	for scope != nil {
-		if binding := scope.names[name]; binding != nil {
+	for current := scope; current != nil; current = current.parent {
+		if binding := current.names[name]; binding != nil {
 			return binding
 		}
-		scope = scope.parent
 	}
 	return nil
 }
@@ -1715,16 +1466,16 @@ func (parser *parser) finish() {
 			binding.assigns = append(binding.assigns, late.note)
 		}
 	}
-	if !parser.unsafeVars {
-		parser.rewriteVars()
+	if !parser.unsafeVarDeclarations {
+		parser.rewriteVarDeclarations()
 	}
 	parser.annotateCallbacks()
 	parser.rewriteEquals()
 	parser.rewriteThrows()
 }
 
-func (parser *parser) rewriteVars() {
-	for _, statement := range parser.varStmts {
+func (parser *parser) rewriteVarDeclarations() {
+	for _, statement := range parser.varStatements {
 		safe := len(statement.decls) > 0
 		for _, decl := range statement.decls {
 			if !parser.declSafe(decl) {
@@ -1739,7 +1490,7 @@ func (parser *parser) rewriteVars() {
 			parser.edits,
 			edit{start: statement.keyword.start, end: statement.keyword.end, text: "let"},
 		)
-		parser.counts[adaptVarToLet] += len(statement.decls)
+		parser.counts[adaptVarDeclarationToLet] += len(statement.decls)
 	}
 }
 
@@ -1752,7 +1503,7 @@ func (parser *parser) declSafe(decl *varDecl) bool {
 		return false
 	}
 	decls := 0
-	for _, statement := range parser.varStmts {
+	for _, statement := range parser.varStatements {
 		for _, other := range statement.decls {
 			if other.binding == decl.binding {
 				decls++
@@ -1788,14 +1539,14 @@ func (parser *parser) declSafe(decl *varDecl) bool {
 }
 
 func (parser *parser) capturedAcrossLoop(decl *varDecl, reference reference) bool {
-	if reference.scope == nil || reference.scope.fn == decl.fn {
+	if reference.scope == nil || reference.scope.functionScope == decl.functionScope {
 		return false
 	}
-	for scope := reference.scope; scope != nil && scope != decl.fn; scope = scope.parent {
+	for scope := reference.scope; scope != nil && scope != decl.functionScope; scope = scope.parent {
 		if scope.kind != "loop" {
 			continue
 		}
-		if decl.loopVar && decl.loop == scope {
+		if decl.declaredInLoopHeader && decl.loop == scope {
 			return true
 		}
 		if decl.block != scope && scopeWithin(decl.block, scope) {
@@ -1806,29 +1557,28 @@ func (parser *parser) capturedAcrossLoop(decl *varDecl, reference reference) boo
 }
 
 func scopeWithin(inner *scope, outer *scope) bool {
-	for inner != nil {
-		if inner == outer {
+	for current := inner; current != nil; current = current.parent {
+		if current == outer {
 			return true
 		}
-		inner = inner.parent
 	}
 	return false
 }
 
 func (parser *parser) annotateCallbacks() {
-	groups := map[*fnInfo][][]*jtype{}
+	groups := map[*functionInfo][][]*jtype{}
 	for _, call := range parser.calls {
-		fn := parser.callbackFn(call)
-		if fn == nil {
+		callback := parser.callbackFunction(call)
+		if callback == nil {
 			continue
 		}
-		groups[fn] = append(groups[fn], parser.inferCall(call))
+		groups[callback] = append(groups[callback], parser.inferCall(call))
 	}
-	for fn, inferences := range groups {
+	for callback, inferences := range groups {
 		if len(inferences) == 0 {
 			continue
 		}
-		for index, parameter := range fn.params {
+		for index, parameter := range callback.parameters {
 			if parameter.name == "" || parameter.typed || parameter.rest || parameter.pattern || parameter.hasDefault {
 				continue
 			}
@@ -1859,17 +1609,17 @@ func (parser *parser) annotateCallbacks() {
 				parser.edits,
 				edit{start: parameter.nameEnd, end: parameter.nameEnd, text: ": " + rendered},
 			)
-			parser.counts[adaptCallbackParam]++
-			if fn.scope != nil {
-				if binding := fn.scope.names[parameter.name]; binding != nil && binding.kind == "param" {
-					binding.typ = chosen
+			parser.counts[adaptCallbackParameter]++
+			if callback.scope != nil {
+				if binding := callback.scope.names[parameter.name]; binding != nil && binding.kind == "param" {
+					binding.provenType = chosen
 				}
 			}
 		}
 	}
 }
 
-func (parser *parser) callbackFn(call callNote) *fnInfo {
+func (parser *parser) callbackFunction(call callNote) *functionInfo {
 	index := 0
 	if call.method == "replace" || call.method == "replaceAll" {
 		index = 1
@@ -1877,15 +1627,15 @@ func (parser *parser) callbackFn(call callNote) *fnInfo {
 	if call.viaCall {
 		index++
 	}
-	if index >= len(call.args) || call.args[index] == nil || call.args[index].op != "name" {
+	if index >= len(call.arguments) || call.arguments[index] == nil || call.arguments[index].kind != "name" {
 		return nil
 	}
-	arg := call.args[index]
-	binding := lookup(arg.scope, arg.name)
-	if binding == nil || binding.fn == nil || binding.poison {
+	argument := call.arguments[index]
+	binding := lookup(argument.scope, argument.name)
+	if binding == nil || binding.function == nil || binding.poison {
 		return nil
 	}
-	return binding.fn
+	return binding.function
 }
 
 func (parser *parser) inferCall(call callNote) []*jtype {
@@ -1905,8 +1655,8 @@ func (parser *parser) inferCall(call callNote) []*jtype {
 		if call.viaCall {
 			initIndex = 2
 		}
-		if len(call.args) > initIndex {
-			initType := parser.eval(call.args[initIndex])
+		if len(call.arguments) > initIndex {
+			initType := parser.eval(call.arguments[initIndex])
 			if initType == nil {
 				return nil
 			}
@@ -1919,16 +1669,16 @@ func (parser *parser) inferCall(call callNote) []*jtype {
 }
 
 func (parser *parser) receiverElem(call callNote) *jtype {
-	var recv *texpr
+	var receiver *texpr
 	if call.viaCall {
-		if len(call.args) == 0 {
+		if len(call.arguments) == 0 {
 			return nil
 		}
-		recv = call.args[0]
+		receiver = call.arguments[0]
 	} else {
-		recv = call.recv
+		receiver = call.receiver
 	}
-	jtype := parser.eval(recv)
+	jtype := parser.eval(receiver)
 	if jtype == nil || jtype.kind != "array" || jtype.elem == nil {
 		return nil
 	}
@@ -1937,11 +1687,11 @@ func (parser *parser) receiverElem(call callNote) *jtype {
 
 func (parser *parser) rewriteEquals() {
 	for _, cmp := range parser.cmps {
-		if !strictEqualOK(parser.eval(cmp.left), parser.eval(cmp.right)) {
+		if !strictEqualOk(parser.eval(cmp.left), parser.eval(cmp.right)) {
 			continue
 		}
 		text := "==="
-		if cmp.op == "!=" {
+		if cmp.operator == "!=" {
 			text = "!=="
 		}
 		parser.edits = append(parser.edits, edit{start: cmp.start, end: cmp.end, text: text})
@@ -1960,7 +1710,7 @@ func (parser *parser) eval(expression *texpr) *jtype {
 	if expression == nil {
 		return nil
 	}
-	switch expression.op {
+	switch expression.kind {
 	case "num":
 		return typeNumber
 	case "str":
@@ -1987,9 +1737,9 @@ func (parser *parser) eval(expression *texpr) *jtype {
 	case "object":
 		return parser.evalObject(expression)
 	case "member":
-		if expression.prop == "length" {
-			recv := parser.eval(expression.left)
-			if recv != nil && (recv.kind == "array" || recv.kind == "string") {
+		if expression.property == "length" {
+			receiverType := parser.eval(expression.left)
+			if receiverType != nil && (receiverType.kind == "array" || receiverType.kind == "string") {
 				return typeNumber
 			}
 		}
@@ -2023,15 +1773,20 @@ func (parser *parser) eval(expression *texpr) *jtype {
 	}
 }
 
+// bindingType is the type binding holds everywhere, its initializer's and every write's, or nil when any is
+// unknown or they disagree. A parameter, function or catch binding has only the type an annotation gave it.
+//
+// Mutates: binding which caches its proven type, guards its own recursion with visiting, and is poisoned when
+// its writes disagree, so each binding is evaluated once
 func (parser *parser) bindingType(binding *binding) *jtype {
 	if binding == nil || binding.poison {
 		return nil
 	}
 	if binding.kind == "param" || binding.kind == "func" || binding.kind == "catch" {
-		return binding.typ
+		return binding.provenType
 	}
-	if binding.typ != nil || binding.visiting {
-		return binding.typ
+	if binding.provenType != nil || binding.visiting {
+		return binding.provenType
 	}
 	binding.visiting = true
 	var jtype *jtype
@@ -2062,7 +1817,7 @@ func (parser *parser) bindingType(binding *binding) *jtype {
 	if binding.poison {
 		return nil
 	}
-	binding.typ = jtype
+	binding.provenType = jtype
 	return jtype
 }
 
@@ -2124,11 +1879,11 @@ func (parser *parser) evalObject(expression *texpr) *jtype {
 			return nil
 		}
 		seen[field.name] = true
-		jtype := parser.eval(field.expr)
+		jtype := parser.eval(field.expression)
 		if jtype == nil || jtype.string() == "" {
 			return nil
 		}
-		fields = append(fields, jfield{name: field.name, typ: jtype})
+		fields = append(fields, jfield{name: field.name, fieldType: jtype})
 	}
 	return &jtype{kind: "object", fields: fields}
 }

@@ -135,17 +135,22 @@ func TestParallelCachedMatchesSerial(test *testing.T) {
 	}
 	assertFreshCacheProfile(test, engine.profile)
 	document := reportDocument{Filters: []filterReport{serial}}
-	var serialJSON, serialTable bytes.Buffer
-	if writeJsonError := writeJSON(&serialJSON, document); writeJsonError != nil {
+	var serialJson bytes.Buffer
+	var serialTable bytes.Buffer
+	if writeJsonError := writeJson(&serialJson, document); writeJsonError != nil {
 		test.Fatal(writeJsonError)
 	}
-	printTables(&serialTable, document)
+	if printError := printTables(&serialTable, document); printError != nil {
+		test.Fatal(printError)
+	}
 	engine.cache.bypass = false
 	engine.jobs = 4
 	engine.inProcess = true
 	for round := 0; round < 2; round++ {
 		engine.profile = newRunProfile()
-		var log, encoded, table bytes.Buffer
+		var log bytes.Buffer
+		var encoded bytes.Buffer
+		var table bytes.Buffer
 		engine.log = &log
 		parallel, runFilterError := engine.runFilter("", 0, false)
 		if runFilterError != nil {
@@ -165,14 +170,16 @@ func TestParallelCachedMatchesSerial(test *testing.T) {
 			}
 		}
 		document.Filters = []filterReport{parallel}
-		if writeJsonError := writeJSON(&encoded, document); writeJsonError != nil {
+		if writeJsonError := writeJson(&encoded, document); writeJsonError != nil {
 			test.Fatal(writeJsonError)
 		}
-		printTables(&table, document)
-		if !bytes.Equal(serialJSON.Bytes(), encoded.Bytes()) ||
+		if printError := printTables(&table, document); printError != nil {
+			test.Fatal(printError)
+		}
+		if !bytes.Equal(serialJson.Bytes(), encoded.Bytes()) ||
 			!bytes.Equal(serialTable.Bytes(), table.Bytes()) ||
 			!bytes.Equal(serialLog.Bytes(), log.Bytes()) {
-			test.Fatalf("round %d differs:\nserial=%s\nparallel=%s", round, serialJSON.Bytes(), encoded.Bytes())
+			test.Fatalf("round %d differs:\nserial=%s\nparallel=%s", round, serialJson.Bytes(), encoded.Bytes())
 		}
 	}
 	// The limit selects the same attempted files before workers are scheduled.
@@ -259,32 +266,32 @@ func TestUnavailableCacheStillRuns(test *testing.T) {
 	}
 }
 
-func TestImportedInputsRunFresh(t *testing.T) {
-	t.Parallel()
-	engine, prepareError := prepare(t, "testdata/mini", t.TempDir())
+func TestImportedInputsRunFresh(test *testing.T) {
+	test.Parallel()
+	engine, prepareError := prepare(test, "testdata/mini", test.TempDir())
 	if prepareError != nil {
-		t.Fatal(prepareError)
+		test.Fatal(prepareError)
 	}
-	engine.cache = &resultCache{directory: t.TempDir()}
-	input := filepath.Join(t.TempDir(), "input")
+	engine.cache = &resultCache{directory: test.TempDir()}
+	input := filepath.Join(test.TempDir(), "input")
 	source := fmt.Sprintf(
 		"import { readTextFile } from 'adamic';\nconst value = readTextFile(%q);\nif (value.kind === 'Ok' && value.text === 'after') { throw new Error('changed'); }\n",
 		input,
 	)
-	test := classify("input.js", source, false)
+	inputTest := classify("input.js", source, false)
 	var reasons []string
 	for _, word := range []string{"before", "after"} {
 		if writeError := os.WriteFile(input, []byte(word), 0o600); writeError != nil {
-			t.Fatal(writeError)
+			test.Fatal(writeError)
 		}
-		result := engine.attempt(test)
+		result := engine.attempt(inputTest)
 		if result.Kind != outcomeFail {
-			t.Fatalf("Node cannot import the native runtime; want fail, got %+v", result)
+			test.Fatalf("Node cannot import the native runtime; want fail, got %+v", result)
 		}
 		reasons = append(reasons, result.Reason)
 	}
 	if reasons[0] == reasons[1] {
-		t.Fatalf("mutable imported input served stale native observation: %v", reasons)
+		test.Fatalf("mutable imported input served stale native observation: %v", reasons)
 	}
 }
 
@@ -333,34 +340,34 @@ func TestCompilerCacheProgram(test *testing.T) {
 	}
 }
 
-func TestCompilerCacheAcrossScratchDirectories(t *testing.T) {
-	t.Parallel()
-	engine, prepareError := prepare(t, "testdata/mini", t.TempDir())
+func TestCompilerCacheAcrossScratchDirectories(test *testing.T) {
+	test.Parallel()
+	engine, prepareError := prepare(test, "testdata/mini", test.TempDir())
 	if prepareError != nil {
-		t.Fatal(prepareError)
+		test.Fatal(prepareError)
 	}
-	engine.cache = &resultCache{directory: t.TempDir()}
+	engine.cache = &resultCache{directory: test.TempDir()}
 	engine.compiler = &compilerWorker{}
 	defer engine.compiler.close()
 	source, readError := os.ReadFile("testdata/mini/test/pass/pad.js")
 	if readError != nil {
-		t.Fatal(readError)
+		test.Fatal(readError)
 	}
-	test := classify("pass/pad.js", string(source), false)
-	if result := engine.attempt(test); result.Kind != outcomePass {
-		t.Fatalf("priming C cache: %+v", result)
+	padTest := classify("pass/pad.js", string(source), false)
+	if result := engine.attempt(padTest); result.Kind != outcomePass {
+		test.Fatalf("priming C cache: %+v", result)
 	}
 	other := *engine
-	other.work = t.TempDir()
+	other.work = test.TempDir()
 	other.adamic = filepath.Join(other.work, "not-used-by-worker")
 	other.compiler = &compilerWorker{}
 	defer other.compiler.close()
-	if result := other.attempt(test); result.Kind != outcomePass || other.compiler.command != nil {
-		t.Fatalf("worker C cache missed when only scratch compiler path changed: %+v", result)
+	if result := other.attempt(padTest); result.Kind != outcomePass || other.compiler.command != nil {
+		test.Fatalf("worker C cache missed when only scratch compiler path changed: %+v", result)
 	}
 	other.cache.bypass = true
-	if result := other.attempt(test); result.Kind != outcomePass || other.compiler.command == nil {
-		t.Fatalf("bypassed worker reused C cache: %+v", result)
+	if result := other.attempt(padTest); result.Kind != outcomePass || other.compiler.command == nil {
+		test.Fatalf("bypassed worker reused C cache: %+v", result)
 	}
 }
 

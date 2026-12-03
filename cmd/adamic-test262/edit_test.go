@@ -10,18 +10,18 @@ import (
 	"testing/fstest"
 )
 
-func TestEditCacheSeparation(t *testing.T) {
-	t.Parallel()
+func TestEditCacheSeparation(test *testing.T) {
+	test.Parallel()
 	// Reads: internal/lower/*.go
-	engine, prepareModeError := prepareMode("../..", "testdata/mini", t.TempDir(), nil, nil, true)
+	engine, prepareModeError := prepareMode("../..", "testdata/mini", test.TempDir(), nil, nil, true)
 	if prepareModeError != nil {
-		t.Fatal(prepareModeError)
+		test.Fatal(prepareModeError)
 	}
-	engine.cache = &resultCache{directory: t.TempDir()}
+	engine.cache = &resultCache{directory: test.TempDir()}
 	engine.compiler = &compilerWorker{}
 	defer engine.compiler.close()
 	engine.profile = newRunProfile()
-	test := classified{Path: "edit.js", Program: program("assertSameValue(Math.abs(-4), 4);")}
+	editTest := classified{Path: "edit.js", Program: program("assertSameValue(Math.abs(-4), 4);")}
 	for _, edit := range []string{"prime", "runtime", "lowering"} {
 		if edit == "runtime" {
 			engine.runtimeKey += "edited"
@@ -30,26 +30,26 @@ func TestEditCacheSeparation(t *testing.T) {
 			engine.context += "edited"
 			engine.compilerIdentity += "edited"
 		}
-		if got := engine.attempt(test); got.Kind != outcomePass {
-			t.Fatalf("%s: %+v", edit, got)
+		if got := engine.attempt(editTest); got.Kind != outcomePass {
+			test.Fatalf("%s: %+v", edit, got)
 		}
 		phases := engine.profile.Tests[len(engine.profile.Tests)-1].Phases
 		wantNodeHit := edit != "prime"
 		for _, phase := range phases {
 			if phase.Stage == "node" && phase.Hit != wantNodeHit {
-				t.Fatalf("%s Node hit=%v want %v", edit, phase.Hit, wantNodeHit)
+				test.Fatalf("%s Node hit=%v want %v", edit, phase.Hit, wantNodeHit)
 			}
 			if phase.Stage == "native-observation" && phase.Hit {
-				t.Fatalf("%s native result hit after changed identity", edit)
+				test.Fatalf("%s native result hit after changed identity", edit)
 			}
 		}
 	}
 	engine.cache.bypass = true
 	engine.profile = newRunProfile()
-	if got := engine.attempt(test); got.Kind != outcomePass {
-		t.Fatal(got)
+	if got := engine.attempt(editTest); got.Kind != outcomePass {
+		test.Fatal(got)
 	}
-	assertFreshCacheProfile(t, engine.profile)
+	assertFreshCacheProfile(test, engine.profile)
 }
 
 func TestNodeHarnessIdentity(test *testing.T) {
@@ -189,7 +189,9 @@ func TestRunnerLocationHelper(test *testing.T) {
 	if prepareCacheError != nil {
 		test.Fatal(prepareCacheError)
 	}
-	fmt.Printf("%s %s\n", context, cache.nodeContext)
+	if _, printError := fmt.Printf("%s %s\n", context, cache.nodeContext); printError != nil {
+		test.Fatal(printError)
+	}
 }
 
 func TestRunnerLocationIdentity(test *testing.T) {

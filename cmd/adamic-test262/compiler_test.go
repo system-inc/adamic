@@ -67,6 +67,7 @@ func TestCompilerHangHelper(test *testing.T) {
 		return
 	}
 	time.Sleep(time.Hour)
+	test.Fatal("the hang helper outlived its hour: the worker deadline that should have killed it never did")
 }
 
 func TestCompilerWorkerTimeout(test *testing.T) {

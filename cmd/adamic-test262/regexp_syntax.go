@@ -48,66 +48,69 @@ func adaptRegExpSyntaxAssertions(source string) adapted {
 		if tokens[index].text != "assert" || tokens[index+1].text != "." || tokens[index+2].text != "throws" {
 			continue
 		}
-		args, end, ok := tokenArguments(tokens, index+3)
+		callArguments, end, ok := tokenArguments(tokens, index+3)
 		if !ok ||
-			len(args) < 2 ||
-			len(args) > 3 ||
-			args[0][1]-args[0][0] != 1 ||
-			tokens[args[0][0]].text != "SyntaxError" {
+			len(callArguments) < 2 ||
+			len(callArguments) > 3 ||
+			callArguments[0][1]-callArguments[0][0] != 1 ||
+			tokens[callArguments[0][0]].text != "SyntaxError" {
 			continue
 		}
-		a, b := args[1][0], args[1][1]
-		if b-a >= 5 &&
-			tokens[a].text == "function" &&
-			tokens[a+1].text == "(" &&
-			tokens[a+2].text == ")" &&
-			tokens[a+3].text == "{" &&
-			tokens[b-1].text == "}" {
-			a += 4
-			b--
-		} else if b-a >= 4 && tokens[a].text == "(" && tokens[a+1].text == ")" && tokens[a+2].text == "=>" {
-			a += 3
-			if tokens[a].text == "{" && tokens[b-1].text == "}" {
-				a++
-				b--
+		bodyStart, bodyEnd := callArguments[1][0], callArguments[1][1]
+		if bodyEnd-bodyStart >= 5 &&
+			tokens[bodyStart].text == "function" &&
+			tokens[bodyStart+1].text == "(" &&
+			tokens[bodyStart+2].text == ")" &&
+			tokens[bodyStart+3].text == "{" &&
+			tokens[bodyEnd-1].text == "}" {
+			bodyStart += 4
+			bodyEnd--
+		} else if bodyEnd-bodyStart >= 4 &&
+			tokens[bodyStart].text == "(" &&
+			tokens[bodyStart+1].text == ")" &&
+			tokens[bodyStart+2].text == "=>" {
+			bodyStart += 3
+			if tokens[bodyStart].text == "{" && tokens[bodyEnd-1].text == "}" {
+				bodyStart++
+				bodyEnd--
 			}
 		} else {
 			continue
 		}
-		if a < b && tokens[b-1].text == ";" {
-			b--
+		if bodyStart < bodyEnd && tokens[bodyEnd-1].text == ";" {
+			bodyEnd--
 		}
 		// A sole local declaration cannot be observed when construction throws.
-		if b-a >= 3 &&
-			(tokens[a].text == "let" || tokens[a].text == "const" || tokens[a].text == "var") &&
-			tokens[a+1].kind == "ident" &&
-			tokens[a+2].text == "=" {
-			a += 3
+		if bodyEnd-bodyStart >= 3 &&
+			(tokens[bodyStart].text == "let" || tokens[bodyStart].text == "const" || tokens[bodyStart].text == "var") &&
+			tokens[bodyStart+1].kind == "ident" &&
+			tokens[bodyStart+2].text == "=" {
+			bodyStart += 3
 		}
-		if a < b && tokens[a].text == "return" {
-			a++
+		if bodyStart < bodyEnd && tokens[bodyStart].text == "return" {
+			bodyStart++
 		}
-		if a < b && tokens[a].text == "new" {
-			a++
+		if bodyStart < bodyEnd && tokens[bodyStart].text == "new" {
+			bodyStart++
 		}
-		if a >= b || tokens[a].text != "RegExp" {
+		if bodyStart >= bodyEnd || tokens[bodyStart].text != "RegExp" {
 			continue
 		}
-		values, close, ok := tokenArguments(tokens, a+1)
-		if !ok || close != b-1 || len(values) < 1 || len(values) > 2 {
+		values, close, ok := tokenArguments(tokens, bodyStart+1)
+		if !ok || close != bodyEnd-1 || len(values) < 1 || len(values) > 2 {
 			continue
 		}
-		literal := func(v [2]int) (string, bool) {
-			if v[1]-v[0] != 1 || tokens[v[0]].kind != "str" {
+		literal := func(argumentRange [2]int) (string, bool) {
+			if argumentRange[1]-argumentRange[0] != 1 || tokens[argumentRange[0]].kind != "str" {
 				return "", false
 			}
-			s := scanner.NewScanner()
-			s.SetText(tokens[v[0]].text)
-			if s.Scan() != ast.KindStringLiteral {
+			stringScanner := scanner.NewScanner()
+			stringScanner.SetText(tokens[argumentRange[0]].text)
+			if stringScanner.Scan() != ast.KindStringLiteral {
 				return "", false
 			}
-			text := s.TokenValue()
-			return text, s.Scan() == ast.KindEndOfFile
+			text := stringScanner.TokenValue()
+			return text, stringScanner.Scan() == ast.KindEndOfFile
 		}
 		pattern, ok := literal(values[0])
 		if !ok {
@@ -131,11 +134,11 @@ func adaptRegExpSyntaxAssertions(source string) adapted {
 		} else {
 			replacement += `""`
 		}
-		if len(args) == 3 {
-			if _, ok = literal(args[2]); !ok {
+		if len(callArguments) == 3 {
+			if _, ok = literal(callArguments[2]); !ok {
 				continue
 			}
-			replacement += ", " + tokens[args[2][0]].text
+			replacement += ", " + tokens[callArguments[2][0]].text
 		}
 		replacement += ")"
 		edits = append(edits, edit{tokens[index].start, tokens[end].end, replacement})

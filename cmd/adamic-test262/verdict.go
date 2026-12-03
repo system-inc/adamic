@@ -55,7 +55,8 @@ func decide(input verdictInput) verdict {
 	if input.NegativePhase == "runtime" {
 		return decideNegative(input)
 	}
-	if input.Node.Exit == 0 && input.Native.Exit == 0 && input.Node.Stdout == input.Native.Stdout && input.Node.Stderr == input.Native.Stderr {
+	if input.Node.Exit == 0 && input.Native.Exit == 0 &&
+		input.Node.Stdout == input.Native.Stdout && input.Node.Stderr == input.Native.Stderr {
 		return verdict{Kind: outcomePass}
 	}
 	return verdict{Kind: outcomeFail, Reason: disagreeReason(input)}
@@ -84,7 +85,12 @@ func errorNamed(stderr string, name string) bool {
 	if name == "" {
 		return false
 	}
-	return regexp.MustCompile(`(?:^|\b)` + regexp.QuoteMeta(name) + `\b`).MatchString(stderr)
+	pattern, compileError := regexp.Compile(`(?:^|\b)` + regexp.QuoteMeta(name) + `\b`)
+	if compileError != nil {
+		// Invariant: QuoteMeta escapes every metacharacter in name, so the pattern around it always compiles.
+		panic(compileError)
+	}
+	return pattern.MatchString(stderr)
 }
 
 func crashedExecution(run execution) bool {
@@ -92,7 +98,9 @@ func crashedExecution(run execution) bool {
 		return true
 	}
 	text := run.Stderr
-	return strings.Contains(text, "AddressSanitizer") || strings.Contains(text, "UndefinedBehaviorSanitizer") || strings.Contains(text, "runtime error:")
+	return strings.Contains(text, "AddressSanitizer") ||
+		strings.Contains(text, "UndefinedBehaviorSanitizer") ||
+		strings.Contains(text, "runtime error:")
 }
 
 func crashReason(input verdictInput) string {

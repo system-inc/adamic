@@ -6,7 +6,7 @@ func TestAdaptSingletonArrayCallback(test *testing.T) {
 	test.Parallel()
 	got := adaptSource("function cb(x){return x;} [1].forEach(cb);")
 	want := "function cb(x: number){return x;} [1].forEach(cb);"
-	if got.Source != want || got.Counts[adaptCallbackParam] != 1 || len(got.Counts) != 1 {
+	if got.Source != want || got.Counts[adaptCallbackParameter] != 1 || len(got.Counts) != 1 {
 		test.Fatalf("singleton array callback: got %#v, want source %q and one callback-param rewrite", got, want)
 	}
 }
@@ -15,7 +15,7 @@ func TestAdaptPositiveExponentVarToLet(test *testing.T) {
 	test.Parallel()
 	got := adaptSource("var x=1e+2;")
 	want := "let x=1e+2;"
-	if got.Source != want || got.Counts[adaptVarToLet] != 1 || len(got.Counts) != 1 {
+	if got.Source != want || got.Counts[adaptVarDeclarationToLet] != 1 || len(got.Counts) != 1 {
 		test.Fatalf("positive exponent: got %#v, want source %q and one var-to-let rewrite", got, want)
 	}
 }

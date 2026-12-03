@@ -14,13 +14,13 @@ func regexpStringToken(token token) (string, bool) {
 	if token.kind != "str" {
 		return "", false
 	}
-	s := scanner.NewScanner()
-	s.SetText(token.text)
-	if s.Scan() != ast.KindStringLiteral {
+	stringScanner := scanner.NewScanner()
+	stringScanner.SetText(token.text)
+	if stringScanner.Scan() != ast.KindStringLiteral {
 		return "", false
 	}
-	value := s.TokenValue()
-	return value, s.Scan() == ast.KindEndOfFile && utf8.ValidString(value)
+	value := stringScanner.TokenValue()
+	return value, stringScanner.Scan() == ast.KindEndOfFile && utf8.ValidString(value)
 }
 
 // Only literal arguments and fresh intrinsic RegExp constructions are pure.
@@ -30,29 +30,30 @@ func regexpPureConstructor(tokens []token, start, end, depth int) (string, strin
 	if depth > 16 {
 		return "", "", 0, false
 	}
-	if start < end && tokens[start].text == "new" {
-		start++
+	callee := start
+	if callee < end && tokens[callee].text == "new" {
+		callee++
 	}
-	if start >= end || tokens[start].text != "RegExp" {
+	if callee >= end || tokens[callee].text != "RegExp" {
 		return "", "", 0, false
 	}
-	args, close, ok := tokenArguments(tokens, start+1)
-	if !ok || close >= end || len(args) > 2 {
+	constructorArguments, close, ok := tokenArguments(tokens, callee+1)
+	if !ok || close >= end || len(constructorArguments) > 2 {
 		return "", "", 0, false
 	}
 	pattern, flags := "", ""
-	if len(args) > 0 {
-		a := args[0]
-		if a[1]-a[0] == 1 && tokens[a[0]].text == "undefined" {
-		} else if a[1]-a[0] == 1 {
-			pattern, ok = regexpStringToken(tokens[a[0]])
+	if len(constructorArguments) > 0 {
+		patternArgument := constructorArguments[0]
+		if patternArgument[1]-patternArgument[0] == 1 && tokens[patternArgument[0]].text == "undefined" {
+		} else if patternArgument[1]-patternArgument[0] == 1 {
+			pattern, ok = regexpStringToken(tokens[patternArgument[0]])
 			if !ok {
 				return "", "", 0, false
 			}
 		} else {
 			var inner int
-			pattern, flags, inner, ok = regexpPureConstructor(tokens, a[0], a[1], depth+1)
-			if !ok || inner != a[1]-1 {
+			pattern, flags, inner, ok = regexpPureConstructor(tokens, patternArgument[0], patternArgument[1], depth+1)
+			if !ok || inner != patternArgument[1]-1 {
 				return "", "", 0, false
 			}
 			program, compileError := regex.Compile(pattern, flags)
@@ -64,13 +65,13 @@ func regexpPureConstructor(tokens []token, start, end, depth int) (string, strin
 			}
 		}
 	}
-	if len(args) > 1 {
-		a := args[1]
-		if a[1]-a[0] != 1 {
+	if len(constructorArguments) > 1 {
+		flagsArgument := constructorArguments[1]
+		if flagsArgument[1]-flagsArgument[0] != 1 {
 			return "", "", 0, false
 		}
-		if tokens[a[0]].text != "undefined" {
-			flags, ok = regexpStringToken(tokens[a[0]])
+		if tokens[flagsArgument[0]].text != "undefined" {
+			flags, ok = regexpStringToken(tokens[flagsArgument[0]])
 			if !ok {
 				return "", "", 0, false
 			}
@@ -101,38 +102,38 @@ func adaptRegExpConstructorErrors(source string) adapted {
 	if !ok || len(payload) != 1 {
 		return unchanged
 	}
-	a, b := payload[0][0], payload[0][1]
-	if b-a < 3 || tokens[a].kind != "str" || tokens[a+1].text != "+" {
+	payloadStart, payloadEnd := payload[0][0], payload[0][1]
+	if payloadEnd-payloadStart < 3 || tokens[payloadStart].kind != "str" || tokens[payloadStart+1].text != "+" {
 		return unchanged
 	}
-	a += 2
-	for a < b && tokens[a].text == "(" {
-		wrapped, close, ok := tokenArguments(tokens, a)
-		if !ok || close != b-1 || len(wrapped) != 1 {
+	payloadStart += 2
+	for payloadStart < payloadEnd && tokens[payloadStart].text == "(" {
+		wrapped, close, ok := tokenArguments(tokens, payloadStart)
+		if !ok || close != payloadEnd-1 || len(wrapped) != 1 {
 			break
 		}
-		a++
-		b--
+		payloadStart++
+		payloadEnd--
 	}
-	pattern, flags, close, ok := regexpPureConstructor(tokens, a, b, 0)
+	pattern, flags, close, ok := regexpPureConstructor(tokens, payloadStart, payloadEnd, 0)
 	if !ok {
 		return unchanged
 	}
 	next := close + 1
-	if next < b {
-		if next+2 >= b || tokens[next].text != "." || tokens[next+1].text != "exec" {
+	if next < payloadEnd {
+		if next+2 >= payloadEnd || tokens[next].text != "." || tokens[next+1].text != "exec" {
 			return unchanged
 		}
-		args, end, ok := tokenArguments(tokens, next+2)
-		if !ok || len(args) != 1 || end != b-1 || args[0][1]-args[0][0] != 1 {
+		execArguments, end, ok := tokenArguments(tokens, next+2)
+		if !ok || len(execArguments) != 1 || end != payloadEnd-1 || execArguments[0][1]-execArguments[0][0] != 1 {
 			return unchanged
 		}
-		if _, ok = regexpStringToken(tokens[args[0][0]]); !ok {
+		if _, ok = regexpStringToken(tokens[execArguments[0][0]]); !ok {
 			return unchanged
 		}
 		next = end + 1
 	}
-	if next != b {
+	if next != payloadEnd {
 		return unchanged
 	}
 	var syntax *regex.SyntaxError
@@ -159,21 +160,21 @@ func adaptRegExpConstructorErrors(source string) adapted {
 	if at+1 >= len(tokens) || tokens[at].text != "sameValue" {
 		return unchanged
 	}
-	args, end, ok := tokenArguments(tokens, at+1)
-	if !ok || len(args) != 3 {
+	sameValueArguments, end, ok := tokenArguments(tokens, at+1)
+	if !ok || len(sameValueArguments) != 3 {
 		return unchanged
 	}
-	first := args[0]
+	first := sameValueArguments[0]
 	if first[1]-first[0] != 3 ||
 		tokens[first[0]].text != name ||
 		tokens[first[0]+1].text != "instanceof" ||
 		tokens[first[0]+2].text != "SyntaxError" {
 		return unchanged
 	}
-	if args[1][1]-args[1][0] != 1 ||
-		tokens[args[1][0]].text != "true" ||
-		args[2][1]-args[2][0] != 1 ||
-		tokens[args[2][0]].kind != "str" {
+	if sameValueArguments[1][1]-sameValueArguments[1][0] != 1 ||
+		tokens[sameValueArguments[1][0]].text != "true" ||
+		sameValueArguments[2][1]-sameValueArguments[2][0] != 1 ||
+		tokens[sameValueArguments[2][0]].kind != "str" {
 		return unchanged
 	}
 	end++
@@ -183,14 +184,18 @@ func adaptRegExpConstructorErrors(source string) adapted {
 	if end != len(tokens)-1 || tokens[end].text != "}" {
 		return unchanged
 	}
-	p, _ := json.Marshal(pattern)
-	f, _ := json.Marshal(flags)
+	// A JSON string is a JavaScript string literal, so the proven pattern and flags are written back exactly.
+	patternLiteral, patternEncodeError := json.Marshal(pattern)
+	flagsLiteral, flagsEncodeError := json.Marshal(flags)
+	if patternEncodeError != nil || flagsEncodeError != nil {
+		return unchanged
+	}
 	counts["regex-unreachable-constructor-diagnostic"] = 1
 	return adapted{Source: "assert.throws(SyntaxError, function() { new RegExp(" +
-		string(p) +
+		string(patternLiteral) +
 		", " +
-		string(f) +
+		string(flagsLiteral) +
 		"); }, " +
-		tokens[args[2][0]].text +
+		tokens[sameValueArguments[2][0]].text +
 		");", Counts: counts}
 }

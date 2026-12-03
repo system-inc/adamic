@@ -84,10 +84,16 @@ func (worker *compilerWorker) close() {
 	if worker.command == nil {
 		return
 	}
-	_ = worker.input.Close()
-	_ = worker.output.Close()
-	_ = worker.command.Process.Kill()
-	_ = worker.command.Wait()
+	// The worker is discarded here, after a failed request or a missed deadline, and the next compile starts a
+	// fresh one, so nothing reads these pipes again.
+	// Ignored: nothing reads or writes this pipe again, so a failed close loses nothing.
+	worker.input.Close()
+	// Ignored: nothing reads or writes this pipe again, so a failed close loses nothing.
+	worker.output.Close()
+	// Ignored: Kill fails only when the worker already exited, which is the state it is meant to reach.
+	worker.command.Process.Kill()
+	// Ignored: after Kill, Wait reports the kill itself; it is called to reap the process, not for its answer.
+	worker.command.Wait()
 	worker.command = nil
 }
 
@@ -105,11 +111,15 @@ func (worker *compilerWorker) compile(path string) execution {
 		}
 		output, stdoutPipeError := command.StdoutPipe()
 		if stdoutPipeError != nil {
+			// Ignored: the pipe error is what this returns, and closing the unused stdin pipe cannot change it.
 			input.Close()
 			return execution{Exit: -1, Stderr: stdoutPipeError.Error()}
 		}
 		if startError := command.Start(); startError != nil {
+			// Ignored: the start error is what this returns, and Start has already closed both pipes when it
+			// fails, so a second close can only report that.
 			input.Close()
+			// Ignored: as above, Start closed this pipe when it failed.
 			output.Close()
 			return execution{Exit: -1, Stderr: startError.Error()}
 		}

@@ -62,11 +62,11 @@ func TestRegExpRunnerConstructorLegacy(test *testing.T) {
 	regExpRunnerShard(test, "testdata/regexp-constructor-errors", "legacy", outcomeRefused)
 }
 
-// regExpRunnerWASIShard runs one RegExp runner fixture on wasm32-wasi. It skips unless ADAMIC_ORACLE_WASI is 1, the
+// regExpRunnerWasiShard runs one RegExp runner fixture on wasm32-wasi. It skips unless ADAMIC_ORACLE_WASI is 1, the
 // setting its product, TestProduct_RegExpRunnerWASI, skips on, so the archive it reads is built wherever it runs; opted
 // in without WASI_SYSROOT it fails (#8me201p). Mutant: the Require dropped, so a run without the setting looks the
 // archive up and fails "not built ahead".
-func regExpRunnerWASIShard(test *testing.T, name string) {
+func regExpRunnerWasiShard(test *testing.T, name string) {
 	test.Helper()
 	wasitest.Require(test, runtimeproducts.OracleWASI)
 	engine := regExpCompilerEngine(test, "testdata/regexp")
@@ -78,18 +78,18 @@ func regExpRunnerWASIShard(test *testing.T, name string) {
 	); writeError != nil {
 		test.Fatal(writeError)
 	}
-	regExpWASIAgrees(test, engine, one)
+	regExpWasiAgrees(test, engine, one)
 }
 func TestRegExpRunnerMetadataWASI(test *testing.T) {
 	test.Parallel()
-	regExpRunnerWASIShard(test, "metadata")
+	regExpRunnerWasiShard(test, "metadata")
 }
 func TestRegExpRunnerUtilitiesWASI(test *testing.T) {
 	test.Parallel()
-	regExpRunnerWASIShard(test, "utilities")
+	regExpRunnerWasiShard(test, "utilities")
 }
 
-func regExpWASIAgrees(test testing.TB, engine *engine, one classified) {
+func regExpWasiAgrees(test testing.TB, engine *engine, one classified) {
 	test.Helper()
 	options := native_runtime.Options{Target: "wasm32-wasi"}
 	directory, request := regExpRunnerRuntime(test, options)
@@ -106,11 +106,11 @@ func regExpWASIAgrees(test testing.TB, engine *engine, one classified) {
 		test.Fatal(writeError)
 	}
 	binary := filepath.Join(engine.work, "program.wasm")
-	args := append(native_runtime.Flags(options), "-I", directory, cPath, "-o", binary)
-	args = append(args, native_runtime.RuntimeLinkFlags(filepath.Join(directory, "runtime.a"))...)
-	args = append(args, native_runtime.WASILinkFlags(options)...)
-	args = append(args, "-Wl,--export=__stack_low", "-lm")
-	linked := runCommand(20*time.Second, nil, request.Compiler, args...)
+	linkArguments := append(native_runtime.Flags(options), "-I", directory, cPath, "-o", binary)
+	linkArguments = append(linkArguments, native_runtime.RuntimeLinkFlags(filepath.Join(directory, "runtime.a"))...)
+	linkArguments = append(linkArguments, native_runtime.WASILinkFlags(options)...)
+	linkArguments = append(linkArguments, "-Wl,--export=__stack_low", "-lm")
+	linked := runCommand(20*time.Second, nil, request.Compiler, linkArguments...)
 	if linked.Exit != 0 {
 		test.Fatalf("WASI link: %+v", linked)
 	}

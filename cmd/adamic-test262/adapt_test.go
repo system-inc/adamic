@@ -8,109 +8,109 @@ import (
 func TestAdaptVarToLet(test *testing.T) {
 	test.Parallel()
 	cases := []struct {
-		name  string
-		src   string
-		want  string
-		count int
+		name   string
+		source string
+		want   string
+		count  int
 	}{
 		{
-			name:  "plain",
-			src:   "var value = 1;\nvalue;\n",
-			want:  "let value = 1;\nvalue;\n",
-			count: 1,
+			name:   "plain",
+			source: "var value = 1;\nvalue;\n",
+			want:   "let value = 1;\nvalue;\n",
+			count:  1,
 		},
 		{
-			name:  "two names",
-			src:   "var left = 1, right = 2;\nleft + right;\n",
-			want:  "let left = 1, right = 2;\nleft + right;\n",
-			count: 2,
+			name:   "two names",
+			source: "var left = 1, right = 2;\nleft + right;\n",
+			want:   "let left = 1, right = 2;\nleft + right;\n",
+			count:  2,
 		},
 		{
-			name: "redeclaration",
-			src:  "var value = 1;\nvar value = 2;\n",
-			want: "var value = 1;\nvar value = 2;\n",
+			name:   "redeclaration",
+			source: "var value = 1;\nvar value = 2;\n",
+			want:   "var value = 1;\nvar value = 2;\n",
 		},
 		{
-			name: "read before",
-			src:  "value;\nvar value = 1;\n",
-			want: "value;\nvar value = 1;\n",
+			name:   "read before",
+			source: "value;\nvar value = 1;\n",
+			want:   "value;\nvar value = 1;\n",
 		},
 		{
-			name: "initializer reads itself",
-			src:  "var value = value;\n",
-			want: "var value = value;\n",
+			name:   "initializer reads itself",
+			source: "var value = value;\n",
+			want:   "var value = value;\n",
 		},
 		{
-			name: "closure above the declarator",
-			src:  "function read() { return value; }\nvar value = 1;\nread();\n",
-			want: "function read() { return value; }\nvar value = 1;\nread();\n",
+			name:   "closure above the declarator",
+			source: "function read() { return value; }\nvar value = 1;\nread();\n",
+			want:   "function read() { return value; }\nvar value = 1;\nread();\n",
 		},
 		{
-			name:  "loop variable captured",
-			src:   "var fns = [];\nfor (var i = 0; i < 3; i++) { fns.push(function () { return i; }); }\n",
-			want:  "let fns = [];\nfor (var i = 0; i < 3; i++) { fns.push(function () { return i; }); }\n",
-			count: 1,
+			name:   "loop variable captured",
+			source: "var fns = [];\nfor (var i = 0; i < 3; i++) { fns.push(function () { return i; }); }\n",
+			want:   "let fns = [];\nfor (var i = 0; i < 3; i++) { fns.push(function () { return i; }); }\n",
+			count:  1,
 		},
 		{
-			name:  "loop variable not captured",
-			src:   "var sum = 0;\nfor (var i = 0; i < 3; i++) { sum = sum + i; }\n",
-			want:  "let sum = 0;\nfor (let i = 0; i < 3; i++) { sum = sum + i; }\n",
-			count: 2,
+			name:   "loop variable not captured",
+			source: "var sum = 0;\nfor (var i = 0; i < 3; i++) { sum = sum + i; }\n",
+			want:   "let sum = 0;\nfor (let i = 0; i < 3; i++) { sum = sum + i; }\n",
+			count:  2,
 		},
 		{
-			name:  "var in loop body captured",
-			src:   "var fns = [];\nfor (var i = 0; i < 3; i++) { var x = i; fns.push(function () { return x; }); }\n",
-			want:  "let fns = [];\nfor (let i = 0; i < 3; i++) { var x = i; fns.push(function () { return x; }); }\n",
-			count: 2,
+			name:   "var in loop body captured",
+			source: "var fns = [];\nfor (var i = 0; i < 3; i++) { var x = i; fns.push(function () { return x; }); }\n",
+			want:   "let fns = [];\nfor (let i = 0; i < 3; i++) { var x = i; fns.push(function () { return x; }); }\n",
+			count:  2,
 		},
 		{
-			name:  "var in loop body not captured",
-			src:   "for (var i = 0; i < 3; i++) { var x = i; x; }\n",
-			want:  "for (let i = 0; i < 3; i++) { let x = i; x; }\n",
-			count: 2,
+			name:   "var in loop body not captured",
+			source: "for (var i = 0; i < 3; i++) { var x = i; x; }\n",
+			want:   "for (let i = 0; i < 3; i++) { let x = i; x; }\n",
+			count:  2,
 		},
 		{
-			name: "used after the loop",
-			src:  "for (var i = 0; i < 3; i++) {}\ni;\n",
-			want: "for (var i = 0; i < 3; i++) {}\ni;\n",
+			name:   "used after the loop",
+			source: "for (var i = 0; i < 3; i++) {}\ni;\n",
+			want:   "for (var i = 0; i < 3; i++) {}\ni;\n",
 		},
 		{
-			name: "block leaks",
-			src:  "if (true) { var value = 1; }\nvalue;\n",
-			want: "if (true) { var value = 1; }\nvalue;\n",
+			name:   "block leaks",
+			source: "if (true) { var value = 1; }\nvalue;\n",
+			want:   "if (true) { var value = 1; }\nvalue;\n",
 		},
 		{
-			name:  "block does not leak",
-			src:   "if (true) { var value = 1; value; }\n",
-			want:  "if (true) { let value = 1; value; }\n",
-			count: 1,
+			name:   "block does not leak",
+			source: "if (true) { var value = 1; value; }\n",
+			want:   "if (true) { let value = 1; value; }\n",
+			count:  1,
 		},
 		{
-			name: "switch case",
-			src:  "switch (1) { case 1: var value = 1; break; }\n",
-			want: "switch (1) { case 1: var value = 1; break; }\n",
+			name:   "switch case",
+			source: "switch (1) { case 1: var value = 1; break; }\n",
+			want:   "switch (1) { case 1: var value = 1; break; }\n",
 		},
 		{
-			name:  "var inside a string",
-			src:   "var value = 1;\nvar text = \"var value = 2\";\n",
-			want:  "let value = 1;\nlet text = \"var value = 2\";\n",
-			count: 2,
+			name:   "var inside a string",
+			source: "var value = 1;\nvar text = \"var value = 2\";\n",
+			want:   "let value = 1;\nlet text = \"var value = 2\";\n",
+			count:  2,
 		},
 		{
-			name: "parameter shadow",
-			src:  "function f(value) { var value = 1; }\n",
-			want: "function f(value) { var value = 1; }\n",
+			name:   "parameter shadow",
+			source: "function f(value) { var value = 1; }\n",
+			want:   "function f(value) { var value = 1; }\n",
 		},
 	}
 	for _, testCase := range cases {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			got := adaptSource(testCase.src)
+			got := adaptSource(testCase.source)
 			if got.Source != testCase.want {
 				test.Fatalf("source\n got %q\nwant %q", got.Source, testCase.want)
 			}
-			if got.Counts[adaptVarToLet] != testCase.count {
-				test.Fatalf("count %d, want %d", got.Counts[adaptVarToLet], testCase.count)
+			if got.Counts[adaptVarDeclarationToLet] != testCase.count {
+				test.Fatalf("count %d, want %d", got.Counts[adaptVarDeclarationToLet], testCase.count)
 			}
 		})
 	}
@@ -123,8 +123,8 @@ func TestAdaptCallbackParam(test *testing.T) {
 	if !strings.Contains(got.Source, "function callbackfn(val: number, idx: number, obj: number[])") {
 		test.Fatalf("annotation missing:\n%s", got.Source)
 	}
-	if got.Counts[adaptCallbackParam] != 3 {
-		test.Fatalf("count %d", got.Counts[adaptCallbackParam])
+	if got.Counts[adaptCallbackParameter] != 3 {
+		test.Fatalf("count %d", got.Counts[adaptCallbackParameter])
 	}
 	if strings.Contains(got.Source, "\nvar ") {
 		test.Fatalf("var should have become let:\n%s", got.Source)
@@ -195,14 +195,14 @@ func TestClassifyAdapt(test *testing.T) {
 	if got.Skip != "" {
 		test.Fatal(got.Skip)
 	}
-	if got.Adaptations[adaptVarToLet] != 1 || got.Adaptations[adaptStrictEq] != 1 {
+	if got.Adaptations[adaptVarDeclarationToLet] != 1 || got.Adaptations[adaptStrictEq] != 1 {
 		test.Fatalf("counts %v", got.Adaptations)
 	}
 	if strings.Contains(got.Program, "var value") || !strings.Contains(got.Program, "value === 1") {
 		test.Fatalf("program was not adapted:\n%s", got.Program)
 	}
 	plain := classify("t.js", source, false)
-	if strings.Contains(plain.Program, "let value") || plain.Adaptations[adaptVarToLet] != 0 {
+	if strings.Contains(plain.Program, "let value") || plain.Adaptations[adaptVarDeclarationToLet] != 0 {
 		test.Fatal("adapt off still rewrote var")
 	}
 }
