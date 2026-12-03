@@ -2,12 +2,14 @@ package cssstrings
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"github.com/system-inc/adamic/stage1/cohere/cssstrings/oracles"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"testing"
 
@@ -190,6 +192,48 @@ func stringsAnswerRun(
 		return fmt.Errorf("oracle on %s: %s", each.file, stderr)
 	}
 	return os.WriteFile(filepath.Join(dir, each.file), stdout, 0o644)
+}
+
+// A case's input that won't leave the answer product's directory fails its run, naming the input, and the run keeps no
+// answer: left there, the input would be cached with the product's answers. The oracle command plants a non-empty
+// directory where the input was, which neither unlink nor rmdir removes under any user, root included, and runs a
+// shell that exits 0 with nothing on stderr, so the removal is the only thing that can fail. The mutant it catches is
+// stringsAnswerRun's removal reverted to ignore its error (`defer os.Remove(input)`), which returns nil with the
+// directory still in the product.
+func TestCSSStringsAnswerRunFailsWhenACaseInputCantBeRemoved(test *testing.T) {
+	test.Parallel()
+	dir := test.TempDir()
+	each := stringsAnswerCase{file: "batch-000000-000000.txt", input: []byte("a { color: red }\n")}
+	input := filepath.Join(dir, each.file+".input")
+	runError := stringsAnswerRun(
+		test,
+		dir,
+		each,
+		func(test *testing.T, oracleInput string) (*exec.Cmd, context.Context) {
+			if oracleInput != input {
+				test.Fatalf("the oracle was handed %s, want %s", oracleInput, input)
+			}
+			if removeError := os.Remove(oracleInput); removeError != nil {
+				test.Fatal(removeError)
+			}
+			if mkdirError := os.Mkdir(oracleInput, 0o755); mkdirError != nil {
+				test.Fatal(mkdirError)
+			}
+			if writeError := os.WriteFile(filepath.Join(oracleInput, "kept"), nil, 0o644); writeError != nil {
+				test.Fatal(writeError)
+			}
+			return stringsCommand(test, "/bin/sh", "-c", "exit 0")
+		},
+	)
+	if runError == nil {
+		test.Fatalf("the run passed with %s left in the product's directory", input)
+	}
+	if !strings.Contains(runError.Error(), input) {
+		test.Fatalf("the run failed without naming the input %s: %v", input, runError)
+	}
+	if _, statError := os.Stat(filepath.Join(dir, each.file)); !errors.Is(statError, os.ErrNotExist) {
+		test.Fatalf("the run kept an answer beside the input it could not remove: %v", statError)
+	}
 }
 
 func stringsGoBatchAnswersDirectory(test *testing.T, oracle, oracleIdentity string, corpus stringsCorpus) string {
