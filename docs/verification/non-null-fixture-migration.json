@@ -258,49 +258,49 @@
         {
             "from": "stage3/fixtures/nested-functions/09_checker_constituent_recursion.a",
             "to": "stage3/fixtures/nested-functions/09_checker_constituent_recursion.ts",
-            "sha256": "c1af75ab758ceb960c1182c9ae44fd36b862ad63edfbbab5c949d4ceb66b81ff",
+            "sha256": "62147ee5c1dfd40fbaf3163e58ad9d6cef33b51ebb039aabd71deac7e25861cf",
             "had_count_row": true
         },
         {
             "from": "stage3/interface-downcasts/default-boxed-write.a",
             "to": "stage3/interface-downcasts/default-boxed-write.ts",
-            "sha256": "6d6901f845a5d63910d242d128220ec2e7fb3e1a7b6c139a72f160320297adb9",
+            "sha256": "6e2d237df928f40b747e0c34ce5632e00c4d62ffb40d7e9057aefb1b67867993",
             "had_count_row": true
         },
         {
             "from": "stage3/interface-downcasts/default-read-before-set.a",
             "to": "stage3/interface-downcasts/default-read-before-set.ts",
-            "sha256": "a3011242f0ce560224249b61b6738d445fdfded3782774edce7628f9eb9bdd70",
+            "sha256": "a5742eac9c06a5bb47ed09fdd2d784753165bd5706fd113a7eed725a5961d9e3",
             "had_count_row": true
         },
         {
             "from": "stage3/interface-downcasts/default-staged.a",
             "to": "stage3/interface-downcasts/default-staged.ts",
-            "sha256": "d20797637e9e1fc58312882ec1883043bc13cd449066fa7dca04e6c5427e6c9b",
+            "sha256": "25ee5e427dd64f781cfd0df5d82f185030f2e772ac411336476049bce34f005b",
             "had_count_row": true
         },
         {
             "from": "stage3/interface-downcasts/readiness-identifier-uninitialized.a",
             "to": "stage3/interface-downcasts/readiness-identifier-uninitialized.ts",
-            "sha256": "6befe872c98f8af21f600de45a0810c52a9090cdcb260d25a2463e38f42cc3f0",
+            "sha256": "31910621e48f52a7027bd192ec519a92989483772a86fed5438bef52f79be826",
             "had_count_row": true
         },
         {
             "from": "stage3/interface-downcasts/readiness-identifier.a",
             "to": "stage3/interface-downcasts/readiness-identifier.ts",
-            "sha256": "e47d58edc491fde27161525e504692e6088ad2e6f6f7d5efb786588cc7641391",
+            "sha256": "c1377a3e502c1a644ac99304a1668c219bcf57a0cad4108b4a63718097b094d6",
             "had_count_row": true
         },
         {
             "from": "stage3/interface-downcasts/readiness-number-uninitialized.a",
             "to": "stage3/interface-downcasts/readiness-number-uninitialized.ts",
-            "sha256": "81a4461a217a0dbc6ef0531a6222dde8d038530a20f1612d4a2c889a49df6952",
+            "sha256": "ac5c52010f1f60b1eab81bde65b30abd9dfa3d6e04d60f8917bf2853b3d3644b",
             "had_count_row": true
         },
         {
             "from": "stage3/interface-downcasts/readiness-number.a",
             "to": "stage3/interface-downcasts/readiness-number.ts",
-            "sha256": "30f07e86c10dc4f8688e2d357246a5908e82728f9b271e8581dce309d5e4663f",
+            "sha256": "2d2e04d6a46703cfafe0852ae3fc7cef8af9b39d453a5bc4b1bea84dfc37dea7",
             "had_count_row": true
         }
     ],

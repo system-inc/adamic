@@ -12,7 +12,7 @@
       "src/testRunner/unittests/tsbuild/noEmit.ts": 3,
       "src/testRunner/unittests/tsc/noEmit.ts": 3
     },
-    "calibration_sha256": "3f0e3bde05878e92083387d21f76a2909473b6a23a3f21ba1bedffa63cd40499"
+    "calibration_sha256": "c7d8ca9aebbb84f110788b01564737cdac5cb802b8830811691b839e34234678"
   },
   "counts": {
     "pass": 106366,
