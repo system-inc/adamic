@@ -77,8 +77,10 @@ func checkHeldStopRow(root string, stop heldStop) error {
 }
 
 // familyRunner is a row of a package's families table (families_test.go): a family's test name and the runner each
-// of its generated shards calls.
-var familyRunner = regexp.MustCompile(`\{name: "(Test[A-Za-z0-9_]*)",[^\n]*\brunner: "([A-Za-z0-9_]+)"`)
+// of its generated shards calls. A row is written on one line or, as gofmt lays out a keyed literal over several, one
+// field to a line with its values aligned, so the fields' spacing is free; [^{}] keeps the runner within the row's own
+// braces, since a row's solo list opens a brace of its own after its runner.
+var familyRunner = regexp.MustCompile(`\{\s*name:\s*"(Test[A-Za-z0-9_]*)",[^{}]*?\brunner:\s*"([A-Za-z0-9_]+)"`)
 
 // holdsFamily says a test that isn't a func of its own is a family of the test file's package: the families table
 // names it and its runner, the generated wrappers (families_generated_test.go) hold its first shard, and the test
@@ -237,9 +239,9 @@ func TestHeldStopRowCheckRefuses(test *testing.T) {
 		"docs/rulings.md":                            "# Rulings\n\n- Array writes only at an existing index.\n- Twice said.\n- Twice said.\n",
 		"internal/oracle/a_test.go":                  "package oracle\n\nfunc TestNames(t *testing.T) { run(\"viewed.a\") }\n",
 		"internal/oracle/b_test.go":                  "package oracle\n\nfunc TestWalks(t *testing.T) { walk(filepath.Join(\"corpus\", \"walked\")) }\n",
-		"internal/oracle/families_test.go":           "package oracle\n\nvar families = []family{\n\t{name: \"TestAgrees\", shards: 2, runner: \"runAgreesShard\", keys: paths},\n}\n",
-		"internal/oracle/families_generated_test.go": "package oracle\n\nfunc TestAgrees_000(t *testing.T) { runAgreesShard(t, 0) }\n",
-		"internal/oracle/e_test.go":                  "package oracle\n\nfunc runAgreesShard(t *testing.T, shard int) { walk(\"walked/\") }\n",
+		"internal/oracle/families_test.go":           "package oracle\n\nvar families = []family{\n\t{name: \"TestAgrees\", shards: 2, runner: \"runAgreesShard\", keys: paths},\n\t{\n\t\tname:    \"TestLaidOut\",\n\t\tshards:  2,\n\t\trunner:  \"runLaidOutShard\",\n\t\tkeys:    paths,\n\t\tsolo:    []string{\"walked/viewed.a\"},\n\t},\n\t{\n\t\tname:   \"TestUnrun\",\n\t\tshards: 2,\n\t\tsolo:   []string{\"walked/viewed.a\"},\n\t},\n\t{name: \"TestNext\", shards: 2, runner: \"runLaidOutShard\", keys: paths},\n}\n",
+		"internal/oracle/families_generated_test.go": "package oracle\n\nfunc TestAgrees_000(t *testing.T) { runAgreesShard(t, 0) }\n\nfunc TestLaidOut_000(t *testing.T) { runLaidOutShard(t, 0) }\n\nfunc TestUnrun_000(t *testing.T) { runLaidOutShard(t, 0) }\n",
+		"internal/oracle/e_test.go":                  "package oracle\n\nfunc runAgreesShard(t *testing.T, shard int) { walk(\"walked/\") }\n\nfunc runLaidOutShard(t *testing.T, shard int) { walk(\"walked/\") }\n",
 		"internal/oracle/c_test.go":                  "package oracle\n\nfunc TestOther(t *testing.T) { run(\"other.a\") }\n",
 	} {
 		if createDirectoryError := os.MkdirAll(
@@ -259,6 +261,7 @@ func TestHeldStopRowCheckRefuses(test *testing.T) {
 	for name, stop := range map[string]heldStop{
 		"a test naming the program":                 row(cast, "internal/oracle/a_test.go: TestNames"),
 		"a family whose runner walks its directory": row(cast, "internal/oracle/e_test.go: TestAgrees"),
+		"a family laid out a field to a line":       row(cast, "internal/oracle/e_test.go: TestLaidOut"),
 		"a test walking its directory":              row(cast, "internal/oracle/b_test.go: TestWalks"),
 		"a language hatch whose ruling has moved": row(
 			`language (docs/rulings.md:1, "Array writes only at"), line 3: const viewed = base as View;`,
@@ -295,6 +298,7 @@ func TestHeldStopRowCheckRefuses(test *testing.T) {
 		"a test func the file lacks":         row(cast, "internal/oracle/a_test.go: TestWalks"),
 		"a family whose runner is elsewhere": row(cast, "internal/oracle/a_test.go: TestAgrees"),
 		"a family its table lacks":           row(cast, "internal/oracle/e_test.go: TestOthers"),
+		"a family whose row names no runner": row(cast, "internal/oracle/e_test.go: TestUnrun"),
 		"a test naming another program":      row(cast, "internal/oracle/c_test.go: TestOther"),
 		"a test file that isn't there":       row(cast, "internal/oracle/d_test.go: TestNames"),
 		"a program that's gone":              gone,
