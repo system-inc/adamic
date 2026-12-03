@@ -46,9 +46,9 @@ func ownerOf(path string) (int, error) {
 
 // writableByThisProcess asks the kernel whether this process's effective uid and groups may write path: faccessat2 with
 // AT_EACCESS, called directly rather than through syscall.Faccessat, which tries faccessat2 too but, where the kernel
-// or a seccomp filter refuses it, judges by mode bits instead, which an ACL granting a write gets past. The kernel's
-// answer weighs ACLs and a read-only mount (EROFS). EPERM is faccessat2 refused by a seccomp filter as often as an
-// immutable file, so it proves nothing, as ENOSYS doesn't.
+// or a seccomp filter refuses it, judges by mode bits instead, which an access control list granting a write gets
+// past. The kernel's answer weighs access control lists and a read-only mount (`EROFS`). `EPERM` is faccessat2 refused
+// by a seccomp filter as often as an immutable file, so it proves nothing, as `ENOSYS` doesn't.
 func writableByThisProcess(path string) (bool, error) {
 	switch faccessat2Error := faccessat2(path, writeAccess, effectiveIdentities); {
 	case faccessat2Error == nil:
@@ -57,7 +57,7 @@ func writableByThisProcess(path string) (bool, error) {
 		return false, nil
 	case errors.Is(faccessat2Error, syscall.ENOSYS), errors.Is(faccessat2Error, syscall.EPERM):
 		return false, fmt.Errorf(
-			"faccessat2 answers %v, and mode bits alone would miss an ACL that grants a write",
+			"faccessat2 answers %w, and mode bits alone would miss an ACL that grants a write",
 			faccessat2Error,
 		)
 	default:
@@ -76,6 +76,8 @@ func faccessat2(path string, mode, flags int) error {
 	if _, _, errno := syscall.Syscall6(
 		faccessat2Call,
 		uintptr(directory),
+		// Unsafe: name points into a byte slice this frame holds, and the pointer converts inside the Syscall6 call,
+		// which keeps its referent alive and unmoved until the call returns.
 		uintptr(unsafe.Pointer(name)),
 		uintptr(mode),
 		uintptr(flags),

@@ -82,7 +82,10 @@ func settleParsedCalls(test *testing.T) []string {
 				return true
 			}
 			for _, spec := range node.Specs {
-				value := spec.(*ast.ValueSpec)
+				value, isValue := spec.(*ast.ValueSpec)
+				if !isValue {
+					test.Fatalf("a var declaration holds a %T, not a value spec", spec)
+				}
 				for index, name := range value.Names {
 					if strings.HasSuffix(name.Name, "Calls") && index < len(value.Values) {
 						ast.Inspect(value.Values[index], func(inner ast.Node) bool {
@@ -97,7 +100,11 @@ func settleParsedCalls(test *testing.T) []string {
 		case *ast.SwitchStmt:
 			if node.Tag != nil && isCall(node.Tag) {
 				for _, clause := range node.Body.List {
-					for _, expression := range clause.(*ast.CaseClause).List {
+					caseClause, isCaseClause := clause.(*ast.CaseClause)
+					if !isCaseClause {
+						test.Fatalf("a switch on a call holds a %T, not a case clause", clause)
+					}
+					for _, expression := range caseClause.List {
 						literal(expression)
 					}
 				}

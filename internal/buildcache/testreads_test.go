@@ -9,6 +9,9 @@ import (
 	"testing"
 )
 
+// testReadSetKey is a test read set's name key as Loom's tree builder would name it (#sfqdxvy).
+var testReadSetKey = strings.Repeat("7", 64)
+
 // testReadsRig is a rig whose run journals this process afresh, as a traced test's process always does: the journal's
 // process entry, which names the recipe, is written once per process, and an earlier test in this one may have taken
 // it.
@@ -29,9 +32,6 @@ func testReadsReport(settlement Settlement) *Report {
 	}
 	return nil
 }
-
-// testReadSetKey is a test read set's name key as Loom's tree builder would name it (#sfqdxvy).
-var testReadSetKey = strings.Repeat("7", 64)
 
 // findTestReads is cmd/find's answer for the test read set, as a new process asks it, holding nothing an earlier
 // lookup read.
@@ -176,11 +176,13 @@ func TestATestReadSetsMarkerNeverWritesThroughALink(test *testing.T) {
 		test.Fatal(linkError)
 	}
 	marker := placeTestMarker(cache, key, testReadSetKey)
-	if content, _ := os.ReadFile(seeded); string(content) != "the seed's\n" {
-		test.Fatalf("the seed's file reads %q after the marker was placed", content)
+	if content, readError := os.ReadFile(seeded); readError != nil || string(content) != "the seed's\n" {
+		test.Fatalf("the seed's file reads %q, %v after the marker was placed", content, readError)
 	}
-	if content, _ := os.ReadFile(filepath.Join(marker, "test-read-set")); string(content) != testReadSetKey+"\n" {
-		test.Fatalf("the marker reads %q", content)
+	if content, readError := os.ReadFile(
+		filepath.Join(marker, "test-read-set"),
+	); readError != nil || string(content) != testReadSetKey+"\n" {
+		test.Fatalf("the marker reads %q, %v", content, readError)
 	}
 }
 

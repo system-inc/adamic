@@ -21,7 +21,10 @@ const houseNamespaceChild = "ADAMIC_TEST_HOUSE_NAMESPACE_CHILD"
 // the overflow uid never taken, the directory check dropped, the digest compare dropped.
 // Not parallel: inside the namespace it sets the house's owners.
 func TestTheHousesCopyIsReadInsideAUnitsNamespace(test *testing.T) {
-	copies, _ := filepath.Glob("/var/lib/loom/house/*.json")
+	copies, globError := filepath.Glob("/var/lib/loom/house/*.json")
+	if globError != nil {
+		test.Fatal(globError)
+	}
 	if len(copies) == 0 {
 		test.Skip("no house copy in /var/lib/loom/house on this box")
 	}
@@ -67,7 +70,9 @@ func TestTheHousesCopyIsReadInsideAUnitsNamespace(test *testing.T) {
 	originalOwners := houseOwners
 	houseOwners = append([]uint32{0}, uint32(os.Getuid()))
 	test.Cleanup(func() { houseOwners = originalOwners })
-	os.Chmod(filepath.Dir(own), 0o755)
+	if changeModeError := os.Chmod(filepath.Dir(own), 0o755); changeModeError != nil {
+		test.Fatal(changeModeError)
+	}
 	if _, readHouseValuesError := readHouseValues(own); readHouseValuesError == nil ||
 		!strings.Contains(readHouseValuesError.Error(), "can be written by this process") {
 		test.Fatalf("inside, a copy in a writable directory was read: %v", readHouseValuesError)

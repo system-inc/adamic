@@ -132,37 +132,8 @@ func leanKeysOff() bool {
 	return os.Getenv("ADAMIC_BUILD_LEAN") == "off"
 }
 
-// leanBuildOf is the lean build caller, a package's import path, asks for: buildcache's own, a reviewed lean caller's
-// (leanCallers), or none.
-func leanBuildOf(caller string) *leanBuild {
-	switch {
-	case leanKeysOff():
-		// Loom's switch while a lean mismatch is open (#earlycut's sampled key check): every product keys by the whole
-		// recipe, read once at a tree's start, since build-trees sets it there.
-		return nil
-	case caller == buildcachePackage:
-		return &leanBuild{}
-	case slices.ContainsFunc(
-		leanCallers,
-		func(reviewed leanCaller) bool { return reviewed.pkg == strings.TrimPrefix(caller, modulePath+"/") },
-	):
-		return &leanBuild{caller: caller}
-	}
-	return nil
-}
-
 // modulePath is the repository's module, the prefix of every package of it as go names one.
 const modulePath = "github.com/system-inc/adamic"
-
-// functionPackage is the import path of the package defining the function a symbol names, as the runtime spells it
-// (github.com/system-inc/adamic/internal/native/runtimeproducts.Build.func1).
-func functionPackage(symbol string) string {
-	slash := strings.LastIndex(symbol, "/")
-	if dot := strings.Index(symbol[slash+1:], "."); dot >= 0 {
-		return symbol[:slash+1+dot]
-	}
-	return symbol
-}
 
 // leanCallers are the packages outside buildcache that may build lean (LeanProduct, LeanGet, LeanProductOf), each
 // reviewed to take nothing from its caller but its Inputs: native's runtime archives, whose sources are the runtime's
@@ -207,6 +178,35 @@ var leanCallers = []leanCaller{
 	{pkg: "stage3/lane/adaptedtree"},
 }
 
+// leanBuildOf is the lean build caller, a package's import path, asks for: buildcache's own, a reviewed lean caller's
+// (leanCallers), or none.
+func leanBuildOf(caller string) *leanBuild {
+	switch {
+	case leanKeysOff():
+		// Loom's switch while a lean mismatch is open (#earlycut's sampled key check): every product keys by the whole
+		// recipe, read once at a tree's start, since build-trees sets it there.
+		return nil
+	case caller == buildcachePackage:
+		return &leanBuild{}
+	case slices.ContainsFunc(
+		leanCallers,
+		func(reviewed leanCaller) bool { return reviewed.pkg == strings.TrimPrefix(caller, modulePath+"/") },
+	):
+		return &leanBuild{caller: caller}
+	}
+	return nil
+}
+
+// functionPackage is the import path of the package defining the function a symbol names, as the runtime spells it
+// (github.com/system-inc/adamic/internal/native/runtimeproducts.Build.func1).
+func functionPackage(symbol string) string {
+	slash := strings.LastIndex(symbol, "/")
+	if dot := strings.Index(symbol[slash+1:], "."); dot >= 0 {
+		return symbol[:slash+1+dot]
+	}
+	return symbol
+}
+
 // A leanCaller is one of leanCallers: its package, by its directory from the tree's root, and its census, naming no
 // test when it names none.
 type leanCaller struct {
@@ -235,6 +235,12 @@ func leanRecipeTaken(caller string) bool {
 	return index >= 0 && len(leanCallers[index].census.tests) > 0
 }
 
+// ErrNotBuilt is a product missing under ADAMIC_BUILD_CACHE=read, the mode of a machine that runs tests and never
+// builds: Workshop's loom build-tree runs every TestProduct_ test and ships the cache it filled, and a runner reads it.
+// A miss there is a product no TestProduct_ test builds, or a key this machine computes differently from Workshop, and
+// the error names the product, its key and every input that keyed it, so either reads as what it is.
+var ErrNotBuilt = errors.New("not built")
+
 func product(test testing.TB, inputs Inputs, build func(directory string) error, lean *leanBuild) string {
 	test.Helper()
 	directory, line, getError := get(inputs, build, lean, false)
@@ -249,12 +255,6 @@ func product(test testing.TB, inputs Inputs, build func(directory string) error,
 	}
 	return directory
 }
-
-// ErrNotBuilt is a product missing under ADAMIC_BUILD_CACHE=read, the mode of a machine that runs tests and never
-// builds: Workshop's loom build-tree runs every TestProduct_ test and ships the cache it filled, and a runner reads it.
-// A miss there is a product no TestProduct_ test builds, or a key this machine computes differently from Workshop, and
-// the error names the product, its key and every input that keyed it, so either reads as what it is.
-var ErrNotBuilt = errors.New("not built")
 
 // Get is Product for TestMain and tools.
 func Get(inputs Inputs, build func(directory string) error) (string, error) {
@@ -283,9 +283,9 @@ var ErrUntraced = errors.New("ADAMIC_BUILD_STORE=traced builds only under cmd/tr
 // (BuiltAhead).
 func get(inputs Inputs, build func(directory string) error, lean *leanBuild, finding bool) (string, string, error) {
 	started := time.Now()
-	root, err := repositoryRoot()
-	if err != nil {
-		return "", "", err
+	root, repositoryRootError := repositoryRoot()
+	if repositoryRootError != nil {
+		return "", "", repositoryRootError
 	}
 	// A declared File the machine's own key can't hash is refused here, before the build takes a path: a traced build
 	// keys by what it reads and never hashes its declared Files, so an absolute one was green in Loom's trees and red
@@ -300,20 +300,20 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 	keying(func() { nameKey = NameKey(root, inputs) })
 	// Every build site, uncached, traced or for this machine alone, builds through relocating, and every directory
 	// returned is held under its name key: a product names itself and every other product by name key (relative.go).
-	build = relocating(inputs, nameKey, build)
+	relocatingBuild := relocating(inputs, nameKey, build)
 	if os.Getenv("ADAMIC_BUILD_CACHE") == "off" {
 		directory, temporaryDirectoryError := os.MkdirTemp("", "adamic-build-")
 		if temporaryDirectoryError != nil {
 			return "", "", temporaryDirectoryError
 		}
 		if traceDirectory() == "" {
-			if buildError := build(directory); buildError != nil {
+			if buildError := relocatingBuild(directory); buildError != nil {
 				return "", "", buildError
 			}
 			return holding(nameKey, directory), record(inputs.Name, "uncached", "off", started), nil
 		}
 		// Traced and uncached (main's own gate on Workshop): built fresh, and settled from where it was built.
-		_, id, tracedBuildError := tracedBuild(root, inputs, directory, build)
+		_, id, tracedBuildError := tracedBuild(root, inputs, directory, relocatingBuild)
 		if tracedBuildError != nil {
 			return "", "", tracedBuildError
 		}
@@ -322,29 +322,37 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 	}
 	// Where this process writes products; every lookup below reads there first, then in the build cache when that is
 	// another directory (location.ReadPlaces).
-	cache, err := cacheDirectory()
-	if err != nil {
-		return "", "", err
+	cache, cacheDirectoryError := cacheDirectory()
+	if cacheDirectoryError != nil {
+		return "", "", cacheDirectoryError
 	}
 	var described string
 	var looked found
+	var productForError error
 	keying(func() {
 		described = describe(root, inputs)
-		looked, err = productFor(root, cache, nameKey, 0, nil)
+		looked, productForError = productFor(root, cache, nameKey, 0, nil)
 	})
-	if err != nil {
-		return "", "", err
+	if productForError != nil {
+		return "", "", productForError
 	}
 	// Only the cache's own read sets give a product's keys: the store holds products by key, never read sets, so a name
 	// key the cache holds no read set for has nothing to fetch (Oct 14: asking the store for read sets was 96.7% of its
 	// billed reads, every one a 404).
 	if looked.directory != "" {
-		listed, err := auditListed(nameKey)
-		if err == nil && listed && !finding {
-			err = auditHit(looked.key, inputs.Name, looked.directory, build)
+		listed, auditListedError := auditListed(nameKey)
+		if auditListedError != nil {
+			return "", "", auditListedError
 		}
-		if err != nil {
-			return "", "", err
+		if listed && !finding {
+			if auditHitError := auditHit(
+				looked.key,
+				inputs.Name,
+				looked.directory,
+				relocatingBuild,
+			); auditHitError != nil {
+				return "", "", auditHitError
+			}
 		}
 		journalFound(nameKey, inputs.Name, looked.directory, looked.upstreams)
 		rerecord(cache, nameKey, inputs.Name, looked.refound)
@@ -360,7 +368,7 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 				// An audit rebuilds, so it runs only where building may: under a trace.
 				if traceDirectory() != "" && !finding && auditing() {
 					outcome = "audited"
-					return audit(key, inputs.Name, scratch, build)
+					return audit(key, inputs.Name, scratch, relocatingBuild)
 				}
 				return nil
 			})
@@ -393,9 +401,10 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 		product, built, filledError := filled(filepath.Join(
 			pendingDirectory(cache),
 			nameKey,
-		), described, func(scratch string) (err error) {
-			_, id, err = tracedBuild(root, inputs, scratch, build)
-			return err
+		), described, func(scratch string) error {
+			var tracedBuildError error
+			_, id, tracedBuildError = tracedBuild(root, inputs, scratch, relocatingBuild)
+			return tracedBuildError
 		})
 		if filledError != nil {
 			return "", "", filledError
@@ -420,21 +429,22 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 	// Untraced, as every machine but Workshop's tree builder builds: for this machine alone, keyed by the declared
 	// Files and never found by a read set.
 	var key string
-	keying(func() { key, err = Key(root, inputs) })
-	if err != nil {
-		return "", "", err
+	var keyError error
+	keying(func() { key, keyError = Key(root, inputs) })
+	if keyError != nil {
+		return "", "", keyError
 	}
-	product, built, err := filled(filepath.Join(cache, "local", key), described, build)
-	if err != nil {
-		return "", "", err
+	product, built, filledError := filled(filepath.Join(cache, "local", key), described, relocatingBuild)
+	if filledError != nil {
+		return "", "", filledError
 	}
 	outcome := "hit"
 	if built {
 		outcome = "miss"
 	}
 	// Another process finds this product by its name key alone, through the inputs that key it here.
-	if err = pointLocal(cache, nameKey, inputs); err != nil {
-		note("local name %s %s: %v", inputs.Name, nameKey[:12], err)
+	if pointLocalError := pointLocal(cache, nameKey, inputs); pointLocalError != nil {
+		note("local name %s %s: %v", inputs.Name, nameKey[:12], pointLocalError)
 	}
 	return holding(nameKey, product), record(inputs.Name, key, outcome, started), nil
 }
@@ -499,21 +509,26 @@ func filled(target, inputs string, fill func(scratch string) error) (string, boo
 	if temporaryDirectoryError != nil {
 		return "", false, temporaryDirectoryError
 	}
+	// abandoned is failure once the scratch directory is removed, with the removal's own error when it fails too.
+	abandoned := func(failure error) error {
+		if removeError := os.RemoveAll(scratch); removeError != nil {
+			return errors.Join(failure, removeError)
+		}
+		return failure
+	}
 	if fillError := fill(scratch); fillError != nil {
-		os.RemoveAll(scratch)
-		return "", false, fillError
+		return "", false, abandoned(fillError)
 	}
 	if writeError := os.WriteFile(target+".inputs", []byte(inputs), 0o644); writeError != nil {
-		os.RemoveAll(scratch)
-		return "", false, writeError
+		return "", false, abandoned(writeError)
 	}
 	if renameError := os.Rename(scratch, target); renameError != nil {
-		os.RemoveAll(scratch)
+		abandonedError := abandoned(renameError)
 		// A product another placer put there whole is the product: found, not a failure (#bcae1e2).
 		if placed, ok := existingPlace(target); ok {
 			return placed, false, nil
 		}
-		return "", false, renameError
+		return "", false, abandonedError
 	}
 	return target, true, nil
 }
@@ -528,11 +543,16 @@ func lockTarget(target string) (func(), error) {
 		return nil, openError
 	}
 	if flockError := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); flockError != nil {
-		lock.Close()
+		if closeError := lock.Close(); closeError != nil {
+			return nil, errors.Join(flockError, closeError)
+		}
 		return nil, flockError
 	}
 	return func() {
+		// Ignored: the close below releases the lock with its descriptor, so an unlock that fails is released there.
 		syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
+		// Ignored: the lock file is never written, so a close that fails loses nothing, and the kernel frees the
+		// descriptor, its lock with it, even when close reports an error.
 		lock.Close()
 	}, nil
 }
@@ -542,11 +562,10 @@ func lockTarget(target string) (func(), error) {
 // names itself and every other product by name key (relative.go), so the same inputs made other bytes than v1's
 // (Workshop, 02:50Z Oct 11: seven products a v1 tree published under one key, landable-6 built again, different). v3 is
 // unstamped: Loom's unit environment builds with -buildvcs=false since 05:01Z Oct 11, and a hand-rolled product (a go
-// build, a c-archive) keys the flags it declares, never GOFLAGS, so its v2 keys still named the stamped bytes trees had
-// published before (landable-9b: 54 refs/action conflicts, each against a ref written at 04:14Z). v4 is placeless: a
-// native product's debug info no longer names the random directory it was built in (native.Build and the runtime map
-// it,
-// #tsn1wp8), so its bytes are the same build to build, and differ from every v3 product that named its directory
+// build, a c-archive) keys the flags it declares, never `GOFLAGS`, so its v2 keys still named the stamped bytes trees
+// had published before (landable-9b: 54 refs/action conflicts, each against a ref written at 04:14Z). v4 is placeless:
+// a native product's debug info no longer names the random directory it was built in (native.Build and the runtime map
+// it, #tsn1wp8), so its bytes are the same build to build, and differ from every v3 product that named its directory
 // (landable-11: lint-profile-profiled and yaml-scalars-native, against refs landable-10 wrote). v5 is git's: a declared
 // file is valued as a read set values it, by its git blob id and exec bit, a clean tracked file by the id git's index
 // holds without reading it (#r47fdtt: a full hit of cssstrings' Setup spent 15 to 19 s hashing declared trees, all of
@@ -586,15 +605,15 @@ func keyAt(version, root string, inputs Inputs) (string, error) {
 // The repository's absolute path becomes <repository>, the tools root <tools> and the home directory ~, wherever one
 // appears as a whole path, so a value keeps what it names inside the tree and loses where the tree was checked out and
 // whose home it was built under (#zxq3k08: a unit whose home moved spelled its sysroot flag absolute, where ahra's
-// spelled it ~). Go's parallel share (-p=N, or -p N, which Workshop's GOFLAGS carries as the core count it computed) is
-// dropped: it changes how many
-// packages build at once, never what they build. Everything else stays verbatim, so a flag that changes the output
-// still changes the key.
+// spelled it ~). Go's parallel share (-p=N, or -p N, which Workshop's `GOFLAGS` carries as the core count it computed)
+// is dropped: it changes how many packages build at once, never what they build. Everything else stays verbatim, so a
+// flag that changes the output still changes the key.
 func portable(root, value string) string {
+	spelled := value
 	for _, place := range places(root) {
-		value = replacePath(value, place.path, place.name)
+		spelled = replacePath(spelled, place.path, place.name)
 	}
-	return withoutParallelShare(value)
+	return withoutParallelShare(spelled)
 }
 
 // places are the directories portable rewrites, longest first, so a checkout inside the home directory becomes
@@ -641,13 +660,23 @@ func places(root string) []place {
 	}
 	for _, products := range []*sync.Map{&productDirectories, &resolvedCopies} {
 		products.Range(func(directory, key any) bool {
-			add(directory.(string), "<build cache>/"+key.(string), productResolved)
+			held, isString := directory.(string)
+			nameKey, isNameKey := key.(string)
+			if !isString || !isNameKey {
+				// Invariant: located and Resolved are these maps' only writers, and each stores a directory's path
+				// under its name key.
+				panic(fmt.Sprintf("a product map holds %T under %T", key, directory))
+			}
+			add(held, "<build cache>/"+nameKey, productResolved)
 			return true
 		})
 	}
 	sort.SliceStable(found, func(left, right int) bool { return len(found[left].path) > len(found[right].path) })
 	return found
 }
+
+// toolsPlacesFound holds toolsPlaces' answer by ADAMIC_TOOLS and the home it was read under.
+var toolsPlacesFound sync.Map
 
 // toolsPlaces are the spellings of the tools root portable writes as <tools> (#zxq3k08, Node's ruling): ADAMIC_TOOLS,
 // the root Loom hands every product test and unit, and each place a toolchain is looked for in (Loom's
@@ -669,15 +698,17 @@ func toolsPlaces(home string) []string {
 		return nil
 	}
 	if found, ok := toolsPlacesFound.Load(tools + "\x00" + home); ok {
-		return found.([]string)
+		kept, isPlaces := found.([]string)
+		if !isPlaces {
+			// Invariant: toolsPlaces is toolsPlacesFound's only writer, and it stores the places it found.
+			panic(fmt.Sprintf("toolsPlacesFound holds %T for %s", found, tools))
+		}
+		return kept
 	}
 	found := toolsPlacesOf(tools, home)
 	toolsPlacesFound.Store(tools+"\x00"+home, found)
 	return found
 }
-
-// toolsPlacesFound holds toolsPlaces' answer by ADAMIC_TOOLS and the home it was read under.
-var toolsPlacesFound sync.Map
 
 // toolsPlacesOf is toolsPlaces for tools, ADAMIC_TOOLS's value, under home.
 func toolsPlacesOf(tools, home string) []string {
@@ -718,7 +749,12 @@ var rootResolutions, directoryResolutions sync.Map
 // rest of the process (Tests' M1 and Node's must on 34635b121a).
 func resolvedOnce(directory string) string {
 	if value, ok := rootResolutions.Load(directory); ok {
-		return value.(string)
+		held, isString := value.(string)
+		if !isString {
+			// Invariant: resolvedOnce is rootResolutions' only writer, and it stores a resolved path.
+			panic(fmt.Sprintf("rootResolutions holds %T for %s", value, directory))
+		}
+		return held
 	}
 	value := resolved(directory)
 	if value != "" {
@@ -732,7 +768,12 @@ func resolvedOnce(directory string) string {
 // element again for every key.
 func productResolved(directory string) string {
 	if value, ok := directoryResolutions.Load(directory); ok {
-		return value.(string)
+		held, isString := value.(string)
+		if !isString {
+			// Invariant: productResolved is directoryResolutions' only writer, and it stores a resolved path.
+			panic(fmt.Sprintf("directoryResolutions holds %T for %s", value, directory))
+		}
+		return held
 	}
 	value := resolved(directory)
 	directoryResolutions.Store(directory, value)
@@ -740,16 +781,17 @@ func productResolved(directory string) string {
 }
 
 // parallelShare is go's -p flag as a token of its own: after the start, a space, a quote or an equals sign
-// (GOFLAGS=-p=8), and before the end, a space or a quote.
+// (`GOFLAGS=-p=8`), and before the end, a space or a quote.
 var parallelShare = regexp.MustCompile(`(^|[\s'"=])-p(?:=|[ \t]+)[0-9]+([\s'"]|$)`)
 
 func withoutParallelShare(value string) string {
+	remaining := value
 	for {
-		match := parallelShare.FindStringSubmatchIndex(value)
+		match := parallelShare.FindStringSubmatchIndex(remaining)
 		if match == nil {
-			return value
+			return remaining
 		}
-		left, right := value[match[2]:match[3]], value[match[4]:match[5]]
+		left, right := remaining[match[2]:match[3]], remaining[match[4]:match[5]]
 		// What bounded the token survives, once: "a -p=8 b" is "a b", "a -p=8" is "a", "GOFLAGS=-p=8 -trimpath" is
 		// "GOFLAGS=-trimpath", "'-p=8'" is "''". A quote or an equals sign is kept; two spaces become one.
 		leftMark, rightMark := strings.TrimSpace(left) != "", strings.TrimSpace(right) != ""
@@ -764,7 +806,7 @@ func withoutParallelShare(value string) string {
 		case left != "" && right != "":
 			keep = left
 		}
-		value = value[:match[0]] + keep + value[match[1]:]
+		remaining = remaining[:match[0]] + keep + remaining[match[1]:]
 	}
 }
 
@@ -905,7 +947,7 @@ var statGit = os.Lstat
 
 func repositoryAt(directory string) *trackedFiles {
 	if found, ok := repositories.Load(directory); ok {
-		return found.(*trackedFiles)
+		return heldRepository(found, directory)
 	}
 	var files *trackedFiles
 	// Whether directory holds .git is a look at .git, which no product's read set may hold, so it is keying, as the
@@ -923,8 +965,9 @@ func repositoryAt(directory string) *trackedFiles {
 			dirty:       map[string]bool{},
 			taken:       time.Now(),
 		}
-		var listed, dirty []byte
-		var err error
+		var listed []byte
+		var dirty []byte
+		var gitError error
 		// git reads .git, which no product's read set may hold: listing what the tree carries is keying. It runs with
 		// toolchain's git environment, so nothing of the home (a ~/.gitconfig's filter, fsmonitor or autocrlf) shapes
 		// what it says the tree holds.
@@ -936,8 +979,9 @@ func repositoryAt(directory string) *trackedFiles {
 		// (160000) was never consulted, and a file inside a submodule is valued by the nearest repository above it, the
 		// submodule's own, whose own diff-files names it.
 		keying(func() {
-			if listed, err = toolchain.GitCommand("-C", directory, "ls-files", "-s", "-v", "-z").Output(); err == nil {
-				dirty, err = toolchain.GitCommand(
+			listed, gitError = toolchain.GitCommand("-C", directory, "ls-files", "-s", "-v", "-z").Output()
+			if gitError == nil {
+				dirty, gitError = toolchain.GitCommand(
 					"-C",
 					directory,
 					"diff-files",
@@ -947,7 +991,7 @@ func repositoryAt(directory string) *trackedFiles {
 				).Output()
 			}
 		})
-		if err != nil {
+		if gitError != nil {
 			files.all = true
 		}
 		for _, name := range strings.Split(string(dirty), "\x00") {
@@ -988,7 +1032,7 @@ func repositoryAt(directory string) *trackedFiles {
 			taken:       taken,
 		}
 		for _, line := range strings.Split(string(listing), "\x00") {
-			// <mode> <type> <id>\t<path>, as git ls-tree -r -z --full-tree HEAD writes it. A submodule's entry (a
+			// <mode> <type> <id>\t<path>, as git ls-tree -r -z --full-tree `HEAD` writes it. A submodule's entry (a
 			// commit) names its repository's commit, not a file's content, so only a blob is a file's id.
 			fields, name, ok := strings.Cut(line, "\t")
 			if !ok || name == "" {
@@ -1004,7 +1048,18 @@ func repositoryAt(directory string) *trackedFiles {
 		}
 	}
 	found, _ := repositories.LoadOrStore(directory, files)
-	return found.(*trackedFiles)
+	return heldRepository(found, directory)
+}
+
+// heldRepository is what repositories holds for directory, as repositoryAt stored it.
+func heldRepository(found any, directory string) *trackedFiles {
+	files, isTrackedFiles := found.(*trackedFiles)
+	if !isTrackedFiles {
+		// Invariant: repositoryAt is repositories' only writer, and it stores a *trackedFiles, nil for a directory that
+		// isn't a repository's, which is still of that type.
+		panic(fmt.Sprintf("repositories holds %T for %s", found, directory))
+	}
+	return files
 }
 
 // trackedManifestDirectory is where a source with no .git carries git's answers about each of its repositories, at the
@@ -1042,6 +1097,7 @@ func manifestListing(directory string) ([]byte, time.Time, bool) {
 			if openManifestError != nil {
 				return nil, time.Time{}, false
 			}
+			// Ignored: the listing is opened only to read, and is read whole, or refused, before this returns.
 			defer file.Close()
 			info, statError := file.Stat()
 			if statError != nil {
@@ -1066,18 +1122,22 @@ var tools sync.Map
 // does), so a note on standard error, such as go's "go: downloading go1.27.1" the first time a machine meets the
 // tree's release, never enters a key. The tool is labelled by its file name, not the path it was called by, and where
 // it is installed reads as <name>: toolReport drops InstalledDir and installedAs rewrites the install prefix.
-// Tool("go", "env", names...) reports each variable as goSetting keys it (gobuild.go): the release a GOTOOLCHAIN
+// Tool("go", "env", names...) reports each variable as goSetting keys it (gobuild.go): the release a `GOTOOLCHAIN`
 // selects rather than the policy that selected it, the workspace's content rather than its path, and no locations.
 //
 // A bare name is the program toolchain.Path resolves it to (under ADAMIC_TOOLS first, as a box's PATH has it), the one
 // a build asking toolchain runs, and it runs under toolchain.Env, the environment that build runs its tools with: run
 // under the caller's whole environment, the report could name another tool than the one that built (Tests, from
-// Lint's review of Compiler's rows, Oct 12: native's clang --version; refusalrewrite's go, whose GOTOOLCHAIN a go env
-// file set for the key and GOENV=off took from the build).
+// Lint's review of Compiler's rows, Oct 12: native's clang --version; refusalrewrite's go, whose `GOTOOLCHAIN` a go env
+// file set for the key and `GOENV=off` took from the build).
 func Tool(name string, arguments ...string) string {
 	command := strings.Join(append([]string{name}, arguments...), " ")
 	entry, _ := tools.LoadOrStore(command, &toolRun{})
-	report := entry.(*toolRun)
+	report, isToolRun := entry.(*toolRun)
+	if !isToolRun {
+		// Invariant: Tool is tools' only writer, and it stores a *toolRun.
+		panic(fmt.Sprintf("tools holds %T for %s", entry, command))
+	}
 	// Parallel tests asking at once wait on the first one's run rather than each running the tool.
 	report.once.Do(func() {
 		label := strings.Join(append([]string{filepath.Base(name)}, arguments...), " ")
@@ -1129,14 +1189,15 @@ func toolValue(name, label string, arguments, environment []string) string {
 			value += " (" + goSettingsError.Error() + ")"
 		}
 	} else {
-		var output, diagnostics bytes.Buffer
+		var output bytes.Buffer
+		var diagnostics bytes.Buffer
 		path, pathError := toolchain.Path(name)
 		if pathError != nil {
 			// As a run that couldn't start reports it: no output, then the error.
 			return label + ":  (" + pathError.Error() + ")"
 		}
 		var runError error
-		// A tool written a moment ago can be busy for a moment more (ETXTBSY): a process forked meanwhile, by a test
+		// A tool written a moment ago can be busy for a moment more (`ETXTBSY`): a process forked meanwhile, by a test
 		// running beside this one, holds the writer's descriptor until it execs, and exec refuses a file open for
 		// writing. That says nothing of the tool, so it is asked again rather than named by the error and its path
 		// (landable-8, on Cloud: TestAToolsReportNamesTheToolNotItsPlace under a loaded unit).
@@ -1202,9 +1263,13 @@ func toolReport(output string) (string, error) {
 // every product that names clang apart (#94aa17s: typeaware's volume-type-symbol-native, 9c677aae81cf on Home and
 // Cloud, 8b42c20f9b4a on Workshop).
 func installedAs(path, report string) string {
-	path, _ = filepath.Abs(path)
+	absolute, absolutePathError := filepath.Abs(path)
+	if absolutePathError != nil {
+		// A path that can't be made absolute names no install prefix, so the report stays as the tool wrote it.
+		return report
+	}
 	prefixes := []string{}
-	for _, executable := range []string{path, resolved(path)} {
+	for _, executable := range []string{absolute, resolved(absolute)} {
 		bin := filepath.Dir(executable)
 		if executable == "" || filepath.Base(bin) != "bin" || filepath.Dir(bin) == string(filepath.Separator) {
 			continue
@@ -1212,10 +1277,11 @@ func installedAs(path, report string) string {
 		prefixes = append(prefixes, filepath.Dir(bin))
 	}
 	sort.SliceStable(prefixes, func(left, right int) bool { return len(prefixes[left]) > len(prefixes[right]) })
+	rewritten := report
 	for _, prefix := range prefixes {
-		report = replacePath(report, prefix, "<"+filepath.Base(path)+">")
+		rewritten = replacePath(rewritten, prefix, "<"+filepath.Base(absolute)+">")
 	}
-	return report
+	return rewritten
 }
 
 // cacheDirectory is where this process writes products (outputLocation), made if it isn't there: the build cache, or
@@ -1251,7 +1317,9 @@ func describe(root string, inputs Inputs) string {
 func note(format string, arguments ...any) {
 	if path := os.Getenv("ADAMIC_BUILD_LOG"); path != "" {
 		if file, openError := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); openError == nil {
+			// Ignored: a note is for a reader of the log, and no build's outcome rests on it.
 			fmt.Fprintf(file, format+"\n", arguments...)
+			// Ignored: a close that fails loses at most this note, which no build's outcome rests on.
 			file.Close()
 		}
 	}
@@ -1270,7 +1338,9 @@ func record(name, key, outcome string, started time.Time) string {
 	)
 	if path := os.Getenv("ADAMIC_BUILD_LOG"); path != "" {
 		if file, openError := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); openError == nil {
+			// Ignored: the log is a copy of the census line, which record returns to its caller whatever the log takes.
 			file.WriteString(line + "\n")
+			// Ignored: a close that fails loses at most this copy of the line, which the caller already holds.
 			file.Close()
 		}
 	}

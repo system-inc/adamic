@@ -82,8 +82,8 @@ func Settle(directory string, trace io.Reader, before, report string) (Settlemen
 	return settlement, nil
 }
 
-// TreeState is the repository's state as git sees it, and the machine's packages: HEAD, every file's status
-// (untracked ones too, but go.work.sum, which go writes as it runs), each submodule's HEAD and status, the content of
+// TreeState is the repository's state as git sees it, and the machine's packages: `HEAD`, every file's status
+// (untracked ones too, but go.work.sum, which go writes as it runs), each submodule's `HEAD` and status, the content of
 // every modified and untracked file in each (status names a dirty file, never what it holds, so a file dirty before the
 // run and edited again during it would read the same), and dpkg's record of what is installed (an upgrade during the
 // run). cmd/traced takes it before and after a run. A source unpacked from the tree's tracked files, with no .git, is
@@ -102,23 +102,21 @@ func treeStateAt(root string) (string, error) {
 	var gitError error
 	keying(func() { _, gitError = statGit(filepath.Join(root, ".git")) })
 	if gitError != nil && !errors.Is(gitError, fs.ErrNotExist) {
-		return "", fmt.Errorf("looking for %s's .git: %v", root, gitError)
+		return "", fmt.Errorf("looking for %s's .git: %w", root, gitError)
 	}
 	if unpackedSource(root) {
 		return unpackedTreeState(root, closedProof)
 	}
-	var err error
+	var stateError error
 	var state strings.Builder
 	keying(func() {
 		git := func(directory string, arguments ...string) string {
-			if err != nil {
+			if stateError != nil {
 				return ""
 			}
-			var output []byte
-			if output, err = toolchain.GitCommand(
-				append([]string{"-C", directory}, arguments...)...,
-			).Output(); err != nil {
-				err = fmt.Errorf("git -C %s %s: %v", directory, strings.Join(arguments, " "), err)
+			output, outputError := toolchain.GitCommand(append([]string{"-C", directory}, arguments...)...).Output()
+			if outputError != nil {
+				stateError = fmt.Errorf("git -C %s %s: %w", directory, strings.Join(arguments, " "), outputError)
 			}
 			return string(output)
 		}
@@ -145,7 +143,8 @@ func treeStateAt(root string) (string, error) {
 			state.WriteString("repository " + strings.TrimPrefix(repository, root) + "\n")
 			// status asks no submodule whether it is dirty (--ignore-submodules=all), so cohere/TypeScript is swept
 			// once rather than once for each repository above it. Nothing goes unseen: every submodule with a .git gets
-			// its own status and ls-files in this loop, and submodule status --recursive above records each one's HEAD.
+			// its own status and ls-files in this loop, and submodule status --recursive above records each one's
+			// `HEAD`.
 			keep(git(repository, "status", "--porcelain=v2", "-uall", "--ignore-submodules=all"))
 			for _, name := range strings.Split(
 				git(repository, "ls-files", "-m", "-o", "--exclude-standard", "-z"),
@@ -163,7 +162,7 @@ func treeStateAt(root string) (string, error) {
 		}
 		state.WriteString(dpkgState())
 	})
-	return state.String(), err
+	return state.String(), stateError
 }
 
 // dpkgState is TreeState's line for dpkg's record of what is installed, or nothing where dpkg keeps none.
@@ -310,7 +309,7 @@ func settleFacts(root, cache, trace, report string) (*traceFacts, error) {
 	// Where a product's go keeps things: toolchain's go, under the environment GoBuild gives it.
 	output, outputError := toolchain.Command("go", "env", "-json", "GOROOT", "GOCACHE", "GOMODCACHE").Output()
 	if outputError != nil {
-		return nil, fmt.Errorf("go env: %v", outputError)
+		return nil, fmt.Errorf("go env: %w", outputError)
 	}
 	var values map[string]string
 	if decodeError := json.Unmarshal(output, &values); decodeError != nil {
@@ -323,18 +322,22 @@ func settleFacts(root, cache, trace, report string) (*traceFacts, error) {
 		}
 	}
 	// Go's telemetry, which every go command reads and counts into as it runs (its upload days, its counters), and
-	// which GOENV=off doesn't turn off: go's own bookkeeping, as its build cache is, never an input to what it builds.
-	if configuration, err := os.UserConfigDir(); err == nil {
+	// which `GOENV=off` doesn't turn off: go's own bookkeeping, as its build cache is, never an input to what it
+	// builds.
+	if configuration, userConfigDirectoryError := os.UserConfigDir(); userConfigDirectoryError == nil {
 		facts.goTelemetry = filepath.Join(configuration, "go", "telemetry")
 	}
 	// The native runtime cache (internal/native's cachedRuntime): each runtime under the address of everything its
 	// compile read (runtimeKey: its sources, flags, compiler and version, platform, and the system headers it read), as
 	// Go's build cache addresses an action, so what a build reads there is no entry.
-	if user, err := os.UserCacheDir(); err == nil {
+	if user, userCacheDirectoryError := os.UserCacheDir(); userCacheDirectoryError == nil {
 		facts.nativeRuntimes = filepath.Join(user, "adamic", "runtime")
 		facts.userCache = user
 	}
-	facts.home, _ = os.UserHomeDir()
+	// A process with no home has none to class reads under, and facts.home stays empty.
+	if home, homeDirectoryError := os.UserHomeDir(); homeDirectoryError == nil {
+		facts.home = home
+	}
 	for _, spelling := range toolsPlaces(facts.home) {
 		if spelling != facts.tools {
 			facts.toolsSpellings = append(facts.toolsSpellings, spelling)
@@ -355,9 +358,9 @@ func settleFacts(root, cache, trace, report string) (*traceFacts, error) {
 			facts.buildLogs = append(facts.buildLogs, variants(filepath.Clean(log))...)
 		}
 	}
-	// GOTMPDIR is Go's own temporary place, its work directory and every test's TempDir (testing.go:1613 in go1.27.1):
-	// a sealed job sets it on its scratch, apart from `TMPDIR` (#7k79mkn), and a read there is temp's as one under /tmp
-	// is (#y70zzzw). Unset, as on a house box, it adds nothing.
+	// `GOTMPDIR` is Go's own temporary place, its work directory and every test's TempDir (testing.go:1613 in
+	// go1.27.1): a sealed job sets it on its scratch, apart from `TMPDIR` (#7k79mkn), and a read there is temp's as one
+	// under /tmp is (#y70zzzw). Unset, as on a house box, it adds nothing.
 	for _, place := range []string{os.TempDir(), os.Getenv("GOTMPDIR"), "/tmp", "/var/tmp"} {
 		if place != "" {
 			facts.temporary = append(facts.temporary, variants(place)...)
@@ -432,6 +435,11 @@ func (facts *traceFacts) classify(name string, kinds int) []classed {
 	return []classed{facts.classifyPath(name, kinds)}
 }
 
+// nodeInstallKind is a read set's entry for a project's installed node_modules, by the project's directory: npm's
+// install, which Loom places in the tree from the project's lockfile (NodeProject), valued whole by nodeInstallValue
+// (#qx8fkaf, Node's ruling). Any read under it, a lookup that missed included, is a read of the install.
+const nodeInstallKind = "node install"
+
 // throughLink classes a path in the tree that passes through a symbolic link: the first link, read for where it
 // points, and what the path resolves to, classed in its place (a target outside the tree is classed as what it is).
 func (facts *traceFacts) throughLink(name string, kinds int) ([]classed, bool) {
@@ -474,11 +482,6 @@ func (facts *traceFacts) throughLink(name string, kinds int) ([]classed, bool) {
 	}
 	return nil, false
 }
-
-// nodeInstallKind is a read set's entry for a project's installed node_modules, by the project's directory: npm's
-// install, which Loom places in the tree from the project's lockfile (NodeProject), valued whole by nodeInstallValue
-// (#qx8fkaf, Node's ruling). Any read under it, a lookup that missed included, is a read of the install.
-const nodeInstallKind = "node install"
 
 // packageListingKind is a recipe's entry for a linked package's directory, the listing go list's load makes: valued by
 // the names of Go's source files alone, the regular files whose extension go/build takes into a package
@@ -584,26 +587,28 @@ func (facts *traceFacts) classifyPath(name string, kinds int) classed {
 	// under it: a probe that missed can't be resolved through the link below, and the home it sits under is the run's,
 	// so it keyed ~/.adamic-tools/... under ahra's home and /home/ahra/.adamic-tools/... absolute under a unit's (the
 	// scoped pair on Golem, Oct 25: the wasm products' sysroot header probes, every set key moved with the home).
+	// rooted is name as the tools root spells it, when name came through another spelling of the root.
+	rooted := name
 	for _, spelling := range facts.toolsSpellings {
 		if under(name, spelling) {
-			name = facts.tools + strings.TrimPrefix(name, spelling)
+			rooted = facts.tools + strings.TrimPrefix(name, spelling)
 			break
 		}
 	}
 	switch {
-	case under(name, facts.trace) ||
-		facts.executables[name] ||
-		under(name, traceMarker[:len(traceMarker)-1]) ||
-		slices.Contains(facts.buildLogs, name):
+	case under(rooted, facts.trace) ||
+		facts.executables[rooted] ||
+		under(rooted, traceMarker[:len(traceMarker)-1]) ||
+		slices.Contains(facts.buildLogs, rooted):
 		return classed{}
-	case under(name, facts.goRoot):
+	case under(rooted, facts.goRoot):
 		return classed{"go", "release"}
-	case under(name, facts.goCache), under(name, facts.goTelemetry), under(name, facts.nativeRuntimes):
+	case under(rooted, facts.goCache), under(rooted, facts.goTelemetry), under(rooted, facts.nativeRuntimes):
 		return classed{}
-	case under(name, facts.goModules):
-		return classed{"module", name}
-	case under(name, facts.tools):
-		relative := strings.TrimPrefix(strings.TrimPrefix(name, facts.tools), "/")
+	case under(rooted, facts.goModules):
+		return classed{"module", rooted}
+	case under(rooted, facts.tools):
+		relative := strings.TrimPrefix(strings.TrimPrefix(rooted, facts.tools), "/")
 		if relative == "" {
 			return classed{}
 		}
@@ -616,10 +621,10 @@ func (facts *traceFacts) classifyPath(name string, kinds int) classed {
 		// A lookup that only asks whether a path exists: a search along PATH (a location, never keyed: what is found
 		// is keyed by its report), a path in a directory above the tree (node's node_modules search, realpath's lstat
 		// of each parent), which every machine answers of its own tree, or a walk down to another known place.
-		if facts.searched[filepath.Dir(name)] {
+		if facts.searched[filepath.Dir(rooted)] {
 			return classed{}
 		}
-		aboveTree := slices.ContainsFunc(facts.roots, func(root string) bool { return under(root, name) })
+		aboveTree := slices.ContainsFunc(facts.roots, func(root string) bool { return under(root, rooted) })
 		// A step of a walk down to a known place (realpath's lstat of each parent of the build cache) is the place's,
 		// never keyed, unless it leads to the tree too, which above keys: where a run's cache sits isn't an input
 		// (#n9jc61n, Planner's skip proof on Home, Oct 11: 12 products re-keyed between two runs of one tree, each
@@ -633,7 +638,7 @@ func (facts *traceFacts) classifyPath(name string, kinds int) classed {
 			facts.tools,
 			facts.trace,
 		}, facts.caches...), facts.temporary...) {
-			if place != "" && under(place, name) && !aboveTree {
+			if place != "" && under(place, rooted) && !aboveTree {
 				return classed{}
 			}
 		}
@@ -643,10 +648,11 @@ func (facts *traceFacts) classifyPath(name string, kinds int) classed {
 		// unit source, so every product whose build looked up the C stack missed on a runner (Builder's dry B2, Oct 12:
 		// 29 of 39 product packages moved in the key check). The tree's own parents, and what sits between home and the
 		// tree, stay relative.
-		landed := !aboveTree && facts.landsWhereMachinesAgree(filepath.Dir(name))
+		landed := !aboveTree && facts.landsWhereMachinesAgree(filepath.Dir(rooted))
 		for _, root := range facts.roots {
-			if under(root, filepath.Dir(name)) && !landed {
-				relative, _ := filepath.Rel(root, name)
+			if under(root, filepath.Dir(rooted)) && !landed {
+				// Ignored: both are absolute, one at or under the other's directory, which Rel always relates.
+				relative, _ := filepath.Rel(root, rooted)
 				return classed{"above", filepath.ToSlash(relative)}
 			}
 		}
@@ -654,8 +660,9 @@ func (facts *traceFacts) classifyPath(name string, kinds int) classed {
 		// a product it runs) is keyed as above keys the tree's, relative to the cache: each run's cache sits elsewhere,
 		// and what is beside it is the same.
 		for _, cache := range facts.caches {
-			if under(cache, filepath.Dir(name)) && !landed {
-				relative, _ := filepath.Rel(cache, name)
+			if under(cache, filepath.Dir(rooted)) && !landed {
+				// Ignored: both are absolute, one at or under the other's directory, which Rel always relates.
+				relative, _ := filepath.Rel(cache, rooted)
 				return classed{"above cache", filepath.ToSlash(relative)}
 			}
 		}
@@ -670,12 +677,13 @@ func (facts *traceFacts) classifyPath(name string, kinds int) classed {
 			if kinds != readAbsent {
 				break
 			}
-			for at := filepath.Dir(filepath.Dir(name)); at != "/" && at != "."; at = filepath.Dir(at) {
+			for at := filepath.Dir(filepath.Dir(rooted)); at != "/" && at != "."; at = filepath.Dir(at) {
 				if !under(cache, at) {
 					continue
 				}
 				if at != facts.home && under(at, facts.home) {
-					relative, _ := filepath.Rel(cache, name)
+					// Ignored: both are absolute, one at or under the other's directory, which Rel always relates.
+					relative, _ := filepath.Rel(cache, rooted)
 					return classed{"above cache", filepath.ToSlash(relative)}
 				}
 				break
@@ -690,52 +698,53 @@ func (facts *traceFacts) classifyPath(name string, kinds int) classed {
 	// the home). Only that chain: a listing of any other directory under the home is still refused, and what the
 	// resolver acts on, a file it opens or a directory it lists off the chain, is read as itself and refused there
 	// (Tests' bounds, Builder's ruling).
-	if name != "/" &&
+	if rooted != "/" &&
 		kinds&^(readStat|readAbsent|readListing|readContent) == 0 &&
 		kinds&(readListing|readContent) != 0 &&
-		isDirectory(name) {
+		isDirectory(rooted) {
 		for _, cache := range facts.caches {
-			if under(cache, name) && name != cache {
-				relative, _ := filepath.Rel(cache, name)
+			if under(cache, rooted) && rooted != cache {
+				// Ignored: both are absolute, one at or under the other's directory, which Rel always relates.
+				relative, _ := filepath.Rel(cache, rooted)
 				return classed{"above cache", filepath.ToSlash(relative)}
 			}
 		}
 	}
 	for _, place := range facts.kernel {
-		if under(name, place) && !facts.deeperPlaceHolds(name, place) {
+		if under(rooted, place) && !facts.deeperPlaceHolds(rooted, place) {
 			return classed{}
 		}
 	}
 	// The Windows GPU driver's libraries, WSL's mount (#6eexfyv): a build that opens one depends on its box's Windows
 	// driver, which no key names, so it refuses; the loader's cache is valued without them for every other build.
-	if under(name, wslLibraries) && kinds&(readContent|readExec) != 0 {
-		return classed{refusal + "the Windows GPU driver", name}
+	if under(rooted, wslLibraries) && kinds&(readContent|readExec) != 0 {
+		return classed{refusal + "the Windows GPU driver", rooted}
 	}
 	// The machine's time zone (#cbw5jtf): /etc/localtime links to whatever zone the box was set to, which no key names
 	// (Server's Los Angeles against the house's Denver, Oct 12: every product a traced Go oracle built missed on
 	// Server). A unit's TZ=UTC reaches every tool (toolchain carries it), so a build that still reads it refuses; only
 	// a look at it is keyed, as a system path. The zone database itself (/usr/share/zoneinfo) is tzdata's, valued by
 	// its package.
-	if slices.Contains(machineZone, name) && kinds&(readContent|readExec) != 0 {
-		return classed{refusal + "the machine's time zone", name}
+	if slices.Contains(machineZone, rooted) && kinds&(readContent|readExec) != 0 {
+		return classed{refusal + "the machine's time zone", rooted}
 	}
 	for _, place := range facts.system {
-		if under(name, place) {
+		if under(rooted, place) {
 			// A machine directory a build only stat'd or opened to search in is keyed by whether and as what it exists,
 			// never by its names: those are whatever the machine installed (Cloud's /usr/lib/x86_64-linux-gnu holds
-			// QEMU's 235 more), so a native product missed on every box but the one that built it (#vdha67a, measured
+			// `QEMU`'s 235 more), so a native product missed on every box but the one that built it (#vdha67a, measured
 			// Oct 12). What the build found or missed in it is keyed path by path; a directory it listed stays keyed by
 			// its names.
-			if kinds&readListing == 0 && isDirectory(name) {
-				return classed{"system directory", name}
+			if kinds&readListing == 0 && isDirectory(rooted) {
+				return classed{"system directory", rooted}
 			}
-			return classed{"system", name}
+			return classed{"system", rooted}
 		}
 	}
 	// A path that resolves through a symbolic link is what it resolves to (~/.adamic-tools, the link PATH runs clang
 	// through, is ~/adamic-tools, the tools directory): its target is classed in its place, as strictly as if it had
 	// been named. A machine file's link is keyed as itself (the system places, above), never resolved.
-	if real := resolved(name); real != "" && real != name {
+	if real := resolved(rooted); real != "" && real != rooted {
 		return facts.classifyPath(real, kinds)
 	}
 	// Home and the temporary places nest either way, so a path is classed by the deepest of them that holds it, never
@@ -748,42 +757,42 @@ func (facts *traceFacts) classifyPath(name string, kinds int) classed {
 	// holds nothing, and the temporary places class a path alone, as they always did (#e1wpvc7).
 	deepest := -1
 	for _, place := range facts.temporary {
-		if length := len(strings.TrimSuffix(place, "/")); under(name, place) && length > deepest {
+		if length := len(strings.TrimSuffix(place, "/")); under(rooted, place) && length > deepest {
 			deepest = length
 		}
 	}
-	if deepest >= 0 && !(under(name, facts.home) && len(strings.TrimSuffix(facts.home, "/")) >= deepest) {
+	if deepest >= 0 && !(under(rooted, facts.home) && len(strings.TrimSuffix(facts.home, "/")) >= deepest) {
 		// What the build's own processes made there never reaches here (record leaves it out). A directory opened
 		// without O_DIRECTORY reads as content, but a directory has none (what it lists is getdents', its own read):
 		// go's os.RemoveAll opens the temporary directory so to remove what the build made in it.
-		if kinds&(readContent|readExec) != 0 && !isDirectory(name) {
-			return classed{refusal + "temp not made by this run", name}
+		if kinds&(readContent|readExec) != 0 && !isDirectory(rooted) {
+			return classed{refusal + "temp not made by this run", rooted}
 		}
 		return classed{}
 	}
-	if name == "/" {
+	if rooted == "/" {
 		return classed{}
 	}
-	if under(name, facts.home) {
+	if under(rooted, facts.home) {
 		if looked {
-			return classed{"home", "~/" + strings.TrimPrefix(strings.TrimPrefix(name, facts.home), "/")}
+			return classed{"home", "~/" + strings.TrimPrefix(strings.TrimPrefix(rooted, facts.home), "/")}
 		}
-		return classed{refusal + "home", name}
+		return classed{refusal + "home", rooted}
 	}
 	// A path anywhere else that was only looked for (a module resolver's virtual root, /adamic-prelude; clang's search
 	// for a GCC installation, /opt/rh) is keyed by whether and as what it exists, the same on every machine that
 	// answers alike; reading what one holds is still refused.
 	if looked {
-		return classed{"absolute", name}
+		return classed{"absolute", rooted}
 	}
-	return classed{refusal + "other", name}
+	return classed{refusal + "other", rooted}
 }
 
 // goCacheJoined says whether a path in the tree holds Go's build cache's own path below one of its directories: go list
 // -test looks for the test main it cached at the package's directory joined to the cache's absolute path, a lookup
-// that always misses (strace of go1.27.1 on Cloud, Oct 13: openat of <package>/home/ahra/.../gc/bb/...-d, ENOENT). It
-// is go's bookkeeping in its own cache, never a tree path: classed as one, every product keyed where its builder's Go
-// cache sat (#pqq9z5q: exists cmd/adamic/<GOCACHE>/28/...-d and bridge/tsgo's, 313 entries of Server's run).
+// that always misses (strace of go1.27.1 on Cloud, Oct 13: openat of <package>/home/ahra/.../gc/bb/...-d, `ENOENT`).
+// It is go's bookkeeping in its own cache, never a tree path: classed as one, every product keyed where its builder's
+// Go cache sat (#pqq9z5q: exists cmd/adamic/<`GOCACHE`>/28/...-d and bridge/tsgo's, 313 entries of Server's run).
 func (facts *traceFacts) goCacheJoined(relative string) bool {
 	for _, cache := range facts.goCaches {
 		if strings.Contains("/"+relative+"/", "/"+cache+"/") {
@@ -1105,12 +1114,14 @@ func (state *traceState) line(text string) {
 	if !ok {
 		return
 	}
+	// Ignored: number is digits alone (splitTraceLine), which parse unless past int's range, where no pid is.
 	pid, _ := strconv.Atoi(number)
 	if isExit(rest) {
 		if code, exited := strings.CutPrefix(
 			rest,
 			"+++ exited with ",
 		); exited && state.started && pid == state.command {
+			// Ignored: isExit took the code as digits alone, and an exit status is at most 255.
 			state.commandStatus, _ = strconv.Atoi(strings.TrimSuffix(code, " +++"))
 		}
 		state.exited(pid)
@@ -1153,7 +1164,15 @@ func (state *traceState) handle(call traceCall) {
 		state.command = call.pid
 		state.process[call.pid] = call.pid
 		state.reads[call.pid] = map[string]*pathReads{}
-		state.directory[call.pid], _ = os.Getwd()
+		workingDirectory, workingDirectoryError := os.Getwd()
+		if workingDirectoryError != nil {
+			// A relative path the command names can't be placed, so its reads can't be valued: the run is lost.
+			state.lost = append(
+				state.lost,
+				"a lost trace: the directory the command ran from can't be read: "+workingDirectoryError.Error(),
+			)
+		}
+		state.directory[call.pid] = workingDirectory
 	}
 	process, known := state.process[call.pid]
 	if !known {
@@ -1321,6 +1340,8 @@ func (state *traceState) record(pid, process int, name string, kind int) {
 }
 
 // noteRead adds a read of name, of kind, made at sequence, to reads.
+//
+// Mutates: reads is a process's reads, which this adds the read to.
 func noteRead(reads map[string]*pathReads, name string, kind, sequence int) {
 	found := reads[name]
 	if found == nil {
@@ -1536,15 +1557,17 @@ func (state *traceState) madeBy(owner int, name string, since, firstRead int) bo
 }
 
 func (state *traceState) descends(process, ancestor int) bool {
+	// at is the process the climb from process has reached.
+	at := process
 	for steps := 0; steps < 1<<16; steps++ {
-		if process == ancestor {
+		if at == ancestor {
 			return true
 		}
-		parent, ok := state.parent[process]
+		parent, ok := state.parent[at]
 		if !ok {
 			return false
 		}
-		process = parent
+		at = parent
 	}
 	return false
 }
@@ -1595,6 +1618,8 @@ func (state *traceState) exited(pid int) {
 }
 
 // merge folds reads into into, as an ended process's reads join its nearest live ancestor's.
+//
+// Mutates: into is the live ancestor's reads, which the ended process's join.
 func merge(into, reads map[string]*pathReads) {
 	for name, found := range reads {
 		kept := into[name]
@@ -1612,6 +1637,9 @@ func merge(into, reads map[string]*pathReads) {
 
 // joinRun adds reads to a run's, run and last, but what the command or a process it started wrote before reading it:
 // the run's own output, never an input.
+//
+// Mutates: run is the run's reads, which these join.
+// Mutates: last is the run's latest read of each path, which these move on.
 func (state *traceState) joinRun(run, last map[string]int, reads map[string]*pathReads) {
 	for name, found := range reads {
 		kinds := found.kinds
@@ -1631,6 +1659,8 @@ func (state *traceState) joinRun(run, last map[string]int, reads map[string]*pat
 // out of, or "".
 func target(call, arguments, directory string) (string, string, []string) {
 	base := directory
+	// named is arguments from the path argument on, past a directory argument when the call takes one.
+	named := arguments
 	if atCalls[call] {
 		decoded, length, ok := directoryArgument(arguments)
 		if !ok {
@@ -1639,22 +1669,22 @@ func target(call, arguments, directory string) (string, string, []string) {
 		if decoded != "" {
 			base = unescape(decoded)
 		}
-		arguments = arguments[length:]
+		named = arguments[length:]
 	} else if descriptorPathCalls[call] {
 		_, length, ok := directoryArgument(arguments)
 		if !ok {
 			return "", arguments, nil
 		}
-		arguments = arguments[length:]
+		named = arguments[length:]
 	} else if !plainCalls[call] && call != "symlink" && call != "symlinkat" {
 		return "", arguments, nil
 	}
-	quotedName, length, ok := quotedArgument(arguments)
+	quotedName, length, ok := quotedArgument(named)
 	if !ok {
-		return "", arguments, nil
+		return "", named, nil
 	}
 	name := unescape(quotedName)
-	rest := arguments[length:]
+	rest := named[length:]
 	if name == "" && strings.Contains(rest, "AT_EMPTY_PATH") {
 		if base == "" {
 			return "", rest, nil
@@ -1718,8 +1748,8 @@ func kernelPath(name string) (string, []string) {
 func secondTarget(call, rest, directory string) string {
 	switch call {
 	case "rename", "link", "symlink":
-		rest = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(rest), ","))
-		quotedName, _, ok := quotedArgument(rest)
+		second := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(rest), ","))
+		quotedName, _, ok := quotedArgument(second)
 		if !ok {
 			return ""
 		}
@@ -1729,8 +1759,8 @@ func secondTarget(call, rest, directory string) string {
 		}
 		return filepath.Clean(name)
 	case "renameat", "renameat2", "linkat", "symlinkat":
-		rest = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(rest), ","))
-		name, _, _ := target("openat", rest, directory)
+		second := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(rest), ","))
+		name, _, _ := target("openat", second, directory)
 		return name
 	}
 	return ""
@@ -1758,6 +1788,8 @@ func readJournal(directory string) ([]journalEntry, error) {
 	if openError != nil {
 		return nil, openError
 	}
+	// Ignored: the journal is opened only to read, and is read whole, or its scanner's error returned, before this
+	// returns.
 	defer file.Close()
 	var entries []journalEntry
 	scanner := bufio.NewScanner(file)
@@ -1770,6 +1802,15 @@ func readJournal(directory string) ([]journalEntry, error) {
 	}
 	return entries, scanner.Err()
 }
+
+// buildcachePackage is this package's import path, as go list names it.
+const buildcachePackage = "github.com/system-inc/adamic/internal/buildcache"
+
+// recipeFor is recipeOf; a test in a tree of its own, which go list can't load as adamic, names its recipe itself.
+var recipeFor = recipeOf
+
+// leanRecipeFor is leanRecipeOf; a test in a tree of its own names a lean build's recipe itself, as recipeFor does.
+var leanRecipeFor = leanRecipeOf
 
 func (state *traceState) settle(entries []journalEntry) Settlement {
 	facts := state.facts
@@ -1810,8 +1851,12 @@ func (state *traceState) settle(entries []journalEntry) Settlement {
 		)
 		// Never placed: a pending product that can't be keyed leaves the cache.
 		if under(entry.Directory, filepath.Join(facts.cache, "pending")) {
+			// Ignored: a refused product left behind sits in this trace's own pending directory, which only this
+			// trace's lookups read, and they have ended: it costs disk, never a key.
 			os.RemoveAll(entry.Directory)
+			// Ignored: as the product's directory above, its description is this trace's pending alone.
 			os.Remove(entry.Directory + ".inputs")
+			// Ignored: as the product's directory above, its lock is this trace's pending alone.
 			os.Remove(entry.Directory + ".lock")
 		}
 	}
@@ -1960,6 +2005,8 @@ func (state *traceState) settle(entries []journalEntry) Settlement {
 			Lean:    leanSet(facts.cache, entry.NameKey, key),
 		})
 	}
+	// Ignored: the trace's pending directory goes only when empty, and one a refused product still holds stays, costing
+	// disk, never a key.
 	os.Remove(filepath.Join(facts.cache, "pending", filepath.Base(facts.trace)))
 	sort.Strings(settlement.Refused)
 	return settlement
@@ -2054,7 +2101,13 @@ func (state *traceState) measured(
 
 // reachBackChecked runs as recordUnion's set of nameKey passes its reach-back check, before it's valued and written: a
 // test holds two recorders there, or changes a file the check read; alone it does nothing.
-var reachBackChecked = func(nameKey string) {}
+var reachBackChecked = func(nameKey string) {
+	// Alone it does nothing: a test sets its own hook here.
+}
+
+// productKeyKind is a test read set's entry for a product the run used, by its name key, valued by the key the product
+// is found under: a product's own sets name what they read by the bytes of it (kind product), a test set by its key.
+const productKeyKind = "product key"
 
 // recordUnion keys set on this tree, places the product by placing it under the key, and records the set first among
 // nameKey's, all under the read sets' lock. An earlier set that still values as it was recorded came from a build of
@@ -2174,6 +2227,8 @@ func placeSettled(cache, key string, entry journalEntry) string {
 	case already:
 		settledDifference(key, placed, entry.Directory)
 		if pending {
+			// Ignored: the build's copy left behind sits in this trace's own pending directory, which only this trace's
+			// lookups read, and they have ended: it costs disk, never a key.
 			os.RemoveAll(entry.Directory)
 		}
 	case os.Rename(entry.Directory, product) != nil:
@@ -2182,10 +2237,18 @@ func placeSettled(cache, key string, entry journalEntry) string {
 		placed = product
 	}
 	if pending {
+		// Ignored: as the build's copy, its description is this trace's pending alone.
 		os.Remove(entry.Directory + ".inputs")
+		// Ignored: as the build's copy, its lock is this trace's pending alone.
 		os.Remove(entry.Directory + ".lock")
 	}
-	writeWhole(product+".inputs", []byte("name key "+entry.NameKey+"\n"+entry.Inputs))
+	if writeWholeError := writeWhole(
+		product+".inputs",
+		[]byte("name key "+entry.NameKey+"\n"+entry.Inputs),
+	); writeWholeError != nil {
+		// The product is placed whatever its description holds, as get's lookups find it by its key alone.
+		note("settle %s %s: writing its inputs: %v", entry.Name, key[:min(12, len(key))], writeWholeError)
+	}
 	return placed
 }
 
@@ -2205,33 +2268,33 @@ func settledDifference(key, kept, arriving string) {
 // name in the cache does, renamed into place, so a reader or a copy of the directory never meets half of it. A failure
 // leaves path as it was and is its error.
 func writeWhole(path string, content []byte) error {
-	temporary, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+"-")
-	if err != nil {
-		return err
+	temporary, createTemporaryError := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+"-")
+	if createTemporaryError != nil {
+		return createTemporaryError
 	}
-	if _, err = temporary.Write(content); err == nil {
-		err = temporary.Close()
-	} else {
-		temporary.Close()
+	_, writeError := temporary.Write(content)
+	// Closed whether or not the write landed: after a write that failed, that failure is the error, and the close's
+	// can add nothing to it.
+	closeError := temporary.Close()
+	if writeError == nil {
+		writeError = closeError
 	}
-	if err == nil {
-		err = os.Chmod(temporary.Name(), 0o644)
+	if writeError == nil {
+		writeError = os.Chmod(temporary.Name(), 0o644)
 	}
-	if err == nil {
-		err = os.Rename(temporary.Name(), path)
+	if writeError == nil {
+		writeError = os.Rename(temporary.Name(), path)
 	}
-	if err != nil {
-		os.Remove(temporary.Name())
+	if writeError != nil {
+		if removeError := os.Remove(temporary.Name()); removeError != nil {
+			return errors.Join(writeError, removeError)
+		}
 	}
-	return err
+	return writeError
 }
 
 // TestReadSetName is a test read set's name in its read sets file, and so in a Finding (#sfqdxvy).
 const TestReadSetName = "test read set"
-
-// productKeyKind is a test read set's entry for a product the run used, by its name key, valued by the key the product
-// is found under: a product's own sets name what they read by the bytes of it (kind product), a test set by its key.
-const productKeyKind = "product key"
 
 // recordTestReads records the whole run's reads as the test read set under nameKey, the name key Loom's tree builder
 // names in ADAMIC_TRACE_TEST_KEY (#sfqdxvy), and gives settlement its line, and its report line when it's recorded:
@@ -2244,6 +2307,9 @@ const productKeyKind = "product key"
 // exactly when every value the run read is what it was. Only a run that can stand for the test's next run is recorded:
 // nothing lost, the command exited 0, and every process that journaled ran one recipe; any other records nothing, and
 // its test runs.
+//
+// Mutates: settlement is the run's settlement, whose test read set line this gives.
+// Mutates: recipes is the run's recipes by binary, which this adds the test's to when no build of the run keyed it.
 func (state *traceState) recordTestReads(
 	settlement *Settlement,
 	nameKey string,
@@ -2257,6 +2323,9 @@ func (state *traceState) recordTestReads(
 }
 
 // testReads is recordTestReads' line, after recording the set and its report line when it can.
+//
+// Mutates: settlement is the run's settlement, whose report this gives the set's line.
+// Mutates: recipes is the run's recipes by binary, which this adds the test's to when no build of the run keyed it.
 func (state *traceState) testReads(
 	settlement *Settlement,
 	nameKey string,
@@ -2362,18 +2431,19 @@ func placeTestMarker(cache, key, nameKey string) string {
 	if createDirectoryError := os.MkdirAll(marker, 0o755); createDirectoryError != nil {
 		return marker
 	}
-	partial, err := os.CreateTemp(marker, ".test-read-set-")
-	if err != nil {
+	partial, createTemporaryError := os.CreateTemp(marker, ".test-read-set-")
+	if createTemporaryError != nil {
 		return marker
 	}
-	_, err = partial.WriteString(nameKey + "\n")
-	if closeError := partial.Close(); err == nil {
-		err = closeError
+	_, markerError := partial.WriteString(nameKey + "\n")
+	if closeError := partial.Close(); markerError == nil {
+		markerError = closeError
 	}
-	if err == nil {
-		err = os.Rename(partial.Name(), filepath.Join(marker, "test-read-set"))
+	if markerError == nil {
+		markerError = os.Rename(partial.Name(), filepath.Join(marker, "test-read-set"))
 	}
-	if err != nil {
+	if markerError != nil {
+		// Ignored: nothing reads a marker's files, and the partial one's dotted name is one no reader takes for them.
 		os.Remove(partial.Name())
 	}
 	return marker
@@ -2443,7 +2513,7 @@ func declaredDrift(declared, reads []string) *drift {
 func driftSample(paths []string) []string {
 	sort.Strings(paths)
 	if len(paths) > 20 {
-		paths = paths[:20:20]
+		return paths[:20:20]
 	}
 	return paths
 }
@@ -2461,9 +2531,6 @@ type recipe struct {
 	reason   string
 }
 
-// recipeFor is recipeOf; a test in a tree of its own, which go list can't load as adamic, names its recipe itself.
-var recipeFor = recipeOf
-
 // makeFilesOnly keys this package, in every recipe but its own tests', by its make files alone (make_*.go, isMakeFile)
 // and its listing (#a328f0h, Loom's ruling 45922): every product's process links buildcache, so keying all of it moved
 // every product's key at every change to how products are keyed, traced, settled or stored, which never changes a
@@ -2472,9 +2539,6 @@ var recipeFor = recipeOf
 // machinery defines, so a change outside them can't move a product's bytes. The listing still names every non-test Go
 // source file (packageListingKind), so one added or removed moves every key. Off is decision 1 for every package.
 const makeFilesOnly = true
-
-// buildcachePackage is this package's import path, as go list names it.
-const buildcachePackage = "github.com/system-inc/adamic/internal/buildcache"
 
 // isMakeFile says whether name, a file of this package, is one of the files that decide a product's bytes (make_*.go),
 // the only ones a product's key reads under makeFilesOnly.
@@ -2506,11 +2570,8 @@ func recipeOf(root string, process journalEntry) recipe {
 			process.Executable,
 		)}
 	}
-	return recipeListed(root, process, []recipeListing{{pkg: packagePath, test: test, deps: true}})
+	return recipeListed(root, process, []recipeListing{{listedPackage: packagePath, test: test, deps: true}})
 }
-
-// leanRecipeFor is leanRecipeOf; a test in a tree of its own names a lean build's recipe itself, as recipeFor does.
-var leanRecipeFor = leanRecipeOf
 
 // leanRecipeOf is a lean build's recipe (#earlycut, Node's approved design): the code that makes it, never the code of
 // the test binary that settled it, which keyed every native runtime archive and every go oracle built in a test linking
@@ -2531,9 +2592,9 @@ func leanRecipeOf(root, caller string, process journalEntry) recipe {
 			process.Executable,
 		)}
 	}
-	listings := []recipeListing{{pkg: buildcachePackage, deps: true, whole: true}}
+	listings := []recipeListing{{listedPackage: buildcachePackage, deps: true, whole: true}}
 	if caller != "" && caller != buildcachePackage {
-		listings = append(listings, recipeListing{pkg: caller, deps: true})
+		listings = append(listings, recipeListing{listedPackage: caller, deps: true})
 	}
 	return recipeListed(root, process, listings)
 }
@@ -2542,7 +2603,7 @@ func leanRecipeOf(root, caller string, process journalEntry) recipe {
 // and its test files with it, when it's a test binary's package (test). Buildcache is keyed by its make files alone
 // (makeFilesOnly), unless it's the package under test or the listing keys it whole (whole, a lean build's).
 type recipeListing struct {
-	pkg               string
+	listedPackage     string
 	test, deps, whole bool
 }
 
@@ -2551,7 +2612,8 @@ type recipeListing struct {
 // directory of the tree, and the workspace file.
 func recipeListed(root string, process journalEntry, listings []recipeListing) recipe {
 	// The binary's own build settings over toolchain's environment, the one GoBuild's go builds under.
-	var tags, environment []string
+	var tags []string
+	var environment []string
 	for _, setting := range process.Settings {
 		key, value, _ := strings.Cut(setting, "=")
 		switch key {
@@ -2576,7 +2638,7 @@ func recipeListed(root string, process journalEntry, listings []recipeListing) r
 		entries[readEntry{Kind: kind, Path: filepath.ToSlash(relative)}] = true
 	}
 	for _, listing := range listings {
-		packagePath, test := listing.pkg, listing.test
+		packagePath, test := listing.listedPackage, listing.test
 		arguments := []string{"list", "-json"}
 		if listing.deps {
 			arguments = append(arguments, "-deps")
@@ -2722,9 +2784,9 @@ func recipeEntries(root, packagePath string, test, whole bool, output []byte, ad
 var includePathOptions = []string{"-isystem", "-iquote", "-idirafter", "-I"}
 
 // cgoIncludesWithin says whether any include-path flag of a package's cgo flags (includePathOptions; go list's
-// CgoCFLAGS, CgoCPPFLAGS and CgoCXXFLAGS, ${SRCDIR} already expanded to directory) names directory or a directory under
-// it, as "-I<path>" or "-I" followed by the path. A relative path is read from directory, where cgo's compiler runs, as
-// GoBuild's keyInputs reads one.
+// CgoCFLAGS, CgoCPPFLAGS and CgoCXXFLAGS, `${SRCDIR}` already expanded to directory) names directory or a directory
+// under it, as "-I<path>" or "-I" followed by the path. A relative path is read from directory, where cgo's compiler
+// runs, as GoBuild's keyInputs reads one.
 func cgoIncludesWithin(directory string, flagLists ...[]string) bool {
 	for _, flags := range flagLists {
 		for index, flag := range flags {
@@ -2771,12 +2833,12 @@ func localReplacements(root string, places ...string) ([]string, error) {
 			}
 			replaced, goModReplacementsError := goModReplacements(content)
 			if goModReplacementsError != nil {
-				return nil, fmt.Errorf("%s: %v", filepath.Join(place, "go.mod"), goModReplacementsError)
+				return nil, fmt.Errorf("%s: %w", filepath.Join(place, "go.mod"), goModReplacementsError)
 			}
 			add(place, replaced)
 		}
 		if len(existing(place, "go.work")) > 0 {
-			// Named, so neither GOWORK nor GOFLAGS can point the edit elsewhere; a runner's go answers it (Loom's
+			// Named, so neither `GOWORK` nor `GOFLAGS` can point the edit elsewhere; a runner's go answers it (Loom's
 			// stand-in allows go work edit -json, as goWorkspace asks it).
 			output, outputError := toolchain.CommandIn(
 				root,
@@ -2787,7 +2849,7 @@ func localReplacements(root string, places ...string) ([]string, error) {
 				filepath.Join(place, "go.work"),
 			).Output()
 			if outputError != nil {
-				return nil, fmt.Errorf("go work edit: %v", outputError)
+				return nil, fmt.Errorf("go work edit: %w", outputError)
 			}
 			var file struct {
 				Replace []struct {
@@ -2795,7 +2857,7 @@ func localReplacements(root string, places ...string) ([]string, error) {
 				}
 			}
 			if decodeError := json.Unmarshal(output, &file); decodeError != nil {
-				return nil, fmt.Errorf("go work edit: %v", decodeError)
+				return nil, fmt.Errorf("go work edit: %w", decodeError)
 			}
 			var replaced []string
 			for _, replacement := range file.Replace {
@@ -2825,7 +2887,7 @@ func goModReplacements(content []byte) ([]string, error) {
 	for number, line := range strings.Split(string(content), "\n") {
 		tokens, goModTokensError := goModTokens(line)
 		if goModTokensError != nil {
-			return nil, fmt.Errorf("line %d: %v", number+1, goModTokensError)
+			return nil, fmt.Errorf("line %d: %w", number+1, goModTokensError)
 		}
 		var arguments []goModToken
 		switch {
@@ -2941,6 +3003,10 @@ func withRecipe(entries []readEntry, code recipe) ([]readEntry, string) {
 	return sortedEntries(entries, code.entries, []readEntry{{Kind: "settings", Path: "binary"}}), ""
 }
 
+// handedValued are the entry kinds naming a machine path that value it by content, never by its spelling: a product by
+// its key, a system file by the package that owns it. Every other kind naming one is keyed by where it sits.
+var handedValued = map[string]bool{"product": true, "system": true}
+
 // refusedHandedRead is why a LeanProductOf build's set can't be kept (#zb9268t, Node's and Tests' rulings), or "": the
 // window recorded a read at or under one of its handed paths or its process's temporary directory that its set keys by
 // its spelling. Settle's window is the reader that records each read, and the census never sees a path, so this is
@@ -2985,25 +3051,21 @@ func refusedHandedRead(entry journalEntry, set readSet, home string) string {
 	return ""
 }
 
-// handedValued are the entry kinds naming a machine path that value it by content, never by its spelling: a product by
-// its key, a system file by the package that owns it. Every other kind naming one is keyed by where it sits.
-var handedValued = map[string]bool{"product": true, "system": true}
-
 // spellings are path as written, clean, and as it resolves through any link: through its deepest ancestor that exists
 // when it doesn't (a lookup that missed), so /tmp/handed/missing.json reads as /private/tmp/handed/missing.json on
 // macOS.
 func spellings(path string) []string {
-	path = filepath.Clean(path)
+	clean := filepath.Clean(path)
 	tail := ""
-	for at := path; ; at = filepath.Dir(at) {
+	for at := clean; ; at = filepath.Dir(at) {
 		if real, resolveSymlinksError := filepath.EvalSymlinks(at); resolveSymlinksError == nil {
-			if real = filepath.Join(real, tail); real != path {
-				return []string{path, real}
+			if real = filepath.Join(real, tail); real != clean {
+				return []string{clean, real}
 			}
-			return []string{path}
+			return []string{clean}
 		}
 		if at == filepath.Dir(at) {
-			return []string{path}
+			return []string{clean}
 		}
 		tail = filepath.Join(filepath.Base(at), tail)
 	}

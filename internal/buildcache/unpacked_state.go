@@ -24,16 +24,17 @@ var ErrSourceNotClosed = errors.New("an unpacked source records its state only w
 // against another taken in the same run, so the record need not read as a checkout's does.
 func unpackedTreeState(root string, proof func(root string) (string, error)) (string, error) {
 	var state strings.Builder
-	var err error
+	var stateError error
 	keying(func() {
-		var held string
-		if held, err = proof(root); err != nil {
-			err = fmt.Errorf("%w: %w", ErrSourceNotClosed, err)
+		held, proofError := proof(root)
+		if proofError != nil {
+			stateError = fmt.Errorf("%w: %w", ErrSourceNotClosed, proofError)
 			return
 		}
 		state.WriteString("unpacked closed " + held + "\n")
-		var heads []string
-		if heads, err = manifestHeads(root); err != nil {
+		heads, manifestHeadsError := manifestHeads(root)
+		if manifestHeadsError != nil {
+			stateError = manifestHeadsError
 			return
 		}
 		for _, head := range heads {
@@ -41,7 +42,7 @@ func unpackedTreeState(root string, proof func(root string) (string, error)) (st
 		}
 		state.WriteString(dpkgState())
 	})
-	return state.String(), err
+	return state.String(), stateError
 }
 
 // closureReads are what closedProofWith reads of this machine, each its own field so a test can answer for it:
@@ -60,6 +61,9 @@ type closureReads struct {
 	writable func(path string) (bool, error)
 }
 
+// sysAdminCapability is CAP_SYS_ADMIN's bit, which both proofs refuse: it remounts a read-only mount read-write.
+const sysAdminCapability = 21
+
 // reopeningCapabilities are the capabilities that would let the process write what access says it can't, or reopen it
 // to writing, by capability.h's bit numbers: CAP_CHOWN takes any file for its own, whose mode it may then change as
 // the owner; CAP_DAC_OVERRIDE writes past any mode bit; CAP_FOWNER changes any file's mode, as its owner could;
@@ -77,9 +81,6 @@ var reopeningCapabilities = []struct {
 	{sysAdminCapability, "CAP_SYS_ADMIN"},
 }
 
-// sysAdminCapability is CAP_SYS_ADMIN's bit, which both proofs refuse: it remounts a read-only mount read-write.
-const sysAdminCapability = 21
-
 // closedProofWith is how root is proven closed to the process reads describes, as unpackedTreeState's record names it,
 // or why it isn't (Loom's ruling on #3z7bv9q). Root is resolved first, once, and both proofs take the resolved root: a
 // root that is a link would otherwise be walked as the link alone, and mountinfo names every mount point resolved.
@@ -95,7 +96,7 @@ const sysAdminCapability = 21
 func closedProofWith(root string, reads closureReads) (string, error) {
 	resolved, resolveSymlinksError := filepath.EvalSymlinks(root)
 	if resolveSymlinksError != nil {
-		return "", fmt.Errorf("resolving %s: %v", root, resolveSymlinksError)
+		return "", fmt.Errorf("resolving %s: %w", root, resolveSymlinksError)
 	}
 	resolved = filepath.Clean(resolved)
 	mountError := readOnlyMountProof(resolved, reads)
@@ -104,7 +105,7 @@ func closedProofWith(root string, reads closureReads) (string, error) {
 	}
 	uid, noWriteProofError := noWriteProof(resolved, reads)
 	if noWriteProofError != nil {
-		return "", fmt.Errorf("not on a read-only mount (%v), and %v", mountError, noWriteProofError)
+		return "", fmt.Errorf("not on a read-only mount (%w), and %w", mountError, noWriteProofError)
 	}
 	return "no-write uid " + strconv.Itoa(uid), nil
 }
@@ -120,7 +121,7 @@ func readOnlyMountProof(root string, reads closureReads) error {
 	}
 	status, statusError := reads.status()
 	if statusError != nil {
-		return fmt.Errorf("its capabilities can't be read: %v", statusError)
+		return fmt.Errorf("its capabilities can't be read: %w", statusError)
 	}
 	capabilities, heldCapabilitiesError := heldCapabilities(string(status))
 	if heldCapabilitiesError != nil {
@@ -134,7 +135,7 @@ func readOnlyMountProof(root string, reads closureReads) error {
 	}
 	mountInfo, mountInfoError := reads.mountInfo()
 	if mountInfoError != nil {
-		return fmt.Errorf("/proc/self/mountinfo: %v", mountInfoError)
+		return fmt.Errorf("/proc/self/mountinfo: %w", mountInfoError)
 	}
 	return mountsReadOnly(root, mountInfo)
 }
@@ -232,7 +233,7 @@ func unescapeMountPoint(escaped string) string {
 func noWriteProof(root string, reads closureReads) (int, error) {
 	status, statusError := reads.status()
 	if statusError != nil {
-		return 0, fmt.Errorf("its capabilities and ids can't be read: %v", statusError)
+		return 0, fmt.Errorf("its capabilities and ids can't be read: %w", statusError)
 	}
 	capabilities, heldCapabilitiesError := heldCapabilities(string(status))
 	if heldCapabilitiesError != nil {
@@ -259,7 +260,7 @@ func noWriteProof(root string, reads closureReads) (int, error) {
 		}
 		owner, ownerError := reads.owner(path)
 		if ownerError != nil {
-			return fmt.Errorf("who owns %s: %v", path, ownerError)
+			return fmt.Errorf("who owns %s: %w", path, ownerError)
 		}
 		if owner == uid {
 			return fmt.Errorf("%s is owned by uid %d, the process's", path, uid)
@@ -269,7 +270,7 @@ func noWriteProof(root string, reads closureReads) (int, error) {
 		}
 		writable, writableError := reads.writable(path)
 		if writableError != nil {
-			return fmt.Errorf("whether %s is writable: %v", path, writableError)
+			return fmt.Errorf("whether %s is writable: %w", path, writableError)
 		}
 		if writable {
 			return fmt.Errorf("%s is writable by uid %d", path, uid)
@@ -282,7 +283,8 @@ func noWriteProof(root string, reads closureReads) (int, error) {
 // heldCapabilities is every capability status, /proc/self/status's content, says the process holds or may raise: its
 // CapEff line's bits and its CapPrm line's, or why they can't be read.
 func heldCapabilities(status string) (uint64, error) {
-	var effective, permitted uint64
+	var effective uint64
+	var permitted uint64
 	for _, read := range []struct {
 		name string
 		bits *uint64
@@ -294,7 +296,7 @@ func heldCapabilities(status string) (uint64, error) {
 		bits, parseError := strconv.ParseUint(value, 16, 64)
 		if parseError != nil {
 			return 0, fmt.Errorf(
-				"its capabilities can't be read: /proc/self/status's %s line: %v",
+				"its capabilities can't be read: /proc/self/status's %s line: %w",
 				read.name,
 				parseError,
 			)
@@ -345,7 +347,7 @@ func statusIdentity(status, name string) (int, error) {
 	}
 	id, parseError := strconv.ParseUint(ids[0], 10, 32)
 	if parseError != nil {
-		return 0, fmt.Errorf("its ids can't be read: /proc/self/status's %s line: %v", name, parseError)
+		return 0, fmt.Errorf("its ids can't be read: /proc/self/status's %s line: %w", name, parseError)
 	}
 	return int(id), nil
 }
@@ -361,11 +363,12 @@ func statusLine(status, name string) (string, bool) {
 }
 
 // manifestHeads is a line for each repository the manifest at root names, sorted by the repository's path ("." for the
-// tree's own): head <path> <the commit its HEAD file holds>. The manifest keeps one directory per repository at its
-// path under trackedManifestDirectory (internal/tracked's package comment), so each HEAD file under it is one
+// tree's own): head <path> <the commit its `HEAD` file holds>. The manifest keeps one directory per repository at its
+// path under trackedManifestDirectory (internal/tracked's package comment), so each `HEAD` file under it is one
 // repository's. A manifest naming no commit for the tree's own is refused: its record would hold no head at all. So is
-// a repository's directory, one holding its commit or files, with no HEAD beside them: its commit would go unrecorded,
-// and a change to it unseen. A directory holding none of the three is only a step on a deeper repository's path.
+// a repository's directory, one holding its commit or files, with no `HEAD` beside them: its commit would go
+// unrecorded, and a change to it unseen. A directory holding none of the three is only a step on a deeper repository's
+// path.
 func manifestHeads(root string) ([]string, error) {
 	manifest := filepath.Join(root, trackedManifestDirectory)
 	heads := map[string]string{}
@@ -394,7 +397,7 @@ func manifestHeads(root string) ([]string, error) {
 		return nil
 	})
 	if walkError != nil {
-		return nil, fmt.Errorf("the unpacked source's manifest: %v", walkError)
+		return nil, fmt.Errorf("the unpacked source's manifest: %w", walkError)
 	}
 	if _, ok := heads["."]; !ok {
 		return nil, fmt.Errorf(

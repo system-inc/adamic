@@ -69,6 +69,9 @@ func TestAProbeWhoseChildHoldsItsOutputPasses(test *testing.T) {
 	); requireArtifactError != nil {
 		test.Fatalf("a probe whose child holds its output: %v", requireArtifactError)
 	}
+	// Timing assertion: the wait is what is under test, and its margin holds on a busy machine: a drain held by the
+	// child waits out the child's 30 s sleep, while one that isn't returns in well under a second, so 20 s leaves room
+	// on both sides.
 	if elapsed := time.Since(started); elapsed > 20*time.Second {
 		test.Fatalf("the probe took %v, held by its child", elapsed)
 	}

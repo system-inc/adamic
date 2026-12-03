@@ -68,7 +68,7 @@ func proofForTest(reads closureReads) func(root string) (string, error) {
 
 // An unpacked source closed to the process records the no-write proof for its effective uid and each repository's
 // commit from the manifest, the tree's own first, then dpkg's line where there is one.
-// Mutant: the submodule's HEAD left out of manifestHeads: red.
+// Mutant: the submodule's `HEAD` left out of manifestHeads: red.
 func TestAClosedUnpackedSourceRecordsTheManifestsHeads(test *testing.T) {
 	test.Parallel()
 	state, unpackedTreeStateError := unpackedTreeState(unpackedSourceForTest(test), proofForTest(closedReadsForTest()))
@@ -96,8 +96,8 @@ func TestAClosedUnpackedSourceRecordsTheManifestsHeads(test *testing.T) {
 // red.
 // Mutant: CapPrm not read, heldCapabilities' `return effective | permitted, nil` to `return effective, nil`:
 // "CAP_DAC_OVERRIDE permitted" goes red.
-// Mutant: the Uid and Gid lines' ids not compared, statusIdentity's `if id != ids[0] {` to `if false && id != ids[0] {`:
-// "a saved uid apart" and "gids apart" go red.
+// Mutant: the Uid and Gid lines' ids not compared, statusIdentity's `if id != ids[0] {` to
+// `if false && id != ids[0] {`: "a saved uid apart" and "gids apart" go red.
 func TestTheNoWriteProofRefusesWhatTheProcessCouldChange(test *testing.T) {
 	test.Parallel()
 	holding := func(effective, permitted string) func(reads *closureReads, file string) {
@@ -378,7 +378,8 @@ func TestTheReadOnlyMountProofRefusesAProcessThatCanRemount(test *testing.T) {
 
 // Neither proof holds for a process whose children could gain privileges by exec: a status whose NoNewPrivs reads 0,
 // or holds no NoNewPrivs line, refuses in the mount proof and in the no-write proof, each asked alone.
-// Mutant: noNewPrivileges's check dropped, `if value != "1" {` to `if false && value != "1" {`: "NoNewPrivs 0" goes red.
+// Mutant: noNewPrivileges's check dropped, `if value != "1" {` to `if false && value != "1" {`: "NoNewPrivs 0" goes
+// red.
 func TestBothProofsRefuseAProcessThatCanGainPrivileges(test *testing.T) {
 	test.Parallel()
 	statusWith := func(line string) func() ([]byte, error) {
@@ -471,9 +472,9 @@ func TestARootThatIsALinkIsProvenOverItsTree(test *testing.T) {
 	}
 }
 
-// A manifest whose submodule's directory holds its files but no HEAD is refused, naming the submodule, rather than
+// A manifest whose submodule's directory holds its files but no `HEAD` is refused, naming the submodule, rather than
 // recorded without its commit.
-// Mutant: manifestHeads' check of every repository's HEAD skipped: red.
+// Mutant: manifestHeads' check of every repository's `HEAD` skipped: red.
 func TestAManifestMissingASubmodulesHeadIsRefused(test *testing.T) {
 	test.Parallel()
 	root := unpackedSourceForTest(test)
@@ -502,7 +503,7 @@ func TestAWritableUnpackedSourceIsRefused(test *testing.T) {
 }
 
 // A checkout carrying a manifest beside its .git is still asked through git, as every checkout is: its state starts
-// with git's HEAD, and no proof of closure is asked of it.
+// with git's `HEAD`, and no proof of closure is asked of it.
 // Mutant: treeStateAt takes the manifest's path whenever .tracked is there: red.
 func TestACheckoutWithAManifestTakesGitsPath(test *testing.T) {
 	test.Parallel()

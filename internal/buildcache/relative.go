@@ -3,6 +3,7 @@ package buildcache
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -52,12 +53,13 @@ func holding(nameKey, directory string) string {
 func relocating(inputs Inputs, nameKey string, build func(directory string) error) func(directory string) error {
 	return func(directory string) error {
 		located(nameKey, directory)
-		err := build(directory)
-		if err == nil {
-			keying(func() { err = relocatable(inputs, directory) })
+		// productError is the build's error, or when it built, relocatable's verdict on what it made.
+		productError := build(directory)
+		if productError == nil {
+			keying(func() { productError = relocatable(inputs, directory) })
 		}
 		forgotten(nameKey, directory)
-		return err
+		return productError
 	}
 }
 
@@ -69,7 +71,12 @@ func relocating(inputs Inputs, nameKey string, build func(directory string) erro
 // that product (trace.go). Looking it up reads read sets, the tree and declared files, all under keying.
 func productDirectory(nameKey string) string {
 	if directory, ok := productKeys.Load(nameKey); ok {
-		return directory.(string)
+		held, isString := directory.(string)
+		if !isString {
+			// Invariant: located is productKeys' only writer, and it stores a directory's path.
+			panic(fmt.Sprintf("productKeys holds %T for %s", directory, nameKey))
+		}
+		return held
 	}
 	cache, cacheLocationError := cacheLocation()
 	if cacheLocationError != nil {
@@ -152,9 +159,9 @@ func localPointer(cache, nameKey string) string {
 // portable spells them, which is how they key: a flag naming this checkout (repository=/path/to/it) must key the same
 // when another checkout of the tree reads the pointer, and Key reads a portable value back unchanged.
 func pointLocal(cache, nameKey string, inputs Inputs) error {
-	root, err := repositoryRoot()
-	if err != nil {
-		return err
+	root, repositoryRootError := repositoryRoot()
+	if repositoryRootError != nil {
+		return repositoryRootError
 	}
 	inputs.Name = portable(root, inputs.Name)
 	inputs.Flags = slices.Clone(inputs.Flags)
@@ -165,9 +172,9 @@ func pointLocal(cache, nameKey string, inputs Inputs) error {
 	for index, tool := range inputs.Toolchain {
 		inputs.Toolchain[index] = portable(root, tool)
 	}
-	encoded, err := json.Marshal(inputs)
-	if err != nil {
-		return err
+	encoded, marshalError := json.Marshal(inputs)
+	if marshalError != nil {
+		return marshalError
 	}
 	path := localPointer(cache, nameKey)
 	// Written where this process writes, unless the output directory or the build cache already holds the same pointer.
@@ -176,22 +183,25 @@ func pointLocal(cache, nameKey string, inputs Inputs) error {
 			return nil
 		}
 	}
-	if err = os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
+	if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
+		return createDirectoryError
 	}
-	temporary, err := os.CreateTemp(filepath.Dir(path), ".pointer-")
-	if err != nil {
-		return err
+	temporary, createTemporaryError := os.CreateTemp(filepath.Dir(path), ".pointer-")
+	if createTemporaryError != nil {
+		return createTemporaryError
 	}
-	if _, err = temporary.Write(encoded); err == nil {
-		err = temporary.Close()
+	_, writeError := temporary.Write(encoded)
+	if writeError == nil {
+		writeError = temporary.Close()
 	}
-	if err == nil {
-		err = os.Chmod(temporary.Name(), 0o644)
+	if writeError == nil {
+		writeError = os.Chmod(temporary.Name(), 0o644)
 	}
-	if err != nil {
-		os.Remove(temporary.Name())
-		return err
+	if writeError != nil {
+		if removeError := os.Remove(temporary.Name()); removeError != nil {
+			return errors.Join(writeError, removeError)
+		}
+		return writeError
 	}
 	return os.Rename(temporary.Name(), path)
 }
@@ -237,11 +247,15 @@ func relocatable(inputs Inputs, directory string) error {
 				if vouching.holds(token, places) {
 					continue
 				}
-				relative, _ := filepath.Rel(directory, file)
+				relative, relativePathError := filepath.Rel(directory, file)
+				if relativePathError != nil {
+					return relativePathError
+				}
 				return fmt.Errorf(
-					"product %s holds a path of the machine that built it: %s names %s (%s). A runner fetches this product and "+
-						"reads it elsewhere, so a product names the tree as <repository> and a product as <build cache>/<name key> "+
-						"(buildcache.Relative, read back with buildcache.Absolute), or keeps the path out of its bytes (#tqrqx60)",
+					"product %s holds a path of the machine that built it: %s names %s (%s). A runner fetches this "+
+						"product and reads it elsewhere, so a product names the tree as <repository> and a product "+
+						"as <build cache>/<name key> (buildcache.Relative, read back with buildcache.Absolute), or "+
+						"keeps the path out of its bytes (#tqrqx60)",
 					inputs.Name,
 					filepath.ToSlash(relative),
 					place.path,
@@ -308,6 +322,8 @@ func (vouching *declaredVouching) holds(token string, places []place) bool {
 		}
 		for _, name := range vouching.files {
 			start := filepath.Join(root, name)
+			// Ignored: the walk answers every error, a path it can't read included, with nil or SkipDir, so WalkDir has
+			// none to return, and an unreadable declared file is one that vouches for nothing.
 			filepath.WalkDir(start, func(file string, entry fs.DirEntry, pathError error) error {
 				if pathError != nil {
 					return nil
@@ -363,6 +379,8 @@ func (vouching *declaredVouching) holds(token string, places []place) bool {
 	return false
 }
 
+var productKey = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
 // isProduct says whether directory is a product: one this process holds, or a key's directory in the build cache or
 // the output directory, in either's local directory or in this trace's pending one.
 func isProduct(directory string) bool {
@@ -385,8 +403,6 @@ func isProduct(directory string) bool {
 		return parent == place || resolved(parent) != "" && resolved(parent) == resolved(place)
 	})
 }
-
-var productKey = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // machinePlaces are the paths relocatable looks for, longest first so a file under the repository is named as the
 // repository's, not the home directory's.
@@ -421,7 +437,12 @@ func machinePlaces() []place {
 		add(output, "the build cache")
 	}
 	productDirectories.Range(func(directory, _ any) bool {
-		add(directory.(string), "a product directory")
+		held, isString := directory.(string)
+		if !isString {
+			// Invariant: located is productDirectories' only writer, and it keys each by a directory's path.
+			panic(fmt.Sprintf("productDirectories holds a %T key", directory))
+		}
+		add(held, "a product directory")
 		return true
 	})
 	if home, homeDirectoryError := os.UserHomeDir(); homeDirectoryError == nil {

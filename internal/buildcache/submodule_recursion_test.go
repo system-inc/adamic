@@ -49,9 +49,9 @@ func TestAParentsReadingNeverAsksItsSubmodules(test *testing.T) {
 // A file inside a submodule is valued by the submodule's own listing, never by the parent's, which holds the
 // submodule only as a gitlink and now never asks it whether it is dirty: an edited file is hashed, and its value moves
 // with its bytes.
-// Mutant: cleanObject taking a gitlink's mode (160000) as a file's. It stays green, and is recorded as such: the nearest
-// repository above module/inner.c is the submodule's, where inner.c is 100644, and the parent's gitlink entry is
-// named module, a directory, which no key values as a file. Dropping the mode check altogether stays green too.
+// Mutant: cleanObject taking a gitlink's mode (160000) as a file's. It stays green, and is recorded as such: the
+// nearest repository above module/inner.c is the submodule's, where inner.c is 100644, and the parent's gitlink entry
+// is named module, a directory, which no key values as a file. Dropping the mode check altogether stays green too.
 // Not parallel: repositories is the process's.
 func TestAFileInASubmoduleIsValuedByTheSubmodulesOwnListing(test *testing.T) {
 	parent, module := superproject(test)

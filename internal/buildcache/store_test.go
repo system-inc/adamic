@@ -43,6 +43,7 @@ func (store *fakeStore) ServeHTTP(writer http.ResponseWriter, request *http.Requ
 		http.NotFound(writer, request)
 		return
 	}
+	// Ignored: a write that fails is a reader that hung up, and that reader sees the failure on its own side.
 	writer.Write(content)
 }
 
@@ -63,11 +64,12 @@ func (store *fakeStore) put(test *testing.T, key string, files map[string]string
 			manifestFile{Path: name, SHA256: store.blob([]byte(content)), Size: int64(len(content)), Mode: 0o644},
 		)
 	}
-	store.ref(test, key, product)
+	store.reference(test, key, product)
 	return product
 }
 
-func (store *fakeStore) ref(test *testing.T, key string, product manifest) {
+// reference points key's ref at product's manifest, stored as a blob.
+func (store *fakeStore) reference(test *testing.T, key string, product manifest) {
 	test.Helper()
 	encoded, encodeError := json.Marshal(product)
 	if encodeError != nil {
@@ -109,7 +111,8 @@ func recorded(test *testing.T) string {
 	return evaluated.key
 }
 
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
+// through test.Setenv.
 func TestAStoredProductIsFetchedNotBuilt(test *testing.T) {
 	store, log := shared(test)
 	store.put(test, recorded(test), map[string]string{"bin/checker": "the checker", "lib/a.o": "object"})
@@ -125,8 +128,8 @@ func TestAStoredProductIsFetchedNotBuilt(test *testing.T) {
 			test.Fatalf("%s reads %q, %v", name, content, readError)
 		}
 	}
-	if lines, _ := os.ReadFile(log); !strings.Contains(string(lines), " fetched ") {
-		test.Fatalf("census: %q", lines)
+	if lines, readError := os.ReadFile(log); readError != nil || !strings.Contains(string(lines), " fetched ") {
+		test.Fatalf("census: %q, %v", lines, readError)
 	}
 	// Fetched once, then a local hit: the store isn't asked again.
 	reads := len(store.reads)
@@ -137,7 +140,8 @@ func TestAStoredProductIsFetchedNotBuilt(test *testing.T) {
 }
 
 // Anything stored that doesn't check fails loudly as poisoning, and nothing reaches the local cache.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
+// through test.Setenv.
 func TestAStoredProductThatDoesntCheckIsPoisoning(test *testing.T) {
 	cases := map[string]func(test *testing.T, store *fakeStore, key string){
 		"a blob that isn't its hash": func(test *testing.T, store *fakeStore, key string) {
@@ -148,17 +152,17 @@ func TestAStoredProductThatDoesntCheckIsPoisoning(test *testing.T) {
 		"a manifest for another key": func(test *testing.T, store *fakeStore, key string) {
 			product := store.put(test, key, map[string]string{"bin/checker": "the checker"})
 			product.Key = strings.Repeat("0", 64)
-			store.ref(test, key, product)
+			store.reference(test, key, product)
 		},
 		"a path outside the product": func(test *testing.T, store *fakeStore, key string) {
 			product := store.put(test, key, map[string]string{"bin/checker": "the checker"})
 			product.Files[0].Path = "../escape"
-			store.ref(test, key, product)
+			store.reference(test, key, product)
 		},
 		"a size that isn't the blob's": func(test *testing.T, store *fakeStore, key string) {
 			product := store.put(test, key, map[string]string{"bin/checker": "the checker"})
 			product.Files[0].Size++
-			store.ref(test, key, product)
+			store.reference(test, key, product)
 		},
 		"a ref naming a missing manifest": func(test *testing.T, store *fakeStore, key string) {
 			store.objects["/refs/build/"+key] = []byte(strings.Repeat("a", 64))
@@ -186,7 +190,8 @@ func TestAStoredProductThatDoesntCheckIsPoisoning(test *testing.T) {
 
 // A product the store doesn't hold, or can't serve, is built here, for this machine alone, and nothing is written to
 // the store.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
+// through test.Setenv.
 func TestAnUnstoredOrUnreachableProductIsBuiltHere(test *testing.T) {
 	for _, address := range []string{"", "http://127.0.0.1:1", "failing mid-fetch"} {
 		test.Run(address, func(test *testing.T) {
@@ -238,7 +243,10 @@ func TestTheTreeBuilderWritesNothingAndARunnerFetchesByTheShippedReadSets(test *
 	if len(store.writes) != 0 || len(store.reads) != 0 {
 		test.Fatalf("the tree builder reached the store: wrote %q, read %q", store.writes, store.reads)
 	}
-	file, _ := loadReads(rig.cache, build.NameKey)
+	file, loadReadsError := loadReads(rig.cache, build.NameKey)
+	if loadReadsError != nil {
+		test.Fatal(loadReadsError)
+	}
 	key := file.Sets[0].Key
 	store.put(test, key, map[string]string{"product": "stored"})
 	// Another machine: an empty cache holding only the shipped read sets, untraced, reading the store.
@@ -269,7 +277,8 @@ func TestTheTreeBuilderWritesNothingAndARunnerFetchesByTheShippedReadSets(test *
 // name key the cache holds no read set for has no key to ask it for (Oct 14: probing refs/reads for one, 18 GETs a
 // miss, was 96.7% of the store's billed reads, every one a 404). Find answers missing, and get builds here.
 // Mutant: the store's read sets joined on a miss, as they were.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
+// through test.Setenv.
 func TestALookupTheCachesReadSetsMissAsksTheStoreNothing(test *testing.T) {
 	store, _ := shared(test)
 	nameKey := NameKey(repositoryRootForTest(test), thisPackage)
@@ -295,7 +304,8 @@ func TestALookupTheCachesReadSetsMissAsksTheStoreNothing(test *testing.T) {
 
 // Audited, a fetched product is rebuilt and compared, where building may (under a trace): the same product passes, a
 // different one is poisoning.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
+// through test.Setenv.
 func TestAnAuditedFetchThatDiffersFromARebuildIsPoisoning(test *testing.T) {
 	store, log := shared(test)
 	test.Setenv("ADAMIC_BUILD_AUDIT", "1")
@@ -305,8 +315,8 @@ func TestAnAuditedFetchThatDiffersFromARebuildIsPoisoning(test *testing.T) {
 		return os.WriteFile(filepath.Join(directory, "product"), []byte("built"), 0o644)
 	}
 	Product(test, thisPackage, build)
-	if lines, _ := os.ReadFile(log); !strings.Contains(string(lines), " audited ") {
-		test.Fatalf("census: %q", lines)
+	if lines, readError := os.ReadFile(log); readError != nil || !strings.Contains(string(lines), " audited ") {
+		test.Fatalf("census: %q, %v", lines, readError)
 	}
 	test.Setenv("ADAMIC_BUILD_CACHE_DIR", test.TempDir())
 	store.put(test, recorded(test), map[string]string{"product": "a wrong product"})
@@ -318,7 +328,8 @@ func TestAnAuditedFetchThatDiffersFromARebuildIsPoisoning(test *testing.T) {
 }
 
 // Refs are split by trust: a candidate reads main's refs, then candidates'; a trusted reader reads only main's.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
+// through test.Setenv.
 func TestRefsAreSplitByTrust(test *testing.T) {
 	store, _ := shared(test)
 	key := recorded(test)
@@ -330,8 +341,10 @@ func TestRefsAreSplitByTrust(test *testing.T) {
 		thisPackage,
 		func(string) error { test.Fatal("a candidate built what a candidate ref holds"); return nil },
 	)
-	if content, _ := os.ReadFile(filepath.Join(directory, "product")); string(content) != "a candidate's" {
-		test.Fatalf("a candidate read %q", content)
+	if content, readError := os.ReadFile(
+		filepath.Join(directory, "product"),
+	); readError != nil || string(content) != "a candidate's" {
+		test.Fatalf("a candidate read %q, %v", content, readError)
 	}
 	// A trusted reader never takes it: with only a candidate's ref stored, it builds its own.
 	test.Setenv("ADAMIC_BUILD_STORE_TRUST", "main")
@@ -363,10 +376,10 @@ func TestTheSharedTierIsOffUnlessTurnedOn(test *testing.T) {
 	test.Setenv("ADAMIC_BUILD_STORE", "")
 	// The read set gives a key the store would be asked for, were it on.
 	recorded(test)
-	if content, _ := os.ReadFile(
+	if content, readError := os.ReadFile(
 		filepath.Join(Product(test, thisPackage, building("built here")), "product"),
-	); string(content) != "built here" {
-		test.Fatalf("an unset store's product reads %q", content)
+	); readError != nil || string(content) != "built here" {
+		test.Fatalf("an unset store's product reads %q, %v", content, readError)
 	}
 }
 
@@ -414,6 +427,27 @@ func readOnly(test *testing.T, root, cache, nameKey, path string) readSet {
 	return set
 }
 
+// cachedProduct lays a product under key in cache, as a build that settled there leaves one.
+func cachedProduct(test *testing.T, cache, key string) {
+	test.Helper()
+	if createDirectoryError := os.MkdirAll(filepath.Join(cache, key), 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
+	}
+	if writeError := os.WriteFile(filepath.Join(cache, key, "product"), []byte("cached"), 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
+}
+
+// readSetsOf is the bytes of nameKey's read sets file in cache.
+func readSetsOf(test *testing.T, cache, nameKey string) []byte {
+	test.Helper()
+	content, readError := os.ReadFile(readsPath(cache, nameKey))
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	return content
+}
+
 // pushOut records one set newer than every set in nameKey's file, as a later settlement of the product would.
 func pushOut(test *testing.T, cache, nameKey string) {
 	test.Helper()
@@ -432,7 +466,8 @@ func pushOut(test *testing.T, cache, nameKey string) {
 // keptSets leaves it, and the product is still found. Found in the cache, fetched from the store and found by Find
 // alike. Mutants that each fail it: the set never recorded again (get's hit, get's fetch, Find's found); recorded again
 // under the key it stored.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
+// through test.Setenv.
 func TestTheSetThatFoundAProductUnderAnotherKeyIsRecordedAgainFirst(test *testing.T) {
 	for _, how := range []string{"found in the cache", "fetched from the store", "found by Find"} {
 		test.Run(how, func(test *testing.T) {
@@ -444,14 +479,10 @@ func TestTheSetThatFoundAProductUnderAnotherKeyIsRecordedAgainFirst(test *testin
 				store.put(test, key, map[string]string{"product": "stored"})
 				Product(test, thisPackage, func(string) error { test.Fatal("built what the store holds"); return nil })
 			case "found in the cache":
-				if createDirectoryError := os.MkdirAll(filepath.Join(cache, key), 0o755); createDirectoryError != nil {
-					test.Fatal(createDirectoryError)
-				}
-				os.WriteFile(filepath.Join(cache, key, "product"), []byte("cached"), 0o644)
+				cachedProduct(test, cache, key)
 				Product(test, thisPackage, func(string) error { test.Fatal("built what the cache holds"); return nil })
 			case "found by Find":
-				os.MkdirAll(filepath.Join(cache, key), 0o755)
-				os.WriteFile(filepath.Join(cache, key, "product"), []byte("cached"), 0o644)
+				cachedProduct(test, cache, key)
 				if findings, findError := Find(
 					[]string{nameKey},
 				); findError != nil || findings[0].Outcome != FindingFound || findings[0].Key != key {
@@ -489,20 +520,20 @@ func TestTheSetThatFoundAProductUnderAnotherKeyIsRecordedAgainFirst(test *testin
 // A set that found its product under the key it stored, and any lookup in read mode, leave the file as it was: read
 // mode never writes the cache's read sets, and a set that names its own product needs nothing recorded. Mutants that
 // each fail it: read mode not asked; a set recorded again whatever key it gave.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
+// through test.Setenv.
 func TestALookupThatFoundItsStoredKeyOrReadsOnlyLeavesTheFile(test *testing.T) {
 	test.Run("read mode", func(test *testing.T) {
 		shared(test)
 		rerecorded.Clear()
 		cache, nameKey, key := staleFinder(test)
-		os.MkdirAll(filepath.Join(cache, key), 0o755)
-		os.WriteFile(filepath.Join(cache, key, "product"), []byte("cached"), 0o644)
-		before, _ := os.ReadFile(readsPath(cache, nameKey))
+		cachedProduct(test, cache, key)
+		before := readSetsOf(test, cache, nameKey)
 		test.Setenv("ADAMIC_BUILD_CACHE", "read")
 		forgetHeldForLife()
 		test.Cleanup(forgetHeldForLife)
 		Product(test, thisPackage, func(string) error { test.Fatal("built in read mode"); return nil })
-		if after, _ := os.ReadFile(readsPath(cache, nameKey)); !bytes.Equal(before, after) {
+		if after := readSetsOf(test, cache, nameKey); !bytes.Equal(before, after) {
 			test.Fatal("read mode wrote the read sets")
 		}
 	})
@@ -510,13 +541,15 @@ func TestALookupThatFoundItsStoredKeyOrReadsOnlyLeavesTheFile(test *testing.T) {
 		shared(test)
 		rerecorded.Clear()
 		key := recorded(test)
-		cache, _ := cacheDirectory()
+		cache, cacheDirectoryError := cacheDirectory()
+		if cacheDirectoryError != nil {
+			test.Fatal(cacheDirectoryError)
+		}
 		nameKey := NameKey(repositoryRootForTest(test), thisPackage)
-		os.MkdirAll(filepath.Join(cache, key), 0o755)
-		os.WriteFile(filepath.Join(cache, key, "product"), []byte("cached"), 0o644)
-		before, _ := os.ReadFile(readsPath(cache, nameKey))
+		cachedProduct(test, cache, key)
+		before := readSetsOf(test, cache, nameKey)
 		Product(test, thisPackage, func(string) error { test.Fatal("built what the cache holds"); return nil })
-		if after, _ := os.ReadFile(readsPath(cache, nameKey)); !bytes.Equal(before, after) {
+		if after := readSetsOf(test, cache, nameKey); !bytes.Equal(before, after) {
 			test.Fatal("a set that found its own key was recorded again")
 		}
 	})

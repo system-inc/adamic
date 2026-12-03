@@ -12,10 +12,11 @@ import (
 )
 
 // firstDifference names where two copies of one product first differ: the first file, by product-relative path in
-// sorted order, that one copy holds and the other doesn't, or that the two hold differently, and where in it. In an ELF
-// or Mach-O file that is the first section, in the stored copy's order, whose bytes differ (a path baked into a binary
-// lands in .rodata or .debug_str, and its length moves the header's offsets after it, so the first differing byte of
-// the whole file is often the header's, which says nothing). In any other file it is the first differing byte's offset.
+// sorted order, that one copy holds and the other doesn't, or that the two hold differently, and where in it. In an
+// `ELF` or Mach-O file that is the first section, in the stored copy's order, whose bytes differ (a path baked into a
+// binary lands in .rodata or .debug_str, and its length moves the header's offsets after it, so the first differing
+// byte of the whole file is often the header's, which says nothing). In any other file it is the first differing
+// byte's offset.
 // Two copies alike read as "", so a caller only asks after their digests differed. It reads; it changes nothing.
 func firstDifference(stored, rebuilt string) (string, error) {
 	storedFiles, differenceEntriesError := differenceEntries(stored)
@@ -133,7 +134,7 @@ type objectSection struct {
 }
 
 // objectSectionDifference names the first section, in the stored copy's order, that the rebuilt copy lacks or holds
-// different bytes in, when both copies parse as ELF or both as Mach-O; else, or when every section is alike (the
+// different bytes in, when both copies parse as `ELF` or both as Mach-O; else, or when every section is alike (the
 // difference is in headers or tables alone), "".
 func objectSectionDifference(stored, rebuilt []byte) string {
 	format, storedSections := objectSections(stored)
@@ -162,7 +163,7 @@ func objectSectionDifference(stored, rebuilt []byte) string {
 	return ""
 }
 
-// objectSections parses content as ELF or Mach-O and lists its sections that hold bytes in the file, in its order.
+// objectSections parses content as `ELF` or Mach-O and lists its sections that hold bytes in the file, in its order.
 func objectSections(content []byte) (string, []objectSection) {
 	if file, newFileError := elf.NewFile(bytes.NewReader(content)); newFileError == nil {
 		var sections []objectSection

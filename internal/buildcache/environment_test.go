@@ -129,17 +129,17 @@ func TestAToolIsTheProgramToolchainResolves(test *testing.T) {
 }
 
 // A GoBuild product's key and bytes are the same whatever the caller's environment holds beyond what the key reads:
-// a go configuration file (GOENV) setting GOFLAGS and the architecture level, which reach the bytes, an ADAMIC_JUNK,
-// and a GIT_DIR naming nothing, which broke the key's go list before (its build stamping asked git). Mutants: the
-// build's go run with the whole environment (the bytes move); the key's go list or go env run with it (the key fails or
-// moves).
+// a go configuration file (`GOENV`) setting `GOFLAGS` and the architecture level, which reach the bytes, an
+// `ADAMIC_JUNK`, and a `GIT_DIR` naming nothing, which broke the key's go list before (its build stamping asked git).
+// Mutants: the build's go run with the whole environment (the bytes move); the key's go list or go env run with it (the
+// key fails or moves).
 // Not parallel: test.Setenv, cached.
 func TestAGoProductIsTheSameWhateverElseTheEnvironmentHolds(test *testing.T) {
 	root, repositoryRootError := repositoryRoot()
 	if repositoryRootError != nil {
 		test.Fatal(repositoryRootError)
 	}
-	// No GOFLAGS of the caller's, so the configuration file's would be go's, and go list would stamp a build through
+	// No `GOFLAGS` of the caller's, so the configuration file's would be go's, and go list would stamp a build through
 	// git.
 	test.Setenv("GOFLAGS", "")
 	build := func() (string, []byte) {
@@ -188,9 +188,9 @@ func TestASandboxDeclaresWhereToolsAndProductsLive(test *testing.T) {
 	test.Setenv("ADAMIC_TOOLS", "")
 	test.Setenv("ADAMIC_BUILD_CACHE_DIR", "")
 	test.Setenv("ADAMIC_SANDBOX", "")
-	user, err := os.UserCacheDir()
-	if err != nil {
-		test.Fatal(err)
+	user, userCacheDirectoryError := os.UserCacheDir()
+	if userCacheDirectoryError != nil {
+		test.Fatal(userCacheDirectoryError)
 	}
 	if tools, toolsRootError := toolsRoot(); toolsRootError != nil || tools != filepath.Join(home, "adamic-tools") {
 		test.Errorf("outside a sandbox, toolsRoot = %q, %v", tools, toolsRootError)
@@ -228,8 +228,8 @@ func TestASandboxDeclaresWhereToolsAndProductsLive(test *testing.T) {
 
 // A tool reports under toolchain.Env, the environment the build it keys runs it with, never the caller's whole one: a
 // variable the build doesn't see can't change the report (Tests, from Lint's review of Compiler's rows: native keyed
-// clang --version under the caller's environment, and refusalrewrite a go env file's GOTOOLCHAIN the build never saw).
-// Mutant: Tool under the caller's environment (the report names the caller's ADAMIC_FAKE_SETTING).
+// clang --version under the caller's environment, and refusalrewrite a go env file's `GOTOOLCHAIN` the build never
+// saw). Mutant: Tool under the caller's environment (the report names the caller's `ADAMIC_FAKE_SETTING`).
 // Not parallel: test.Setenv.
 func TestAToolReportsUnderTheEnvironmentItsBuildRunsIn(test *testing.T) {
 	bin := filepath.Join(test.TempDir(), "bin")

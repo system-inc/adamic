@@ -29,7 +29,9 @@ func makeReadOnly(test *testing.T, directory string) {
 	}
 	test.Cleanup(func() {
 		for _, each := range directories {
-			os.Chmod(each, 0o755)
+			if changeModeError := os.Chmod(each, 0o755); changeModeError != nil {
+				test.Error(changeModeError)
+			}
 		}
 	})
 	for _, each := range directories {
@@ -273,12 +275,15 @@ func TestAnOutputDirectoryTakesEveryWriteAndTheCacheIsOnlyRead(test *testing.T) 
 			test.Errorf("%s appeared in the read-only cache", path)
 		}
 	}
-	filepath.WalkDir(output, func(path string, entry fs.DirEntry, pathError error) error {
+	walkError := filepath.WalkDir(output, func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError == nil && entry.Type()&fs.ModeSymlink != 0 {
 			test.Errorf("the output directory holds a link: %s", path)
 		}
 		return pathError
 	})
+	if walkError != nil {
+		test.Fatal(walkError)
+	}
 }
 
 // A key and a product's bytes never say where they were written: the same inputs key alike, Key and NameKey, with

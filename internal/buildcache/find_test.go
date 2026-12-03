@@ -20,7 +20,10 @@ func lookedUpAlone(test *testing.T, rig *rig, nameKey string) Finding {
 	case productForError != nil:
 		answer.Why = productForError.Error()
 	case looked.directory != "":
-		file, _ := loadReads(rig.cache, nameKey)
+		file, loadReadsError := loadReads(rig.cache, nameKey)
+		if loadReadsError != nil {
+			test.Fatal(loadReadsError)
+		}
 		answer.Outcome, answer.Key, answer.Name = FindingFound, looked.key, file.Name
 	default:
 		answer.Why = looked.why
@@ -114,8 +117,8 @@ func TestFindAnswersEveryNameKeyAsItsOwnLookupDoes(test *testing.T) {
 		notesBuild.NameKey: FindingFound,
 		asked[3]:           FindingMissing,
 	})
-	if findings, _ := Find([]string{"not a name key"}); findings != nil {
-		test.Fatalf("a line that isn't a name key was answered: %+v", findings)
+	if findings, findError := Find([]string{"not a name key"}); findError == nil || findings != nil {
+		test.Fatalf("a line that isn't a name key was answered: %+v, %v", findings, findError)
 	}
 }
 
@@ -191,7 +194,10 @@ func TestFindReadsOnlyTheCachesReadSetsAndLeavesFetchesToTheTest(test *testing.T
 		test.Fatalf("settled %q, refused %q", settlement.Settled, settlement.Refused)
 	}
 	test.Setenv("ADAMIC_BUILD_TRACE", "")
-	file, _ := loadReads(rig.cache, build.NameKey)
+	file, loadReadsError := loadReads(rig.cache, build.NameKey)
+	if loadReadsError != nil {
+		test.Fatal(loadReadsError)
+	}
 	key := file.Sets[0].Key
 	findings, findError := Find([]string{build.NameKey})
 	if findError != nil ||

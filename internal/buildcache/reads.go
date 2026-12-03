@@ -158,7 +158,7 @@ func readsAt(path string) (readsFile, error) {
 	}
 	var file readsFile
 	if decodeError := json.Unmarshal(content, &file); decodeError != nil {
-		return readsFile{}, fmt.Errorf("%s: %v", path, decodeError)
+		return readsFile{}, fmt.Errorf("%s: %w", path, decodeError)
 	}
 	if file.Version != readsVersion {
 		return readsFile{}, nil
@@ -203,38 +203,45 @@ func recordReads(cache, nameKey, name string, set readSet) error {
 // newest keptSets sets kept. cache is where this process writes: the lock, the temporary file and the file itself are
 // all there, and the file read is loadReads' union with what the build cache holds.
 func withReads(cache, nameKey string, change func(file *readsFile) error) error {
-	lock, err := os.OpenFile(readsPath(cache, nameKey)+".lock", os.O_CREATE|os.O_RDWR, 0o644)
-	if err != nil {
-		return err
+	lock, openError := os.OpenFile(readsPath(cache, nameKey)+".lock", os.O_CREATE|os.O_RDWR, 0o644)
+	if openError != nil {
+		return openError
 	}
+	// Ignored: the lock file is never written, so a close that fails loses nothing, and the kernel frees the
+	// descriptor, its lock with it, even when close reports an error.
 	defer lock.Close()
-	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
-		return err
+	if flockError := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); flockError != nil {
+		return flockError
 	}
+	// Ignored: the close deferred above runs after this and releases the lock with its descriptor, so an unlock that
+	// fails is released there.
 	defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
-	file, err := loadReads(cache, nameKey)
-	if err != nil {
-		return err
+	file, loadReadsError := loadReads(cache, nameKey)
+	if loadReadsError != nil {
+		return loadReadsError
 	}
-	if err = change(&file); err != nil {
-		return err
+	if changeError := change(&file); changeError != nil {
+		return changeError
 	}
 	file.Version = readsVersion
 	file.Sets = keptSetsOf(file.Sets, pinTree(cache))
-	encoded, err := json.MarshalIndent(file, "", "\t")
-	if err != nil {
-		return err
+	encoded, encodeError := json.MarshalIndent(file, "", "\t")
+	if encodeError != nil {
+		return encodeError
 	}
-	temporary, err := os.CreateTemp(cache, ".reads-")
-	if err != nil {
-		return err
+	temporary, createTemporaryError := os.CreateTemp(cache, ".reads-")
+	if createTemporaryError != nil {
+		return createTemporaryError
 	}
-	if _, err = temporary.Write(append(encoded, '\n')); err == nil {
-		err = temporary.Close()
+	_, writeError := temporary.Write(append(encoded, '\n'))
+	if writeError == nil {
+		writeError = temporary.Close()
 	}
-	if err != nil {
-		os.Remove(temporary.Name())
-		return err
+	if writeError != nil {
+		if removeError := os.Remove(temporary.Name()); removeError != nil {
+			return errors.Join(writeError, removeError)
+		}
+		return writeError
 	}
 	return os.Rename(temporary.Name(), readsPath(cache, nameKey))
 }
@@ -250,11 +257,16 @@ func lockReadsGraph(cache string) (func(), error) {
 		return nil, openError
 	}
 	if flockError := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); flockError != nil {
-		lock.Close()
+		if closeError := lock.Close(); closeError != nil {
+			return nil, errors.Join(flockError, closeError)
+		}
 		return nil, flockError
 	}
 	return func() {
+		// Ignored: the close below releases the lock with its descriptor, so an unlock that fails is released there.
 		syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
+		// Ignored: the lock file is never written, so a close that fails loses nothing, and the kernel frees the
+		// descriptor, its lock with it, even when close reports an error.
 		lock.Close()
 	}, nil
 }
@@ -297,6 +309,8 @@ func pinReads(cache string, products map[string]string) {
 			!slices.ContainsFunc(file.Sets, func(set readSet) bool { return set.Key == key && set.Pinned != tree }) {
 			continue
 		}
+		// Ignored: a pin that doesn't land leaves the set unpinned, and a set dropped past the cap fails closed, its
+		// reader missing and building again (keptPinned).
 		withReads(cache, nameKey, func(file *readsFile) error {
 			for index := range file.Sets {
 				if file.Sets[index].Key == key {
@@ -350,8 +364,10 @@ type evaluation struct {
 // at that product's key on the same tree, which needs one of its sets to name a product in the cache; one that
 // can't is an error naming it, so the product reading it can't be keyed either.
 func evaluate(root, cache, nameKey string, set readSet, depth int, known productMemo) (evaluation, error) {
-	if known == nil {
-		known = productMemo{}
+	// memo is the pass's memo, a new pass's when known is nil.
+	memo := known
+	if memo == nil {
+		memo = productMemo{}
 	}
 	if depth > 16 {
 		return evaluation{}, fmt.Errorf("products read each other more than 16 deep at %s", nameKey[:12])
@@ -364,7 +380,7 @@ func evaluate(root, cache, nameKey string, set readSet, depth int, known product
 	field("name key", nameKey)
 	result := evaluation{values: make([]string, len(set.Entries)), products: map[string]string{}}
 	for index, entry := range set.Entries {
-		value, product, entryValueError := entryValue(root, cache, entry, depth, known)
+		value, product, entryValueError := entryValue(root, cache, entry, depth, memo)
 		if entryValueError != nil {
 			return evaluation{}, entryValueError
 		}
@@ -418,6 +434,22 @@ func entryValue(root, cache string, entry readEntry, depth int, known productMem
 	return value, "", treeEntryValueError
 }
 
+// entryLookups, a key prefix in a productMemo, holds each product entry's answer in the pass by kind, name key and the
+// value it recorded, and fallbackWalks, a key, the pass's count against fallbackBound. No name key starts with either.
+const (
+	entryLookups  = "\x01"
+	fallbackWalks = "\x02"
+)
+
+// fallbackBound is how many sets one pass's fallbacks evaluate (entryProduct) before every further one takes its
+// upstream's newest, as a reader with no match does. A cold tree settles many readers at once, each valued under the
+// cache's graph lock (recordUnion), so the walk's time is every waiting settler's. A var, so a test can spend it.
+var fallbackBound = 256
+
+// fallbackEvaluations and fallbacksWalked count the sets entryProduct's fallbacks have evaluated in this process and
+// the walks they made: a test asks them.
+var fallbackEvaluations, fallbacksWalked atomic.Int64
+
 // entryProduct is the product a product entry reads on the tree at root: the newest its name key's sets find, unless
 // the entry recorded a value that one doesn't give, when it's the one of those sets, valid on this tree with its
 // product here, that gives it (#xjqwsad). Every set valid on this tree is a correct build of the product here, and
@@ -430,6 +462,9 @@ func entryValue(root, cache string, entry readEntry, depth int, known productMem
 // and a cold tree's settle held the cache's graph lock for minutes with 36 settlers behind it (fafa8955, #xjqwsad). And
 // a pass evaluates at most fallbackBound sets for every fallback in it; past that, each takes the newest, a miss and
 // never another value.
+//
+// Mutates: known is the pass's memo, which every lookup of the pass shares by design, so an answer found here is each
+// later asker's.
 func entryProduct(root, cache string, entry readEntry, depth int, known productMemo) (found, error) {
 	newest, productForError := productFor(root, cache, entry.Path, depth, known)
 	if productForError != nil || newest.key == "" || entry.Value == "" {
@@ -458,6 +493,8 @@ func entryProduct(root, cache string, entry readEntry, depth int, known productM
 
 // entryFallback is entryProduct's walk of entry's upstream's sets for the one that gives the value entry recorded,
 // newest when none does or the pass's fallbackBound is spent.
+//
+// Mutates: known is the pass's memo, whose count against fallbackBound every fallback of the pass spends from.
 func entryFallback(root, cache string, entry readEntry, depth int, known productMemo, newest found) found {
 	fallbacksWalked.Add(1)
 	file, loadReadsError := loadReads(cache, entry.Path)
@@ -499,6 +536,8 @@ func entryFallback(root, cache string, entry readEntry, depth int, known product
 
 // spendFallback counts one set evaluation of a fallback against the pass's fallbackBound (walks), and says false once
 // the bound is spent, which the build log hears once.
+//
+// Mutates: walks is the pass's count against fallbackBound, which this spends.
 func spendFallback(nameKey string, walks *productLookup) bool {
 	if walks.walked >= fallbackBound {
 		if !walks.done {
@@ -647,7 +686,12 @@ var unpackedSources sync.Map
 // look at .git is: no read set may hold .git or the manifest.
 func unpackedSource(root string) bool {
 	if found, ok := unpackedSources.Load(root); ok {
-		return found.(bool)
+		unpacked, isBool := found.(bool)
+		if !isBool {
+			// Invariant: unpackedSource is unpackedSources' only writer, and it stores whether root is unpacked.
+			panic(fmt.Sprintf("unpackedSources holds %T for %s", found, root))
+		}
+		return unpacked
 	}
 	unpacked := false
 	keying(func() {
@@ -671,7 +715,12 @@ var productDigests sync.Map
 // in the output directory, then in the build cache, and kept in the output directory (location.ReadPlaces).
 func productDigest(directory string) (string, error) {
 	if value, ok := productDigests.Load(directory); ok {
-		return value.(string), nil
+		digest, isString := value.(string)
+		if !isString {
+			// Invariant: productDigest is productDigests' only writer, and it stores a digest's hex.
+			panic(fmt.Sprintf("productDigests holds %T for %s", value, directory))
+		}
+		return digest, nil
 	}
 	places := location.ReadPlaces(directory + ".digest")
 	for _, kept := range places {
@@ -738,6 +787,8 @@ func productDigest(directory string) (string, error) {
 		if closeError := temporary.Close(); writeError != nil ||
 			closeError != nil ||
 			os.Rename(temporary.Name(), kept) != nil {
+			// Ignored: keeping the digest is a convenience, and the temporary file's dotted name is one no reader
+			// takes for a digest.
 			os.Remove(temporary.Name())
 		}
 	}
@@ -756,7 +807,12 @@ func treeValue(root, kind, name string) string {
 	}
 	key := root + "\x00" + kind + "\x00" + name
 	if value, ok := held.Load(key); ok {
-		return value.(string)
+		kept, isString := value.(string)
+		if !isString {
+			// Invariant: treeValue is the only writer of the maps it holds values in, and it stores a value's text.
+			panic(fmt.Sprintf("a held tree value for %s is a %T", name, value))
+		}
+		return kept
 	}
 	value := readTreeValue(root, kind, name)
 	held.Store(key, value)
@@ -794,15 +850,17 @@ func readTreeValue(root, kind, name string) string {
 // it. A tree holds Loom's copy of the install and a runner the chunk it unpacked, the same entries, so the two value
 // alike at any checkout path, and no file the install holds stands in for its bytes.
 func nodeInstallValue(top string) string {
+	// installed is top as its links resolve, or top itself when they don't.
+	installed := top
 	if real, resolveSymlinksError := filepath.EvalSymlinks(top); resolveSymlinksError == nil {
-		top = real
+		installed = real
 	}
 	var lines []string
-	walkError := filepath.WalkDir(top, func(path string, entry fs.DirEntry, pathError error) error {
-		if pathError != nil || path == top {
+	walkError := filepath.WalkDir(installed, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil || path == installed {
 			return pathError
 		}
-		relative := filepath.ToSlash(strings.TrimPrefix(path, top+string(filepath.Separator)))
+		relative := filepath.ToSlash(strings.TrimPrefix(path, installed+string(filepath.Separator)))
 		switch {
 		case entry.Type()&fs.ModeSymlink != 0:
 			target, readLinkError := os.Readlink(path)
@@ -923,7 +981,7 @@ func blobID(content []byte, length int) string {
 }
 
 // packageSourceExtensions are the extensions go/build takes as a package's source files: .go, and every one its
-// fileListForExt files (C, C++, headers, assembly, Objective-C, Fortran, SWIG, syso). They're case-sensitive, as
+// fileListForExt files (C, C++, headers, assembly, Objective-C, Fortran, `SWIG`, syso). They're case-sensitive, as
 // go/build matches them, so .S is assembly and .C is nothing. A package listing names only these, since go/build reads
 // no other name of the directory into the package: a name it doesn't take changes what compiles only through an embed
 // pattern or a cgo include path into a subdirectory, whose packages keep the whole listing (recipeEntries), through a
@@ -1125,28 +1183,12 @@ var productsLookedUp atomic.Int64
 // again then is a cycle. The pass's entry under readComponents holds its components instead of an answer, and the one
 // under fallbackWalks how many sets the pass's fallbacks evaluated (walked) and whether the bound was said (done).
 type productLookup struct {
-	done       bool
-	result     found
-	err        error
-	components map[string]string
-	walked     int
+	done        bool
+	result      found
+	lookupError error
+	components  map[string]string
+	walked      int
 }
-
-// entryLookups, a key prefix in a productMemo, holds each product entry's answer in the pass by kind, name key and the
-// value it recorded, and fallbackWalks, a key, the pass's count against fallbackBound. No name key starts with either.
-const (
-	entryLookups  = "\x01"
-	fallbackWalks = "\x02"
-)
-
-// fallbackBound is how many sets one pass's fallbacks evaluate (entryProduct) before every further one takes its
-// upstream's newest, as a reader with no match does. A cold tree settles many readers at once, each valued under the
-// cache's graph lock (recordUnion), so the walk's time is every waiting settler's. A var, so a test can spend it.
-var fallbackBound = 256
-
-// fallbackEvaluations and fallbacksWalked count the sets entryProduct's fallbacks have evaluated in this process and
-// the walks they made: a test asks them.
-var fallbackEvaluations, fallbacksWalked atomic.Int64
 
 // freshLookups, a key in a productMemo, makes its pass look up every product afresh, never through readProducts or into
 // it: what Settle values as it records is valued against the sets it has just recorded, where a product held earlier in
@@ -1169,6 +1211,8 @@ func freshMemo(nameKey string) productMemo {
 const readComponents = "\x00"
 
 // componentsFor is the component of each name key its pass has walked, nameKey and everything it reaches among them.
+//
+// Mutates: known is the pass's memo, which holds the pass's components for every later lookup of it.
 func componentsFor(cache, nameKey string, known productMemo) map[string]string {
 	held, ok := known[readComponents]
 	if !ok {
@@ -1183,6 +1227,8 @@ func componentsFor(cache, nameKey string, known productMemo) map[string]string {
 // components, by Tarjan's algorithm, each name key's file read once. A name key an earlier walk of the pass gave one is
 // finished: everything it reaches was walked with it, so its component is whole. A component holding anything start
 // reaches is reached from start whole, so what start's walk gives it never depends on what else the pass walked.
+//
+// Mutates: components is what the walk gives each name key, which its caller holds for the whole pass.
 func walkComponents(cache, start string, components map[string]string) {
 	if _, done := components[start]; done {
 		return
@@ -1242,7 +1288,10 @@ func walkComponents(cache, start string, components map[string]string) {
 // productEdges is every product any of nameKey's recorded sets reads, by name key, each once. A file that can't be read
 // gives none, since what it reads is unknown: the cycle check of a lookup under way (productFor) guards that part.
 func productEdges(cache, nameKey string) []string {
-	edges, _ := recordedEdges(cache, nameKey)
+	edges, recordedEdgesError := recordedEdges(cache, nameKey)
+	if recordedEdgesError != nil {
+		return nil
+	}
 	return edges
 }
 
@@ -1328,26 +1377,33 @@ func productFor(root, cache, nameKey string, depth int, known productMemo) (foun
 	heldKey := root + "\x00" + strings.Join(location.ReadPlaces(cache), "\x00") + "\x00" + nameKey
 	if held {
 		if result, ok := readProducts.Load(heldKey); ok {
-			return result.(found), nil
+			product, isFound := result.(found)
+			if !isFound {
+				// Invariant: productFor is readProducts' only writer, and it stores a found product.
+				panic(fmt.Sprintf("readProducts holds %T for %s", result, nameKey))
+			}
+			return product, nil
 		}
 	}
-	if known == nil {
-		known = productMemo{}
+	// memo is the pass's memo, a new pass's when known is nil.
+	memo := known
+	if memo == nil {
+		memo = productMemo{}
 	}
-	if lookup, seen := known[nameKey]; seen {
+	if lookup, seen := memo[nameKey]; seen {
 		if !lookup.done {
 			return found{}, fmt.Errorf("products read each other in a cycle at %s", nameKey[:min(12, len(nameKey))])
 		}
-		return lookup.result, lookup.err
+		return lookup.result, lookup.lookupError
 	}
 	lookup := &productLookup{}
-	known[nameKey] = lookup
-	lookup.result, lookup.err = lookupProduct(root, cache, nameKey, depth, known)
+	memo[nameKey] = lookup
+	lookup.result, lookup.lookupError = lookupProduct(root, cache, nameKey, depth, memo)
 	lookup.done = true
-	if held && lookup.err == nil && lookup.result.directory != "" {
+	if held && lookup.lookupError == nil && lookup.result.directory != "" {
 		readProducts.Store(heldKey, lookup.result)
 	}
-	return lookup.result, lookup.err
+	return lookup.result, lookup.lookupError
 }
 
 func lookupProduct(root, cache, nameKey string, depth int, known productMemo) (found, error) {
@@ -1389,7 +1445,8 @@ func lookupProduct(root, cache, nameKey string, depth int, known productMemo) (f
 		result.keyRefound = append(result.keyRefound, refound)
 		// In the output directory first, then in the build cache: the product is wherever it was found.
 		if directory, ok := existingPlace(filepath.Join(cache, evaluated.key)); ok {
-			result.key, result.directory, result.upstreams, result.refound = evaluated.key, directory, upstreams, refound
+			result.key, result.directory = evaluated.key, directory
+			result.upstreams, result.refound = upstreams, refound
 			return result, nil
 		}
 	}

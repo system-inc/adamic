@@ -38,8 +38,8 @@ type resolvedFile struct {
 
 // A resolvedMap is a map as this process read it: its products, or why it doesn't read.
 type resolvedMap struct {
-	products map[string]resolvedEntry
-	err      error
+	products  map[string]resolvedEntry
+	readError error
 }
 
 // resolvedMaps holds each map this process read, by its path: the runner lays it before the unit starts and nothing
@@ -55,11 +55,15 @@ func resolvedProducts() (map[string]resolvedEntry, bool, error) {
 		return nil, false, nil
 	}
 	if held, ok := resolvedMaps.Load(path); ok {
-		read := held.(resolvedMap)
-		return read.products, true, read.err
+		read, isResolvedMap := held.(resolvedMap)
+		if !isResolvedMap {
+			// Invariant: this function is resolvedMaps' only writer, and it stores a resolvedMap.
+			panic(fmt.Sprintf("resolvedMaps holds %T for %s", held, path))
+		}
+		return read.products, true, read.readError
 	}
 	products, readResolvedError := readResolved(path)
-	resolvedMaps.Store(path, resolvedMap{products: products, err: readResolvedError})
+	resolvedMaps.Store(path, resolvedMap{products: products, readError: readResolvedError})
 	return products, true, readResolvedError
 }
 
@@ -74,7 +78,7 @@ func readResolved(path string) (map[string]resolvedEntry, error) {
 	decoder.DisallowUnknownFields()
 	var file resolvedFile
 	if decodeError := decoder.Decode(&file); decodeError != nil {
-		return nil, fmt.Errorf("%s: %v", path, decodeError)
+		return nil, fmt.Errorf("%s: %w", path, decodeError)
 	}
 	if decoder.More() {
 		return nil, fmt.Errorf("%s: more than one map", path)

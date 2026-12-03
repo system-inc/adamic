@@ -37,7 +37,7 @@ func (request goRequest) mutated(root string) (map[string]string, error) {
 		if !ok {
 			content, readError := os.ReadFile(filepath.Join(root, mutation.File))
 			if readError != nil {
-				return nil, fmt.Errorf("mutation of %s: %v", mutation.File, readError)
+				return nil, fmt.Errorf("mutation of %s: %w", mutation.File, readError)
 			}
 			text = string(content)
 		}
@@ -74,6 +74,8 @@ func reproducible(arguments []string) []string {
 		if argument == "-trimpath" ||
 			strings.HasPrefix(argument, "-ldflags") ||
 			strings.HasPrefix(argument, "-buildvcs") {
+			// Invariant: arguments are written in a test's source, never read from input, so a caller passing these
+			// flags is a mistake in that source, and its first run stops on it here.
 			panic(
 				"buildcache.GoBuild and GoTest set -trimpath, -ldflags and -buildvcs themselves, for a product that's the same from any checkout path and commit",
 			)
@@ -96,7 +98,7 @@ func goExports(root string, packages []string, listingName, directory string, di
 	if outputError != nil {
 		var exit *exec.ExitError
 		if errors.As(outputError, &exit) {
-			return fmt.Errorf("go list -export: %v\n%s", outputError, exit.Stderr)
+			return fmt.Errorf("go list -export: %w\n%s", outputError, exit.Stderr)
 		}
 		return outputError
 	}
@@ -223,7 +225,10 @@ func inside(root, path string) bool {
 		!filepath.IsAbs(relative)
 }
 
+// mustRelative is path relative to root, for a path already known to lie inside it.
 func mustRelative(root, path string) string {
+	// Ignored: every caller has proven path inside root first, by inside, which relates the same two paths, or by
+	// walking root to reach it, so Rel cannot fail here.
 	relative, _ := filepath.Rel(root, path)
 	return relative
 }

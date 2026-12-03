@@ -47,12 +47,17 @@ func makeCensus(directory string) ([]string, error) {
 		}
 		files = append(files, file)
 	}
-	// Hermetic: a runner has no GOROOT, and a source importer reads the standard library from one (chg_7fdbgdq4 on Cloud:
-	// "could not import bytes ... ($goroot not set)"). The census needs only which of this package's own objects each
-	// use names, which resolves without any import's contents, so every import is an empty package and the errors that
-	// leaves (a selector into one) are left unsaid. A file that doesn't parse still fails it.
+	// Hermetic: a runner has no `GOROOT`, and a source importer reads the standard library from one (chg_7fdbgdq4 on
+	// Cloud: "could not import bytes ... ($goroot not set)"). The census needs only which of this package's own objects
+	// each use names, which resolves without any import's contents, so every import is an empty package and the errors
+	// that leaves (a selector into one) are left unsaid. A file that doesn't parse still fails it.
 	info := &types.Info{Uses: map[*ast.Ident]types.Object{}}
-	checked, _ := (&types.Config{Importer: emptyImports{}, Error: func(error) {}}).Check(
+	leftUnsaid := func(error) {
+		// A selector into an empty import fails to resolve, and says nothing of this package's own uses.
+	}
+	// Ignored: the first error Check returns is one leftUnsaid already heard, a selector into an empty import, and a
+	// package that didn't type-check at all is the nil checked below.
+	checked, _ := (&types.Config{Importer: emptyImports{}, Error: leftUnsaid}).Check(
 		"github.com/system-inc/adamic/internal/buildcache",
 		fileSet,
 		files,
@@ -81,7 +86,7 @@ func makeCensus(directory string) ([]string, error) {
 }
 
 // emptyImports answers every import with an empty, complete package named for its path's last element (the one
-// before a major version suffix, as math/rand/v2 is rand), so the census type-checks with no GOROOT and no module
+// before a major version suffix, as math/rand/v2 is rand), so the census type-checks with no `GOROOT` and no module
 // cache.
 type emptyImports struct{}
 
@@ -110,13 +115,13 @@ func buildsHere(name string) bool {
 	base := strings.TrimSuffix(name, ".go")
 	for _, goos := range []string{"linux", "darwin", "windows", "other"} {
 		if strings.HasSuffix(base, "_"+goos) {
-			return goos == hostOS() || goos == "other" && !slices.Contains([]string{"linux", "darwin"}, hostOS())
+			return goos == hostOs() || goos == "other" && !slices.Contains([]string{"linux", "darwin"}, hostOs())
 		}
 	}
 	return true
 }
 
-func hostOS() string { return runtime.GOOS }
+func hostOs() string { return runtime.GOOS }
 
 // TestTheMakeFilesUseNothingFromTheMachinery is guard 1 of the buildcache split (#a328f0h, Loom's ruling 45922): the
 // files that decide a product's bytes (make_*.go), the only files of this package a product's key reads, use nothing
@@ -133,11 +138,11 @@ func TestTheMakeFilesUseNothingFromTheMachinery(test *testing.T) {
 	}
 }
 
-// The census holds with no GOROOT, as on a runner, and still sees a make file using a machinery helper beside a
+// The census holds with no `GOROOT`, as on a runner, and still sees a make file using a machinery helper beside a
 // standard library call it can't see into: a fixture package whose make file calls helper (defined in helper.go) and
 // uses bytes.
-// Mutants: the census back on a source importer (with no GOROOT it stops at the first import and sees nothing, which the
-// whole package's census alone passes); the empty imports' errors read as a failure.
+// Mutants: the census back on a source importer (with no `GOROOT` it stops at the first import and sees nothing, which
+// the whole package's census alone passes); the empty imports' errors read as a failure.
 // Not parallel: test.Setenv("GOROOT"), which is process-wide.
 func TestTheMakeCensusHoldsWithNoGoRootAndStillSeesAMachineryUse(test *testing.T) {
 	test.Setenv("GOROOT", "")

@@ -102,8 +102,8 @@ func cgoPreambles(name string, content []byte) ([]string, []int) {
 		return nil, nil
 	}
 	files := token.NewFileSet()
-	// The error is a syntax error at most, since content is already read, and the partial file still holds every import
-	// declaration ahead of it: cmd/cgo reads nothing else of a file for its preamble.
+	// Ignored: the error is a syntax error at most, since content is already read, and the partial file still holds
+	// every import declaration ahead of it: cmd/cgo reads nothing else of a file for its preamble.
 	parsed, _ := parser.ParseFile(files, name, content, parser.ImportsOnly|parser.ParseComments)
 	if parsed == nil {
 		return nil, nil

@@ -62,23 +62,23 @@ func TestTwoRunsOfOneTreeClassWhatTheyLookForAlike(test *testing.T) {
 	}
 }
 
-// quietHome sets HOME and XDG_CONFIG_HOME to a new temporary home whose Go telemetry is off, for a test that runs go
-// there through settleFacts. A fresh home takes the day's upload token, so go forks its telemetry sidecar detached, and
-// the sidecar writes into the home after the test returns, failing TempDir's cleanup (chg_gp66hxpv's red on Adam:
+// quietHome sets `HOME` and `XDG_CONFIG_HOME` to a new temporary home whose Go telemetry is off, for a test that runs
+// go there through settleFacts. A fresh home takes the day's upload token, so go forks its telemetry sidecar detached,
+// and the sidecar writes into the home after the test returns, failing TempDir's cleanup (chg_gp66hxpv's red on Adam:
 // "unlinkat .../002: directory not empty"). With the mode off, go writes nothing there and forks nothing, which the
 // cleanup holds: a go with telemetry on writes its counters there before it exits, so anything beside the mode file
 // fails the test on any box, not only a loaded one. Mutant: no mode file.
 func quietHome(test *testing.T) string {
 	test.Helper()
-	home, err := filepath.EvalSymlinks(test.TempDir())
-	if err != nil {
-		test.Fatal(err)
+	home, resolveSymlinksError := filepath.EvalSymlinks(test.TempDir())
+	if resolveSymlinksError != nil {
+		test.Fatal(resolveSymlinksError)
 	}
 	test.Setenv("HOME", home)
 	test.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	configuration, err := os.UserConfigDir()
-	if err != nil {
-		test.Fatal(err)
+	configuration, userConfigDirectoryError := os.UserConfigDir()
+	if userConfigDirectoryError != nil {
+		test.Fatal(userConfigDirectoryError)
 	}
 	telemetry := filepath.Join(configuration, "go", "telemetry")
 	if createDirectoryError := os.MkdirAll(telemetry, 0o755); createDirectoryError != nil {
@@ -108,7 +108,7 @@ func quietHome(test *testing.T) string {
 // different things class it alike (#4gp2ytz: esbuild's resolver lists every parent up to /). A listing off that chain
 // under the home, a sibling of the cache's or of one of its parents, and a file on it opened, are still refused under
 // the home (Tests' bounds). Mutant: every directory listed under the home keyed relative to the cache.
-// Not parallel: it sets HOME, which settleFacts reads.
+// Not parallel: it sets `HOME`, which settleFacts reads.
 func TestAListingOfTheCachesParentsIsKeyedBesideTheCache(test *testing.T) {
 	classes := func(extra string) []classed {
 		test.Helper()
@@ -125,7 +125,9 @@ func TestAListingOfTheCachesParentsIsKeyedBesideTheCache(test *testing.T) {
 				test.Fatal(createDirectoryError)
 			}
 		}
-		os.WriteFile(filepath.Join(home, "package.json"), []byte("{}\n"), 0o644)
+		if writeError := os.WriteFile(filepath.Join(home, "package.json"), []byte("{}\n"), 0o644); writeError != nil {
+			test.Fatal(writeError)
+		}
 		facts, settleFactsError := settleFacts(
 			filepath.Join(home, "loom-trees", "adamic"),
 			cache,
@@ -171,7 +173,7 @@ func TestAListingOfTheCachesParentsIsKeyedBesideTheCache(test *testing.T) {
 // Golem harness on 1412e316ed). A listing or a content read there is still the home's, refused, and a path that's there
 // keeps its own class (chg_gp66hxpv's red). Mutants: the rule dropped, so the home rule names each cache's path; the
 // rule firing on a stat too.
-// Not parallel: it sets HOME, which settleFacts reads.
+// Not parallel: it sets `HOME`, which settleFacts reads.
 func TestALookupBelowTheCachesChainUnderTheHomeIsKeyedBesideTheCache(test *testing.T) {
 	home := quietHome(test)
 	classes := func(label string) []classed {
@@ -214,11 +216,11 @@ func TestALookupBelowTheCachesChainUnderTheHomeIsKeyedBesideTheCache(test *testi
 // alike, as nothing. A missed look at a tree path that only resembles one, or that holds the cache's path as part of a
 // name, is still a tree path, and so is anything a look found. Mutant: the joined look classed as a tree path (each
 // builder's own exists entry, naming its cache).
-// Not parallel: it sets GOCACHE, which settleFacts asks go for.
+// Not parallel: it sets `GOCACHE`, which settleFacts asks go for.
 func TestGoLookingForItsCachedTestMainIsNoTreeRead(test *testing.T) {
 	root := filepath.Join(test.TempDir(), "adamic")
 	var classes [][]classed
-	for _, cache := range []string{"/home/ahra/.cache/go-build", "/home/ahra/loom-sums/s1/gocache"} {
+	for _, cache := range []string{"/builders/one/.cache/go-build", "/builders/two/loom-sums/s1/gocache"} {
 		test.Setenv("GOCACHE", cache)
 		facts, settleFactsError := settleFacts(
 			root,
@@ -421,7 +423,7 @@ func TestAReadThroughEveryToolsSpellingIsTheRootsRead(test *testing.T) {
 // kernel loop without deeperPlaceHolds (every read under the scratch settles as nothing); `GOTMPDIR` left out of the
 // temporary places (its file classes as other); the user cache left out of deeperPlaceHolds (its file settles as
 // nothing).
-// Not parallel: it sets HOME, `GOTMPDIR` and `XDG_CACHE_HOME`, which settleFacts reads.
+// Not parallel: it sets `HOME`, `GOTMPDIR` and `XDG_CACHE_HOME`, which settleFacts reads.
 func TestAKernelPlaceYieldsToADeeperTemporaryPlaceOrHome(test *testing.T) {
 	quietHome(test)
 	cache := filepath.Join(test.TempDir(), "cache")

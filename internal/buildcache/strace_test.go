@@ -173,7 +173,7 @@ func TestTheStraceParsersMatchTheirExpressions(test *testing.T) {
 	for _, line := range straceLines {
 		parsersAgree(test, line)
 	}
-	for _, line := range strings.Split(syntheticTrace("/home/ahra/levers/adamic", 200), "\n") {
+	for _, line := range strings.Split(syntheticTrace("/work/levers/adamic", 200), "\n") {
 		parsersAgree(test, line)
 	}
 }

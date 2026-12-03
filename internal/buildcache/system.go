@@ -60,13 +60,22 @@ var openPackageFile = os.Open
 
 func packages() *packageIndex {
 	found, _ := packageIndexes.LoadOrStore(dpkgDirectory, &packageIndex{})
-	return found.(*packageIndex)
+	index, isPackageIndex := found.(*packageIndex)
+	if !isPackageIndex {
+		// Invariant: packages is packageIndexes' only writer, and it stores a *packageIndex.
+		panic(fmt.Sprintf("packageIndexes holds %T for %s", found, dpkgDirectory))
+	}
+	return index
 }
 
 func (index *packageIndex) owner(path string) (string, bool) {
 	index.ownersOnce.Do(func() {
 		index.owners = map[string]string{}
-		lists, _ := filepath.Glob(filepath.Join(dpkgDirectory, "info", "*.list"))
+		lists, globError := filepath.Glob(filepath.Join(dpkgDirectory, "info", "*.list"))
+		if globError != nil {
+			// A database whose path makes no pattern lists no package, so every file is valued by its content.
+			return
+		}
 		sort.Strings(lists)
 		for _, list := range lists {
 			name := strings.TrimSuffix(filepath.Base(list), ".list")
@@ -74,11 +83,20 @@ func (index *packageIndex) owner(path string) (string, bool) {
 			if openPackageFileError != nil {
 				continue
 			}
+			var paths []string
 			scanner := bufio.NewScanner(file)
 			for scanner.Scan() {
-				index.owners[scanner.Text()] = name
+				paths = append(paths, scanner.Text())
 			}
+			// Ignored: the list is opened only to read, and every line it gave is read by now.
 			file.Close()
+			// A list that didn't read whole is set aside, as one that doesn't open is: its files are valued by content.
+			if scanner.Err() != nil {
+				continue
+			}
+			for _, listed := range paths {
+				index.owners[listed] = name
+			}
 		}
 	})
 	owner, ok := index.owners[path]
@@ -92,8 +110,11 @@ func (index *packageIndex) version(name string) (string, bool) {
 		if openPackageFileError != nil {
 			return
 		}
+		// Ignored: the status file is opened only to read, and is read whole before this returns.
 		defer file.Close()
-		var name, architecture, version string
+		var name string
+		var architecture string
+		var version string
 		flush := func() {
 			if name != "" && version != "" {
 				index.versions[name] = version
@@ -121,6 +142,12 @@ func (index *packageIndex) version(name string) (string, bool) {
 				}
 			}
 		}
+		if scanner.Err() != nil {
+			// A status that didn't read whole is set aside, as one that doesn't open is: it vouches for no version and
+			// no conffile.
+			index.versions, index.conffiles = map[string]string{}, map[string]string{}
+			return
+		}
 		flush()
 	})
 	version, ok := index.versions[name]
@@ -139,18 +166,27 @@ func (index *packageIndex) installed(owner, path string) string {
 		if file, openPackageFileError := openPackageFile(
 			filepath.Join(dpkgDirectory, "info", owner+".md5sums"),
 		); openPackageFileError == nil {
-			content, _ := io.ReadAll(file)
+			content, readError := io.ReadAll(file)
+			// Ignored: the md5sums file is opened only to read, and is read whole by now.
 			file.Close()
-			for _, line := range strings.Split(string(content), "\n") {
-				// "<md5>  <path without its leading slash>"
-				if sum, name, ok := strings.Cut(line, "  "); ok {
-					sums["/"+name] = sum
+			// md5sums that didn't read whole are set aside, as ones that don't open are: they vouch for no file.
+			if readError == nil {
+				for _, line := range strings.Split(string(content), "\n") {
+					// "<md5>  <path without its leading slash>"
+					if sum, name, ok := strings.Cut(line, "  "); ok {
+						sums["/"+name] = sum
+					}
 				}
 			}
 		}
 		found, _ = index.sums.LoadOrStore(owner, sums)
 	}
-	return found.(map[string]string)[path]
+	sums, isSums := found.(map[string]string)
+	if !isSums {
+		// Invariant: installed is index.sums' only writer, and it stores a map of path to md5.
+		panic(fmt.Sprintf("the md5sums held for %s are a %T", owner, found))
+	}
+	return sums[path]
 }
 
 // packageOwner is the package that installed a file, by the path read, the path it resolves to, or either with or
@@ -222,7 +258,7 @@ var loaderArchitecture = runtime.GOARCH
 // directory, each a read of its own, so neither needs the cache's word; a library anywhere else (ld.so.conf.d's
 // /usr/local/lib) is found through the cache alone, and keyed by it. So two boxes that installed different libraries
 // in the loader's directories, or run different Windows GPU drivers, value it the same (#6eexfyv, measured Oct 12:
-// Cloud's cache maps about 120 more libraries, QEMU's, and Server's maps libnvidia-ngx). An entry for another
+// Cloud's cache maps about 120 more libraries, `QEMU`'s, and Server's maps libnvidia-ngx). An entry for another
 // architecture is one this loader never takes: an arm64 Mac guest's ldconfig flags its own aarch64 libraries 0xa03,
 // and an amd64 build there sees none of them (#q4z4cmj, Oct 17: every one of Marin's and Zach's guests' 456 and 439
 // entries). It reads glibc's format, a header "glibc-ld.so.cache1.1" (48 bytes) and 24-byte entries whose string
@@ -245,7 +281,9 @@ func ldCacheValueAs(content []byte, architecture string) (string, bool) {
 
 // ldCacheValueFor is ldCacheValue for a loader that takes entries flagged exactly wanted.
 func ldCacheValueFor(content []byte, wanted int32) (string, bool) {
-	const magic, header, entrySize = "glibc-ld.so.cache1.1", 48, 24
+	const magic = "glibc-ld.so.cache1.1"
+	const header = 48
+	const entrySize = 24
 	if len(content) < header || string(content[:len(magic)]) != magic {
 		return "", false
 	}
@@ -342,9 +380,9 @@ func (place housePlace) covers(path string) bool {
 
 // A handedHouse is one handed file's stamp, read once a process, or why the file is refused.
 type handedHouse struct {
-	once  sync.Once
-	stamp *houseStamp
-	err   error
+	once      sync.Once
+	stamp     *houseStamp
+	readError error
 }
 
 var handedHouses sync.Map
@@ -356,11 +394,15 @@ func houseValues() (*houseStamp, error) {
 		return nil, nil
 	}
 	found, _ := handedHouses.LoadOrStore(path, &handedHouse{})
-	house := found.(*handedHouse)
+	house, isHandedHouse := found.(*handedHouse)
+	if !isHandedHouse {
+		// Invariant: houseValues is handedHouses' only writer, and it stores a *handedHouse.
+		panic(fmt.Sprintf("handedHouses holds %T for %s", found, path))
+	}
 	house.once.Do(func() {
-		keying(func() { house.stamp, house.err = readHouseValues(path) })
+		keying(func() { house.stamp, house.readError = readHouseValues(path) })
 	})
-	return house.stamp, house.err
+	return house.stamp, house.readError
 }
 
 // readHouseValues reads the file the house handed by its handle: opened never through a link, and refused unless it's a
@@ -375,6 +417,7 @@ func readHouseValues(path string) (*houseStamp, error) {
 		return nil, fmt.Errorf("house values %s: %w", path, openError)
 	}
 	file := os.NewFile(uintptr(descriptor), path)
+	// Ignored: the handed file is opened only to read, and what it held is read or refused before this returns.
 	defer file.Close()
 	info, statError := file.Stat()
 	if statError != nil {
@@ -474,7 +517,9 @@ func ownersHere() ([]uint32, error) {
 	for _, owner := range houseOwners {
 		mapped := false
 		for _, line := range strings.Split(strings.TrimSpace(string(content)), "\n") {
-			var inside, outside, count uint64
+			var inside uint64
+			var outside uint64
+			var count uint64
 			if _, scanError := fmt.Sscan(line, &inside, &outside, &count); scanError != nil {
 				return nil, fmt.Errorf("%s: %q: %w", uidMapFile, line, scanError)
 			}
@@ -599,7 +644,10 @@ func machineValue(path string, packaged bool) string {
 		}
 		return value
 	case info.Mode()&os.ModeSymlink != 0:
-		target, _ := os.Readlink(path)
+		target, readLinkError := os.Readlink(path)
+		if readLinkError != nil {
+			return "unreadable: " + readLinkError.Error()
+		}
 		return "link " + target
 	case info.IsDir():
 		entries, readDirectoryError := os.ReadDir(path)
@@ -621,7 +669,12 @@ func machineValue(path string, packaged bool) string {
 			stamp.inode = int64(system.Ino)
 		}
 		if value, ok := systemContents.Load(stamp); ok {
-			return value.(string)
+			held, isString := value.(string)
+			if !isString {
+				// Invariant: hashed is systemContents' only writer, and it stores a value's text.
+				panic(fmt.Sprintf("systemContents holds %T for %s", value, stamp.path))
+			}
+			return held
 		}
 		// Kept across processes in the build cache too, under the stamp: a file changed in place gets a new stamp. Read
 		// where this process writes, then in the build cache (location.ReadPlaces), and kept where it writes.
@@ -654,9 +707,16 @@ func machineValue(path string, packaged bool) string {
 				filepath.Dir(kept),
 				".value-",
 			); temporaryFileError == nil {
-				temporary.WriteString(value)
-				temporary.Close()
-				os.Rename(temporary.Name(), kept)
+				_, writeError := temporary.WriteString(value)
+				keepError := errors.Join(writeError, temporary.Close())
+				if keepError == nil {
+					keepError = os.Rename(temporary.Name(), kept)
+				}
+				if keepError != nil {
+					// Ignored: a value kept is only a later process's shortcut, which hashes the file again when none
+					// is there, and the temporary file is a hidden name no reader looks up.
+					os.Remove(temporary.Name())
+				}
 			}
 		}
 		return value
@@ -676,8 +736,8 @@ func machineValue(path string, packaged bool) string {
 var settingsOverride string
 
 // binarySettings is what the binary was built with that changes what its code does (review 5): tags, ldflags,
-// gcflags, -race, -asan, -msan, GOEXPERIMENT, CGO_ENABLED, the target, and the rest of the build info's settings but
-// the commit and coverage (settingsValue), sorted and portable.
+// gcflags, -race, -asan, -msan, `GOEXPERIMENT`, `CGO_ENABLED`, the target, and the rest of the build info's settings
+// but the commit and coverage (settingsValue), sorted and portable.
 func binarySettings() string {
 	if settingsOverride != "" {
 		return settingsOverride
@@ -707,7 +767,11 @@ func settingsValue(settings []string) string {
 			continue
 		}
 		if !strings.HasPrefix(setting, "vcs") {
-			root, _ := repositoryRoot()
+			root, repositoryRootError := repositoryRoot()
+			if repositoryRootError != nil {
+				// Outside the repository there is no checkout path to spell, and portable rewrites the other places.
+				root = ""
+			}
 			kept = append(kept, portable(root, setting))
 		}
 	}

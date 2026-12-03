@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"maps"
 	"os"
@@ -27,7 +28,8 @@ func forgetInputs() {
 
 // GoBuild's key names every file the build compiles in this repository, the module files and a cgo header reached
 // through -I, and the product runs.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
+// through test.Setenv.
 func TestGoBuildKeysWhatTheBuildCompilesAndRuns(test *testing.T) {
 	_, log := cached(test)
 	inputs, goInputsError := GoInputs("withc", "./internal/buildcache/testdata/withc", nil, nil)
@@ -63,11 +65,9 @@ func TestGoBuildKeysWhatTheBuildCompilesAndRuns(test *testing.T) {
 	}
 	// withc reaches testdata/include, outside its own directory, so the key names the package and that directory, and
 	// the build lays a header into withc that moves with it (outsideHeaderPlan).
-	if want := outsideHeaders +
-		`{"package":"internal/buildcache/testdata/withc","includes":["internal/buildcache/testdata/include"]}`; !slices.Contains(
-		inputs.Flags,
-		want,
-	) {
+	want := outsideHeaders +
+		`{"package":"internal/buildcache/testdata/withc","includes":["internal/buildcache/testdata/include"]}`
+	if !slices.Contains(inputs.Flags, want) {
 		test.Fatalf("the key doesn't name withc's header outside it, %s: %v", want, inputs.Flags)
 	}
 	binary := GoBuild(test, "withc", "./internal/buildcache/testdata/withc", nil)
@@ -83,15 +83,16 @@ func TestGoBuildKeysWhatTheBuildCompilesAndRuns(test *testing.T) {
 	}
 	// Built once: the second call is a hit.
 	GoBuild(test, "withc", "./internal/buildcache/testdata/withc", nil)
-	if lines, _ := os.ReadFile(
+	if lines, readError := os.ReadFile(
 		log,
-	); strings.Count(string(lines), " miss ") != 1 || strings.Count(string(lines), " hit ") != 1 {
-		test.Fatalf("census: %q", lines)
+	); readError != nil || strings.Count(string(lines), " miss ") != 1 || strings.Count(string(lines), " hit ") != 1 {
+		test.Fatalf("census: %q, %v", lines, readError)
 	}
 }
 
 // The arguments and the environment change the key; an -overlay, which reads files outside the repository, is refused.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
+// through test.Setenv.
 func TestGoBuildKeysArgumentsAndEnvironment(test *testing.T) {
 	cached(test)
 	root, repositoryRootError := repositoryRoot()
@@ -121,8 +122,11 @@ func TestGoBuildKeysArgumentsAndEnvironment(test *testing.T) {
 	overlay := func(replacement string) string {
 		test.Helper()
 		path := filepath.Join(test.TempDir(), "overlay.json")
-		declared, _ := json.Marshal(map[string]map[string]string{"Replace": {
+		declared, marshalError := json.Marshal(map[string]map[string]string{"Replace": {
 			filepath.Join(root, "internal/buildcache/testdata/hello/main.go"): replacement}})
+		if marshalError != nil {
+			test.Fatal(marshalError)
+		}
 		if writeError := os.WriteFile(path, declared, 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
@@ -150,7 +154,9 @@ func TestGoBuildKeysArgumentsAndEnvironment(test *testing.T) {
 		test.Fatalf("the overlay's replacement isn't among the key's files: %v %v", inputs.Files, goInputsError)
 	}
 	outside := filepath.Join(test.TempDir(), "main.go")
-	os.WriteFile(outside, []byte("package main\n\nfunc main() {}\n"), 0o644)
+	if writeError := os.WriteFile(outside, []byte("package main\n\nfunc main() {}\n"), 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
 	if _, goInputsError := GoInputs(
 		"hello",
 		"./internal/buildcache/testdata/hello",
@@ -163,7 +169,7 @@ func TestGoBuildKeysArgumentsAndEnvironment(test *testing.T) {
 }
 
 // A runner asks for the product Workshop built (#t37sw0f): the same tree checked out at two absolute paths, built with
-// two -p shares (the core count each machine computes into GOFLAGS, and one passed as an argument) and pointed at by
+// two -p shares (the core count each machine computes into `GOFLAGS`, and one passed as an argument) and pointed at by
 // three workspace files (found in the tree, named in the tree, and one outside it using the same directory), keys
 // byte-identically, and its recorded inputs are byte-identical too, so the key's equality is the inputs' and not an
 // accident. A source byte, a build tag and the Go release each move it.
@@ -248,8 +254,8 @@ func TestGoBuildKeysTheSameTreeTheSameFromAnyMachine(test *testing.T) {
 		test.Fatalf("the source put back keyed %s, not %s", key, reference)
 	}
 	// Another release, as a go that reports go1.99.0 and otherwise is this one (the release keys twice: Tool's go
-	// version and GOTOOLCHAIN's selection, which is go env's GOVERSION). The key runs the go toolchain.Path finds, a
-	// tools directory's before PATH's, so the fake stands in a tools directory of the test's own.
+	// version and `GOTOOLCHAIN`'s selection, which is go env's `GOVERSION`). The key runs the go toolchain.Path finds,
+	// a tools directory's before PATH's, so the fake stands in a tools directory of the test's own.
 	real, pathError := toolchain.Path("go")
 	if pathError != nil {
 		test.Fatal(pathError)
@@ -259,12 +265,15 @@ func TestGoBuildKeysTheSameTreeTheSameFromAnyMachine(test *testing.T) {
 		test.Fatal(createDirectoryError)
 	}
 	fake := filepath.Join(standIn, "go")
-	os.WriteFile(fake, []byte("#!/bin/sh\ncase \"$1\" in\nversion) echo 'go version go1.99.0 fake/arch'; exit 0 ;;\n"+
-		"env) "+
-		real+
-		" \"$@\" | sed -E 's/\"GOVERSION\": \"[^\"]*\"/\"GOVERSION\": \"go1.99.0\"/'; exit 0 ;;\nesac\nexec "+
-		real+
-		" \"$@\"\n"), 0o755)
+	script := "#!/bin/sh\ncase \"$1\" in\nversion) echo 'go version go1.99.0 fake/arch'; exit 0 ;;\n" +
+		"env) " +
+		real +
+		" \"$@\" | sed -E 's/\"GOVERSION\": \"[^\"]*\"/\"GOVERSION\": \"go1.99.0\"/'; exit 0 ;;\nesac\nexec " +
+		real +
+		" \"$@\"\n"
+	if writeError := os.WriteFile(fake, []byte(script), 0o755); writeError != nil {
+		test.Fatal(writeError)
+	}
 	test.Setenv("ADAMIC_TOOLS", filepath.Dir(standIn))
 	forget := func() { tools.Range(func(name, _ any) bool { tools.Delete(name); return true }) }
 	forget()
@@ -292,10 +301,23 @@ func TestGoBuildIsReproducibleAcrossCheckoutPathsAndCommits(test *testing.T) {
 			if readError != nil {
 				test.Fatal(readError)
 			}
-			os.MkdirAll(filepath.Join(module, filepath.Dir(file)), 0o755)
-			os.WriteFile(filepath.Join(module, file), content, 0o644)
+			if createDirectoryError := os.MkdirAll(
+				filepath.Join(module, filepath.Dir(file)),
+				0o755,
+			); createDirectoryError != nil {
+				test.Fatal(createDirectoryError)
+			}
+			if writeError := os.WriteFile(filepath.Join(module, file), content, 0o644); writeError != nil {
+				test.Fatal(writeError)
+			}
 		}
-		os.WriteFile(filepath.Join(module, "go.mod"), []byte("module example.com/reproducible\n\ngo 1.21\n"), 0o644)
+		if writeError := os.WriteFile(
+			filepath.Join(module, "go.mod"),
+			[]byte("module example.com/reproducible\n\ngo 1.21\n"),
+			0o644,
+		); writeError != nil {
+			test.Fatal(writeError)
+		}
 		// Each checkout is its own repository at its own commit, as two gate trees are: Go stamps a binary built in a
 		// repository with the commit unless -buildvcs=false.
 		for _, git := range [][]string{
@@ -350,7 +372,7 @@ func TestGoBuildIsReproducibleAcrossCheckoutPathsAndCommits(test *testing.T) {
 
 // A Go oracle a product test builds by hand, go test -c over a module with a harness its overlay lays in (css's
 // css-printer-oracle), is the same bytes from any checkout path with ReproducibleGoFlags, and isn't without them, so
-// the flags are what makes it so (#j8wf2w4: every hand-rolled oracle held its checkout's path). GOENV=off keeps a
+// the flags are what makes it so (#j8wf2w4: every hand-rolled oracle held its checkout's path). `GOENV=off` keeps a
 // machine's own go env file, which may set -trimpath itself (Kirk's Mac does), out of both builds.
 func TestAHandBuiltOracleIsTheSameFromAnyCheckoutPathOnlyWithTheReproducibleFlags(test *testing.T) {
 	test.Parallel()
@@ -372,15 +394,27 @@ func TestAHandBuiltOracleIsTheSameFromAnyCheckoutPathOnlyWithTheReproducibleFlag
 				if readError != nil {
 					test.Fatal(readError)
 				}
-				os.MkdirAll(filepath.Join(module, filepath.Dir(file)), 0o755)
-				os.WriteFile(filepath.Join(module, file), content, 0o644)
+				if createDirectoryError := os.MkdirAll(
+					filepath.Join(module, filepath.Dir(file)),
+					0o755,
+				); createDirectoryError != nil {
+					test.Fatal(createDirectoryError)
+				}
+				if writeError := os.WriteFile(filepath.Join(module, file), content, 0o644); writeError != nil {
+					test.Fatal(writeError)
+				}
 			}
 			overlay := filepath.Join(module, "overlay.json")
-			declared, _ := json.Marshal(map[string]map[string]string{"Replace": {filepath.Join(
+			declared, marshalError := json.Marshal(map[string]map[string]string{"Replace": {filepath.Join(
 				module,
 				"module/greet/adamic_side_test.go",
 			): filepath.Join(module, "module-side/side_test.go.txt")}})
-			os.WriteFile(overlay, declared, 0o644)
+			if marshalError != nil {
+				test.Fatal(marshalError)
+			}
+			if writeError := os.WriteFile(overlay, declared, 0o644); writeError != nil {
+				test.Fatal(writeError)
+			}
 			command := toolchain.CommandIn(filepath.Join(module, "module"), "go", append(append(
 				append([]string{"test"}, flags...),
 				"-c",
@@ -420,7 +454,8 @@ func TestAHandBuiltOracleIsTheSameFromAnyCheckoutPathOnlyWithTheReproducibleFlag
 // (as a port lays its Go oracle over cohere). Its key names the package's test files, the module's go.mod and the
 // harness's content, never the harness's virtual path, which isn't on disk; the binary runs the harness; and a second
 // ask is a hit.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
+// through test.Setenv.
 func TestGoTestKeysAModulesTestBinary(test *testing.T) {
 	_, log := cached(test)
 	forgetInputs()
@@ -432,7 +467,10 @@ func TestGoTestKeysAModulesTestBinary(test *testing.T) {
 	virtual := filepath.Join(root, module, "greet/adamic_side_test.go")
 	side := filepath.Join(root, "internal/buildcache/testdata/module-side/side_test.go.txt")
 	overlay := filepath.Join(test.TempDir(), "overlay.json")
-	declared, _ := json.Marshal(map[string]map[string]string{"Replace": {virtual: side}})
+	declared, marshalError := json.Marshal(map[string]map[string]string{"Replace": {virtual: side}})
+	if marshalError != nil {
+		test.Fatal(marshalError)
+	}
 	if writeError := os.WriteFile(overlay, declared, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
@@ -467,10 +505,10 @@ func TestGoTestKeysAModulesTestBinary(test *testing.T) {
 		test.Fatalf("the test binary ran %q, %v", output, outputError)
 	}
 	GoTest(test, module, "greet.test", "./greet", []string{"-overlay=" + overlay}, "GOWORK=off")
-	if lines, _ := os.ReadFile(
+	if lines, readError := os.ReadFile(
 		log,
-	); strings.Count(string(lines), " miss ") != 1 || strings.Count(string(lines), " hit ") != 1 {
-		test.Fatalf("census: %q", lines)
+	); readError != nil || strings.Count(string(lines), " miss ") != 1 || strings.Count(string(lines), " hit ") != 1 {
+		test.Fatalf("census: %q, %v", lines, readError)
 	}
 	// Without the harness it's another test binary.
 	plain, inputsError := goRequest{
@@ -566,8 +604,12 @@ func TestARequestIsKeyedOnceAndCanBeKeyedAhead(test *testing.T) {
 	); goInputsError != nil || !slices.Equal(again.Files, first.Files) {
 		test.Fatalf("asked again: %v, %v", again, goInputsError)
 	}
-	if lines, _ := os.ReadFile(record); strings.Count(string(lines), "\n") != 1 {
-		test.Fatalf("a request keyed twice in one process was recorded %d times", strings.Count(string(lines), "\n"))
+	if lines, readError := os.ReadFile(record); readError != nil || strings.Count(string(lines), "\n") != 1 {
+		test.Fatalf(
+			"a request keyed twice in one process was recorded %d times, %v",
+			strings.Count(string(lines), "\n"),
+			readError,
+		)
 	}
 	test.Setenv("ADAMIC_BUILD_INPUTS_RECORD", "")
 	forgetInputs()
@@ -606,11 +648,14 @@ func TestGoTestKeysTheSameTreeTheSameFromAnyPath(test *testing.T) {
 		}
 		inRepository(test, directory)
 		overlay := filepath.Join(test.TempDir(), "overlay.json")
-		declared, _ := json.Marshal(map[string]map[string]string{"Replace": {
+		declared, marshalError := json.Marshal(map[string]map[string]string{"Replace": {
 			filepath.Join(
 				directory,
 				"cohere/format/adamic_side_test.go",
 			): filepath.Join(directory, "port/side_test.go.txt")}})
+		if marshalError != nil {
+			test.Fatal(marshalError)
+		}
 		if writeError := os.WriteFile(overlay, declared, 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
@@ -635,7 +680,8 @@ func TestGoTestKeysTheSameTreeTheSameFromAnyPath(test *testing.T) {
 
 // GoBuildIn builds in a module of its own a main its overlay synthesizes, which isn't on disk: keyed through the
 // overlay, it runs, and its name differs from a root build's.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
+// through test.Setenv.
 func TestGoBuildInBuildsASynthesizedMainInAModule(test *testing.T) {
 	cached(test)
 	forgetInputs()
@@ -646,9 +692,12 @@ func TestGoBuildInBuildsASynthesizedMainInAModule(test *testing.T) {
 	module := "internal/buildcache/testdata/module"
 	virtual := filepath.Join(root, module, "cmd/greeter/main.go")
 	overlay := filepath.Join(test.TempDir(), "overlay.json")
-	declared, _ := json.Marshal(map[string]map[string]string{
+	declared, marshalError := json.Marshal(map[string]map[string]string{
 		"Replace": {virtual: filepath.Join(root, "internal/buildcache/testdata/module-side/main.go.txt")},
 	})
+	if marshalError != nil {
+		test.Fatal(marshalError)
+	}
 	if writeError := os.WriteFile(overlay, declared, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
@@ -679,7 +728,8 @@ func TestGoBuildInBuildsASynthesizedMainInAModule(test *testing.T) {
 // overlay's replacement, never into the tree. The binary runs the mutant, the unmutated product is another, a changed
 // after-string is another again, the same mutation asked twice is a hit, and a mutation that would plant nothing or
 // plant into a file the build doesn't read is refused.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
+// through test.Setenv.
 func TestGoTestMutatedPlantsAndKeysEachMutation(test *testing.T) {
 	_, log := cached(test)
 	forgetInputs()
@@ -695,15 +745,23 @@ func TestGoTestMutatedPlantsAndKeysEachMutation(test *testing.T) {
 	}
 	sideFile := "internal/buildcache/testdata/module-side/side_test.go.txt"
 	overlay := filepath.Join(test.TempDir(), "overlay.json")
-	declared, _ := json.Marshal(map[string]map[string]string{
+	declared, marshalError := json.Marshal(map[string]map[string]string{
 		"Replace": {filepath.Join(root, module, "greet/adamic_side_test.go"): filepath.Join(root, sideFile)},
 	})
+	if marshalError != nil {
+		test.Fatal(marshalError)
+	}
 	if writeError := os.WriteFile(overlay, declared, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
 	arguments := []string{"-overlay=" + overlay}
-	run := func(binary, test string) string {
-		output, _ := exec.Command(binary, "-test.run=^"+test+"$", "-test.v").CombinedOutput()
+	run := func(binary, name string) string {
+		output, combinedOutputError := exec.Command(binary, "-test.run=^"+name+"$", "-test.v").CombinedOutput()
+		// A test that fails exits nonzero, which a mutant's does by design: only a binary that never ran is an error.
+		var exit *exec.ExitError
+		if combinedOutputError != nil && !errors.As(combinedOutputError, &exit) {
+			test.Fatalf("running %s: %v", binary, combinedOutputError)
+		}
 		return string(output)
 	}
 	howdy := []Mutation{{File: source, Before: `return "hello"`, After: `return "howdy"`}}
@@ -714,8 +772,10 @@ func TestGoTestMutatedPlantsAndKeysEachMutation(test *testing.T) {
 	if output := run(mutant, "TestSide"); !strings.Contains(output, "side says howdy") {
 		test.Fatalf("the mutant's harness ran %q", output)
 	}
-	if after, _ := os.ReadFile(filepath.Join(root, source)); string(after) != string(before) {
-		test.Fatal("planting a mutation changed the tree")
+	if after, readError := os.ReadFile(
+		filepath.Join(root, source),
+	); readError != nil || string(after) != string(before) {
+		test.Fatalf("planting a mutation changed the tree: %v", readError)
 	}
 	if output := run(
 		GoTest(test, module, "greet.test", "./greet", arguments, "GOWORK=off"),
@@ -731,10 +791,10 @@ func TestGoTestMutatedPlantsAndKeysEachMutation(test *testing.T) {
 		test.Fatalf("a mutated overlay replacement ran %q", output)
 	}
 	GoTestMutated(test, module, "greet.test", "./greet", arguments, howdy, "GOWORK=off")
-	if lines, _ := os.ReadFile(
+	if lines, readError := os.ReadFile(
 		log,
-	); strings.Count(string(lines), " miss ") != 3 || strings.Count(string(lines), " hit ") != 1 {
-		test.Fatalf("census: %q", lines)
+	); readError != nil || strings.Count(string(lines), " miss ") != 3 || strings.Count(string(lines), " hit ") != 1 {
+		test.Fatalf("census: %q, %v", lines, readError)
 	}
 
 	keyed := func(mutations []Mutation) (Inputs, error) {
@@ -934,7 +994,7 @@ func TestGoDirectExportsKeepOnlyWhatTheNamedPackagesImport(test *testing.T) {
 	}
 }
 
-// A tool written a moment ago is asked again while it is busy (ETXTBSY: a descriptor open for writing, as a process
+// A tool written a moment ago is asked again while it is busy (`ETXTBSY`: a descriptor open for writing, as a process
 // forked by a parallel test holds one until it execs), never named by the error and its path. Mutant: toolValue
 // running the tool once.
 func TestABusyToolIsAskedAgain(test *testing.T) {
@@ -950,12 +1010,16 @@ func TestABusyToolIsAskedAgain(test *testing.T) {
 	if _, writeStringError := writer.WriteString("#!/bin/sh\necho 'busytool 1.0'\n"); writeStringError != nil {
 		test.Fatal(writeStringError)
 	}
+	closed := make(chan error, 1)
 	go func() {
 		time.Sleep(100 * time.Millisecond)
-		writer.Close()
+		closed <- writer.Close()
 	}()
 	if got := Tool(tool, "--version"); got != "busytool --version: busytool 1.0" {
 		test.Fatalf("a tool busy for a moment reported %q", got)
+	}
+	if closeError := <-closed; closeError != nil {
+		test.Fatal(closeError)
 	}
 }
 
