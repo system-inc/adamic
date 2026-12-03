@@ -27188,7 +27188,7 @@ static const adamic_regex_compile_text regex_compile_sequencesBasicEmoji[] = {
 {regex_compile_sequencesBasicEmoji_1398,1},
 {regex_compile_sequencesBasicEmoji_1399,1},
 };
-static const adamic_regex_compile_property regex_compile_property_sequences_Basic_Emoji = {NULL,0,regex_compile_sequencesBasicEmoji,1400,true};
+static const adamic_regex_compile_property regex_compile_property_sequencesBasicEmoji = {NULL,0,regex_compile_sequencesBasicEmoji,1400,true};
 static const uint32_t regex_compile_sequencesEmojiKeycapSequence_0[] = {35,65039,8419};
 static const uint32_t regex_compile_sequencesEmojiKeycapSequence_1[] = {42,65039,8419};
 static const uint32_t regex_compile_sequencesEmojiKeycapSequence_2[] = {48,65039,8419};
@@ -27215,7 +27215,7 @@ static const adamic_regex_compile_text regex_compile_sequencesEmojiKeycapSequenc
 {regex_compile_sequencesEmojiKeycapSequence_10,3},
 {regex_compile_sequencesEmojiKeycapSequence_11,3},
 };
-static const adamic_regex_compile_property regex_compile_property_sequences_Emoji_Keycap_Sequence = {NULL,0,regex_compile_sequencesEmojiKeycapSequence,12,true};
+static const adamic_regex_compile_property regex_compile_property_sequencesEmojiKeycapSequence = {NULL,0,regex_compile_sequencesEmojiKeycapSequence,12,true};
 static const uint32_t regex_compile_sequencesRgiEmojiModifierSequence_0[] = {9757,127995};
 static const uint32_t regex_compile_sequencesRgiEmojiModifierSequence_1[] = {9757,127996};
 static const uint32_t regex_compile_sequencesRgiEmojiModifierSequence_2[] = {9757,127997};
@@ -28548,7 +28548,7 @@ static const adamic_regex_compile_text regex_compile_sequencesRgiEmojiModifierSe
 {regex_compile_sequencesRgiEmojiModifierSequence_663,2},
 {regex_compile_sequencesRgiEmojiModifierSequence_664,2},
 };
-static const adamic_regex_compile_property regex_compile_property_sequences_RGI_Emoji_Modifier_Sequence = {NULL,0,regex_compile_sequencesRgiEmojiModifierSequence,665,true};
+static const adamic_regex_compile_property regex_compile_property_sequencesRgiEmojiModifierSequence = {NULL,0,regex_compile_sequencesRgiEmojiModifierSequence,665,true};
 static const uint32_t regex_compile_sequencesRgiEmojiFlagSequence_0[] = {127462,127464};
 static const uint32_t regex_compile_sequencesRgiEmojiFlagSequence_1[] = {127462,127465};
 static const uint32_t regex_compile_sequencesRgiEmojiFlagSequence_2[] = {127462,127466};
@@ -29069,7 +29069,7 @@ static const adamic_regex_compile_text regex_compile_sequencesRgiEmojiFlagSequen
 {regex_compile_sequencesRgiEmojiFlagSequence_257,2},
 {regex_compile_sequencesRgiEmojiFlagSequence_258,2},
 };
-static const adamic_regex_compile_property regex_compile_property_sequences_RGI_Emoji_Flag_Sequence = {NULL,0,regex_compile_sequencesRgiEmojiFlagSequence,259,true};
+static const adamic_regex_compile_property regex_compile_property_sequencesRgiEmojiFlagSequence = {NULL,0,regex_compile_sequencesRgiEmojiFlagSequence,259,true};
 static const uint32_t regex_compile_sequencesRgiEmojiTagSequence_0[] = {127988,917607,917602,917605,917614,917607,917631};
 static const uint32_t regex_compile_sequencesRgiEmojiTagSequence_1[] = {127988,917607,917602,917619,917603,917620,917631};
 static const uint32_t regex_compile_sequencesRgiEmojiTagSequence_2[] = {127988,917607,917602,917623,917612,917619,917631};
@@ -29078,7 +29078,7 @@ static const adamic_regex_compile_text regex_compile_sequencesRgiEmojiTagSequenc
 {regex_compile_sequencesRgiEmojiTagSequence_1,7},
 {regex_compile_sequencesRgiEmojiTagSequence_2,7},
 };
-static const adamic_regex_compile_property regex_compile_property_sequences_RGI_Emoji_Tag_Sequence = {NULL,0,regex_compile_sequencesRgiEmojiTagSequence,3,true};
+static const adamic_regex_compile_property regex_compile_property_sequencesRgiEmojiTagSequence = {NULL,0,regex_compile_sequencesRgiEmojiTagSequence,3,true};
 static const uint32_t regex_compile_sequencesRgiEmojiZwjSequence_0[] = {9939,65039,8205,128165};
 static const uint32_t regex_compile_sequencesRgiEmojiZwjSequence_1[] = {9977,65039,8205,9792,65039};
 static const uint32_t regex_compile_sequencesRgiEmojiZwjSequence_2[] = {9977,65039,8205,9794,65039};
@@ -32309,7 +32309,7 @@ static const adamic_regex_compile_text regex_compile_sequencesRgiEmojiZwjSequenc
 {regex_compile_sequencesRgiEmojiZwjSequence_1612,5},
 {regex_compile_sequencesRgiEmojiZwjSequence_1613,5},
 };
-static const adamic_regex_compile_property regex_compile_property_sequences_RGI_Emoji_ZWJ_Sequence = {NULL,0,regex_compile_sequencesRgiEmojiZwjSequence,1614,true};
+static const adamic_regex_compile_property regex_compile_property_sequencesRgiEmojiZwjSequence = {NULL,0,regex_compile_sequencesRgiEmojiZwjSequence,1614,true};
 static const uint32_t regex_compile_sequencesRgiEmoji_0[] = {35,65039,8419};
 static const uint32_t regex_compile_sequencesRgiEmoji_1[] = {42,65039,8419};
 static const uint32_t regex_compile_sequencesRgiEmoji_2[] = {48,65039,8419};
@@ -40218,7 +40218,7 @@ static const adamic_regex_compile_text regex_compile_sequencesRgiEmoji[] = {
 {regex_compile_sequencesRgiEmoji_3951,2},
 {regex_compile_sequencesRgiEmoji_3952,2},
 };
-static const adamic_regex_compile_property regex_compile_property_sequences_RGI_Emoji = {NULL,0,regex_compile_sequencesRgiEmoji,3953,true};
+static const adamic_regex_compile_property regex_compile_property_sequencesRgiEmoji = {NULL,0,regex_compile_sequencesRgiEmoji,3953,true};
 typedef struct { const char *name; const adamic_regex_compile_property *property; } regex_compile_alias;
 static const regex_compile_alias regex_compile_aliases[] = {
 {"AHex",&regex_compile_property_1},
@@ -40228,7 +40228,7 @@ static const regex_compile_alias regex_compile_aliases[] = {
 {"Alphabetic",&regex_compile_property_2},
 {"Any",&regex_compile_property_3},
 {"Assigned",&regex_compile_property_4},
-{"Basic_Emoji",&regex_compile_property_sequences_Basic_Emoji},
+{"Basic_Emoji",&regex_compile_property_sequencesBasicEmoji},
 {"Bidi_C",&regex_compile_property_5},
 {"Bidi_Control",&regex_compile_property_5},
 {"Bidi_M",&regex_compile_property_6},
@@ -40275,7 +40275,7 @@ static const regex_compile_alias regex_compile_aliases[] = {
 {"EPres",&regex_compile_property_23},
 {"Emoji",&regex_compile_property_19},
 {"Emoji_Component",&regex_compile_property_20},
-{"Emoji_Keycap_Sequence",&regex_compile_property_sequences_Emoji_Keycap_Sequence},
+{"Emoji_Keycap_Sequence",&regex_compile_property_sequencesEmojiKeycapSequence},
 {"Emoji_Modifier",&regex_compile_property_21},
 {"Emoji_Modifier_Base",&regex_compile_property_22},
 {"Emoji_Presentation",&regex_compile_property_23},
@@ -40440,11 +40440,11 @@ static const regex_compile_alias regex_compile_aliases[] = {
 {"Punctuation",&regex_compile_property_74},
 {"QMark",&regex_compile_property_41},
 {"Quotation_Mark",&regex_compile_property_41},
-{"RGI_Emoji",&regex_compile_property_sequences_RGI_Emoji},
-{"RGI_Emoji_Flag_Sequence",&regex_compile_property_sequences_RGI_Emoji_Flag_Sequence},
-{"RGI_Emoji_Modifier_Sequence",&regex_compile_property_sequences_RGI_Emoji_Modifier_Sequence},
-{"RGI_Emoji_Tag_Sequence",&regex_compile_property_sequences_RGI_Emoji_Tag_Sequence},
-{"RGI_Emoji_ZWJ_Sequence",&regex_compile_property_sequences_RGI_Emoji_ZWJ_Sequence},
+{"RGI_Emoji",&regex_compile_property_sequencesRgiEmoji},
+{"RGI_Emoji_Flag_Sequence",&regex_compile_property_sequencesRgiEmojiFlagSequence},
+{"RGI_Emoji_Modifier_Sequence",&regex_compile_property_sequencesRgiEmojiModifierSequence},
+{"RGI_Emoji_Tag_Sequence",&regex_compile_property_sequencesRgiEmojiTagSequence},
+{"RGI_Emoji_ZWJ_Sequence",&regex_compile_property_sequencesRgiEmojiZwjSequence},
 {"RI",&regex_compile_property_43},
 {"Radical",&regex_compile_property_42},
 {"Regional_Indicator",&regex_compile_property_43},
