@@ -16,6 +16,11 @@ import (
 )
 
 func main() {
+	// An unknown CENSUS_MODULE_FORMAT stops the program here, before it lowers or measures anything.
+	if formatError := moduleformat.Check(); formatError != nil {
+		fmt.Fprintln(os.Stderr, formatError)
+		os.Exit(1)
+	}
 	started := time.Now()
 	project := flag.String("project", "", "same source directory or entry file used by the census")
 	where := flag.String("where", "", "exact census diagnostic node position: file:line:column")

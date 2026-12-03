@@ -36,6 +36,11 @@ func entryLabels(value any) {
 }
 
 func main() {
+	// An unknown CENSUS_MODULE_FORMAT stops the program here, before it lowers or measures anything.
+	if formatError := moduleformat.Check(); formatError != nil {
+		fmt.Fprintln(os.Stderr, formatError)
+		os.Exit(1)
+	}
 	if len(os.Args) != 3 {
 		panic("usage: entry-census entry-file output.jsonl")
 	}

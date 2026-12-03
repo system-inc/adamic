@@ -75,8 +75,13 @@ func main() {
 }
 
 // census inspects every program under the source directory at arguments[1], one at a time and then whole, writing a
-// record of each to arguments[2]. arguments is the command line as os.Args holds it, its program name first.
+// record of each to arguments[2]. arguments is the command line as os.Args holds it, its program name first. It
+// returns an unknown module format's error before it reads anything else.
 func census(arguments []string) error {
+	// An unknown CENSUS_MODULE_FORMAT stops the census here, before it writes a record or lowers a program.
+	if formatError := moduleformat.Check(); formatError != nil {
+		return formatError
+	}
 	if len(arguments) != 3 && len(arguments) != 4 {
 		return fmt.Errorf("usage: census source-directory output.jsonl [--non-source-only]")
 	}

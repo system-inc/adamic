@@ -8,6 +8,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -192,5 +193,72 @@ func TestProductionModuleFormatAssignmentOmissionMutant(test *testing.T) {
 		string(census),
 	); moduleFormatGapError == nil || !strings.Contains(moduleFormatGapError.Error(), "moduleFormat") {
 		test.Fatalf("production assignment omission mutant survived: %v", moduleFormatGapError)
+	}
+}
+
+// moduleFormatCheckGap returns why a main template's source reads the module format before checking it, or nil. A
+// template whose main reads the format must call moduleformat.Check inside main before any other use, so an unknown
+// CENSUS_MODULE_FORMAT exits with its error before Name or Resolve could panic on it. Source without a main, or one
+// that never reads the format, has nothing to check.
+func moduleFormatCheckGap(source string) error {
+	mainDeclaration := strings.Index(source, "func main(")
+	firstUse := strings.Index(source, "moduleformat.")
+	if mainDeclaration < 0 || firstUse < 0 {
+		return nil
+	}
+	if !strings.HasPrefix(source[firstUse:], "moduleformat.Check()") || firstUse < mainDeclaration {
+		return fmt.Errorf("main reads the module format before calling moduleformat.Check() at its start")
+	}
+	return nil
+}
+
+func TestMainTemplatesCheckModuleFormatFirst(test *testing.T) {
+	test.Parallel()
+	templates := 0
+	walkError := filepath.WalkDir("../../../../stage3", func(path string, entry os.DirEntry, pathError error) error {
+		if pathError != nil || entry.IsDir() || !strings.HasSuffix(path, ".go.txt") {
+			return pathError
+		}
+		source, readError := os.ReadFile(path)
+		if readError != nil {
+			return readError
+		}
+		if strings.Contains(string(source), "func main(") && strings.Contains(string(source), "moduleformat.") {
+			templates++
+		}
+		if moduleFormatCheckGapError := moduleFormatCheckGap(string(source)); moduleFormatCheckGapError != nil {
+			test.Errorf("%s: %v", path, moduleFormatCheckGapError)
+		}
+		return nil
+	})
+	if walkError != nil {
+		test.Fatal(walkError)
+	}
+	if templates == 0 {
+		test.Fatal("found no main template that reads the module format under stage3")
+	}
+}
+
+func TestMainTemplateCheckOmissionMutant(test *testing.T) {
+	test.Parallel()
+	census, readError := os.ReadFile("../main.go.txt")
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	if moduleFormatCheckGapError := moduleFormatCheckGap(string(census)); moduleFormatCheckGapError != nil {
+		test.Fatal(moduleFormatCheckGapError)
+	}
+	mutant := strings.Replace(
+		string(census),
+		"\tif formatError := moduleformat.Check(); formatError != nil {\n\t\tfmt.Fprintln(os.Stderr, formatError)\n"+
+			"\t\tos.Exit(1)\n\t}\n",
+		"",
+		1,
+	)
+	if mutant == string(census) {
+		test.Fatal("mutant did not delete the check")
+	}
+	if moduleFormatCheckGap(mutant) == nil {
+		test.Fatal("check omission mutant survived")
 	}
 }
