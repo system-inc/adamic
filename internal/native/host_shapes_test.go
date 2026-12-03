@@ -1810,14 +1810,16 @@ func hostShapeProblems(test *testing.T, table []hostShapeRow, shapes []foundShap
 	return problems
 }
 
-// reflectGetListed reports whether internal/oracle's reflect_get tests run the fixture.
+// reflectGetListed reports whether internal/oracle's reflect_get tests run the fixture: a probe whose file is the
+// fixture, on one line, {"<fixture>", <stdout>}, or laid out over several, its brace, file and stdout each on a line
+// of their own, as a probe whose stdout runs long is written.
 func reflectGetListed(test *testing.T, fixture string) bool {
 	test.Helper()
 	source, readError := os.ReadFile(filepath.Join("..", "oracle", "reflect_get_test.go"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	return strings.Contains(string(source), `{"`+fixture+`", `)
+	return regexp.MustCompile(`\{\s*"` + regexp.QuoteMeta(fixture) + `",\s`).Match(source)
 }
 
 func hostShapePinProblems(test *testing.T, row hostShapeRow) []string {
