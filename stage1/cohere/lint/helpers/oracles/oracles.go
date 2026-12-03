@@ -13,8 +13,8 @@ import (
 
 var producer bool
 
-func Helpers(t *testing.T) string {
-	t.Helper()
+func Helpers(test *testing.T) string {
+	test.Helper()
 	root, _ := filepath.Abs("../../../../cohere")
 	side, _ := filepath.Abs("testdata/oracle.go")
 	catalog, _ := filepath.Abs("testdata/catalog.go")
@@ -24,40 +24,65 @@ func Helpers(t *testing.T) string {
 	registerPath := filepath.Join(root, "internal/lint/rule/register.go")
 	register, err := os.ReadFile(registerPath)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	anchor := "func Register(registrations ...Registrant) {"
 	if strings.Count(string(register), anchor) != 1 {
-		t.Fatal("registration capture anchor changed")
+		test.Fatal("registration capture anchor changed")
 	}
-	captured := strings.Replace(string(register), anchor, anchor+"\n\tAdamicRegistrations = append(AdamicRegistrations, registrations...)", 1)
+	captured := strings.Replace(
+		string(register),
+		anchor,
+		anchor+"\n\tAdamicRegistrations = append(AdamicRegistrations, registrations...)",
+		1,
+	)
 	capturedPath, _ := filepath.Abs("testdata/register_capture.go")
 	stored, err := os.ReadFile(capturedPath)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	if string(stored) != captured {
-		t.Fatal("registration capture overlay differs from pinned register.go")
+		test.Fatal("registration capture overlay differs from pinned register.go")
 	}
-	overlay, _ := json.Marshal(map[string]any{"Replace": map[string]string{registerPath: capturedPath, filepath.Join(root, "internal/lint/rule/adamic_bridge.go"): filepath.Join(filepath.Dir(descriptors), "rule_bridge.go"), virtual: side, filepath.Join(root, "policy/adamic_helpers.go"): catalog, filepath.Join(root, "adamic_helper_descriptors.go"): descriptors}})
-	path := filepath.Join(t.TempDir(), "overlay.json")
+	overlay, _ := json.Marshal(map[string]any{"Replace": map[string]string{
+		registerPath: capturedPath,
+		filepath.Join(
+			root,
+			"internal/lint/rule/adamic_bridge.go",
+		): filepath.Join(filepath.Dir(descriptors), "rule_bridge.go"),
+		virtual: side,
+		filepath.Join(root, "policy/adamic_helpers.go"):     catalog,
+		filepath.Join(root, "adamic_helper_descriptors.go"): descriptors,
+	}})
+	path := filepath.Join(test.TempDir(), "overlay.json")
 	if err := os.WriteFile(path, overlay, 0644); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	// Cohere with the oracle laid over it is a product built ahead, keyed through the overlay (#5qykzj5).
-	return stock(t, "go-oracle-owner-v1", virtual+" "+filepath.Join(root, "adamic_helper_descriptors.go"), []string{"-overlay=" + path})
+	return stock(
+		test,
+		"go-oracle-owner-v1",
+		virtual+" "+filepath.Join(root, "adamic_helper_descriptors.go"),
+		[]string{"-overlay=" + path},
+	)
 }
 
 // stock is the identical stock request in owners and finders; only the owner builds.
-func stock(t testing.TB, output, pkg string, arguments []string, environment ...string) string {
-	t.Helper()
+func stock(test testing.TB, output, pkg string, arguments []string, environment ...string) string {
+	test.Helper()
 	if producer {
-		return buildcache.GoBuildIn(t, "cohere", output, pkg, arguments, environment...)
+		return buildcache.GoBuildIn(test, "cohere", output, pkg, arguments, environment...)
 	}
 	inputs, err := buildcache.GoBuildInInputs("cohere", output, pkg, arguments, nil, environment...)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	directory := buildcache.BuiltElsewhere(t, "Go oracle", inputs, "stage1/cohere/lint/helpers/oracles owners", func(string) error { return fmt.Errorf("settle the oracle owner first") })
+	directory := buildcache.BuiltElsewhere(
+		test,
+		"Go oracle",
+		inputs,
+		"stage1/cohere/lint/helpers/oracles owners",
+		func(string) error { return fmt.Errorf("settle the oracle owner first") },
+	)
 	return filepath.Join(directory, output)
 }

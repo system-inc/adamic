@@ -15,18 +15,18 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-func TestProduct_TypedOwnership(t *testing.T) {
-	t.Parallel()
+func TestProduct_TypedOwnership(test *testing.T) {
+	test.Parallel()
 	root, err := filepath.Abs("../../../../..")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	oracle := TypedOwnership(t, root)
+	oracle := TypedOwnership(test, root)
 	info, err := os.Stat(oracle)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	if info.Mode()&0o111 == 0 {
-		t.Fatal("typed oracle is not executable")
+		test.Fatal("typed oracle is not executable")
 	}
 }
