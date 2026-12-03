@@ -23,7 +23,8 @@ func nodeProcessHostNewLine(test *testing.T, statusPath string) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	var binary, script string
+	var binary string
+	var script string
 	data, readError := os.ReadFile(statusPath)
 	if readError != nil {
 		test.Fatal(readError)
@@ -42,6 +43,7 @@ func nodeProcessHostNewLine(test *testing.T, statusPath string) {
 			configuration, rowNumber = row.Configuration, index+1
 			truth = run{stdout: []byte(row.Node.Stdout), stderr: []byte(row.Node.Stderr), exitCode: row.Node.Exit}
 			test.Run("node", func(test *testing.T) {
+				test.Parallel()
 				if why := hostconfiguration.Skip(index+1, row.Configuration); why != "" {
 					test.Skipf(
 						"node process host row %d: the node step needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR",
@@ -61,6 +63,7 @@ func nodeProcessHostNewLine(test *testing.T, statusPath string) {
 		test.Fatal("missing recorded fixture")
 	}
 	test.Run("native", func(test *testing.T) {
+		test.Parallel()
 		if difference := disagreement(truth, execute(test, binary)); difference != "" {
 			test.Fatal("native versus recorded Node: " + difference)
 		}
@@ -87,6 +90,7 @@ func nodeProcessHostNewLine(test *testing.T, statusPath string) {
 		test.Fatal("native mutant must fail only Node stdout comparison")
 	}
 	test.Run("javascript", func(test *testing.T) {
+		test.Parallel()
 		if why := hostconfiguration.Skip(rowNumber, configuration); why != "" {
 			test.Skipf(
 				"node process host row %d: the javascript step needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR",

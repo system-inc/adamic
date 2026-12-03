@@ -11,7 +11,7 @@ const bindAbsentThrow = "TypeError: Cannot read properties of undefined (reading
 
 // A spread copies own data only, so { ...new Scale() } seen as a type declaring weigh has no weigh, and
 // value.weigh.bind(value) finds nothing. Natively the bound closure once kept a null code pointer and its
-// call was an ASan SEGV (#1k4z29h), then the bind stopped uncatchably with "method weigh is absent", where
+// call was an ASan `SEGV` (#1k4z29h), then the bind stopped uncatchably with "method weigh is absent", where
 // Node throws a TypeError a catch takes. Now both backends throw Node's TypeError, in Node's words, where
 // the bind is made and before any fixed argument runs (fixed_argument and fixed_argument_message: Node
 // prints no note), for both forms of weigh, a method signature and a function-typed field. Caught, the

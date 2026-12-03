@@ -103,6 +103,7 @@ func TestArrayUnionWriteRefused(test *testing.T) {
 		},
 	} {
 		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/array_union_refused", row.name+".a"),
 			)
@@ -132,6 +133,7 @@ func TestArrayUnionLayoutRefused(test *testing.T) {
 		},
 	} {
 		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/array_union_refused", row.name+".a"),
 			)
@@ -202,6 +204,7 @@ func TestArrayUnionNarrowingRefused(test *testing.T) {
 		{"node_array_member", ":6:19"},
 	} {
 		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/array_union_refused", row.name+".a"),
 			)

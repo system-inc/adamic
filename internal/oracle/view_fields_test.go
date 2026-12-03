@@ -93,8 +93,8 @@ func TestRequiredViewFieldPrimitiveWrongType(test *testing.T) {
 	})
 }
 
-func assertRequiredViewFieldPrimitive(t *testing.T, test requiredViewProbe) {
-	t.Helper()
+func assertRequiredViewFieldPrimitive(test *testing.T, probe requiredViewProbe) {
+	test.Helper()
 	program := &ir.Program{
 		Source:  "view-field",
 		Strings: []string{"name"},
@@ -103,64 +103,64 @@ func assertRequiredViewFieldPrimitive(t *testing.T, test requiredViewProbe) {
 	property := ir.Property{
 		Object: ir.Read{Local: 0, Of: ir.Object},
 		Name:   "value",
-		Of:     test.wanted,
+		Of:     probe.wanted,
 		View:   "node.value",
 	}
 	output := func(property ir.Property) ir.Statement {
 		var value ir.Expression = ir.NumberToString{Value: property}
-		if test.wanted == ir.Boolean {
+		if probe.wanted == ir.Boolean {
 			value = ir.BooleanToString{Value: property}
 		}
-		if test.wanted == ir.String {
+		if probe.wanted == ir.String {
 			value = property
 		}
 		return ir.WriteLine{Stream: ir.Stdout, Value: value}
 	}
-	program.Main = []ir.Statement{ir.Declare{Local: 0, Value: ir.ObjectLiteral{Fields: test.fields}}, output(property)}
-	if test.want.exitCode == 0 {
+	program.Main = []ir.Statement{ir.Declare{Local: 0, Value: ir.ObjectLiteral{Fields: probe.fields}}, output(property)}
+	if probe.want.exitCode == 0 {
 		source := "const node = {value: 7}; console.log(String(node.value));\n"
-		if test.wanted == ir.Boolean {
+		if probe.wanted == ir.Boolean {
 			source = "const node = {value: true}; console.log(String(node.value));\n"
 		}
-		if test.wanted == ir.String {
+		if probe.wanted == ir.String {
 			source = "const node = {value: \"name\"}; console.log(String(node.value));\n"
 		}
-		path := filepath.Join(t.TempDir(), "field.a")
+		path := filepath.Join(test.TempDir(), "field.a")
 		if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
-			t.Fatal(writeError)
+			test.Fatal(writeError)
 		}
-		if difference := disagreement(test.want, onSliceNode(t, path)); difference != "" {
-			t.Fatal("Node source oracle: " + difference)
-		}
-	}
-	javascript := onSliceJavaScript(t, program)
-	native, _ := nativelyUncached(t, program)
-	for _, got := range []run{javascript, native, releasedUncached(t, program)} {
-		if difference := disagreement(test.want, got); difference != "" {
-			t.Fatalf("%s: want %#v, got %#v", difference, test.want, got)
+		if difference := disagreement(probe.want, onSliceNode(test, path)); difference != "" {
+			test.Fatal("Node source oracle: " + difference)
 		}
 	}
-	if test.name == "wrong type" || test.name == "uninitialized" {
+	javascript := onSliceJavaScript(test, program)
+	native, _ := nativelyUncached(test, program)
+	for _, got := range []run{javascript, native, releasedUncached(test, program)} {
+		if difference := disagreement(probe.want, got); difference != "" {
+			test.Fatalf("%s: want %#v, got %#v", difference, probe.want, got)
+		}
+	}
+	if probe.name == "wrong type" || probe.name == "uninitialized" {
 		property.View = ""
 		program.Main[1] = output(property)
-		for _, got := range []run{onSliceJavaScript(t, program), releasedUncached(t, program)} {
-			if disagreement(test.want, got) == "" {
-				t.Fatal("drop field check mutant escaped independent assertion")
+		for _, got := range []run{onSliceJavaScript(test, program), releasedUncached(test, program)} {
+			if disagreement(probe.want, got) == "" {
+				test.Fatal("drop field check mutant escaped independent assertion")
 			}
 		}
-		t.Log("drop field check mutant caught by pinned exit/message, with valid C")
+		test.Log("drop field check mutant caught by pinned exit/message, with valid C")
 	}
-	if test.name == "uninitialized" {
+	if probe.name == "uninitialized" {
 		program.Main[1] = output(ir.Property{Object: property.Object, Name: "value", Of: ir.Number, View: "node.value"})
-		fields := append([]ir.Field(nil), test.fields...)
+		fields := append([]ir.Field(nil), probe.fields...)
 		fields[0].Uninitialized = false
 		program.Main[0] = ir.Declare{Local: 0, Value: ir.ObjectLiteral{Fields: fields}}
-		for _, got := range []run{onSliceJavaScript(t, program), releasedUncached(t, program)} {
-			if disagreement(test.want, got) == "" {
-				t.Fatal("drop initialization tracking mutant escaped independent assertion")
+		for _, got := range []run{onSliceJavaScript(test, program), releasedUncached(test, program)} {
+			if disagreement(probe.want, got) == "" {
+				test.Fatal("drop initialization tracking mutant escaped independent assertion")
 			}
 		}
-		t.Log("drop initialization tracking mutant caught by pinned exit/message")
+		test.Log("drop initialization tracking mutant caught by pinned exit/message")
 	}
 }
 

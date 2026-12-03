@@ -10,7 +10,7 @@ import (
 )
 
 func init() {
-	for _, fixture := range []struct {
+	fixtures = append(fixtures, []struct {
 		path            string
 		lowers, checked bool
 	}{
@@ -24,9 +24,7 @@ func init() {
 		{"internal/oracle/testdata/getters_census_snapshot_next.a", false, false},
 		{"internal/oracle/testdata/getters_census_callback_pair_methods.a", false, false},
 		{"internal/oracle/testdata/getters_census_higher_callback_pair_methods.a", false, false},
-	} {
-		fixtures = append(fixtures, fixture)
-	}
+	}...)
 }
 
 // Each observation is a top-level leaf, so the test budget applies to one shape.

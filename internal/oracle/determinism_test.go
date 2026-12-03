@@ -66,9 +66,9 @@ type emitted struct {
 
 func emit(test *testing.T, binary, path string) emitted {
 	test.Helper()
-	ctx, command := bounded(test, binary, "c", path)
+	boundedContext, command := bounded(test, binary, "c", path)
 	command.Dir = repository
-	output, _, captureError := childguard.Capture(ctx, command)
+	output, _, captureError := childguard.Capture(boundedContext, command)
 	var exit *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exit) {
 		test.Fatalf("running %s c %s: %v", binary, path, captureError)
@@ -78,9 +78,11 @@ func emit(test *testing.T, binary, path string) emitted {
 
 // firstDifferingLine is the 1-based line where two emissions first differ, 0 when only the exit codes do.
 func firstDifferingLine(first, second []byte) int {
-	a, b := bytes.Split(first, []byte("\n")), bytes.Split(second, []byte("\n"))
-	for index := range max(len(a), len(b)) {
-		if index >= len(a) || index >= len(b) || !bytes.Equal(a[index], b[index]) {
+	firstLines, secondLines := bytes.Split(first, []byte("\n")), bytes.Split(second, []byte("\n"))
+	for index := range max(len(firstLines), len(secondLines)) {
+		if index >= len(firstLines) ||
+			index >= len(secondLines) ||
+			!bytes.Equal(firstLines[index], secondLines[index]) {
 			return index + 1
 		}
 	}

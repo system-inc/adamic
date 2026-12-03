@@ -97,8 +97,8 @@ func programGeneratorsHold(test *testing.T, oracle run, checked, name string) {
 		BuildCounted: func(code, output string) error {
 			return programRegionBuild(test, code, output, native_runtime.Options{ProgramRegion: true, Count: true})
 		},
-		Execute: func(environment []string, name string, args ...string) leakcheck.Run {
-			return leakRun(executeWith(test, environment, name, args...))
+		Execute: func(environment []string, name string, arguments ...string) leakcheck.Run {
+			return leakRun(executeWith(test, environment, name, arguments...))
 		},
 	})
 	if checkError != nil || report != "" {
@@ -114,8 +114,8 @@ func programGeneratorsHold(test *testing.T, oracle run, checked, name string) {
 	); programRegionBuildError != nil {
 		test.Fatal(programRegionBuildError)
 	}
-	command, args := pinnedStack(countedBinary)
-	counted := execute(test, command, args...)
+	command, arguments := pinnedStack(countedBinary)
+	counted := execute(test, command, arguments...)
 	observed := counted
 	observed.stderr = leakcheck.CountsLine.ReplaceAll(counted.stderr, nil)
 	if difference := disagreement(oracle, observed); difference != "" {

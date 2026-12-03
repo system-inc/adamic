@@ -26,11 +26,11 @@ func init() {
 }
 func parserStackPath(test *testing.T, name string) string {
 	test.Helper()
-	p, absolutePathError := filepath.Abs(filepath.Join(repository, "stage3/parser-next/stack", name+".a"))
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "stage3/parser-next/stack", name+".a"))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	return p
+	return path
 }
 func TestParserStackLegal(test *testing.T) {
 	test.Parallel()
@@ -45,8 +45,8 @@ func TestParserStackLegal(test *testing.T) {
 	}
 	actual, binary := nativelyUncached(test, program)
 	for backend, got := range map[string]run{"native": actual, "JavaScript": onSliceJavaScript(test, program)} {
-		if d := disagreement(truth, got); d != "" {
-			test.Fatalf("%s %s", backend, d)
+		if difference := disagreement(truth, got); difference != "" {
+			test.Fatalf("%s %s", backend, difference)
 		}
 	}
 	if report := leaksUncached(test, program, binary); report != "" {
@@ -200,8 +200,8 @@ func TestParserStackGuardCost(test *testing.T) {
 				start := time.Now()
 				got := execute(test, binary)
 				elapsed := time.Since(start)
-				if d := disagreement(truth, got); d != "" {
-					test.Fatal(d)
+				if difference := disagreement(truth, got); difference != "" {
+					test.Fatal(difference)
 				}
 				if round >= 4 {
 					samples[which] = append(samples[which], elapsed)

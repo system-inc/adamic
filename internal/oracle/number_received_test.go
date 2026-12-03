@@ -11,7 +11,7 @@ import (
 
 // fxspptb_oct8_nodehost_fs_numeric_error.a holds number.c's adamic_number_received, an ERR_OUT_OF_RANGE's Received as
 // Node writes it, through readSync and closeSync (node_fs_file.c) and Buffer.allocUnsafe (node_buffer.c), #n6hgpm0.
-// TestReviewProgramsAgreeWithNode runs it natively, on the JavaScript backend and in release; this runs it as a WASI
+// TestReviewProgramsAgreeWithNode runs it natively, on the JavaScript backend and in release; this runs it as a `WASI`
 // command under node:wasi and logs each row it writes.
 func TestNumberReceivedOnWASI(test *testing.T) {
 	test.Parallel()

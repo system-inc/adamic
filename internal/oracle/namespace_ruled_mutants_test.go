@@ -32,10 +32,10 @@ func TestNamespaceRuledMutants(test *testing.T) {
 					if !program.Functions[functionIndex].CheckedUnionNarrow {
 						continue
 					}
-					for j, statement := range program.Functions[functionIndex].Body {
+					for statementIndex, statement := range program.Functions[functionIndex].Body {
 						if guard, ok := statement.(ir.If); ok {
 							guard.Condition = ir.BooleanConstant{Value: true}
-							program.Functions[functionIndex].Body[j] = guard
+							program.Functions[functionIndex].Body[statementIndex] = guard
 							changed = true
 						}
 					}

@@ -57,22 +57,22 @@ func TestStage3EnumBoundaries(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "stage3/fixtures/enums", probe.name))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, "stage3/fixtures/enums", probe.name))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			program, loadError := load.Load([]string{path})
-			err = loadError
-			if err == nil {
-				_, err = lower.Lower(context.Background(), program)
+			boundaryError := loadError
+			if boundaryError == nil {
+				_, boundaryError = lower.Lower(context.Background(), program)
 			}
 			var refused *lower.Refused
 			var checked *load.CheckError
-			if (probe.checker && !errors.As(err, &checked)) ||
-				(!probe.checker && !errors.As(err, &refused)) ||
-				err == nil ||
-				!strings.Contains(err.Error(), probe.rule) {
-				test.Fatalf("want boundary %s, got %v", probe.rule, err)
+			if (probe.checker && !errors.As(boundaryError, &checked)) ||
+				(!probe.checker && !errors.As(boundaryError, &refused)) ||
+				boundaryError == nil ||
+				!strings.Contains(boundaryError.Error(), probe.rule) {
+				test.Fatalf("want boundary %s, got %v", probe.rule, boundaryError)
 			}
 		})
 	}

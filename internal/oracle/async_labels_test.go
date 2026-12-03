@@ -294,7 +294,11 @@ func asyncLabelsMutation(test *testing.T, name, kind string) {
 		if kind == "finally" && function.Name != "work" {
 			continue
 		}
-		program.Functions[index].Body = rewrite(reflect.ValueOf(function.Body)).Interface().([]ir.Statement)
+		body, isStatements := rewrite(reflect.ValueOf(function.Body)).Interface().([]ir.Statement)
+		if !isStatements {
+			test.Fatalf("%s's rewritten body is not a statement list", function.Name)
+		}
+		program.Functions[index].Body = body
 	}
 	if !changed {
 		test.Fatal("mutant changed no completion")

@@ -22,7 +22,7 @@ func init() {
 }
 
 // The fixtures that read process.platform, which a wasm32-wasi module can't see (Platforms' ruling on
-// #t90fcv5, docs/wasm-limits.md): under the WASI oracles each stops with wasiHostPlatformPanic where
+// #t90fcv5, docs/wasm-limits.md): under the `WASI` oracles each stops with wasiHostPlatformPanic where
 // Node prints its host's platform. wasiHostPlatform asserts the table both ways, so a fixture that
 // starts or stops reading the platform without its row here goes red.
 var wasiHostPlatformFixtures = map[string]bool{
@@ -51,7 +51,7 @@ func readsHostPlatform(program *ir.Program) bool {
 	return reads
 }
 
-// wasiHostPlatform is a WASI oracle's expectation for the fixture at path: the named panic, when it
+// wasiHostPlatform is a `WASI` oracle's expectation for the fixture at path: the named panic, when it
 // reads the platform.
 func wasiHostPlatform(test *testing.T, path string, program *ir.Program) (run, bool) {
 	test.Helper()

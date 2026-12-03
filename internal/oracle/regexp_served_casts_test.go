@@ -163,9 +163,9 @@ func TestRegExpErasedCastStops(test *testing.T) {
 	for _, row := range regexpErasedCastRows {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, row.path))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, row.path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := execute(
 				test,
@@ -177,12 +177,12 @@ func TestRegExpErasedCastStops(test *testing.T) {
 			if difference := disagreement(run{stdout: []byte(row.stdout)}, truth); difference != "" {
 				test.Fatalf("Node: %s: %+v", difference, truth)
 			}
-			checked, err := load.Load([]string{path})
-			if err == nil {
-				_, err = lower.Lower(context.Background(), checked)
+			checked, stopError := load.Load([]string{path})
+			if stopError == nil {
+				_, stopError = lower.Lower(context.Background(), checked)
 			}
-			if err == nil || err.Error() != path+row.diagnostic {
-				test.Fatalf("want exact stop %q, got %v", row.diagnostic, err)
+			if stopError == nil || stopError.Error() != path+row.diagnostic {
+				test.Fatalf("want exact stop %q, got %v", row.diagnostic, stopError)
 			}
 		})
 	}

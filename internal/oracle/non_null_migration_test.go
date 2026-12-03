@@ -48,6 +48,7 @@ func TestMigratedNonNullFixturesRemainCovered(test *testing.T) {
 	}
 	for _, move := range report.Moves {
 		test.Run(move.To, func(test *testing.T) {
+			test.Parallel()
 			source, readError := os.ReadFile(filepath.Join(repository, move.To))
 			if readError != nil {
 				test.Fatal(readError)
@@ -73,6 +74,7 @@ func TestNonNullLiteralUnionInitializers(test *testing.T) {
 	test.Parallel()
 	for _, literal := range []string{"undefined", "null"} {
 		test.Run(literal, func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.ts")
 			source := "let value: string | number = " + literal + "!; value = 1; console.log(value.toString());\n"
 			if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {

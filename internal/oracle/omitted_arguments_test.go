@@ -112,10 +112,11 @@ func TestOmittedOriginalProbePolicy(test *testing.T) {
 
 // omittedMethodProperty finds the method name while leaving the original callee on the call.
 func omittedMethodProperty(callee ir.Expression) (ir.Property, bool) {
+	method := callee
 	if defined, ok := callee.(ir.Defined); ok {
-		callee = defined.Value
+		method = defined.Value
 	}
-	property, ok := callee.(ir.Property)
+	property, ok := method.(ir.Property)
 	return property, ok
 }
 

@@ -34,7 +34,7 @@ func TestRecordSpreadFromMissingAgreesWithNode(test *testing.T) {
 		test.Run(entry.Name(), func(test *testing.T) {
 			test.Parallel()
 			if entry.Name() == "tracing_write_stack_event.ts" {
-				recordSpreadFromMissingStopsAtJSON(test, directory+"/"+entry.Name())
+				recordSpreadFromMissingStopsAtJson(test, directory+"/"+entry.Name())
 				return
 			}
 			loomViewsDAgrees(test, directory+"/"+entry.Name())
@@ -49,10 +49,10 @@ func TestRecordSpreadFromMissingAgreesWithNode(test *testing.T) {
 	}
 }
 
-// recordSpreadFromMissingStopsAtJSON pins tracing_write_stack_event.ts's stop. writeStackEvent, holding
+// recordSpreadFromMissingStopsAtJson pins tracing_write_stack_event.ts's stop. writeStackEvent, holding
 // the spread, is declared before writeEvent and function bodies lower in declaration order, so a stop
 // in writeEvent's JSON.stringify(args) at 28:37 is reached only after the spread on line 21 has lowered.
-func recordSpreadFromMissingStopsAtJSON(test *testing.T, relative string) {
+func recordSpreadFromMissingStopsAtJson(test *testing.T, relative string) {
 	test.Helper()
 	path, absolutePathError := filepath.Abs(filepath.Join(repository, relative))
 	if absolutePathError != nil {

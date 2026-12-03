@@ -37,15 +37,15 @@ func checkRecordedGraphAdmission(test *testing.T, name string) run {
 		test.Fatal(loweredError)
 	}
 	got, binary := nativelyUncached(test, program)
-	if d := disagreement(truth, got); d != "" {
-		test.Fatalf("native ASan/UBSan versus Node: %s; got %+v want %+v", d, got, truth)
+	if difference := disagreement(truth, got); difference != "" {
+		test.Fatalf("native ASan/UBSan versus Node: %s; got %+v want %+v", difference, got, truth)
 	}
 	if report := leaksUncached(test, program, binary); report != "" {
 		test.Fatalf("leaks: %s", report)
 	}
 	js := onJavaScriptBackend(test, program)
-	if d := disagreement(truth, js); d != "" {
-		test.Fatalf("JavaScript versus Node: %s; got %+v want %+v", d, js, truth)
+	if difference := disagreement(truth, js); difference != "" {
+		test.Fatalf("JavaScript versus Node: %s; got %+v want %+v", difference, js, truth)
 	}
 	checkGraphAdmissionCounts(test, program, truth)
 	test.Logf(

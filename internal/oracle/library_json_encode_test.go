@@ -40,6 +40,7 @@ func runJSONEncodeShard(test *testing.T, shard int) {
 	for _, index := range familyCases(test, "TestJSONEncode", shard, jsonEncodeKeys()) {
 		name := jsonEncodeFixtures[index]
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata", name))
 			if absolutePathError != nil {
 				test.Fatal(absolutePathError)
@@ -107,6 +108,7 @@ func TestJSONEncodeRefusals(test *testing.T) {
 	}
 	for _, testCase := range cases {
 		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
 			if testCase.name == "class" {
 				data, readError := os.ReadFile(
 					filepath.Join(repository, "internal/oracle/testdata/json_encode_refused/class_notyet.a"),
@@ -192,6 +194,7 @@ func TestJSONEncodeStringifyWitness(test *testing.T) {
 			continue
 		}
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path := encodeWitnessSource(test, name, `let witnessed=0;
 process.on('beforeExit',()=>assert.ok(witnessed>0));
 function witnessEncodeJson(value,schema) {
@@ -218,7 +221,10 @@ func jsonPinnedDifferenceKeys() []string {
 func runJSONEncodePinnedDifferencesShard(test *testing.T, shard int) {
 	for _, index := range familyCases(test, "TestJSONEncodePinnedDifferences", shard, jsonPinnedDifferenceKeys()) {
 		key := jsonPinnedDifferenceKeys()[index]
-		test.Run(key, func(test *testing.T) { jsonEncodePinnedDifferences(test, key) })
+		test.Run(key, func(test *testing.T) {
+			test.Parallel()
+			jsonEncodePinnedDifferences(test, key)
+		})
 	}
 }
 func jsonEncodePinnedDifferences(test *testing.T, key string) {
@@ -245,12 +251,12 @@ process.on('beforeExit',()=>{const key='`+key+`';if(key==='runtime_order') asser
 		if key == "integer_keys" {
 			return source[:start] + source[numeric:]
 		}
-		source = source[:numeric]
+		beforeNumeric := source[:numeric]
 		value := "reordered"
 		if key == "hidden_field" {
 			value = "hidden"
 		}
-		return strings.Replace(source, "[reordered, hidden]", "["+value+"]", 1)
+		return strings.Replace(beforeNumeric, "[reordered, hidden]", "["+value+"]", 1)
 	})
 	got := onNode(test, path)
 	if got.exitCode != 0 || len(got.stderr) != 0 {
@@ -275,7 +281,10 @@ func jsonNonfiniteKeys() []string { return []string{"NaN", "Infinity", "-Infinit
 func runJSONEncodeNonfinitePinnedShard(test *testing.T, shard int) {
 	for _, index := range familyCases(test, "TestJSONEncodeNonfinitePinned", shard, jsonNonfiniteKeys()) {
 		key := jsonNonfiniteKeys()[index]
-		test.Run(key, func(test *testing.T) { jsonEncodeNonfinitePinned(test, key) })
+		test.Run(key, func(test *testing.T) {
+			test.Parallel()
+			jsonEncodeNonfinitePinned(test, key)
+		})
 	}
 }
 func jsonEncodeNonfinitePinned(test *testing.T, key string) {

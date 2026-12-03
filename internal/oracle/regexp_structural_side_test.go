@@ -185,9 +185,9 @@ func TestRegExpStructuralSideRoads(test *testing.T) {
 	for _, row := range regexpStructuralSideRows {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, regexpStructuralSidePath(row.name)))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, regexpStructuralSidePath(row.name)))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := execute(
 				test,
@@ -199,22 +199,23 @@ func TestRegExpStructuralSideRoads(test *testing.T) {
 			if difference := disagreement(run{stdout: []byte(row.stdout)}, truth); difference != "" {
 				test.Fatalf("Node: %s: %+v", difference, truth)
 			}
-			checked, err := load.Load([]string{path})
+			checked, loadError := load.Load([]string{path})
 			if row.diagnostic != "" {
-				if err == nil {
-					_, err = lower.Lower(context.Background(), checked)
+				stopError := loadError
+				if stopError == nil {
+					_, stopError = lower.Lower(context.Background(), checked)
 				}
-				if err == nil || err.Error() != path+row.diagnostic {
-					test.Fatalf("want exact stop %q, got %v", row.diagnostic, err)
+				if stopError == nil || stopError.Error() != path+row.diagnostic {
+					test.Fatalf("want exact stop %q, got %v", row.diagnostic, stopError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
-			program, err := lower.Lower(context.Background(), checked)
-			if err != nil {
-				test.Fatal(err)
+			program, lowerError := lower.Lower(context.Background(), checked)
+			if lowerError != nil {
+				test.Fatal(lowerError)
 			}
 			native, binary := nativelyUncached(test, program)
 			for name, got := range map[string]run{

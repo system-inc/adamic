@@ -28,6 +28,7 @@ func TestWeakReadHeapsAgreeWithNode(test *testing.T) {
 		{"literal_spread", "at spread: 1\ntotal\nf\nextra\n41\n7\n1\n", 1},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			path := weakReadPath(test, "heaps_"+probe.name+".ts")
 			node := onNode(test, path)
 			want := run{stdout: []byte(probe.stdout)}
@@ -95,6 +96,7 @@ func TestWeakReadHeapStaysNotYet(test *testing.T) {
 		{"stack", ":3:46", "a weak field read of stack on an Error", ""},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			path := weakReadPath(test, "heaps_"+probe.name+".ts")
 			if probe.nodeStdout != "" {
 				node := onNode(test, path)

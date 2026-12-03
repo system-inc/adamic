@@ -66,6 +66,7 @@ func TestPredicateMiscompileRefusals(test *testing.T) {
 	baseline := os.Getenv("PREDICATE_MISCOMPILE_BASELINE") != ""
 	for _, probe := range predicateMiscompileCases {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			relative := "internal/oracle/testdata/predicate_refusals/oct8_predicates_" + probe.name + ".a"
 			path, absolutePathError := filepath.Abs(filepath.Join(repository, relative))
 			if absolutePathError != nil {

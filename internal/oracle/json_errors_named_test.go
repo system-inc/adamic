@@ -43,6 +43,7 @@ func TestJSONNamedErrorsJavaScript(test *testing.T) {
 	}
 	for index, name := range names {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			if sourceLines[index] != want[index] {
 				test.Fatalf("Node printed %q, want %q", sourceLines[index], want[index])
 			}
@@ -74,6 +75,7 @@ func TestJSONNamedErrorsNativeStop(test *testing.T) {
 	want := run{stdout: []byte("{\"marker\":1}\n{}\n{}\n{}\n{}\n"), stderr: []byte(jsonErrorWritten), exitCode: 70}
 	for _, backend := range []string{"sanitized", "release"} {
 		test.Run(backend, func(test *testing.T) {
+			test.Parallel()
 			var got run
 			if backend == "sanitized" {
 				got, _ = natively(test, program)

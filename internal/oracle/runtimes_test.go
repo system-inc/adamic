@@ -213,7 +213,8 @@ func TestRuntimeProductKeyHoldsEveryFeatureAndOption(test *testing.T) {
 	}
 	var mutex sync.Mutex
 	keys := map[string]string{}
-	// Serial: a group, which returns only once its parallel requests have ended, so the comparison below reads them all.
+	// Not parallel: a group, which returns only once its parallel requests have ended, so the comparison below reads
+	// them all.
 	test.Run("requests", func(test *testing.T) {
 		for name, ask := range asks {
 			test.Run(name, func(test *testing.T) {
@@ -261,12 +262,14 @@ func TestARuntimeProductKeyIsTheSameThroughEitherLink(test *testing.T) {
 		}
 		for _, features := range [][]string{nil, {"ADAMIC_CLOSURE_CONVENTION", "ADAMIC_REGEXP_REPLACE_CALLBACK"}} {
 			request := plain(test, native_runtime.Options{Sanitize: true}, features...)
-			fmt.Printf(
+			if _, printError := fmt.Printf(
 				"compiler %s\nkey %v %s\n",
 				request.Compiler,
 				features,
 				buildcache.NameKey(root, runtimeproducts.Inputs(request)),
-			)
+			); printError != nil {
+				test.Fatal(printError)
+			}
 		}
 		return
 	}
@@ -312,7 +315,8 @@ func TestARuntimeProductKeyIsTheSameThroughEitherLink(test *testing.T) {
 		if combinedOutputError != nil {
 			test.Fatalf("%v\n%s", combinedOutputError, output)
 		}
-		var compilers, keys []string
+		var compilers []string
+		var keys []string
 		for _, line := range strings.Split(string(output), "\n") {
 			if reached, found := strings.CutPrefix(line, "compiler "); found {
 				compilers = append(compilers, reached)

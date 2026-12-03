@@ -92,6 +92,7 @@ func TestStatementsSmallTypeScriptIncrement(test *testing.T) {
 	test.Parallel()
 	for _, path := range statementsSmallTypeScriptFixtures {
 		test.Run(filepath.Base(path), func(test *testing.T) {
+			test.Parallel()
 			typed := statementsSmallTypeScript(test, path)
 			program, loweredError := lowered(test, typed)
 			if loweredError != nil {

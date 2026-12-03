@@ -67,7 +67,7 @@ int main(void) {
 		if writeError := os.WriteFile(path, []byte(harness), 0o600); writeError != nil {
 			test.Fatal(writeError)
 		}
-		ctx, command := bounded(
+		boundedContext, command := bounded(
 			test,
 			"clang",
 			"--target="+target.Target,
@@ -83,7 +83,7 @@ int main(void) {
 			binary,
 		)
 		command.Env = toolchain.Env()
-		if stdout, stderr, captureError := childguard.Capture(ctx, command); captureError != nil {
+		if stdout, stderr, captureError := childguard.Capture(boundedContext, command); captureError != nil {
 			test.Fatalf("compile mutant=%v: %v\n%s%s", mutant, captureError, stdout, stderr)
 		}
 		got := execute(test, binary)

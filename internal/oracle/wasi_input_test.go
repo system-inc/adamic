@@ -170,6 +170,8 @@ func runWASIInputShard(test *testing.T, shard int) {
 				return actual
 			}
 		}
+		// Not parallel: each fixture counts its outcome into the shard's pass, limits, refused, fail and skip, which
+		// nothing locks, and the shard logs them once every fixture has run.
 		test.Run(fixture.path, func(test *testing.T) {
 			limited, wasRefused := false, false
 			defer func() {

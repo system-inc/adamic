@@ -361,9 +361,11 @@ func asyncLiveWrongEntry(test *testing.T, name string) {
 		return value
 	}
 	for index := range program.Functions {
-		program.Functions[index].Body = rewrite(
-			reflect.ValueOf(program.Functions[index].Body),
-		).Interface().([]ir.Statement)
+		body, isStatements := rewrite(reflect.ValueOf(program.Functions[index].Body)).Interface().([]ir.Statement)
+		if !isStatements {
+			test.Fatalf("function %d's rewritten body is not a statement list", index)
+		}
+		program.Functions[index].Body = body
 	}
 	if !changed {
 		test.Fatal("no iterator step mutated")
@@ -603,8 +605,8 @@ func asyncLiveReleaseMutant(test *testing.T, name string) {
 			}
 		}
 	}
-	for index, f := range program.Functions {
-		find(reflect.ValueOf(f.Body))
+	for index, candidate := range program.Functions {
+		find(reflect.ValueOf(candidate.Body))
 		if local >= 0 {
 			function = index
 			break
@@ -614,8 +616,8 @@ func asyncLiveReleaseMutant(test *testing.T, name string) {
 		test.Fatal("iterator slot not found")
 	}
 	slot := -1
-	for index, l := range program.Functions[function].FrameEnvironment {
-		if l == local {
+	for index, owned := range program.Functions[function].FrameEnvironment {
+		if owned == local {
 			slot = index
 		}
 	}

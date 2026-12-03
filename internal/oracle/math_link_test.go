@@ -30,7 +30,7 @@ var mathLinkBuilds = []struct {
 // A Linux binary loads libm at start only when something it links calls libm (native_runtime.MathLinkFlags, #7z36qn6).
 // A program whose % on doubles lowers to fmod keeps libm and imports fmod in every build, the release's included, whose
 // calls are made at the link by ThinLTO. Hello world's release build, the one adamic build ships, holds no libm in its
-// NEEDED. Its other builds keep libm with reason: the runtime's archive is linked whole (RuntimeLinkFlags), so every
+// `NEEDED`. Its other builds keep libm with reason: the runtime's archive is linked whole (RuntimeLinkFlags), so every
 // runtime object is in the binary, some of them call libm, and only the release's link-time optimization drops the ones
 // hello never reaches; the test logs what each of them imports. Each binary's output is held to Node's.
 func TestMathLinksLibmOnlyWhereCalled(test *testing.T) {
@@ -69,6 +69,7 @@ func TestMathLinksLibmOnlyWhereCalled(test *testing.T) {
 			code := native.C(program)
 			for _, build := range mathLinkBuilds {
 				test.Run(build.name, func(test *testing.T) {
+					test.Parallel()
 					binary := filepath.Join(test.TempDir(), "program")
 					if buildError := native.Build(code, binary, build.options); buildError != nil {
 						test.Fatal(buildError)
@@ -86,6 +87,7 @@ func TestMathLinksLibmOnlyWhereCalled(test *testing.T) {
 					if openError != nil {
 						test.Fatal(openError)
 					}
+					// Ignored: the binary is opened only to read its imports, which are read whole before this runs.
 					defer file.Close()
 					libraries, importedLibrariesError := file.ImportedLibraries()
 					if importedLibrariesError != nil {

@@ -30,7 +30,7 @@ function convertToJson(): AdamicJsonRecoveryValue | undefined {
 const object = convertToJson() as AdamicJsonRecoveryObject;
 console.log(object["answer"] === 42 ? "42" : "wrong");
 `)
-	checkJSONObjectArmAgreement(test, path, "42\n")
+	checkJsonObjectArmAgreement(test, path, "42\n")
 }
 
 func TestJSONObjectArmKeepsUndefined(test *testing.T) {
@@ -40,10 +40,10 @@ function convertToJson(): AdamicJsonRecoveryValue | undefined { return undefined
 const object = convertToJson() as AdamicJsonRecoveryObject | undefined;
 console.log(object === undefined ? "true" : "wrong");
 `)
-	checkJSONObjectArmAgreement(test, path, "true\n")
+	checkJsonObjectArmAgreement(test, path, "true\n")
 }
 
-func checkJSONObjectArmAgreement(test *testing.T, path, stdout string) {
+func checkJsonObjectArmAgreement(test *testing.T, path, stdout string) {
 	test.Helper()
 	node := onNode(test, path)
 	if node.exitCode != 0 || string(node.stdout) != stdout || len(node.stderr) != 0 {
@@ -63,26 +63,26 @@ func checkJSONObjectArmAgreement(test *testing.T, path, stdout string) {
 
 func TestJSONObjectArmRejectsArray(test *testing.T) {
 	test.Parallel()
-	checkJSONObjectArmLie(test, "const value: AdamicJsonRecoveryValue[] = []; return value;")
+	checkJsonObjectArmLie(test, "const value: AdamicJsonRecoveryValue[] = []; return value;")
 }
 
 func TestJSONObjectArmRejectsNull(test *testing.T) {
 	test.Parallel()
-	checkJSONObjectArmLie(test, "return null;")
+	checkJsonObjectArmLie(test, "return null;")
 }
 
 func TestJSONObjectArmRejectsString(test *testing.T) {
 	test.Parallel()
-	checkJSONObjectArmLie(test, `return "wrong";`)
+	checkJsonObjectArmLie(test, `return "wrong";`)
 }
 
 func TestJSONObjectArmRejectsNumber(test *testing.T) {
 	test.Parallel()
-	checkJSONObjectArmLie(test, "return 42;")
+	checkJsonObjectArmLie(test, "return 42;")
 }
 
 // The witness observes whether the cast itself stops, without reading any record key.
-func checkJSONObjectArmLie(test *testing.T, conversion string) {
+func checkJsonObjectArmLie(test *testing.T, conversion string) {
 	test.Helper()
 	path := jsonObjectArmFixture(test, `
 function convertToJson(): AdamicJsonRecoveryValue | undefined { `+conversion+` }

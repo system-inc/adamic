@@ -125,7 +125,7 @@ func TestClearTimeoutForeignHandleStops(test *testing.T) {
 
 // clear_held.a clears a Timeout held as unknown and as NodeJS.Timeout | boolean, each a union whose
 // reference is the Timeout, so the runtime cancels it by its shape (Library's must on #995spev).
-// Mutant: native's nodeTimer handing a union's value over as NULL, so the unknown timer fires.
+// Mutant: native's nodeTimer handing a union's value over as `NULL`, so the unknown timer fires.
 func TestClearTimeoutHeldAsUnionCancels(test *testing.T) {
 	test.Parallel()
 	timerSourceRun(

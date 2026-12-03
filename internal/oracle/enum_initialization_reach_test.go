@@ -60,8 +60,8 @@ func TestEnumInitializationNode(test *testing.T) {
 			}
 			sanitized, binary := nativelyUncached(test, program)
 			for _, got := range []run{sanitized, releasedUncached(test, program), onJavaScriptBackend(test, program)} {
-				if d := disagreement(truth, got); d != "" {
-					test.Fatalf("%s: %+v", d, got)
+				if difference := disagreement(truth, got); difference != "" {
+					test.Fatalf("%s: %+v", difference, got)
 				}
 			}
 			if report := leaks(test, program, binary); report != "" {
@@ -127,8 +127,8 @@ func TestEnumInitializationUnknownPinned(test *testing.T) {
 			}
 			sanitized, _ := nativelyUncached(test, program)
 			for _, got := range []run{sanitized, releasedUncached(test, program), onJavaScriptBackend(test, program)} {
-				if d := disagreement(want, got); d != "" {
-					test.Fatalf("%s: %+v", d, got)
+				if difference := disagreement(want, got); difference != "" {
+					test.Fatalf("%s: %+v", difference, got)
 				}
 			}
 		})
@@ -150,8 +150,8 @@ func TestEnumInitializationComputedKeyStops(test *testing.T) {
 		test.Fatal(absolutePathError)
 	}
 	stripped := run{stdout: []byte("before\ninitializer\n1\n"), exitCode: 0}
-	if d := disagreement(stripped, onNode(test, path)); d != "" {
-		test.Fatalf("the oracle's Node, which inlines the member: %s", d)
+	if difference := disagreement(stripped, onNode(test, path)); difference != "" {
+		test.Fatalf("the oracle's Node, which inlines the member: %s", difference)
 	}
 	program, loweredError := lowered(test, path)
 	if loweredError != nil {
@@ -164,8 +164,8 @@ func TestEnumInitializationComputedKeyStops(test *testing.T) {
 	}
 	sanitized, _ := nativelyUncached(test, program)
 	for _, got := range []run{sanitized, releasedUncached(test, program), onJavaScriptBackend(test, program)} {
-		if d := disagreement(want, got); d != "" {
-			test.Fatalf("%s: %+v", d, got)
+		if difference := disagreement(want, got); difference != "" {
+			test.Fatalf("%s: %+v", difference, got)
 		}
 	}
 }

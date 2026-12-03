@@ -3,6 +3,7 @@ package oracle
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -191,12 +192,12 @@ func TestSignalALRMInheritedBackend(test *testing.T) {
 	signalLeg(test, syscall.SIGALRM, true, "Backend")
 }
 
-// The program ignores SIGUSR1 and SIGXFSZ itself, as Node does: Node's SIGUSR1 opens its inspector and the
+// The program ignores `SIGUSR1` and `SIGXFSZ` itself, as Node does: Node's `SIGUSR1` opens its inspector and the
 // program goes on, and a file-size limit is a failed write, never a killed process. The runtime installs its stop
 // handler on every one of stop_signals and every real-time signal without asking what each held (adamic.c,
 // stop_with, #7z36qn6), which is right only while none of them is one of these. So a native program gets each
-// signal, must still be working after it, and is then stopped by SIGTERM with its line. Native only: Node writes
-// its inspector's banner to stderr on SIGUSR1, so its leg would differ by design.
+// signal, must still be working after it, and is then stopped by `SIGTERM` with its line. Native only: Node writes
+// its inspector's banner to stderr on `SIGUSR1`, so its leg would differ by design.
 func TestSignalUSR1IgnoredByTheProgramNative(test *testing.T) {
 	test.Parallel()
 	ignoredLeg(test, syscall.SIGUSR1)
@@ -214,18 +215,24 @@ func ignoredLeg(test *testing.T, ignored syscall.Signal) {
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0")
-	var stdout, stderr lockedBuffer
+	var stdout lockedBuffer
+	var stderr lockedBuffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	if startError := command.Start(); startError != nil {
 		test.Fatal(startError)
 	}
+	// Ignored: once the program has been waited for, Kill fails by design; before that, only a failure already
+	// reported leaves this to end the program the test gave up on.
 	defer command.Process.Kill()
 	// working waits until the program has spent its CPU time up to at least seconds. A program that has died, or sits
 	// stopped, never gets there, and the context ends the wait.
 	working := func(seconds float64, when string) {
 		for cpuSeconds(test, command.Process.Pid) < seconds {
 			if timeoutContext.Err() != nil {
+				// Ignored: the context has ended, so CommandContext is killing the program too, and a kill that fails
+				// finds it already gone, which the Wait below collects either way.
 				command.Process.Kill()
+				// Ignored: the program was killed, so Wait reports that, and the failure below prints its state.
 				command.Wait()
 				test.Fatalf(
 					"%s %s: the program stopped working: %v, stdout %q stderr %q",
@@ -247,8 +254,14 @@ func ignoredLeg(test *testing.T, ignored syscall.Signal) {
 	if signalError := command.Process.Signal(syscall.SIGTERM); signalError != nil {
 		test.Fatal(signalError)
 	}
-	command.Wait()
-	status := command.ProcessState.Sys().(syscall.WaitStatus)
+	var exit *exec.ExitError
+	if waitError := command.Wait(); waitError != nil && !errors.As(waitError, &exit) {
+		test.Fatal(waitError)
+	}
+	status, isWaitStatus := command.ProcessState.Sys().(syscall.WaitStatus)
+	if !isWaitStatus {
+		test.Fatalf("the program's wait status is a %T", command.ProcessState.Sys())
+	}
 	if !status.Signaled() ||
 		status.Signal() != syscall.SIGTERM ||
 		stderr.String() != "" ||
@@ -288,11 +301,14 @@ func signalLeg(test *testing.T, stop syscall.Signal, ignored bool, leg string) {
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, name, arguments...)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0")
-	var stdout, stderr lockedBuffer
+	var stdout lockedBuffer
+	var stderr lockedBuffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	if startError := command.Start(); startError != nil {
 		test.Fatal(startError)
 	}
+	// Ignored: once the program has been waited for, Kill fails by design; before that, only a failure already
+	// reported leaves this to end the program the test gave up on.
 	defer command.Process.Kill()
 	ready := func() bool {
 		if leg == "Native" {
@@ -302,6 +318,8 @@ func signalLeg(test *testing.T, stop syscall.Signal, ignored bool, leg string) {
 	}
 	for !ready() {
 		if timeoutContext.Err() != nil {
+			// Ignored: the ended context has killed the program, so Wait reports that; it is here to collect what the
+			// program wrote to stderr before the failure below prints it.
 			command.Wait()
 			test.Fatalf("%s never became ready: %s", leg, stderr.String())
 		}
@@ -310,8 +328,14 @@ func signalLeg(test *testing.T, stop syscall.Signal, ignored bool, leg string) {
 	if signalError := command.Process.Signal(stop); signalError != nil {
 		test.Fatal(signalError)
 	}
-	command.Wait()
-	status := command.ProcessState.Sys().(syscall.WaitStatus)
+	var exit *exec.ExitError
+	if waitError := command.Wait(); waitError != nil && !errors.As(waitError, &exit) {
+		test.Fatal(waitError)
+	}
+	status, isWaitStatus := command.ProcessState.Sys().(syscall.WaitStatus)
+	if !isWaitStatus {
+		test.Fatalf("the program's wait status is a %T", command.ProcessState.Sys())
+	}
 	if !status.Signaled() ||
 		status.Signal() != stop ||
 		stderr.String() != "" ||

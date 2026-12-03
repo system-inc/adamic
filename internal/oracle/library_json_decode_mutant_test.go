@@ -158,6 +158,7 @@ func runJSONDecodeValidationMutantsShard(test *testing.T, shard int) {
 	for _, index := range familyCases(test, "TestJSONDecodeValidationMutants", shard, jsonDecodeValidationKeys()) {
 		validationCase := cases[index]
 		test.Run(validationCase.name, func(test *testing.T) {
+			test.Parallel()
 			mutated := strings.Replace(string(original), validationCase.from, validationCase.to, 1)
 			if _, probing := familyProbe("TestJSONDecodeValidationMutants"); probing {
 				mutated = string(original)
@@ -190,15 +191,15 @@ func runJSONDecodeValidationMutantsShard(test *testing.T, shard int) {
 			if got.exitCode != 0 || len(got.stderr) != 0 {
 				test.Fatalf("caught outside Node comparison: exit %d stderr %s", got.exitCode, got.stderr)
 			}
-			requireJSONMutantCaught(test, onNode(test, path), got)
+			requireJsonMutantCaught(test, onNode(test, path), got)
 			test.Logf("%s: caught only by Node stdout comparison", validationCase.name)
 		})
 	}
 }
 func inlineDecodeMutant(runtime, code string) string {
-	runtime = strings.ReplaceAll(runtime, "adamic_json_decode(", "json_mutant_decode(")
-	code = strings.ReplaceAll(code, "adamic_json_decode(", "json_mutant_decode(")
-	return runtime + "\n" + code
+	renamedRuntime := strings.ReplaceAll(runtime, "adamic_json_decode(", "json_mutant_decode(")
+	renamedCode := strings.ReplaceAll(code, "adamic_json_decode(", "json_mutant_decode(")
+	return renamedRuntime + "\n" + renamedCode
 }
 func TestJSONDecodeParserMutants(test *testing.T) {
 	test.Parallel()
@@ -229,6 +230,7 @@ func TestJSONDecodeParserMutants(test *testing.T) {
 	}
 	for _, testCase := range cases {
 		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata", testCase.fixture),
 			)
@@ -248,7 +250,7 @@ func TestJSONDecodeParserMutants(test *testing.T) {
 			if got.exitCode != 0 || len(got.stderr) != 0 {
 				test.Fatalf("caught outside comparison: %d %s", got.exitCode, got.stderr)
 			}
-			requireJSONMutantCaught(test, onNode(test, path), got)
+			requireJsonMutantCaught(test, onNode(test, path), got)
 			test.Logf("%s: caught only by Node stdout comparison", testCase.name)
 		})
 	}
@@ -305,14 +307,14 @@ func TestJSONDecodeFieldPresenceMutants(test *testing.T) {
 			func(
 				text string,
 			) string {
-				text = strings.Replace(
+				widened := strings.Replace(
 					text,
 					`adamic_object *o=make_object(count);`,
 					`adamic_object *o=make_object(count+1);`,
 					1,
 				)
 				return strings.Replace(
-					text,
+					widened,
 					`o->shape=canonical_shape(o->shape);`,
 					`((const char **)o->shape->names)[written]="extra"; ((bool *)o->shape->references)[written]=false; o->slots[written].number=1; o->shape=canonical_shape(o->shape);`,
 					1,
@@ -325,14 +327,14 @@ func TestJSONDecodeFieldPresenceMutants(test *testing.T) {
 			func(
 				text string,
 			) string {
-				text = strings.Replace(
+				counted := strings.Replace(
 					text,
 					`if (tuple || field(value,type->fields[i].name)!=NULL) { count++; }`,
 					`if (tuple || field(value,type->fields[i].name)!=NULL || type->fields[i].optional) { count++; }`,
 					1,
 				)
 				return strings.Replace(
-					text,
+					counted,
 					`if (f->optional) { continue; }`,
 					`if (f->optional) { ((const char **)o->shape->names)[written]=f->name; ((bool *)o->shape->references)[written]=true; o->slots[written++].reference=text_of("filled"); continue; }`,
 					1,
@@ -342,6 +344,7 @@ func TestJSONDecodeFieldPresenceMutants(test *testing.T) {
 	}
 	for _, testCase := range cases {
 		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(test.TempDir(), "mutant.a")
 			if writeError := os.WriteFile(
 				path,
@@ -363,7 +366,7 @@ func TestJSONDecodeFieldPresenceMutants(test *testing.T) {
 			if got.exitCode != 0 || len(got.stderr) != 0 {
 				test.Fatalf("caught outside comparison: %d %s", got.exitCode, got.stderr)
 			}
-			requireJSONMutantCaught(test, onNode(test, path), got)
+			requireJsonMutantCaught(test, onNode(test, path), got)
 			test.Logf("%s: caught only by Node stdout comparison", testCase.name)
 		})
 	}
@@ -375,6 +378,7 @@ func TestJSONDecodeEmptyFieldsMutant(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"json_decode_empty_tuple.a", "json_decode_empty_object.a"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata", name))
 			if absolutePathError != nil {
 				test.Fatal(absolutePathError)

@@ -37,9 +37,7 @@ func TestUnknownNarrowingMutants(test *testing.T) {
 			if loweredError != nil {
 				test.Fatal(loweredError)
 			}
-			changed := 0
-			mutateUnknown(reflect.ValueOf(program).Elem(), program, mutant, &changed)
-			if changed == 0 {
+			if mutateUnknown(reflect.ValueOf(program).Elem(), program, mutant) == 0 {
 				test.Fatal("the mutant changed no runtime guard")
 			}
 			truth := onNode(test, path)
@@ -59,10 +57,11 @@ func TestUnknownNarrowingMutants(test *testing.T) {
 	}
 }
 
-func mutateUnknown(value reflect.Value, program *ir.Program, mutant string, changed *int) {
+// mutateUnknown plants the named mutant wherever value reaches, and returns how many runtime guards it changed.
+func mutateUnknown(value reflect.Value, program *ir.Program, mutant string) int {
 	if value.Kind() == reflect.Interface {
 		if value.IsNil() {
-			return
+			return 0
 		}
 		if expression, ok := value.Interface().(ir.Expression); ok {
 			replace := false
@@ -83,24 +82,25 @@ func mutateUnknown(value reflect.Value, program *ir.Program, mutant string, chan
 			}
 			if replace {
 				value.Set(reflect.ValueOf(ir.BooleanConstant{Value: true}))
-				*changed++
-				return
+				return 1
 			}
 		}
 		copy := reflect.New(value.Elem().Type()).Elem()
 		copy.Set(value.Elem())
-		mutateUnknown(copy, program, mutant, changed)
+		changed := mutateUnknown(copy, program, mutant)
 		value.Set(copy)
-		return
+		return changed
 	}
+	changed := 0
 	switch value.Kind() {
 	case reflect.Struct:
 		for index := 0; index < value.NumField(); index++ {
-			mutateUnknown(value.Field(index), program, mutant, changed)
+			changed += mutateUnknown(value.Field(index), program, mutant)
 		}
 	case reflect.Slice:
 		for index := 0; index < value.Len(); index++ {
-			mutateUnknown(value.Index(index), program, mutant, changed)
+			changed += mutateUnknown(value.Index(index), program, mutant)
 		}
 	}
+	return changed
 }

@@ -23,7 +23,7 @@ import (
 // row names a ruled divergence (ruledBackendDivergences). Every row names the Node it was measured on, and
 // that has to be the Node the test runs, cloud/setup.sh's pin, or the rows are held to a Node they don't
 // name (Workers' should on #93w9rtz, Adamic's yes). A recorded CommonJS answer is held the same
-// way, to Node running the probe as a CommonJS script (onNodeCommonJS), the mode a bundle build answers
+// way, to Node running the probe as a CommonJS script (onNodeCommonJs), the mode a bundle build answers
 // for (#93w9rtz). A row whose columns are cleared lowers, and each backend must print Node's answer; a
 // Pending row stops as not yet, naming itself, and never prints. Mutants (d) and (p),
 // testdata/host_bindings/mutants.md: process folded Absent goes red here, and so does a CommonJS answer
@@ -57,7 +57,7 @@ func TestHostBindingsHeldToNode(test *testing.T) {
 	for _, row := range rows {
 		declared = append(declared, row.Name+"/"+row.Declaration.File)
 	}
-	version := onNodeCommonJS(test, "process.version")
+	version := onNodeCommonJs(test, "process.version")
 	if version.exitCode != 0 {
 		test.Fatalf("Node's version: exit %d, stderr %q", version.exitCode, version.stderr)
 	}
@@ -96,7 +96,7 @@ func TestHostBindingsHeldToNode(test *testing.T) {
 				)
 			}
 			if row.Node.CommonJS != "" {
-				script := onNodeCommonJS(test, "typeof "+row.Name)
+				script := onNodeCommonJs(test, "typeof "+row.Name)
 				if script.exitCode != 0 || string(script.stdout) != row.Node.CommonJS+"\n" {
 					test.Fatalf(
 						"Node, as a CommonJS script: exit %d, stdout %q, stderr %q, want the row's CommonJS typeof %q",
@@ -144,10 +144,10 @@ func TestHostBindingsHeldToNode(test *testing.T) {
 	}
 }
 
-// onNodeCommonJS is Node running console.log(<expression>) as a CommonJS script, node probe.cjs, the mode
+// onNodeCommonJs is Node running console.log(<expression>) as a CommonJS script, node probe.cjs, the mode
 // tsc's bundle _tsc.js runs in. A row's probe is its declaration and its typeof; the declaration is a
 // type alone, which stripping a .ts file's types erases, so the script is the probe's JavaScript.
-func onNodeCommonJS(test *testing.T, expression string) run {
+func onNodeCommonJs(test *testing.T, expression string) run {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "probe.cjs")
 	if writeError := os.WriteFile(path, []byte("console.log("+expression+");\n"), 0o644); writeError != nil {
@@ -156,12 +156,12 @@ func onNodeCommonJS(test *testing.T, expression string) run {
 	return execute(test, "node", path)
 }
 
-// onNodeCommonJS runs a CommonJS script, not a module: the module wrapper's names are defined there, and
+// onNodeCommonJs runs a CommonJS script, not a module: the module wrapper's names are defined there, and
 // none is in the ES module the oracle runs (#93w9rtz). Without this, a helper that ran an ES module would
 // hold every row's CommonJS answer to its ES one and pass.
 func TestNodeCommonJSProbeIsAScript(test *testing.T) {
 	test.Parallel()
-	script := onNodeCommonJS(test, "typeof require, typeof module, typeof exports, typeof __filename")
+	script := onNodeCommonJs(test, "typeof require, typeof module, typeof exports, typeof __filename")
 	if script.exitCode != 0 || string(script.stdout) != "function object object string\n" {
 		test.Fatalf(
 			"Node, as a CommonJS script: exit %d, stdout %q, stderr %q, want the module wrapper's names",
@@ -256,7 +256,7 @@ func TestHostBindingGlobalObjectRoadIsNotYet(test *testing.T) {
 }
 
 // generatorAgrees holds native, sanitized and JavaScript; this pin executes the same process row
-// fixture as a WASI command, with no permitted refusal (#zqz01vh, Adamic and Lower, Nov 8 2026).
+// fixture as a `WASI` command, with no permitted refusal (#zqz01vh, Adamic and Lower, Nov 8 2026).
 func TestHostBindingProcessWASIAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {

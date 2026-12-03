@@ -86,6 +86,7 @@ func TestFunctionBindRefusals(test *testing.T) {
 		"dynamic_bind":      "dynamic function descriptors",
 	} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/bind_refused/"+name+".a"),
 			)

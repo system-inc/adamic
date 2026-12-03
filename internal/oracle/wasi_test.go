@@ -15,7 +15,7 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-// TestWASIAgreesWithNode runs every ordinary fixture as a WASI command, as a family (families_test.go):
+// TestWASIAgreesWithNode runs every ordinary fixture as a `WASI` command, as a family (families_test.go):
 // TestWASIAgreesWithNode_000 and on each run the fixtures their shard owns.
 // Opt in with ADAMIC_ORACLE_WASI=1; these observations always run uncached.
 func runWASIAgreesShard(test *testing.T, shard int) {
@@ -116,7 +116,7 @@ func runWASIFixtures(test *testing.T, rows []int, mutate func(string, *ir.Progra
 				return
 			}
 			if fixture.path == "internal/oracle/testdata/host_stdout/closed.a" {
-				stdoutWASIClosedPipe(test, native.C(program))
+				stdoutWasiClosedPipe(test, native.C(program))
 			}
 			if wasiFixtureDifferenceError := wasiFixtureDifference(
 				test.Name(),
@@ -168,7 +168,7 @@ func wasiOracleCatchesMutant(test *testing.T, exit bool) {
 	if loweredError != nil {
 		test.Fatal(loweredError)
 	}
-	// A WASI oracle mutant needs a fresh Node witness, not native runtime cache identity.
+	// A `WASI` oracle mutant needs a fresh Node witness, not native runtime cache identity.
 	expected := onNodeWith(test, inputRun{}, path)
 	if exit {
 		if difference := disagreement(
@@ -212,7 +212,7 @@ func TestWASIRunnerCatchesMutants(test *testing.T) {
 		); writeError != nil {
 			test.Fatal(writeError)
 		}
-		ctx, command := bounded(
+		boundedContext, command := bounded(
 			test,
 			compiler,
 			"--target=wasm32-wasi",
@@ -223,7 +223,7 @@ func TestWASIRunnerCatchesMutants(test *testing.T) {
 			"-o",
 			binary,
 		)
-		if stdout, stderr, captureError := childguard.Capture(ctx, command); captureError != nil {
+		if stdout, stderr, captureError := childguard.Capture(boundedContext, command); captureError != nil {
 			test.Fatalf("probe build: %v\n%s%s", captureError, stdout, stderr)
 		}
 		return execute(

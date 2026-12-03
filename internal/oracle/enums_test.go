@@ -90,7 +90,10 @@ func TestEnumSemanticMutants(test *testing.T) {
 					program.Main[position] = declaration
 				}
 				if family == "const member" && program.Locals[declaration.Local].Name == "values" {
-					array := declaration.Value.(ir.ArrayLiteral)
+					array, isArray := declaration.Value.(ir.ArrayLiteral)
+					if !isArray {
+						test.Fatalf("values is declared as %#v, want an array literal", declaration.Value)
+					}
 					array.Elements[0] = ir.NumberConstant{Value: 1}
 					declaration.Value = array
 					program.Main[position] = declaration
@@ -162,12 +165,12 @@ func TestEnumCleanupMutant(test *testing.T) {
 	report, checkError := leakcheck.Check(leakcheck.Program{
 		C: code, Sanitized: binary, Counted: filepath.Join(test.TempDir(), "counted"),
 		Execute: func(environment []string, name string, arguments ...string) leakcheck.Run {
-			environment = append(
+			leakEnvironment := append(
 				environment,
 				"LSAN_OPTIONS=use_stacks=0:use_registers=0",
 				"UBSAN_OPTIONS=halt_on_error=1",
 			)
-			return leakRun(executeWith(test, environment, name, arguments...))
+			return leakRun(executeWith(test, leakEnvironment, name, arguments...))
 		},
 	})
 	if checkError != nil {

@@ -61,8 +61,8 @@ func assertParserConstructionSource(test *testing.T, name string) {
 	}
 	actual, binary := nativelyUncached(test, program)
 	for backend, got := range map[string]run{"native": actual, "JavaScript": onSliceJavaScript(test, program)} {
-		if d := disagreement(truth, got); d != "" {
-			test.Fatalf("%s: %s", backend, d)
+		if difference := disagreement(truth, got); difference != "" {
+			test.Fatalf("%s: %s", backend, difference)
 		}
 	}
 	if report := leaksUncached(test, program, binary); report != "" {
@@ -93,8 +93,8 @@ func TestParserConstructionUnsetUse(test *testing.T) {
 	want := run{stdout: []byte("true\n"), stderr: []byte("adamic: panic: " + message + "\n"), exitCode: 70}
 	actual, _ := nativelyUncached(test, program)
 	for backend, got := range map[string]run{"native": actual, "JavaScript": onSliceJavaScript(test, program)} {
-		if d := disagreement(want, got); d != "" {
-			test.Fatalf("%s: %s", backend, d)
+		if difference := disagreement(want, got); difference != "" {
+			test.Fatalf("%s: %s", backend, difference)
 		}
 	}
 	test.Log("undefined presence observation is accepted; declared string use stops naming field, factory and use")
@@ -119,8 +119,8 @@ func TestParserConstructionNullPlaceholderDelivered(test *testing.T) {
 	}
 	actual, binary := nativelyUncached(test, program)
 	for backend, got := range map[string]run{"native": actual, "JavaScript": onSliceJavaScript(test, program)} {
-		if d := disagreement(truth, got); d != "" {
-			test.Fatalf("%s: %s", backend, d)
+		if difference := disagreement(truth, got); difference != "" {
+			test.Fatalf("%s: %s", backend, difference)
 		}
 	}
 	if report := leaksUncached(test, program, binary); report != "" {

@@ -128,10 +128,13 @@ func countsFileCensus(root string) error {
 			if source, ok := countFixtureSources[key]; ok {
 				fixture = source
 			}
-			if info, statError := os.Stat(
-				filepath.Join(repository, filepath.FromSlash(fixture)),
-			); statError != nil || !info.Mode().IsRegular() {
-				return fmt.Errorf("%s has no fixture %s: %v", path, key, statError)
+			fixturePath := filepath.Join(repository, filepath.FromSlash(fixture))
+			info, statError := os.Stat(fixturePath)
+			if statError != nil {
+				return fmt.Errorf("%s has no fixture %s: %w", path, key, statError)
+			}
+			if !info.Mode().IsRegular() {
+				return fmt.Errorf("%s has no fixture %s: %s is not a regular file", path, key, fixturePath)
 			}
 			if _, readCountRowError := readCountRow(root, kind, key); readCountRowError != nil {
 				return fmt.Errorf("fixture %s needs counts file %s: %w", key, path, readCountRowError)

@@ -32,179 +32,6 @@ func reflectGetFixture(test *testing.T, name string) string {
 	return path
 }
 
-// Mutants, each its own run with the file restored by cmp: dynamic_slot's retain dropped (union.c), so
-// read_twice.a's string is freed under its holder and ASan reads freed memory; keyed_getter skipped
-// on an accessor, so getter.a's getter reads undefined; the Error message remap dropped, so
-// property_of.a's empty message reads undefined; record.c's number and boolean shapes swapped, so
-// records.a's booleans read as numbers; one closure dropped from union.c's prototype_methods, so
-// prototype_names.a reads that name as undefined; a closure made for each read in place of the
-// immortal one, so prototype_names.a's identities print false; json_decode.c's canonical shapes
-// marked host, so prototype_decoded.a stops natively at its first constructor; map_set.c's iterator
-// result shapes marked host, so prototype_runtime_plain.a stops natively at its map entry (a plain
-// shape's flag is what answers now, #ey7aysy, not its registration); dynamic_slot's representation
-// bytes read only for an object with a write order, as before #rany24c, so decoded_scalar_reads.a's
-// decoded number panics natively; directory.c's byte for a status's size dropped, so that row
-// panics; emptySpread's representation bytes dropped (reuse.go), so undefined_spread.a's absent
-// fields panic natively (#2ncah99); keyed_array_element boxing a number array's elements as
-// references, so array_reads.a's numbers are read as pointers natively; keyed_array's index bound
-// taken as <= length, so array_reads.a's reads at length read past the last element natively
-// (#ys4naww). #g187f1e's: one closure's length changed in dynamic_keyed_names.h, so
-// array_methods.a's map has the wrong length natively; an array's toString handed Object.prototype's
-// closure, so array_methods.a's toString is an object's natively; a closure made for each read in
-// place of the immortal one, so array_methods.a's map read twice isn't itself natively; the
-// helper's inherited-name answer dropped back to undefined, so array_methods.a's names read
-// undefined on the JavaScript backend; keyed_tuple_slot boxing every slot by dynamic_slot, so
-// tuple_reads.a's entries pairs panic natively, and boxing a runtime pair by its kinds before its
-// bytes, so tuple_maybe_set.a's undefined reads as a number natively; the emitter's registration of
-// a Map's pair shape dropped, so tuple_collections.a's map spread panics natively. #zhrjf2t's, a
-// matchAll iterator's: one closure's length changed in dynamic_keyed_names.h, so matchall_reads.a's
-// map has the wrong length natively; the iterator's input slot handed out, as before its stop, so
-// matchall_reads.a's input is a string natively; a closure made for each read in place of the
-// immortal one, so its next read twice isn't itself natively; the helper's iterator answer dropped,
-// and its RuntimeValue stop put back natively, so matchall_reads.a stops at next on each. #zhrjf2t's,
-// a Stats': one closure's length changed in dynamic_keyed_names.h, so stats_reads.a's isFile has the
-// wrong length natively; _fsFileMode answered from its slot, so stats_reads.a's reads a number
-// natively; size read through dynamic_slot rather than the shape's kind, so stats_reads.a panics
-// natively; the helper's Stats test dropped, so stats_reads.a stops at size on the JavaScript backend.
-// #6xfkdwj's, a Stats' every field: dev or ctime dropped from union.c's stats_held_names, so
-// stop_host_stats_field.a's dev or stop_host_stats_ctime.a's ctime reads undefined natively.
-// #xdcec18's, a function's length: union.c's closure arm stopping for length again, so
-// function_length.a stops at map natively; the helper answering length on neither a program's
-// AdamicClosure nor Node's own function, so function_length.a stops on the JavaScript backend; the
-// lowering counting every parameter, so its default and rest rows read 2; the lowering counting a
-// this parameter, so function_length_methods.a's this parameter row reads 1; and the emitter writing
-// 0 on the closure the canonical cache hands back, so its canonical row reads 0 natively. #xdcec18's,
-// a handed-out function's name: union.c's closure arm stopping for name again, so function_name.a
-// stops at map natively; the helper's Node function stopping for name again, so it stops there on
-// the JavaScript backend; Array's name written as constructor in dynamic_keyed_names.h, so its Array
-// constructor row reads constructor natively.
-func TestReflectGetAnswersAgreeWithNode(test *testing.T) {
-	test.Parallel()
-	for _, probe := range append([]struct{ file, stdout string }{
-		{"property_of.a", propertyOfAnswers},
-		{"read_twice.a", "namename\nname\n"},
-		{"getter.a", "getter: \"ENOENT\"\nabsent: undefined\n"},
-		{"records.a", "count: 3\nmissing: undefined\non: true\noff: false\nname: \"ada\"\nhere: 4\ngone: undefined\n"},
-		{"literal_method.a", "described\nfunction\n"},
-		{"prototype_object.a", "before\nfunction\n"},
-		{"prototype_record.a", "value\nfunction\n"},
-		{"prototype_names.a", prototypeNamesAnswers},
-		{"prototype_decoded.a", "1 function function true\n3 function\nfunction\nfunction true\n"},
-		{"prototype_runtime_plain.a", prototypeRuntimePlainAnswers},
-		{"decoded_scalar_reads.a", decodedScalarReadsAnswers},
-		{"undefined_spread.a", undefinedSpreadAnswers},
-		{
-			"spread_plain.a",
-			"constructor function\ngiven x number constructor function\nwidth number constructor function\n",
-		},
-		{"array_reads.a", arrayReadsAnswers},
-		{"stop_array.a", "before\nnumber\n"},
-		{"array_methods.a", arrayMethodsAnswers},
-		{"stop_array_method.a", "before\nfunction\n"},
-		{"tuple_reads.a", tupleReadsAnswers},
-		{"tuple_collections.a", tupleCollectionsAnswers},
-		{
-			"tuple_maybe_set.a",
-			"pair 0 0 undefined\npair 0 1 undefined\npair 0 length number 2\npair 1 0 number 4\npair 1 1 number 4\npair 1 length number 2\n",
-		},
-		{"stop_tuple.a", "before\nnumber\n"},
-		{"stop_tuple_indices.a", "before\nnumber\n"},
-		{"matchall_reads.a", matchAllReadsAnswers},
-		{"stop_host_matchall_input.a", "iterator\nundefined\n"},
-		{"stop_host_matchall_next.a", "iterator\nfunction\n"},
-		{"stats_reads.a", statsReadsAnswers},
-		{"function_length.a", functionLengthAnswers},
-		{"function_length_methods.a", functionLengthMethodsAnswers},
-		{"function_name.a", functionNameAnswers},
-		{"stop_function_length.a", "map function\nnumber\n"},
-		{"stop_function_length_iterator.a", "next function\nnumber\n"},
-		{"stop_host_object.a", "directory\nfunction\n"},
-		{"stop_host_stats_method.a", "directory\nfunction\n"},
-		{"stop_host_stats_size.a", "directory\nnumber\n"},
-		{"stop_host_stats_field.a", "directory\nnumber\n"},
-		{"stop_host_stats_ctime.a", "directory\nobject\n"},
-		{
-			"error_fields.a",
-			"code: \"ENOENT\"\nmessage: \"ENOENT: no such file or directory, open '/nonexistent-adamic-reflect-get/file'\"\ncaught foo: undefined\ncaught in: code yes message yes foo no\nerrorCode: \"ENOENT\"\ncoded code: \"ERR_INVALID_ARG_VALUE\"\ncoded name: \"TypeError\"\ncoded foo: undefined\ncoded in: code yes message yes foo no\nthrown: \"thrown\"\nname: \"Error\"\nthrown foo: undefined\nthrown in: message yes name yes foo no\n",
-		},
-	}, reflectGetFamily95Answers...) {
-		test.Run(probe.file, func(test *testing.T) {
-			test.Parallel()
-			path := reflectGetFixture(test, probe.file)
-			truth := onNode(test, path)
-			if difference := disagreement(run{stdout: []byte(probe.stdout)}, truth); difference != "" {
-				test.Fatalf(
-					"source Node: %s: exit %d, stdout %q, stderr %q",
-					difference,
-					truth.exitCode,
-					truth.stdout,
-					truth.stderr,
-				)
-			}
-			program, loweredError := lowered(test, path)
-			if loweredError != nil {
-				test.Fatalf("propertyOf must lower: %v", loweredError)
-			}
-			native, binary := natively(test, program)
-			for name, got := range map[string]run{
-				"native":     native,
-				"release":    released(test, program),
-				"javascript": onJavaScriptBackend(test, program),
-			} {
-				if difference := disagreement(truth, got); difference != "" {
-					test.Errorf(
-						"%s: %s: exit %d, stdout %q, stderr %q",
-						name,
-						difference,
-						got.exitCode,
-						got.stdout,
-						got.stderr,
-					)
-				}
-			}
-			if report := leaks(test, program, binary); report != "" {
-				test.Errorf("leaked: %s", report)
-			}
-		})
-	}
-}
-
-// A run-time key reads regexp indices through match provenance, including the
-// match handed out by a lazy iterator. Restoring the test of the own "input"
-// name in dynamic_keyed.go makes regexp_match_metadata.ts fail on JavaScript
-// with a TypeError. The exec match and the single-name controls stay green.
-func TestReflectGetRegExpMatchBrand(test *testing.T) {
-	test.Parallel()
-	for _, probe := range []struct{ file, stdout string }{
-		{"regexp_match_metadata.ts", "metadata\n"},
-		{"regexp_match_exec.a", "1\nabc\nobject\ntrue\n1\n2\n"},
-		{"regexp_match_single_metadata.ts", "text\nundefined\nundefined\nmetadata\n"},
-		{"regexp_match_producers.a", "1:2\nundefined\n0:1\n2:3\ntrue\n"},
-	} {
-		test.Run(probe.file, func(test *testing.T) {
-			test.Parallel()
-			path := reflectGetFixture(test, probe.file)
-			truth := onNode(test, path)
-			if difference := disagreement(run{stdout: []byte(probe.stdout)}, truth); difference != "" {
-				test.Fatalf("source Node: %s: %s", difference, optionsBaseShown(truth))
-			}
-			program, loweredError := lowered(test, path)
-			if loweredError != nil {
-				test.Fatalf("propertyOf must lower: %v", loweredError)
-			}
-			native, binary := natively(test, program)
-			for name, got := range map[string]run{"native": native, "javascript": onJavaScriptBackend(test, program)} {
-				if difference := disagreement(truth, got); difference != "" {
-					test.Errorf("%s: %s: %s", name, difference, optionsBaseShown(got))
-				}
-			}
-			if report := leaks(test, program, binary); report != "" {
-				test.Errorf("leaked: %s", report)
-			}
-		})
-	}
-}
-
 // propertyOfAnswers is what property_of.a prints on Node.
 const propertyOfAnswers = `code: "ENOENT"
 errorCode: "ENOENT"
@@ -566,6 +393,199 @@ written number 4
 cleared undefined
 `
 
+var reflectGetFamily95Answers = []struct{ file, stdout string }{
+	{"delegating_getter.a", "0\n"},
+	{"getter_reads_read_only_getter.a", "read only\n"},
+	{"getter_throw_literal_error.a", "Error: literal\n"},
+	{"getter_throw_read_type_error.a", "TypeError: read\n"},
+	{"getter_throws_caught.a", "caught getter\n42\n"},
+	{"ownership_arms.a", "42 42!\n"},
+	{"setter_only.a", "undefined\n"},
+	{"setter_only_override.a", "undefined\n"},
+	{"setter_only_inherited.a", "undefined\n"},
+	{"getter_delegate_field.a", "42\n"},
+	{"getter_method_override.a", "42\n"},
+	{"getter_key_loop.a", "field\ngetter\nundefined\n"},
+	// A box made inside a getter's view read is no allocation the caller's passes need to see (Adamic's amendment on
+	// #5np1c51): consumed in the getter's own body it's a temporary its emission frees, and returned it's the owned
+	// result the descriptor helper transfers. Both run here and sanitized in TestReflectGetAnswersAgreeWithNode.
+	{"getter_plain_union_field.ts", "true\n"},
+	{"getter_returns_boxed_union.ts", "1\n"},
+}
+
+// Mutants, each its own run with the file restored by cmp: dynamic_slot's retain dropped (union.c), so
+// read_twice.a's string is freed under its holder and ASan reads freed memory; keyed_getter skipped
+// on an accessor, so getter.a's getter reads undefined; the Error message remap dropped, so
+// property_of.a's empty message reads undefined; record.c's number and boolean shapes swapped, so
+// records.a's booleans read as numbers; one closure dropped from union.c's prototype_methods, so
+// prototype_names.a reads that name as undefined; a closure made for each read in place of the
+// immortal one, so prototype_names.a's identities print false; json_decode.c's canonical shapes
+// marked host, so prototype_decoded.a stops natively at its first constructor; map_set.c's iterator
+// result shapes marked host, so prototype_runtime_plain.a stops natively at its map entry (a plain
+// shape's flag is what answers now, #ey7aysy, not its registration); dynamic_slot's representation
+// bytes read only for an object with a write order, as before #rany24c, so decoded_scalar_reads.a's
+// decoded number panics natively; directory.c's byte for a status's size dropped, so that row
+// panics; emptySpread's representation bytes dropped (reuse.go), so undefined_spread.a's absent
+// fields panic natively (#2ncah99); keyed_array_element boxing a number array's elements as
+// references, so array_reads.a's numbers are read as pointers natively; keyed_array's index bound
+// taken as <= length, so array_reads.a's reads at length read past the last element natively
+// (#ys4naww). #g187f1e's: one closure's length changed in dynamic_keyed_names.h, so
+// array_methods.a's map has the wrong length natively; an array's toString handed Object.prototype's
+// closure, so array_methods.a's toString is an object's natively; a closure made for each read in
+// place of the immortal one, so array_methods.a's map read twice isn't itself natively; the
+// helper's inherited-name answer dropped back to undefined, so array_methods.a's names read
+// undefined on the JavaScript backend; keyed_tuple_slot boxing every slot by dynamic_slot, so
+// tuple_reads.a's entries pairs panic natively, and boxing a runtime pair by its kinds before its
+// bytes, so tuple_maybe_set.a's undefined reads as a number natively; the emitter's registration of
+// a Map's pair shape dropped, so tuple_collections.a's map spread panics natively. #zhrjf2t's, a
+// matchAll iterator's: one closure's length changed in dynamic_keyed_names.h, so matchall_reads.a's
+// map has the wrong length natively; the iterator's input slot handed out, as before its stop, so
+// matchall_reads.a's input is a string natively; a closure made for each read in place of the
+// immortal one, so its next read twice isn't itself natively; the helper's iterator answer dropped,
+// and its RuntimeValue stop put back natively, so matchall_reads.a stops at next on each. #zhrjf2t's,
+// a Stats': one closure's length changed in dynamic_keyed_names.h, so stats_reads.a's isFile has the
+// wrong length natively; _fsFileMode answered from its slot, so stats_reads.a's reads a number
+// natively; size read through dynamic_slot rather than the shape's kind, so stats_reads.a panics
+// natively; the helper's Stats test dropped, so stats_reads.a stops at size on the JavaScript backend.
+// #6xfkdwj's, a Stats' every field: dev or ctime dropped from union.c's stats_held_names, so
+// stop_host_stats_field.a's dev or stop_host_stats_ctime.a's ctime reads undefined natively.
+// #xdcec18's, a function's length: union.c's closure arm stopping for length again, so
+// function_length.a stops at map natively; the helper answering length on neither a program's
+// AdamicClosure nor Node's own function, so function_length.a stops on the JavaScript backend; the
+// lowering counting every parameter, so its default and rest rows read 2; the lowering counting a
+// this parameter, so function_length_methods.a's this parameter row reads 1; and the emitter writing
+// 0 on the closure the canonical cache hands back, so its canonical row reads 0 natively. #xdcec18's,
+// a handed-out function's name: union.c's closure arm stopping for name again, so function_name.a
+// stops at map natively; the helper's Node function stopping for name again, so it stops there on
+// the JavaScript backend; Array's name written as constructor in dynamic_keyed_names.h, so its Array
+// constructor row reads constructor natively.
+func TestReflectGetAnswersAgreeWithNode(test *testing.T) {
+	test.Parallel()
+	for _, probe := range append([]struct{ file, stdout string }{
+		{"property_of.a", propertyOfAnswers},
+		{"read_twice.a", "namename\nname\n"},
+		{"getter.a", "getter: \"ENOENT\"\nabsent: undefined\n"},
+		{"records.a", "count: 3\nmissing: undefined\non: true\noff: false\nname: \"ada\"\nhere: 4\ngone: undefined\n"},
+		{"literal_method.a", "described\nfunction\n"},
+		{"prototype_object.a", "before\nfunction\n"},
+		{"prototype_record.a", "value\nfunction\n"},
+		{"prototype_names.a", prototypeNamesAnswers},
+		{"prototype_decoded.a", "1 function function true\n3 function\nfunction\nfunction true\n"},
+		{"prototype_runtime_plain.a", prototypeRuntimePlainAnswers},
+		{"decoded_scalar_reads.a", decodedScalarReadsAnswers},
+		{"undefined_spread.a", undefinedSpreadAnswers},
+		{
+			"spread_plain.a",
+			"constructor function\ngiven x number constructor function\nwidth number constructor function\n",
+		},
+		{"array_reads.a", arrayReadsAnswers},
+		{"stop_array.a", "before\nnumber\n"},
+		{"array_methods.a", arrayMethodsAnswers},
+		{"stop_array_method.a", "before\nfunction\n"},
+		{"tuple_reads.a", tupleReadsAnswers},
+		{"tuple_collections.a", tupleCollectionsAnswers},
+		{
+			"tuple_maybe_set.a",
+			"pair 0 0 undefined\npair 0 1 undefined\npair 0 length number 2\npair 1 0 number 4\npair 1 1 number 4\npair 1 length number 2\n",
+		},
+		{"stop_tuple.a", "before\nnumber\n"},
+		{"stop_tuple_indices.a", "before\nnumber\n"},
+		{"matchall_reads.a", matchAllReadsAnswers},
+		{"stop_host_matchall_input.a", "iterator\nundefined\n"},
+		{"stop_host_matchall_next.a", "iterator\nfunction\n"},
+		{"stats_reads.a", statsReadsAnswers},
+		{"function_length.a", functionLengthAnswers},
+		{"function_length_methods.a", functionLengthMethodsAnswers},
+		{"function_name.a", functionNameAnswers},
+		{"stop_function_length.a", "map function\nnumber\n"},
+		{"stop_function_length_iterator.a", "next function\nnumber\n"},
+		{"stop_host_object.a", "directory\nfunction\n"},
+		{"stop_host_stats_method.a", "directory\nfunction\n"},
+		{"stop_host_stats_size.a", "directory\nnumber\n"},
+		{"stop_host_stats_field.a", "directory\nnumber\n"},
+		{"stop_host_stats_ctime.a", "directory\nobject\n"},
+		{
+			"error_fields.a",
+			"code: \"ENOENT\"\nmessage: \"ENOENT: no such file or directory, open '/nonexistent-adamic-reflect-get/file'\"\ncaught foo: undefined\ncaught in: code yes message yes foo no\nerrorCode: \"ENOENT\"\ncoded code: \"ERR_INVALID_ARG_VALUE\"\ncoded name: \"TypeError\"\ncoded foo: undefined\ncoded in: code yes message yes foo no\nthrown: \"thrown\"\nname: \"Error\"\nthrown foo: undefined\nthrown in: message yes name yes foo no\n",
+		},
+	}, reflectGetFamily95Answers...) {
+		test.Run(probe.file, func(test *testing.T) {
+			test.Parallel()
+			path := reflectGetFixture(test, probe.file)
+			truth := onNode(test, path)
+			if difference := disagreement(run{stdout: []byte(probe.stdout)}, truth); difference != "" {
+				test.Fatalf(
+					"source Node: %s: exit %d, stdout %q, stderr %q",
+					difference,
+					truth.exitCode,
+					truth.stdout,
+					truth.stderr,
+				)
+			}
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("propertyOf must lower: %v", loweredError)
+			}
+			native, binary := natively(test, program)
+			for name, got := range map[string]run{
+				"native":     native,
+				"release":    released(test, program),
+				"javascript": onJavaScriptBackend(test, program),
+			} {
+				if difference := disagreement(truth, got); difference != "" {
+					test.Errorf(
+						"%s: %s: exit %d, stdout %q, stderr %q",
+						name,
+						difference,
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+					)
+				}
+			}
+			if report := leaks(test, program, binary); report != "" {
+				test.Errorf("leaked: %s", report)
+			}
+		})
+	}
+}
+
+// A run-time key reads regexp indices through match provenance, including the
+// match handed out by a lazy iterator. Restoring the test of the own "input"
+// name in dynamic_keyed.go makes regexp_match_metadata.ts fail on JavaScript
+// with a TypeError. The exec match and the single-name controls stay green.
+func TestReflectGetRegExpMatchBrand(test *testing.T) {
+	test.Parallel()
+	for _, probe := range []struct{ file, stdout string }{
+		{"regexp_match_metadata.ts", "metadata\n"},
+		{"regexp_match_exec.a", "1\nabc\nobject\ntrue\n1\n2\n"},
+		{"regexp_match_single_metadata.ts", "text\nundefined\nundefined\nmetadata\n"},
+		{"regexp_match_producers.a", "1:2\nundefined\n0:1\n2:3\ntrue\n"},
+	} {
+		test.Run(probe.file, func(test *testing.T) {
+			test.Parallel()
+			path := reflectGetFixture(test, probe.file)
+			truth := onNode(test, path)
+			if difference := disagreement(run{stdout: []byte(probe.stdout)}, truth); difference != "" {
+				test.Fatalf("source Node: %s: %s", difference, optionsBaseShown(truth))
+			}
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("propertyOf must lower: %v", loweredError)
+			}
+			native, binary := natively(test, program)
+			for name, got := range map[string]run{"native": native, "javascript": onJavaScriptBackend(test, program)} {
+				if difference := disagreement(truth, got); difference != "" {
+					test.Errorf("%s: %s: %s", name, difference, optionsBaseShown(got))
+				}
+			}
+			if report := leaks(test, program, binary); report != "" {
+				test.Errorf("leaked: %s", report)
+			}
+		})
+	}
+}
+
 // reflectGetStops are the stop fixtures: what each prints before it stops, which stop and key, and
 // what Node prints running the source.
 var reflectGetStops = []struct{ file, stdout, stop, key, node string }{
@@ -796,6 +816,10 @@ func TestReflectGetPrivateMutantJavaScript(test *testing.T) {
 	test.Logf("private check dropped: JavaScript exit %d, stdout %q, stderr %q", got.exitCode, got.stdout, got.stderr)
 }
 
+// nullableArrayRefusal is unknownView's NotYet for an array with a nullable element held as a
+// reference.
+const nullableArrayRefusal = "an array with a nullable element viewed as unknown or object (null and undefined element tags)"
+
 // Every other Reflect.get stays NotYet, as it was on main, and so does a whole program with one class
 // getter the run-time read could call unseen, judged by its syntax: one that assigns, on a class the
 // read never reaches; one that calls; one that reads another getter; one that writes an object field
@@ -940,10 +964,6 @@ func TestReflectGetOtherShapesNotYet(test *testing.T) {
 	}
 }
 
-// nullableArrayRefusal is unknownView's NotYet for an array with a nullable element held as a
-// reference.
-const nullableArrayRefusal = "an array with a nullable element viewed as unknown or object (null and undefined element tags)"
-
 // hostErrors.ts as stage3 will carry it, 47's two helpers and propertyOf with Performance's message,
 // lowered as the census lowers a root, lowers whole.
 func TestPropertyOfHostErrorsLowers(test *testing.T) {
@@ -1021,27 +1041,7 @@ func TestReflectGetRefusesMaskedGetter(test *testing.T) {
 	}
 }
 
-var reflectGetFamily95Answers = []struct{ file, stdout string }{
-	{"delegating_getter.a", "0\n"},
-	{"getter_reads_read_only_getter.a", "read only\n"},
-	{"getter_throw_literal_error.a", "Error: literal\n"},
-	{"getter_throw_read_type_error.a", "TypeError: read\n"},
-	{"getter_throws_caught.a", "caught getter\n42\n"},
-	{"ownership_arms.a", "42 42!\n"},
-	{"setter_only.a", "undefined\n"},
-	{"setter_only_override.a", "undefined\n"},
-	{"setter_only_inherited.a", "undefined\n"},
-	{"getter_delegate_field.a", "42\n"},
-	{"getter_method_override.a", "42\n"},
-	{"getter_key_loop.a", "field\ngetter\nundefined\n"},
-	// A box made inside a getter's view read is no allocation the caller's passes need to see (Adamic's amendment on
-	// #5np1c51): consumed in the getter's own body it's a temporary its emission frees, and returned it's the owned
-	// result the descriptor helper transfers. Both run here and sanitized in TestReflectGetAnswersAgreeWithNode.
-	{"getter_plain_union_field.ts", "true\n"},
-	{"getter_returns_boxed_union.ts", "1\n"},
-}
-
-// The counted ABI uses one retain for a borrowed data slot and transfers a getter's owned
+// The counted binary interface uses one retain for a borrowed data slot and transfers a getter's owned
 // result. Counted builds also exercise the release path on a getter throw.
 func TestReflectGetFamily95(test *testing.T) {
 	test.Parallel()

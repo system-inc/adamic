@@ -83,8 +83,8 @@ func checkProgramRegionMode(test *testing.T, program *ir.Program, path string, e
 		BuildCounted: func(code, output string) error {
 			return programRegionBuild(test, code, output, native_runtime.Options{ProgramRegion: enabled, Count: true})
 		},
-		Execute: func(environment []string, name string, args ...string) leakcheck.Run {
-			return leakRun(executeWith(test, environment, name, args...))
+		Execute: func(environment []string, name string, arguments ...string) leakcheck.Run {
+			return leakRun(executeWith(test, environment, name, arguments...))
 		},
 	})
 	if checkError != nil {
@@ -102,15 +102,18 @@ func checkProgramRegionMode(test *testing.T, program *ir.Program, path string, e
 	); programRegionBuildError != nil {
 		test.Fatal(programRegionBuildError)
 	}
-	name, args := pinnedStack(countedBinary)
-	counted := execute(test, name, args...)
+	name, arguments := pinnedStack(countedBinary)
+	counted := execute(test, name, arguments...)
 	match := countsLine.FindSubmatch(counted.stderr)
 	if counted.exitCode != 0 || match == nil {
 		test.Fatalf("counts %d %s", counted.exitCode, counted.stderr)
 	}
 	counts := []int{}
 	for _, field := range match[1:] {
-		value, _ := strconv.Atoi(string(field))
+		value, parseError := strconv.Atoi(string(field))
+		if parseError != nil {
+			test.Fatal(parseError)
+		}
 		counts = append(counts, value)
 	}
 	if counts[0] != counts[1]+counts[5] {

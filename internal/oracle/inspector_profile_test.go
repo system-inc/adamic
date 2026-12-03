@@ -13,7 +13,7 @@ func init() {
 	}{"internal/oracle/testdata/node_inspector_profile_data.a", true, false})
 }
 
-// The ordinary families also hold this witness on release and WASI; this small
+// The ordinary families also hold this witness on release and `WASI`; this small
 // native/JavaScript unit is the named pin for an injected loud url check.
 func TestInspectorProfileDataAgreesWithNode(test *testing.T) {
 	test.Parallel()

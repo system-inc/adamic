@@ -1,6 +1,7 @@
 package oracle
 
 import (
+	"fmt"
 	"github.com/system-inc/adamic/internal/ir"
 	"reflect"
 	"testing"
@@ -65,6 +66,9 @@ func TestCheckedViewObjects(test *testing.T) {
 	}
 }
 
+// dropNestedView plants the skip-transitive-view mutant: the nested ready read loses its view marker.
+//
+// Mutates: program the caller's lowered program, which the caller runs again with the mutant planted in it.
 func dropNestedView(program *ir.Program) {
 	var rewrite func(reflect.Value) reflect.Value
 	rewrite = func(value reflect.Value) reflect.Value {
@@ -99,10 +103,20 @@ func dropNestedView(program *ir.Program) {
 			return value
 		}
 	}
-	program.Main = rewrite(reflect.ValueOf(program.Main)).Interface().([]ir.Statement)
+	rewrittenMain := rewrite(reflect.ValueOf(program.Main)).Interface()
+	mainStatements, isStatements := rewrittenMain.([]ir.Statement)
+	if !isStatements {
+		// Invariant: rewrite builds each value as the type it was given, and Main is a []ir.Statement.
+		panic(fmt.Sprintf("the rewritten main is a %T", rewrittenMain))
+	}
+	program.Main = mainStatements
 	for index := range program.Functions {
-		program.Functions[index].Body = rewrite(
-			reflect.ValueOf(program.Functions[index].Body),
-		).Interface().([]ir.Statement)
+		rewrittenBody := rewrite(reflect.ValueOf(program.Functions[index].Body)).Interface()
+		body, isBody := rewrittenBody.([]ir.Statement)
+		if !isBody {
+			// Invariant: rewrite builds each value as the type it was given, and a Body is a []ir.Statement.
+			panic(fmt.Sprintf("function %d's rewritten body is a %T", index, rewrittenBody))
+		}
+		program.Functions[index].Body = body
 	}
 }

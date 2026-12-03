@@ -2,6 +2,7 @@ package oracle
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -54,6 +55,7 @@ func TestHostConfigurationOracleReaders(test *testing.T) {
 	}
 	for _, reader := range []string{"status", "newline"} {
 		for _, mode := range []string{"unset", "selected", "unknown", "wrong-recorded"} {
+			// Not parallel: every subtest empties and then reads the one calls file the node stub appends to.
 			test.Run(reader+"/"+mode, func(test *testing.T) {
 				var rows []map[string]json.RawMessage
 				if decodeError := json.Unmarshal(original, &rows); decodeError != nil {
@@ -71,12 +73,20 @@ func TestHostConfigurationOracleReaders(test *testing.T) {
 					rows[index]["configuration"] = json.RawMessage(`{"name":"unknown-build"}`)
 				}
 				if mode == "wrong-recorded" {
-					var expected map[string]any
+					var expected map[string]json.RawMessage
 					if decodeError := json.Unmarshal(rows[index]["node"], &expected); decodeError != nil {
 						test.Fatal(decodeError)
 					}
-					expected["stdout"] = "wrong recorded bytes\n"
-					rows[index]["node"], _ = json.Marshal(expected)
+					wrongStdout, encodeError := json.Marshal("wrong recorded bytes\n")
+					if encodeError != nil {
+						test.Fatal(encodeError)
+					}
+					expected["stdout"] = wrongStdout
+					wrongNode, encodeError := json.Marshal(expected)
+					if encodeError != nil {
+						test.Fatal(encodeError)
+					}
+					rows[index]["node"] = wrongNode
 				}
 				encoded, encodeError := json.Marshal(rows)
 				if encodeError != nil {
@@ -162,14 +172,16 @@ func TestHostConfigurationOracleReaders(test *testing.T) {
 
 // writeExecutable writes a script the test then executes. A parallel test's fork
 // inherits every descriptor open at that moment until its child execs, and an exec of
-// a file still open for writing fails with ETXTBSY. So forks are held off until the
+// a file still open for writing fails with `ETXTBSY`. So forks are held off until the
 // writable descriptor is closed; a rename alone keeps the same inode.
 func writeExecutable(test *testing.T, path, script string) {
 	test.Helper()
 	var temporary string
 	defer func() {
 		if temporary != "" {
-			os.Remove(temporary)
+			if removeError := os.Remove(temporary); removeError != nil {
+				test.Error(removeError)
+			}
 		}
 	}()
 	func() {
@@ -181,12 +193,10 @@ func writeExecutable(test *testing.T, path, script string) {
 		}
 		temporary = file.Name()
 		if _, writeStringError := file.WriteString(script); writeStringError != nil {
-			file.Close()
-			test.Fatal(writeStringError)
+			test.Fatal(errors.Join(writeStringError, file.Close()))
 		}
 		if chmodError := file.Chmod(0o700); chmodError != nil {
-			file.Close()
-			test.Fatal(chmodError)
+			test.Fatal(errors.Join(chmodError, file.Close()))
 		}
 		if closeError := file.Close(); closeError != nil {
 			test.Fatal(closeError)

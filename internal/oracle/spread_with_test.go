@@ -105,12 +105,14 @@ func TestSpreadWithAgrees(test *testing.T) {
 				test.Fatalf("not a graph program that adopts: %d graph types", len(program.GraphTypes))
 			}
 			test.Run("native", func(test *testing.T) {
+				test.Parallel()
 				got := releasedUncached(test, program)
 				if difference := disagreement(truth, got); difference != "" {
 					test.Errorf("%s: exit %d, stdout %q, stderr %q", difference, got.exitCode, got.stdout, got.stderr)
 				}
 			})
 			test.Run("sanitized", func(test *testing.T) {
+				test.Parallel()
 				got, leaked, comparable := nativelyCheckingLeaks(test, program, true)
 				if leaked != "" {
 					test.Errorf("leaks: %s", leaked)
@@ -123,6 +125,7 @@ func TestSpreadWithAgrees(test *testing.T) {
 				}
 			})
 			test.Run("counted", func(test *testing.T) {
+				test.Parallel()
 				binary := filepath.Join(test.TempDir(), "counted")
 				if buildError := native.Build(code, binary, native_runtime.Options{Count: true}); buildError != nil {
 					test.Fatal(buildError)
@@ -144,6 +147,7 @@ func TestSpreadWithAgrees(test *testing.T) {
 				}
 			})
 			test.Run("javascript", func(test *testing.T) {
+				test.Parallel()
 				got := onJavaScriptBackend(test, program)
 				if difference := disagreement(truth, got); difference != "" {
 					test.Errorf("%s: exit %d, stdout %q, stderr %q", difference, got.exitCode, got.stdout, got.stderr)

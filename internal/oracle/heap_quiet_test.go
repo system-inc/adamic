@@ -193,12 +193,16 @@ func TestHeapQuietPoints(test *testing.T) {
 			)
 		}
 	}
-	released := func(stderr []byte) int {
+	released := func(test *testing.T, stderr []byte) int {
+		test.Helper()
 		match := regexp.MustCompile(`adamic: heap counts: released (\d+)`).FindSubmatch(stderr)
 		if match == nil {
 			return 0
 		}
-		value, _ := strconv.Atoi(string(match[1]))
+		value, parseError := strconv.Atoi(string(match[1]))
+		if parseError != nil {
+			test.Fatal(parseError)
+		}
 		return value
 	}
 	number := func(test *testing.T, pattern string, text []byte) int {
@@ -226,7 +230,7 @@ func TestHeapQuietPoints(test *testing.T) {
 				dropped,
 			)
 		}
-		if counted := execute(test, binary(test, program, true)); released(counted.stderr) == 0 {
+		if counted := execute(test, binary(test, program, true)); released(test, counted.stderr) == 0 {
 			test.Errorf("the counted build released no chunks: %s", counted.stderr)
 		}
 		test.Logf("dropped %d KB, idle %d KB", dropped, idle)
@@ -236,7 +240,7 @@ func TestHeapQuietPoints(test *testing.T) {
 		program, path := build(test, "fast timer churn", ".ts", heapQuietSources["fast timer churn"])
 		counted := execute(test, binary(test, program, true))
 		agrees(test, path, counted)
-		if count := released(counted.stderr); count != 0 {
+		if count := released(test, counted.stderr); count != 0 {
 			test.Errorf(
 				"a loop ticking every millisecond gave back %d chunks, want none: no wait of its reaches the quiet span",
 				count,
@@ -289,7 +293,7 @@ func TestHeapQuietPoints(test *testing.T) {
 		program, path := build(test, "parked workers", ".a", heapQuietWorkers)
 		counted := execute(test, binary(test, program, true))
 		agrees(test, path, counted)
-		if released(counted.stderr) == 0 {
+		if released(test, counted.stderr) == 0 {
 			test.Errorf("parked workers gave back no chunks: %s", counted.stderr)
 		}
 	})

@@ -29,6 +29,7 @@ func TestJSONStringifyRefusals(test *testing.T) {
 	}
 	for _, testCase := range cases {
 		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(test.TempDir(), "probe.ts")
 			if writeError := os.WriteFile(path, []byte(testCase.source), 0o600); writeError != nil {
 				test.Fatal(writeError)
@@ -83,7 +84,18 @@ func TestJSONStringifyOracleCatchesKeyOrder(test *testing.T) {
 	if loweredError != nil {
 		test.Fatal(loweredError)
 	}
-	call := program.Main[0].(ir.WriteLine).Value.(ir.Coalesce).Value.(ir.JSONStringify)
+	line, isWriteLine := program.Main[0].(ir.WriteLine)
+	if !isWriteLine {
+		test.Fatalf("want main to print first, got %#v", program.Main[0])
+	}
+	coalesce, isCoalesce := line.Value.(ir.Coalesce)
+	if !isCoalesce {
+		test.Fatalf("want the printed value to coalesce, got %#v", line.Value)
+	}
+	call, isStringify := coalesce.Value.(ir.JSONStringify)
+	if !isStringify {
+		test.Fatalf("want JSON.stringify coalesced, got %#v", coalesce.Value)
+	}
 	call.Schema.Fields[0], call.Schema.Fields[1] = call.Schema.Fields[1], call.Schema.Fields[0]
 	native, binary := natively(test, program)
 	if native.exitCode != 0 || len(native.stderr) != 0 {

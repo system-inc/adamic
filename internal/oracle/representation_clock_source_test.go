@@ -20,6 +20,7 @@ func init() {
 func TestRepresentationClockSourceMutant(test *testing.T) {
 	test.Parallel()
 	test.Run("clock-source-ignore-payload", func(test *testing.T) {
+		test.Parallel()
 		path, absolutePathError := filepath.Abs(filepath.Join(repository, representationClockSourceFixture))
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)

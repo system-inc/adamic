@@ -15,7 +15,10 @@ import (
 // required to succeed; only the corresponding fixture comparison kills it.
 func stdoutRuntimeMutant(test *testing.T, fixture, before, after, catcher string, closed bool) {
 	test.Helper()
-	path, _ := filepath.Abs("testdata/host_stdout/" + fixture + ".a")
+	path, absolutePathError := filepath.Abs("testdata/host_stdout/" + fixture + ".a")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	program, loweredError := lowered(test, path)
 	if loweredError != nil {
 		test.Fatal(loweredError)
@@ -63,14 +66,20 @@ func stdoutRuntimeMutant(test *testing.T, fixture, before, after, catcher string
 		if pipeError != nil {
 			test.Fatal(pipeError)
 		}
-		reader.Close()
+		if closeError := reader.Close(); closeError != nil {
+			test.Fatal(closeError)
+		}
 		stderr, createError := os.Create(filepath.Join(test.TempDir(), "stderr"))
 		if createError != nil {
 			test.Fatal(createError)
 		}
 		code := withStreams(test, writer, stderr, binary)
-		writer.Close()
-		stderr.Close()
+		if closeError := writer.Close(); closeError != nil {
+			test.Fatal(closeError)
+		}
+		if closeError := stderr.Close(); closeError != nil {
+			test.Fatal(closeError)
+		}
 		said, readError := os.ReadFile(stderr.Name())
 		if readError != nil {
 			test.Fatal(readError)

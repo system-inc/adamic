@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -82,7 +83,7 @@ func nodeResultKey(source, javascript, nodeVersion, context string) string {
 	return cacheKey("adamic-node-result-v1", ir.TypeTagFingerprint(), source, javascript, nodeVersion, context)
 }
 
-func (cache *resultCache) read(key string, value any) bool {
+func readCachedResult[T any](cache *resultCache, key string, value *T) bool {
 	contents, readError := os.ReadFile(filepath.Join(cache.directory, key+".json"))
 	if readError != nil {
 		return false
@@ -96,7 +97,7 @@ func (cache *resultCache) read(key string, value any) bool {
 	return json.Unmarshal(envelope.Value, value) == nil
 }
 
-func (cache *resultCache) write(test *testing.T, key string, value any) {
+func writeCachedResult[T any](test *testing.T, cache *resultCache, key string, value T) {
 	test.Helper()
 	encoded, encodeError := json.Marshal(value)
 	if encodeError != nil {
@@ -113,10 +114,11 @@ func (cache *resultCache) write(test *testing.T, key string, value any) {
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
+	// Ignored: after the rename the temporary name is gone, so this fails by design; otherwise a failed remove leaves
+	// only a stray dot file that no lookup reads.
 	defer os.Remove(temporary.Name())
 	if _, writeError := temporary.Write(contents); writeError != nil {
-		temporary.Close()
-		test.Fatal(writeError)
+		test.Fatal(errors.Join(writeError, temporary.Close()))
 	}
 	if closeError := temporary.Close(); closeError != nil {
 		test.Fatal(closeError)
@@ -141,11 +143,16 @@ func cachedResult[T any](test *testing.T, cache *resultCache, kind int, key stri
 func reusableResult[T any](test *testing.T, cache *resultCache, kind int, key string, execute func() T) T {
 	test.Helper()
 	value, _ := cache.locks.LoadOrStore(key, &sync.Mutex{})
-	lock := value.(*sync.Mutex)
+	lock, isMutex := value.(*sync.Mutex)
+	if !isMutex {
+		// Invariant: locks holds only what the LoadOrStore above stores, a *sync.Mutex for every key. This can run
+		// on a worker goroutine (TestGateCacheAtomicEvidence), where test.Fatal may not be called.
+		panic(fmt.Sprintf("cache lock for %s is a %T", key, value))
+	}
 	lock.Lock()
 	defer lock.Unlock()
 	var result T
-	if cache.read(key, &result) {
+	if readCachedResult(cache, key, &result) {
 		cache.hits[kind].Add(1)
 		test.Logf("gate cache %s hit", resultKinds[kind])
 		return result
@@ -156,7 +163,7 @@ func reusableResult[T any](test *testing.T, cache *resultCache, kind int, key st
 	// Never publish a result after a harness failure. Failed observations may still be compared by
 	// the caller; they remain evidence, and every cached observation is compared again on a hit.
 	if !test.Failed() {
-		cache.write(test, key, result)
+		writeCachedResult(test, cache, key, result)
 	}
 	return result
 }
@@ -175,9 +182,9 @@ var gateError error
 func identity(test *testing.T) gateIdentity {
 	test.Helper()
 	gateOnce.Do(func() {
-		directory, err := os.UserCacheDir()
-		if err != nil {
-			gateError = err
+		directory, cacheDirectoryError := os.UserCacheDir()
+		if cacheDirectoryError != nil {
+			gateError = cacheDirectoryError
 			return
 		}
 		gate.cache = &resultCache{directory: filepath.Join(directory, "adamic", "gate")}
@@ -304,7 +311,11 @@ func sourceIdentity(test *testing.T, path string) string {
 		value, ok := sourceImports.Load(cacheKey(absolute, string(contents)))
 		var imports []string
 		if ok {
-			imports = value.([]string)
+			remembered, isImports := value.([]string)
+			if !isImports {
+				test.Fatalf("sourceImports holds a %T for %s, where rememberImports stores []string", value, absolute)
+			}
+			imports = remembered
 		} else {
 			program, loadError := load.Load([]string{absolute})
 			if loadError != nil {
@@ -383,13 +394,19 @@ var probeRuns sync.Map // test name -> evidence for input/permission protocols
 
 func rememberRun(test *testing.T, result run) {
 	if value, ok := probeRuns.Load(test.Name()); ok {
-		evidence := value.(*probeEvidence)
+		evidence, isEvidence := value.(*probeEvidence)
+		if !isEvidence {
+			test.Fatalf("probeRuns holds a %T for %s, and cacheProbe stores only *probeEvidence", value, test.Name())
+		}
 		evidence.Runs = append(evidence.Runs, record(result))
 	}
 }
 func rememberLeak(test *testing.T, leak string) {
 	if value, ok := probeRuns.Load(test.Name()); ok {
-		evidence := value.(*probeEvidence)
+		evidence, isEvidence := value.(*probeEvidence)
+		if !isEvidence {
+			test.Fatalf("probeRuns holds a %T for %s, and cacheProbe stores only *probeEvidence", value, test.Name())
+		}
 		evidence.Leaks = append(evidence.Leaks, []byte(leak))
 	}
 }
@@ -440,14 +457,16 @@ func cacheProbe(test *testing.T, path string, program *ir.Program, external stri
 		execute()
 		return
 	}
-	if program == nil {
+	sourcePath := path
+	probedProgram := program
+	if probedProgram == nil {
 		absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)
 		}
-		path = absolute
+		sourcePath = absolute
 		var loweredError error
-		program, loweredError = lowered(test, path)
+		probedProgram, loweredError = lowered(test, sourcePath)
 		if loweredError != nil {
 			test.Fatal(loweredError)
 		}
@@ -456,11 +475,11 @@ func cacheProbe(test *testing.T, path string, program *ir.Program, external stri
 	context := cacheKey(
 		given.context,
 		test.Name(),
-		sourceIdentity(test, path),
-		javascript.JavaScript(program),
+		sourceIdentity(test, sourcePath),
+		javascript.JavaScript(probedProgram),
 		external,
 	)
-	key := nativeResultKey(native.C(program), cacheKey(given.libraries[:]...), given.nodeVersion, context)
+	key := nativeResultKey(native.C(probedProgram), cacheKey(given.libraries[:]...), given.nodeVersion, context)
 	evidence := cachedResult(test, given.cache, checkedProbes, key, func() probeEvidence {
 		evidence := &probeEvidence{}
 		probeRuns.Store(test.Name(), evidence)
@@ -480,12 +499,14 @@ func TestMain(main *testing.M) {
 	// rows; publish their individual files only after every selected test succeeds.
 	if *updateCounts && status == 0 {
 		if writeCountsError := writeCounts(); writeCountsError != nil {
+			// Ignored: status becomes 1 on the next line whatever this print returns, so the run fails either way.
 			fmt.Println(writeCountsError)
 			status = 1
 		}
 	}
 	if gate.cache != nil {
 		for index, kind := range resultKinds {
+			// Ignored: the counts are a note for a reader of the log, and the run's status rests on none of them.
 			fmt.Printf(
 				"gate cache: %s hits=%d misses=%d\n",
 				kind,

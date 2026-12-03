@@ -21,7 +21,7 @@ func init() {
 }
 
 // The named and in-place generators yield the same items. Compare the whole
-// source with Node on each backend, including WASI when explicitly enabled.
+// source with Node on each backend, including `WASI` when explicitly enabled.
 func TestYieldResultUnwrapAgrees(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(
@@ -40,6 +40,7 @@ func TestYieldResultUnwrapAgrees(test *testing.T) {
 	}
 	for _, backend := range []string{"native", "sanitized", "javascript", "wasi"} {
 		test.Run(backend, func(test *testing.T) {
+			test.Parallel()
 			var got run
 			switch backend {
 			case "native":

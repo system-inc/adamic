@@ -40,6 +40,7 @@ func TestJSONCheckedIRGobRoundTrip(test *testing.T) {
 	}
 	for _, path := range paths {
 		test.Run(filepath.Base(path), func(test *testing.T) {
+			test.Parallel()
 			source, loadError := load.Load([]string{path})
 			if loadError != nil {
 				test.Fatal(loadError)

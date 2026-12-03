@@ -255,10 +255,8 @@ func checkSearchShrinkMutant(test *testing.T, mutant string) {
 			if disagreement(want, got) != "exit codes differ" {
 				test.Fatalf("%s missing check escaped: %+v", backend, got)
 			}
-		} else {
-			if got.exitCode != 70 || disagreement(truth, got) != "exit codes differ" {
-				test.Fatalf("%s old stop escaped: %+v", backend, got)
-			}
+		} else if got.exitCode != 70 || disagreement(truth, got) != "exit codes differ" {
+			test.Fatalf("%s old stop escaped: %+v", backend, got)
 		}
 		test.Logf(
 			"%s caught %s by exit code: exit=%d stdout=%q stderr=%q",

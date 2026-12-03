@@ -46,7 +46,10 @@ func TestFieldReadinessRepresentation(test *testing.T) {
 			}
 		}
 		if !assigned {
-			line := program.Main[1].(ir.WriteLine)
+			line, isWriteLine := program.Main[1].(ir.WriteLine)
+			if !isWriteLine {
+				test.Fatalf("want main's second statement to print, got %#v", program.Main[1])
+			}
 			line.Value = ir.NumberToString{Value: ir.Property{Object: object, Name: "value", Of: ir.Number}}
 			program.Main[1] = line
 			mutant, _ := nativelyUncached(test, program)

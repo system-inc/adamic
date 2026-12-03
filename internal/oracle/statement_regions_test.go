@@ -26,6 +26,7 @@ func TestStatementRegionsAreUsed(test *testing.T) {
 		"call_targets_region.a",         // Resolved call targets feed fresh values to region-safe consumers.
 	} {
 		test.Run(fixture, func(test *testing.T) {
+			test.Parallel()
 			path := "internal/oracle/testdata/" + fixture
 			fields, ok := rows[path]
 			if !ok {

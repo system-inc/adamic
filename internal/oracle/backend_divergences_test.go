@@ -37,22 +37,22 @@ func noJavaScriptPlugins(path string) string {
 		"': a native Adamic program can't run JavaScript; run it on Node to load modules at run time"
 }
 
-// requireInESModule is what Node gives the source of a fixture that calls require: it runs every
+// requireInEsModule is what Node gives the source of a fixture that calls require: it runs every
 // program as an ES module (oracle/node.mjs), where require isn't defined. A catch sees the first
 // line, and Node adds the rest to the message as an uncaught one leaves the module.
-const requireInESModule = "ReferenceError: require is not defined"
+const requireInEsModule = "ReferenceError: require is not defined"
 
 // backendDivergencesPath is the ruled rows' one home, a data file, since the admission delta
 // (cmd/adamic-admission-delta) reads the same rows (#tqm95v6). Only Adamic adds a row.
 const backendDivergencesPath = "internal/oracle/testdata/backend_divergences.json"
 
-// backendDivergencesJSON is that file, compiled into the test binary, so the rows never depend on the
+// backendDivergencesJson is that file, compiled into the test binary, so the rows never depend on the
 // working directory the binary runs from: stage3's fixture hook builds this package's test binary
 // (stage3/build-hook.py) and runs it from the repository root, where a read of repository's "../.."
 // points outside the checkout (Emit's red on #tqm95v6). A missing file fails the build.
 //
 //go:embed testdata/backend_divergences.json
-var backendDivergencesJSON []byte
+var backendDivergencesJson []byte
 
 // Only these exact fixtures have ruled differences. Each side remains pinned:
 // membership never excuses an arbitrary exit, diagnostic or output change. A row whose node is set
@@ -68,7 +68,7 @@ var backendDivergencesJSON []byte
 var ruledBackendDivergences = func() []ruledBackendDivergence {
 	rows, parseRuledBackendDivergencesError := parseRuledBackendDivergences(
 		backendDivergencesPath,
-		backendDivergencesJSON,
+		backendDivergencesJson,
 	)
 	if parseRuledBackendDivergencesError != nil {
 		panic(parseRuledBackendDivergencesError)
@@ -295,9 +295,9 @@ func TestRuledBackendDivergencesSayTheMeasuredErrors(test *testing.T) {
 		}
 		if row.node == nil || !strings.Contains(
 			string(row.node.stdout)+string(row.node.stderr),
-			strings.TrimPrefix(requireInESModule, "ReferenceError: "),
+			strings.TrimPrefix(requireInEsModule, "ReferenceError: "),
 		) {
-			test.Errorf("%s: Node's outcome doesn't say %q", row.fixture, requireInESModule)
+			test.Errorf("%s: Node's outcome doesn't say %q", row.fixture, requireInEsModule)
 		}
 	}
 	for name := range families {
@@ -349,7 +349,7 @@ func TestRuledBackendDivergencesLoadFromAnyWorkingDirectory(test *testing.T) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	if !bytes.Equal(file, backendDivergencesJSON) {
+	if !bytes.Equal(file, backendDivergencesJson) {
 		test.Fatalf("the embedded rows aren't %s's bytes", backendDivergencesPath)
 	}
 	command := exec.Command(os.Args[0], "-test.run=^TestRuledBackendDivergencesRefuseAnEmptyRuling$", "-test.count=1")

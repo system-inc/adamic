@@ -37,13 +37,6 @@ func realNestedFixture(name string) string {
 	return "stage3/fixtures/nested-functions/" + name + extension
 }
 
-func errorText(sourceError error) string {
-	if sourceError == nil {
-		return ""
-	}
-	return sourceError.Error()
-}
-
 // The newly closed recursive constituent gap must retain the source's count,
 // not merely compile. This mutant produces valid C and has no leak or sanitizer failure.
 func TestClosedNestedConstituentMutant(test *testing.T) {

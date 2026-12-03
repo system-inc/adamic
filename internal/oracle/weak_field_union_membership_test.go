@@ -14,6 +14,7 @@ func TestWeakFieldUnionMembership(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"members", "mismatch", "decoder"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/weak_field_union_membership", name+".ts"),
 			)

@@ -10,7 +10,7 @@ import (
 )
 
 // A private method belongs to its declaring class even when called on a derived receiver.
-// Both methods have the same ABI, so confusing their owners must be caught by Node output.
+// Both methods have the same binary interface, so confusing their owners must be caught by Node output.
 func TestPrivateGenericMethodOwnerMutant(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(

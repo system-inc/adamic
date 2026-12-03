@@ -81,9 +81,9 @@ func TestCheckedNonNullTypeScript(test *testing.T) {
 			if name == "undefined" {
 				changes := 0
 				mutate := func(node any) any {
-					if value, ok := node.(ir.Coalesce); ok && value.Panic != nil {
+					if coalesce, ok := node.(ir.Coalesce); ok && coalesce.Panic != nil {
 						changes++
-						return value.Value
+						return coalesce.Value
 					}
 					return node
 				}

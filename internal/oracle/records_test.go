@@ -45,6 +45,7 @@ func TestRecordJavaScriptAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"operations", "ownership", "for_in", "census", "scalars", "optional"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/records_"+name+".a"),
 			)

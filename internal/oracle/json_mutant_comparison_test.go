@@ -28,7 +28,7 @@ func jsonMutantComparisonFailure(truth, got run) string {
 	return fmt.Sprintf("Node side differed: %s (%s)", diff, failure)
 }
 
-func requireJSONMutantCaught(test *testing.T, truth, got run) {
+func requireJsonMutantCaught(test *testing.T, truth, got run) {
 	test.Helper()
 	if failure := jsonMutantComparisonFailure(truth, got); failure != "" {
 		test.Fatal(failure)
@@ -72,6 +72,7 @@ func TestJSONMutantComparisonDiagnostics(test *testing.T) {
 	}
 	for _, testCase := range cases {
 		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
 			if got := jsonMutantComparisonFailure(testCase.truth, testCase.got); got != testCase.want {
 				test.Fatalf("got %q, want %q", got, testCase.want)
 			}

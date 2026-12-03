@@ -130,7 +130,7 @@ var intlCollatorStops = []struct{ file, stdout, message, node string }{
 	{"locale_malformed.a", "undefined object\n", ir.IntlCollatorLocaleStop, "undefined object\nmalformed RangeError\n"},
 	{"locale_variable.a", "locale en\n", ir.IntlCollatorLocaleStop, "locale en\ncollator object\n"},
 	// Pin 7, Object.keys, which stops in the keyless host form and never lists compare. Mutant:
-	// library_intl.c's shape left plain (NULL methods), so native answers from its slots.
+	// library_intl.c's shape left plain (`NULL` methods), so native answers from its slots.
 	{"own_keys.a", "collator\n", ir.DynamicKeysStop, "collator\nkeys []\n"},
 	// Pin 7, an in test of compare, true on Node, which stops in the host form keyed on compare. Its
 	// mutant is own_keys.a's: the shape left plain, so native answers from its slot.

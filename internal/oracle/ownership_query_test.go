@@ -82,9 +82,7 @@ func ownershipProduct(test *testing.T, tsan bool) string {
 		Name:  fmt.Sprintf("ownership-query-native-%t", tsan),
 		Files: append(compilerinputs.Lowering(), "internal/oracle/ownership_query_test.go"),
 	}
-	for _, path := range ownershipProvenPaths {
-		inputs.Files = append(inputs.Files, path)
-	}
+	inputs.Files = append(inputs.Files, ownershipProvenPaths...)
 	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(options, "ADAMIC_CANONICAL_CLOSURES")
 	if runtimeRequestForError != nil {
 		test.Fatal(runtimeRequestForError)

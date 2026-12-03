@@ -22,7 +22,7 @@ import (
 )
 
 // fsWatchFixtures are held to Node on native under the sanitizers and on the JavaScript backend
-// here, and run in the ordinary native, JavaScript, gob and counted families too; WASI refuses their
+// here, and run in the ordinary native, JavaScript, gob and counted families too; `WASI` refuses their
 // host entry by name (wasi_refusals_test.go). Each does its file system work before the loop runs, so
 // both runtimes read the same inotify queue, and each hears from one watcher, since Node doesn't
 // define the order across watchers in one turn. The rename row of Node's measured table is the C
@@ -67,6 +67,11 @@ type fsWatchMutation struct {
 	name, fixture, file, before, after, catcher, stop string
 	deadline                                          bool
 }
+
+const (
+	fsWatchOtherEventStop = "adamic: panic: NotYet: FSWatcher.on with an event other than 'error'\n"
+	fsWatchAfterCloseStop = "adamic: panic: NotYet: FSWatcher.on through a structural view after close\n"
+)
 
 // fsWatchMutations are real edits to the runtime file each names, each turning its named pin red.
 var fsWatchMutations = []fsWatchMutation{
@@ -143,11 +148,6 @@ var fsWatchMutations = []fsWatchMutation{
 		false,
 	},
 }
-
-const (
-	fsWatchOtherEventStop = "adamic: panic: NotYet: FSWatcher.on with an event other than 'error'\n"
-	fsWatchAfterCloseStop = "adamic: panic: NotYet: FSWatcher.on through a structural view after close\n"
-)
 
 func fsWatchProduct(test *testing.T, fixture, variant string) string {
 	test.Helper()

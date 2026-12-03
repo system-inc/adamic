@@ -40,6 +40,7 @@ func qualifiedPredicateAgreement(test *testing.T, shape string) {
 	test.Helper()
 	for _, suffix := range []string{"_truth", "_lie"} {
 		test.Run(shape+suffix, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/predicate_qualified", shape+suffix, "main.ts"),
 			)
@@ -51,8 +52,8 @@ func qualifiedPredicateAgreement(test *testing.T, shape string) {
 			if shape == "false_read" && suffix == "_lie" {
 				sourceOut = "called\nundefined\n"
 			}
-			if d := disagreement(run{stdout: []byte(sourceOut)}, node); d != "" {
-				test.Fatal("source Node: " + d)
+			if difference := disagreement(run{stdout: []byte(sourceOut)}, node); difference != "" {
+				test.Fatal("source Node: " + difference)
 			}
 			program, loweredError := lowered(test, path)
 			if loweredError != nil {
@@ -87,12 +88,12 @@ func qualifiedPredicateAgreement(test *testing.T, shape string) {
 							got.stderr,
 						)
 					}
-				} else if d := disagreement(node, got); d != "" {
-					test.Error(backend.name + ": " + d)
+				} else if difference := disagreement(node, got); difference != "" {
+					test.Error(backend.name + ": " + difference)
 				}
 			}
-			if d := disagreement(js, native); d != "" {
-				test.Fatal("ASan/UBSan native: " + d)
+			if difference := disagreement(js, native); difference != "" {
+				test.Fatal("ASan/UBSan native: " + difference)
 			}
 		})
 	}
@@ -140,19 +141,19 @@ func TestQualifiedPredicateVoidOverloadDoesNotCheck(test *testing.T) {
 		test.Fatal(absolutePathError)
 	}
 	node := onNode(test, path)
-	if d := disagreement(run{stdout: []byte("called\nafter\n")}, node); d != "" {
-		test.Fatal(d)
+	if difference := disagreement(run{stdout: []byte("called\nafter\n")}, node); difference != "" {
+		test.Fatal(difference)
 	}
 	program, loweredError := lowered(test, path)
 	if loweredError != nil {
 		test.Fatal(loweredError)
 	}
 	js := onJavaScriptBackend(test, program)
-	if d := disagreement(node, js); d != "" {
-		test.Fatal(d)
+	if difference := disagreement(node, js); difference != "" {
+		test.Fatal(difference)
 	}
 	native, _ := nativelyUncached(test, program)
-	if d := disagreement(node, native); d != "" {
-		test.Fatal(d)
+	if difference := disagreement(node, native); difference != "" {
+		test.Fatal(difference)
 	}
 }

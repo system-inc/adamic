@@ -50,7 +50,10 @@ func TestCheckedViewV2ReadsAfterWrites(test *testing.T) {
 // "views-v3: array element kind" and this goes red (internal/lower/view_elements.mutants.md).
 func TestCheckedViewV2ArrayArmBoundary(test *testing.T) {
 	test.Parallel()
-	path, _ := filepath.Abs("../../stage3/interface-downcasts/v2/array-arm.a")
+	path, absolutePathError := filepath.Abs("../../stage3/interface-downcasts/v2/array-arm.a")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	_, loweredError := lowered(test, path)
 	if refused, ok := loweredError.(*lower.Refused); !ok ||
 		!strings.Contains(refused.What, "a downcast to View whose tag test is vacuous") {

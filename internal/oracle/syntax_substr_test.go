@@ -63,7 +63,10 @@ func TestSyntaxSubstrMutants(test *testing.T) {
 						}
 						if name == "length-clamp" && node.Function == "min" && len(node.Arguments) == 2 {
 							if _, remainder := node.Arguments[1].(ir.Binary); remainder {
-								maximum := node.Arguments[0].(ir.MathCall)
+								maximum, isMathCall := node.Arguments[0].(ir.MathCall)
+								if !isMathCall {
+									test.Fatalf("want a Math call first in Math.min, got %#v", node.Arguments[0])
+								}
 								changed = true
 								return maximum.Arguments[0]
 							}
@@ -83,7 +86,11 @@ func TestSyntaxSubstrMutants(test *testing.T) {
 						}
 					case ir.StringCall:
 						if name == "length-not-end" && node.Method == "slice" {
-							node.Arguments[1] = node.Arguments[1].(ir.Binary).Right
+							end, isBinary := node.Arguments[1].(ir.Binary)
+							if !isBinary {
+								test.Fatalf("want slice's end a binary expression, got %#v", node.Arguments[1])
+							}
+							node.Arguments[1] = end.Right
 							changed = true
 							return node
 						}

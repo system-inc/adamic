@@ -621,11 +621,11 @@ func execute(test *testing.T, name string, arguments ...string) run {
 // name wins, so a sanitizer setting here can't be overridden by one inherited from the shell.
 func executeWith(test *testing.T, environment []string, name string, arguments ...string) run {
 	test.Helper()
-	ctx, command := bounded(test, name, arguments...)
+	boundedContext, command := bounded(test, name, arguments...)
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(boundedContext, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		test.Fatalf("running %s: %v", name, captureError)
@@ -790,6 +790,10 @@ func leakRun(result run) leakcheck.Run {
 	return leakcheck.Run{Stdout: result.stdout, Stderr: result.stderr, ExitCode: result.exitCode}
 }
 
+// javaScriptNumber is a positive number as JavaScript's String writes it: Infinity, digits with an
+// optional fraction, and an optional exponent with its sign (1e+300, 1.5e-7).
+const javaScriptNumber = `(?:Infinity|[0-9]+(?:\.[0-9]+)?(?:e[+-][0-9]+)?)`
+
 // timeoutWarningLine is one of the three first lines Node's Timeout writes for a delay it makes 1 ms,
 // whole: NaN, a negative number or one past 2^31 - 1, the number as JavaScript's String writes it.
 // Each process prints its own id there, Node's and native's (timers_impl.h) and the sanitized and
@@ -806,10 +810,6 @@ var timeoutWarningLine = regexp.MustCompile(
 		javaScriptNumber +
 		` does not fit into a 32-bit signed integer)\.)$`,
 )
-
-// javaScriptNumber is a positive number as JavaScript's String writes it: Infinity, digits with an
-// optional fraction, and an optional exponent with its sign (1e+300, 1.5e-7).
-const javaScriptNumber = `(?:Infinity|[0-9]+(?:\.[0-9]+)?(?:e[+-][0-9]+)?)`
 
 // stderrCompared is stderr as disagreement compares it: each timeout warning line's process id made
 // one token.

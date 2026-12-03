@@ -21,20 +21,23 @@ import (
 func stdoutIsTTYAgreement(test *testing.T, transport string) {
 	test.Helper()
 	path, binary, js := sanitized(test, "internal/oracle/testdata/host_stdout/istty.a")
-	loader, _ := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+	loader, loaderPathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+	if loaderPathError != nil {
+		test.Fatal(loaderPathError)
+	}
 	node, pathError := toolchain.Path("node")
 	if pathError != nil {
 		test.Fatal(pathError)
 	}
 	variants := []struct {
-		name string
-		args []string
+		name      string
+		arguments []string
 	}{
 		{node, []string{"--disable-warning=ExperimentalWarning", loader, path}},
 		{binary, nil},
 		{node, []string{"--disable-warning=ExperimentalWarning", loader, js}},
 	}
-	// The stock units always compare Node/native/JS. WASI is the existing
+	// The stock units always compare Node/native/JS. `WASI` is the existing
 	// opt-in oracle overlay, rather than a tool prerequisite for those units.
 	overlay := wasitest.Leg(test, "ADAMIC_ORACLE_WASI", "the "+transport+" overlay on wasm32-wasi")
 	if overlay {
@@ -50,16 +53,19 @@ func stdoutIsTTYAgreement(test *testing.T, transport string) {
 		); buildError != nil {
 			test.Fatal(buildError)
 		}
-		wasi, _ := filepath.Abs(filepath.Join(repository, "oracle/wasi.mjs"))
+		wasi, wasiPathError := filepath.Abs(filepath.Join(repository, "oracle/wasi.mjs"))
+		if wasiPathError != nil {
+			test.Fatal(wasiPathError)
+		}
 		variants = append(variants, struct {
-			name string
-			args []string
+			name      string
+			arguments []string
 		}{node, []string{"--disable-warning=ExperimentalWarning", wasi, wasm}})
 	}
 	test.Logf("%s: comparing %d backends (WASI overlay %t)", transport, len(variants), overlay)
 	var truth run
 	for index, variant := range variants {
-		got := stdoutIsTTYRun(test, transport, variant.name, variant.args...)
+		got := stdoutIsTTYRun(test, transport, variant.name, variant.arguments...)
 		if index == 0 {
 			truth = got
 			expected := "undefined false true\n"
@@ -70,32 +76,32 @@ func stdoutIsTTYAgreement(test *testing.T, transport string) {
 			if truth.exitCode != 0 || string(truth.stderr) != expected {
 				test.Fatalf("Node %s witness changed: %+v", transport, truth)
 			}
-		} else if d := disagreement(truth, got); d != "" {
-			test.Fatalf("backend %d, %s: %s; Node %+v; got %+v", index, transport, d, truth, got)
+		} else if difference := disagreement(truth, got); difference != "" {
+			test.Fatalf("backend %d, %s: %s; Node %+v; got %+v", index, transport, difference, truth, got)
 		}
 	}
 }
 
-func stdoutIsTTYRun(test *testing.T, transport, name string, args ...string) run {
+func stdoutIsTTYRun(test *testing.T, transport, name string, arguments ...string) run {
 	test.Helper()
 	if transport == "pty" {
 		quote := func(text string) string { return "'" + strings.ReplaceAll(text, "'", "'\"'\"'") + "'" }
 		words := []string{quote(name)}
-		for _, text := range args {
+		for _, text := range arguments {
 			words = append(words, quote(text))
 		}
 		// Separate stderr before script joins its child's streams into the pty.
 		// This leaves the same data channels as the other transport comparisons.
 		errorFile := filepath.Join(test.TempDir(), "stderr")
 		command := strings.Join(words, " ") + " 2>" + quote(errorFile)
-		ctx, osCommand := bounded(test, "script", "-qec", command, "/dev/null")
+		boundedContext, osCommand := bounded(test, "script", "-qec", command, "/dev/null")
 		osCommand.Env = []string{
 			"PATH=/usr/bin:/bin",
 			"TERM=dumb",
 			"ASAN_OPTIONS=detect_leaks=1",
 			"UBSAN_OPTIONS=halt_on_error=1",
 		}
-		out, errout, captureError := childguard.Capture(ctx, osCommand)
+		out, errout, captureError := childguard.Capture(boundedContext, osCommand)
 		var exited *exec.ExitError
 		if captureError != nil && !errors.As(captureError, &exited) {
 			test.Fatal(captureError)
@@ -109,22 +115,25 @@ func stdoutIsTTYRun(test *testing.T, transport, name string, args ...string) run
 		}
 		return run{stdout: out, stderr: data, exitCode: osCommand.ProcessState.ExitCode()}
 	}
-	_, command := bounded(test, name, args...)
+	_, command := bounded(test, name, arguments...)
 	command.Env = []string{"TERM=dumb", "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1"}
-	var out, errout bytes.Buffer
+	var out bytes.Buffer
+	var errout bytes.Buffer
 	command.Stdout = &out
 	command.Stderr = &errout
 	var destination *os.File
 	if transport != "pipe" {
-		var err error
+		var openError error
 		if transport == "null" {
-			destination, err = os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+			destination, openError = os.OpenFile(os.DevNull, os.O_WRONLY, 0)
 		} else {
-			destination, err = os.Create(filepath.Join(test.TempDir(), "stdout"))
+			destination, openError = os.Create(filepath.Join(test.TempDir(), "stdout"))
 		}
-		if err != nil {
-			test.Fatal(err)
+		if openError != nil {
+			test.Fatal(openError)
 		}
+		// Ignored: the child writes through its own copy of this descriptor and the test never writes through this
+		// one, so a close that fails loses nothing; the file transport reads what the child wrote by name.
 		defer destination.Close()
 		command.Stdout = destination
 	}

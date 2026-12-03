@@ -50,8 +50,14 @@ func TestEmptyArrayRuntimeMutants(test *testing.T) {
 				if !strings.HasPrefix(function.Name, "finish_") && !strings.HasPrefix(function.Name, "fresh_") {
 					continue
 				}
-				returned := function.Body[0].(ir.Return)
-				coalesce := returned.Value.(ir.Coalesce)
+				returned, isReturn := function.Body[0].(ir.Return)
+				if !isReturn {
+					test.Fatalf("%s: want a return first, got %#v", function.Name, function.Body[0])
+				}
+				coalesce, isCoalesce := returned.Value.(ir.Coalesce)
+				if !isCoalesce {
+					test.Fatalf("%s: want a coalesce returned, got %#v", function.Name, returned.Value)
+				}
 				if mutation == "empty array is falsy" {
 					read, ok := coalesce.Value.(ir.Read)
 					if !ok {

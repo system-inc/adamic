@@ -17,7 +17,7 @@ import (
 // interfaces, so no nominal rule) and p05 (p01 with T unconstrained, so no binding is judged) are the
 // rows only the argument site can refuse. Each program's whole stop is
 // pinned in its .stop file, or "lowers", and a lowering one is held to Node on release, sanitized native
-// and JavaScript. MUTANTS.
+// and JavaScript. Mutants: internal/lower/generic-body-rigid.mutants.md.
 func TestInferredBindingNestedTypeParameter(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/inferred_binding"

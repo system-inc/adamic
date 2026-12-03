@@ -95,10 +95,10 @@ func nodeProcessEnvironmentRuntime(test *testing.T, shard int) {
 			continue
 		}
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			if strings.Count(string(data), anchor) != 1 {
 				test.Fatal("mutant anchor changed")
 			}
-			test.Parallel()
 			directory := test.TempDir()
 			entries, readDirectoryError := os.ReadDir(filepath.Join(repository, "internal/native_runtime/c"))
 			if readDirectoryError != nil {

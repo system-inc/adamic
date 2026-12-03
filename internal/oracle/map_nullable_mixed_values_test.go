@@ -34,6 +34,7 @@ func TestMapNullableMixedValues(test *testing.T) {
 		{"find_array_link", true, 4},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			path := nullableMapFixture(test, probe.name)
 			want := nullableMapNode(test, path)
 			if want.exitCode != 0 || len(want.stderr) != 0 || len(want.stdout) == 0 {
@@ -45,9 +46,10 @@ func TestMapNullableMixedValues(test *testing.T) {
 			}
 			if probe.boxes > 0 {
 				test.Run("boxed-road", func(test *testing.T) {
+					test.Parallel()
 					boxes := 0
-					for _, fn := range program.Functions {
-						if fn.Name == "nullable_object_to_union" {
+					for _, function := range program.Functions {
+						if function.Name == "nullable_object_to_union" {
 							boxes++
 						}
 					}
@@ -57,6 +59,7 @@ func TestMapNullableMixedValues(test *testing.T) {
 				})
 			}
 			test.Run("agreement", func(test *testing.T) {
+				test.Parallel()
 				jsPath := filepath.Join(test.TempDir(), "program.mjs")
 				if writeError := os.WriteFile(
 					jsPath,
@@ -86,6 +89,7 @@ func TestMapNullableMixedValues(test *testing.T) {
 			})
 			if probe.counted {
 				test.Run("counts", func(test *testing.T) {
+					test.Parallel()
 					checkNullableMapCounts(test, program, want)
 				})
 			}

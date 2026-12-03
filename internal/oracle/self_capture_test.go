@@ -61,11 +61,11 @@ func TestSelfCaptureAgrees(test *testing.T) {
 	}
 }
 
-// selfCaptureVar is number_during_initializer.ts with a var, which has no dead zone: the callback reads total as
-// undefined, total + 1 is NaN, compute never reaches its catch, and Node prints NaN. A readiness cell would throw
-// there and print caught and 5, so a self-capturing var keeps its stop (Lower's must on #dv99xzy). Only an
+// selfCaptureFunctionScoped is number_during_initializer.ts with a var, which has no dead zone: the callback reads
+// total as undefined, total + 1 is NaN, compute never reaches its catch, and Node prints NaN. A readiness cell would
+// throw there and print caught and 5, so a self-capturing var keeps its stop (Lower's must on #dv99xzy). Only an
 // assertion var list gets past variables' refusal of var, hence the !.
-const selfCaptureVar = `function compute(callback: () => number): number | undefined {
+const selfCaptureFunctionScoped = `function compute(callback: () => number): number | undefined {
     try {
         return callback();
     } catch {
@@ -86,7 +86,7 @@ console.log(early());
 func TestSelfCaptureVarStops(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "var.ts")
-	if writeError := os.WriteFile(path, []byte(selfCaptureVar), 0o644); writeError != nil {
+	if writeError := os.WriteFile(path, []byte(selfCaptureFunctionScoped), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
 	if truth := onNode(test, path); truth.exitCode != 0 || string(truth.stdout) != "NaN\n" {

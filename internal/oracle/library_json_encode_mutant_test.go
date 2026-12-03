@@ -70,6 +70,7 @@ if (!isfinite(value.number)) { ascii(builder,"null");return; }`,
 	}
 	for _, testCase := range cases {
 		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
 			mutated := strings.Replace(string(original), testCase.from, testCase.to, 1)
 			if mutated == string(original) {
 				test.Fatal("mutation target missing")
@@ -101,7 +102,7 @@ if (!isfinite(value.number)) { ascii(builder,"null");return; }`,
 			if got.exitCode != 0 || len(got.stderr) != 0 {
 				test.Fatalf("caught outside byte oracle: exit %d stderr %s", got.exitCode, got.stderr)
 			}
-			requireJSONMutantCaught(test, onNode(test, path), got)
+			requireJsonMutantCaught(test, onNode(test, path), got)
 			test.Logf("%s: compiled, exit 0, leak-free; caught only by Node stdout", testCase.name)
 		})
 	}

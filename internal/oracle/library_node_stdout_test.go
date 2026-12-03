@@ -44,11 +44,11 @@ func stdoutWriteAgreement(test *testing.T, name string) {
 		truth := onNode(test, path)
 		js := onJavaScriptBackend(test, program)
 		native, _ := nativelyUncached(test, program)
-		if d := disagreement(truth, js); d != "" {
-			test.Fatal("javascript: " + d)
+		if difference := disagreement(truth, js); difference != "" {
+			test.Fatal("javascript: " + difference)
 		}
-		if d := disagreement(truth, native); d != "" {
-			test.Fatal("native: " + d)
+		if difference := disagreement(truth, native); difference != "" {
+			test.Fatal("native: " + difference)
 		}
 	}
 }
@@ -75,8 +75,8 @@ func TestStdoutWriteClosedPipeMatchesNode(test *testing.T) {
 	path, binary, script := sanitized(test, "internal/oracle/testdata/host_stdout/closed.a")
 
 	for _, backend := range []struct {
-		name string
-		args []string
+		name      string
+		arguments []string
 	}{
 		{"node", []string{"--disable-warning=ExperimentalWarning", filepath.Join(repository, "oracle/node.mjs"), path}},
 		{binary, nil},
@@ -85,7 +85,7 @@ func TestStdoutWriteClosedPipeMatchesNode(test *testing.T) {
 			[]string{"--disable-warning=ExperimentalWarning", filepath.Join(repository, "oracle/node.mjs"), script},
 		},
 	} {
-		stdoutClosedPipe(test, backend.name, backend.args...)
+		stdoutClosedPipe(test, backend.name, backend.arguments...)
 	}
 }
 
@@ -96,14 +96,20 @@ func stdoutClosedPipe(test *testing.T, name string, arguments ...string) {
 	if pipeError != nil {
 		test.Fatal(pipeError)
 	}
-	reader.Close()
+	if closeError := reader.Close(); closeError != nil {
+		test.Fatal(closeError)
+	}
 	stderr, createError := os.Create(filepath.Join(test.TempDir(), "stderr"))
 	if createError != nil {
 		test.Fatal(createError)
 	}
 	code := withStreams(test, writer, stderr, name, arguments...)
-	writer.Close()
-	stderr.Close()
+	if closeError := writer.Close(); closeError != nil {
+		test.Fatal(closeError)
+	}
+	if closeError := stderr.Close(); closeError != nil {
+		test.Fatal(closeError)
+	}
 	said, readError := os.ReadFile(stderr.Name())
 	if readError != nil {
 		test.Fatal(readError)
@@ -113,8 +119,8 @@ func stdoutClosedPipe(test *testing.T, name string, arguments ...string) {
 	}
 }
 
-// Called only by the existing opt-in WASI family, after its setup and gate.
-func stdoutWASIClosedPipe(test *testing.T, source string) {
+// Called only by the existing opt-in `WASI` family, after its setup and gate.
+func stdoutWasiClosedPipe(test *testing.T, source string) {
 	test.Helper()
 	wasm := filepath.Join(test.TempDir(), "closed.wasm")
 	if buildError := native.Build(source, wasm, native_runtime.Options{Target: "wasm32-wasi"}); buildError != nil {
@@ -146,10 +152,10 @@ func TestStdoutWriteParenthesizedReceiverMatchesNode(test *testing.T) {
 	}
 	js := onJavaScriptBackend(test, program)
 	actual, _ := nativelyUncached(test, program)
-	if d := disagreement(truth, js); d != "" {
-		test.Fatal("javascript: " + d)
+	if difference := disagreement(truth, js); difference != "" {
+		test.Fatal("javascript: " + difference)
 	}
-	if d := disagreement(truth, actual); d != "" {
-		test.Fatal("native: " + d)
+	if difference := disagreement(truth, actual); difference != "" {
+		test.Fatal("native: " + difference)
 	}
 }

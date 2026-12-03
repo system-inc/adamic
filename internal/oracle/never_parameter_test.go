@@ -144,7 +144,8 @@ func TestNeverParameterRuling(test *testing.T) {
 				test.Fatal(loweredError)
 			}
 			if pin.name == "n04" {
-				var bodyTrap, callerTrap bool
+				var bodyTrap bool
+				var callerTrap bool
 				for _, message := range program.Strings {
 					bodyTrap = bodyTrap || strings.Contains(message, "unreachable read of x at "+path+":2:28")
 					callerTrap = callerTrap || strings.Contains(message, "unreachable read of v at "+path+":7:16")

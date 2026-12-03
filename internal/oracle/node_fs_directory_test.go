@@ -246,7 +246,11 @@ func TestNodeFSDirectoryPermissions(test *testing.T) {
 	if changeModeError := os.Chmod(blocked, 0o000); changeModeError != nil {
 		test.Fatal(changeModeError)
 	}
-	test.Cleanup(func() { os.Chmod(blocked, 0o700) })
+	test.Cleanup(func() {
+		if changeModeError := os.Chmod(blocked, 0o700); changeModeError != nil {
+			test.Error(changeModeError)
+		}
+	})
 	how := inputRun{directory: filepath.Dir(path), arguments: []string{blocked}}
 	if os.Geteuid() == 0 {
 		how.credential = &syscall.Credential{Uid: 65534, Gid: 65534}

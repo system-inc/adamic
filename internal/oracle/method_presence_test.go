@@ -81,6 +81,7 @@ func TestRequiredMethodPresenceAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	for _, fixture := range []string{"present.ts", "absent.ts", "optional.ts", "nullable.ts"} {
 		test.Run(fixture, func(test *testing.T) {
+			test.Parallel()
 			generatorAgrees(test, "internal/oracle/testdata/method_presence/required/"+fixture)
 		})
 	}

@@ -37,6 +37,8 @@ func TestStringLengthAwaitFirstAgrees(test *testing.T) {
 func holdStringLengthFixtures(test *testing.T, names []string) {
 	test.Helper()
 	for _, name := range names {
+		// Not parallel: each program makes a string of 2^28 units, so the subtests take the machine's memory one at
+		// a time.
 		test.Run(name, func(test *testing.T) {
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/library_string_length_throws/"+name+".a"),
@@ -197,6 +199,7 @@ func TestStringLengthJoinMemory(test *testing.T) {
 	test.Parallel()
 	holdStringLengthFixtures(test, []string{"join_memory"})
 	test.Run("capacity", func(test *testing.T) {
+		test.Parallel()
 		path, absolutePathError := filepath.Abs(
 			filepath.Join(repository, "internal/oracle/testdata/library_string_length_throws/join_memory.a"),
 		)

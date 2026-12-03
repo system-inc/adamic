@@ -145,7 +145,8 @@ func processExitSafeIntegerGroupingMutant(test *testing.T, process string) strin
 		test.Fatal(readError)
 	}
 	number := string(data)
-	const definition, caller = "\nsize_t adamic_number_received(", "static adamic_string *exit_code_text("
+	const definition = "\nsize_t adamic_number_received("
+	const caller = "static adamic_string *exit_code_text("
 	before := "fabs(value) > 4294967296.0;"
 	after := before +
 		"\n\tfor (size_t index = 0; index < length; index++) { if (number[index] == 'e') { grouped = false; } }"
@@ -167,8 +168,8 @@ func processExitSafeIntegerGroupingMutant(test *testing.T, process string) strin
 		"static size_t safe_mutant_adamic_number_received(",
 		1,
 	)
-	process = strings.Replace(process, "adamic_number_received(", "safe_mutant_adamic_number_received(", 1)
-	return strings.Replace(process, caller, helper+"\n"+caller, 1)
+	renamed := strings.Replace(process, "adamic_number_received(", "safe_mutant_adamic_number_received(", 1)
+	return strings.Replace(renamed, caller, helper+"\n"+caller, 1)
 }
 
 func processExitSafeIntegerAgreement(test *testing.T, program *ir.Program, truth run, shard int, value float64) {

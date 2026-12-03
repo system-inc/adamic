@@ -16,7 +16,7 @@ import (
 // error, whose UVException has no toString of its own, panics as `Error: ENOENT: ...`, held to Node
 // natively, sanitized and released, and on the JavaScript backend. The fixtures sit in coded_host_error,
 // since the flow and fresh corpora lower every program at the top of testdata. Mutant: error_text ignoring
-// the coded marker (exceptions.c) turns the four coded rows red natively and leaves the ENOENT row green
+// the coded marker (exceptions.c) turns the four coded rows red natively and leaves the `ENOENT` row green
 // (#z28avqd).
 func TestUncaughtCodedHostErrorsAgreeWithNode(test *testing.T) {
 	test.Parallel()
@@ -88,6 +88,30 @@ func TestUncaughtCodedHostErrorsAgreeWithNode(test *testing.T) {
 	}
 }
 
+// caughtCodedHostErrors is what caught.a prints on Node.
+const caughtCodedHostErrors = `TypeError [ERR_INVALID_ARG_VALUE]: The argument 'path' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b'
+<TypeError [ERR_INVALID_ARG_VALUE]: The argument 'path' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b'>
+TypeError ERR_INVALID_ARG_VALUE
+TypeError [ERR_INVALID_ARG_VALUE]: The argument 'path' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b'
+<TypeError [ERR_INVALID_ARG_VALUE]: The argument 'path' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b'>
+TypeError ERR_INVALID_ARG_VALUE
+RangeError [ERR_OUT_OF_RANGE]: The value of "code" is out of range. It must be an integer. Received 1.5
+<RangeError [ERR_OUT_OF_RANGE]: The value of "code" is out of range. It must be an integer. Received 1.5>
+RangeError ERR_OUT_OF_RANGE
+SystemError [ERR_FS_EISDIR]: Path is a directory: rm returned EISDIR (is a directory) .
+<SystemError [ERR_FS_EISDIR]: Path is a directory: rm returned EISDIR (is a directory) .>
+SystemError ERR_FS_EISDIR
+TypeError [ERR_INVALID_ARG_TYPE]: The "time" argument must be an instance of Date or an Time in seconds. Received type number (Infinity)
+<TypeError [ERR_INVALID_ARG_TYPE]: The "time" argument must be an instance of Date or an Time in seconds. Received type number (Infinity)>
+TypeError ERR_INVALID_ARG_TYPE
+RangeError: The value of "fd" is out of range. It must be >= 0 && <= 2147483647. Received -1
+<RangeError: The value of "fd" is out of range. It must be >= 0 && <= 2147483647. Received -1>
+RangeError ERR_OUT_OF_RANGE
+Error: ENOENT: no such file or directory, open '/adamic-coded-host-error-missing/file'
+<Error: ENOENT: no such file or directory, open '/adamic-coded-host-error-missing/file'>
+Error ENOENT
+`
+
 // A caught Node-coded host error through String and a template over an unknown, which lower to
 // ToPrimitive and so to the error's toString (#09dvwny): `name [code]: message` for the four codes a
 // program reaches, and `name: message` for a descriptor's RangeError and an errno error, with each
@@ -126,30 +150,6 @@ func TestCaughtCodedHostErrorsAgreeWithNode(test *testing.T) {
 		}
 	}
 }
-
-// caughtCodedHostErrors is what caught.a prints on Node.
-const caughtCodedHostErrors = `TypeError [ERR_INVALID_ARG_VALUE]: The argument 'path' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b'
-<TypeError [ERR_INVALID_ARG_VALUE]: The argument 'path' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b'>
-TypeError ERR_INVALID_ARG_VALUE
-TypeError [ERR_INVALID_ARG_VALUE]: The argument 'path' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b'
-<TypeError [ERR_INVALID_ARG_VALUE]: The argument 'path' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b'>
-TypeError ERR_INVALID_ARG_VALUE
-RangeError [ERR_OUT_OF_RANGE]: The value of "code" is out of range. It must be an integer. Received 1.5
-<RangeError [ERR_OUT_OF_RANGE]: The value of "code" is out of range. It must be an integer. Received 1.5>
-RangeError ERR_OUT_OF_RANGE
-SystemError [ERR_FS_EISDIR]: Path is a directory: rm returned EISDIR (is a directory) .
-<SystemError [ERR_FS_EISDIR]: Path is a directory: rm returned EISDIR (is a directory) .>
-SystemError ERR_FS_EISDIR
-TypeError [ERR_INVALID_ARG_TYPE]: The "time" argument must be an instance of Date or an Time in seconds. Received type number (Infinity)
-<TypeError [ERR_INVALID_ARG_TYPE]: The "time" argument must be an instance of Date or an Time in seconds. Received type number (Infinity)>
-TypeError ERR_INVALID_ARG_TYPE
-RangeError: The value of "fd" is out of range. It must be >= 0 && <= 2147483647. Received -1
-<RangeError: The value of "fd" is out of range. It must be >= 0 && <= 2147483647. Received -1>
-RangeError ERR_OUT_OF_RANGE
-Error: ENOENT: no such file or directory, open '/adamic-coded-host-error-missing/file'
-<Error: ENOENT: no such file or directory, open '/adamic-coded-host-error-missing/file'>
-Error ENOENT
-`
 
 // error.toString() of a caught Node-coded error is the class's own bracketed toString, and
 // Error.prototype.toString.call(error) is Error.prototype.toString itself, `TypeError: ...`. The first

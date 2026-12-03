@@ -91,11 +91,11 @@ var installedLayoutReads = map[int]string{
 // /var).
 func layInstalledTypeScript(test *testing.T, root string) string {
 	test.Helper()
-	root, resolveSymlinksError := filepath.EvalSymlinks(root)
+	resolvedRoot, resolveSymlinksError := filepath.EvalSymlinks(root)
 	if resolveSymlinksError != nil {
 		test.Fatal(resolveSymlinksError)
 	}
-	library := filepath.Join(root, "node_modules", "typescript", "lib")
+	library := filepath.Join(resolvedRoot, "node_modules", "typescript", "lib")
 	if createDirectoryError := os.MkdirAll(filepath.Join(library, "ja"), 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
@@ -413,14 +413,14 @@ func installedLayoutPlant(test *testing.T, code, answers string) string {
 		!strings.Contains(code, "adamic_node_dirname()") {
 		test.Fatal("the mutant's anchors changed")
 	}
-	code = strings.Replace(code, includes, includes+answers, 1)
-	code = strings.ReplaceAll(code, "adamic_node_filename()", "mutant_filename()")
-	return strings.ReplaceAll(code, "adamic_node_dirname()", "mutant_dirname()")
+	planted := strings.Replace(code, includes, includes+answers, 1)
+	planted = strings.ReplaceAll(planted, "adamic_node_filename()", "mutant_filename()")
+	return strings.ReplaceAll(planted, "adamic_node_dirname()", "mutant_dirname()")
 }
 
-// installedLayoutCwdMutant is the runtime answering __filename as _tsc in the working directory and __dirname as the
-// working directory, in place of the running image's path and its directory.
-func installedLayoutCwdMutant(test *testing.T, code string) string {
+// installedLayoutWorkingDirectoryMutant is the runtime answering __filename as _tsc in the working directory and
+// __dirname as the working directory, in place of the running image's path and its directory.
+func installedLayoutWorkingDirectoryMutant(test *testing.T, code string) string {
 	test.Helper()
 	return installedLayoutPlant(test, code, `static adamic_string *mutant_dirname(void) {
     adamic_string *directory = adamic_host_cwd();
@@ -471,7 +471,7 @@ func TestInstalledLayoutCwdMutantMovesTheReads(test *testing.T) {
 		test,
 		"cwd",
 		installedLayoutDirect,
-		installedLayoutCwdMutant,
+		installedLayoutWorkingDirectoryMutant,
 		"TestInstalledLayoutReadsAreNodes",
 	)
 }

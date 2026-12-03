@@ -246,15 +246,15 @@ func TestOptionsBaseObjectFieldsDropped(test *testing.T) {
 func TestOptionsBaseObjectFieldLiesStop(test *testing.T) {
 	test.Parallel()
 	const paths = "adamic: panic: field read failed: options.paths is not a MapLike<string[]>; expected MapLike<string[]>, found another member of the index signature's union, which a computed-key or index-signature write may have stored\n"
-	const config = "adamic: panic: field read failed: options.configFile is not a TsConfigSourceFile; expected TsConfigSourceFile, found another member of the index signature's union, which a computed-key or index-signature write may have stored\n"
+	const configFile = "adamic: panic: field read failed: options.configFile is not a TsConfigSourceFile; expected TsConfigSourceFile, found another member of the index signature's union, which a computed-key or index-signature write may have stored\n"
 	for name, stop := range map[string]struct{ node, stdout, stderr string }{
 		"paths_string.ts":   {node: "undefined\n", stderr: paths},
 		"paths_array.ts":    {node: "string\n1\n", stderr: paths},
 		"paths_number.ts":   {node: "after\n", stderr: paths},
 		"paths_keys.ts":     {node: "0,1\n", stderr: paths},
 		"paths_mixed.ts":    {node: "number\n", stderr: paths},
-		"config_maplike.ts": {node: "before\nundefined\n", stdout: "before\n", stderr: config},
-		"config_string.ts":  {node: "before\nundefined\n", stdout: "before\n", stderr: config},
+		"config_maplike.ts": {node: "before\nundefined\n", stdout: "before\n", stderr: configFile},
+		"config_string.ts":  {node: "before\nundefined\n", stdout: "before\n", stderr: configFile},
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()

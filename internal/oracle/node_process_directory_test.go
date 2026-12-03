@@ -116,6 +116,7 @@ func nodeProcessDirectoryRuntime(test *testing.T, shard int) {
 			continue
 		}
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			replacement := "(void)current_directory;"
 			if name == "error code" {
 				replacement = "case ENOENT: code = \"ENOTDIR\";"
@@ -215,7 +216,7 @@ func nodeProcessDirectorySymlinksRuntime(test *testing.T, shard int) {
 }
 
 // Separate runtime options are Loom units: a cold archive belongs to one shard,
-// rather than accumulating sanitized, release and WASI builds in one test.
+// rather than accumulating sanitized, release and `WASI` builds in one test.
 // All shards observe Node independently. Native checks reuse their sanitized
 // binary for LeakSanitizer; macOS retains its counted leak check.
 func nodeProcessRuntimeAgreement(test *testing.T, program *ir.Program, truth run, shard int) {
@@ -248,7 +249,7 @@ func nodeProcessRuntimeAgreement(test *testing.T, program *ir.Program, truth run
 }
 
 // These proofs always execute Node. The cached Node helper's identity eagerly
-// builds three native archives, unrelated to a JavaScript or WASI comparison.
+// builds three native archives, unrelated to a JavaScript or `WASI` comparison.
 func nodeProcessJavaScript(test *testing.T, program *ir.Program) run {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "program.mjs")

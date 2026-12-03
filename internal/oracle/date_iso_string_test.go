@@ -29,6 +29,8 @@ func TestDateISOStringRuntimeMutantsAreCaught(test *testing.T) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
+	// Every mutant links the same program, emitted once here so the parallel mutants only read it.
+	renamedCode := strings.ReplaceAll(native.C(program), "adamic_date_to_iso_string(", "mutant_date_to_iso_string(")
 	for _, mutant := range []struct {
 		name, before, after string
 		lines               []int
@@ -44,6 +46,7 @@ func TestDateISOStringRuntimeMutantsAreCaught(test *testing.T) {
 		},
 	} {
 		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			source := string(original)
 			if strings.Count(source, mutant.before) != 1 {
 				test.Fatal("mutant seam must be unique")
@@ -58,8 +61,7 @@ func TestDateISOStringRuntimeMutantsAreCaught(test *testing.T) {
 				)
 			}
 			source = strings.ReplaceAll(source, "adamic_date_to_iso_string(", "mutant_date_to_iso_string(")
-			code := strings.ReplaceAll(native.C(program), "adamic_date_to_iso_string(", "mutant_date_to_iso_string(")
-			code = strings.Replace(code, `#include "adamic.h"`, `#include "adamic.h"`+"\n"+source, 1)
+			code := strings.Replace(renamedCode, `#include "adamic.h"`, `#include "adamic.h"`+"\n"+source, 1)
 			binary := filepath.Join(test.TempDir(), "mutant")
 			if buildError := native.Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
 				test.Fatal(buildError)

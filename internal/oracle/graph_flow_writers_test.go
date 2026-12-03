@@ -30,8 +30,8 @@ const b: Node = { name: 'b' + '', next: [a], kids: [], m: new Map<string, Node[]
 a.next.push(b); // a cycle: the program is a graph program
 const byName = (x: Node, y: Node): number => (x.name < y.name ? -1 : 1);
 a.m = new Map<string, Node[]>([['k', a.next.toSorted(byName)]]);
-const got = a.m.get('k'); console.log(` + "`" + `${got === undefined ? -1 : got.length}` + "`" + `);
-`},
+const got = a.m.get('k'); ` +
+			"console.log(`${got === undefined ? -1 : got.length}`);\n"},
 		{"s1 control", `// s1: a copy stored through new Map's entries (control: slice, planned by graphAllocation)
 interface Node { name: string; next: Node[]; kids: Node[][]; m: Map<string, Node[]>; r: Record<string, Node[]> }
 const a: Node = { name: 'a' + '', next: [], kids: [], m: new Map<string, Node[]>(), r: {} };
@@ -39,53 +39,48 @@ const b: Node = { name: 'b' + '', next: [a], kids: [], m: new Map<string, Node[]
 a.next.push(b); // a cycle: the program is a graph program
 const byName = (x: Node, y: Node): number => (x.name < y.name ? -1 : 1);
 a.m = new Map<string, Node[]>([['k', a.next.slice()]]);
-const got = a.m.get('k'); console.log(` + "`" + `${got === undefined ? -1 : got.length}` + "`" + `);
-`},
+const got = a.m.get('k'); ` +
+			"console.log(`${got === undefined ? -1 : got.length}`);\n"},
 		{"s2, fill", `// s2: a copy stored by fill
 interface Node { name: string; next: Node[]; kids: Node[][]; m: Map<string, Node[]>; r: Record<string, Node[]> }
 const a: Node = { name: 'a' + '', next: [], kids: [], m: new Map<string, Node[]>(), r: {} };
 const b: Node = { name: 'b' + '', next: [a], kids: [], m: new Map<string, Node[]>(), r: {} };
 a.next.push(b); // a cycle: the program is a graph program
 const byName = (x: Node, y: Node): number => (x.name < y.name ? -1 : 1);
-a.kids = [[], []]; a.kids.fill(a.next.toSorted(byName));
-console.log(` + "`" + `${a.kids.length} ${a.kids[0] === undefined ? -1 : a.kids[0].length}` + "`" + `);
-`},
+a.kids = [[], []]; a.kids.fill(a.next.toSorted(byName));` +
+			"\nconsole.log(`${a.kids.length} ${a.kids[0] === undefined ? -1 : a.kids[0].length}`);\n"},
 		{"s2 control", `// s2: a copy stored by fill (control: slice, planned by graphAllocation)
 interface Node { name: string; next: Node[]; kids: Node[][]; m: Map<string, Node[]>; r: Record<string, Node[]> }
 const a: Node = { name: 'a' + '', next: [], kids: [], m: new Map<string, Node[]>(), r: {} };
 const b: Node = { name: 'b' + '', next: [a], kids: [], m: new Map<string, Node[]>(), r: {} };
 a.next.push(b); // a cycle: the program is a graph program
 const byName = (x: Node, y: Node): number => (x.name < y.name ? -1 : 1);
-a.kids = [[], []]; a.kids.fill(a.next.slice());
-console.log(` + "`" + `${a.kids.length} ${a.kids[0] === undefined ? -1 : a.kids[0].length}` + "`" + `);
-`},
+a.kids = [[], []]; a.kids.fill(a.next.slice());` +
+			"\nconsole.log(`${a.kids.length} ${a.kids[0] === undefined ? -1 : a.kids[0].length}`);\n"},
 		{"s3, splice", `// s3: a copy inserted by splice
 interface Node { name: string; next: Node[]; kids: Node[][]; m: Map<string, Node[]>; r: Record<string, Node[]> }
 const a: Node = { name: 'a' + '', next: [], kids: [], m: new Map<string, Node[]>(), r: {} };
 const b: Node = { name: 'b' + '', next: [a], kids: [], m: new Map<string, Node[]>(), r: {} };
 a.next.push(b); // a cycle: the program is a graph program
 const byName = (x: Node, y: Node): number => (x.name < y.name ? -1 : 1);
-a.kids.splice(0, 0, a.next.toSorted(byName));
-console.log(` + "`" + `${a.kids.length} ${a.kids[0] === undefined ? -1 : a.kids[0].length}` + "`" + `);
-`},
+a.kids.splice(0, 0, a.next.toSorted(byName));` +
+			"\nconsole.log(`${a.kids.length} ${a.kids[0] === undefined ? -1 : a.kids[0].length}`);\n"},
 		{"s3 control", `// s3: a copy inserted by splice (control: slice, planned by graphAllocation)
 interface Node { name: string; next: Node[]; kids: Node[][]; m: Map<string, Node[]>; r: Record<string, Node[]> }
 const a: Node = { name: 'a' + '', next: [], kids: [], m: new Map<string, Node[]>(), r: {} };
 const b: Node = { name: 'b' + '', next: [a], kids: [], m: new Map<string, Node[]>(), r: {} };
 a.next.push(b); // a cycle: the program is a graph program
 const byName = (x: Node, y: Node): number => (x.name < y.name ? -1 : 1);
-a.kids.splice(0, 0, a.next.slice());
-console.log(` + "`" + `${a.kids.length} ${a.kids[0] === undefined ? -1 : a.kids[0].length}` + "`" + `);
-`},
+a.kids.splice(0, 0, a.next.slice());` +
+			"\nconsole.log(`${a.kids.length} ${a.kids[0] === undefined ? -1 : a.kids[0].length}`);\n"},
 		{"s5, a for-of binding", `// s5: a copy bound by for-of, then pushed into a graph slot
 interface Node { name: string; next: Node[]; kids: Node[][]; m: Map<string, Node[]>; r: Record<string, Node[]> }
 const a: Node = { name: 'a' + '', next: [], kids: [], m: new Map<string, Node[]>(), r: {} };
 const b: Node = { name: 'b' + '', next: [a], kids: [], m: new Map<string, Node[]>(), r: {} };
 a.next.push(b); // a cycle: the program is a graph program
 const byName = (x: Node, y: Node): number => (x.name < y.name ? -1 : 1);
-for (const c of [a.next.toSorted(byName)]) { a.kids.push(c); }
-console.log(` + "`" + `${a.kids.length} ${a.kids[0] === undefined ? -1 : a.kids[0].length}` + "`" + `);
-`},
+for (const c of [a.next.toSorted(byName)]) { a.kids.push(c); }` +
+			"\nconsole.log(`${a.kids.length} ${a.kids[0] === undefined ? -1 : a.kids[0].length}`);\n"},
 		{
 			"s5 control",
 			`// s5: a copy bound by for-of, then pushed into a graph slot (control: slice, planned by graphAllocation)
@@ -94,9 +89,8 @@ const a: Node = { name: 'a' + '', next: [], kids: [], m: new Map<string, Node[]>
 const b: Node = { name: 'b' + '', next: [a], kids: [], m: new Map<string, Node[]>(), r: {} };
 a.next.push(b); // a cycle: the program is a graph program
 const byName = (x: Node, y: Node): number => (x.name < y.name ? -1 : 1);
-for (const c of [a.next.slice()]) { a.kids.push(c); }
-console.log(` + "`" + `${a.kids.length} ${a.kids[0] === undefined ? -1 : a.kids[0].length}` + "`" + `);
-`,
+for (const c of [a.next.slice()]) { a.kids.push(c); }` +
+				"\nconsole.log(`${a.kids.length} ${a.kids[0] === undefined ? -1 : a.kids[0].length}`);\n",
 		},
 	} {
 		test.Run(testCase.name, func(test *testing.T) {

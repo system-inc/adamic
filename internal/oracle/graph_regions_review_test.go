@@ -2,15 +2,6 @@ package oracle
 
 import "testing"
 
-func init() {
-	for _, path := range graphReviewFixtures {
-		fixtures = append(fixtures, struct {
-			path            string
-			lowers, checked bool
-		}{path, true, false})
-	}
-}
-
 var graphReviewFixtures = []string{
 	"internal/oracle/testdata/review/agree/cwd.a",
 	"internal/oracle/testdata/review/agree/fxspptb_aee89b2_alias_fill.a",
@@ -24,6 +15,15 @@ var graphReviewFixtures = []string{
 	"internal/oracle/testdata/review/agree/fxspptb_aee89b2_spread_outside.a",
 	"internal/oracle/testdata/review/agree/fxspptb_aee89b2_throw_keeps_old.a",
 	"internal/oracle/testdata/review/agree/fxspptb_devirt_fresh_method_keeps_argument.a",
+}
+
+func init() {
+	for _, path := range graphReviewFixtures {
+		fixtures = append(fixtures, struct {
+			path            string
+			lowers, checked bool
+		}{path, true, false})
+	}
 }
 
 func TestGraphReviewCwd(test *testing.T) {

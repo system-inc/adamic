@@ -56,7 +56,7 @@ func TestProgramRegionHost14DefaultAgreesWithNode(test *testing.T) {
 
 const programHost14Path = "stage3/fixtures/host/14_getCurrentDirectory.a"
 
-func programHost14WASM(test *testing.T, counted bool) string {
+func programHost14Wasm(test *testing.T, counted bool) string {
 	test.Helper()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
@@ -65,21 +65,21 @@ func programHost14WASM(test *testing.T, counted bool) string {
 	code := native.C(programRegionLowered(test, path, false))
 	binary := filepath.Join(test.TempDir(), "host.wasm")
 	options := native_runtime.Options{Target: "wasm32-wasi", Count: counted}
-	var err error
+	var buildError error
 	if counted {
 		archive := filepath.Join(
 			runtimeproducts.ProgramArchive(test, options, native_runtime.Features(code)),
 			"runtime.a",
 		)
-		err = native.BuildWithRuntime(code, binary, options, archive)
+		buildError = native.BuildWithRuntime(code, binary, options, archive)
 	} else {
-		err = native.Build(code, binary, options)
+		buildError = native.Build(code, binary, options)
 	}
 	reason := ""
-	if err != nil {
+	if buildError != nil {
 		var refusal *native.TargetRefused
-		if !errors.As(err, &refusal) {
-			test.Fatal(err)
+		if !errors.As(buildError, &refusal) {
+			test.Fatal(buildError)
 		}
 		reason = refusal.Error()
 	}
@@ -101,7 +101,7 @@ func TestProduct_ProgramHost14WASICounted(test *testing.T) {
 }
 func TestProgramRegionHost14DefaultWASIAgreesWithNode(test *testing.T) {
 	test.Parallel()
-	binary := programHost14WASM(test, false)
+	binary := programHost14Wasm(test, false)
 	if binary == "" {
 		return
 	}
@@ -125,7 +125,7 @@ func TestProgramRegionHost14DefaultWASIAgreesWithNode(test *testing.T) {
 		"node",
 		"--disable-warning=ExperimentalWarning",
 		filepath.Join(repository, "oracle", "wasi.mjs"),
-		programHost14WASM(test, true),
+		programHost14Wasm(test, true),
 	)
 	if counted.exitCode != expected.exitCode || string(counted.stdout) != string(expected.stdout) {
 		test.Fatalf("counted WASI differs: %+v", counted)
@@ -137,7 +137,7 @@ func TestProgramRegionHost14DefaultWASIAgreesWithNode(test *testing.T) {
 }
 func TestProgramRegionHost14DefaultShimPending(test *testing.T) {
 	test.Parallel()
-	binary := programHost14WASM(test, false)
+	binary := programHost14Wasm(test, false)
 	if binary == "" {
 		return
 	}
@@ -178,7 +178,7 @@ func TestProgramRegionHost14DefaultShimPending(test *testing.T) {
 		"pending shim random_get for mkdtemp and host filesystem access; the file-free shim deliberately supplies neither",
 	)
 }
-func programHost14ProgramWASIPending(test *testing.T) {
+func programHost14ProgramWasiPending(test *testing.T) {
 	test.Helper()
 	validateOptionsError := native_runtime.ValidateOptions(
 		native_runtime.Options{ProgramRegion: true, Target: "wasm32-wasi"},
@@ -192,9 +192,9 @@ func programHost14ProgramWASIPending(test *testing.T) {
 }
 func TestProgramRegionHost14ProgramWASIPending(test *testing.T) {
 	test.Parallel()
-	programHost14ProgramWASIPending(test)
+	programHost14ProgramWasiPending(test)
 }
 func TestProgramRegionHost14ProgramShimPending(test *testing.T) {
 	test.Parallel()
-	programHost14ProgramWASIPending(test)
+	programHost14ProgramWasiPending(test)
 }
