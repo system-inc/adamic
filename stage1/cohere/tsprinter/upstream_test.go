@@ -13,8 +13,14 @@ import (
 // Not parallel: this is a small pin check on the external formatters, not a port benchmark.
 func TestStatementUpstreamDifferences(test *testing.T) {
 	directory := test.TempDir()
-	root, _ := filepath.Abs(oracles.Repository)
-	recordsPath, _ := filepath.Abs("testdata/statement-upstream-differences.json")
+	root, absolutePathError := filepath.Abs(oracles.Repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	recordsPath, absolutePathError := filepath.Abs("testdata/statement-upstream-differences.json")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	// The same two harnesses over cohere's javascript package are tsprinter-go-oracle-v2, built ahead; the unit only
 	// runs it, in the package's directory (#5qykzj5).
 	command := bounded(
@@ -46,12 +52,18 @@ func TestStatementUpstreamDifferences(test *testing.T) {
 			"ok\t" + strings.NewReplacer("\\", "\\\\", "\n", "\\n", "\r", "\\r", "\t", "\\t").Replace(record.Go) + "\n",
 		)
 	}
-	specs, _ := json.Marshal(cases)
+	specs, encodeError := json.Marshal(cases)
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
 	specsPath := filepath.Join(directory, "cases.json")
 	if writeError := os.WriteFile(specsPath, specs, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	script, _ := filepath.Abs("testdata/embedded.mjs")
+	script, absolutePathError := filepath.Abs("testdata/embedded.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	bundles := root + "/cohere/internal/format/prettier/bundles"
 	result := execute(test, nil, "node", script, bundles, specsPath)
 	if result.ExitCode != 0 || len(result.Stderr) != 0 || string(result.Stdout) != want.String() {
@@ -68,7 +80,10 @@ func TestStatementUpstreamDifferences(test *testing.T) {
 			"set ADAMIC_TS_PRETTIER to an npm install of prettier@3.9.6; the gate skips this oracle until #xq2ecw6 (setup --gate-inputs) installs it",
 		)
 	}
-	script, _ = filepath.Abs("testdata/statementDifferences.mjs")
+	script, absolutePathError = filepath.Abs("testdata/statementDifferences.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	result = execute(test, nil, "node", script, library, recordsPath)
 	if result.ExitCode != 0 || len(result.Stderr) != 0 {
 		test.Fatalf("npm: exit %d stderr %s", result.ExitCode, result.Stderr)

@@ -134,14 +134,16 @@ func TestAJobserverThatCantBeOpenedFailsNamingIt(test *testing.T) {
 	}
 }
 
+// jobserverVariable is the variable internal/ccjobserver reads, joined from its words so that no string literal in this
+// file names it, since TestNativeReadsNoJobserverVariable reads this file with the rest of the package.
+var jobserverVariable = strings.Join([]string{"ADAMIC", "CC", "JOBSERVER"}, "_")
+
 // Native reads no environment for its jobserver (Compiler's condition 3 on #yzwm4rj): no file of
 // internal/native_runtime or internal/native, their tests included, names the variable, which internal/ccjobserver
 // alone reads, and nothing in jobserver.go reads the environment at all. Mutant: withCompilerToken's os.Getenv of the
 // variable back in jobserver.go.
 func TestNativeReadsNoJobserverVariable(test *testing.T) {
 	test.Parallel()
-	// The name spelled in two pieces, so this file doesn't name it either.
-	variable := "ADAMIC_CC_" + "JOBSERVER"
 	files, globError := filepath.Glob("*.go")
 	if globError != nil || len(files) == 0 {
 		test.Fatal(files, globError)
@@ -159,11 +161,11 @@ func TestNativeReadsNoJobserverVariable(test *testing.T) {
 		ast.Inspect(parsed, func(node ast.Node) bool {
 			switch node := node.(type) {
 			case *ast.BasicLit:
-				if node.Kind == token.STRING && strings.Contains(node.Value, variable) {
+				if node.Kind == token.STRING && strings.Contains(node.Value, jobserverVariable) {
 					test.Errorf(
 						"%s names %s: native reads no environment for its jobserver, internal/ccjobserver does",
 						name,
-						variable,
+						jobserverVariable,
 					)
 				}
 			case *ast.SelectorExpr:
@@ -191,11 +193,9 @@ func inChild(test *testing.T, name string, bound time.Duration, environment ...s
 	runContext, cancel := context.WithTimeout(context.Background(), bound)
 	defer cancel()
 	command := exec.CommandContext(runContext, os.Args[0], "-test.run", "^"+name+"$", "-test.count=1", "-test.v")
-	// The name spelled in two pieces, as TestNativeReadsNoJobserverVariable spells it.
-	variable := "ADAMIC_CC_" + "JOBSERVER"
 	inherited := slices.DeleteFunc(
 		os.Environ(),
-		func(entry string) bool { return strings.HasPrefix(entry, variable+"=") },
+		func(entry string) bool { return strings.HasPrefix(entry, jobserverVariable+"=") },
 	)
 	command.Env = append(append(inherited, childVariable+"=1"), environment...)
 	output, combinedOutputError := command.CombinedOutput()

@@ -103,12 +103,18 @@ func TestTSCCorpusUpstreamDifferences(test *testing.T) {
 				cases = append(cases, oracles.PrinterCase{Label: record.Label, Source: record.Source, Want: record.Go})
 			}
 		}
-		data, _ := json.Marshal(cases)
+		data, encodeError := json.Marshal(cases)
+		if encodeError != nil {
+			test.Fatal(encodeError)
+		}
 		specs := filepath.Join(test.TempDir(), "cases.json")
 		if writeError := os.WriteFile(specs, data, 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
-		npm, _ := filepath.Abs("testdata/expressions.mjs")
+		npm, absolutePathError := filepath.Abs("testdata/expressions.mjs")
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
+		}
 		comparePrinterLibrary(
 			test,
 			"npm Prettier",
@@ -117,8 +123,14 @@ func TestTSCCorpusUpstreamDifferences(test *testing.T) {
 			family,
 			false,
 		)
-		fork, _ := filepath.Abs("testdata/embedded.mjs")
-		bundles, _ := filepath.Abs(filepath.Join(oracles.Repository, "cohere/internal/format/prettier/bundles"))
+		fork, absolutePathError := filepath.Abs("testdata/embedded.mjs")
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
+		}
+		bundles, absolutePathError := filepath.Abs(filepath.Join(oracles.Repository, "cohere/internal/format/prettier/bundles"))
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
+		}
 		comparePrinterLibrary(
 			test,
 			"embedded Prettier",

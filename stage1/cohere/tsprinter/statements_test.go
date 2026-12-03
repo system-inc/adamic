@@ -22,7 +22,10 @@ func statementPrepareCommon(test *testing.T, shards *oracles.StatementGateShards
 	cpu := oracles.StatementCPU()
 	test.Cleanup(func() { test.Logf("shared setup CPU including builds: %.3fs", oracles.StatementCPU()-cpu) })
 	library := os.Getenv("ADAMIC_TS_PRETTIER")
-	port, _ := filepath.Abs("statementsMain.ts")
+	port, absolutePathError := filepath.Abs("statementsMain.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	loweredDir := printerGateLowered(test, "statements")
 	binary, release := printerGateNative(test, "statements", true)+
 		"/port", printerGateNative(test, "statements", false)+"/port"

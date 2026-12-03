@@ -142,6 +142,7 @@ func TestCorpusShardCoverage(test *testing.T) {
 		},
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
 			if _, mergeCorpusError := oracles.MergeCorpus(
 				plan,
 				testCase.output,
@@ -159,7 +160,8 @@ func TestCorpusShardTransport(test *testing.T) {
 	directory := test.TempDir()
 	path := filepath.Join(directory, "cases.txt")
 	var cases []oracles.PrinterCase
-	var input, expected strings.Builder
+	var input strings.Builder
+	var expected strings.Builder
 	for index := 0; index < 23; index++ {
 		source := strings.Repeat("x", 24-index)
 		cases = append(

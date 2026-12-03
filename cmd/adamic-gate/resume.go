@@ -260,7 +260,7 @@ func executionIdentity() (string, error) {
 	return executionKey(env, tools, external), nil
 }
 
-// goBuildRemapping is the random work directory Go remaps to /tmp/go-build in GOGCCFLAGS.
+// goBuildRemapping is the random work directory Go remaps to /tmp/go-build in `GOGCCFLAGS`.
 var goBuildRemapping = regexp.MustCompile(`go-build[0-9]+=/tmp/go-build`)
 
 func stableGoEnvironment(values map[string]string) string {

@@ -391,7 +391,8 @@ func tscAgreementExecute(
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := childguard.Run(command, childguard.Options{})
 	if callerContext.Err() != nil {

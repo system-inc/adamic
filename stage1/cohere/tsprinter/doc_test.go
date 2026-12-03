@@ -56,7 +56,10 @@ func TestDocumentsAgainstGoAndPrettier(test *testing.T) {
 			"set ADAMIC_TS_PRETTIER to an npm install of prettier@3.9.6; the gate skips this oracle until #xq2ecw6 (setup --gate-inputs) installs it",
 		)
 	}
-	script, _ := filepath.Abs("testdata/doc.mjs")
+	script, absolutePathError := filepath.Abs("testdata/doc.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	compare("Prettier", execute(test, nil, "node", script, library, specs))
 	test.Log("5072 docs identical to Go and Prettier on native, Node and backend; sanitizer and leak checks pass")
 }

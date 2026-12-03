@@ -53,7 +53,8 @@ func mutantCorpus(test *testing.T, change oracles.Mutation, path, want string) (
 			selected[indices[position]] = true
 		}
 	}
-	var input, expected strings.Builder
+	var input strings.Builder
+	var expected strings.Builder
 	for index := range rows {
 		if selected[index] {
 			input.WriteString(rows[index] + "\n")

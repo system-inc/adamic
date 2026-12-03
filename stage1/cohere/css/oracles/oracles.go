@@ -23,6 +23,20 @@ import (
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
+const repository = "../../.."
+
+// cssCorpusRoots are the directories, relative to the repository, that css's corpus takes its CSS, SCSS and Less files
+// from. The Go oracle and the corpus product's key walk only these, never the whole repository: a walk of the
+// repository lists its root and every directory under it, and since a product's read set takes the reads its process
+// made before it, a new file anywhere in the repository moved every corpus-reading product, all 388 PostCSS answers
+// among them (#t128y5x). Sorted, so walking them in order visits the files in the order a whole-repository walk did.
+// TestCSSCorpusRootsHoldEveryCorpusFile keeps them complete.
+var cssCorpusRoots = []string{
+	"cohere/internal/format/css/testdata",
+	"cohere/internal/lint/rules/tailwind",
+	"stage1/cohere/css/testdata",
+}
+
 // CompilerConfiguration records the C and C++ compilers used by Go and the C compiler's report.
 type CompilerConfiguration struct{ CCompiler, CPlusPlusCompiler, Report string }
 
@@ -54,8 +68,14 @@ func GoCompilerConfiguration() CompilerConfiguration {
 // CompositionOracle builds or fetches a Go oracle with the supplied overlay.
 func CompositionOracle(test *testing.T, name, sidePath, overlayTarget, packagePath string) string {
 	test.Helper()
-	repo, _ := filepath.Abs(repository)
-	side, _ := filepath.Abs(sidePath)
+	repo, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	side, absolutePathError := filepath.Abs(sidePath)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	sideRelative, relativePathError := filepath.Rel(repo, side)
 	if relativePathError != nil {
 		test.Fatal(relativePathError)
@@ -72,8 +92,6 @@ func CompositionOracle(test *testing.T, name, sidePath, overlayTarget, packagePa
 		if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
 			return writeError
 		}
-		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-		defer os.Remove(overlayPath)
 		command := toolchain.CommandContextIn(test.Context(), filepath.Join(repo, "cohere"), "go", append(
 			append([]string{"test"}, buildcache.ReproducibleGoFlags()...),
 			"-c",
@@ -87,8 +105,14 @@ func CompositionOracle(test *testing.T, name, sidePath, overlayTarget, packagePa
 		// reached EOF a second after go exited, so a product whose build had finished could fail under load (#n3gk22h's
 		// shape).
 		stdout, stderr, captureError := childguard.Capture(test.Context(), command)
+		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60), so a
+		// product it could not be removed from fails.
+		removeError := os.Remove(overlayPath)
 		if captureError != nil {
 			return fmt.Errorf("Go oracle: %w\n%s%s", captureError, stdout, stderr)
+		}
+		if removeError != nil {
+			return fmt.Errorf("Go oracle: removing its overlay: %w", removeError)
 		}
 		return nil
 	})
@@ -118,8 +142,6 @@ func CompositionOracleInputs(
 		Toolchain: []string{buildcache.Tool("go", "version"), runtime.GOOS, runtime.GOARCH, compilers.Report},
 	}
 }
-
-const repository = "../../.."
 
 // ParserShardCount is the fixed number of CSS parser agreement shards.
 const ParserShardCount = 388
@@ -167,10 +189,10 @@ func readCSSParserCorpus(test *testing.T, path, answers string) ParserCorpus {
 // repository file is added. Check kind is part of the stable key.
 // ParserShard describes a shard or one of its agreement or mutant groups.
 type ParserShard struct {
-	Name, Kind               string
-	LowerBound, hi, Mutation int
-	Cases                    []int
-	Groups                   []ParserShard
+	Name, Kind           string
+	LowerBound, Mutation int
+	Cases                []int
+	Groups               []ParserShard
 }
 
 // ParserCaseKey identifies one check independently of corpus enumeration order.
@@ -241,7 +263,8 @@ func ParserWithMutants(units []ParserShard, keys []string, witnesses [][]int) []
 func WriteParserSlice(test *testing.T, corpus ParserCorpus, indices []int) (string, string) {
 	test.Helper()
 	path := filepath.Join(TemporaryDirectory(test), "cases.txt")
-	var inputs, answers strings.Builder
+	var inputs strings.Builder
+	var answers strings.Builder
 	for local, index := range indices {
 		fmt.Fprintf(&inputs, "%s\n", corpus.Inputs[index])
 		fmt.Fprintf(&answers, "case %d\n%s\n", local, corpus.Answers[index])
@@ -353,9 +376,15 @@ func cssParserCacheInputs(test *testing.T, inputs ParserProductInputs) buildcach
 
 func cssParserOracle(test *testing.T) string {
 	test.Helper()
-	repo, _ := filepath.Abs(repository)
+	repo, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	cohere := filepath.Join(repo, "cohere")
-	side, _ := filepath.Abs("testdata/cohere_side_test.go")
+	side, absolutePathError := filepath.Abs("testdata/cohere_side_test.go")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	dir := cssParserGoProduct(test, "Go parser oracle", func(dir string) error {
 		overlay, encodeError := json.Marshal(map[string]any{"Replace": map[string]string{
 			filepath.Join(cohere, "internal/format/css/postcss/adamic_port_side_test.go"): side,
@@ -367,8 +396,6 @@ func cssParserOracle(test *testing.T) string {
 		if writeError := os.WriteFile(path, overlay, 0o644); writeError != nil {
 			return writeError
 		}
-		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-		defer os.Remove(path)
 		command := toolchain.CommandContextIn(test.Context(), cohere, "go", append(
 			append([]string{"test"}, buildcache.ReproducibleGoFlags()...),
 			"-c",
@@ -380,8 +407,15 @@ func cssParserOracle(test *testing.T) string {
 		// Read through childguard.Capture for CompositionOracle's reason. It drops childguard.Run's stall guard and
 		// loses nothing by it: a go build writes nothing until it fails, so only the guard's 30-minute first-output
 		// window could fire, and the unit's own ceiling (600 s for a product unit) ends a hung build sooner.
-		if stdout, stderr, captureError := childguard.Capture(test.Context(), command); captureError != nil {
+		stdout, stderr, captureError := childguard.Capture(test.Context(), command)
+		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60), so a
+		// product it could not be removed from fails.
+		removeError := os.Remove(path)
+		if captureError != nil {
 			return fmt.Errorf("Go oracle: %w\n%s%s", captureError, stdout, stderr)
+		}
+		if removeError != nil {
+			return fmt.Errorf("Go oracle: removing its overlay: %w", removeError)
 		}
 		return nil
 	})
@@ -567,8 +601,11 @@ func CachedPostCSSAnswers(test *testing.T, script, library, path, identity strin
 		command := toolchain.CommandContextIn(timeoutContext, "", "node", script, library, input)
 		command.Env = os.Environ()
 		stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
-		if captureError != nil || len(stderr) != 0 {
-			return fmt.Errorf("PostCSS oracle: %v; %s", captureError, stderr)
+		if captureError != nil {
+			return fmt.Errorf("PostCSS oracle: %w; %s", captureError, stderr)
+		}
+		if len(stderr) != 0 {
+			return fmt.Errorf("PostCSS oracle wrote to stderr: %s", stderr)
 		}
 		return os.WriteFile(filepath.Join(dir, "answers.txt"), stdout, 0o644)
 	})
@@ -671,8 +708,6 @@ func ComparisonOracle(test *testing.T, printer bool) string {
 			if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
 				return writeError
 			}
-			// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-			defer os.Remove(overlayPath)
 			// A product carries no deadline of its own: a cold Go build of cohere's css package can pass 60 s
 			// on a compiler-changing candidate, and the build phase's 10-minute ceiling bounds it (rule 10).
 			command := toolchain.CommandContextIn(test.Context(), filepath.Join(repo, "cohere"), "go", append(
@@ -686,8 +721,14 @@ func ComparisonOracle(test *testing.T, printer bool) string {
 			// This printer build historically inherited the caller environment.
 			command.Env = nil
 			output, combinedOutputError := childguard.CombinedOutput(command, childguard.Options{Unbounded: true})
+			// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60), so a
+			// product it could not be removed from fails.
+			removeError := os.Remove(overlayPath)
 			if combinedOutputError != nil {
 				return fmt.Errorf("Go oracle build: %w\n%s", combinedOutputError, output)
+			}
+			if removeError != nil {
+				return fmt.Errorf("Go oracle build: removing its overlay: %w", removeError)
 			}
 			return nil
 		})
@@ -774,18 +815,6 @@ func oracleProduct(test *testing.T, inputs buildcache.Inputs, build func(string)
 func oracleParserProduct(test *testing.T, inputs ParserProductInputs, build func(string) error) string {
 	test.Helper()
 	return oracleProduct(test, cssParserCacheInputs(test, inputs), build)
-}
-
-// cssCorpusRoots are the directories, relative to the repository, that css's corpus takes its CSS, SCSS and Less files
-// from. The Go oracle and the corpus product's key walk only these, never the whole repository: a walk of the
-// repository lists its root and every directory under it, and since a product's read set takes the reads its process
-// made before it, a new file anywhere in the repository moved every corpus-reading product, all 388 PostCSS answers
-// among them (#t128y5x). Sorted, so walking them in order visits the files in the order a whole-repository walk did.
-// TestCSSCorpusRootsHoldEveryCorpusFile keeps them complete.
-var cssCorpusRoots = []string{
-	"cohere/internal/format/css/testdata",
-	"cohere/internal/lint/rules/tailwind",
-	"stage1/cohere/css/testdata",
 }
 
 // IsCorpusFile reports whether a file name has one of the corpus's extensions.

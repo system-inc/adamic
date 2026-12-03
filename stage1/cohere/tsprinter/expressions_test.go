@@ -29,7 +29,10 @@ func expressionGateShard(test *testing.T, number int) {
 	}
 	products := printerGateFamilyProducts(test, "expressions")
 	port := products.source
-	script, _ := filepath.Abs("testdata/expressions.mjs")
+	script, absolutePathError := filepath.Abs("testdata/expressions.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	var shard oracles.CorpusShard
 	var directory string
 	var oracleAnswers [2][]byte

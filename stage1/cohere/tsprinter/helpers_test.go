@@ -31,7 +31,8 @@ func firstDifference(got string, want string) string {
 	}
 	gotLines, wantLines := strings.Split(got, "\n"), strings.Split(want, "\n")
 	for index := 0; index < len(gotLines) || index < len(wantLines); index++ {
-		var gotLine, wantLine string
+		var gotLine string
+		var wantLine string
 		if index < len(gotLines) {
 			gotLine = gotLines[index]
 		}
@@ -79,10 +80,11 @@ func execute(test *testing.T, environment []string, name string, arguments ...st
 func bounded(test *testing.T, name string, arguments ...string) *exec.Cmd {
 	test.Helper()
 	// The child guard owns hang detection, including for Go test children.
+	childArguments := arguments
 	if name == "go" && len(arguments) > 0 && arguments[0] == "test" {
-		arguments = append([]string{"test", "-timeout=0"}, arguments[1:]...)
+		childArguments = append([]string{"test", "-timeout=0"}, arguments[1:]...)
 	}
-	return exec.Command(name, arguments...)
+	return exec.Command(name, childArguments...)
 }
 
 func combinedOutput(command *exec.Cmd) ([]byte, error) {
@@ -95,7 +97,8 @@ func executeOne(test *testing.T, environment []string, name string, arguments ..
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	runError := childguard.Run(command, childguard.Options{})
@@ -156,19 +159,4 @@ func leaks(test *testing.T, program *ir.Program, sanitized string, arguments ...
 	}
 	test.Fatalf("no leak check for %s", runtime.GOOS)
 	return ""
-}
-
-// output keeps stdout and stderr separate for git corpus queries.
-func output(command *exec.Cmd) ([]byte, error) {
-	var stdout, stderr bytes.Buffer
-	command.Stdout = &stdout
-	captureStderr := command.Stderr == nil
-	if captureStderr {
-		command.Stderr = &stderr
-	}
-	runError := childguard.Run(command, childguard.Options{})
-	if exitError, ok := runError.(*exec.ExitError); ok && captureStderr {
-		exitError.Stderr = stderr.Bytes()
-	}
-	return stdout.Bytes(), runError
 }

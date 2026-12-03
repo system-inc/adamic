@@ -16,31 +16,6 @@ import (
 	"github.com/system-inc/adamic/internal/native"
 )
 
-// Every sanitized build the closed gaps' tests, TestClassInterfaceMethodGap's workaround and TestNumberConstructor run
-// is a keyed product built ahead by a TestProduct_ of its own, so none of them compiles C (#tze35sy, Loom's build law):
-// four clang builds were made inside the tests.
-
-func TestProduct_TSPrinterGapsSanitized(test *testing.T) {
-	test.Parallel()
-	for _, source := range []sanitizedSource{
-		prefixUpdateValueSource,
-		optionalBooleanFunctionSource,
-		classInterfaceWorkaroundSource,
-	} {
-		requirePort(test, sourceSanitized(test, source))
-	}
-}
-
-func TestProduct_TSPrinterNumberConstructorSanitized(test *testing.T) {
-	test.Parallel()
-	requirePort(test, sourceSanitized(test, numberConstructorSource))
-}
-
-func requirePort(test *testing.T, directory string) {
-	test.Helper()
-	buildcache.RequireArtifacts(test, directory, buildcache.Artifact{Name: "port"})
-}
-
 // A sanitizedSource is a program a test runs natively: the file at path, relative to this package, written as entry
 // (load reads a .a apart from a .ts) with each replacement made in order.
 type sanitizedSource struct {
@@ -73,15 +48,41 @@ var (
 	}
 )
 
+// Every sanitized build the closed gaps' tests, TestClassInterfaceMethodGap's workaround and TestNumberConstructor run
+// is a keyed product built ahead by a TestProduct_ of its own, so none of them compiles C (#tze35sy, Loom's build law):
+// four clang builds were made inside the tests.
+
+func TestProduct_TSPrinterGapsSanitized(test *testing.T) {
+	test.Parallel()
+	for _, source := range []sanitizedSource{
+		prefixUpdateValueSource,
+		optionalBooleanFunctionSource,
+		classInterfaceWorkaroundSource,
+	} {
+		requirePort(test, sourceSanitized(test, source))
+	}
+}
+
+func TestProduct_TSPrinterNumberConstructorSanitized(test *testing.T) {
+	test.Parallel()
+	requirePort(test, sourceSanitized(test, numberConstructorSource))
+}
+
+func requirePort(test *testing.T, directory string) {
+	test.Helper()
+	buildcache.RequireArtifacts(test, directory, buildcache.Artifact{Name: "port"})
+}
+
 // rewritten is text with each replacement made in order, refusing one that doesn't change exactly one place.
 func rewritten(text string, replacements []replacement) (string, error) {
+	rewrittenText := text
 	for _, made := range replacements {
-		if strings.Count(text, made.from) != 1 {
+		if strings.Count(rewrittenText, made.from) != 1 {
 			return "", fmt.Errorf("the replacement must change exactly one place: %q", made.from)
 		}
-		text = strings.Replace(text, made.from, made.to, 1)
+		rewrittenText = strings.Replace(rewrittenText, made.from, made.to, 1)
 	}
-	return text, nil
+	return rewrittenText, nil
 }
 
 // sourceSanitized is source written into the product, lowered in this process and built by clang under the

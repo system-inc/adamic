@@ -12,7 +12,10 @@ import (
 
 func TestExpressionOwnershipStable(test *testing.T) {
 	test.Parallel()
-	root, _ := filepath.Abs(oracles.Repository)
+	root, absolutePathError := filepath.Abs(oracles.Repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	cases := []oracles.PrinterCase{
 		{Label: root + "/stage1/a.ts:1:Identifier"},
 		{Label: root + "/stage1/a.ts:2:Identifier"},
@@ -63,7 +66,8 @@ func expressionGateProofShard(test *testing.T, number int) {
 		Shards: make([]oracles.CorpusShard, oracles.ExpressionsAgainstGoAndPrettierShards-1),
 	}
 	plan.Shards[number].Indices = ids
-	var input, want strings.Builder
+	var input strings.Builder
+	var want strings.Builder
 	local := -1
 	for position, id := range ids {
 		fmt.Fprintf(&input, ">%d;\n", id)
@@ -77,7 +81,10 @@ func expressionGateProofShard(test *testing.T, number int) {
 	if writeError := os.WriteFile(path, []byte(input.String()), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	port, _ := filepath.Abs("main.ts")
+	port, absolutePathError := filepath.Abs("main.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	result := onNode(test, port, "--cases", path, "80")
 	if expressionDisagreementError := expressionDisagreement(
 		plan,

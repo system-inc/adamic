@@ -88,8 +88,6 @@ func buildOracle(test *testing.T, directory string) error {
 	if writeError := os.WriteFile(path, overlay, 0o644); writeError != nil {
 		return writeError
 	}
-	// Checkout paths are build inputs, never artifacts.
-	defer os.Remove(path)
 	command := toolchain.CommandContextIn(test.Context(), root, "go", append(
 		append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
 		"-overlay="+path,
@@ -99,8 +97,14 @@ func buildOracle(test *testing.T, directory string) error {
 	)...)
 	var output bytes.Buffer
 	command.Stdout, command.Stderr = &output, &output
-	if runError := childguard.Run(command, childguard.Options{Unbounded: true}); runError != nil {
+	runError := childguard.Run(command, childguard.Options{Unbounded: true})
+	// Checkout paths are build inputs, never artifacts, so a product the overlay could not be removed from fails.
+	removeError := os.Remove(path)
+	if runError != nil {
 		return fmt.Errorf("Go oracle: %w\n%s", runError, &output)
+	}
+	if removeError != nil {
+		return fmt.Errorf("Go oracle: removing its overlay: %w", removeError)
 	}
 	return nil
 }

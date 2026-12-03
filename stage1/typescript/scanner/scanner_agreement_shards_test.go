@@ -36,15 +36,18 @@ func execute(test *testing.T, directory, name string, args ...string) execution 
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
-	defer output.Close()
 	command.Stdout = output
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
 	started := time.Now()
 	runError := childguard.Run(command, childguard.Options{})
 	duration := time.Since(started)
+	closeError := output.Close()
 	if runError != nil || stderr.Len() != 0 {
 		test.Fatalf("%s %v: %v\n%s", name, args, runError, &stderr)
+	}
+	if closeError != nil {
+		test.Fatal(closeError)
 	}
 	data, readError := os.ReadFile(output.Name())
 	if readError != nil {
@@ -181,7 +184,9 @@ type corpus struct {
 func askedCorpus(test *testing.T) corpus {
 	test.Helper()
 	directory := test.TempDir()
-	var all, edges, compiler strings.Builder
+	var all strings.Builder
+	var edges strings.Builder
+	var compiler strings.Builder
 	compilerFiles := sourceFiles(test, compilerSource(test))
 	for _, path := range compilerFiles {
 		fmt.Fprintf(&compiler, "scan\t%s\n", path)

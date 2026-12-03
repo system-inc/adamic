@@ -6,6 +6,39 @@ import (
 	"github.com/system-inc/adamic/stage1/cohere/tsprinter/oracles"
 )
 
+// Compile references and check the declared count against the top-level units.
+var mutantShardFunctions = [...]func(*testing.T){
+	TestMutants_000,
+	TestMutants_001,
+	TestMutants_002,
+	TestMutants_003,
+	TestMutants_004,
+	TestMutants_005,
+	TestMutants_006,
+	TestMutants_007,
+	TestMutants_008,
+	TestMutants_009,
+	TestMutants_010,
+	TestMutants_011,
+	TestMutants_012,
+	TestMutants_013,
+	TestMutants_014,
+	TestMutants_015,
+	TestMutants_016,
+	TestMutants_017,
+	TestMutants_018,
+	TestMutants_019,
+	TestMutants_020,
+	TestMutants_021,
+	TestMutants_022,
+	TestMutants_023,
+	TestMutants_024,
+	TestMutants_025,
+	TestMutants_026,
+	TestMutants_027,
+	TestMutants_028,
+}
+
 // The explicitly generated mutant set has one bounded unit per mutation.
 // Repository corpus growth does not change these units.
 func TestMutantsUnion(test *testing.T) {
@@ -83,36 +116,3 @@ func TestMutants_025(test *testing.T) { test.Parallel(); runMutantShard(test, 25
 func TestMutants_026(test *testing.T) { test.Parallel(); runMutantShard(test, 26) }
 func TestMutants_027(test *testing.T) { test.Parallel(); runMutantShard(test, 27) }
 func TestMutants_028(test *testing.T) { test.Parallel(); runMutantShard(test, 28) }
-
-// Compile references and check the declared count against the top-level units.
-var mutantShardFunctions = [...]func(*testing.T){
-	TestMutants_000,
-	TestMutants_001,
-	TestMutants_002,
-	TestMutants_003,
-	TestMutants_004,
-	TestMutants_005,
-	TestMutants_006,
-	TestMutants_007,
-	TestMutants_008,
-	TestMutants_009,
-	TestMutants_010,
-	TestMutants_011,
-	TestMutants_012,
-	TestMutants_013,
-	TestMutants_014,
-	TestMutants_015,
-	TestMutants_016,
-	TestMutants_017,
-	TestMutants_018,
-	TestMutants_019,
-	TestMutants_020,
-	TestMutants_021,
-	TestMutants_022,
-	TestMutants_023,
-	TestMutants_024,
-	TestMutants_025,
-	TestMutants_026,
-	TestMutants_027,
-	TestMutants_028,
-}

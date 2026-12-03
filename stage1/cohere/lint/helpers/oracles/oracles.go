@@ -15,10 +15,22 @@ var producer bool
 
 func Helpers(test *testing.T) string {
 	test.Helper()
-	root, _ := filepath.Abs("../../../../cohere")
-	side, _ := filepath.Abs("testdata/oracle.go")
-	catalog, _ := filepath.Abs("testdata/catalog.go")
-	descriptors, _ := filepath.Abs("testdata/descriptors.go")
+	root, absolutePathError := filepath.Abs("../../../../cohere")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	side, absolutePathError := filepath.Abs("testdata/oracle.go")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	catalog, absolutePathError := filepath.Abs("testdata/catalog.go")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	descriptors, absolutePathError := filepath.Abs("testdata/descriptors.go")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	virtual := filepath.Join(root, "adamic_helper_oracle.go")
 	// Retain the typed registrations for the descriptor oracle before Entry erases the decoder type.
 	registerPath := filepath.Join(root, "internal/lint/rule/register.go")
@@ -36,7 +48,10 @@ func Helpers(test *testing.T) string {
 		anchor+"\n\tAdamicRegistrations = append(AdamicRegistrations, registrations...)",
 		1,
 	)
-	capturedPath, _ := filepath.Abs("testdata/register_capture.go")
+	capturedPath, absolutePathError := filepath.Abs("testdata/register_capture.go")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	stored, readError := os.ReadFile(capturedPath)
 	if readError != nil {
 		test.Fatal(readError)
@@ -44,7 +59,7 @@ func Helpers(test *testing.T) string {
 	if string(stored) != captured {
 		test.Fatal("registration capture overlay differs from pinned register.go")
 	}
-	overlay, _ := json.Marshal(map[string]any{"Replace": map[string]string{
+	overlay, encodeError := json.Marshal(map[string]any{"Replace": map[string]string{
 		registerPath: capturedPath,
 		filepath.Join(
 			root,
@@ -54,6 +69,9 @@ func Helpers(test *testing.T) string {
 		filepath.Join(root, "policy/adamic_helpers.go"):     catalog,
 		filepath.Join(root, "adamic_helper_descriptors.go"): descriptors,
 	}})
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
 	path := filepath.Join(test.TempDir(), "overlay.json")
 	if writeError := os.WriteFile(path, overlay, 0o644); writeError != nil {
 		test.Fatal(writeError)

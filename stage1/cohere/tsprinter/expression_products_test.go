@@ -17,13 +17,19 @@ func TestTSPrinterCachedMetadataRelocation(test *testing.T) {
 		Source: "'repo/keep.ts'",
 		Want:   "typescript/keep.ts",
 	}
-	data, _ := json.Marshal([]oracles.PrinterCase{original})
+	data, encodeError := json.Marshal([]oracles.PrinterCase{original})
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
 	if writeError := os.WriteFile(product+"/cases.json", data, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	report, _ := json.Marshal(
+	report, encodeError := json.Marshal(
 		map[string]any{"file_refusals": map[string]string{first + "/case.ts": first + "/case.ts: refused"}, "cases": 1},
 	)
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
 	if writeError := os.WriteFile(product+"/coverage.json", report, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
@@ -56,7 +62,10 @@ func TestTSPrinterCachedMetadataRelocation(test *testing.T) {
 	); tsPrinterRewriteMetadataError != nil {
 		test.Fatal(tsPrinterRewriteMetadataError)
 	}
-	data, _ = os.ReadFile(copy + "/cases.json")
+	data, readError = os.ReadFile(copy + "/cases.json")
+	if readError != nil {
+		test.Fatal(readError)
+	}
 	var relocated []oracles.PrinterCase
 	if decodeError := json.Unmarshal(data, &relocated); decodeError != nil {
 		test.Fatal(decodeError)
@@ -66,7 +75,10 @@ func TestTSPrinterCachedMetadataRelocation(test *testing.T) {
 	if len(relocated) != 1 || relocated[0] != want {
 		test.Fatalf("relocation changed an oracle case: %+v", relocated)
 	}
-	unchanged, _ := os.ReadFile(product + "/cases.json")
+	unchanged, readError := os.ReadFile(product + "/cases.json")
+	if readError != nil {
+		test.Fatal(readError)
+	}
 	if !bytes.Equal(unchanged, canonical) {
 		test.Fatal("materialization changed shared product")
 	}
@@ -78,7 +90,10 @@ func TestTSPrinterCachedMetadataRelocation(test *testing.T) {
 	); tsPrinterRewriteMetadataError != nil {
 		test.Fatal(tsPrinterRewriteMetadataError)
 	}
-	roundtrip, _ := os.ReadFile(copy + "/cases.json")
+	roundtrip, readError := os.ReadFile(copy + "/cases.json")
+	if readError != nil {
+		test.Fatal(readError)
+	}
 	if !bytes.Equal(roundtrip, canonical) {
 		test.Fatal("metadata differs after relocating and canonicalizing")
 	}

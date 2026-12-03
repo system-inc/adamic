@@ -100,9 +100,11 @@ func TestStatementsShardAssignmentStable(test *testing.T) {
 		test.Fatal(tsPrinterRewriteMetadataError)
 	}
 	for _, name := range []string{"cases.json", "coverage.json"} {
-		if stored, _ := os.ReadFile(
-			filepath.Join(product, name),
-		); bytes.Contains(stored, []byte(root+"/")) || bytes.Contains(stored, []byte(upstream+"/")) {
+		stored, readError := os.ReadFile(filepath.Join(product, name))
+		if readError != nil {
+			test.Fatal(readError)
+		}
+		if bytes.Contains(stored, []byte(root+"/")) || bytes.Contains(stored, []byte(upstream+"/")) {
 			test.Fatalf("the product's %s names Workshop's paths: %s", name, stored)
 		}
 	}
@@ -247,7 +249,8 @@ func statementDisagreement(name string, result oracles.Run, want string, labels 
 // answer and takes the same fatal comparison path as the production leaves.
 func TestStatementsShardDisagreement(test *testing.T) {
 	test.Parallel()
-	const count, plantedID = 256, 17
+	const count = 256
+	const plantedID = 17
 	partition, statementPartitionError := oracles.StatementPartition(statementProofKeys(count))
 	if statementPartitionError != nil {
 		test.Fatal(statementPartitionError)
@@ -291,20 +294,24 @@ func TestStatementsShardDisagreement(test *testing.T) {
 		)
 	}
 	test.Logf("planted case %d caught by exactly %s", plantedID, name)
-	return
 }
 
 func statementRunShardProof(test *testing.T, number int) {
 	test.Helper()
-	const count, plantedID = 256, 17
+	const count = 256
+	const plantedID = 17
 	partition, statementPartitionError := oracles.StatementPartition(statementProofKeys(count))
 	if statementPartitionError != nil {
 		test.Fatal(statementPartitionError)
 	}
 	ids := partition[number]
 
-	port, _ := filepath.Abs("statementsMain.ts")
-	var input, want strings.Builder
+	port, absolutePathError := filepath.Abs("statementsMain.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	var input strings.Builder
+	var want strings.Builder
 	var labels []string
 	local := -1
 	for position, id := range ids {
@@ -352,6 +359,7 @@ func TestStatementsShardUnionRejectsMissingAndRepeatedIDs(test *testing.T) {
 	}
 	for _, name := range []string{"missing", "repeated", "extra", "shard-count"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			changed := make([][]int, len(shards))
 			for index, ids := range shards {
 				changed[index] = append([]int(nil), ids...)

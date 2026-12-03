@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -52,7 +53,12 @@ func scannerFetch(test *testing.T, inputs buildcache.Inputs, recipe func(string)
 		test.Fatal(encodeError)
 	}
 	value, _ := scannerProducts.LoadOrStore(string(identity), &scannerPrepared{})
-	prepared := value.(*scannerPrepared)
+	prepared, isPrepared := value.(*scannerPrepared)
+	if !isPrepared {
+		// Invariant: scannerProducts is this file's, and the LoadOrStore above is the one place it is stored to, always
+		// with a *scannerPrepared.
+		panic(fmt.Sprintf("scanner: scannerProducts holds a %T", value))
+	}
 	prepared.once.Do(func() { prepared.directory = buildcache.Product(test, inputs, recipe) })
 	if prepared.directory == "" {
 		test.Fatal("scanner product preparation failed")

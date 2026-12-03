@@ -4,17 +4,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"os"
-	"path/filepath"
-	"sort"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/system-inc/adamic/stage1/cohere/tsprinter/oracles"
-
-	"github.com/system-inc/adamic/internal/buildcache"
 )
 
 func expressionSelection(test *testing.T, count int) []bool {
@@ -124,7 +119,8 @@ func TestExpressionUnitPlantedDisagreement(test *testing.T) {
 	}
 	catches := 0
 	for number, shard := range plan.Shards {
-		var want, actual strings.Builder
+		var want strings.Builder
+		var actual strings.Builder
 		for _, id := range shard.Indices {
 			want.WriteString("ok\n")
 			if id == 2 {
@@ -133,7 +129,10 @@ func TestExpressionUnitPlantedDisagreement(test *testing.T) {
 				actual.WriteString("ok\n")
 			}
 		}
-		encoded, _ := json.Marshal(actual.String())
+		encoded, encodeError := json.Marshal(actual.String())
+		if encodeError != nil {
+			test.Fatal(encodeError)
+		}
 		result := executeOne(test, nil, "node", "-e", "process.stdout.write("+string(encoded)+")")
 		expressionDisagreementError := expressionDisagreement(plan, number, []byte(want.String()), result)
 		if expressionDisagreementError != nil {
@@ -157,52 +156,4 @@ func TestExpressionUnitUnionRejectsMissingAndRepeated(test *testing.T) {
 			test.Fatalf("invalid union accepted: %v", ids)
 		}
 	}
-}
-
-// Include transitive implementation sources and embedded files. Broad directory
-// inputs deliberately invalidate a future product hash on any dependency edit.
-func expressionInputFiles(test *testing.T, roots ...string) []string {
-	test.Helper()
-	seen := map[string]bool{}
-	tree, absolutePathError := filepath.Abs(oracles.Repository)
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	for _, root := range roots {
-		absolute, absolutePathError := filepath.Abs(root)
-		if absolutePathError != nil {
-			test.Fatal(absolutePathError)
-		}
-		walkError := filepath.WalkDir(absolute, func(path string, entry fs.DirEntry, pathError error) error {
-			if pathError != nil {
-				return pathError
-			}
-			// Only what the tree carries: a checkout's untracked files aren't in a runner's source (#smkk3et).
-			if entry.Name() == ".git" || path != absolute && !buildcache.Tracked(tree, path, entry.IsDir()) {
-				if entry.IsDir() {
-					return filepath.SkipDir
-				}
-				return nil
-			}
-			if entry.IsDir() {
-				if entry.Name() == "node_modules" {
-					return filepath.SkipDir
-				}
-				return nil
-			}
-			if entry.Type().IsRegular() {
-				seen[path] = true
-			}
-			return nil
-		})
-		if walkError != nil {
-			test.Fatal(walkError)
-		}
-	}
-	files := make([]string, 0, len(seen))
-	for path := range seen {
-		files = append(files, path)
-	}
-	sort.Strings(files)
-	return files
 }

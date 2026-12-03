@@ -31,6 +31,10 @@ func TestConcurrencyAgreesWithNode(test *testing.T) {
 			if loweredError != nil {
 				test.Fatal(loweredError)
 			}
+			// Timing assertion: that readonly inference over the recursive tree finishes promptly is the claim, and the
+			// lowering's time is what witnesses it here. The whole subtest has passed in 0.04 s in recorded runs, so
+			// the 10 s bound leaves a busy machine over two hundred times that, while an inference that walks the tree
+			// without end runs past it.
 			if filepath.Base(path) == "recursive_tree.a" && time.Since(started) > 10*time.Second {
 				test.Fatal("recursive readonly tree inference did not finish promptly")
 			}
