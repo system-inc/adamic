@@ -179,17 +179,17 @@ func grainCommand(test *testing.T, name string, args ...string) (*exec.Cmd, cont
 // output cut short.
 func grainExecute(test *testing.T, env []string, name string, args ...string) run {
 	test.Helper()
-	cmd, ctx := grainCommand(test, name, args...)
+	command, ctx := grainCommand(test, name, args...)
 	if env != nil {
-		cmd.Env = append(os.Environ(), env...)
+		command.Env = append(os.Environ(), env...)
 	}
-	defer textActiveCommands.Delete(cmd)
-	stdout, stderr, captureError := childguard.Capture(ctx, cmd)
+	defer textActiveCommands.Delete(command)
+	stdout, stderr, captureError := childguard.Capture(ctx, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		test.Fatal(captureError)
 	}
-	return run{stdout: stdout, stderr: stderr, exitCode: cmd.ProcessState.ExitCode()}
+	return run{stdout: stdout, stderr: stderr, exitCode: command.ProcessState.ExitCode()}
 }
 func grainNode(test *testing.T, main string, args ...string) run {
 	test.Helper()
@@ -375,9 +375,9 @@ func grainGenerator(test *testing.T, name string) string {
 	return grainTool(test, name)
 }
 func grainRegenerate(test *testing.T, name, generator, formatter string) {
-	cmd, ctx := grainCommand(test, generator, "-check", "-formatter", formatter)
-	cmd.Dir = markdownLayoutProductRoot(test)
-	if output, textCombinedOutputError := textCombinedOutput(ctx, cmd); textCombinedOutputError != nil {
+	command, ctx := grainCommand(test, generator, "-check", "-formatter", formatter)
+	command.Dir = markdownLayoutProductRoot(test)
+	if output, textCombinedOutputError := textCombinedOutput(ctx, command); textCombinedOutputError != nil {
 		test.Fatalf("%s regeneration: %v\n%s", name, textCombinedOutputError, output)
 	}
 }

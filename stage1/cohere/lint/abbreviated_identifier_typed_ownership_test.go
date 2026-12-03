@@ -50,8 +50,12 @@ func TestAbbreviatedIdentifierTypedOwnershipGap(test *testing.T) {
 	if writeError := os.WriteFile(path, data, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	config := `{"compilerOptions":{"strict":true,"target":"ES2022","lib":["ES2022"],"types":[]},"files":["subject.tsx"]}`
-	if writeError := os.WriteFile(filepath.Join(directory, "tsconfig.json"), []byte(config), 0o644); writeError != nil {
+	configuration := `{"compilerOptions":{"strict":true,"target":"ES2022","lib":["ES2022"],"types":[]},"files":["subject.tsx"]}`
+	if writeError := os.WriteFile(
+		filepath.Join(directory, "tsconfig.json"),
+		[]byte(configuration),
+		0o644,
+	); writeError != nil {
 		test.Fatal(writeError)
 	}
 	// The typed oracle's run owns its deadline, and each side below owns its own, started when the side starts: the

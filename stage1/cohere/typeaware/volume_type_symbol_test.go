@@ -267,7 +267,7 @@ func typeSymbolFixtures(h *harness) ([]string, string) {
 
 func typeSymbolTruth(harness *harness, oracle string, paths []string, manifest string) result {
 	test, repository := harness.t, harness.repository
-	config := filepath.Join(repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
+	configuration := filepath.Join(repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
 	// Every root and the config are product inputs; Go-oracle bytes cover its
 	// embedded standard-library declarations and compiled production rules.
 	oracleHash, typeSymbolFileHashError := typeSymbolFileHash(oracle)
@@ -293,7 +293,7 @@ func typeSymbolTruth(harness *harness, oracle string, paths []string, manifest s
 		// bounds it, so a builder's load never decides the product (#h4hrxpe).
 		cancelContext, cancel := context.WithCancel(context.Background())
 		defer cancel()
-		command := typeSymbolExecContext(cancelContext, oracle, config, manifest)
+		command := typeSymbolExecContext(cancelContext, oracle, configuration, manifest)
 		command.Dir = repository
 		// Read through childguard.Capture for typeSymbolCommand's reason: a WaitDelay could fail a run that had
 		// finished but was slow to drain.
@@ -334,10 +334,10 @@ func TestVolumeTypeSymbol_000(test *testing.T) {
 	harness := &harness{t: test, repository: repository, directory: test.TempDir()}
 	oracle := typeSymbolOracle(harness)
 	mutant := typeSymbolNativeProduct(harness)
-	config := filepath.Join(repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
+	configuration := filepath.Join(repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
 	paths, manifest := typeSymbolFixtures(harness)
 	truth := typeSymbolTruth(harness, oracle, paths, manifest)
-	observed := typeSymbolMust(harness, "type-symbol-run", mutant, config, manifest)
+	observed := typeSymbolMust(harness, "type-symbol-run", mutant, configuration, manifest)
 	if typeSymbolSurvivedError := typeSymbolSurvived(observed, truth); typeSymbolSurvivedError != nil {
 		test.Fatal(typeSymbolSurvivedError)
 	}

@@ -396,7 +396,7 @@ func runVolumeAgreementShard(test *testing.T, shard int) {
 	}()
 	harness := volumeGuardPreparationHarness(test)
 	harness.ctx = timeoutContext
-	config := filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
+	configuration := filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
 	manifest := volumeAgreementManifest(harness)
 	sort.Strings(keys)
 	for _, key := range keys {
@@ -406,7 +406,7 @@ func runVolumeAgreementShard(test *testing.T, shard int) {
 			if key == "controls-asan" {
 				name = "volume-asan"
 			}
-			truth := volumeGuardCompare(harness, key, products["oracle"], products[name], config, manifest)
+			truth := volumeGuardCompare(harness, key, products["oracle"], products[name], configuration, manifest)
 			if key == "controls" {
 				for _, rule := range volumeRules {
 					if !bytes.Contains(truth.stdout, []byte("@typescript-eslint/"+strings.ReplaceAll(rule, "_", "-"))) {
@@ -419,7 +419,7 @@ func runVolumeAgreementShard(test *testing.T, shard int) {
 			got := volumeGuardRun(
 				harness,
 				"released-handle",
-				exec.Command(products["released-handle-native"], config, probe),
+				exec.Command(products["released-handle-native"], configuration, probe),
 			)
 			if exit, ok := got.err.(*exec.ExitError); !ok ||
 				exit.ExitCode() != 70 ||
@@ -429,11 +429,11 @@ func runVolumeAgreementShard(test *testing.T, shard int) {
 			volumeGuardMust(
 				harness,
 				"released-registry",
-				exec.Command(products["released-registry-native"], config, probe),
+				exec.Command(products["released-registry-native"], configuration, probe),
 			)
 		default:
-			truth := volumeGuardMust(harness, key+"-truth", exec.Command(products["oracle"], config, manifest))
-			got := volumeGuardMust(harness, key+"-run", exec.Command(products[key+"-native"], config, manifest))
+			truth := volumeGuardMust(harness, key+"-truth", exec.Command(products["oracle"], configuration, manifest))
+			got := volumeGuardMust(harness, key+"-run", exec.Command(products[key+"-native"], configuration, manifest))
 			if volumeAgreementSurvivedError := volumeAgreementSurvived(
 				got,
 				truth,

@@ -2664,23 +2664,23 @@ func oracleProduct(test *testing.T, inputs buildcache.Inputs, build func(directo
 // builds. Its name is buildcache's own, so it carries no oracle-owner-v1.
 func goTestOracle(
 	test *testing.T,
-	owner, output, pkg string,
+	owner, output, packagePath string,
 	arguments []string,
 	mutations []buildcache.Mutation,
 ) string {
 	test.Helper()
 	if buildcache.Tracing() && !oracleProducer {
-		inputs, goTestInputsError := buildcache.GoTestInputs("cohere", output, pkg, arguments, mutations)
+		inputs, goTestInputsError := buildcache.GoTestInputs("cohere", output, packagePath, arguments, mutations)
 		if goTestInputsError != nil {
 			test.Fatal(goTestInputsError)
 		}
 		return filepath.Join(buildcache.BuiltElsewhere(test, "the Go oracle "+
-			pkg, inputs, "stage1/cohere/tsprinter/oracles "+owner, func(string) error {
+			packagePath, inputs, "stage1/cohere/tsprinter/oracles "+owner, func(string) error {
 			return errors.New("built by stage1/cohere/tsprinter/oracles")
 		}), output)
 	}
 	if len(mutations) > 0 {
-		return buildcache.GoTestMutated(test, "cohere", output, pkg, arguments, mutations)
+		return buildcache.GoTestMutated(test, "cohere", output, packagePath, arguments, mutations)
 	}
-	return buildcache.GoTest(test, "cohere", output, pkg, arguments)
+	return buildcache.GoTest(test, "cohere", output, packagePath, arguments)
 }
