@@ -21,7 +21,7 @@ const (
 // objects, scalars, and arrays of strings, booleans and null; an array of numbers (which Prettier packs several to a
 // line) or of objects and arrays (which Prettier breaks by rules of their own) is an error, so a field that would
 // need them fails here before it writes a file cohere reformats.
-func formatted(value any) ([]byte, error) {
+func formatted(value project) ([]byte, error) {
 	encoded, encodeError := encodedText(value)
 	if encodeError != nil {
 		return nil, encodeError
@@ -73,7 +73,11 @@ func writeObject(buffer *bytes.Buffer, encoded json.RawMessage, depth int) error
 		if decodeError := decoder.Decode(&member); decodeError != nil {
 			return decodeError
 		}
-		key, keyEncodeError := encodedText(keyToken)
+		keyName, isString := keyToken.(string)
+		if !isString {
+			return fmt.Errorf("an object key that isn't a string: %v", keyToken)
+		}
+		key, keyEncodeError := encodedText(keyName)
 		if keyEncodeError != nil {
 			return keyEncodeError
 		}
@@ -142,7 +146,7 @@ func writeArray(buffer *bytes.Buffer, elements []json.RawMessage, depth int, col
 }
 
 // encodedText is value as compact JSON on one line, `<`, `>` and `&` left as they are rather than escaped for HTML.
-func encodedText(value any) ([]byte, error) {
+func encodedText[Value project | string](value Value) ([]byte, error) {
 	var encoded bytes.Buffer
 	encoder := json.NewEncoder(&encoded)
 	encoder.SetEscapeHTML(false)
