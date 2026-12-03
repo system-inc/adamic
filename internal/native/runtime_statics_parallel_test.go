@@ -470,6 +470,7 @@ func staticsRaceLibrary(test *testing.T, mutantFile, old, changed string) (strin
 		compiler,
 		string(version),
 		cache,
+		os.Stderr,
 	)
 	if cachedRuntimeError != nil {
 		test.Fatal(cachedRuntimeError)

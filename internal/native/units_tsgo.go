@@ -51,5 +51,5 @@ func splitTSGoRuntime(source string, options native_runtime.Options) (string, er
 		return "", cacheDirectoryError
 	}
 	flags := append(native_runtime.SourceFlags(source, options), "-DADAMIC_TSGO")
-	return native_runtime.CachedRuntime(files, flags, compiler, string(version), cache)
+	return native_runtime.CachedRuntime(files, flags, compiler, string(version), cache, options.NotesWriter())
 }

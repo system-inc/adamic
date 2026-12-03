@@ -95,7 +95,7 @@ func smallRuntime(test *testing.T, sources fstest.MapFS, cache string, compiler 
 	if readRuntimeError != nil {
 		test.Fatal(readRuntimeError)
 	}
-	library, cachedRuntimeError := CachedRuntime(files, Flags(Options{}), compiler, "test compiler", cache)
+	library, cachedRuntimeError := CachedRuntime(files, Flags(Options{}), compiler, "test compiler", cache, os.Stderr)
 	if cachedRuntimeError != nil {
 		test.Fatal(cachedRuntimeError)
 	}
@@ -235,7 +235,14 @@ func TestRuntimeCacheConcurrentBuilders(test *testing.T) {
 	for index := range callers {
 		workers.Go(func() {
 			<-start
-			libraries[index], failures[index] = CachedRuntime(files, Flags(Options{}), wrapper, "test compiler", cache)
+			libraries[index], failures[index] = CachedRuntime(
+				files,
+				Flags(Options{}),
+				wrapper,
+				"test compiler",
+				cache,
+				os.Stderr,
+			)
 		})
 	}
 	close(start)
@@ -277,7 +284,14 @@ func TestRuntimeCacheConcurrentProcesses(test *testing.T) {
 		test.Fatal(pathError)
 	}
 	if cache := os.Getenv(variable); cache != "" {
-		library, cachedRuntimeError := CachedRuntime(files, Flags(Options{}), compiler, "process test", cache)
+		library, cachedRuntimeError := CachedRuntime(
+			files,
+			Flags(Options{}),
+			compiler,
+			"process test",
+			cache,
+			os.Stderr,
+		)
 		if cachedRuntimeError != nil {
 			test.Fatal(cachedRuntimeError)
 		}
@@ -359,7 +373,14 @@ func TestProcessesAskingForOneRuntimeBuildItOnce(test *testing.T) {
 			test.Fatal(parseError)
 		}
 		time.Sleep(time.Until(time.Unix(0, at)))
-		library, cachedRuntimeError := CachedRuntime(files, Flags(Options{}), compiler, "one build test", cache)
+		library, cachedRuntimeError := CachedRuntime(
+			files,
+			Flags(Options{}),
+			compiler,
+			"one build test",
+			cache,
+			os.Stderr,
+		)
 		if cachedRuntimeError != nil {
 			test.Fatal(cachedRuntimeError)
 		}
@@ -505,7 +526,7 @@ func TestARuntimeIsKeyedByTheSystemHeadersItsCompileReads(test *testing.T) {
 		if !strings.Contains(headers, header) {
 			test.Fatalf("the headers the compile reads don't name %s:\n%s", header, headers)
 		}
-		library, cachedRuntimeError := CachedRuntime(files, flags, compiler, "test compiler", cache)
+		library, cachedRuntimeError := CachedRuntime(files, flags, compiler, "test compiler", cache, os.Stderr)
 		if cachedRuntimeError != nil {
 			test.Fatal(cachedRuntimeError)
 		}

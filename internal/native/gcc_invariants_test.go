@@ -2,6 +2,7 @@ package native
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -99,7 +100,7 @@ func gccInvariantProduct(test *testing.T, kind string) string {
 		if cacheDirectoryError != nil {
 			return cacheDirectoryError
 		}
-		library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
+		library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache, os.Stderr)
 		if cachedRuntimeError != nil {
 			return cachedRuntimeError
 		}

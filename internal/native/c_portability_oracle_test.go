@@ -142,6 +142,7 @@ func longUnicodePortability(test *testing.T, compiler string) {
 		compilerPath,
 		string(version),
 		filepath.Join(cache, "adamic", "c-portability"),
+		os.Stderr,
 	)
 	if err != nil {
 		test.Fatal(err)

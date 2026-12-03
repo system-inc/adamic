@@ -570,7 +570,7 @@ func TestObjectKeyOffRunsNoPreprocessing(test *testing.T) {
 	if objectTrust() != "" {
 		test.Skipf("%s is set to %q", objectTrustVariable, objectTrust())
 	}
-	if objectKeyer() != nil {
+	if objectKeyer(os.Stderr) != nil {
 		test.Error("with no trust, a build keys main.c")
 	}
 	library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(
@@ -599,6 +599,7 @@ func TestObjectKeyOffRunsNoPreprocessing(test *testing.T) {
 			filepath.Join(root, "main"),
 			filepath.Join(root, "candidate"),
 			filepath.Join(root, "units"),
+			os.Stderr,
 		); on {
 			compileObject = cache.compile
 		}
@@ -714,6 +715,7 @@ func objectCaches(test *testing.T, root string, trust string) objectCache {
 		filepath.Join(root, "main"),
 		filepath.Join(root, "candidate"),
 		filepath.Join(root, "units"),
+		os.Stderr,
 	)
 	if !on {
 		test.Fatalf("no cache for %q", trust)

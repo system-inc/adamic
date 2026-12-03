@@ -102,7 +102,7 @@ func asyncCountProtocolProduct(test *testing.T) string {
 		if cacheDirectoryError != nil {
 			return cacheDirectoryError
 		}
-		baseline, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
+		baseline, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache, os.Stderr)
 		if cachedRuntimeError != nil {
 			return cachedRuntimeError
 		}

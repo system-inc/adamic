@@ -93,7 +93,14 @@ func remoteScanProduct(test *testing.T, sanitized bool) string {
 			library := baseline
 			if variant.guard == "" {
 				var cachedRuntimeError error
-				library, cachedRuntimeError = native_runtime.CachedRuntime(snapshot, flags, compiler, version, cache)
+				library, cachedRuntimeError = native_runtime.CachedRuntime(
+					snapshot,
+					flags,
+					compiler,
+					version,
+					cache,
+					os.Stderr,
+				)
 				if cachedRuntimeError != nil {
 					return cachedRuntimeError
 				}

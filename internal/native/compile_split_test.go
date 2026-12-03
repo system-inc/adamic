@@ -131,7 +131,7 @@ func buildOneCallAndSplitWith(
 			func(directory string) ([]string, error) {
 				return regexpCompilerLinkFlags(source, options, directory)
 			},
-			objectKeyer(),
+			objectKeyer(options.NotesWriter()),
 			oneCall,
 		)
 		return splitResult(test, output, linkOneError)

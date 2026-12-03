@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -436,25 +437,26 @@ func unitMismatchLine(mismatch unitMismatch) string {
 // here too, or no builder hears of it (Node's M1).
 const unitBuildLog = "ADAMIC_BUILD_LOG"
 
-// noteUnitMismatch appends mismatch's line to the build log when one is named, in one write a line long.
-func noteUnitMismatch(mismatch unitMismatch) {
+// noteUnitMismatch appends mismatch's line to the build log when one is named, in one write a line long, and says to
+// notes when it can't.
+func noteUnitMismatch(mismatch unitMismatch, notes io.Writer) {
 	path := os.Getenv(unitBuildLog)
 	if path == "" {
 		return
 	}
 	file, openError := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 	if openError != nil {
-		// Ignored: the mismatch's line already went to stderr (compileUnitAs, objectCache.hit), and the build goes on
+		// Ignored: the mismatch's line already went to notes (compileUnitAs, objectCache.hit), and the build goes on
 		// with the cold object either way, so a note that can't be said is lost with nothing to stop.
-		fmt.Fprintf(os.Stderr, "native: the unit cache mismatch couldn't be noted in %s: %v\n", path, openError)
+		fmt.Fprintf(notes, "native: the unit cache mismatch couldn't be noted in %s: %v\n", path, openError)
 		return
 	}
 	// A write that only lands when the file closes fails at the close, so the close is part of the note.
 	_, writeStringError := file.WriteString(unitMismatchLine(mismatch) + "\n")
 	if noteError := errors.Join(writeStringError, file.Close()); noteError != nil {
-		// Ignored: the mismatch's line already went to stderr (compileUnitAs, objectCache.hit), and the build goes on
+		// Ignored: the mismatch's line already went to notes (compileUnitAs, objectCache.hit), and the build goes on
 		// with the cold object either way, so a note that can't be said is lost with nothing to stop.
-		fmt.Fprintf(os.Stderr, "native: the unit cache mismatch couldn't be noted in %s: %v\n", path, noteError)
+		fmt.Fprintf(notes, "native: the unit cache mismatch couldn't be noted in %s: %v\n", path, noteError)
 	}
 }
 
@@ -485,8 +487,8 @@ func markUnitCacheOff(cache string, mismatch unitMismatch) error {
 
 // compileUnit is unit's object: from cache by its key under keying, or compiled from its .c in a directory of its own
 // under directory holding common beside it, and kept in cache. A nil keying, or a unit whose source the key can't take
-// (unitSourceRefusal), compiles uncached. A sampled hit is compiled again, and a mismatch marks the cache off, prints
-// UnitMismatchPrefix's line naming the unit, the key and both digests, and is the cold object, never an error.
+// (unitSourceRefusal), compiles uncached. A sampled hit is compiled again, and a mismatch marks the cache off, says
+// UnitMismatchPrefix's line naming the unit, the key and both digests to notes, and is the cold object, never an error.
 func compileUnit(
 	unit compilationUnit,
 	common []native_runtime.RuntimeFile,
@@ -496,8 +498,9 @@ func compileUnit(
 	cache, directory string,
 	jobserver *native_runtime.Jobserver,
 	sanitized bool,
+	notes io.Writer,
 ) (string, error) {
-	return compileUnitAs(unit, common, flags, compiler, keying, cache, directory, jobserver, "off", sanitized)
+	return compileUnitAs(unit, common, flags, compiler, keying, cache, directory, jobserver, "off", sanitized, notes)
 }
 
 // compileUnitAs is compileUnit with uncached, the outcome its build log line says when the unit compiles uncached: off
@@ -514,6 +517,7 @@ func compileUnitAs(
 	jobserver *native_runtime.Jobserver,
 	uncached string,
 	sanitized bool,
+	notes io.Writer,
 ) (string, error) {
 	environment := toolchain.Env()
 	// cacheKeying is keying, or nil when this unit's source is one the key can't take.
@@ -521,8 +525,8 @@ func compileUnitAs(
 	if keying != nil {
 		environment = keying.environment
 		if why := unitSourceRefusal(unit, keying.first); why != "" {
-			// Ignored: the unit compiles uncached either way, and stderr is the only place this build says why.
-			fmt.Fprintf(os.Stderr, "native: unit %s compiles uncached: %s\n", unit.name, why)
+			// Ignored: the unit compiles uncached either way, and notes are the only place this build says why.
+			fmt.Fprintf(notes, "native: unit %s compiles uncached: %s\n", unit.name, why)
 			cacheKeying = nil
 		}
 	}
@@ -600,9 +604,9 @@ func compileUnitAs(
 				marked = "its mark couldn't be written: " + markUnitCacheOffError.Error()
 			}
 			// Ignored: the build goes on with the cold object either way, and this line is how Loom's builder hears of
-			// the mismatch when stderr is read; noteUnitMismatch writes it to the build log too.
-			fmt.Fprintln(os.Stderr, unitMismatchLine(mismatch)+"; the unit cache is "+marked)
-			noteUnitMismatch(mismatch)
+			// the mismatch in the notes, stderr by default; noteUnitMismatch writes it to the build log too.
+			fmt.Fprintln(notes, unitMismatchLine(mismatch)+"; the unit cache is "+marked)
+			noteUnitMismatch(mismatch, notes)
 			cacheKeying.mismatched.Store(true)
 			// The cold bytes are the object, so clang made it: a miss, with the cold compile's seconds.
 			native_runtime.BuildLog("cCompile", unit.name, key, "miss", keyed+clang)
@@ -706,9 +710,9 @@ func compileUnitObject(
 	return object, clang, readError
 }
 
-// compileUnits is every unit's object, jobs at once (compileUnit). Once any unit's cold check mismatches, the build's
-// cache is proved incomplete, not that unit's alone: every unit compiles again uncached, the hits already taken
-// included, so nothing is linked from keys this build caught short (Node's M4).
+// compileUnits is every unit's object, jobs at once (compileUnit), saying its notes to notes. Once any unit's cold
+// check mismatches, the build's cache is proved incomplete, not that unit's alone: every unit compiles again uncached,
+// the hits already taken included, so nothing is linked from keys this build caught short (Node's M4).
 func compileUnits(
 	units []compilationUnit,
 	common []native_runtime.RuntimeFile,
@@ -719,6 +723,7 @@ func compileUnits(
 	jobs int,
 	jobserver *native_runtime.Jobserver,
 	sanitized bool,
+	notes io.Writer,
 ) ([]string, error) {
 	objects := make([]string, len(units))
 	failures := make([]error, len(units))
@@ -739,6 +744,7 @@ func compileUnits(
 						jobserver,
 						uncached,
 						sanitized,
+						notes,
 					)
 				}
 			})
@@ -754,9 +760,9 @@ func compileUnits(
 		return nil, passError
 	}
 	if keying != nil && keying.mismatched.Load() {
-		// Ignored: every unit compiles again uncached either way, and stderr is the only place this build says why.
+		// Ignored: every unit compiles again uncached either way, and notes are the only place this build says why.
 		fmt.Fprintln(
-			os.Stderr,
+			notes,
 			"native: units compile uncached: a unit's cold check mismatched in this build, so every unit compiles again",
 		)
 		if passError := pass(nil, "repass"); passError != nil {
@@ -856,8 +862,8 @@ func buildUnitsWithLibrary(
 	if os.Getenv("ADAMIC_GATE_UNCACHED") != "1" {
 		var newUnitKeyingError error
 		if why, off := unitCacheOff(cache); off {
-			// Ignored: every unit compiles uncached either way, and stderr is the only place this build says why.
-			fmt.Fprintf(os.Stderr, "native: units compile uncached: %s\n", why)
+			// Ignored: every unit compiles uncached either way, and notes are the only place this build says why.
+			fmt.Fprintf(options.NotesWriter(), "native: units compile uncached: %s\n", why)
 		} else if keying, newUnitKeyingError = newUnitKeying(
 			unitFirst,
 			common,
@@ -866,8 +872,8 @@ func buildUnitsWithLibrary(
 			toolchain.Env(),
 			sanitized,
 		); errors.Is(newUnitKeyingError, errorUncachedUnit) {
-			// Ignored: every unit compiles uncached either way, and stderr is the only place this build says why.
-			fmt.Fprintf(os.Stderr, "%v\n", newUnitKeyingError)
+			// Ignored: every unit compiles uncached either way, and notes are the only place this build says why.
+			fmt.Fprintf(options.NotesWriter(), "%v\n", newUnitKeyingError)
 			keying = nil
 		} else if newUnitKeyingError != nil {
 			return newUnitKeyingError
@@ -884,6 +890,7 @@ func buildUnitsWithLibrary(
 		jobs,
 		jobserver,
 		sanitized,
+		options.NotesWriter(),
 	)
 	if compileUnitsError != nil {
 		return compileUnitsError

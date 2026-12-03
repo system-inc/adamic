@@ -142,6 +142,7 @@ func TestRuntimeArchiveLogsItsCompilesAndItsHit(test *testing.T) {
 				compiler,
 				"build log test",
 				cache,
+				os.Stderr,
 			); err != nil {
 				test.Fatal(err)
 			}

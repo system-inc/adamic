@@ -210,6 +210,7 @@ func TestARepassAfterAMismatchSaysRepass(test *testing.T) {
 		2,
 		nil,
 		false,
+		os.Stderr,
 	)
 	if compileUnitsError != nil {
 		test.Fatal(compileUnitsError)
@@ -234,6 +235,7 @@ func TestARepassAfterAMismatchSaysRepass(test *testing.T) {
 		2,
 		nil,
 		false,
+		os.Stderr,
 	); compileUnitsError != nil {
 		test.Fatalf("a mismatched build failed: %v", compileUnitsError)
 	}

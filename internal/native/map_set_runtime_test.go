@@ -34,7 +34,7 @@ func mapSetRuntimeRun(test *testing.T, mode string) (exit int, stdout, stderr st
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
+	library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache, os.Stderr)
 	if cachedRuntimeError != nil {
 		test.Fatal(cachedRuntimeError)
 	}

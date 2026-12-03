@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -180,8 +181,8 @@ type objectKeying struct {
 // objectKeyer is linkOne's compileObject for a build that reads the environment: the object cache for this process's
 // trust (objectTrust), in the build cache's two object directories, or none where the trust is neither main nor
 // candidate, or where the unit cache is off (unitCacheOff, its variable or a mismatch's mark), which turns this cache
-// off with it.
-func objectKeyer() func(
+// off with it. Its notes go to notes, the build's (native_runtime.Options.NotesWriter).
+func objectKeyer(notes io.Writer) func(
 	compile *exec.Cmd,
 	source string,
 	compileFlags []string,
@@ -200,34 +201,36 @@ func objectKeyer() func(
 	if cacheDirectoryError != nil {
 		return nil
 	}
-	cache, on := objectCacheFor(objectTrust(), main, candidate, units)
+	cache, on := objectCacheFor(objectTrust(), main, candidate, units, notes)
 	if !on {
 		return nil
 	}
 	if why, off := unitCacheOff(units); off {
-		// Ignored: main.c compiles uncached either way, and stderr is the only place this build says why.
-		fmt.Fprintf(os.Stderr, "native: main.c compiles uncached: %s\n", why)
+		// Ignored: main.c compiles uncached either way, and notes are the only place this build says why.
+		fmt.Fprintf(notes, "native: main.c compiles uncached: %s\n", why)
 		return nil
 	}
 	return cache.compile
 }
 
 // An objectCache is where main.c's objects are read and written under one trust, and units the unit cache's directory,
-// whose mark a mismatch leaves (markUnitCacheOff), turning both caches off.
+// whose mark a mismatch leaves (markUnitCacheOff), turning both caches off. notes is where it says what it didn't
+// cache and why, and a cold check's mismatch: the build's (native_runtime.Options.NotesWriter).
 type objectCache struct {
 	reads  []string
 	writes string
 	units  string
+	notes  io.Writer
 }
 
-// objectCacheFor is the object cache trust reads and writes, of the directories main and candidate, and whether trust
-// names one.
-func objectCacheFor(trust string, main string, candidate string, units string) (objectCache, bool) {
+// objectCacheFor is the object cache trust reads and writes, of the directories main and candidate, saying its notes to
+// notes, and whether trust names one.
+func objectCacheFor(trust string, main string, candidate string, units string, notes io.Writer) (objectCache, bool) {
 	switch trust {
 	case "main":
-		return objectCache{reads: []string{main}, writes: main, units: units}, true
+		return objectCache{reads: []string{main}, writes: main, units: units, notes: notes}, true
 	case "candidate":
-		return objectCache{reads: []string{main, candidate}, writes: candidate, units: units}, true
+		return objectCache{reads: []string{main, candidate}, writes: candidate, units: units, notes: notes}, true
 	}
 	return objectCache{}, false
 }
@@ -245,8 +248,8 @@ func (cache objectCache) compile(
 ) error {
 	keying, newObjectKeyingError := newObjectKeying(compile, source, compileFlags, program, jobserver)
 	if errors.Is(newObjectKeyingError, errorUncachedObject) {
-		// Ignored: main.c compiles uncached either way, and stderr is the only place this build says why.
-		fmt.Fprintln(os.Stderr, newObjectKeyingError)
+		// Ignored: main.c compiles uncached either way, and notes are the only place this build says why.
+		fmt.Fprintln(cache.notes, newObjectKeyingError)
 		clang, compileMainError := compileMain(compile, jobserver)
 		if compileMainError != nil {
 			return compileMainError
@@ -276,9 +279,9 @@ func (cache objectCache) compileKeyed(
 		if !whole {
 			// A crash or a disk mid-write: the entry's bytes aren't the ones its sum names, so it's passed over as a
 			// miss.
-			// Ignored: the entry is passed over either way, and stderr is the only place this build says why.
+			// Ignored: the entry is passed over either way, and notes are the only place this build says why.
 			fmt.Fprintf(
-				os.Stderr,
+				cache.notes,
 				"native: main.c's object under %s in %s isn't the bytes its sum names; it isn't used\n",
 				keying.key,
 				directory,
@@ -294,8 +297,8 @@ func (cache objectCache) compileKeyed(
 	// clang compiled it, so it is a miss whether or not it's stored.
 	native_runtime.BuildLog("cCompile", "main.c", keying.key, "miss", clang)
 	if differs := keying.recheck(jobserver); differs != "" {
-		// Ignored: the object is left unstored either way, and stderr is the only place this build says why.
-		fmt.Fprintf(os.Stderr, "native: main.c's object isn't stored: %s\n", differs)
+		// Ignored: the object is left unstored either way, and notes are the only place this build says why.
+		fmt.Fprintf(cache.notes, "native: main.c's object isn't stored: %s\n", differs)
 		return nil
 	}
 	return cache.store(keying.key, object)
@@ -367,9 +370,9 @@ func (cache objectCache) hit(
 			marked = "its mark couldn't be written: " + markUnitCacheOffError.Error()
 		}
 		// Ignored: the build goes on with the cold object either way, and this line is how Loom's builder hears of the
-		// mismatch when stderr is read; noteUnitMismatch writes it to the build log too.
-		fmt.Fprintln(os.Stderr, unitMismatchLine(mismatch)+"; the unit cache is "+marked)
-		noteUnitMismatch(mismatch)
+		// mismatch in the notes, stderr by default; noteUnitMismatch writes it to the build log too.
+		fmt.Fprintln(cache.notes, unitMismatchLine(mismatch)+"; the unit cache is "+marked)
+		noteUnitMismatch(mismatch, cache.notes)
 		native_runtime.BuildLog("cCompile", "main.c", key, "miss", clang)
 		return nil
 	}

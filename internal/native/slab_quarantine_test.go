@@ -128,6 +128,7 @@ func runtimeWithFlags(test *testing.T, flags []string) (string, string) {
 		compiler,
 		string(version),
 		filepath.Join(cache, "adamic", "runtime"),
+		os.Stderr,
 	)
 	if cachedRuntimeError != nil {
 		test.Fatal(cachedRuntimeError)

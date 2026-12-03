@@ -169,7 +169,7 @@ func buildOneWithRuntime(
 		func(directory string) ([]string, error) {
 			return regexpCompilerLinkFlags(source, options, directory)
 		},
-		objectKeyer(),
+		objectKeyer(options.NotesWriter()),
 		false,
 	)
 }

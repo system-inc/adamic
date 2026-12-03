@@ -1,6 +1,9 @@
 package native_runtime
 
-import "os"
+import (
+	"io"
+	"os"
+)
 
 // Options says how to compile.
 type Options struct {
@@ -59,6 +62,22 @@ type Options struct {
 	// Without it, a program whose Traps isn't empty is refused: it's measurement, never a product. No flag or
 	// key reads it, since the C it allows is a program's like any other.
 	FirstLinkTraps bool
+
+	// Notes is where a build's cache notes go: a unit or main.c compiled uncached and why, a cold check's mismatch
+	// (internal/native's UnitMismatchPrefix line, which Loom reads), a runtime built without its lock. Nil is the
+	// process's stderr (NotesWriter). No flag or key reads it, and a runtime request never carries it
+	// (RuntimeRequestOf), since where a note goes is nothing of what is built.
+	Notes io.Writer
+}
+
+// NotesWriter is where options' notes go: Notes, or the process's stderr when Notes is nil. It is the one place
+// internal/native and internal/native_runtime name the process's stderr (TestOnlyNotesWriterNamesStderr), so every
+// note reaches stderr unless a caller hands a writer of its own.
+func (options Options) NotesWriter() io.Writer {
+	if options.Notes == nil {
+		return os.Stderr
+	}
+	return options.Notes
 }
 
 // Flags are what clang compiles a program and the runtime with. The fuzzer (internal/fuzz) compiles

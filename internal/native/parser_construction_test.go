@@ -176,6 +176,7 @@ func parserConstructionRun(test *testing.T, fixture string, mutationFile, before
 			compiler,
 			"parser construction mutant",
 			cache,
+			os.Stderr,
 		)
 		if cachedRuntimeError != nil {
 			test.Fatal(cachedRuntimeError)

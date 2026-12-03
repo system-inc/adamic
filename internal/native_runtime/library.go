@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -53,8 +54,9 @@ func RuntimeLibraryForSource(directory string, source string, options Options) (
 // left for the caller to key by what they report, and every path inside the compiler's installation is named from
 // it, so a runner reaching clang through $ADAMIC_TOOLS/bin keys as Workshop does through ~/.adamic-tools/bin
 // (#94aa17s's class: typeaware's native keyed apart on the two). Features and Options are what asked for it, Options
-// with its target resolved (ResolveTarget), so a request never reads "" for the triple its flags name. Files and Flags
-// are what Build compiles, the runtime's files and every flag, which Parts and Portable hold.
+// with its target resolved (ResolveTarget), so a request never reads "" for the triple its flags name, and with no
+// Notes, which is nothing of the archive. Files and Flags are what Build compiles, the runtime's files and every flag,
+// which Parts and Portable hold.
 type RuntimeRequest struct {
 	Parts    []string
 	Portable []string
@@ -182,8 +184,8 @@ func runtimeLibrary(directory string, options Options, extraFlags []string) (str
 
 // RuntimeLibraryFromInputs is the archive these inputs compile (RuntimeInputs'): the supplier's, when one is set
 // (SupplyRuntimes) and supplied says the files are the embedded runtime's, or else the one the native cache named
-// namespace holds, built there on a miss (CachedRuntime). internal/native's regexp compiler archive takes it with a
-// namespace of its own.
+// namespace holds, built there on a miss (CachedRuntime), whose notes go to options' (NotesWriter). internal/native's
+// regexp compiler archive takes it with a namespace of its own.
 func RuntimeLibraryFromInputs(
 	files []RuntimeFile,
 	flags []string,
@@ -221,7 +223,7 @@ func RuntimeLibraryFromInputs(
 	if cacheDirectoryError != nil {
 		return "", cacheDirectoryError
 	}
-	return CachedRuntime(files, flags, compiler, version, cache)
+	return CachedRuntime(files, flags, compiler, version, cache, options.NotesWriter())
 }
 
 // RuntimeInputs are what a runtime archive is compiled from: the runtime's files (directory's, or the embedded
@@ -432,6 +434,9 @@ func RuntimeRequestOf(
 	if resolveTargetError != nil {
 		return RuntimeRequest{}, resolveTargetError
 	}
+	// Where a build's notes go is nothing of the archive, so a request names none, and its options equal the variant's
+	// that declares its product (runtimeproducts' sameResolved) whatever writer the build was handed.
+	resolved.Notes = nil
 	headers, headersReadError := HeadersRead(files, flags, compiler)
 	if headersReadError != nil {
 		return RuntimeRequest{}, headersReadError
@@ -510,8 +515,15 @@ func compilerInstallation(compiler string) string {
 
 // CachedRuntime is the archive files compile to with flags and compiler, in the native cache directory cache, keyed
 // by everything its compile reads (runtimeKey, the headers among them), built there on a miss under the key's lock
-// (lockRuntime) and published whole by rename.
-func CachedRuntime(files []RuntimeFile, flags []string, compiler string, version string, cache string) (string, error) {
+// (lockRuntime) and published whole by rename. A lock it builds without is said to notes, which no key reads.
+func CachedRuntime(
+	files []RuntimeFile,
+	flags []string,
+	compiler string,
+	version string,
+	cache string,
+	notes io.Writer,
+) (string, error) {
 	headers, headersReadError := HeadersRead(files, flags, compiler)
 	if headersReadError != nil {
 		return "", headersReadError
@@ -536,7 +548,7 @@ func CachedRuntime(files []RuntimeFile, flags []string, compiler string, version
 	}
 	// Another process may be building this key: wait for it and look again, so a key every process misses together is
 	// compiled once. A hit before the lock takes none, so finding an archive writes nothing.
-	release := lockRuntime(directory)
+	release := lockRuntime(directory, notes)
 	defer release()
 	if found, ok := CachedFile(library); ok {
 		BuildLog("cArchive", "runtime.a", filepath.Base(directory), "hit", 0)

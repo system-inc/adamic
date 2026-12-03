@@ -318,7 +318,14 @@ func generatorRuntimeGuard(test *testing.T, mode, want, old, replacement, diagno
 		switch {
 		case !mutant:
 			var cachedRuntimeError error
-			control, cachedRuntimeError = native_runtime.CachedRuntime(files, flags, compiler, version, cache)
+			control, cachedRuntimeError = native_runtime.CachedRuntime(
+				files,
+				flags,
+				compiler,
+				version,
+				cache,
+				os.Stderr,
+			)
 			if cachedRuntimeError != nil {
 				test.Fatal(cachedRuntimeError)
 			}
@@ -346,7 +353,14 @@ func generatorRuntimeGuard(test *testing.T, mode, want, old, replacement, diagno
 			}
 		default:
 			var cachedRuntimeError error
-			library, cachedRuntimeError = native_runtime.CachedRuntime(files, flags, compiler, version, cache)
+			library, cachedRuntimeError = native_runtime.CachedRuntime(
+				files,
+				flags,
+				compiler,
+				version,
+				cache,
+				os.Stderr,
+			)
 			if cachedRuntimeError != nil {
 				test.Fatal(cachedRuntimeError)
 			}

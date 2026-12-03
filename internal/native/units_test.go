@@ -76,7 +76,18 @@ func TestUnitCacheFlagsHoldSanitizer(test *testing.T) {
 		if newUnitKeyingError != nil {
 			test.Fatal(newUnitKeyingError)
 		}
-		object, compileUnitError := compileUnit(unit, nil, flags, compiler, keying, cache, directory, nil, sanitized)
+		object, compileUnitError := compileUnit(
+			unit,
+			nil,
+			flags,
+			compiler,
+			keying,
+			cache,
+			directory,
+			nil,
+			sanitized,
+			os.Stderr,
+		)
 		if compileUnitError != nil {
 			test.Fatal(compileUnitError)
 		}
@@ -180,7 +191,18 @@ func TestUnitSystemHeaderProvenance(test *testing.T) {
 				test.Fatal(newUnitKeyingError)
 			}
 		}
-		object, compileUnitError := compileUnit(unit, files, flags, compiler, keying, cache, directory, nil, false)
+		object, compileUnitError := compileUnit(
+			unit,
+			files,
+			flags,
+			compiler,
+			keying,
+			cache,
+			directory,
+			nil,
+			false,
+			os.Stderr,
+		)
 		if compileUnitError != nil {
 			test.Fatalf("system-header provenance lost: %v", compileUnitError)
 		}
@@ -229,6 +251,7 @@ func TestUnitSystemHeaderProvenance(test *testing.T) {
 		directory,
 		nil,
 		false,
+		os.Stderr,
 	); compileUnitError == nil || !strings.Contains(compileUnitError.Error(), "-Wnullability-extension") {
 		test.Fatalf("user-header extension must be rejected: %v", compileUnitError)
 	}

@@ -134,6 +134,7 @@ func compileUnitKey(
 		directory,
 		nil,
 		false,
+		os.Stderr,
 	)
 	if compileUnitError != nil {
 		test.Fatal(compileUnitError)
@@ -827,6 +828,7 @@ func TestUnitKeyKeepsOtherUnits(test *testing.T) {
 					directory,
 					nil,
 					false,
+					os.Stderr,
 				)
 			})
 		}
@@ -880,7 +882,7 @@ func TestUnitMismatchIsNotedInTheBuildLog(test *testing.T) {
 	log := filepath.Join(test.TempDir(), "build.log")
 	writeUnitKeyFile(test, log, "build adamic-runtime 0123456789ab hit 0.01\n")
 	test.Setenv(unitBuildLog, log)
-	noteUnitMismatch(mismatch)
+	noteUnitMismatch(mismatch, os.Stderr)
 	contents, readError := os.ReadFile(log)
 	if readError != nil {
 		test.Fatal(readError)
@@ -891,7 +893,7 @@ func TestUnitMismatchIsNotedInTheBuildLog(test *testing.T) {
 		test.Fatalf("the build log holds %q, want %q", contents, want)
 	}
 	test.Setenv(unitBuildLog, "")
-	noteUnitMismatch(mismatch)
+	noteUnitMismatch(mismatch, os.Stderr)
 }
 
 // A cold check compiles a hit again and compares: a hit whose bytes match passes, and one whose cached object was
@@ -926,7 +928,19 @@ func TestUnitCacheColdCheck(test *testing.T) {
 		test.Fatal(writeError)
 	}
 	// The hole is the house's, never the build's: a mismatched hit builds green with the cold object (Node's M2).
-	built, compileUnitError := compileUnit(unit, common, unitKeyFlags, compiler, keying, cache, directory, nil, false)
+	var notes strings.Builder
+	built, compileUnitError := compileUnit(
+		unit,
+		common,
+		unitKeyFlags,
+		compiler,
+		keying,
+		cache,
+		directory,
+		nil,
+		false,
+		&notes,
+	)
 	if compileUnitError != nil {
 		test.Fatalf("a planted object's checked hit failed the build: %v", compileUnitError)
 	}
@@ -946,6 +960,10 @@ func TestUnitCacheColdCheck(test *testing.T) {
 		Cold:   fmt.Sprintf("%x", sha256.Sum256(cold)),
 	}); line != want {
 		test.Fatalf("the mismatch's line is %q, want %q", line, want)
+	}
+	// The line Loom's builder reads goes to the build's notes, the writer it was handed.
+	if !strings.HasPrefix(notes.String(), want+"; the unit cache is ") {
+		test.Fatalf("the build's notes are %q, not the mismatch's line %q", notes.String(), want)
 	}
 	contents, readError := os.ReadFile(filepath.Join(cache, unitCacheOffName))
 	if readError != nil {
@@ -1076,6 +1094,7 @@ func TestUnitCacheMismatchCompilesEveryUnitCold(test *testing.T) {
 		2,
 		nil,
 		false,
+		os.Stderr,
 	)
 	if compileUnitsError != nil {
 		test.Fatal(compileUnitsError)
@@ -1098,6 +1117,7 @@ func TestUnitCacheMismatchCompilesEveryUnitCold(test *testing.T) {
 		2,
 		nil,
 		false,
+		os.Stderr,
 	)
 	if compileUnitsError != nil {
 		test.Fatalf("a mismatched build failed: %v", compileUnitsError)
@@ -1117,6 +1137,7 @@ func TestUnitCacheMismatchCompilesEveryUnitCold(test *testing.T) {
 		2,
 		nil,
 		false,
+		os.Stderr,
 	)
 	if compileUnitsError != nil {
 		test.Fatal(compileUnitsError)

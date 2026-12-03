@@ -73,6 +73,7 @@ func mapHashProbe(test *testing.T, options native_runtime.Options, mutation func
 		compiler,
 		"map hash probe",
 		test.TempDir(),
+		os.Stderr,
 	)
 	if cachedRuntimeError != nil {
 		test.Fatal(cachedRuntimeError)

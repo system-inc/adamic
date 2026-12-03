@@ -52,7 +52,7 @@ func graphRuntimeGuard(test *testing.T, source, file, old, changed, diagnostic s
 				test.Fatal("missing mutant file", file)
 			}
 		}
-		library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
+		library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache, os.Stderr)
 		if cachedRuntimeError != nil {
 			test.Fatal(cachedRuntimeError)
 		}
@@ -236,7 +236,7 @@ func graphRefusalGuard(test *testing.T, source string, mutant bool) {
 			}
 		}
 	}
-	library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
+	library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache, os.Stderr)
 	if cachedRuntimeError != nil {
 		test.Fatal(cachedRuntimeError)
 	}
@@ -316,7 +316,7 @@ int main(void) {
 				}
 			}
 		}
-		library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
+		library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache, os.Stderr)
 		if cachedRuntimeError != nil {
 			test.Fatal(cachedRuntimeError)
 		}
@@ -420,7 +420,7 @@ int main(void) {
 				}
 			}
 		}
-		library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
+		library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache, os.Stderr)
 		if cachedRuntimeError != nil {
 			test.Fatal(cachedRuntimeError)
 		}

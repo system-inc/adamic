@@ -69,7 +69,7 @@ func decodedReadProduct(test *testing.T) string {
 		if cacheDirectoryError != nil {
 			return cacheDirectoryError
 		}
-		library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
+		library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache, os.Stderr)
 		if cachedRuntimeError != nil {
 			return cachedRuntimeError
 		}

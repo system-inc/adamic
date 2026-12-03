@@ -91,6 +91,7 @@ func jsonReplacerDedupMutant(test *testing.T, fixture string) {
 		compiler,
 		string(version),
 		filepath.Join(cache, "adamic", "json-replacer-mutants"),
+		os.Stderr,
 	)
 	if cachedRuntimeError != nil {
 		test.Fatal(cachedRuntimeError)

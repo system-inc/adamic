@@ -49,7 +49,7 @@ func async2RuntimeGuard(test *testing.T, mode, file, old, replacement, diagnosti
 				test.Fatalf("missing runtime file %s", file)
 			}
 		}
-		library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
+		library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache, os.Stderr)
 		if cachedRuntimeError != nil {
 			test.Fatal(cachedRuntimeError)
 		}

@@ -5,6 +5,7 @@ package native_runtime
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -32,13 +33,14 @@ const runtimeLockPoll = 50 * time.Millisecond
 // It is beside the directory, never in it, since the directory is published whole by rename, and it reaches neither the
 // archive's bytes nor its key. flock's lock goes with its holder, so a build that crashed never leaves it held. It
 // returns the release. A lock it can't open or take, or one another process still holds after runtimeLockWait, it says
-// so on stderr, never in the build log, and returns a release that does nothing: the caller builds as it would have
-// without the lock.
-func lockRuntime(directory string) func() {
+// so to notes (the build's Options.NotesWriter, stderr unless a caller hands another), never in the build log, and
+// returns a release that does nothing: the caller builds as it would have without the lock.
+func lockRuntime(directory string, notes io.Writer) func() {
 	key := filepath.Base(directory)
 	lock, openError := os.OpenFile(directory+".lock", os.O_CREATE|os.O_RDWR, 0o644)
 	if openError != nil {
-		fmt.Fprintf(os.Stderr, "native: building runtime %s without its lock: %v\n", key, openError)
+		// Ignored: the runtime builds without the lock either way, and notes are the only place it says why.
+		fmt.Fprintf(notes, "native: building runtime %s without its lock: %v\n", key, openError)
 		return func() {
 			// No lock was taken, so there is nothing to release.
 		}
@@ -60,7 +62,8 @@ func lockRuntime(directory string) func() {
 		if !errors.Is(flockError, syscall.EWOULDBLOCK) && !errors.Is(flockError, syscall.EINTR) {
 			// Ignored: the file holds nothing and no lock was taken on it, so a close that fails loses nothing.
 			lock.Close()
-			fmt.Fprintf(os.Stderr, "native: building runtime %s without its lock: %v\n", key, flockError)
+			// Ignored: the runtime builds without the lock either way, and notes are the only place it says why.
+			fmt.Fprintf(notes, "native: building runtime %s without its lock: %v\n", key, flockError)
 			return func() {
 				// No lock was taken, so there is nothing to release.
 			}
@@ -68,8 +71,9 @@ func lockRuntime(directory string) func() {
 		if time.Now().After(deadline) {
 			// Ignored: the file holds nothing and no lock was taken on it, so a close that fails loses nothing.
 			lock.Close()
+			// Ignored: the runtime builds without the lock either way, and notes are the only place it says why.
 			fmt.Fprintf(
-				os.Stderr,
+				notes,
 				"native: building runtime %s without its lock: another process held it past %s\n",
 				key,
 				runtimeLockWait,
