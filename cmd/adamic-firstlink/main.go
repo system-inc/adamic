@@ -66,35 +66,39 @@ type request struct {
 // optional --link after them. ok is false for anything else.
 func parse(arguments []string) (request, bool) {
 	var asked request
-	if len(arguments) >= 2 && arguments[0] == "--module-format" {
-		format, known := moduleFormats[arguments[1]]
+	// remaining is the arguments not yet read, the root and the output directory once the options are taken off.
+	remaining := arguments
+	if len(remaining) >= 2 && remaining[0] == "--module-format" {
+		format, known := moduleFormats[remaining[1]]
 		if !known {
 			return asked, false
 		}
-		asked.format, arguments = format, arguments[2:]
+		asked.format, remaining = format, remaining[2:]
 	}
-	if len(arguments) == 3 && arguments[2] == "--link" {
-		asked.link, arguments = true, arguments[:2]
+	if len(remaining) == 3 && remaining[2] == "--link" {
+		asked.link, remaining = true, remaining[:2]
 	}
-	if len(arguments) != 2 ||
-		arguments[0] == "" ||
-		arguments[1] == "" ||
-		strings.HasPrefix(arguments[0], "-") ||
-		strings.HasPrefix(arguments[1], "-") {
+	if len(remaining) != 2 ||
+		remaining[0] == "" ||
+		remaining[1] == "" ||
+		strings.HasPrefix(remaining[0], "-") ||
+		strings.HasPrefix(remaining[1], "-") {
 		return asked, false
 	}
-	asked.root, asked.output = arguments[0], arguments[1]
+	asked.root, asked.output = remaining[0], remaining[1]
 	return asked, true
 }
 
 func run(arguments []string, stdout, stderr io.Writer) int {
 	asked, ok := parse(arguments)
 	if !ok {
+		// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 		fmt.Fprintln(stderr, usage)
 		return 2
 	}
 	output, absolutePathError := filepath.Abs(asked.output)
 	if absolutePathError != nil {
+		// Ignored: exit 2 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintf(stderr, "adamic-firstlink: the output directory: %v\n", absolutePathError)
 		return 2
 	}
@@ -103,9 +107,11 @@ func run(arguments []string, stdout, stderr io.Writer) int {
 		var checkError *load.CheckError
 		if errors.As(loadError, &checkError) {
 			for _, diagnostic := range checkError.Diagnostics {
+				// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 				fmt.Fprintln(stderr, diagnostic)
 			}
 		}
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintf(stderr, "adamic-firstlink: check: %v\n", loadError)
 		return 1
 	}
@@ -116,6 +122,7 @@ func run(arguments []string, stdout, stderr io.Writer) int {
 	)
 	if lowerWithOptionsError != nil {
 		// Trap mode lowers every stop as a trap, so an error here is one the mode couldn't place.
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintf(stderr, "adamic-firstlink: lower: %v\n", lowerWithOptionsError)
 		return 1
 	}
@@ -127,15 +134,18 @@ func run(arguments []string, stdout, stderr io.Writer) int {
 	)
 	written, writeReportError := writeReport(output, traps, lowered.TrapRewritesSkipped, abandoned, repeats)
 	if writeReportError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintf(stderr, "adamic-firstlink: report: %v\n", writeReportError)
 		return 1
 	}
 	if len(abandoned) > 0 {
 		// A judging pass that gave up judged no unit past its stop, so a binary would be made of units nobody judged,
 		// which is worse than any panic (Compiler's ruling on #nxb3xh1): the report says where, and nothing is emitted.
-		for _, path := range written {
-			fmt.Fprintln(stdout, path)
+		if printError := printWritten(stdout, written); printError != nil {
+			// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+			fmt.Fprintf(stderr, "adamic-firstlink: %v\n", printError)
 		}
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(stderr, incomplete(abandoned[0]))
 		return 1
 	}
@@ -146,6 +156,7 @@ func run(arguments []string, stdout, stderr io.Writer) int {
 	for _, file := range []struct{ name, text string }{{"c/main.c", source}, {"js/main.js", twin}} {
 		path, writeUnderError := writeUnder(output, file.name, file.text)
 		if writeUnderError != nil {
+			// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 			fmt.Fprintf(stderr, "adamic-firstlink: emit: %v\n", writeUnderError)
 			return 1
 		}
@@ -154,18 +165,32 @@ func run(arguments []string, stdout, stderr io.Writer) int {
 	if asked.link {
 		binary := filepath.Join(output, "firstlink")
 		if buildError := native.Build(source, binary, native_runtime.Options{FirstLinkTraps: true}); buildError != nil {
+			// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 			fmt.Fprintf(stderr, "adamic-firstlink: build and link: %v\n", buildError)
-			for _, path := range written {
-				fmt.Fprintln(stdout, path)
+			if printError := printWritten(stdout, written); printError != nil {
+				// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+				fmt.Fprintf(stderr, "adamic-firstlink: %v\n", printError)
 			}
 			return 1
 		}
 		written = append(written, binary)
 	}
-	for _, path := range written {
-		fmt.Fprintln(stdout, path)
+	if printError := printWritten(stdout, written); printError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintf(stderr, "adamic-firstlink: %v\n", printError)
+		return 1
 	}
 	return 0
+}
+
+// printWritten prints each path the run wrote, one a line, and says which one it couldn't print.
+func printWritten(stdout io.Writer, written []string) error {
+	for _, path := range written {
+		if _, printError := fmt.Fprintln(stdout, path); printError != nil {
+			return fmt.Errorf("printing %s: %w", path, printError)
+		}
+	}
+	return nil
 }
 
 // incomplete is the wall line of a lowering whose judgment a pass gave up on: the first abandoned judgment, by its
@@ -259,17 +284,19 @@ func relativeSite(base, site string) string {
 
 // commonDirectory is the deepest directory holding both of two clean absolute directories.
 func commonDirectory(first, second string) string {
+	// candidate climbs from first toward the filesystem's root until it holds second.
+	candidate := first
 	for {
-		if relative, relativePathError := filepath.Rel(first, second); relativePathError == nil &&
+		if relative, relativePathError := filepath.Rel(candidate, second); relativePathError == nil &&
 			relative != ".." &&
 			!strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-			return first
+			return candidate
 		}
-		parent := filepath.Dir(first)
-		if parent == first {
-			return first
+		parent := filepath.Dir(candidate)
+		if parent == candidate {
+			return candidate
 		}
-		first = parent
+		candidate = parent
 	}
 }
 

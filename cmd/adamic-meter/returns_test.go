@@ -33,6 +33,7 @@ console.log("value " + arrow(0)); console.log("value " + arrow(1)); console.log(
 `
 	for _, extension := range []string{".ts", ".a", ".a.ts"} {
 		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main"+extension)
 			if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
 				test.Fatal(writeError)

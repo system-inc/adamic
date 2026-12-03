@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -54,13 +55,19 @@ func returnAdaptations(paths []string, overlay map[string]string, before error) 
 		if file == nil || !owned[name] {
 			continue
 		}
-		line, _ := strconv.Atoi(match[2])
-		column, _ := strconv.Atoi(match[3])
-		pos := optionalPosition(file, line, column)
-		if pos < 0 {
+		line, lineError := strconv.Atoi(match[2])
+		if lineError != nil {
+			return nil, 0, fmt.Errorf("reading the return diagnostic's line in %s: %w", match[0], lineError)
+		}
+		column, columnError := strconv.Atoi(match[3])
+		if columnError != nil {
+			return nil, 0, fmt.Errorf("reading the return diagnostic's column in %s: %w", match[0], columnError)
+		}
+		offset := optionalPosition(file, line, column)
+		if offset < 0 {
 			return nil, 0, fmt.Errorf("invalid return diagnostic position %s", match[0])
 		}
-		node := optionalNodeAt(file.AsNode(), pos)
+		node := optionalNodeAt(file.AsNode(), offset)
 		for node != nil && !ast.IsFunctionLike(node) {
 			node = node.Parent
 		}
@@ -71,10 +78,10 @@ func returnAdaptations(paths []string, overlay map[string]string, before error) 
 			ast.GetFunctionFlags(node) != ast.FunctionFlagsNormal {
 			continue
 		}
-		c, release := program.GetTypeCheckerForFile(context.Background(), file)
-		typ := c.GetTypeFromTypeNode(node.Type())
+		typeChecker, release := program.GetTypeCheckerForFile(context.Background(), file)
+		returnType := typeChecker.GetTypeFromTypeNode(node.Type())
 		includesUndefined := false
-		for _, part := range typ.Distributed() {
+		for _, part := range returnType.Distributed() {
 			if part.Flags()&checker.TypeFlagsUndefined != 0 {
 				includesUndefined = true
 			}
@@ -112,9 +119,10 @@ func returnAdaptations(paths []string, overlay map[string]string, before error) 
 	if len(selected) == 0 {
 		return overlay, 0, nil
 	}
-	if overlay == nil {
-		overlay = make(map[string]string)
-	}
+	// adapted is the caller's overlay with the return edits, a copy, so the overlay the caller passed stays the one its
+	// diagnostics came from.
+	adapted := make(map[string]string, len(overlay)+len(edits))
+	maps.Copy(adapted, overlay)
 	for file, changes := range edits {
 		sort.Slice(changes, func(left, right int) bool { return changes[left].start > changes[right].start })
 		source := file.Text()
@@ -125,7 +133,7 @@ func returnAdaptations(paths []string, overlay map[string]string, before error) 
 		if strings.HasSuffix(name, ".a.ts") && owned[strings.TrimSuffix(name, ".ts")] {
 			name = strings.TrimSuffix(name, ".ts")
 		}
-		overlay[name] = source
+		adapted[name] = source
 	}
-	return overlay, len(selected), nil
+	return adapted, len(selected), nil
 }

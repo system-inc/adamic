@@ -300,7 +300,7 @@ func writeTables(out *bytes.Buffer, sequences map[string][]string) {
 	fmt.Fprintf(out, "\npackage unicodeproperties\n\n")
 
 	for _, name := range stringPropertyNames {
-		fmt.Fprintf(out, "var sequences_%s = []string{\n", name)
+		fmt.Fprintf(out, "var %s = []string{\n", sequencesVariable(name))
 		for _, sequence := range sequences[name] {
 			fmt.Fprintf(out, "\t%s,\n", strconv.Quote(sequence))
 		}
@@ -308,13 +308,24 @@ func writeTables(out *bytes.Buffer, sequences map[string][]string) {
 	}
 	fmt.Fprintf(out, "var stringProperties = map[string][]string{\n")
 	for _, name := range stringPropertyNames {
-		fmt.Fprintf(out, "\t%q: sequences_%s,\n", name, name)
+		fmt.Fprintf(out, "\t%q: %s,\n", name, sequencesVariable(name))
 	}
 	fmt.Fprintf(out, "}\n")
 
 	for _, name := range stringPropertyNames {
 		fmt.Fprintf(os.Stderr, "%s sequences %d\n", name, len(sequences[name]))
 	}
+}
+
+// sequencesVariable is the Go name tables.go holds a property's sequences under: sequences and the property's words,
+// each capitalized at its first letter alone, as Basic_Emoji's sequencesBasicEmoji and RGI_Emoji's sequencesRgiEmoji.
+func sequencesVariable(name string) string {
+	var variable strings.Builder
+	variable.WriteString("sequences")
+	for _, word := range strings.Split(name, "_") {
+		variable.WriteString(strings.ToUpper(word[:1]) + strings.ToLower(word[1:]))
+	}
+	return variable.String()
 }
 
 // writeCanonicalize writes canonicalize_tables.go. Unicode mode is simple case

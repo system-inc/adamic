@@ -191,7 +191,10 @@ func checkCallTargetReaders(test *testing.T, selected string) {
 	protected := map[types.Object]string{}
 	for _, field := range []string{"Call.Function", "CallClosure.Closure", "ArraySort.Comparator"} {
 		parts := strings.Split(field, ".")
-		structure := irPackage.Scope().Lookup(parts[0]).Type().Underlying().(*types.Struct)
+		structure, isStruct := irPackage.Scope().Lookup(parts[0]).Type().Underlying().(*types.Struct)
+		if !isStruct {
+			test.Fatalf("ir.%s is no longer a struct, so its %s field can't be protected", parts[0], parts[1])
+		}
 		for index := 0; index < structure.NumFields(); index++ {
 			if structure.Field(index).Name() == parts[1] {
 				protected[structure.Field(index)] = field

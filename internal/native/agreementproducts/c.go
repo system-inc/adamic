@@ -178,10 +178,11 @@ func BuildAgreementC(handed buildcache.Handed, directory string) error {
 			return writeError
 		}
 		command := toolchain.CommandIn(program, handed.Paths[0], "c", "main.a")
-		var stdout, stderr bytes.Buffer
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
 		command.Stdout, command.Stderr = &stdout, &stderr
 		if runError := command.Run(); runError != nil {
-			return fmt.Errorf("agreementproducts: adamic c %s: %v\n%s", name, runError, stderr.Bytes())
+			return fmt.Errorf("agreementproducts: adamic c %s: %w\n%s", name, runError, stderr.Bytes())
 		}
 		code, plantError := Plant(name, stdout.String())
 		if plantError != nil {

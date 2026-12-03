@@ -142,12 +142,20 @@ func TestOriginalCycleLedger(test *testing.T) {
 	if openError != nil {
 		test.Fatal(openError)
 	}
-	defer input.Close()
+	defer func() {
+		if closeError := input.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	}()
 	compressed, gzipError := gzip.NewReader(input)
 	if gzipError != nil {
 		test.Fatal(gzipError)
 	}
-	defer compressed.Close()
+	defer func() {
+		if closeError := compressed.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	}()
 	traceData, readError := io.ReadAll(compressed)
 	if readError != nil {
 		test.Fatal(readError)

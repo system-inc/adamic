@@ -72,7 +72,7 @@ func BuildReaper(work string) (string, error) {
 		binary,
 		source,
 	).CombinedOutput(); combinedOutputError != nil {
-		return "", fmt.Errorf("building internal/benchmark/reaper/reaper.c: %v\n%s", combinedOutputError, output)
+		return "", fmt.Errorf("building internal/benchmark/reaper/reaper.c: %w\n%s", combinedOutputError, output)
 	}
 	return binary, nil
 }
@@ -92,45 +92,54 @@ func Run(reaper string, command []string, input string, timeout time.Duration, e
 		if openError != nil {
 			return Measurement{Failure: fmt.Sprintf("its input can't be opened: %v", openError)}
 		}
+		// Ignored: the input is only read, and by the time it closes the run is over, so a failed close changes nothing
+		// measured.
 		defer file.Close()
 		stdin = file
 	}
-	var usageRead, usageWrite *os.File
+	var usageRead *os.File
+	var usageWrite *os.File
+	// invocation is the command as started: through the reaper when there is one, else the command itself.
+	invocation := command
 	if reaper != "" {
 		var pipeError error
 		usageRead, usageWrite, pipeError = os.Pipe()
 		if pipeError != nil {
 			return Measurement{Failure: fmt.Sprintf("failed: a pipe for the reaper: %v", pipeError)}
 		}
+		// Ignored: the usage line is read to its end before Run returns, so a failed close of the read end changes
+		// nothing measured.
 		defer usageRead.Close()
-		command = append([]string{reaper, "3"}, command...)
+		invocation = append([]string{reaper, "3"}, command...)
 	}
-	process := exec.CommandContext(timeoutContext, command[0], command[1:]...)
+	process := exec.CommandContext(timeoutContext, invocation[0], invocation[1:]...)
 	process.Env = environment
 	if stdin != nil {
 		process.Stdin = stdin
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	process.Stdout = &stdout
 	process.Stderr = &stderr
 	if usageWrite != nil {
 		process.ExtraFiles = []*os.File{usageWrite}
 	}
 	start := time.Now()
-	err := process.Start()
+	runError := process.Start()
+	var closeWriteError error
 	if usageWrite != nil {
 		// The reaper has its own copy now; with this one closed, the pipe ends when the reaper does.
-		usageWrite.Close()
+		closeWriteError = usageWrite.Close()
 	}
-	if err == nil {
-		err = process.Wait()
+	if runError == nil {
+		runError = process.Wait()
 	}
 	elapsed := time.Since(start)
 	if timeoutContext.Err() != nil {
 		return Measurement{Failure: "did not finish in " + timeout.String()}
 	}
-	if err != nil {
-		return Measurement{Failure: fmt.Sprintf("failed: %v %s", err, firstLine(stderr.String()))}
+	if runError != nil {
+		return Measurement{Failure: fmt.Sprintf("failed: %v %s", runError, firstLine(stderr.String()))}
 	}
 	if strings.TrimSpace(stdout.String()) == "" {
 		return Measurement{Failure: "printed nothing"}
@@ -142,6 +151,13 @@ func Run(reaper string, command []string, input string, timeout time.Duration, e
 			System:  process.ProcessState.SystemTime(),
 			Peak:    peakResident(process.ProcessState),
 			Stdout:  keptOutput(stdout.Bytes()),
+		}
+	}
+	if closeWriteError != nil {
+		// This process's copy of the write end left open would hold the pipe open past the reaper, so its line can't
+		// be read to an end.
+		return Measurement{
+			Failure: fmt.Sprintf("failed: closing this process's end of the reaper's pipe: %v", closeWriteError),
 		}
 	}
 	line, readError := io.ReadAll(usageRead)

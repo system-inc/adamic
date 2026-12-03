@@ -16,7 +16,7 @@
 //   - lower's options and load's (TSGo), every environment variable the closure reads that can shape the IR
 //     (keyedEnvironment, held to the closure's source by TestEveryEnvironmentReadOfTheLoweringIsKeyed), and the working
 //     directory load resolves names against (load.go's os.Getwd);
-//   - the Go release and the system it targets, and GOFLAGS, whose tags choose the closure's files.
+//   - the Go release and the system it targets, and `GOFLAGS`, whose tags choose the closure's files.
 //
 // The product holds the IR as gob, encoded once, and its sha256 beside it. Every read checks the sum and decodes, and a
 // sum that doesn't match or a decode that fails is a miss, rebuilt, never an IR served. Each read decodes afresh, since
@@ -199,7 +199,7 @@ func inputsOf(test testing.TB, read sources, options Options, under environment)
 			inputs.Flags = append(inputs.Flags, fmt.Sprintf("apple-binding %s=%x", relative, sha256.Sum256(data)))
 		}
 	}
-	// GOFLAGS' tags choose the closure's files (a noembed build reads the checker's libraries from disk), and
+	// `GOFLAGS`' tags choose the closure's files (a noembed build reads the checker's libraries from disk), and
 	// buildcache drops its -p share.
 	inputs.Flags = append(inputs.Flags, "GOFLAGS="+under.getenv("GOFLAGS"), "working-directory="+under.workingDirectory)
 	inputs.Flags = append(inputs.Flags, lowering.external...)
@@ -246,6 +246,8 @@ func stored(
 func storedDigest(directory string) string {
 	hash := sha256.New()
 	for _, file := range []string{gobFile, sumFile} {
+		// Ignored: a torn product can lack either file, and the digest names what the directory holds, a file it can't
+		// read as no bytes, which still keys the rebuild apart from the product it replaces.
 		data, _ := os.ReadFile(filepath.Join(directory, file))
 		fmt.Fprintf(hash, "%s %d\n", file, len(data))
 		hash.Write(data)

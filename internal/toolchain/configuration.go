@@ -37,7 +37,7 @@ func ConfigurationsByContent(report string) (string, error) {
 // ConfigurationFile is a clang config file at path as a key holds it, with no path in it: `Configuration file: sha256
 // <digest>` for its bytes, then a line for each file it names, in its order. A config it includes (@file, from the
 // including config's directory) is its own `Configuration file:` line and its names, after the including one's; any
-// other file it names by an absolute path, after clang's <CFGDIR> is spelled out (lld's binary, by --ld-path= or
+// other file it names by an absolute path, after clang's `<CFGDIR>` is spelled out (lld's binary, by --ld-path= or
 // -fuse-ld=), is `Configuration names: sha256 <digest>`. A directory a config names (directoryFlag) is taken only
 // inside the compiler's own installation (insideInstallation), and refused by name anywhere else until the directory is
 // keyed by its archive's digest (#5xsd2ha's wave 2b). A name that's no file (-fuse-ld=lld) is found by clang where the
@@ -47,6 +47,8 @@ func ConfigurationFile(path string) ([]string, error) {
 }
 
 // configurationFile is ConfigurationFile, with seen the configs already read, so an include cycle ends.
+//
+// Mutates: seen the configs this read has entered, shared down the include chain so a cycle ends wherever it closes.
 func configurationFile(path string, seen map[string]bool) ([]string, error) {
 	contents, readError := os.ReadFile(path)
 	if readError != nil {
@@ -132,7 +134,7 @@ func directoryFlag(word string) (flag string, named string, found bool) {
 }
 
 // insideInstallation says whether directory, named by the config at path, lies inside the compiler's own installation:
-// the directory above the bin/ the config sits in, with <CFGDIR> spelled out and `..` resolved. wasi-sdk 27 ships
+// the directory above the bin/ the config sits in, with `<CFGDIR>` spelled out and `..` resolved. wasi-sdk 27 ships
 // bin/clang.cfg and bin/clang++.cfg naming `--sysroot=<CFGDIR>/../share/wasi-sysroot`, its own sysroot. Such a
 // directory's bytes enter no key directly: the installation is keyed by its release, its clang's version report, which
 // names the release (wasi-sdk's pinned by WASIClang), so the sysroot it ships moves with it. A directory outside, or a

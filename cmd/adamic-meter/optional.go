@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -39,7 +40,7 @@ func optionalProgram(paths []string, overlay map[string]string) (*compiler.Progr
 		return nil, nil, workingDirectoryError
 	}
 	owned := make(map[string]bool)
-	fs := &optionalFS{FS: osvfs.FS(), source: make(map[string]string)}
+	fs := &optionalFs{FS: osvfs.FS(), source: make(map[string]string)}
 	roots := make([]tspath.RootedFilePath, 0, len(paths))
 	for _, path := range paths {
 		absolute, absolutePathError := filepath.Abs(path)
@@ -99,18 +100,18 @@ func optionalProgram(paths []string, overlay map[string]string) (*compiler.Progr
 	return program, owned, nil
 }
 
-type optionalFS struct {
+type optionalFs struct {
 	vfs.FS
 	source map[string]string
 }
 
-func (fileSystem *optionalFS) ReadFile(path tspath.RootedFilePath) (string, bool) {
+func (fileSystem *optionalFs) ReadFile(path tspath.RootedFilePath) (string, bool) {
 	if source, ok := fileSystem.source[path.AsString()]; ok {
 		return source, true
 	}
 	return fileSystem.FS.ReadFile(path)
 }
-func (fileSystem *optionalFS) FileExists(path tspath.RootedFilePath) bool {
+func (fileSystem *optionalFs) FileExists(path tspath.RootedFilePath) bool {
 	_, ok := fileSystem.source[path.AsString()]
 	return ok || fileSystem.FS.FileExists(path)
 }
@@ -162,14 +163,20 @@ func optionalAdaptations(paths []string, overlay map[string]string, before error
 		if file == nil {
 			continue
 		}
-		line, _ := strconv.Atoi(match[2])
-		column, _ := strconv.Atoi(match[3])
-		pos := optionalPosition(file, line, column)
-		if pos < 0 {
+		line, lineError := strconv.Atoi(match[2])
+		if lineError != nil {
+			return nil, 0, fmt.Errorf("reading the optional diagnostic's line in %s: %w", match[0], lineError)
+		}
+		column, columnError := strconv.Atoi(match[3])
+		if columnError != nil {
+			return nil, 0, fmt.Errorf("reading the optional diagnostic's column in %s: %w", match[0], columnError)
+		}
+		offset := optionalPosition(file, line, column)
+		if offset < 0 {
 			return nil, 0, fmt.Errorf("invalid optional diagnostic position %s", match[0])
 		}
-		node := optionalNodeAt(file.AsNode(), pos)
-		c, release := program.GetTypeCheckerForFile(context.Background(), file)
+		node := optionalNodeAt(file.AsNode(), offset)
+		typeChecker, release := program.GetTypeCheckerForFile(context.Background(), file)
 		if match[4] == "2412" {
 			for index := node; index != nil; index = index.Parent {
 				if index.Kind != ast.KindBinaryExpression {
@@ -177,17 +184,18 @@ func optionalAdaptations(paths []string, overlay map[string]string, before error
 				}
 				assignment := index.AsBinaryExpression()
 				if assignment.OperatorToken.Kind == ast.KindEqualsToken &&
-					assignment.Left.Pos() <= pos &&
-					pos < assignment.Left.End() &&
-					!unprovenIndexRead(c, assignment.Right) &&
-					!genericReceiver(c, assignment.Left) {
-					selectOptional(
-						c,
-						c.GetSymbolAtLocation(assignment.Left),
-						c.GetTypeAtLocation(assignment.Right),
+					assignment.Left.Pos() <= offset &&
+					offset < assignment.Left.End() &&
+					!unprovenIndexRead(typeChecker, assignment.Right) &&
+					!genericReceiver(typeChecker, assignment.Left) {
+					for _, declaration := range selectOptional(
+						typeChecker,
+						typeChecker.GetSymbolAtLocation(assignment.Left),
+						typeChecker.GetTypeAtLocation(assignment.Right),
 						owned,
-						selected,
-					)
+					) {
+						selected[declaration] = true
+					}
 				}
 				break
 			}
@@ -199,25 +207,25 @@ func optionalAdaptations(paths []string, overlay map[string]string, before error
 				if expression == nil {
 					continue
 				}
-				target := c.GetContextualType(expression, checker.ContextFlagsNone)
+				target := typeChecker.GetContextualType(expression, checker.ContextFlagsNone)
 				if target == nil || target.Flags()&(checker.TypeFlagsTypeParameter|checker.TypeFlagsAnyOrUnknown) != 0 {
 					continue
 				}
-				properties := c.GetPropertiesOfType(target)
+				properties := typeChecker.GetPropertiesOfType(target)
 				if len(properties) == 0 {
 					continue
 				}
-				source := c.GetTypeAtLocation(expression)
+				source := typeChecker.GetTypeAtLocation(expression)
 				for _, property := range properties {
-					actual := c.GetPropertyOfType(source, property.Name)
+					actual := typeChecker.GetPropertyOfType(source, property.Name)
 					if actual == nil {
 						continue
 					}
-					value := c.GetTypeOfSymbolAtLocation(actual, expression)
+					value := typeChecker.GetTypeOfSymbolAtLocation(actual, expression)
 					if len(actual.Declarations) == 1 {
 						declaration := actual.Declarations[0]
 						if declaration.Kind == ast.KindPropertyAssignment &&
-							unprovenIndexRead(c, declaration.AsPropertyAssignment().Initializer) {
+							unprovenIndexRead(typeChecker, declaration.AsPropertyAssignment().Initializer) {
 							continue
 						}
 					}
@@ -227,9 +235,11 @@ func optionalAdaptations(paths []string, overlay map[string]string, before error
 						if len(actual.Declarations) != 1 || actual.Declarations[0].Type() == nil {
 							continue
 						}
-						value = c.GetTypeFromTypeNode(actual.Declarations[0].Type())
+						value = typeChecker.GetTypeFromTypeNode(actual.Declarations[0].Type())
 					}
-					selectOptional(c, property, value, owned, selected)
+					for _, declaration := range selectOptional(typeChecker, property, value, owned) {
+						selected[declaration] = true
+					}
 				}
 				break
 			}
@@ -266,9 +276,10 @@ func optionalAdaptations(paths []string, overlay map[string]string, before error
 			edits[name] = append(edits[name], optionalEdit{start, start, "(", ownerStart})
 		}
 	}
-	if overlay == nil {
-		overlay = make(map[string]string)
-	}
+	// adapted is the caller's overlay with this round's edits, a copy, so the overlay the caller passed stays the one
+	// its diagnostics came from.
+	adapted := make(map[string]string, len(overlay)+len(edits))
+	maps.Copy(adapted, overlay)
 	count := len(selected)
 	for path, list := range edits {
 		// Insert wrappers rather than replacing whole types, so nested optional declarations
@@ -291,20 +302,21 @@ func optionalAdaptations(paths []string, overlay map[string]string, before error
 			source = source[:edit.start] + edit.replacement + source[edit.end:]
 			boundary = edit.start
 		}
-		overlay[path] = source
+		adapted[path] = source
 	}
-	return overlay, count, nil
+	return adapted, count, nil
 }
 
+// selectOptional is the declarations of symbol to rewrite as optional slots that take a present undefined, given
+// value written to it, or none when any of them can't be.
 func selectOptional(
-	c *checker.Checker,
+	typeChecker *checker.Checker,
 	symbol *ast.Symbol,
 	value *checker.Type,
 	owned map[string]bool,
-	selected map[*ast.Node]bool,
-) {
+) []*ast.Node {
 	if symbol == nil || symbol.Flags&ast.SymbolFlagsOptional == 0 || len(symbol.Declarations) == 0 || value == nil {
-		return
+		return nil
 	}
 	parts := []*checker.Type{value}
 	if value.Flags()&checker.TypeFlagsUnion != 0 {
@@ -317,7 +329,7 @@ func selectOptional(
 		}
 	}
 	if !hasUndefined {
-		return
+		return nil
 	}
 	// Resolve every declaration of a merged symbol. Never rewrite external libraries,
 	// required properties, live methods/accessors, inferred slots, or a narrower generic contract.
@@ -325,19 +337,19 @@ func selectOptional(
 		if declaration.Kind != ast.KindPropertySignature &&
 			declaration.Kind != ast.KindPropertyDeclaration &&
 			declaration.Kind != ast.KindMethodSignature {
-			return
+			return nil
 		}
 		if !ast.HasQuestionToken(declaration) ||
 			declaration.Type() == nil ||
 			!owned[ast.GetSourceFileOfNode(declaration).FileName().AsString()] {
-			return
+			return nil
 		}
 		var target *checker.Type
 		if declaration.Kind == ast.KindMethodSignature {
 			if len(symbol.Declarations) != 1 {
-				return
+				return nil
 			}
-			target = c.GetTypeOfSymbolAtLocation(symbol, declaration)
+			target = typeChecker.GetTypeOfSymbolAtLocation(symbol, declaration)
 			parts := target.Distributed()
 			present := make([]*checker.Type, 0, len(parts))
 			for _, part := range parts {
@@ -345,27 +357,25 @@ func selectOptional(
 					present = append(present, part)
 				}
 			}
-			target = c.GetUnionType(present)
+			target = typeChecker.GetUnionType(present)
 		} else {
-			target = c.GetTypeFromTypeNode(declaration.Type())
+			target = typeChecker.GetTypeFromTypeNode(declaration.Type())
 		}
 		if target.Flags()&(checker.TypeFlagsAnyOrUnknown|checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess) != 0 ||
-			c.IsTypeAssignableTo(c.GetUndefinedType(), target) {
-			return
+			typeChecker.IsTypeAssignableTo(typeChecker.GetUndefinedType(), target) {
+			return nil
 		}
 		for _, part := range parts {
 			if part.Flags()&checker.TypeFlagsUndefined != 0 {
 				continue
 			}
 			if part.Flags()&(checker.TypeFlagsAnyOrUnknown|checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess) != 0 ||
-				!c.IsTypeAssignableTo(part, target) {
-				return
+				!typeChecker.IsTypeAssignableTo(part, target) {
+				return nil
 			}
 		}
 	}
-	for _, declaration := range symbol.Declarations {
-		selected[declaration] = true
-	}
+	return symbol.Declarations
 }
 
 func hasIndexRead(node *ast.Node) bool {
@@ -374,11 +384,11 @@ func hasIndexRead(node *ast.Node) bool {
 	}
 	return node.ForEachChild(hasIndexRead)
 }
-func optionalNodeAt(node *ast.Node, pos int) *ast.Node {
+func optionalNodeAt(node *ast.Node, offset int) *ast.Node {
 	result := node
 	node.ForEachChild(func(child *ast.Node) bool {
-		if child.Pos() <= pos && pos < child.End() {
-			result = optionalNodeAt(child, pos)
+		if child.Pos() <= offset && offset < child.End() {
+			result = optionalNodeAt(child, offset)
 			return true
 		}
 		return false
@@ -390,10 +400,10 @@ func optionalPosition(file *ast.SourceFile, line, column int) int {
 	if line < 1 || line > len(starts) || column < 1 {
 		return -1
 	}
-	pos := int(starts[line-1])
+	offset := int(starts[line-1])
 	units := 1
-	for units < column && pos < len(file.Text()) {
-		character, size := utf8.DecodeRuneInString(file.Text()[pos:])
+	for units < column && offset < len(file.Text()) {
+		character, size := utf8.DecodeRuneInString(file.Text()[offset:])
 		if character == '\n' || character == '\r' {
 			return -1
 		}
@@ -401,19 +411,19 @@ func optionalPosition(file *ast.SourceFile, line, column int) int {
 		if character > 0xffff {
 			units++
 		}
-		pos += size
+		offset += size
 	}
 	if units != column {
 		return -1
 	}
-	return pos
+	return offset
 }
 
-func genericReceiver(c *checker.Checker, left *ast.Node) bool {
+func genericReceiver(typeChecker *checker.Checker, left *ast.Node) bool {
 	if left.Kind != ast.KindPropertyAccessExpression {
 		return true
 	}
-	receiver := c.GetTypeAtLocation(left.AsPropertyAccessExpression().Expression)
+	receiver := typeChecker.GetTypeAtLocation(left.AsPropertyAccessExpression().Expression)
 	return receiver.Flags()&(checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess|checker.TypeFlagsAnyOrUnknown) != 0
 }
 
@@ -437,14 +447,14 @@ func contextualExpression(node *ast.Node) *ast.Node {
 // A missing-value branch is already part of the program's meaning. Its optional payload may
 // truthfully include undefined even if another branch indexes an array. A bare required read
 // still needs its own invariant and is never the seed for this mechanical adaptation.
-func unprovenIndexRead(c *checker.Checker, node *ast.Node) bool {
+func unprovenIndexRead(typeChecker *checker.Checker, node *ast.Node) bool {
 	if !hasIndexRead(node) {
 		return false
 	}
 	if node.Kind == ast.KindConditionalExpression {
 		conditional := node.AsConditionalExpression()
-		if c.GetTypeAtLocation(conditional.WhenTrue).Flags()&checker.TypeFlagsUndefined != 0 ||
-			c.GetTypeAtLocation(conditional.WhenFalse).Flags()&checker.TypeFlagsUndefined != 0 {
+		if typeChecker.GetTypeAtLocation(conditional.WhenTrue).Flags()&checker.TypeFlagsUndefined != 0 ||
+			typeChecker.GetTypeAtLocation(conditional.WhenFalse).Flags()&checker.TypeFlagsUndefined != 0 {
 			return false
 		}
 	}

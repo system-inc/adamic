@@ -49,33 +49,38 @@ func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 func run(arguments []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("adamic-meter", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	asJSON := flags.Bool("json", false, "write JSON")
+	asJson := flags.Bool("json", false, "write JSON")
 	adapt := flags.Bool("adapt", false, "apply semantics-preserving rewrites in memory")
 	if parseError := flags.Parse(arguments); parseError != nil {
 		return 2
 	}
 	if flags.NArg() != 1 {
+		// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 		fmt.Fprintln(stderr, "usage: adamic-meter [--adapt] [--json] <directory>")
 		return 2
 	}
 	report, measureError := measure(flags.Arg(0), *adapt)
 	if measureError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintf(stderr, "adamic-meter: %v\n", measureError)
 		return 1
 	}
-	if *asJSON {
+	if *asJson {
 		encoder := json.NewEncoder(stdout)
 		encoder.SetIndent("", "  ")
 		if encodeError := encoder.Encode(report); encodeError != nil {
+			// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 			fmt.Fprintf(stderr, "adamic-meter: writing JSON: %v\n", encodeError)
 			return 1
 		}
 		return 0
 	}
-	fmt.Fprintf(stdout, "COUNT  FILES  KIND        REASON  EXAMPLE\n")
+	// The table is composed whole and written once, so a write that doesn't land is one error to report.
+	var table strings.Builder
+	table.WriteString("COUNT  FILES  KIND        REASON  EXAMPLE\n")
 	for _, reason := range report.Reasons {
 		fmt.Fprintf(
-			stdout,
+			&table,
 			"%5d  %5d  %-10s  %s  %s\n",
 			reason.Count,
 			len(reason.Files),
@@ -85,15 +90,23 @@ func run(arguments []string, stdout, stderr io.Writer) int {
 		)
 	}
 	for _, adapted := range report.Adaptations {
-		fmt.Fprintf(stdout, "adapted: %s removed %d diagnostics\n", adapted.Rewrite, adapted.Removed)
+		fmt.Fprintf(&table, "adapted: %s removed %d diagnostics\n", adapted.Rewrite, adapted.Removed)
 	}
-	fmt.Fprintf(stdout, "\n%d TypeScript files examined", report.FilesExamined)
+	fmt.Fprintf(&table, "\n%d TypeScript files examined", report.FilesExamined)
 	if report.JavaScriptSkipped != 0 {
-		fmt.Fprintf(stdout, "; %d JavaScript files skipped (stage 0 accepts only .ts and .a)", report.JavaScriptSkipped)
+		fmt.Fprintf(&table, "; %d JavaScript files skipped (stage 0 accepts only .ts and .a)", report.JavaScriptSkipped)
 	}
-	fmt.Fprintf(stdout, "; %d entries reached lowering\n", report.FilesReachingLowering)
+	fmt.Fprintf(&table, "; %d entries reached lowering\n", report.FilesReachingLowering)
+	if _, writeError := io.WriteString(stdout, table.String()); writeError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintf(stderr, "adamic-meter: writing the table: %v\n", writeError)
+		return 1
+	}
 	return 0
 }
+
+var checkerDiagnostic = regexp.MustCompile(`^([^\n]*?): error TS([0-9]+):`)
+var typeOnlyDiagnostic = regexp.MustCompile(`^([^\n]+):([0-9]+):([0-9]+): error TS1484: '([^']+)'`)
 
 func measure(root string, adapt bool) (*report, error) {
 	absolute, absolutePathError := filepath.Abs(root)
@@ -229,6 +242,12 @@ func measure(root string, adapt bool) (*report, error) {
 	return result, nil
 }
 
+var (
+	location = regexp.MustCompile(`(?:[A-Za-z]:)?[^:\n]+:[0-9]+:[0-9]+`)
+	quoted   = regexp.MustCompile("(?:'[^']*'|\"[^\"]*\"|`[^`]*`)")
+	typeText = regexp.MustCompile(`\b(?:of type|typed|as) [^,;()]+`)
+)
+
 func diagnosticFile(where string) string {
 	if match := location.FindString(where); match != "" {
 		return match[:strings.LastIndex(match, ":")][:strings.LastIndex(match[:strings.LastIndex(match, ":")], ":")]
@@ -237,9 +256,6 @@ func diagnosticFile(where string) string {
 }
 
 type observation struct{ Kind, Reason, Example string }
-
-var checkerDiagnostic = regexp.MustCompile(`^([^\n]*?): error TS([0-9]+):`)
-var typeOnlyDiagnostic = regexp.MustCompile(`^([^\n]+):([0-9]+):([0-9]+): error TS1484: '([^']+)'`)
 
 type sourceEdit struct {
 	line, column int
@@ -306,8 +322,14 @@ func importAdaptations(paths []string, baselineError error) (map[string]string, 
 		if match == nil {
 			continue
 		}
-		line, _ := strconv.Atoi(match[2])
-		column, _ := strconv.Atoi(match[3])
+		line, lineError := strconv.Atoi(match[2])
+		if lineError != nil {
+			return nil, nil, fmt.Errorf("reading TS1484's line in %q: %w", diagnostic, lineError)
+		}
+		column, columnError := strconv.Atoi(match[3])
+		if columnError != nil {
+			return nil, nil, fmt.Errorf("reading TS1484's column in %q: %w", diagnostic, columnError)
+		}
 		edits[match[1]] = append(edits[match[1]], sourceEdit{line, column})
 	}
 	overlay := make(map[string]string, len(edits))
@@ -402,27 +424,26 @@ func typescriptCategory(text string) string {
 	if text == "1484" {
 		return "mechanical"
 	}
-	code, _ := strconv.Atoi(text)
+	code, parseError := strconv.Atoi(text)
+	if parseError != nil {
+		// text is the checker's digits, so the only failure is a code too long for an int, which is past both
+		// parser ranges below: a type diagnostic, as every code outside them is.
+		return "type"
+	}
 	if code >= 1000 && code < 1200 || code >= 17000 && code < 18000 {
 		return "parse"
 	}
 	return "type"
 }
 
-var (
-	location = regexp.MustCompile(`(?:[A-Za-z]:)?[^:\n]+:[0-9]+:[0-9]+`)
-	quoted   = regexp.MustCompile("(?:'[^']*'|\"[^\"]*\"|`[^`]*`)")
-	typeText = regexp.MustCompile(`\b(?:of type|typed|as) [^,;()]+`)
-)
-
 func normalize(message string) string {
-	message = location.ReplaceAllString(message, "<location>")
-	message = quoted.ReplaceAllString(message, "<name>")
-	message = typeText.ReplaceAllString(message, "of type <type>")
-	if index := strings.Index(message, "("); index >= 0 {
-		message = message[:index]
+	normalized := location.ReplaceAllString(message, "<location>")
+	normalized = quoted.ReplaceAllString(normalized, "<name>")
+	normalized = typeText.ReplaceAllString(normalized, "of type <type>")
+	if index := strings.Index(normalized, "("); index >= 0 {
+		normalized = normalized[:index]
 	}
-	return strings.Join(strings.Fields(message), " ")
+	return strings.Join(strings.Fields(normalized), " ")
 }
 
 func relative(root, path string) string {

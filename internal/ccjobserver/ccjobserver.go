@@ -39,6 +39,8 @@ func init() {
 		return
 	}
 	if useJobserverError := native_runtime.UseJobserver(process, failed); useJobserverError != nil {
+		// Invariant: this init is the only caller outside native_runtime's own tests, and it runs once, before any
+		// main or test, so no jobserver is set yet and UseJobserver has nothing to refuse.
 		panic(useJobserverError)
 	}
 }

@@ -139,11 +139,11 @@ func runtimeBuilderPackagesIn(test *testing.T, root string) []string {
 		ast.Inspect(file, func(node ast.Node) bool {
 			if field, ok := node.(*ast.KeyValueExpr); ok {
 				key, named := field.Key.(*ast.Ident)
-				value, literal := field.Value.(*ast.BasicLit)
+				valueLiteral, literal := field.Value.(*ast.BasicLit)
 				if named &&
 					literal &&
 					key.Name == "Name" &&
-					value.Value == `"native-runtime"` &&
+					valueLiteral.Value == `"native-runtime"` &&
 					name != "internal/native/runtimeproducts/runtimeproducts.go" {
 					test.Errorf(
 						"%s declares a private native-runtime identity; use runtimeproducts.Inputs so ownership can be counted",

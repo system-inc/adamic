@@ -350,6 +350,10 @@ func TestANegativeZeroReadsBackFromGob(test *testing.T) {
 			value = statement.Value
 		case Return:
 			value = statement.Value
+		case AllocateEnvironment, Assign, Block, Break, Continue, Debugger, Declare, ForOf, If, Labeled, Loop, Panic,
+			SetIndex, SetProperty, SourceLine, Switch, Throw, Try, WriteLine:
+			// The body written above holds only an Evaluate and a Return, so any other statement read back leaves
+			// value nil, which the check below reports.
 		}
 		if constant, ok := value.(NumberConstant); !ok || !math.Signbit(constant.Value) || constant.Value != 0 {
 			test.Errorf("statement %d's -0 read back as %#v", position, value)

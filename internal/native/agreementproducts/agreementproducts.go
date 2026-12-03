@@ -127,8 +127,8 @@ func BuildAgreementNative(handed buildcache.Handed, directory string) error {
 
 // options are what every agreement native is compiled with: native, unsanitized, as a user's build.
 // platform is the build's goos and goarch, toolchain.Platform of the environment, as native's builds and cgo's
-// compilers read it: a key holding this process's runtime.GOOS and runtime.GOARCH would key a cross build as the host's
-// (#5xsd2ha).
+// compilers read it: a key holding this process's `runtime.GOOS` and `runtime.GOARCH` would key a cross build as the
+// host's (#5xsd2ha).
 func platform() []string {
 	goos, goarch := toolchain.Platform(os.Environ())
 	return []string{goos, goarch}

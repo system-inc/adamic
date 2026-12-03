@@ -26,14 +26,14 @@ func FunctionRestArguments(function Function) RestArguments {
 func (program *Program) PrepareArgumentSlots() {
 	fixed := 0
 	for _, function := range program.Functions {
-		n := len(function.Parameters)
+		positional := len(function.Parameters)
 		if function.RestElement != 0 {
-			n--
+			positional--
 		}
 		if function.Receiver {
-			n--
+			positional--
 		}
-		fixed = max(fixed, n)
+		fixed = max(fixed, positional)
 	}
 	program.RestArgumentSlots = map[RestArguments]int{}
 	for _, function := range program.Functions {
@@ -208,16 +208,16 @@ func targetSetKey(targets []int, words []uint64, key []byte) ([]uint64, []byte) 
 		highest = max(highest, target)
 	}
 	count := highest/64 + 1
-	words = slices.Grow(words[:0], count)[:count]
-	clear(words)
+	set := slices.Grow(words[:0], count)[:count]
+	clear(set)
 	for _, target := range targets {
-		words[target/64] |= uint64(1) << (target % 64)
+		set[target/64] |= uint64(1) << (target % 64)
 	}
-	key = key[:0]
-	for _, word := range words {
-		key = binary.LittleEndian.AppendUint64(key, word)
+	encoded := key[:0]
+	for _, word := range set {
+		encoded = binary.LittleEndian.AppendUint64(encoded, word)
 	}
-	return words, key
+	return set, encoded
 }
 
 // setMembers is a bitset's functions, each once and in order, so two sets of the same functions are read as one.
@@ -247,6 +247,9 @@ type absentMasks []uint8
 // (a Maybe pair or a reference) needs the count when a peer holds absence another way there. So the peers'
 // representations at each index are gathered once into a class's absentMasks, and each member reads them:
 // the answer a walk of every pair of members gives, in a pass over the members twice.
+//
+// Mutates: packed the facts' table being derived, shared by every set, so a member one set marks is skipped by the
+// next rather than compared again.
 func (program *Program) packedPeers(members []int, packed []bool) int {
 	visits := 0
 	var closures absentMasks

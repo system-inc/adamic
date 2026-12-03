@@ -117,8 +117,8 @@ func productionPassKeys(source []byte) ([]string, error) {
 	}
 	functions := map[string]*ast.FuncDecl{}
 	for _, decl := range file.Decls {
-		if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil {
-			functions[fn.Name.Name] = fn
+		if function, ok := decl.(*ast.FuncDecl); ok && function.Recv == nil {
+			functions[function.Name.Name] = function
 		}
 	}
 	seen := map[string]bool{}
@@ -129,12 +129,12 @@ func productionPassKeys(source []byte) ([]string, error) {
 			return nil
 		}
 		seen[name] = true
-		fn := functions[name]
-		if fn == nil {
+		function := functions[name]
+		if function == nil {
 			return nil
 		}
 		moduleSeen := false
-		for index, statement := range fn.Body.List {
+		for index, statement := range function.Body.List {
 			ast.Inspect(statement, func(node ast.Node) bool {
 				if call, ok := node.(*ast.CallExpr); ok {
 					if method, ok := call.Fun.(*ast.SelectorExpr); ok && method.Sel.Name == "moduleStatements" {
@@ -151,7 +151,7 @@ func productionPassKeys(source []byte) ([]string, error) {
 				return fmt.Errorf("unlowerable check changed")
 			}
 			var keys []string
-			for _, tail := range fn.Body.List[index+1:] {
+			for _, tail := range function.Body.List[index+1:] {
 				if returned, ok := tail.(*ast.ReturnStmt); ok {
 					if passPrinted(returned) != "return lowering, nil" {
 						return fmt.Errorf("tail return changed: %s", passPrinted(returned))
@@ -190,7 +190,7 @@ func productionPassKeys(source []byte) ([]string, error) {
 			tails = append(tails, keys)
 		}
 		var children []string
-		ast.Inspect(fn.Body, func(node ast.Node) bool {
+		ast.Inspect(function.Body, func(node ast.Node) bool {
 			if call, ok := node.(*ast.CallExpr); ok {
 				if id, ok := call.Fun.(*ast.Ident); ok {
 					children = append(children, id.Name)

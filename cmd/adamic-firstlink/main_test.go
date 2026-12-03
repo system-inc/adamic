@@ -26,7 +26,8 @@ func TestUsageIsExitTwo(test *testing.T) {
 		{"--link", "root.a", "out"},
 		{"-o", "out"},
 	} {
-		var stdout, stderr bytes.Buffer
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
 		if code := run(
 			arguments,
 			&stdout,
@@ -266,11 +267,12 @@ func TestTheDoorReportsATrapAndTheBinaryStopsAtIt(test *testing.T) {
 	test.Parallel()
 	work := test.TempDir()
 	root := filepath.Join(work, "two.a")
-	if err := os.WriteFile(root, []byte(twoFunctions), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(root, []byte(twoFunctions), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	output := filepath.Join(work, "out")
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	if code := run([]string{root, output, "--link"}, &stdout, &stderr); code != 0 {
 		test.Fatalf("exit %d, stderr %s", code, stderr.String())
 	}
@@ -285,13 +287,13 @@ func TestTheDoorReportsATrapAndTheBinaryStopsAtIt(test *testing.T) {
 		}
 	}
 	var found []string
-	if err := filepath.Walk(work, func(path string, info os.FileInfo, err error) error {
-		if err == nil && !info.IsDir() {
+	if walkError := filepath.Walk(work, func(path string, info os.FileInfo, pathError error) error {
+		if pathError == nil && !info.IsDir() {
 			found = append(found, path)
 		}
-		return err
-	}); err != nil {
-		test.Fatal(err)
+		return pathError
+	}); walkError != nil {
+		test.Fatal(walkError)
 	}
 	sort.Strings(found)
 	for _, path := range found {
@@ -300,12 +302,12 @@ func TestTheDoorReportsATrapAndTheBinaryStopsAtIt(test *testing.T) {
 		}
 	}
 	var counted report
-	data, err := os.ReadFile(filepath.Join(output, "traps.json"))
-	if err != nil {
-		test.Fatal(err)
+	data, readError := os.ReadFile(filepath.Join(output, "traps.json"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	if err := json.Unmarshal(data, &counted); err != nil {
-		test.Fatal(err)
+	if decodeError := json.Unmarshal(data, &counted); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	if counted.Total != 1 ||
 		counted.Traps[0].Phase != "Body" ||
@@ -314,19 +316,20 @@ func TestTheDoorReportsATrapAndTheBinaryStopsAtIt(test *testing.T) {
 		test.Fatalf("traps.json: %s", data)
 	}
 	binary := exec.Command(filepath.Join(output, "firstlink"))
-	var runOut, runErr bytes.Buffer
-	binary.Stdout, binary.Stderr = &runOut, &runErr
-	err = binary.Run()
-	exit, isExit := err.(*exec.ExitError)
+	var runStdout bytes.Buffer
+	var runStderr bytes.Buffer
+	binary.Stdout, binary.Stderr = &runStdout, &runStderr
+	runError := binary.Run()
+	exit, isExit := runError.(*exec.ExitError)
 	if !isExit ||
 		exit.ExitCode() != 75 ||
-		runOut.String() != "first\n" ||
-		!strings.HasPrefix(runErr.String(), "adamic: first-link trap: Refused: ") {
+		runStdout.String() != "first\n" ||
+		!strings.HasPrefix(runStderr.String(), "adamic: first-link trap: Refused: ") {
 		test.Fatalf(
 			"binary: %v, stdout %q, stderr %q, want exit 75 after first, at the trap",
-			err,
-			runOut.String(),
-			runErr.String(),
+			runError,
+			runStdout.String(),
+			runStderr.String(),
 		)
 	}
 }
@@ -376,7 +379,8 @@ func TestTheDoorWontEmitPastAnAbandonedJudgment(test *testing.T) {
 		test.Fatal(writeError)
 	}
 	output := filepath.Join(work, "out")
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	code := run([]string{root, output, "--link"}, &stdout, &stderr)
 	const wall = "voidDiscards gave up at voids.a (Gap)"
 	if code != 1 || !strings.Contains(

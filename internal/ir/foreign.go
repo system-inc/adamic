@@ -113,7 +113,7 @@ const (
 	NativeInteger
 	NativeUnsigned
 
-	// NativeBoolean is a BOOL.
+	// NativeBoolean is a `BOOL`.
 	NativeBoolean
 
 	// NativeString is an NSString, an Adamic string.

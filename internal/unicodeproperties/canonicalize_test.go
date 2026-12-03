@@ -163,21 +163,21 @@ func TestEquivalentsAreClosed(test *testing.T) {
 // and every match is one unit wide, so a scan of pattern X is that test.
 func TestCanonicalizeLegacyNode(test *testing.T) {
 	valuesExamined, valueDisagreements := legacyValuesAgainstNode(test)
-	fmt.Printf(
+	if _, printError := fmt.Printf(
 		"legacy canonicalize values: %d code units against Node toUpperCase, disagreements %d\n",
 		valuesExamined,
 		len(valueDisagreements),
-	)
+	); printError != nil {
+		test.Error(printError)
+	}
 	for _, problem := range valueDisagreements {
 		test.Error(problem)
 	}
 
 	const batchSize = 2048
-	var (
-		examined      int
-		disagreements []string
-		patterns      int
-	)
+	var examined int
+	var disagreements []string
+	var patterns int
 	for start := 0; start <= 0xFFFF; start += batchSize {
 		end := start + batchSize - 1
 		if end > 0xFFFF {
@@ -197,12 +197,14 @@ func TestCanonicalizeLegacyNode(test *testing.T) {
 		examined += got
 		disagreements = append(disagreements, bad...)
 	}
-	fmt.Printf(
+	if _, printError := fmt.Printf(
 		"legacy canonicalize: %d patterns x 65536 code units = %d, disagreements %d\n",
 		patterns,
 		examined,
 		len(disagreements),
-	)
+	); printError != nil {
+		test.Error(printError)
+	}
 	if examined != patterns*65536 {
 		test.Fatalf("examined %d code units, want %d", examined, patterns*65536)
 	}
@@ -610,6 +612,15 @@ func TestCanonicalizeUnicodeNodeRange130(test *testing.T) { runUnicodeCanonicali
 // Not parallel: the range owns a four-process Node wave; concurrent ranges oversubscribe it.
 func TestCanonicalizeUnicodeNodeRange131(test *testing.T) { runUnicodeCanonicalizeRange(test, 131) }
 
+// unicodeCanonicalizeCensus is the ordered census cut into shards with its coverage verdict, built once per process:
+// every range reads the same shards and fails on the same coverage error, instead of rebuilding identical data per
+// range.
+var unicodeCanonicalizeCensus = sync.OnceValues(func() ([]unicodeScanShard, error) {
+	lines := unicodeCanonicalizeLines()
+	shards := unicodeCanonicalizeShards(lines)
+	return shards, checkUnicodeTopRangeCoverage(lines, shards, unicodeNodeTopRanges)
+})
+
 func runUnicodeCanonicalizeRange(test *testing.T, index int) {
 	test.Helper()
 	group := unicodeNodeTopRanges[index]
@@ -642,15 +653,6 @@ func runUnicodeCanonicalizeRange(test *testing.T, index int) {
 	}
 }
 
-// unicodeCanonicalizeCensus is the ordered census cut into shards with its coverage verdict, built once per process:
-// every range reads the same shards and fails on the same coverage error, instead of rebuilding identical data per
-// range.
-var unicodeCanonicalizeCensus = sync.OnceValues(func() ([]unicodeScanShard, error) {
-	lines := unicodeCanonicalizeLines()
-	shards := unicodeCanonicalizeShards(lines)
-	return shards, checkUnicodeTopRangeCoverage(lines, shards, unicodeNodeTopRanges)
-})
-
 func unicodeCanonicalizeLines() []string {
 	var lines []string
 	for index, canon := range unicodeClassCanon {
@@ -680,7 +682,7 @@ type unicodeNodeResult struct {
 	index         int
 	examined      int
 	disagreements []string
-	err           error
+	runError      error
 }
 
 func unicodeNodeBatches(
@@ -694,27 +696,31 @@ func unicodeNodeBatches(
 	if len(lines) == 0 {
 		return nil, nil
 	}
-	if batchSize == 0 {
-		batchSize = len(lines)
+	// linesPerBatch is batchSize, or every line in one batch for none.
+	linesPerBatch := batchSize
+	if linesPerBatch == 0 {
+		linesPerBatch = len(lines)
 	}
+	// workerCount is workers, held to `GOMAXPROCS` and to one a batch, or `GOMAXPROCS` for none.
+	workerCount := workers
 	limit := runtime.GOMAXPROCS(0)
-	if workers == 0 || workers > limit {
-		workers = limit
+	if workerCount == 0 || workerCount > limit {
+		workerCount = limit
 	}
-	batchCount := (len(lines)-1)/batchSize + 1
-	if workers > batchCount {
-		workers = batchCount
+	batchCount := (len(lines)-1)/linesPerBatch + 1
+	if workerCount > batchCount {
+		workerCount = batchCount
 	}
 	jobs := make(chan int)
-	completed := make(chan unicodeNodeResult, workers)
+	completed := make(chan unicodeNodeResult, workerCount)
 	var group sync.WaitGroup
-	for worker := 0; worker < workers; worker++ {
+	for worker := 0; worker < workerCount; worker++ {
 		group.Add(1)
 		go func() {
 			defer group.Done()
 			for index := range jobs {
-				start := index * batchSize
-				end := min(start+batchSize, len(lines))
+				start := index * linesPerBatch
+				end := min(start+linesPerBatch, len(lines))
 				input := strings.Join(lines[start:end], "\n") + "\n"
 				examined, disagreements, runError := run(input)
 				completed <- unicodeNodeResult{index, examined, disagreements, runError}
@@ -739,10 +745,10 @@ func unicodeNodeBatches(
 		if runs[index] != 1 {
 			return nil, fmt.Errorf("Unicode batch %d ran %d times, want 1", index, runs[index])
 		}
-		if result.err != nil {
-			return nil, fmt.Errorf("Unicode batch %d: %w", index, result.err)
+		if result.runError != nil {
+			return nil, fmt.Errorf("Unicode batch %d: %w", index, result.runError)
 		}
-		want := min(batchSize, len(lines)-index*batchSize) * 0x110000
+		want := min(linesPerBatch, len(lines)-index*linesPerBatch) * 0x110000
 		if result.examined != want {
 			return nil, fmt.Errorf("Unicode batch %d examined %d code points, want %d", index, result.examined, want)
 		}
@@ -750,7 +756,7 @@ func unicodeNodeBatches(
 	return results, nil
 }
 
-// Not parallel: temporarily controls GOMAXPROCS to prove the worker cap and output ordering.
+// Not parallel: temporarily controls `GOMAXPROCS` to prove the worker cap and output ordering.
 func TestUnicodeNodeBatchOrderAndLimit(test *testing.T) {
 	previous := runtime.GOMAXPROCS(2)
 	defer runtime.GOMAXPROCS(previous)
@@ -1121,7 +1127,8 @@ func runNodeOutput(script, input string, timeout time.Duration) (string, error) 
 	defer cancel()
 	command := nodeEval(timeoutContext, script)
 	command.Stdin = strings.NewReader(input)
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	if runError := command.Run(); runError != nil {
@@ -1129,7 +1136,7 @@ func runNodeOutput(script, input string, timeout time.Duration) (string, error) 
 		if len(tail) > 800 {
 			tail = tail[len(tail)-800:]
 		}
-		return "", fmt.Errorf("node: %v\n%s\n%s", runError, stderr.String(), tail)
+		return "", fmt.Errorf("node: %w\n%s\n%s", runError, stderr.String(), tail)
 	}
 	return stdout.String(), nil
 }

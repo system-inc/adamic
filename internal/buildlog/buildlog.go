@@ -28,7 +28,10 @@ func Phase(name string, started time.Time) {
 	}
 	line := fmt.Sprintf("phase %s - off %.3f\n", name, time.Since(started).Seconds())
 	if file, openError := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); openError == nil {
+		// Ignored: the line is never an input to what is built, and a log that won't take it fails nothing, as
+		// buildLog's doesn't.
 		file.WriteString(line)
+		// Ignored: the log is only appended to, and a close that fails loses at most this line, which fails nothing.
 		file.Close()
 	}
 }

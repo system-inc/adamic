@@ -96,7 +96,8 @@ func sameC(test *testing.T, what, want, got string) {
 	}
 	wantLines, gotLines := strings.Split(want, "\n"), strings.Split(got, "\n")
 	for index := range max(len(wantLines), len(gotLines)) {
-		var wanted, had string
+		var wanted string
+		var had string
 		if index < len(wantLines) {
 			wanted = wantLines[index]
 		}
@@ -253,6 +254,8 @@ func hitEmitsFreshC(test *testing.T, debug bool) {
 	privateCache(test)
 	options := Options{Lower: lower.Options{Debug: debug}}
 	for _, paths := range corpus {
+		// Not parallel: privateCache set the build cache's variables for the process through test.Setenv, and a
+		// subtest under them can't run in parallel.
 		test.Run(paths[0], func(test *testing.T) {
 			var builds atomic.Int32
 			read := sourcesOf(test, fromHere(paths))
@@ -403,7 +406,17 @@ func environmentReads(test *testing.T, file string) []environmentRead {
 				variable := ""
 				if len(call.Args) > 0 && selector.Sel.Name != "Environ" {
 					if literal, ok := call.Args[0].(*ast.BasicLit); ok && literal.Kind == token.STRING {
-						variable, _ = strconv.Unquote(literal.Value)
+						unquoted, unquoteError := strconv.Unquote(literal.Value)
+						if unquoteError != nil {
+							// Invariant: go/parser gives a string literal only as quoted Go source, which unquotes.
+							test.Fatalf(
+								"%s: a string literal %s that doesn't unquote: %v",
+								file,
+								literal.Value,
+								unquoteError,
+							)
+						}
+						variable = unquoted
 					}
 				}
 				reads = append(reads, environmentRead{variable, positions.Position(call.Pos()).String()})

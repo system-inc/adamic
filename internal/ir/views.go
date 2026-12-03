@@ -5,16 +5,16 @@ import "strconv"
 // CheckedFieldKey is where CheckedFields records a checked view member: under its static receiver's checker type, so an
 // unrelated receiver with the same member name is not checked. Gob-encoded programs and the products that hash them
 // keep this spelling.
-func CheckedFieldKey(receiverTypeID int, name string) string {
-	return strconv.Itoa(receiverTypeID) + ":" + name
+func CheckedFieldKey(receiverTypeId int, name string) string {
+	return strconv.Itoa(receiverTypeId) + ":" + name
 }
 
-// CheckedField says whether a read or write of name through a receiver of type receiverTypeID is checked: a view member
+// CheckedField says whether a read or write of name through a receiver of type receiverTypeId is checked: a view member
 // under its receiver's key, or a record's or merged class's field under its bare name, through any receiver lowering
 // hasn't proven plain (PlainReceivers). An unproven receiver stays checked.
-func (program *Program) CheckedField(receiverTypeID int, name string) bool {
-	return program.CheckedFields[CheckedFieldKey(receiverTypeID, name)] ||
-		program.CheckedFields[name] && !program.PlainReceivers[receiverTypeID]
+func (program *Program) CheckedField(receiverTypeId int, name string) bool {
+	return program.CheckedFields[CheckedFieldKey(receiverTypeId, name)] ||
+		program.CheckedFields[name] && !program.PlainReceivers[receiverTypeId]
 }
 
 // WidenedReadKey is where WidenedReads records a widened read: its CheckedFieldKey and its place in the source. Two
@@ -117,12 +117,12 @@ type ViewContract struct {
 	StaticsAdmitted bool
 }
 
-// StaticsAdmittedReceiver is whether a write's static receiver, receiverTypeID, is an object a class
+// StaticsAdmittedReceiver is whether a write's static receiver, receiverTypeId, is an object a class
 // constructor may stand for (ViewContract.StaticsAdmitted). Such a view reads a class's statics and
 // never writes them, so each backend stops the write when the receiver is a class.
-func (program *Program) StaticsAdmittedReceiver(receiverTypeID int) bool {
-	id := program.ViewContractTypes[receiverTypeID]
-	return receiverTypeID != 0 &&
+func (program *Program) StaticsAdmittedReceiver(receiverTypeId int) bool {
+	id := program.ViewContractTypes[receiverTypeId]
+	return receiverTypeId != 0 &&
 		id > 0 &&
 		int(id) <= len(program.ViewContracts) &&
 		program.ViewContracts[id-1].StaticsAdmitted

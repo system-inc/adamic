@@ -5,35 +5,6 @@ import (
 	"strings"
 )
 
-// Inert reports whether an expression's own operation runs no program code and reaches nothing
-// outside the program's own values: no call, no callback, no generator's body, no getter, no other
-// task run while it waits, and no host (a file, the process, the console). What its operands do is
-// theirs, and a proof walks them on its own. The list is fixed, and anything not on it, an operation
-// added later included, is not inert, so a proof that asks this before passing a node it has no case
-// for fails closed on a node it has never seen (Compiler's and Adamic's ruling on #qk8rztp S2c-2b:
-// worker/purity.go's and native/reuse.go's defaults).
-//
-// Off the list, and each such proof's own case to judge: a call (Call, CallClosure, and the runtime
-// loops that call a callback, ArrayMap, ArrayVisit, ArrayReduce, ArrayFrom, ArraySort, MapForEach,
-// ParallelMap), a generator's step (GeneratorNext), a pattern's replacement callback (RegExpCall), a
-// run-time key read, which calls whichever getter its key names (DynamicKeyedProperty), an encoding,
-// which internal/flow takes to call back (JSONEncode), an object literal, whose spread runs its
-// source's getters (ObjectLiteral, SpreadGetters), a suspension (Await, Yield), and every host
-// operation (FileStatus, NodeFSFile, NodeHostCall, ProcessCall, ProgramArguments, ReadDirectory,
-// ReadTextFile, WriteTextFile).
-//
-// The proofs that ask it, worker/purity.go's for a Wasm build and native/reuse.go's, judge the
-// native program, so inert means natively: what the runtime runs for the node, given what lowering
-// lets reach it. Seven entries are JavaScript operations that can run program code there (Compiler's
-// question on #qk8rztp S2c-2b), and each is inert only because a stop keeps that case out, which
-// inertExpressions cites beside it.
-func Inert(expression Expression) bool {
-	if expression == nil {
-		return true
-	}
-	return inertExpressions[reflect.TypeOf(expression).Name()]
-}
-
 var inertExpressions = func() map[string]bool {
 	result := map[string]bool{}
 	for _, name := range strings.Fields(`ArrayConcat ArrayFill ArrayIndex ArrayIsArray ArrayLiteral ArrayOfScalars ArrayPop
@@ -103,3 +74,32 @@ var inertExpressions = func() map[string]bool {
 	}
 	return result
 }()
+
+// Inert reports whether an expression's own operation runs no program code and reaches nothing
+// outside the program's own values: no call, no callback, no generator's body, no getter, no other
+// task run while it waits, and no host (a file, the process, the console). What its operands do is
+// theirs, and a proof walks them on its own. The list is fixed, and anything not on it, an operation
+// added later included, is not inert, so a proof that asks this before passing a node it has no case
+// for fails closed on a node it has never seen (Compiler's and Adamic's ruling on #qk8rztp S2c-2b:
+// worker/purity.go's and native/reuse.go's defaults).
+//
+// Off the list, and each such proof's own case to judge: a call (Call, CallClosure, and the runtime
+// loops that call a callback, ArrayMap, ArrayVisit, ArrayReduce, ArrayFrom, ArraySort, MapForEach,
+// ParallelMap), a generator's step (GeneratorNext), a pattern's replacement callback (RegExpCall), a
+// run-time key read, which calls whichever getter its key names (DynamicKeyedProperty), an encoding,
+// which internal/flow takes to call back (JSONEncode), an object literal, whose spread runs its
+// source's getters (ObjectLiteral, SpreadGetters), a suspension (Await, Yield), and every host
+// operation (FileStatus, NodeFSFile, NodeHostCall, ProcessCall, ProgramArguments, ReadDirectory,
+// ReadTextFile, WriteTextFile).
+//
+// The proofs that ask it, worker/purity.go's for a Wasm build and native/reuse.go's, judge the
+// native program, so inert means natively: what the runtime runs for the node, given what lowering
+// lets reach it. Seven entries are JavaScript operations that can run program code there (Compiler's
+// question on #qk8rztp S2c-2b), and each is inert only because a stop keeps that case out, which
+// inertExpressions cites beside it.
+func Inert(expression Expression) bool {
+	if expression == nil {
+		return true
+	}
+	return inertExpressions[reflect.TypeOf(expression).Name()]
+}

@@ -25,7 +25,10 @@ func TestRuntimeFilesHoldNoTest(test *testing.T) {
 				return pathError
 			}
 			if !file.IsDir() && strings.HasSuffix(file.Name(), "_test.go") {
-				relative, _ := filepath.Rel(root, path)
+				relative, relativePathError := filepath.Rel(root, path)
+				if relativePathError != nil {
+					return relativePathError
+				}
 				test.Errorf(
 					"runtimeFiles' %s holds the test %s, which every runtime archive's key would then hold",
 					entry,

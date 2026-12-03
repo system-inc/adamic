@@ -81,6 +81,11 @@ var runtimeEnvironment = map[string]string{
 	"ADAMIC_BUILD_LOG": buildLogReading,
 }
 
+// buildPlatformReading is why a native build may read `GOOS` and `GOARCH`, the build's platform
+// (native_runtime's BuildPlatform, #5xsd2ha). The key reads them in the same process as the build, so the two can't
+// part.
+const buildPlatformReading = "the build's platform, resolving an empty target to its triple, which reaches clang as Flags' --target and so every key holding the flags (an agreement native's among native_runtime.Flags, an archive's among its Parts and Portable, native_runtime's TestAProductKeysEachArchApart), and choosing an ELF or a Mach-O link for that platform"
+
 // leanEnvironment are the environment variables native.BuildLean's reach may name, each with its reason: one that never
 // reaches the bytes, or one read only on a path the entry refuses before it reaches it. Any other read, or one by a
 // name the census can't tell, is a finding.
@@ -90,11 +95,6 @@ var leanEnvironment = map[string]string{
 	"GOOS":             buildPlatformReading,
 	"GOARCH":           buildPlatformReading,
 }
-
-// buildPlatformReading is why a native build may read `GOOS` and `GOARCH`, the build's platform
-// (native_runtime's BuildPlatform, #5xsd2ha). The key reads them in the same process as the build, so the two can't
-// part.
-const buildPlatformReading = "the build's platform, resolving an empty target to its triple, which reaches clang as Flags' --target and so every key holding the flags (an agreement native's among native_runtime.Flags, an archive's among its Parts and Portable, native_runtime's TestAProductKeysEachArchApart), and choosing an ELF or a Mach-O link for that platform"
 
 // programStarts are the calls that start or find a program by a name, each as go/types names a function, with the index
 // of the argument naming it. A bare name, with no path separator, is found on `PATH` or under the tools directories
@@ -226,9 +226,9 @@ func leanCensus(
 ) ([]string, error) {
 	context := build.Default
 	context.GOOS, context.GOARCH, context.CgoEnabled = "linux", "amd64", true
-	listed, err := context.ImportDir(directory, 0)
-	if err != nil {
-		return nil, err
+	listed, importError := context.ImportDir(directory, 0)
+	if importError != nil {
+		return nil, importError
 	}
 	findings := map[string]bool{}
 	for _, name := range append(slices.Clone(listed.CgoFiles), listed.SFiles...) {
@@ -266,13 +266,17 @@ func leanCensus(
 		Types: map[ast.Expr]types.TypeAndValue{}, Selections: map[*ast.SelectorExpr]*types.Selection{},
 	}
 	checkError := func(sourceError error) {
+		// described is the error as a finding names it: a type error by its file's base name and line.
+		described := sourceError
 		var typeError types.Error
 		if errors.As(sourceError, &typeError) {
 			position := typeError.Fset.Position(typeError.Pos)
-			sourceError = fmt.Errorf("%s:%d: %s", filepath.Base(position.Filename), position.Line, typeError.Msg)
+			described = fmt.Errorf("%s:%d: %s", filepath.Base(position.Filename), position.Line, typeError.Msg)
 		}
-		findings[fmt.Sprintf("a type error, which fails the census closed: %v", sourceError)] = true
+		findings[fmt.Sprintf("a type error, which fails the census closed: %v", described)] = true
 	}
+	// Ignored: Check hands every type error to checkError, which records it as a finding, and its own error is the
+	// first of those; a package that didn't check at all is checked's nil, below.
 	checked, _ := (&types.Config{Importer: imports, Error: checkError}).Check(importPath, fileSet, files, info)
 	if checked == nil {
 		return nil, fmt.Errorf("%s didn't type-check at all", directory)
@@ -667,7 +671,7 @@ func leanCensus(
 			if name, ok := node.(*ast.Ident); ok {
 				if variable, ok := info.Uses[name].(*types.Var); ok &&
 					reached[variable] &&
-					sharesStorage(variable.Type(), map[types.Type]bool{}) {
+					sharesStorage(variable.Type()) {
 					findings[fmt.Sprintf(
 						"%s: uses %s, which the build reads and a copy of which shares its storage, in a file its key doesn't declare",
 						at(node),
@@ -762,7 +766,12 @@ func takenByTheReach(declaration ast.Decl, info *types.Info, reached map[types.O
 			return true
 		}
 		for _, spec := range declaration.Specs {
-			for _, name := range spec.(*ast.ValueSpec).Names {
+			value, isValue := spec.(*ast.ValueSpec)
+			if !isValue {
+				// Invariant: go/parser puts only value specs in a var declaration.
+				panic(fmt.Sprintf("a var declaration holds a %T, not a value spec", spec))
+			}
+			for _, name := range value.Names {
 				if !reached[info.Defs[name]] {
 					return false
 				}
@@ -773,26 +782,32 @@ func takenByTheReach(declaration ast.Decl, info *types.Info, reached map[types.O
 	return false
 }
 
-// sharesStorage says whether a copy of a value of typ shares storage with it, so writing the copy writes the original:
-// a pointer, slice, map, channel, function or interface, or a struct or array holding one.
-func sharesStorage(goType types.Type, seen map[types.Type]bool) bool {
-	if seen[goType] {
-		return false
-	}
-	seen[goType] = true
-	switch typ := goType.Underlying().(type) {
-	case *types.Pointer, *types.Slice, *types.Map, *types.Chan, *types.Signature, *types.Interface:
-		return true
-	case *types.Array:
-		return sharesStorage(typ.Elem(), seen)
-	case *types.Struct:
-		for field := range typ.Fields() {
-			if sharesStorage(field.Type(), seen) {
-				return true
+// sharesStorage says whether a copy of a value of goType shares storage with it, so writing the copy writes the
+// original: a pointer, slice, map, channel, function or interface, or a struct or array holding one.
+func sharesStorage(goType types.Type) bool {
+	// seen is the types already entered, so a type that holds itself ends the walk.
+	seen := map[types.Type]bool{}
+	var shares func(types.Type) bool
+	shares = func(entered types.Type) bool {
+		if seen[entered] {
+			return false
+		}
+		seen[entered] = true
+		switch underlying := entered.Underlying().(type) {
+		case *types.Pointer, *types.Slice, *types.Map, *types.Chan, *types.Signature, *types.Interface:
+			return true
+		case *types.Array:
+			return shares(underlying.Elem())
+		case *types.Struct:
+			for field := range underlying.Fields() {
+				if shares(field.Type()) {
+					return true
+				}
 			}
 		}
+		return false
 	}
-	return false
+	return shares(goType)
 }
 
 // fileAt is the file of files holding position.
@@ -919,27 +934,29 @@ func identOf(expression ast.Expr) *ast.Ident {
 
 // writeRoot is the variable a write to expression writes through, or nil when it isn't one (a call's result).
 func writeRoot(expression ast.Expr, info *types.Info) types.Object {
+	// written walks from expression down to the variable it writes through.
+	written := expression
 	for {
-		switch place := ast.Unparen(expression).(type) {
+		switch place := ast.Unparen(written).(type) {
 		case *ast.Ident:
 			if object := info.Uses[place]; object != nil {
 				return object
 			}
 			return info.Defs[place]
 		case *ast.IndexExpr:
-			expression = place.X
+			written = place.X
 		case *ast.IndexListExpr:
-			expression = place.X
+			written = place.X
 		case *ast.SliceExpr:
-			expression = place.X
+			written = place.X
 		case *ast.StarExpr:
-			expression = place.X
+			written = place.X
 		case *ast.SelectorExpr:
 			if selection := info.Selections[place]; selection != nil {
 				if selection.Kind() != types.FieldVal {
 					return nil
 				}
-				expression = place.X
+				written = place.X
 				continue
 			}
 			// A qualified name: another package's variable.
@@ -1088,6 +1105,48 @@ func TestProduct_RuntimeProductsCensusExports(test *testing.T) {
 	buildcache.GoExports(test, "./internal/native/runtimeproducts")
 }
 
+// runtimeproductsEnvironment, requestEnvironment and jobserverEnvironment are the environment variables each package of
+// an archive's path may name, each with its reason: one that never reaches what an archive is built from, or one whose
+// value the archive's key holds.
+var runtimeproductsEnvironment = map[string]string{
+	"ADAMIC_ORACLE_WASI": "decides only whether a wasm variant's product test runs or skips (variantNamed), never what an archive is built from",
+}
+var requestEnvironment = map[string]string{
+	"ADAMIC_BUILD_LOG":      buildLogReading,
+	"WASI_SYSROOT":          "a wasm request's --sysroot flag, exactly what the variable holds and none on another request (TestTheSysrootReadIsTheSysrootFlag), a part of the request's Portable the key holds (TestRuntimeProductKeyHoldsEveryPart), relocated from the compiler's installation, and the compiler beside it, which the key holds by its report; otherwise it only refuses a request (ValidateOptions)",
+	"ADAMIC_PROGRAM_REGION": "only refuses a request for options a program region can't take (ValidateOptions), never reaches a flag or a byte (TestAProgramRegionOnlyRefusesARequest)",
+	"GOOS":                  buildPlatformReading,
+	"GOARCH":                buildPlatformReading,
+}
+var jobserverEnvironment = map[string]string{
+	"ADAMIC_CC_JOBSERVER": "names the FIFO of the compile token pool handed to the build: when clang runs, never what it writes (TestTheJobserverNeverReachesAnArchivesBytes)",
+}
+
+// requestState are internal/native_runtime's package variables an archive's request reads that code outside its reach
+// may write, each with its reason: the build's own scheduling, what decides only when a compile runs or what a request
+// remembers of one whose result the key holds, and the embedded runtime the request reads its files from.
+var requestState = map[string]string{
+	"jobserver":        schedulingState["jobserver"],
+	"processJobserver": "the process's compile token pool the header scan behind RuntimeRequestFor runs clang -M under (UseJobserver): when it runs, never what it lists",
+	"headerScans":      "the process's memo of the header scan, found by the runtime key of the same sources, flags and compiler and handed out only while each header it lists holds what it hashed (headersHold, TestARewrittenHeaderMovesAHeldScan): what it holds is the request's headers part, which the key holds (TestRuntimeProductKeyHoldsEveryPart)",
+	"ErrJobserverSet":  "the error UseJobserver returns for a second jobserver, which fails the process's setup before any compile, never reaches one",
+	"Sources":          "the runtime's C, which go:embed fills when the package is built: a request reads its files from it, and each file is a part of the request's key by what it holds (runtimeSourceParts), so whatever it held, its bytes are keyed as they are, never built under another's key",
+}
+
+// jobserverState are ccjobserver's package variables that decide when a compile runs, never what one writes.
+var jobserverState = map[string]string{
+	"process": "the jobserver ADAMIC_CC_JOBSERVER names, handed to the build: when clang runs, never what it writes (TestTheJobserverNeverReachesAnArchivesBytes)",
+	"failed":  "why that jobserver couldn't be opened, which fails the build rather than running it unbounded",
+}
+
+// productsState are runtimeproducts' exported tables an archive's path reads, each with its reason.
+var productsState = map[string]string{
+	"Sets":            "decides which archives are asked for and built ahead; each request's features are its key's flags (TestRuntimeProductKeyHoldsEveryFeatureAndOption), so a write elsewhere asks for another archive, never other bytes under one key",
+	"Variants":        "decides which options archives are asked for with; each request's options are its key's flags (TestRuntimeProductKeyHoldsEveryFeatureAndOption), so a write elsewhere asks for another archive, never other bytes under one key",
+	"ProgramVariants": "decides which options a program region's archives are asked for with (ProgramArchive); each request's options are its key's flags, a program region's -DADAMIC_PROGRAM_REGION among them (TestAProgramRegionKeysItsArchiveApart), so a write elsewhere asks for another archive, never other bytes under one key",
+	"CommandVariants": "decides which options cmd/adamic's archives are asked for with (CommandArchive); each request's options are its key's flags, as Inputs holds every portable part of the request (cmd/adamic's TestCommandRuntimeProductKeyHoldsEveryPart), so a write elsewhere asks for another archive, never other bytes under one key",
+}
+
 // An archive's path to its build reads nothing in process that its key doesn't hold (Node's must 2 on #gr5y0yf item 1):
 // from runtimeproducts' product tests and its supplier, through native_runtime's request and the jobserver to the build
 // its window runs, no environment but what each package's list names with its reason, no package variable of another
@@ -1183,9 +1242,9 @@ func unfollowedEntries(test *testing.T, root string, entries []string) []string 
 	context := build.Default
 	context.GOOS, context.GOARCH = "linux", "amd64"
 	directory := filepath.Join(root, "internal", "native", "runtimeproducts")
-	listed, err := context.ImportDir(directory, 0)
-	if err != nil {
-		test.Fatal(err)
+	listed, importError := context.ImportDir(directory, 0)
+	if importError != nil {
+		test.Fatal(importError)
 	}
 	var findings []string
 	for _, name := range listed.GoFiles {
@@ -1214,41 +1273,25 @@ func unfollowedEntries(test *testing.T, root string, entries []string) []string 
 	return findings
 }
 
-// runtimeproductsEnvironment, requestEnvironment and jobserverEnvironment are the environment variables each package of
-// an archive's path may name, each with its reason: one that never reaches what an archive is built from, or one whose
-// value the archive's key holds.
-var runtimeproductsEnvironment = map[string]string{
-	"ADAMIC_ORACLE_WASI": "decides only whether a wasm variant's product test runs or skips (variantNamed), never what an archive is built from",
-}
-var requestEnvironment = map[string]string{
-	"ADAMIC_BUILD_LOG":      buildLogReading,
-	"WASI_SYSROOT":          "a wasm request's --sysroot flag, exactly what the variable holds and none on another request (TestTheSysrootReadIsTheSysrootFlag), a part of the request's Portable the key holds (TestRuntimeProductKeyHoldsEveryPart), relocated from the compiler's installation, and the compiler beside it, which the key holds by its report; otherwise it only refuses a request (ValidateOptions)",
-	"ADAMIC_PROGRAM_REGION": "only refuses a request for options a program region can't take (ValidateOptions), never reaches a flag or a byte (TestAProgramRegionOnlyRefusesARequest)",
-	"GOOS":                  buildPlatformReading,
-	"GOARCH":                buildPlatformReading,
-}
-var jobserverEnvironment = map[string]string{
-	"ADAMIC_CC_JOBSERVER": "names the FIFO of the compile token pool handed to the build: when clang runs, never what it writes (TestTheJobserverNeverReachesAnArchivesBytes)",
-}
-
 // The one environment variable whose value reaches an archive's request, WASI_SYSROOT, reaches it as the --sysroot flag
 // and nothing else: a wasm variant's request carries exactly one, holding exactly what the variable holds, as a flag of
 // its Parts, the same one relocated to <compiler>/share/wasi-sysroot in its Portable, which its key holds, and its
 // compiler is the clang beside it, which the key holds by its report; every other variant's request carries none. Two
 // installations in two places carry their own sysroot each, and one Portable. The installations are stand-ins
-// (fakeWASISDK), so it runs where no wasi-sdk is installed. Mutants that each fail it: Flags spelling the flag from
+// (fakeWasiSdk), so it runs where no wasi-sdk is installed. Mutants that each fail it: Flags spelling the flag from
 // anything but the variable as it's set (a trailing slash added); a sysroot flag on a native target.
 // Not parallel: it sets WASI_SYSROOT, which is process-wide.
 func TestTheSysrootReadIsTheSysrootFlag(test *testing.T) {
 	var portable []string
-	for _, installation := range []string{fakeWASISDK(test), fakeWASISDK(test)} {
+	for _, installation := range []string{fakeWasiSdk(test), fakeWasiSdk(test)} {
 		test.Setenv("WASI_SYSROOT", filepath.Join(installation, "share", "wasi-sysroot"))
 		for _, variant := range Variants {
 			request, runtimeRequestForError := native_runtime.RuntimeRequestFor(variant.Options)
 			if runtimeRequestForError != nil {
 				test.Fatalf("%s: %v", variant.Name, runtimeRequestForError)
 			}
-			var sysroots, portableSysroots []string
+			var sysroots []string
+			var portableSysroots []string
 			for _, part := range request.Parts {
 				if strings.HasPrefix(part, "flag --sysroot") {
 					sysroots = append(sysroots, part)
@@ -1298,11 +1341,11 @@ func TestTheSysrootReadIsTheSysrootFlag(test *testing.T) {
 // request is refused as one a program region can't take (a wasm target, a request reactor), or is the request it is
 // unset, every part of its key, its portable parts, compiler, archiver and options alike, and what the request's build
 // compiles is its Parts' files and flags with that compiler, so its bytes are the same. The wasm variants ask a
-// stand-in installation (fakeWASISDK), so they're asked where no wasi-sdk is installed. Mutants that each fail it:
+// stand-in installation (fakeWasiSdk), so they're asked where no wasi-sdk is installed. Mutants that each fail it:
 // Flags adding -DADAMIC_PROGRAM_REGION when the variable is set; ValidateOptions refusing no variant for it.
 // Not parallel: it sets ADAMIC_PROGRAM_REGION and WASI_SYSROOT, which are process-wide.
 func TestAProgramRegionOnlyRefusesARequest(test *testing.T) {
-	test.Setenv("WASI_SYSROOT", filepath.Join(fakeWASISDK(test), "share", "wasi-sysroot"))
+	test.Setenv("WASI_SYSROOT", filepath.Join(fakeWasiSdk(test), "share", "wasi-sysroot"))
 	refused := 0
 	for _, variant := range Variants {
 		test.Setenv("ADAMIC_PROGRAM_REGION", "")
@@ -1357,10 +1400,10 @@ func TestAProgramRegionOnlyRefusesARequest(test *testing.T) {
 	}
 }
 
-// fakeWASISDK is a stand-in wasi-sdk installation for a test that asks native for a wasm request: its sysroot under
+// fakeWasiSdk is a stand-in wasi-sdk installation for a test that asks native for a wasm request: its sysroot under
 // share/wasi-sysroot, and bin/clang, which reports the pinned release's version (native_runtime's wasiClangVersion) and
 // lists no header for a scan, so a request reads only what the census holds of it, with nothing compiled.
-func fakeWASISDK(test *testing.T) string {
+func fakeWasiSdk(test *testing.T) string {
 	test.Helper()
 	installation, resolveSymlinksError := filepath.EvalSymlinks(test.TempDir())
 	if resolveSymlinksError != nil {
@@ -1384,31 +1427,6 @@ func fakeWASISDK(test *testing.T) string {
 		test.Fatal(writeError)
 	}
 	return installation
-}
-
-// requestState are internal/native_runtime's package variables an archive's request reads that code outside its reach
-// may write, each with its reason: the build's own scheduling, what decides only when a compile runs or what a request
-// remembers of one whose result the key holds, and the embedded runtime the request reads its files from.
-var requestState = map[string]string{
-	"jobserver":        schedulingState["jobserver"],
-	"processJobserver": "the process's compile token pool the header scan behind RuntimeRequestFor runs clang -M under (UseJobserver): when it runs, never what it lists",
-	"headerScans":      "the process's memo of the header scan, found by the runtime key of the same sources, flags and compiler and handed out only while each header it lists holds what it hashed (headersHold, TestARewrittenHeaderMovesAHeldScan): what it holds is the request's headers part, which the key holds (TestRuntimeProductKeyHoldsEveryPart)",
-	"ErrJobserverSet":  "the error UseJobserver returns for a second jobserver, which fails the process's setup before any compile, never reaches one",
-	"Sources":          "the runtime's C, which go:embed fills when the package is built: a request reads its files from it, and each file is a part of the request's key by what it holds (runtimeSourceParts), so whatever it held, its bytes are keyed as they are, never built under another's key",
-}
-
-// jobserverState are ccjobserver's package variables that decide when a compile runs, never what one writes.
-var jobserverState = map[string]string{
-	"process": "the jobserver ADAMIC_CC_JOBSERVER names, handed to the build: when clang runs, never what it writes (TestTheJobserverNeverReachesAnArchivesBytes)",
-	"failed":  "why that jobserver couldn't be opened, which fails the build rather than running it unbounded",
-}
-
-// productsState are runtimeproducts' exported tables an archive's path reads, each with its reason.
-var productsState = map[string]string{
-	"Sets":            "decides which archives are asked for and built ahead; each request's features are its key's flags (TestRuntimeProductKeyHoldsEveryFeatureAndOption), so a write elsewhere asks for another archive, never other bytes under one key",
-	"Variants":        "decides which options archives are asked for with; each request's options are its key's flags (TestRuntimeProductKeyHoldsEveryFeatureAndOption), so a write elsewhere asks for another archive, never other bytes under one key",
-	"ProgramVariants": "decides which options a program region's archives are asked for with (ProgramArchive); each request's options are its key's flags, a program region's -DADAMIC_PROGRAM_REGION among them (TestAProgramRegionKeysItsArchiveApart), so a write elsewhere asks for another archive, never other bytes under one key",
-	"CommandVariants": "decides which options cmd/adamic's archives are asked for with (CommandArchive); each request's options are its key's flags, as Inputs holds every portable part of the request (cmd/adamic's TestCommandRuntimeProductKeyHoldsEveryPart), so a write elsewhere asks for another archive, never other bytes under one key",
 }
 
 // A program region's archive is keyed apart from the plain one by what the region changes in it, its flag (Node's
@@ -1526,7 +1544,7 @@ func TestALeanArchiveRefusesWhatItDoesntDeclare(test *testing.T) {
 			"undeclared Command runtime options: ",
 		},
 	} {
-		recorder := &stoppingTB{TB: test}
+		recorder := &stoppingRecorder{TB: test}
 		func() {
 			defer recorder.recover()
 			directory := ask.archive(recorder, ask.options, ask.features)
@@ -1547,35 +1565,37 @@ func TestALeanArchiveRefusesWhatItDoesntDeclare(test *testing.T) {
 	}
 }
 
-// A stoppingTB is a testing.TB whose Fatal, Fatalf and Skipf record what they're given and stop the caller there, as
-// the testing package's do, so a test can read what a helper of this package failed with.
-type stoppingTB struct {
+// A stoppingRecorder is a testing.TB whose Fatal, Fatalf and Skipf record what they're given and stop the caller there,
+// as the testing package's do, so a test can read what a helper of this package failed with.
+type stoppingRecorder struct {
 	testing.TB
 	failed string
 }
 
-// stopped is what a stoppingTB panics with to stop its caller, which recover takes back.
+// stopped is what a stoppingRecorder panics with to stop its caller, which recover takes back.
 type stopped struct{}
 
-func (recorder *stoppingTB) Helper() {}
+func (recorder *stoppingRecorder) Helper() {
+	// A recorder keeps only the message it's given, with no frames of its own to leave out of it.
+}
 
-func (recorder *stoppingTB) Fatal(arguments ...any) {
+func (recorder *stoppingRecorder) Fatal(arguments ...any) {
 	recorder.failed = fmt.Sprint(arguments...)
 	panic(stopped{})
 }
 
-func (recorder *stoppingTB) Fatalf(format string, arguments ...any) {
+func (recorder *stoppingRecorder) Fatalf(format string, arguments ...any) {
 	recorder.failed = fmt.Sprintf(format, arguments...)
 	panic(stopped{})
 }
 
-func (recorder *stoppingTB) Skipf(format string, arguments ...any) {
+func (recorder *stoppingRecorder) Skipf(format string, arguments ...any) {
 	recorder.failed = "skipped: " + fmt.Sprintf(format, arguments...)
 	panic(stopped{})
 }
 
-// recover, deferred, takes back a stoppingTB's stop and lets any other panic go on.
-func (recorder *stoppingTB) recover() {
+// recover, deferred, takes back a stoppingRecorder's stop and lets any other panic go on.
+func (recorder *stoppingRecorder) recover() {
 	if recovered := recover(); recovered != nil {
 		if _, ok := recovered.(stopped); !ok {
 			panic(recovered)
@@ -1706,7 +1726,10 @@ func archivesMadeIn(directory, asking string) (findings []string, asked int, arc
 		}
 		nativeName, productsName, buildcacheName := "", "", ""
 		for _, imported := range file.Imports {
-			path, _ := strconv.Unquote(imported.Path.Value)
+			path, unquoteError := strconv.Unquote(imported.Path.Value)
+			if unquoteError != nil {
+				return nil, 0, fmt.Errorf("%s: an import path that isn't a string: %w", entry.Name(), unquoteError)
+			}
 			name := ""
 			if imported.Name != nil {
 				name = imported.Name.Name
@@ -1729,10 +1752,12 @@ func archivesMadeIn(directory, asking string) (findings []string, asked int, arc
 			return ok && qualifier.Name == packagePath && selector.Sel.Name == name
 		}
 		isRequest := func(expression ast.Expr) bool {
+			// named is the type expression with a pointer's star taken off.
+			named := expression
 			if star, ok := expression.(*ast.StarExpr); ok {
-				expression = star.X
+				named = star.X
 			}
-			return qualified(expression, nativeName, "RuntimeRequest")
+			return qualified(named, nativeName, "RuntimeRequest")
 		}
 		for _, declaration := range file.Decls {
 			function, ok := declaration.(*ast.FuncDecl)
@@ -2107,7 +2132,9 @@ func TestTheLeanCensusFollowsTheBuildAndFailsClosed(test *testing.T) {
 	} {
 		root := test.TempDir()
 		directory := filepath.Join(root, "fixture")
-		os.MkdirAll(directory, 0o755)
+		if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
+		}
 		files := map[string]string{}
 		for file, content := range base {
 			files[file] = content
@@ -2117,7 +2144,10 @@ func TestTheLeanCensusFollowsTheBuildAndFailsClosed(test *testing.T) {
 		}
 		for file, content := range files {
 			if content != "" {
-				os.WriteFile(filepath.Join(directory, file), []byte(content), 0o644)
+				path := filepath.Join(directory, file)
+				if writeError := os.WriteFile(path, []byte(content), 0o644); writeError != nil {
+					test.Fatal(writeError)
+				}
 			}
 		}
 		census, leanCensusError := leanCensus(
@@ -2186,7 +2216,11 @@ func TestTheJobserverNeverReachesAnArchivesBytes(test *testing.T) {
 			if openError != nil {
 				test.Fatal(openError)
 			}
-			defer fifo.Close()
+			defer func() {
+				if closeError := fifo.Close(); closeError != nil {
+					test.Error(closeError)
+				}
+			}()
 			if _, writeError := fifo.Write([]byte(strings.Repeat("+", tokens))); writeError != nil {
 				test.Fatal(writeError)
 			}

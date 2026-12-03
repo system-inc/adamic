@@ -15,6 +15,8 @@ func (program *Program) CallTargets(call Call) []int {
 	if call.Virtual != 0 {
 		targets := program.MethodTargets[call.Function]
 		if len(targets) == 0 {
+			// Invariant: lowering records every virtual call's MethodTargets once all classes are known, so a
+			// virtual call with none is malformed IR, which fails here rather than read as a call with no effects.
 			panic("ir: virtual call has no target set")
 		}
 		return targets
@@ -68,6 +70,8 @@ func (program *Program) ClosureTargets(call Expression) FunctionTargets {
 		}
 		value = call.Callback
 	default:
+		// Invariant: every caller asks only of the function-value calls above, and an empty answer for any other
+		// would read as a call that runs nothing.
 		panic("ir: ClosureTargets requires a function-value call")
 	}
 	// Effects preserve the identity of their result. In particular an intrinsic

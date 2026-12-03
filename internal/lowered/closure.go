@@ -52,9 +52,9 @@ type closure struct {
 
 // stage1 is stage 1's closure, computed once a process: go list's answer is the tree's, which a test doesn't change.
 var stage1 struct {
-	once    sync.Once
-	closure closure
-	err     error
+	once         sync.Once
+	closure      closure
+	closureError error
 }
 
 // loweringClosure is stage 1's closure: go list -deps of the lowering's packages, and this package's own files.
@@ -62,22 +62,22 @@ func loweringClosure() (closure, error) {
 	stage1.once.Do(func() {
 		root, repositoryRootError := repositoryRoot()
 		if repositoryRootError != nil {
-			stage1.err = repositoryRootError
+			stage1.closureError = repositoryRootError
 			return
 		}
 		packages, listedError := listed(root, nil, true, loweringEntry...)
 		if listedError != nil {
-			stage1.err = listedError
+			stage1.closureError = listedError
 			return
 		}
 		own, listedError := listed(root, nil, false, ownPackage)
 		if listedError != nil {
-			stage1.err = listedError
+			stage1.closureError = listedError
 			return
 		}
-		stage1.closure, stage1.err = closureOf(root, append(packages, own...))
+		stage1.closure, stage1.closureError = closureOf(root, append(packages, own...))
 	})
-	return stage1.closure, stage1.err
+	return stage1.closure, stage1.closureError
 }
 
 // listed is the packages go list names for patterns, with their dependencies when deps is set, run in root under
@@ -93,7 +93,7 @@ func listed(root string, extra []string, deps bool, patterns ...string) ([]closu
 	command.Stderr = &stderr
 	output, outputError := command.Output()
 	if outputError != nil {
-		return nil, fmt.Errorf("go list %s: %v\n%s", strings.Join(patterns, " "), outputError, stderr.Bytes())
+		return nil, fmt.Errorf("go list %s: %w\n%s", strings.Join(patterns, " "), outputError, stderr.Bytes())
 	}
 	var packages []closurePackage
 	decoder := json.NewDecoder(bytes.NewReader(output))
@@ -188,7 +188,7 @@ func closureOf(root string, packages []closurePackage) (closure, error) {
 var repository struct {
 	once      sync.Once
 	directory string
-	err       error
+	rootError error
 }
 
 // repositoryRoot is the nearest directory at or above the working directory whose go.mod is the repository's module.
@@ -196,7 +196,7 @@ func repositoryRoot() (string, error) {
 	repository.once.Do(func() {
 		directory, workingDirectoryError := os.Getwd()
 		if workingDirectoryError != nil {
-			repository.err = workingDirectoryError
+			repository.rootError = workingDirectoryError
 			return
 		}
 		for {
@@ -207,11 +207,11 @@ func repositoryRoot() (string, error) {
 			}
 			parent := filepath.Dir(directory)
 			if parent == directory {
-				repository.err = errors.New("lowered: no adamic go.mod above the working directory")
+				repository.rootError = errors.New("lowered: no adamic go.mod above the working directory")
 				return
 			}
 			directory = parent
 		}
 	})
-	return repository.directory, repository.err
+	return repository.directory, repository.rootError
 }

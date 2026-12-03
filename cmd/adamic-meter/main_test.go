@@ -67,7 +67,8 @@ func countKind(report *report, kind string) int {
 
 func TestJSONIsMachineReadable(test *testing.T) {
 	test.Parallel()
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	if code := run([]string{"--json", "testdata/corpus"}, &stdout, &stderr); code != 0 {
 		test.Fatalf("run = %d, stderr = %s", code, stderr.String())
 	}

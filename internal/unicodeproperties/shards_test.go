@@ -385,8 +385,9 @@ func TestUnicodeNodeShardCoverage(test *testing.T) {
 	}
 	declarations := map[string]int{}
 	for _, decl := range file.Decls {
-		if fn, ok := decl.(*ast.FuncDecl); ok && strings.HasPrefix(fn.Name.Name, "TestCanonicalizeUnicodeNode") {
-			declarations[fn.Name.Name]++
+		function, ok := decl.(*ast.FuncDecl)
+		if ok && strings.HasPrefix(function.Name.Name, "TestCanonicalizeUnicodeNode") {
+			declarations[function.Name.Name]++
 		}
 	}
 	if len(declarations) != len(unicodeNodeTopRanges) {
@@ -408,9 +409,9 @@ var unicodeShardPlants = map[string]buildcache.Mutation{
 	"class": {
 		File:   "internal/unicodeproperties/canonicalize_test.go",
 		Before: "body := text.String()",
-		After:  "body := text.String()" + "\n if index == 0 { body = fmt.Sprintf(\"%X %X\", canon, canon) }",
+		After:  "body := text.String()\n if index == 0 { body = fmt.Sprintf(\"%X %X\", canon, canon) }",
 	},
-	// A non-singleton appended to the first stride: a valid GROUP pattern whose Node fold adds U+0061.
+	// A non-singleton appended to the first stride: a valid `GROUP` pattern whose Node fold adds U+0061.
 	"stride": {
 		File:   "internal/unicodeproperties/canonicalize_test.go",
 		Before: "for _, group := range strides {",
@@ -458,8 +459,8 @@ func TestUnicodeNodeShardPlantedFailure(test *testing.T) {
 	)
 }
 
-// A non-singleton appended to the first stride is a valid GROUP pattern whose
-// Node fold adds U+0061. Only that stride's shard may report BAD; all other
+// A non-singleton appended to the first stride is a valid `GROUP` pattern whose
+// Node fold adds U+0061. Only that stride's shard may report `BAD`; all other
 // shards in its range and the neighboring stride range must pass.
 func TestUnicodeNodeStridePlantedFailure(test *testing.T) {
 	test.Parallel()

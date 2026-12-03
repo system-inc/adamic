@@ -11,15 +11,15 @@ func (call ToFixed) MayThrow() bool {
 	return !ConstantWithin(call.Digits, 0, 100)
 }
 
+// formatArguments are the arguments each number format takes without throwing.
+var formatArguments = map[string][2]float64{"toExponential": {0, 100}, "toPrecision": {1, 100}, "toString": {2, 36}}
+
 // MayThrow reports whether the argument can be out of the method's range. Left out, it can't: each
 // method has a meaning of its own for that (NumberFormat).
 func (call NumberFormat) MayThrow() bool {
 	bounds := formatArguments[call.Method]
 	return call.Argument != nil && !ConstantWithin(call.Argument, bounds[0], bounds[1])
 }
-
-// formatArguments are the arguments each number format takes without throwing.
-var formatArguments = map[string][2]float64{"toExponential": {0, 100}, "toPrecision": {1, 100}, "toString": {2, 36}}
 
 // ConstantWithin reports whether a value is a constant integer from low to high, which a call taking
 // it can't fail on.

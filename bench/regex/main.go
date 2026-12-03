@@ -32,6 +32,7 @@ func main() {
 	buildOnly := flag.Bool("build-only", false, "emit benchmark without running")
 	flag.Parse()
 	if runError := run(*directory, *buildOnly); runError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, runError)
 		os.Exit(1)
 	}
@@ -73,9 +74,9 @@ func run(directory string, buildOnly bool) error {
 				}
 			case *ast.BinaryExpr:
 				if typed.Op == token.ADD {
-					a, ok := evaluate(typed.X, depth+1)
-					b, yes := evaluate(typed.Y, depth+1)
-					return a + b, ok && yes
+					left, leftOk := evaluate(typed.X, depth+1)
+					right, rightOk := evaluate(typed.Y, depth+1)
+					return left + right, leftOk && rightOk
 				}
 			case *ast.Ident:
 				if value, ok := constants[typed.Name]; ok {
@@ -84,7 +85,12 @@ func run(directory string, buildOnly bool) error {
 			}
 			return "", false
 		}
+		// inspectError stops the walk at the first pattern this command can't account for.
+		var inspectError error
 		ast.Inspect(tree, func(node ast.Node) bool {
+			if inspectError != nil {
+				return false
+			}
 			call, ok := node.(*ast.CallExpr)
 			if !ok || len(call.Args) != 1 {
 				return true
@@ -116,22 +122,33 @@ func run(directory string, buildOnly bool) error {
 					case 178:
 						pattern = `cfg($|[A-Z0-9])`
 					default:
-						panic("new dynamic pattern")
+						inspectError = fmt.Errorf("new dynamic pattern: %s:%d", path, line)
+						return false
 					}
 				default:
-					panic("unaccounted dynamic regexp: " + path)
+					inspectError = fmt.Errorf("unaccounted dynamic regexp: %s", path)
+					return false
 				}
-				fmt.Fprintf(os.Stderr, "dynamic pattern instantiated: %s:%d = %s\n", path, line, pattern)
+				if _, printError := fmt.Fprintf(
+					os.Stderr,
+					"dynamic pattern instantiated: %s:%d = %s\n",
+					path,
+					line,
+					pattern,
+				); printError != nil {
+					inspectError = fmt.Errorf("reporting a dynamic pattern: %w", printError)
+					return false
+				}
 			}
 			sample := ""
 			if tree, parseError := syntax.Parse(pattern, syntax.Perl); parseError == nil {
 				sample = witness(tree)
 			}
 			flags := ""
-			for _, f := range []string{"i", "m", "s"} {
-				if strings.HasPrefix(pattern, "(?"+f+")") {
-					pattern = strings.TrimPrefix(pattern, "(?"+f+")")
-					flags += f
+			for _, flagLetter := range []string{"i", "m", "s"} {
+				if strings.HasPrefix(pattern, "(?"+flagLetter+")") {
+					pattern = strings.TrimPrefix(pattern, "(?"+flagLetter+")")
+					flags += flagLetter
 				}
 			}
 			// Translate Go's explicit code-point escapes to ECMAScript Unicode escapes.
@@ -155,7 +172,7 @@ func run(directory string, buildOnly bool) error {
 			)
 			return true
 		})
-		return nil
+		return inspectError
 	})
 	if walkError != nil {
 		return walkError
@@ -278,7 +295,10 @@ func run(directory string, buildOnly bool) error {
 	if buildOnly {
 		return nil
 	}
-	fmt.Println("pattern,native_seconds_best5,node_seconds_best5,calls,checksum")
+	const header = "pattern,native_seconds_best5,node_seconds_best5,calls,checksum"
+	if _, printError := fmt.Println(header); printError != nil {
+		return fmt.Errorf("writing the report header: %w", printError)
+	}
 	for id, probe := range probes {
 		best := [2]float64{1e99, 1e99}
 		checks := [2]string{}
@@ -301,7 +321,7 @@ func run(directory string, buildOnly bool) error {
 				}
 				output, combinedOutputError := command.CombinedOutput()
 				if combinedOutputError != nil {
-					return fmt.Errorf("%s: %v %s", probe.Name, combinedOutputError, output)
+					return fmt.Errorf("%s: %w %s", probe.Name, combinedOutputError, output)
 				}
 				seconds, checksum, readingError := reading(string(output))
 				if readingError != nil {
@@ -319,7 +339,16 @@ func run(directory string, buildOnly bool) error {
 		if checks[0] != checks[1] {
 			return fmt.Errorf("DISAGREEMENT %s native=%s node=%s", probe.Name, checks[0], checks[1])
 		}
-		fmt.Printf("%s,%.9f,%.9f,%d,%s\n", probe.Name, best[0], best[1], probe.Calls, checks[0])
+		if _, printError := fmt.Printf(
+			"%s,%.9f,%.9f,%d,%s\n",
+			probe.Name,
+			best[0],
+			best[1],
+			probe.Calls,
+			checks[0],
+		); printError != nil {
+			return fmt.Errorf("writing %s's row: %w", probe.Name, printError)
+		}
 	}
 	return nil
 }
@@ -347,39 +376,39 @@ func reading(output string) (float64, string, error) {
 }
 
 // Construct a positive example from each Go source pattern, before translation.
-func witness(r *syntax.Regexp) string {
-	switch r.Op {
+func witness(expression *syntax.Regexp) string {
+	switch expression.Op {
 	case syntax.OpLiteral:
-		return string(r.Rune)
+		return string(expression.Rune)
 	case syntax.OpCharClass:
-		for index := 0; index < len(r.Rune); index += 2 {
+		for index := 0; index < len(expression.Rune); index += 2 {
 			for _, character := range []rune{'a', 'A', '0', ' '} {
-				if character >= r.Rune[index] && character <= r.Rune[index+1] {
+				if character >= expression.Rune[index] && character <= expression.Rune[index+1] {
 					return string(character)
 				}
 			}
 		}
-		if len(r.Rune) > 0 {
-			return string(r.Rune[0])
+		if len(expression.Rune) > 0 {
+			return string(expression.Rune[0])
 		}
 	case syntax.OpAnyChar, syntax.OpAnyCharNotNL:
 		return "a"
 	case syntax.OpCapture:
-		return witness(r.Sub[0])
+		return witness(expression.Sub[0])
 	case syntax.OpConcat:
 		var builder strings.Builder
-		for _, sub := range r.Sub {
+		for _, sub := range expression.Sub {
 			builder.WriteString(witness(sub))
 		}
 		return builder.String()
 	case syntax.OpAlternate:
-		if len(r.Sub) > 0 {
-			return witness(r.Sub[0])
+		if len(expression.Sub) > 0 {
+			return witness(expression.Sub[0])
 		}
 	case syntax.OpPlus:
-		return witness(r.Sub[0])
+		return witness(expression.Sub[0])
 	case syntax.OpRepeat:
-		return strings.Repeat(witness(r.Sub[0]), r.Min)
+		return strings.Repeat(witness(expression.Sub[0]), expression.Min)
 	}
 	return ""
 }

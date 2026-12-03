@@ -39,6 +39,8 @@ func TestPeakIsTheProgramsOwn(test *testing.T) {
 	for index := 0; index < len(held); index += 4096 {
 		held[index] = 1
 	}
+	// Not parallel: each run's peak is read against the 256 MB this process holds in held until the test's last line,
+	// which a parallel subtest would run after.
 	test.Run("ThroughTheReaper", func(test *testing.T) {
 		result := Run(built, []string{"/bin/echo", "hi"}, "", 20*time.Second, Environment())
 		if result.Failure != "" {
@@ -52,6 +54,8 @@ func TestPeakIsTheProgramsOwn(test *testing.T) {
 		}
 		test.Logf("through the reaper, /bin/echo's peak read %s while this process held 256 MB", megabytes(result.Peak))
 	})
+	// Not parallel: each run's peak is read against the 256 MB this process holds in held until the test's last line,
+	// which a parallel subtest would run after.
 	test.Run("Directly", func(test *testing.T) {
 		result := Run("", []string{"/bin/echo", "hi"}, "", 20*time.Second, Environment())
 		if result.Failure != "" {

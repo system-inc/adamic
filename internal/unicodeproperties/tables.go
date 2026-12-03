@@ -12,7 +12,7 @@
 
 package unicodeproperties
 
-var sequences_Basic_Emoji = []string{
+var sequencesBasicEmoji = []string{
 	"©️",
 	"®️",
 	"‼️",
@@ -1415,7 +1415,7 @@ var sequences_Basic_Emoji = []string{
 	"🫸",
 }
 
-var sequences_Emoji_Keycap_Sequence = []string{
+var sequencesEmojiKeycapSequence = []string{
 	"#️⃣",
 	"*️⃣",
 	"0️⃣",
@@ -1430,7 +1430,7 @@ var sequences_Emoji_Keycap_Sequence = []string{
 	"9️⃣",
 }
 
-var sequences_RGI_Emoji_Modifier_Sequence = []string{
+var sequencesRgiEmojiModifierSequence = []string{
 	"☝🏻",
 	"☝🏼",
 	"☝🏽",
@@ -2098,7 +2098,7 @@ var sequences_RGI_Emoji_Modifier_Sequence = []string{
 	"🫸🏿",
 }
 
-var sequences_RGI_Emoji_Flag_Sequence = []string{
+var sequencesRgiEmojiFlagSequence = []string{
 	"🇦🇨",
 	"🇦🇩",
 	"🇦🇪",
@@ -2360,13 +2360,13 @@ var sequences_RGI_Emoji_Flag_Sequence = []string{
 	"🇿🇼",
 }
 
-var sequences_RGI_Emoji_Tag_Sequence = []string{
+var sequencesRgiEmojiTagSequence = []string{
 	"🏴\U000e0067\U000e0062\U000e0065\U000e006e\U000e0067\U000e007f",
 	"🏴\U000e0067\U000e0062\U000e0073\U000e0063\U000e0074\U000e007f",
 	"🏴\U000e0067\U000e0062\U000e0077\U000e006c\U000e0073\U000e007f",
 }
 
-var sequences_RGI_Emoji_ZWJ_Sequence = []string{
+var sequencesRgiEmojiZwjSequence = []string{
 	"⛓️\u200d💥",
 	"⛹️\u200d♀️",
 	"⛹️\u200d♂️",
@@ -3983,7 +3983,7 @@ var sequences_RGI_Emoji_ZWJ_Sequence = []string{
 	"🫱🏿\u200d🫲🏾",
 }
 
-var sequences_RGI_Emoji = []string{
+var sequencesRgiEmoji = []string{
 	"#️⃣",
 	"*️⃣",
 	"0️⃣",
@@ -7940,11 +7940,11 @@ var sequences_RGI_Emoji = []string{
 }
 
 var stringProperties = map[string][]string{
-	"Basic_Emoji":                 sequences_Basic_Emoji,
-	"Emoji_Keycap_Sequence":       sequences_Emoji_Keycap_Sequence,
-	"RGI_Emoji_Modifier_Sequence": sequences_RGI_Emoji_Modifier_Sequence,
-	"RGI_Emoji_Flag_Sequence":     sequences_RGI_Emoji_Flag_Sequence,
-	"RGI_Emoji_Tag_Sequence":      sequences_RGI_Emoji_Tag_Sequence,
-	"RGI_Emoji_ZWJ_Sequence":      sequences_RGI_Emoji_ZWJ_Sequence,
-	"RGI_Emoji":                   sequences_RGI_Emoji,
+	"Basic_Emoji":                 sequencesBasicEmoji,
+	"Emoji_Keycap_Sequence":       sequencesEmojiKeycapSequence,
+	"RGI_Emoji_Modifier_Sequence": sequencesRgiEmojiModifierSequence,
+	"RGI_Emoji_Flag_Sequence":     sequencesRgiEmojiFlagSequence,
+	"RGI_Emoji_Tag_Sequence":      sequencesRgiEmojiTagSequence,
+	"RGI_Emoji_ZWJ_Sequence":      sequencesRgiEmojiZwjSequence,
+	"RGI_Emoji":                   sequencesRgiEmoji,
 }

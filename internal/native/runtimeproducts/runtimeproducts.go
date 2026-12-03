@@ -98,7 +98,7 @@ var Sets = []Set{
 }
 
 // A Variant is one way the oracle builds a program: sanitized for the comparison and the leak check, release as a
-// user's build, counted for the counts table and macOS's leak check, wasm for the WASI families, and wasm-request for
+// user's build, counted for the counts table and macOS's leak check, wasm for the `WASI` families, and wasm-request for
 // the request reactor's shim (TestWASIShimRequest), counted so it can check each request leaves nothing live; the wasm
 // variants run only where Requires is set.
 type Variant struct {
@@ -189,24 +189,6 @@ func Declared(request native_runtime.RuntimeRequest) error {
 	)
 }
 
-// Inputs key an archive's product by everything its runtime cache key reads, as every machine spells it: the
-// platform, the system headers its compile reads, every flag (which holds the features and the options) and every
-// file of the runtime by what it holds (native_runtime.RuntimeRequest's Portable), and the compiler and archiver by
-// what they report (buildcache.Tool), never by where this machine reached them. Workshop's tree build reaches clang
-// through ~/.adamic-tools/bin and a runner through $ADAMIC_TOOLS/bin, and a key that named either would never be found
-// by the other (#94aa17s's class).
-func Inputs(request native_runtime.RuntimeRequest) buildcache.Inputs {
-	return buildcache.Inputs{
-		Name:  "native-runtime",
-		Files: slices.Clone(runtimeFiles),
-		Flags: slices.Clone(request.Portable),
-		Toolchain: []string{
-			buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
-			buildcache.Tool(request.Archiver, "--version"),
-		},
-	}
-}
-
 // runtimeFiles are what an archive's build reads and runs, which its lean set keys as files (buildcache.LeanProduct,
 // #earlycut): internal/native_runtime's C and its Go files, each named apart so no test beside them reaches an
 // archive's key (TestRuntimeFilesHoldNoTest). The Go files define all the build reaches from
@@ -224,6 +206,24 @@ var runtimeFiles = []string{
 	"internal/native_runtime/runtime_lock.go",
 	"internal/native_runtime/runtime_lock_other.go",
 	"internal/native_runtime/target.go",
+}
+
+// Inputs key an archive's product by everything its runtime cache key reads, as every machine spells it: the
+// platform, the system headers its compile reads, every flag (which holds the features and the options) and every
+// file of the runtime by what it holds (native_runtime.RuntimeRequest's Portable), and the compiler and archiver by
+// what they report (buildcache.Tool), never by where this machine reached them. Workshop's tree build reaches clang
+// through ~/.adamic-tools/bin and a runner through $ADAMIC_TOOLS/bin, and a key that named either would never be found
+// by the other (#94aa17s's class).
+func Inputs(request native_runtime.RuntimeRequest) buildcache.Inputs {
+	return buildcache.Inputs{
+		Name:  "native-runtime",
+		Files: slices.Clone(runtimeFiles),
+		Flags: slices.Clone(request.Portable),
+		Toolchain: []string{
+			buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+			buildcache.Tool(request.Archiver, "--version"),
+		},
+	}
 }
 
 // Build builds ahead the archives of the sets group owns (every third, from group) with the named variant's options,

@@ -49,7 +49,7 @@ func TestTheTripleTable(test *testing.T) {
 }
 
 // cgo's compilers name the build's triple, read as go reads `GOOS` and `GOARCH`: the last setting wins, so a request's
-// own GOARCH=arm64 gives `CC=clang --target=aarch64-linux-gnu` over a caller's amd64, an unset or empty one is this
+// own `GOARCH=arm64` gives `CC=clang --target=aarch64-linux-gnu` over a caller's amd64, an unset or empty one is this
 // process's platform, and a platform with no row (js/wasm, which runs no cgo) names clang alone. Mutants: Compilers
 // reading the first setting of a name; Env handing Compilers the caller's settings without extra's.
 // Not parallel: test.Setenv.
@@ -69,13 +69,15 @@ func TestCgosCompilersNameTheBuildsTriple(test *testing.T) {
 	if tripleError != nil {
 		test.Skipf("this host has no native target: %v", tripleError)
 	}
-	if c, cPlusPlus := Compilers(
+	if forC, forCPlusPlus := Compilers(
 		[]string{"GOOS=", "GOARCH="},
-	); c != "clang --target="+host || cPlusPlus != "clang++ --target="+host {
-		test.Errorf("an empty platform names %q and %q, want this host's %s", c, cPlusPlus, host)
+	); forC != "clang --target="+host || forCPlusPlus != "clang++ --target="+host {
+		test.Errorf("an empty platform names %q and %q, want this host's %s", forC, forCPlusPlus, host)
 	}
-	if c, cPlusPlus := Compilers([]string{"GOOS=js", "GOARCH=wasm"}); c != cCompiler || cPlusPlus != cPlusPlusCompiler {
-		test.Errorf("js/wasm names %q and %q, want clang and clang++ alone", c, cPlusPlus)
+	if forC, forCPlusPlus := Compilers(
+		[]string{"GOOS=js", "GOARCH=wasm"},
+	); forC != cCompiler || forCPlusPlus != cPlusPlusCompiler {
+		test.Errorf("js/wasm names %q and %q, want clang and clang++ alone", forC, forCPlusPlus)
 	}
 }
 

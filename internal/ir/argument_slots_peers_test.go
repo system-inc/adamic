@@ -9,8 +9,8 @@ import (
 // packedCountNeededByPairs is the derivation as it was before #67w3g0x: each function asks every member of
 // every set holding it, pair by pair. It is the reference the per-set tables (packedPeers) are held to.
 func (program *Program) packedCountNeededByPairs(function int) bool {
-	f := program.Functions[function]
-	if f.ReadsArguments || f.RestElement != 0 && (f.Closure || f.Receiver) {
+	asked := program.Functions[function]
+	if asked.ReadsArguments || asked.RestElement != 0 && (asked.Closure || asked.Receiver) {
 		return true
 	}
 	for _, targets := range program.FunctionTypeTargets {
@@ -21,8 +21,8 @@ func (program *Program) packedCountNeededByPairs(function int) bool {
 		if !holds {
 			continue
 		}
-		parameters := f.Parameters
-		if f.Receiver {
+		parameters := asked.Parameters
+		if asked.Receiver {
 			parameters = parameters[1:]
 		}
 		for _, target := range targets {
@@ -30,8 +30,8 @@ func (program *Program) packedCountNeededByPairs(function int) bool {
 			if !other.Closure && !other.Receiver {
 				continue
 			}
-			if !f.Closure || !other.Closure {
-				if f.MethodName != other.MethodName || f.Closure != other.Closure {
+			if !asked.Closure || !other.Closure {
+				if asked.MethodName != other.MethodName || asked.Closure != other.Closure {
 					continue
 				}
 			}
@@ -41,7 +41,7 @@ func (program *Program) packedCountNeededByPairs(function int) bool {
 			}
 			for index, parameter := range parameters {
 				if index >= len(compared) ||
-					f.RestElement != 0 && index == len(parameters)-1 ||
+					asked.RestElement != 0 && index == len(parameters)-1 ||
 					other.RestElement != 0 && index == len(compared)-1 {
 					continue
 				}
@@ -129,7 +129,8 @@ func TestPackedPeersAnswerAsThePairWalkDoes(test *testing.T) {
 // visits).
 func TestPackedPeersVisitEachSetOnceAndLinearly(test *testing.T) {
 	test.Parallel()
-	const width, copies = 400, 200
+	const width = 400
+	const copies = 200
 	program := Program{Locals: []Local{{Type: Number}, {Type: MaybeNumber}}, FunctionTypeTargets: map[int][]int{}}
 	var targets []int
 	for index := range width {

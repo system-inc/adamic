@@ -87,7 +87,7 @@ type IsRegExpGroups struct{ Value Expression }
 
 func (IsRegExpGroups) Type() Type { return Boolean }
 
-// RegExpReplacement describes the closure ABI; Rest is its final array element type.
+// RegExpReplacement describes the closure `ABI`; Rest is its final array element type.
 type RegExpReplacement struct {
 	Groups []RegExpReplacementGroup
 

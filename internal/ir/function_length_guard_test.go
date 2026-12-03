@@ -47,8 +47,13 @@ func TestEverySwitchOverLengthNamesFunctionLength(test *testing.T) {
 				return true
 			}
 			length, functionLength := false, false
-			for _, clause := range body.List {
-				for _, expression := range clause.(*ast.CaseClause).List {
+			for _, statement := range body.List {
+				clause, isClause := statement.(*ast.CaseClause)
+				if !isClause {
+					// Invariant: go/parser puts only case clauses in a switch's body.
+					test.Fatalf("a switch's body holds a %T, not a case clause", statement)
+				}
+				for _, expression := range clause.List {
 					switch functionLengthNamed(expression) {
 					case "Length":
 						length = true

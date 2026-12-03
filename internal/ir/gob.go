@@ -105,6 +105,8 @@ func encodeFloatBits[Fields any](fields Fields, floats ...float64) ([]byte, erro
 }
 
 // decodeFloatBits reads the fields, then sets each float from its bits, in the order encodeFloatBits was given them.
+//
+// Mutates: fields the GobDecode receiver it's handed, which gob gives a decoder to fill, as Decode fills its argument.
 func decodeFloatBits[Fields any](data []byte, fields *Fields, floats ...*float64) error {
 	var decoded floatBits[Fields]
 	if decodeError := gob.NewDecoder(bytes.NewReader(data)).Decode(&decoded); decodeError != nil {

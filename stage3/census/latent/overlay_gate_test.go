@@ -56,15 +56,15 @@ func latentCensusOverlayBinary(test *testing.T) string {
 		if output, combinedOutputError := generate.CombinedOutput(); combinedOutputError != nil {
 			return fmt.Errorf("generate census overlay: %w\n%s", combinedOutputError, output)
 		}
-		args := append([]string{"test", "-c"}, flags...)
-		args = append(
-			args,
+		goArguments := append([]string{"test", "-c"}, flags...)
+		goArguments = append(
+			goArguments,
 			"-overlay="+filepath.Join(scratch, "overlay.json"),
 			"-o",
 			filepath.Join(directory, binary),
 			"./stage3/census/latent",
 		)
-		compile := toolchain.CommandContextIn(test.Context(), root, "go", args...)
+		compile := toolchain.CommandContextIn(test.Context(), root, "go", goArguments...)
 		if output, combinedOutputError := compile.CombinedOutput(); combinedOutputError != nil {
 			return fmt.Errorf("compile census overlay tests: %w\n%s", combinedOutputError, output)
 		}

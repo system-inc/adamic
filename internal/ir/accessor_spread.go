@@ -20,44 +20,44 @@ func (program *Program) ObjectSpreadMayThrow(literal ObjectLiteral) bool {
 		return false
 	}
 	var data func(Expression, map[int]bool) bool
-	data = func(value Expression, seen map[int]bool) bool {
-		switch value := value.(type) {
+	data = func(expression Expression, seen map[int]bool) bool {
+		switch typed := expression.(type) {
 		case ObjectLiteral:
-			return value.Class == 0
+			return typed.Class == 0
 		case Defined:
-			return data(value.Value, seen)
+			return data(typed.Value, seen)
 		case Narrow:
-			return data(value.Value, seen)
+			return data(typed.Value, seen)
 		case Unwrap:
-			return data(value.Value, seen)
+			return data(typed.Value, seen)
 		case Conditional:
-			return data(value.WhenTrue, seen) && data(value.WhenNot, seen)
+			return data(typed.WhenTrue, seen) && data(typed.WhenNot, seen)
 		case Read:
-			if program.Locals[value.Local].ExpressionAssigned {
+			if program.Locals[typed.Local].ExpressionAssigned {
 				return false
 			}
 			for _, function := range program.Functions {
 				for _, parameter := range function.Parameters {
-					if parameter == value.Local {
+					if parameter == typed.Local {
 						return false
 					}
 				}
 			}
-			if seen[value.Local] {
+			if seen[typed.Local] {
 				return false
 			}
-			seen[value.Local] = true
-			defer delete(seen, value.Local)
+			seen[typed.Local] = true
+			defer delete(seen, typed.Local)
 			found, safe := false, true
 			visit := func(node any) {
 				var stored Expression
 				switch node := node.(type) {
 				case Declare:
-					if node.Local == value.Local && !node.Uninitialized {
+					if node.Local == typed.Local && !node.Uninitialized {
 						stored = node.Value
 					}
 				case Assign:
-					if node.Local == value.Local {
+					if node.Local == typed.Local {
 						stored = node.Value
 					}
 				}

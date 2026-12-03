@@ -11,7 +11,7 @@ package ir
 // watchFile also throws a coded type error for an explicitly undefined interval.
 // host_require_missing, a require of a module that isn't installed, always throws: Node's
 // MODULE_NOT_FOUND for its specifier.
-// host_inspector_unavailable also always throws, on every target, including WASI.
+// host_inspector_unavailable also always throws, on every target, including `WASI`.
 // set_timeout's arguments are its callback, its delay and the extra arguments the callback is
 // called with, all of which the timer provider retains until the timeout fires or is cleared, and
 // CallbackType is the checker's id of the callback's type, whose layout its thunk packs those extra

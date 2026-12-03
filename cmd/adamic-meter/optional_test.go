@@ -26,7 +26,10 @@ func TestAdaptOptionalPropertiesPreservesRuntimeAndDisk(test *testing.T) {
 	if adaptationsError != nil {
 		test.Fatal(adaptationsError)
 	}
-	absolute, _ := filepath.Abs(name)
+	absolute, absolutePathError := filepath.Abs(name)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	adapted := overlay[absolute]
 	if len(rewrites) != 1 ||
 		rewrites[0].Rewrite != optionalRewrite ||

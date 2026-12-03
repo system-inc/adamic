@@ -1,6 +1,7 @@
 package compilercensus
 
 import (
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -13,6 +14,12 @@ import (
 	"testing"
 )
 
+const (
+	nativePath      = "github.com/system-inc/adamic/internal/native"
+	runtimePath     = "github.com/system-inc/adamic/internal/native_runtime"
+	ccjobserverPath = "github.com/system-inc/adamic/internal/ccjobserver"
+)
+
 // nativeBuilds are the functions that run clang under the process's jobserver (native_runtime.UseJobserver), by the
 // package that holds them: internal/native's builds of a program, and internal/native_runtime's of its archive and the
 // header scan behind a request.
@@ -20,12 +27,6 @@ var nativeBuilds = map[string][]string{
 	nativePath:  {"Build", "BuildFlags", "BuildSharedProbe", "BuildTSGo", "BuildSplitTSGo"},
 	runtimePath: {"RuntimeLibrary", "RuntimeLibraryForSource", "RuntimeRequestFor"},
 }
-
-const (
-	nativePath      = "github.com/system-inc/adamic/internal/native"
-	runtimePath     = "github.com/system-inc/adamic/internal/native_runtime"
-	ccjobserverPath = "github.com/system-inc/adamic/internal/ccjobserver"
-)
 
 // Every package that builds C through native or native_runtime imports internal/ccjobserver, so its builds compile
 // under the jobserver Loom names (#yzwm4rj): neither reads the environment for it, so a package that calls a native
@@ -49,7 +50,10 @@ func TestEveryNativeBuildIsBoundedByTheProcessJobserver(test *testing.T) {
 		if pathError != nil {
 			return pathError
 		}
-		relative, _ := filepath.Rel(root, path)
+		relative, relativePathError := filepath.Rel(root, path)
+		if relativePathError != nil {
+			return relativePathError
+		}
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
 			if relative == "cohere" ||
@@ -82,7 +86,10 @@ func TestEveryNativeBuildIsBoundedByTheProcessJobserver(test *testing.T) {
 		// buildsNamed are the names this file imports a package of nativeBuilds under, each with that package's builds.
 		buildsNamed := map[string][]string{}
 		for _, imported := range parsed.Imports {
-			importPath, _ := strconv.Unquote(imported.Path.Value)
+			importPath, unquoteError := strconv.Unquote(imported.Path.Value)
+			if unquoteError != nil {
+				return fmt.Errorf("%s: an import path that isn't a string: %w", relative, unquoteError)
+			}
 			switch importPath {
 			case ccjobserverPath:
 				if test {

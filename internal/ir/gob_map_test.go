@@ -64,7 +64,8 @@ func TestASortedMapIsNilWhereAPlainMapIs(test *testing.T) {
 	type plain struct{ Field map[int]bool }
 	type sorted struct{ Field SortedMap[int, bool] }
 	for name, value := range map[string]map[int]bool{"nil": nil, "empty": {}, "held": {1: true}} {
-		var plainBytes, sortedBytes bytes.Buffer
+		var plainBytes bytes.Buffer
+		var sortedBytes bytes.Buffer
 		if encodeError := gob.NewEncoder(&plainBytes).Encode(plain{value}); encodeError != nil {
 			test.Fatal(encodeError)
 		}
@@ -73,8 +74,12 @@ func TestASortedMapIsNilWhereAPlainMapIs(test *testing.T) {
 		}
 		var plainRead plain
 		var sortedRead sorted
-		gob.NewDecoder(&plainBytes).Decode(&plainRead)
-		gob.NewDecoder(&sortedBytes).Decode(&sortedRead)
+		if decodeError := gob.NewDecoder(&plainBytes).Decode(&plainRead); decodeError != nil {
+			test.Fatal(decodeError)
+		}
+		if decodeError := gob.NewDecoder(&sortedBytes).Decode(&sortedRead); decodeError != nil {
+			test.Fatal(decodeError)
+		}
 		if (plainRead.Field == nil) != (sortedRead.Field == nil) || len(plainRead.Field) != len(sortedRead.Field) {
 			test.Fatalf("%s: a plain map reads back %#v, a SortedMap %#v", name, plainRead.Field, sortedRead.Field)
 		}

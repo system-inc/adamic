@@ -45,8 +45,8 @@ func latentProductionPrepasses(source string) ([]string, error) {
 	}
 	functions := map[string]*ast.FuncDecl{}
 	for _, decl := range file.Decls {
-		if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil {
-			functions[fn.Name.Name] = fn
+		if function, ok := decl.(*ast.FuncDecl); ok && function.Recv == nil {
+			functions[function.Name.Name] = function
 		}
 	}
 	seen := map[string]bool{}
@@ -57,13 +57,13 @@ func latentProductionPrepasses(source string) ([]string, error) {
 			return
 		}
 		seen[name] = true
-		fn := functions[name]
-		if fn == nil || fn.Body == nil {
+		function := functions[name]
+		if function == nil || function.Body == nil {
 			return
 		}
 		active, done := false, false
 		var passes []string
-		for _, statement := range fn.Body.List {
+		for _, statement := range function.Body.List {
 			ast.Inspect(statement, func(node ast.Node) bool {
 				call, ok := node.(*ast.CallExpr)
 				if !ok {
@@ -208,11 +208,11 @@ func latentErrorPrepasses(root string, production string) (map[string]bool, erro
 			return nil, parseFileError
 		}
 		for _, decl := range file.Decls {
-			fn, ok := decl.(*ast.FuncDecl)
-			if !ok || fn.Recv == nil || !known[fn.Name.Name] || fn.Type.Results == nil {
+			function, ok := decl.(*ast.FuncDecl)
+			if !ok || function.Recv == nil || !known[function.Name.Name] || function.Type.Results == nil {
 				continue
 			}
-			receiver := fn.Recv.List[0].Type
+			receiver := function.Recv.List[0].Type
 			if pointer, ok := receiver.(*ast.StarExpr); ok {
 				receiver = pointer.X
 			}
@@ -220,9 +220,9 @@ func latentErrorPrepasses(root string, production string) (map[string]bool, erro
 			if !ok || id.Name != "lowering" {
 				continue
 			}
-			for _, result := range fn.Type.Results.List {
+			for _, result := range function.Type.Results.List {
 				if id, ok := result.Type.(*ast.Ident); ok && id.Name == "error" {
-					results[fn.Name.Name] = true
+					results[function.Name.Name] = true
 				}
 			}
 		}

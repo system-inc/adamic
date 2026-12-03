@@ -75,7 +75,10 @@ func TestProductClangRunsThroughClangIn(test *testing.T) {
 			if !strings.HasSuffix(path, ".go") {
 				return nil
 			}
-			relative, _ := filepath.Rel(root, path)
+			relative, relativePathError := filepath.Rel(root, path)
+			if relativePathError != nil {
+				return relativePathError
+			}
 			relative = filepath.ToSlash(relative)
 			files := token.NewFileSet()
 			parsed, parseFileError := parser.ParseFile(files, path, nil, parser.SkipObjectResolution)

@@ -12,10 +12,10 @@
 //	commit  git cat-file commit HEAD
 //	files   git ls-tree -r -z --full-tree HEAD
 //
-// The three are bound to each other as git binds them: commit hashes to HEAD, and its tree line is the tree that
+// The three are bound to each other as git binds them: commit hashes to `HEAD`, and its tree line is the tree that
 // files rebuilds, so a listing from any other commit is refused. files is that commit's own listing, so its object
 // ids are what each tracked file must hash to, and a submodule appears in its parent's files as a gitlink (mode
-// 160000) naming the commit its own HEAD must equal. Write writes it.
+// 160000) naming the commit its own `HEAD` must equal. Write writes it.
 package tracked
 
 import (
@@ -68,12 +68,12 @@ func (entry Entry) Submodule() bool {
 // asking it reads no .git (#1p6sent: the second dry run refused cssnumbers' and cssstrings' Go answers for one Lstat
 // of <dir>/.git per directory the walk entered).
 func Git(directory string) bool {
-	var err error
-	buildcache.Keying(func() { _, err = os.Lstat(filepath.Join(directory, ".git")) })
-	return err == nil
+	var lstatError error
+	buildcache.Keying(func() { _, lstatError = os.Lstat(filepath.Join(directory, ".git")) })
+	return lstatError == nil
 }
 
-// Head is the commit directory's repository is at: git rev-parse HEAD where git answers, else the manifest's HEAD,
+// Head is the commit directory's repository is at: git rev-parse `HEAD` where git answers, else the manifest's `HEAD`,
 // which must equal the gitlink its parent repository's manifest records for it.
 func Head(directory string) (string, error) {
 	if Git(directory) {
@@ -179,7 +179,8 @@ func Unrecorded(directory, root string) ([]string, error) {
 // before it goes further, so an ignored node_modules is one question rather than thousands of files. A directory
 // holding .git is another repository, listed as itself. The manifest at the tree's root is the source's record.
 func unrecorded(directory, root string, entries []Entry) ([]string, error) {
-	root = path.Clean(filepath.ToSlash(root))
+	// cleanRoot is root as the record spells a path: slashed and clean.
+	cleanRoot := path.Clean(filepath.ToSlash(root))
 	recorded, directories, submodules := map[string]bool{}, map[string]bool{".": true}, map[string]bool{}
 	for _, entry := range entries {
 		if entry.Submodule() {
@@ -191,9 +192,10 @@ func unrecorded(directory, root string, entries []Entry) ([]string, error) {
 			directories[parent] = true
 		}
 	}
-	_, statErr := os.Stat(filepath.Join(directory, ManifestDirectory))
-	holdsManifest := statErr == nil
-	var found, candidates []string
+	_, manifestStatError := os.Stat(filepath.Join(directory, ManifestDirectory))
+	holdsManifest := manifestStatError == nil
+	var found []string
+	var candidates []string
 	var visit func(relative string, known bool) error
 	// visit lists a directory's children: a known directory's unknown children become candidates for the ignore
 	// rules, and a candidate directory that isn't ignored has all its children asked in turn.
@@ -217,19 +219,19 @@ func unrecorded(directory, root string, entries []Entry) ([]string, error) {
 		}
 		return nil
 	}
-	info, err := os.Lstat(filepath.Join(directory, filepath.FromSlash(root)))
-	if err != nil {
-		return nil, err
+	info, lstatError := os.Lstat(filepath.Join(directory, filepath.FromSlash(cleanRoot)))
+	if lstatError != nil {
+		return nil, lstatError
 	}
 	switch {
-	case !info.IsDir() && !recorded[root]:
-		candidates = append(candidates, root)
-	case info.IsDir() && directories[root] && !submodules[root]:
-		if visitError := visit(root, true); visitError != nil {
+	case !info.IsDir() && !recorded[cleanRoot]:
+		candidates = append(candidates, cleanRoot)
+	case info.IsDir() && directories[cleanRoot] && !submodules[cleanRoot]:
+		if visitError := visit(cleanRoot, true); visitError != nil {
 			return nil, visitError
 		}
-	case info.IsDir() && !submodules[root]:
-		candidates = append(candidates, root)
+	case info.IsDir() && !submodules[cleanRoot]:
+		candidates = append(candidates, cleanRoot)
 	}
 	for len(candidates) != 0 {
 		ignored, ignoredPathsError := ignoredPaths(directory, candidates)
@@ -272,6 +274,8 @@ func ignoredPaths(directory string, asked []string) (map[string]bool, error) {
 	if temporaryDirectoryError != nil {
 		return nil, temporaryDirectoryError
 	}
+	// Ignored: the scratch repository only holds git's empty excludes while it reads the rules, so one left behind is
+	// a directory under the system's temporary directory, and no answer changes.
 	defer os.RemoveAll(scratch)
 	initialize := toolchain.GitCommand("init", "-q", "--bare", scratch)
 	if output, combinedOutputError := initialize.CombinedOutput(); combinedOutputError != nil {
@@ -335,13 +339,13 @@ func ignoredPaths(directory string, asked []string) (map[string]bool, error) {
 // so a file added or deleted there moves no read set (lint's compiler corpus skips each rule's evidence/, #hp8gq3e),
 // and git's answer drops the same paths.
 func PathsUnder(directory, root string, skip ...string) ([]string, error) {
-	directory, absolutePathError := filepath.Abs(directory)
+	absolute, absolutePathError := filepath.Abs(directory)
 	if absolutePathError != nil {
 		return nil, absolutePathError
 	}
 	var paths []string
-	if !buildcache.Tracing() || !Git(directory) {
-		entries, filesError := Files(directory)
+	if !buildcache.Tracing() || !Git(absolute) {
+		entries, filesError := Files(absolute)
 		if filesError != nil {
 			return nil, filesError
 		}
@@ -352,7 +356,7 @@ func PathsUnder(directory, root string, skip ...string) ([]string, error) {
 		}
 		return paths, nil
 	}
-	start := filepath.Join(directory, filepath.FromSlash(root))
+	start := filepath.Join(absolute, filepath.FromSlash(root))
 	walkError := filepath.WalkDir(start, func(name string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError
@@ -360,7 +364,7 @@ func PathsUnder(directory, root string, skip ...string) ([]string, error) {
 		if entry.IsDir() {
 			// A nested repository is its own (git lists only its gitlink), root included; the repository's root never
 			// is.
-			if name != directory && (Git(name) || !buildcache.Tracked(directory, name, true)) {
+			if name != absolute && (Git(name) || !buildcache.Tracked(absolute, name, true)) {
 				return filepath.SkipDir
 			}
 			if name != start && slices.Contains(skip, entry.Name()) {
@@ -368,8 +372,8 @@ func PathsUnder(directory, root string, skip ...string) ([]string, error) {
 			}
 			return nil
 		}
-		if buildcache.Tracked(directory, name, false) {
-			relative, relativePathError := filepath.Rel(directory, name)
+		if buildcache.Tracked(absolute, name, false) {
+			relative, relativePathError := filepath.Rel(absolute, name)
 			if relativePathError != nil {
 				return relativePathError
 			}
@@ -387,10 +391,11 @@ func Skipped(root, name string, skip []string) bool {
 	if len(skip) == 0 {
 		return false
 	}
-	root, name = path.Clean(filepath.ToSlash(root)), path.Clean(filepath.ToSlash(name))
-	below := name
-	if root != "." {
-		below = strings.TrimPrefix(name, root+"/")
+	cleanRoot := path.Clean(filepath.ToSlash(root))
+	cleanName := path.Clean(filepath.ToSlash(name))
+	below := cleanName
+	if cleanRoot != "." {
+		below = strings.TrimPrefix(cleanName, cleanRoot+"/")
 	}
 	for parent := path.Dir(below); parent != "."; parent = path.Dir(parent) {
 		if slices.Contains(skip, path.Base(parent)) {
@@ -402,10 +407,10 @@ func Skipped(root, name string, skip []string) bool {
 
 // Under is the entries at or under root, a repository-relative path; "." is every entry.
 func Under(entries []Entry, root string) []Entry {
-	root = path.Clean(filepath.ToSlash(root))
+	cleanRoot := path.Clean(filepath.ToSlash(root))
 	var under []Entry
 	for _, entry := range entries {
-		if root == "." || entry.Path == root || strings.HasPrefix(entry.Path, root+"/") {
+		if cleanRoot == "." || entry.Path == cleanRoot || strings.HasPrefix(entry.Path, cleanRoot+"/") {
 			under = append(under, entry)
 		}
 	}
@@ -414,11 +419,11 @@ func Under(entries []Entry, root string) []Entry {
 
 // Changed reads each file entry (gitlinks are skipped) in directory and names those missing, and those that aren't
 // what the record holds: another kind (a file for a link, a directory for a file), another executable bit, or content
-// that doesn't hash to the entry's object. It is what git diff against HEAD answers, for a source with no .git.
+// that doesn't hash to the entry's object. It is what git diff against `HEAD` answers, for a source with no .git.
 func Changed(directory string, entries []Entry) (missing, changed []string, changedError error) {
 	type verdict struct {
 		missing, changed bool
-		err              error
+		differsError     error
 	}
 	verdicts := make([]verdict, len(entries))
 	work := make(chan int)
@@ -442,8 +447,8 @@ func Changed(directory string, entries []Entry) (missing, changed []string, chan
 	group.Wait()
 	for index, verdict := range verdicts {
 		switch {
-		case verdict.err != nil:
-			return nil, nil, verdict.err
+		case verdict.differsError != nil:
+			return nil, nil, verdict.differsError
 		case verdict.missing:
 			missing = append(missing, entries[index].Path)
 		case verdict.changed:
@@ -479,6 +484,8 @@ func differs(directory string, entry Entry) (missing, changed bool, differsError
 		if openError != nil {
 			return false, false, openError
 		}
+		// Ignored: the file is only read, and its object is hashed before it closes, so a failed close changes no
+		// verdict.
 		defer file.Close()
 		content = file
 	default:
@@ -501,7 +508,7 @@ func blobObject(content io.Reader, digits int) (string, error) {
 }
 
 // Write puts git's answers for checkout, and for each submodule under it that git has checked out, into tree's
-// manifest: HEAD and files as the package names them, one repository at a time. It is what build-tree writes into the
+// manifest: `HEAD` and files as the package names them, one repository at a time. It is what build-tree writes into the
 // source it chunks, and tests use it to make a source with no .git.
 func Write(checkout, tree string) error {
 	var write func(directory, relative string) error
@@ -563,18 +570,23 @@ var manifests sync.Map
 // there, refusing one whose commit disagrees with the gitlink its parent repository records for it. A directory with
 // neither .git nor a record is refused by name: its commit and its tracked files are unknown.
 func manifestOf(directory string) (*manifest, error) {
-	directory, absolutePathError := filepath.Abs(directory)
+	absolute, absolutePathError := filepath.Abs(directory)
 	if absolutePathError != nil {
 		return nil, absolutePathError
 	}
-	if found, ok := manifests.Load(directory); ok {
-		return found.(*manifest), nil
+	if loaded, ok := manifests.Load(absolute); ok {
+		cached, isManifest := loaded.(*manifest)
+		if !isManifest {
+			// Invariant: manifestOf is the one writer of manifests, and it stores only a *manifest.
+			panic(fmt.Sprintf("tracked: manifests holds a %T for %s", loaded, absolute))
+		}
+		return cached, nil
 	}
-	found, readManifestError := readManifest(directory)
+	found, readManifestError := readManifest(absolute)
 	if readManifestError != nil {
 		return nil, readManifestError
 	}
-	manifests.Store(directory, found)
+	manifests.Store(absolute, found)
 	return found, nil
 }
 
@@ -586,12 +598,13 @@ var asKeying = buildcache.Keying
 // an unpacked source never records .tracked in its read set, which refuses it as untracked (#asrz3cy). A parent's
 // record is read by its own manifestOf, keyed on its own, so no keying runs inside another.
 func readManifest(directory string) (*manifest, error) {
-	var root, relative string
+	var root string
+	var relative string
 	var found *manifest
-	var err error
-	asKeying(func() { root, relative, found, err = readRecord(directory) })
-	if err != nil {
-		return nil, err
+	var readRecordError error
+	asKeying(func() { root, relative, found, readRecordError = readRecord(directory) })
+	if readRecordError != nil {
+		return nil, readRecordError
 	}
 	if relative == "" {
 		return found, nil
@@ -684,7 +697,7 @@ func readRecord(directory string) (string, string, *manifest, error) {
 		)
 	}
 	found := &manifest{directory: directory, head: strings.TrimSpace(string(head))}
-	if !objectID(found.head) {
+	if !objectId(found.head) {
 		return "", "", nil, fmt.Errorf(
 			"%s: the manifest's commit %q isn't an object id",
 			filepath.Join(record, headFile),
@@ -719,7 +732,7 @@ func parseTree(source string, listing []byte) ([]Entry, error) {
 			name == "" ||
 			len(fields) != 3 ||
 			!knownMode(fields[0]) ||
-			!objectID(fields[2]) ||
+			!objectId(fields[2]) ||
 			(fields[1] == "commit") != (fields[0] == "160000") ||
 			(fields[1] != "blob" && fields[1] != "commit") {
 			return nil, fmt.Errorf("%s: %q isn't a git ls-tree -r entry", source, line)
@@ -735,7 +748,7 @@ func parseStage(source string, listing []byte) ([]Entry, error) {
 	for _, line := range names(listing) {
 		header, name, ok := strings.Cut(line, "\t")
 		fields := strings.Fields(header)
-		if !ok || name == "" || len(fields) != 3 || !knownMode(fields[0]) || !objectID(fields[1]) {
+		if !ok || name == "" || len(fields) != 3 || !knownMode(fields[0]) || !objectId(fields[1]) {
 			return nil, fmt.Errorf("%s: %q isn't a git ls-files --stage entry", source, line)
 		}
 		entries = append(entries, Entry{Mode: fields[0], Object: fields[1], Path: name})
@@ -747,16 +760,16 @@ func knownMode(mode string) bool {
 	return mode == "100644" || mode == "100755" || mode == "120000" || mode == "160000"
 }
 
-func objectID(text string) bool {
+func objectId(text string) bool {
 	return (len(text) == 40 || len(text) == 64) && strings.Trim(text, "0123456789abcdef") == ""
 }
 
 func names(data []byte) []string {
-	data = bytes.TrimSuffix(data, []byte{0})
-	if len(data) == 0 {
+	listed := bytes.TrimSuffix(data, []byte{0})
+	if len(listed) == 0 {
 		return nil
 	}
-	return strings.Split(string(data), "\x00")
+	return strings.Split(string(listed), "\x00")
 }
 
 // git runs as key-time work (buildcache.Keying): a read of .git is never a read of the build that asked, since no
@@ -769,35 +782,38 @@ func git(directory string, arguments ...string) ([]byte, error) {
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
 	var output []byte
-	var err error
-	buildcache.Keying(func() { output, err = command.Output() })
-	if err != nil {
+	var outputError error
+	buildcache.Keying(func() { output, outputError = command.Output() })
+	if outputError != nil {
 		return nil, fmt.Errorf(
 			"git %s in %s: %w: %s",
 			strings.Join(arguments, " "),
 			directory,
-			err,
+			outputError,
 			strings.TrimSpace(stderr.String()),
 		)
 	}
 	return output, nil
 }
 
-// bound refuses a record whose three files aren't one commit's: the commit object must hash to HEAD, and the tree it
+// bound refuses a record whose three files aren't one commit's: the commit object must hash to `HEAD`, and the tree it
 // names must be the tree its files listing rebuilds.
 func bound(record string, found *manifest, commit []byte) error {
-	if id, objectError := object("commit", commit, len(found.head)); objectError != nil || id != found.head {
+	id, objectError := object("commit", commit, len(found.head))
+	if objectError != nil {
+		return fmt.Errorf("%s: hashing the commit object: %w", filepath.Join(record, commitFile), objectError)
+	}
+	if id != found.head {
 		return fmt.Errorf(
-			"%s: the commit object hashes to %s, not the manifest's commit %s (%v)",
+			"%s: the commit object hashes to %s, not the manifest's commit %s",
 			filepath.Join(record, commitFile),
 			id,
 			found.head,
-			objectError,
 		)
 	}
 	line, _, _ := bytes.Cut(commit, []byte("\n"))
 	named, ok := strings.CutPrefix(string(line), "tree ")
-	if !ok || !objectID(named) {
+	if !ok || !objectId(named) {
 		return fmt.Errorf("%s: the commit object names no tree: %q", filepath.Join(record, commitFile), line)
 	}
 	rebuilt, treeObjectError := treeObject(found.entries, len(found.head))

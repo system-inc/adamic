@@ -143,6 +143,27 @@ func (property Property) ContainsSequence(text string) bool {
 	return index < len(property.Sequences) && property.Sequences[index] == text
 }
 
+// codePointSets is each of cohere's properties as a Set, keyed by the address
+// of its first range. cohere's spellings of one property share its ranges, so
+// they share one Set here. Its ranges are cohere's, sorted and disjoint, and
+// cohere merges adjacent ones, which is what a Set needs (TestSetBoundaries
+// fails the day one isn't). Made once, on the first Lookup.
+var codePointSets = sync.OnceValue(func() map[*cohere.Range]*Set {
+	sets := map[*cohere.Range]*Set{}
+	for _, name := range cohere.Names() {
+		property, _ := cohere.Lookup(name)
+		if len(property.Ranges) == 0 || sets[&property.Ranges[0]] != nil {
+			continue
+		}
+		set := &Set{Ranges: make([]Range, len(property.Ranges))}
+		for index, interval := range property.Ranges {
+			set.Ranges[index] = Range{Start: uint32(interval.Lo), End: uint32(interval.Hi)}
+		}
+		sets[&property.Ranges[0]] = set
+	}
+	return sets
+})
+
 // Lookup resolves the text inside \p{...}. unicodeSets is true for a pattern
 // with the v flag; properties of strings exist only then.
 //
@@ -170,6 +191,8 @@ func Lookup(expression string, unicodeSets bool) (Property, bool) {
 		// disagreeing, and it stops here by name rather than as a nil Set read
 		// far from the cause (TestEveryNameHasASet).
 		if set == nil {
+			// Invariant: cohere's Lookup and Names read one table, and TestEveryNameHasASet holds every spelling
+			// Lookup takes to a Set.
 			panic("unicodeproperties: cohere's Lookup takes " + expression + ", which its Names doesn't list")
 		}
 		return Property{Kind: KindCodePoints, Set: set}, true
@@ -182,23 +205,3 @@ func Lookup(expression string, unicodeSets bool) (Property, bool) {
 	return Property{}, false
 }
 
-// codePointSets is each of cohere's properties as a Set, keyed by the address
-// of its first range. cohere's spellings of one property share its ranges, so
-// they share one Set here. Its ranges are cohere's, sorted and disjoint, and
-// cohere merges adjacent ones, which is what a Set needs (TestSetBoundaries
-// fails the day one isn't). Made once, on the first Lookup.
-var codePointSets = sync.OnceValue(func() map[*cohere.Range]*Set {
-	sets := map[*cohere.Range]*Set{}
-	for _, name := range cohere.Names() {
-		property, _ := cohere.Lookup(name)
-		if len(property.Ranges) == 0 || sets[&property.Ranges[0]] != nil {
-			continue
-		}
-		set := &Set{Ranges: make([]Range, len(property.Ranges))}
-		for index, interval := range property.Ranges {
-			set.Ranges[index] = Range{Start: uint32(interval.Lo), End: uint32(interval.Hi)}
-		}
-		sets[&property.Ranges[0]] = set
-	}
-	return sets
-})

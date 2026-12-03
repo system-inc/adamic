@@ -298,7 +298,7 @@ func TestGitAnswersOverAManifest(test *testing.T) {
 	}
 }
 
-// A record's three files are one commit's: the commit object must hash to HEAD, and the tree it names must be the
+// A record's three files are one commit's: the commit object must hash to `HEAD`, and the tree it names must be the
 // tree the listing rebuilds. A listing from another commit, a commit object edited, or one missing, is refused.
 func TestManifestFilesAreBoundToItsCommit(test *testing.T) {
 	test.Parallel()
@@ -549,9 +549,8 @@ func TestPathsUnderLeavesSkippedDirectoriesUnentered(test *testing.T) {
 
 // An unpacked source's manifest is read as key-time work (asKeying, buildcache.Keying), as git's answers are, so a
 // traced product test from a source with no .git never records .tracked in its read set (#asrz3cy). The counting
-// wrapper puts the manifest in place only while it runs, so a read outside it, of a record or of a parent's HEAD, finds
-// no manifest and fails. Mutant: readManifest's reads not wrapped.
-// Not parallel: asKeying.
+// wrapper puts the manifest in place only while it runs, so a read outside it, of a record or of a parent's `HEAD`,
+// finds no manifest and fails. Mutant: readManifest's reads not wrapped. Not parallel: asKeying.
 func TestManifestIsReadAsKeying(test *testing.T) {
 	checkout := checkout(test)
 	source := unpack(test, checkout, true)
@@ -583,7 +582,7 @@ func TestManifestIsReadAsKeying(test *testing.T) {
 			test.Fatalf("%s: HEAD %s (%v), git says %s", repository, head, headError, gitHead)
 		}
 	}
-	// TypeScript's record and the look for cohere's HEAD, cohere's and the look for the root's HEAD, the root's.
+	// TypeScript's record and the look for cohere's `HEAD`, cohere's and the look for the root's `HEAD`, the root's.
 	if calls < 5 {
 		test.Fatalf("the manifest was read through asKeying %d times", calls)
 	}

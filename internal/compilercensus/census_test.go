@@ -104,7 +104,10 @@ func TestEveryCCompilerRunsThroughNative(test *testing.T) {
 		if pathError != nil {
 			return pathError
 		}
-		relative, _ := filepath.Rel(root, path)
+		relative, relativePathError := filepath.Rel(root, path)
+		if relativePathError != nil {
+			return relativePathError
+		}
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
 			if relative == "cohere" ||
@@ -172,7 +175,7 @@ func TestEveryCCompilerRunsThroughNative(test *testing.T) {
 
 // targetedSites are compilerSites' sites that compile a program at runner time, a scratch directory's or test262's:
 // each names its target (#5xsd2ha), the build's triple through native_runtime.Flags or SourceFlags or native.LinkFlags,
-// which resolve it, or native_runtime.ResolveTarget for a --target of its own, and a WASI module's by its literal
+// which resolve it, or native_runtime.ResolveTarget for a --target of its own, and a `WASI` module's by its literal
 // --target=wasm32-wasi.
 var targetedSites = []string{
 	"bench/apple/run.go:main",
@@ -300,8 +303,10 @@ func versionQuery(call *ast.CallExpr) bool {
 
 // targetArgument is a --target= argument: the literal itself, or a literal "--target=" with the triple joined after it.
 func targetArgument(argument ast.Expr) bool {
+	// expression walks down the left of each + to the literal the argument starts with.
+	expression := argument
 	for {
-		switch node := argument.(type) {
+		switch node := expression.(type) {
 		case *ast.BasicLit:
 			value, unquoteError := strconv.Unquote(node.Value)
 			return unquoteError == nil && node.Kind == token.STRING && strings.HasPrefix(value, "--target=")
@@ -309,7 +314,7 @@ func targetArgument(argument ast.Expr) bool {
 			if node.Op != token.ADD {
 				return false
 			}
-			argument = node.X
+			expression = node.X
 		default:
 			return false
 		}

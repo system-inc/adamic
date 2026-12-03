@@ -8,7 +8,8 @@ import (
 
 func TestCommandPrintsFixture(test *testing.T) {
 	test.Parallel()
-	var output, errors bytes.Buffer
+	var output bytes.Buffer
+	var errors bytes.Buffer
 	path := "../../internal/split/testdata/decisions.a"
 	if code := run([]string{path}, &output, &errors); code != 0 {
 		test.Fatalf("exit %d: %s", code, errors.String())
@@ -26,7 +27,8 @@ func TestCommandPrintsFixture(test *testing.T) {
 }
 func TestCommandRejectsMissingFile(test *testing.T) {
 	test.Parallel()
-	var output, errors bytes.Buffer
+	var output bytes.Buffer
+	var errors bytes.Buffer
 	if code := run([]string{"missing.a"}, &output, &errors); code != 1 || errors.Len() == 0 || output.Len() != 0 {
 		test.Fatalf("exit %d, stdout %q, stderr %q", code, output.String(), errors.String())
 	}

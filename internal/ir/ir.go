@@ -429,16 +429,16 @@ const (
 	WeakCollection
 )
 
-// Maybe is the type of a value of type t that may be missing: number | undefined and boolean |
+// Maybe is the type of a value of type valueType that may be missing: number | undefined and boolean |
 // undefined are each a pair of present and the value, and a reference is itself, missing as null.
-func Maybe(t Type) Type {
-	switch t {
+func Maybe(valueType Type) Type {
+	switch valueType {
 	case Number:
 		return MaybeNumber
 	case Boolean:
 		return MaybeBoolean
 	}
-	return t
+	return valueType
 }
 
 // IsMaybe reports whether a value of the type is one of Maybe's pairs.
@@ -861,7 +861,7 @@ type (
 	// TypeOf is typeof Value: "number", "string", "boolean", "undefined", "object" or "function".
 	TypeOf struct {
 		Value Expression
-		// Null says a present value's NULL pointer is null. An absent lookup slot is still undefined.
+		// Null says a present value's `NULL` pointer is null. An absent lookup slot is still undefined.
 		Null bool
 	}
 
@@ -1499,29 +1499,6 @@ func (get MapGet) Type() Type { return Maybe(get.ValueType) }
 func (read Read) Type() Type { return read.Of }
 func (call Call) Type() Type { return call.Returns }
 
-func (unary Unary) Type() Type {
-	if unary.Operator == Not {
-		return Boolean
-	}
-	return Number
-}
-
-func (binary Binary) Type() Type {
-	if (binary.Operator == And || binary.Operator == Or) &&
-		binary.Left.Type() == MaybeBoolean &&
-		binary.Right.Type() == MaybeBoolean {
-		return MaybeBoolean
-	}
-	switch binary.Operator {
-	case Add, Subtract, Multiply, Divide, Remainder, Power, BitAnd, BitOr, BitXor, ShiftLeft, ShiftRight, ShiftRightUnsigned:
-		return Number
-	case Less, LessOrEqual, Greater, GreaterOrEqual, Equal, NotEqual, And, Or:
-		return Boolean
-	}
-	// An operator neither list names would be typed by a guess, and a wrong guess compiles wrong.
-	panic(fmt.Sprintf("ir: a binary operator %d with no type", binary.Operator))
-}
-
 // Operator is an arithmetic, comparison, equality or logical operator.
 type Operator int
 
@@ -1554,6 +1531,31 @@ const (
 	ShiftRightUnsigned
 	BitNot
 )
+
+func (unary Unary) Type() Type {
+	if unary.Operator == Not {
+		return Boolean
+	}
+	return Number
+}
+
+func (binary Binary) Type() Type {
+	if (binary.Operator == And || binary.Operator == Or) &&
+		binary.Left.Type() == MaybeBoolean &&
+		binary.Right.Type() == MaybeBoolean {
+		return MaybeBoolean
+	}
+	switch binary.Operator {
+	case Add, Subtract, Multiply, Divide, Remainder, Power, BitAnd, BitOr, BitXor, ShiftLeft, ShiftRight, ShiftRightUnsigned:
+		return Number
+	case Less, LessOrEqual, Greater, GreaterOrEqual, Equal, NotEqual, And, Or:
+		return Boolean
+	}
+	// An operator neither list names would be typed by a guess, and a wrong guess compiles wrong.
+	// Invariant: lowering builds a Binary only of the operators the two lists name; Not, Negate, Plus and BitNot
+	// are Unary's.
+	panic(fmt.Sprintf("ir: a binary operator %d with no type", binary.Operator))
+}
 
 // Statement is one step of a program.
 type Statement interface {

@@ -12,6 +12,7 @@ import (
 func main() {
 	started := time.Now()
 	code := run()
+	// Ignored: the timing line is a note beside the exit code, which carries the run's verdict either way.
 	fmt.Fprintf(os.Stderr, "replay total (including overlay and Go build): %s\n", time.Since(started))
 	os.Exit(code)
 }
@@ -19,14 +20,18 @@ func main() {
 func run() int {
 	repository, workingDirectoryError := os.Getwd()
 	if workingDirectoryError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, workingDirectoryError)
 		return 1
 	}
 	scratch, temporaryDirectoryError := os.MkdirTemp("", "latent-replay-")
 	if temporaryDirectoryError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, temporaryDirectoryError)
 		return 1
 	}
+	// Ignored: the scratch holds only this run's overlay, so one left behind under the temporary directory changes no
+	// result.
 	defer os.RemoveAll(scratch)
 	prepare := exec.Command(
 		"python3",
@@ -36,6 +41,7 @@ func run() int {
 	)
 	prepare.Stderr = os.Stderr
 	if runError := prepare.Run(); runError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, runError)
 		return 1
 	}
@@ -51,6 +57,7 @@ func run() int {
 		if failure, ok := runError.(*exec.ExitError); ok {
 			return failure.ExitCode()
 		}
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, runError)
 		return 1
 	}

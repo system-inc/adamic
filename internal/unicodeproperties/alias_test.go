@@ -286,14 +286,14 @@ func TestScriptAliasSet(test *testing.T) {
 		"Adlm",
 	} {
 		script, ok := Lookup("sc="+required, false)
-		extensions, extOK := Lookup("scx="+required, false)
-		if !ok || !extOK || script.Set == extensions.Set {
+		extensions, extensionsOk := Lookup("scx="+required, false)
+		if !ok || !extensionsOk || script.Set == extensions.Set {
 			test.Errorf(
 				"script %s: sc %v scx %v same set %v",
 				required,
 				ok,
-				extOK,
-				ok && extOK && script.Set == extensions.Set,
+				extensionsOk,
+				ok && extensionsOk && script.Set == extensions.Set,
 			)
 		}
 		if _, ok := Lookup("Script="+required, false); !ok {

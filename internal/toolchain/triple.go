@@ -49,8 +49,8 @@ const (
 )
 
 // Platform is the goos and goarch a build is for, read as go reads them from environment, a list of settings whose last
-// setting of a name wins: `GOOS` and `GOARCH`, each unset or empty being this process's own, runtime.GOOS or
-// runtime.GOARCH, which is what go builds for then. It is the one reader of a build's platform, so cgo's triple
+// setting of a name wins: `GOOS` and `GOARCH`, each unset or empty being this process's own, `runtime.GOOS` or
+// `runtime.GOARCH`, which is what go builds for then. It is the one reader of a build's platform, so cgo's triple
 // (Compilers) and native's (its buildPlatform reads Platform of os.Environ()) can't drift apart (#5xsd2ha).
 func Platform(environment []string) (goos string, goarch string) {
 	for _, setting := range environment {

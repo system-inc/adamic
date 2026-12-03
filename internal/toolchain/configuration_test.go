@@ -100,7 +100,8 @@ func TestAConfigNamingADirectoryIsRefusedByName(test *testing.T) {
 // sits in, as wasi-sdk 27's bin/clang.cfg names `--sysroot=<CFGDIR>/../share/wasi-sysroot`: the release its version
 // report names holds it, and the config's lines name no path. A directory outside it, `..` leading out, or a config
 // that sits in no bin/, is refused by name as before. Mutants: insideInstallation true for every directory; `..` left
-// unresolved, so <CFGDIR>/../../outside reads as inside; the next word left unread for a flag apart from its directory.
+// unresolved, so `<CFGDIR>/../../outside` reads as inside; the next word left unread for a flag apart from its
+// directory.
 func TestAConfigMayNameADirectoryInsideItsOwnInstallation(test *testing.T) {
 	test.Parallel()
 	for contents, refused := range map[string]string{

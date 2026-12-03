@@ -89,7 +89,7 @@ func values(environment []string) map[string]string {
 
 // Env passes what the key reads, the locations a build needs and nothing else; it turns go's configuration file off,
 // and the request's own settings win. PATH puts the tools directory first, once. Mutants: the whole environment
-// passed; GOENV left as the caller had it; a setting of GoSettings dropped; the tools directory not put first.
+// passed; `GOENV` left as the caller had it; a setting of GoSettings dropped; the tools directory not put first.
 // Not parallel: test.Setenv.
 func TestAToolsEnvironmentIsWhatTheKeyReadsAndNothingElse(test *testing.T) {
 	tools := test.TempDir()
@@ -113,7 +113,7 @@ func TestAToolsEnvironmentIsWhatTheKeyReadsAndNothingElse(test *testing.T) {
 		"GOCOVERDIR":           "/scratch/cover",
 		// None of these may reach a tool.
 		"ADAMIC_JUNK":     "/tmp",
-		"GOENV":           "/home/someone/go.env",
+		"GOENV":           "/elsewhere/go.env",
 		"GIT_DIR":         "/nonexistent",
 		"GIT_INDEX_FILE":  "/nonexistent",
 		"GOROOT":          "/other/go",
@@ -232,17 +232,17 @@ func TestAToolsCompilersAreClangUnlessTheCallerNamesOne(test *testing.T) {
 	test.Setenv("CC", "")
 	test.Setenv("CXX", "")
 	environment := values(Env())
-	c, cPlusPlus := Compilers(os.Environ())
-	if environment["CC"] != c ||
-		environment["CXX"] != cPlusPlus ||
-		!strings.HasPrefix(c, "clang") ||
-		!strings.HasPrefix(cPlusPlus, "clang++") {
+	forC, forCPlusPlus := Compilers(os.Environ())
+	if environment["CC"] != forC ||
+		environment["CXX"] != forCPlusPlus ||
+		!strings.HasPrefix(forC, "clang") ||
+		!strings.HasPrefix(forCPlusPlus, "clang++") {
 		test.Fatalf(
 			"with no compiler named, CC=%q and CXX=%q, want %q and %q",
 			environment["CC"],
 			environment["CXX"],
-			c,
-			cPlusPlus,
+			forC,
+			forCPlusPlus,
 		)
 	}
 	if output, outputError := Command(
@@ -250,8 +250,8 @@ func TestAToolsCompilersAreClangUnlessTheCallerNamesOne(test *testing.T) {
 		"env",
 		"CC",
 		"CXX",
-	).Output(); outputError != nil || !strings.HasPrefix(string(output), c+"\n") {
-		test.Fatalf("go under Env reports %q (%v), want CC %q", output, outputError, c)
+	).Output(); outputError != nil || !strings.HasPrefix(string(output), forC+"\n") {
+		test.Fatalf("go under Env reports %q (%v), want CC %q", output, outputError, forC)
 	}
 	test.Setenv("CC", "/usr/bin/cc")
 	if environment := values(Env("CXX=g++")); environment["CC"] != "/usr/bin/cc" || environment["CXX"] != "g++" {
@@ -266,7 +266,9 @@ func TestAToolsCompilersAreClangUnlessTheCallerNamesOne(test *testing.T) {
 // Not parallel: test.Setenv.
 func TestAToolKeepsItsCallersTimeZone(test *testing.T) {
 	if os.Getenv("ADAMIC_TOOLCHAIN_ZONE") == "print" {
-		fmt.Print(time.Local.String())
+		if _, printError := fmt.Print(time.Local.String()); printError != nil {
+			test.Fatal(printError)
+		}
 		return
 	}
 	test.Setenv("TZ", "UTC")

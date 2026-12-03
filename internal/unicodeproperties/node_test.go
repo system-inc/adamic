@@ -202,11 +202,9 @@ func TestNodeAgrees(test *testing.T) {
 		sample     []uint32
 		detail     string
 	}
-	var (
-		mutex    sync.Mutex
-		problems []disagreement
-		checked  int
-	)
+	var mutex sync.Mutex
+	var problems []disagreement
+	var checked int
 	jobs := make(chan []string)
 	var workers sync.WaitGroup
 	for worker := 0; worker < 2; worker++ {
@@ -253,8 +251,10 @@ func TestNodeAgrees(test *testing.T) {
 	workers.Wait()
 
 	codePoints := len(expressions) * (0x10FFFF + 1)
-	fmt.Printf("node code point check: %d expressions x %d code points = %d, disagreements %d\n",
-		len(expressions), 0x10FFFF+1, codePoints, len(problems))
+	if _, printError := fmt.Printf("node code point check: %d expressions x %d code points = %d, disagreements %d\n",
+		len(expressions), 0x10FFFF+1, codePoints, len(problems)); printError != nil {
+		test.Error(printError)
+	}
 	if checked != len(expressions) && len(problems) == 0 {
 		test.Fatalf("checked %d expressions, want %d", checked, len(expressions))
 	}
@@ -318,11 +318,12 @@ func runScanner(expressions []string) (map[string][]Range, error) {
 	defer cancel()
 	command := nodeEval(timeoutContext, nodeScanner)
 	command.Stdin = strings.NewReader(strings.Join(expressions, "\n") + "\n")
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	if runError := command.Run(); runError != nil {
-		return nil, fmt.Errorf("node scanner: %v\n%s", runError, stderr.String())
+		return nil, fmt.Errorf("node scanner: %w\n%s", runError, stderr.String())
 	}
 	return parseRanges(stdout.String())
 }
@@ -427,14 +428,21 @@ func TestNodeStringProperties(test *testing.T) {
 	defer cancel()
 	command := nodeEval(timeoutContext, nodeStrings)
 	command.Stdin = strings.NewReader(input.String())
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	if runError := command.Run(); runError != nil {
 		test.Fatalf("node strings: %v\n%s", runError, stderr.String())
 	}
 	answers := strings.Fields(stdout.String())
-	fmt.Printf("node string-property check: %d sequences, disagreements %d\n", total, countNot(answers, "1"))
+	if _, printError := fmt.Printf(
+		"node string-property check: %d sequences, disagreements %d\n",
+		total,
+		countNot(answers, "1"),
+	); printError != nil {
+		test.Error(printError)
+	}
 	if len(answers) != total {
 		test.Fatalf(
 			"node answered %d lines, want %d\n%s",

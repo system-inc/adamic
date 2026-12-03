@@ -35,7 +35,11 @@ func TestTypeTagsComplete(test *testing.T) {
 		}
 		representation := false
 		for _, spec := range block.Specs {
-			value := spec.(*ast.ValueSpec)
+			value, isValue := spec.(*ast.ValueSpec)
+			if !isValue {
+				// Invariant: go/parser puts only value specs in a const declaration.
+				test.Fatalf("a const declaration holds a %T, not a value spec", spec)
+			}
 			if value.Type != nil {
 				identifier, ok := value.Type.(*ast.Ident)
 				representation = ok && identifier.Name == "Type"
