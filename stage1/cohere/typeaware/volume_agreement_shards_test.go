@@ -122,8 +122,11 @@ func volumeAgreementIDs(shard int) []string {
 	return keys
 }
 func volumeAgreementSurvived(got, want result) error {
-	if got.err != nil || len(got.stderr) != 0 {
-		return fmt.Errorf("mutant execution: %v %s", got.err, got.stderr)
+	if got.err != nil {
+		return fmt.Errorf("mutant execution: %w %s", got.err, got.stderr)
+	}
+	if len(got.stderr) != 0 {
+		return fmt.Errorf("mutant execution: %s", got.stderr)
 	}
 	if bytes.Equal(got.stdout, want.stdout) {
 		return fmt.Errorf("checker question mutant survived")
@@ -338,7 +341,12 @@ var volumeAgreementSlots sync.Map
 
 func volumeAgreementFetch(test *testing.T, name string) string {
 	value, _ := volumeAgreementSlots.LoadOrStore(name, &volumeAgreementSlot{})
-	slot := value.(*volumeAgreementSlot)
+	slot, isSlot := value.(*volumeAgreementSlot)
+	if !isSlot {
+		// Invariant: volumeAgreementFetch is the only writer of volumeAgreementSlots, and it stores only
+		// *volumeAgreementSlot.
+		test.Fatalf("preparation of %s: volumeAgreementSlots holds a %T, not a slot", name, value)
+	}
 	slot.once.Do(func() { slot.path = volumeAgreementProduct(volumeGuardPreparationHarness(test), name) })
 	if slot.path == "" {
 		test.Fatalf("preparation failed: %s", name)

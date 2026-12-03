@@ -113,7 +113,8 @@ func volumeAgreementCorpusOwner(key string, groups int) int {
 func volumeAgreementCorpusFiles(test *testing.T, kind string) (string, []volumeAgreementCorpusFile) {
 	test.Helper()
 	var paths []string
-	var root, configuration string
+	var root string
+	var configuration string
 	switch kind {
 	case "compiler":
 		root = os.Getenv("ADAMIC_TYPESCRIPT_SOURCE")

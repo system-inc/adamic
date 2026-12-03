@@ -279,7 +279,8 @@ func TestFormatfilesShardPlantedDisagreement(test *testing.T) {
 	// Route real case/answer blocks through the same partitioner as the oracle
 	// comparison, then plant exactly one disagreement in the routed answers.
 	path := filepath.Join(test.TempDir(), "cases.txt")
-	var cases, answers strings.Builder
+	var cases strings.Builder
+	var answers strings.Builder
 	cases.WriteString("handles\t.ts\n")
 	for _, key := range []string{"generated 0", "generated 1", "generated 2"} {
 		fmt.Fprintf(&cases, "tree\t%s\t/fixture\nhouse\t0\n", key)
@@ -521,12 +522,12 @@ func formatfilesAskedCases(test *testing.T) (string, string) {
 	if createDirectoryError := os.Mkdir(scratch, 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
-	formatfilesCohereSide(test, map[string]any{
-		"scratch":   scratch,
-		"seed":      seed,
-		"generated": generated,
-		"cases":     casesPath,
-		"answers":   answersPath,
+	formatfilesCohereSide(test, formatfilesCohereRequest{
+		Answers:   answersPath,
+		Cases:     casesPath,
+		Generated: generated,
+		Scratch:   scratch,
+		Seed:      seed,
 	})
 	answers, readError := os.ReadFile(answersPath)
 	if readError != nil {
@@ -545,7 +546,16 @@ func formatfilesAskedCases(test *testing.T) (string, string) {
 	return casesPath, string(answers)
 }
 
-func formatfilesCohereSide(test *testing.T, request map[string]any) {
+// formatfilesCohereRequest is the request cohere's side decodes as its adamicRequest (testdata/cohere_side_test.go).
+type formatfilesCohereRequest struct {
+	Answers   string `json:"answers"`
+	Cases     string `json:"cases"`
+	Generated int    `json:"generated"`
+	Scratch   string `json:"scratch"`
+	Seed      int64  `json:"seed"`
+}
+
+func formatfilesCohereSide(test *testing.T, request formatfilesCohereRequest) {
 	test.Helper()
 	product, packageDirectory := formatfilesOracle(test)
 	directory := test.TempDir()

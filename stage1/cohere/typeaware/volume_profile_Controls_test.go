@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -122,13 +123,14 @@ func typeAwareTrackedTypeScript(repository string, roots ...string) ([]string, e
 	return files, err
 }
 
-// typeAwareCompilerKey keys a volume product by its compilers' sources, the TypeScript it compiles, the Go release and
-// the C compiler the archive's cgo runs. It asks go nothing: go env and go list answer for the machine and checkout
+// typeAwareCompilerKey is inputs keyed also by a volume product's compilers' sources, the TypeScript it compiles, the Go
+// release and the C compiler the archive's cgo runs. It asks go nothing: go env and go list answer for the machine and checkout
 // they run in, and a runner's answers keyed Workshop's products apart (#nm31pcn: typeaware_volume_lowered, and the
 // corpus's stage 0, archives and oracle, on landable-6's tree a221706a).
-func typeAwareCompilerKey(harness *harness, inputs *buildcache.Inputs, sanitize bool) {
+func typeAwareCompilerKey(harness *harness, inputs buildcache.Inputs, sanitize bool) buildcache.Inputs {
 	harness.t.Helper()
-	inputs.Files = append(inputs.Files, typeAwareCompilerFiles...)
+	keyed := inputs
+	keyed.Files = append(slices.Clone(inputs.Files), typeAwareCompilerFiles...)
 	files, typeAwareTrackedTypeScriptError := typeAwareTrackedTypeScript(
 		harness.repository,
 		"stage1/cohere/typeaware",
@@ -138,7 +140,7 @@ func typeAwareCompilerKey(harness *harness, inputs *buildcache.Inputs, sanitize 
 	if typeAwareTrackedTypeScriptError != nil {
 		harness.t.Fatal(typeAwareTrackedTypeScriptError)
 	}
-	inputs.Files = append(inputs.Files, files...)
+	keyed.Files = append(keyed.Files, files...)
 	// cgo's C compiler: the CC toolchain.Env runs the archive's go build with (clang where the caller sets none, as on
 	// every Loom box), and clang for the sanitized archive, which sets CC itself. It reads no go: Env is this
 	// process's.
@@ -146,12 +148,13 @@ func typeAwareCompilerKey(harness *harness, inputs *buildcache.Inputs, sanitize 
 	if sanitize {
 		compiler = "clang"
 	}
-	inputs.Flags = append(inputs.Flags, "CC="+compiler)
-	inputs.Toolchain = []string{
+	keyed.Flags = append(slices.Clone(inputs.Flags), "CC="+compiler)
+	keyed.Toolchain = []string{
 		runtime.Version(),
 		buildcache.CompilerReport("clang"),
 		typeAwareCompilerReport(compiler),
 	}
+	return keyed
 }
 
 func volumeProfileNativeInputs(
@@ -182,9 +185,9 @@ func volumeProfileNativeInputs(
 			"ADAMIC_NATIVE_SPLIT=" + os.Getenv("ADAMIC_NATIVE_SPLIT"),
 		},
 	}
-	typeAwareCompilerKey(harness, &inputs, sanitize)
-	inputs.Flags = append(inputs.Flags, variant...)
-	return inputs
+	keyed := typeAwareCompilerKey(harness, inputs, sanitize)
+	keyed.Flags = append(keyed.Flags, variant...)
+	return keyed
 }
 
 func volumeProfileNative(
@@ -302,7 +305,9 @@ func runVolumeProfileControls(test *testing.T, index int) {
 	started := time.Now()
 	controlCase := volumeProfileControlsCases()[index]
 	h := volumeProfileHarness(test)
-	var stage0, archive, oracle string
+	var stage0 string
+	var archive string
+	var oracle string
 	var builds sync.WaitGroup
 	for _, job := range []struct {
 		product *string

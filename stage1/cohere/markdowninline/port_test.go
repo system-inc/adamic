@@ -18,8 +18,6 @@ import (
 	"github.com/system-inc/adamic/internal/gatesample"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -34,20 +32,6 @@ type run struct {
 	stdout   []byte
 	stderr   []byte
 	exitCode int
-}
-
-// lowered checks and lowers a program, failing the test with stage 0's refusal if it can't.
-func lowered(test *testing.T, path string) *ir.Program {
-	test.Helper()
-	program, loadError := load.Load([]string{path})
-	if loadError != nil {
-		test.Fatalf("Load: %v", loadError)
-	}
-	result, lowerError := lower.Lower(context.Background(), program)
-	if lowerError != nil {
-		test.Fatalf("Lower: %v", lowerError)
-	}
-	return result
 }
 
 // bounded prepares a child without a flat deadline; childguard owns its process group. It returns the command's
@@ -294,32 +278,4 @@ func equal(test *testing.T, name string, left, right []byte) {
 		}
 		test.Fatalf("%s first byte difference at %d (lengths %d/%d)", name, index, len(left), len(right))
 	}
-}
-
-// A batch row is one mode of one text. Name its physical file or generated probe
-// even when the throughput pass finds that Go disagrees with its own baseline.
-func equalInlineBatch(test *testing.T, name string, got, want []byte, paths []string, modes int) {
-	test.Helper()
-	if bytes.Equal(got, want) {
-		return
-	}
-	offset := 0
-	for offset < len(got) && offset < len(want) && got[offset] == want[offset] {
-		offset++
-	}
-	row := bytes.Count(want[:min(offset, len(want))], []byte("\n"))
-	text := row / modes
-	input := fmt.Sprintf("generated text %d", text-len(paths))
-	if text < len(paths) {
-		input = paths[text]
-	}
-	test.Fatalf(
-		"%s first byte difference at %d (lengths %d/%d), case %d, file %s",
-		name,
-		offset,
-		len(got),
-		len(want),
-		row,
-		input,
-	)
 }

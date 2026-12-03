@@ -50,7 +50,9 @@ func numbersCommandContext(
 	test.Cleanup(func() {
 		cancel()
 		if command.Process != nil && command.ProcessState == nil {
-			_ = command.Cancel()
+			if cancelError := command.Cancel(); cancelError != nil && !errors.Is(cancelError, os.ErrProcessDone) {
+				test.Errorf("killing %s's process group: %v", name, cancelError)
+			}
 		}
 	})
 	return command

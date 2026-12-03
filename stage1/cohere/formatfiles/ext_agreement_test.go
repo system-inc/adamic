@@ -70,6 +70,7 @@ func TestExtAgreesWithGo(test *testing.T) {
 	}
 	for index, each := range cases {
 		test.Run(each.name, func(test *testing.T) {
+			test.Parallel()
 			if !bytes.Equal(gotLines[index], wantLines[index]) {
 				test.Errorf("ext(%q): Node %s, filepath.Ext %s", each.path, gotLines[index], wantLines[index])
 			}

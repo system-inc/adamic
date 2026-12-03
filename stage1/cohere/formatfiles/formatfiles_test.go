@@ -5,21 +5,14 @@
 package formatfiles
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/childguard"
 	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 )
@@ -134,103 +127,6 @@ var mutants = []mutant{
 	},
 }
 
-// askedCases has cohere's side write every case, and Go cohere's answer to each, returning the cases
-// file's path and the answers.
-func askedCases(test *testing.T) (string, string) {
-	test.Helper()
-	seed := int64(generatedSeed)
-	var parseError error
-	if value := os.Getenv("COHERE_FORMATFILES_SEED"); value != "" {
-		if seed, parseError = strconv.ParseInt(value, 10, 64); parseError != nil {
-			test.Fatal(parseError)
-		}
-	}
-	generated := 400
-	if value := os.Getenv("COHERE_FORMATFILES_GENERATED"); value != "" {
-		if generated, parseError = strconv.Atoi(value); parseError != nil {
-			test.Fatal(parseError)
-		}
-	}
-	directory := test.TempDir()
-	casesPath := filepath.Join(directory, "cases.txt")
-	answersPath := filepath.Join(directory, "answers.txt")
-	// The trees live here, where the port walks them after cohere's side has laid them out; the
-	// directory is the test's own, so it outlives cohere's side and goes when the test ends.
-	scratch := filepath.Join(directory, "trees")
-	if createDirectoryError := os.Mkdir(scratch, 0o755); createDirectoryError != nil {
-		test.Fatal(createDirectoryError)
-	}
-	cohereSide(test, map[string]any{
-		"scratch":   scratch,
-		"seed":      seed,
-		"generated": generated,
-		"cases":     casesPath,
-		"answers":   answersPath,
-	})
-	answers, readError := os.ReadFile(answersPath)
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	if keep := os.Getenv("ADAMIC_FORMATFILES_KEEP"); keep != "" {
-		cases, readError := os.ReadFile(casesPath)
-		if readError != nil {
-			test.Fatal(readError)
-		}
-		if writeError := os.WriteFile(keep, cases, 0o644); writeError != nil {
-			test.Fatal(writeError)
-		}
-	}
-	test.Logf("seed %d, %d generated trees", seed, generated)
-	return casesPath, string(answers)
-}
-
-// cohereSide runs testdata/cohere_side_test.go inside cohere's formatfiles package, by overlay, with a
-// request.
-func cohereSide(test *testing.T, request map[string]any) {
-	test.Helper()
-	directory := test.TempDir()
-	requestPath := filepath.Join(directory, "request.json")
-	encoded, encodeError := json.Marshal(request)
-	if encodeError != nil {
-		test.Fatal(encodeError)
-	}
-	if writeError := os.WriteFile(requestPath, encoded, 0o644); writeError != nil {
-		test.Fatal(writeError)
-	}
-	cohere, absolutePathError := filepath.Abs(filepath.Join(repository, "cohere"))
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	side, absolutePathError := filepath.Abs(filepath.Join("testdata", "cohere_side_test.go"))
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	packageDirectory := filepath.Join(cohere, "internal", "format", "format_files")
-	replace := map[string]string{filepath.Join(packageDirectory, "adamic_port_side_test.go"): side}
-	overlay, encodeError := json.Marshal(map[string]any{"Replace": replace})
-	if encodeError != nil {
-		test.Fatal(encodeError)
-	}
-	overlayPath := filepath.Join(directory, "overlay.json")
-	if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
-		test.Fatal(writeError)
-	}
-	command := bounded(
-		test,
-		"go",
-		"test",
-		"-count=1",
-		"-overlay="+overlayPath,
-		"-run=^TestAdamicPortCases$",
-		"./internal/format/format_files",
-	)
-	command.Dir = cohere
-	command.Env = append(os.Environ(), "ADAMIC_PORT_REQUEST="+requestPath)
-	if output, combinedOutputError := combinedOutput(command); combinedOutputError != nil {
-		test.Fatalf("cohere's side: %v\n%s", combinedOutputError, output)
-	}
-}
-
 // portDirectory copies the port into a directory of its own, with a mutant applied when there is one,
 // and the gitignore slice it imports beside it, as it sits in the repository.
 func portDirectory(test *testing.T, applied *mutant) string {
@@ -278,7 +174,8 @@ func firstDifference(got string, want string) string {
 	}
 	gotLines, wantLines := strings.Split(got, "\n"), strings.Split(want, "\n")
 	for index := 0; index < len(gotLines) || index < len(wantLines); index++ {
-		var gotLine, wantLine string
+		var gotLine string
+		var wantLine string
 		if index < len(gotLines) {
 			gotLine = gotLines[index]
 		}
@@ -304,60 +201,4 @@ func lowered(test *testing.T, path string) *ir.Program {
 		test.Fatalf("Lower: %v", lowerError)
 	}
 	return result
-}
-
-// bounded prepares a child; execute and combinedOutput run it with progress-based guards.
-func bounded(test *testing.T, name string, arguments ...string) *exec.Cmd {
-	test.Helper()
-	// The child guard owns hang detection, including for Go test children.
-	if name == "go" && len(arguments) > 0 && arguments[0] == "test" {
-		arguments = append([]string{"test", "-timeout=0"}, arguments[1:]...)
-	}
-	return exec.Command(name, arguments...)
-}
-
-func combinedOutput(command *exec.Cmd) ([]byte, error) {
-	return childguard.CombinedOutput(command, childguard.Options{})
-}
-
-func execute(test *testing.T, environment []string, name string, arguments ...string) run {
-	test.Helper()
-	command := bounded(test, name, arguments...)
-	if environment != nil {
-		command.Env = append(os.Environ(), environment...)
-	}
-	var stdout, stderr bytes.Buffer
-	command.Stdout = &stdout
-	command.Stderr = &stderr
-	runError := childguard.Run(command, childguard.Options{})
-	var exitError *exec.ExitError
-	if runError != nil && !errors.As(runError, &exitError) {
-		test.Fatalf("running %s: %v", name, runError)
-	}
-	return run{stdout: stdout.Bytes(), stderr: stderr.Bytes(), exitCode: command.ProcessState.ExitCode()}
-}
-
-// onNode runs a program's source on Node, through the oracle's runner, with its arguments.
-func onNode(test *testing.T, path string, arguments ...string) run {
-	test.Helper()
-	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle", "node.mjs"))
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	return execute(
-		test,
-		nil,
-		"node",
-		append([]string{"--disable-warning=ExperimentalWarning", runner, path}, arguments...)...,
-	)
-}
-
-// onJavaScriptBackend runs the lowered port through the JavaScript backend, on Node.
-func onJavaScriptBackend(test *testing.T, program *ir.Program, arguments ...string) run {
-	test.Helper()
-	path := filepath.Join(test.TempDir(), "program.mjs")
-	if writeError := os.WriteFile(path, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
-		test.Fatal(writeError)
-	}
-	return onNode(test, path, arguments...)
 }

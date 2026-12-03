@@ -75,7 +75,11 @@ var inlineProducts sync.Map
 func inlineBuild(test *testing.T, in buildcache.Inputs, build func(string) error) string {
 	test.Helper()
 	value, _ := inlineProducts.LoadOrStore(in.Name, &inlineProductSlot{})
-	slot := value.(*inlineProductSlot)
+	slot, isSlot := value.(*inlineProductSlot)
+	if !isSlot {
+		// Invariant: inlineBuild is the only writer of inlineProducts, and it stores only *inlineProductSlot.
+		test.Fatalf("product %s: inlineProducts holds a %T, not a slot", in.Name, value)
+	}
 	slot.once.Do(func() { slot.directory = buildcache.Product(test, in, build) })
 	if slot.directory == "" {
 		test.Fatalf("product %s failed", in.Name)

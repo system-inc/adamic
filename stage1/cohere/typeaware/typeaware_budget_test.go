@@ -23,6 +23,7 @@ func typeAwareDeadlineWithin(test *testing.T, name string, budget, kill time.Dur
 	test.Helper()
 	started := time.Now()
 	cooked := func() {
+		// Ignored: the process exits next with status 1, and stdout is the only place left to say which unit ran out.
 		fmt.Fprintf(
 			os.Stdout,
 			"unit deadline exceeded name=%s elapsed_s=%.6f limit_s=%.6f\n",
@@ -72,6 +73,7 @@ func typeAwareMutantNative(harness *harness, name, entry, archive string, saniti
 }
 func typeAwareMutant(harness *harness, archive, entry, name, relative, from, to string, imports ...string) string {
 	return typeAwareSetup(harness, name, func() string {
+		mutantEntry := entry
 		if filepath.Base(entry) == "sharded_suite.ts" {
 			data, readError := os.ReadFile(entry)
 			if readError != nil {
@@ -95,22 +97,8 @@ func typeAwareMutant(harness *harness, archive, entry, name, relative, from, to 
 			} {
 				driver = strings.ReplaceAll(driver, "../"+file, "./"+file)
 			}
-			entry = harness.write(name+"-driver.ts", driver)
+			mutantEntry = harness.write(name+"-driver.ts", driver)
 		}
-		return suiteTSMutant(harness, archive, entry, name, relative, from, to, imports...)
+		return suiteTSMutant(harness, archive, mutantEntry, name, relative, from, to, imports...)
 	})
-}
-
-func typeAwareRunShards(test *testing.T, h *harness, expected []string, shards []sixShard, value string, required int) {
-	test.Helper()
-	// Keep the original scheduler, static declarations and both live union checks.
-	bounded := append([]sixShard(nil), shards...)
-	for index := range bounded {
-		run := bounded[index].run
-		bounded[index].run = func(harness *harness) {
-			defer typeAwareDeadline(harness.t, harness.t.Name())()
-			run(harness)
-		}
-	}
-	sixRunShards(test, h, expected, bounded, value, required)
 }

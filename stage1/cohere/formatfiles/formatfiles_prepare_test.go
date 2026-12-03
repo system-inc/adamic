@@ -49,11 +49,14 @@ func TestMain(suite *testing.M) {
 	var temporaryDirectoryError error
 	formatfilesSetupRoot, temporaryDirectoryError = os.MkdirTemp("", "formatfiles-shared-")
 	if temporaryDirectoryError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, temporaryDirectoryError)
 		os.Exit(1)
 	}
 	code := suite.Run()
-	_ = os.RemoveAll(formatfilesSetupRoot)
+	// Ignored: every test has finished and code holds the verdict; a fixture directory left under the system's
+	// temporary directory is one no later run reads, since each run makes its own.
+	os.RemoveAll(formatfilesSetupRoot)
 	os.Exit(code)
 }
 
@@ -265,6 +268,7 @@ func init() {
 		)
 	}
 	if err != nil {
+		// Ignored: exit 1 already reports the failure to the parent, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

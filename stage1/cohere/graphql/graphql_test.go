@@ -46,6 +46,131 @@ type run struct {
 	exitCode int
 }
 
+// mutant is one change to one port file.
+type mutant struct {
+	name, file, from, to string
+}
+
+// mutants are the mutants the comparison must catch; TestProduct_GraphQLPortMutantsSanitized builds each ahead.
+var mutants = []mutant{
+	// An edge of a class: the byte order mark is ignored between tokens, as graphql-js ignores it.
+	{
+		name: "a byte order mark not ignored",
+		file: "lexer.ts",
+		from: "            case 0xfeff: // <BOM>\n",
+		to:   "",
+	},
+	// An edge of a class: a no-break space is no separator, but "Unexpected character: U+00A0.".
+	{
+		name: "a no-break space ignored",
+		file: "lexer.ts",
+		from: "            case 0xfeff: // <BOM>\n",
+		to:   "            case 0xfeff: // <BOM>\n\t\t\tcase 0x00a0:\n",
+	},
+	// An edge of a class: `[`, just past `Z`, taken for a letter, so `a[` is one name.
+	{
+		name: "a [ in a name",
+		file: "characterClasses.ts",
+		from: "(code >= 0x0041 && code <= 0x005a) // A-Z",
+		to:   "(code >= 0x0041 && code <= 0x005b) // A-Z",
+	},
+	// An edge of a class: `G`, just past `F`, taken for a hex digit.
+	{
+		name: "a G in a hex escape",
+		file: "lexer.ts",
+		from: ": code >= 0x0041 && code <= 0x0046",
+		to:   ": code >= 0x0041 && code <= 0x0047",
+	},
+	// The edge of graphql-js's 32-bit arithmetic: a point that reaches the sign bit stops the escape a
+	// character early, and the message quotes one character less.
+	{
+		name: "the sign bit not reached",
+		file: "lexer.ts",
+		from: "point * 16 + digit > 0x7fffffff ? -1",
+		to:   "point * 16 + digit > 0xffffffff ? -1",
+	},
+	// An edge of a class: U+DFFF is the last trailing surrogate, so the escapes of U+DBFF and U+DFFF spell U+10FFFF.
+	{
+		name: "U+DFFF no trailing surrogate",
+		file: "lexer.ts",
+		from: "return code >= 0xdc00 && code <= 0xdfff;",
+		to:   "return code >= 0xdc00 && code < 0xdfff;",
+	},
+	// A lone surrogate, which a message's slice through a surrogate pair makes, written as itself rather
+	// than as the U+FFFD Node writes for it.
+	{
+		name: "a lone surrogate written as itself",
+		file: "lexer.ts",
+		from: "    if(code >= 0xd800 && code <= 0xdfff) {\n        return '\\\\u{FFFD}';\n    }\n",
+		to:   "",
+	},
+	// A carriage return and line feed counted as two lines in an error's location.
+	{
+		name: "a CRLF counted as two lines",
+		file: "lexer.ts",
+		from: "const length = code === 0x000d && body.charCodeAt(index + 1) === 0x000a ? 2 : 1;",
+		to:   "const length = 1;",
+	},
+	// A block string's first line counted in the common indent.
+	{
+		name: "the first line's indent common",
+		file: "blockString.ts",
+		from: "if(index !== 0 && indent < commonIndent) {",
+		to:   "if(indent < commonIndent) {",
+	},
+	// The backslash of an escaped triple quote kept in the value.
+	{
+		name: "an escaped triple quote keeping its backslash",
+		file: "lexer.ts",
+		from: "chunkStart = position + 1; // skip only slash",
+		to:   "chunkStart = position; // skip only slash",
+	},
+	// A thrown error's position: a digit after a leading 0 reported at the number's start.
+	{
+		name: "a leading zero's error at the number's start",
+		file: "lexer.ts",
+		from: "throw new Error(\n                syntaxError(\n                    body,\n                    position,\n                    `Invalid number, unexpected digit after 0:",
+		to:   "throw new Error(\n                syntaxError(\n                    body,\n                    start,\n                    `Invalid number, unexpected digit after 0:",
+	},
+	// A throw not taken: an escape graphql-js refuses read as nothing, and the parse goes on.
+	{
+		name: "an invalid escape read as nothing",
+		file: "lexer.ts",
+		from: "    throw new Error(\n        syntaxError(\n            body,\n            position,\n            `Invalid character escape sequence: \"${escaped(body.slice(position, position + 2))}\".`,\n        ),\n    );",
+		to:   "    return { value: '', size: 2 };",
+	},
+	// unexpected told which token to name, naming the current one instead (`extend thing X` names
+	// `thing`, the lookahead).
+	{
+		name: "the unexpected token not the one named",
+		file: "parser.ts",
+		from: "const token = atToken ?? this.lexer.token;",
+		to:   "const token = this.lexer.token ?? atToken;",
+	},
+	// No directives written as an empty list rather than undefined.
+	{
+		name: "no directives an empty list",
+		file: "parser.ts",
+		from: "        if(directives.length > 0) {\n            return { kind: 'List', nodes: directives };\n        }\n        return undefinedValue;",
+		to:   "            return { kind: 'List', nodes: directives };",
+	},
+	// A fragment spread without arguments written with arguments undefined, where graphql-js never
+	// writes the field.
+	{
+		name: "a spread's absent arguments written",
+		file: "parser.ts",
+		from: "                            this.node(fragmentStart, 'FragmentSpread', [\n                                child('name', name),\n                                field('directives', this.parseDirectives(false)),\n                            ]),",
+		to:   "                            this.node(fragmentStart, 'FragmentSpread', [\n                                child('name', name),\n                                field('arguments', undefinedValue),\n                                field('directives', this.parseDirectives(false)),\n                            ]),",
+	},
+	// One of the 21 directive locations forgotten.
+	{
+		name: "FRAGMENT_VARIABLE_DEFINITION no location",
+		file: "parser.ts",
+		from: "        case 'FRAGMENT_VARIABLE_DEFINITION':\n",
+		to:   "",
+	},
+}
+
 // The port parses every text Go cohere's tests hold and thousands generated as Go cohere does: the same
 // tree, field for field and offset for offset, the same comments, or the same syntax error, natively,
 // on Node and through the JavaScript backend, byte for byte; and the native port leaks nothing, on the
@@ -218,131 +343,6 @@ func TestThePortParsesAsGoCohereDoes(test *testing.T) {
 	}
 }
 
-// mutant is one change to one port file.
-type mutant struct {
-	name, file, from, to string
-}
-
-// mutants are the mutants the comparison must catch; TestProduct_GraphQLPortMutantsSanitized builds each ahead.
-var mutants = []mutant{
-	// An edge of a class: the byte order mark is ignored between tokens, as graphql-js ignores it.
-	{
-		name: "a byte order mark not ignored",
-		file: "lexer.ts",
-		from: "            case 0xfeff: // <BOM>\n",
-		to:   "",
-	},
-	// An edge of a class: a no-break space is no separator, but "Unexpected character: U+00A0.".
-	{
-		name: "a no-break space ignored",
-		file: "lexer.ts",
-		from: "            case 0xfeff: // <BOM>\n",
-		to:   "            case 0xfeff: // <BOM>\n\t\t\tcase 0x00a0:\n",
-	},
-	// An edge of a class: `[`, just past `Z`, taken for a letter, so `a[` is one name.
-	{
-		name: "a [ in a name",
-		file: "characterClasses.ts",
-		from: "(code >= 0x0041 && code <= 0x005a) // A-Z",
-		to:   "(code >= 0x0041 && code <= 0x005b) // A-Z",
-	},
-	// An edge of a class: `G`, just past `F`, taken for a hex digit.
-	{
-		name: "a G in a hex escape",
-		file: "lexer.ts",
-		from: ": code >= 0x0041 && code <= 0x0046",
-		to:   ": code >= 0x0041 && code <= 0x0047",
-	},
-	// The edge of graphql-js's 32-bit arithmetic: a point that reaches the sign bit stops the escape a
-	// character early, and the message quotes one character less.
-	{
-		name: "the sign bit not reached",
-		file: "lexer.ts",
-		from: "point * 16 + digit > 0x7fffffff ? -1",
-		to:   "point * 16 + digit > 0xffffffff ? -1",
-	},
-	// An edge of a class: U+DFFF is the last trailing surrogate, so the escapes of U+DBFF and U+DFFF spell U+10FFFF.
-	{
-		name: "U+DFFF no trailing surrogate",
-		file: "lexer.ts",
-		from: "return code >= 0xdc00 && code <= 0xdfff;",
-		to:   "return code >= 0xdc00 && code < 0xdfff;",
-	},
-	// A lone surrogate, which a message's slice through a surrogate pair makes, written as itself rather
-	// than as the U+FFFD Node writes for it.
-	{
-		name: "a lone surrogate written as itself",
-		file: "lexer.ts",
-		from: "    if(code >= 0xd800 && code <= 0xdfff) {\n        return '\\\\u{FFFD}';\n    }\n",
-		to:   "",
-	},
-	// A carriage return and line feed counted as two lines in an error's location.
-	{
-		name: "a CRLF counted as two lines",
-		file: "lexer.ts",
-		from: "const length = code === 0x000d && body.charCodeAt(index + 1) === 0x000a ? 2 : 1;",
-		to:   "const length = 1;",
-	},
-	// A block string's first line counted in the common indent.
-	{
-		name: "the first line's indent common",
-		file: "blockString.ts",
-		from: "if(index !== 0 && indent < commonIndent) {",
-		to:   "if(indent < commonIndent) {",
-	},
-	// The backslash of an escaped triple quote kept in the value.
-	{
-		name: "an escaped triple quote keeping its backslash",
-		file: "lexer.ts",
-		from: "chunkStart = position + 1; // skip only slash",
-		to:   "chunkStart = position; // skip only slash",
-	},
-	// A thrown error's position: a digit after a leading 0 reported at the number's start.
-	{
-		name: "a leading zero's error at the number's start",
-		file: "lexer.ts",
-		from: "throw new Error(\n                syntaxError(\n                    body,\n                    position,\n                    `Invalid number, unexpected digit after 0:",
-		to:   "throw new Error(\n                syntaxError(\n                    body,\n                    start,\n                    `Invalid number, unexpected digit after 0:",
-	},
-	// A throw not taken: an escape graphql-js refuses read as nothing, and the parse goes on.
-	{
-		name: "an invalid escape read as nothing",
-		file: "lexer.ts",
-		from: "    throw new Error(\n        syntaxError(\n            body,\n            position,\n            `Invalid character escape sequence: \"${escaped(body.slice(position, position + 2))}\".`,\n        ),\n    );",
-		to:   "    return { value: '', size: 2 };",
-	},
-	// unexpected told which token to name, naming the current one instead (`extend thing X` names
-	// `thing`, the lookahead).
-	{
-		name: "the unexpected token not the one named",
-		file: "parser.ts",
-		from: "const token = atToken ?? this.lexer.token;",
-		to:   "const token = this.lexer.token ?? atToken;",
-	},
-	// No directives written as an empty list rather than undefined.
-	{
-		name: "no directives an empty list",
-		file: "parser.ts",
-		from: "        if(directives.length > 0) {\n            return { kind: 'List', nodes: directives };\n        }\n        return undefinedValue;",
-		to:   "            return { kind: 'List', nodes: directives };",
-	},
-	// A fragment spread without arguments written with arguments undefined, where graphql-js never
-	// writes the field.
-	{
-		name: "a spread's absent arguments written",
-		file: "parser.ts",
-		from: "                            this.node(fragmentStart, 'FragmentSpread', [\n                                child('name', name),\n                                field('directives', this.parseDirectives(false)),\n                            ]),",
-		to:   "                            this.node(fragmentStart, 'FragmentSpread', [\n                                child('name', name),\n                                field('arguments', undefinedValue),\n                                field('directives', this.parseDirectives(false)),\n                            ]),",
-	},
-	// One of the 21 directive locations forgotten.
-	{
-		name: "FRAGMENT_VARIABLE_DEFINITION no location",
-		file: "parser.ts",
-		from: "        case 'FRAGMENT_VARIABLE_DEFINITION':\n",
-		to:   "",
-	},
-}
-
 // askedCases has cohere's side write every case, and Go cohere's answer to each, returning the cases
 // file's path and the answers.
 func askedCases(test *testing.T) (string, string) {
@@ -363,7 +363,7 @@ func askedCases(test *testing.T) (string, string) {
 	directory := test.TempDir()
 	casesPath := filepath.Join(directory, "cases.txt")
 	answersPath := filepath.Join(directory, "answers.txt")
-	cohereSide(test, map[string]any{"seed": seed, "generated": generated, "cases": casesPath, "answers": answersPath})
+	cohereSide(test, cohereSideRequest{Answers: answersPath, Cases: casesPath, Generated: generated, Seed: seed})
 	answers, readError := os.ReadFile(answersPath)
 	if readError != nil {
 		test.Fatal(readError)
@@ -381,9 +381,17 @@ func askedCases(test *testing.T) (string, string) {
 	return casesPath, string(answers)
 }
 
+// cohereSideRequest is the request cohere's side decodes as its adamicRequest (testdata/cohere_side_test.go).
+type cohereSideRequest struct {
+	Answers   string `json:"answers"`
+	Cases     string `json:"cases"`
+	Generated int    `json:"generated"`
+	Seed      int64  `json:"seed"`
+}
+
 // cohereSide runs testdata/cohere_side_test.go inside cohere's graphql package, by overlay, with a
 // request.
-func cohereSide(test *testing.T, request map[string]any) {
+func cohereSide(test *testing.T, request cohereSideRequest) {
 	test.Helper()
 	directory := test.TempDir()
 	requestPath := filepath.Join(directory, "request.json")
@@ -434,7 +442,8 @@ func firstDifference(got string, want string) string {
 	}
 	gotLines, wantLines := strings.Split(got, "\n"), strings.Split(want, "\n")
 	for index := 0; index < len(gotLines) || index < len(wantLines); index++ {
-		var gotLine, wantLine string
+		var gotLine string
+		var wantLine string
 		if index < len(gotLines) {
 			gotLine = gotLines[index]
 		}
@@ -466,10 +475,11 @@ func lowered(test *testing.T, path string) *ir.Program {
 func bounded(test *testing.T, name string, arguments ...string) *exec.Cmd {
 	test.Helper()
 	// The child guard owns hang detection, including for Go test children.
+	commandArguments := arguments
 	if name == "go" && len(arguments) > 0 && arguments[0] == "test" {
-		arguments = append([]string{"test", "-timeout=0"}, arguments[1:]...)
+		commandArguments = append([]string{"test", "-timeout=0"}, arguments[1:]...)
 	}
-	return exec.Command(name, arguments...)
+	return exec.Command(name, commandArguments...)
 }
 
 func combinedOutput(command *exec.Cmd) ([]byte, error) {
@@ -482,7 +492,8 @@ func execute(test *testing.T, environment []string, name string, arguments ...st
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	runError := childguard.Run(command, childguard.Options{})

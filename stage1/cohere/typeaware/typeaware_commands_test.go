@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -48,6 +49,23 @@ func typeAwareContextCommand(callerContext context.Context, name string, args ..
 	return command
 }
 
+// typeAwareCommandWithOutput is an unstarted copy of original, with every field typeAwareRunCommandContext reads, that
+// writes its output to stdout and stderr, so a caller's command comes back from a run as it was handed over.
+func typeAwareCommandWithOutput(original *exec.Cmd, stdout, stderr io.Writer) *exec.Cmd {
+	return &exec.Cmd{
+		Path:        original.Path,
+		Args:        append([]string(nil), original.Args...),
+		Env:         original.Env,
+		Dir:         original.Dir,
+		Stdin:       original.Stdin,
+		Stdout:      stdout,
+		Stderr:      stderr,
+		ExtraFiles:  original.ExtraFiles,
+		SysProcAttr: original.SysProcAttr,
+		Err:         original.Err,
+	}
+}
+
 func typeAwareRunCommand(original *exec.Cmd) error {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), typeAwareChildLimit)
 	defer cancel()
@@ -80,7 +98,18 @@ func typeAwareRunCommandContext(callerContext context.Context, original *exec.Cm
 }
 func typeAwareKillCommandGroups() {
 	typeAwareCommandGroups.Range(func(key, _ any) bool {
-		_ = syscall.Kill(-key.(int), syscall.SIGKILL)
+		pid, isPid := key.(int)
+		if !isPid {
+			// Invariant: typeAwareRunCommandContext is the only writer of typeAwareCommandGroups, and its keys are the
+			// pids of the children it started.
+			panic(fmt.Sprintf("typeAwareCommandGroups holds a %T key, not a pid", key))
+		}
+		// A group already gone answers ESRCH: its command finished between the deadline and this kill.
+		if killError := syscall.Kill(-pid, syscall.SIGKILL); killError != nil && !errors.Is(killError, syscall.ESRCH) {
+			// Ignored: the process exits next with status 1, and stdout, where the deadline's own line went, is the
+			// only place left to say which group outlived it.
+			fmt.Fprintf(os.Stdout, "unit deadline: process group %d not killed: %v\n", pid, killError)
+		}
 		return true
 	})
 }
@@ -92,6 +121,7 @@ func typeAwareNativeBuild(source, output, archive string, sanitize bool) error {
 	if temporaryDirectoryError != nil {
 		return temporaryDirectoryError
 	}
+	// Ignored: the directory is under productDirectory, which TestMain removes whole and fails the run if it can't.
 	defer os.RemoveAll(directory)
 	request := typeAwareNativeRequest{source, output, archive, sanitize}
 	data, encodeError := json.Marshal(request)

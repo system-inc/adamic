@@ -62,7 +62,7 @@ func runInlineUnit(test *testing.T, ordinal int) {
 // Diagnostics for a test that runs long, log-only (#z9pt5mn). On Oct 16 eight shards that take about 1 s each sat
 // 60 s in one Cloud unit while nothing else in its process finished and the box ran on. Two signals tell apart what
 // could do that. A 1 s clock in the process notes every tick that arrives more than 5 s late: only a stop of the
-// whole process from outside (a freeze, a cgroup stalled in reclaim, SIGSTOP) delays it, since its goroutine needs
+// whole process from outside (a freeze, a cgroup stalled in reclaim, `SIGSTOP`) delays it, since its goroutine needs
 // nothing the tests hold. A test still running at 45 s of its own work dumps, once a process, the stack of every
 // goroutine that isn't waiting to start, which names a lock the tests share (Go's fork lock, if a child's exec hangs)
 // or the work a test is doing.

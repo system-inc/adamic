@@ -550,7 +550,8 @@ func TestPathsUnderLeavesSkippedDirectoriesUnentered(test *testing.T) {
 // An unpacked source's manifest is read as key-time work (asKeying, buildcache.Keying), as git's answers are, so a
 // traced product test from a source with no .git never records .tracked in its read set (#asrz3cy). The counting
 // wrapper puts the manifest in place only while it runs, so a read outside it, of a record or of a parent's `HEAD`,
-// finds no manifest and fails. Mutant: readManifest's reads not wrapped. Not parallel: asKeying.
+// finds no manifest and fails. Mutant: readManifest's reads not wrapped.
+// Not parallel: it swaps the package variable asKeying, which every test reading a manifest goes through.
 func TestManifestIsReadAsKeying(test *testing.T) {
 	checkout := checkout(test)
 	source := unpack(test, checkout, true)

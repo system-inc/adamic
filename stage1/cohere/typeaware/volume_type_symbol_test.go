@@ -121,6 +121,8 @@ func typeSymbolNativeSpec(
 		}
 		started := time.Now()
 		typeSymbolCommandError := typeSymbolCommand(repository, stage0, args...)
+		// Ignored: the line is a timing note for whoever reads the test's output and decides nothing; the build's own
+		// error is returned below.
 		fmt.Printf("typeSymbol-build %s cold=%.6fs\n", name, time.Since(started).Seconds())
 		return typeSymbolCommandError
 	}
@@ -172,8 +174,11 @@ func TestVolumeTypeSymbolUnion(test *testing.T) {
 }
 
 func typeSymbolSurvived(observed, truth result) error {
-	if observed.err != nil || len(observed.stderr) != 0 {
-		return fmt.Errorf("mutant execution: %v %s", observed.err, observed.stderr)
+	if observed.err != nil {
+		return fmt.Errorf("mutant execution: %w %s", observed.err, observed.stderr)
+	}
+	if len(observed.stderr) != 0 {
+		return fmt.Errorf("mutant execution: %s", observed.stderr)
 	}
 	if bytes.Equal(observed.stdout, truth.stdout) {
 		return fmt.Errorf("type-symbol checker question mutant survived")
@@ -314,7 +319,8 @@ func typeSymbolTruth(harness *harness, oracle string, paths []string, manifest s
 func TestVolumeTypeSymbol_000(test *testing.T) {
 	test.Parallel()
 	if selector := os.Getenv("ADAMIC_TEST_SHARD"); selector != "" {
-		var index, n int
+		var index int
+		var n int
 		if _, scanError := fmt.Sscanf(
 			selector,
 			"%d/%d",
@@ -361,11 +367,16 @@ func TestVolumeTypeSymbolCommandDeadline(test *testing.T) {
 	)
 	defer cancel()
 	command.Env = append(os.Environ(), "ADAMIC_TYPE_SYMBOL_DEADLINE_CHILD=1")
-	started := time.Now()
-	if runError := command.Run(); runError == nil {
+	runError := command.Run()
+	if runError == nil {
 		test.Fatal("deadline child escaped cancellation")
 	}
-	if time.Since(started) > 3*time.Second {
-		test.Fatal("deadline failed to bound child")
+	// The child sleeps 30 s and then exits 0, so ending by SIGKILL is the deadline's Cancel at work, and nothing else.
+	if command.ProcessState == nil {
+		test.Fatalf("deadline child never started: %v", runError)
+	}
+	status, isWaitStatus := command.ProcessState.Sys().(syscall.WaitStatus)
+	if !isWaitStatus || !status.Signaled() || status.Signal() != syscall.SIGKILL {
+		test.Fatalf("deadline failed to bound child: %v", runError)
 	}
 }

@@ -219,7 +219,8 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		return typeAwareBuild(harness, stage0, "suite", entry, normal(harness), false)
 	}
 	// Common products are ready before any case deadline starts.
-	var readyNormal, readySanitized string
+	var readyNormal string
+	var readySanitized string
 	var builds sync.WaitGroup
 	builds.Add(3)
 	go func() { defer builds.Done(); typeAwareStage0(h) }()
@@ -228,7 +229,8 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	builds.Wait()
 	normal = func(*harness) string { return readyNormal }
 	sanitized = func(*harness) string { return readySanitized }
-	var readyBinary, readyOptimized string
+	var readyBinary string
+	var readyOptimized string
 	builds.Add(2)
 	go func() { defer builds.Done(); readyBinary = binary(h) }()
 	go func() { defer builds.Done(); readyOptimized = optimized(h) }()

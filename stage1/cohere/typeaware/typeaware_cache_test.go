@@ -27,7 +27,7 @@ func typeAwareBuildSetting(name string) string {
 	return ""
 }
 
-// typeAwareBuildSettings are names as toolchain.Env sets them, each NAME=value, for a key's Flags.
+// typeAwareBuildSettings are names as toolchain.Env sets them, each `NAME=value`, for a key's Flags.
 func typeAwareBuildSettings(names ...string) []string {
 	settings := make([]string, 0, len(names))
 	for _, name := range names {
@@ -78,8 +78,9 @@ func typeAwareSharedInputs(key string) buildcache.Inputs {
 
 // Every key whose go build runs cgo names the compiler that build runs: Env's clang where the caller sets no CC, and
 // the caller's where it does, so a changed compiler misses. The shared products, the volume guard's and the volume
-// profile's (controls and corpus) are each asked. Not parallel: it sets CC. Mutant: the caller's CC in the key, which
-// is empty on a Loom box while cgo runs clang.
+// profile's (controls and corpus) are each asked. Mutant: the caller's CC in the key, which is empty on a Loom box
+// while cgo runs clang.
+// Not parallel: it sets CC, which toolchain.Env reads for every key and build in the process.
 func TestTypeAwareKeysNameTheBuildsCompiler(test *testing.T) {
 	keys := []struct {
 		name   string

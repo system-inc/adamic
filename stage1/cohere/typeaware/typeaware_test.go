@@ -71,9 +71,6 @@ type harness struct {
 func (typeawareHarness *harness) run(name string, command *exec.Cmd) result {
 	typeawareHarness.t.Helper()
 	typeawareHarness.next++
-	if command.Dir == "" {
-		command.Dir = typeawareHarness.repository
-	}
 	stem := filepath.Join(
 		typeawareHarness.directory,
 		fmt.Sprintf("%03d-%s", typeawareHarness.next, strings.ReplaceAll(name, "/", "-")),
@@ -82,27 +79,33 @@ func (typeawareHarness *harness) run(name string, command *exec.Cmd) result {
 	if createError != nil {
 		typeawareHarness.t.Fatal(createError)
 	}
+	// Ignored: the command writes through its own copy of the descriptor, and its output is read back by name below,
+	// so closing this copy can lose nothing.
 	defer out.Close()
 	report, createError := os.Create(stem + ".stderr")
 	if createError != nil {
 		typeawareHarness.t.Fatal(createError)
 	}
+	// Ignored: as out's, the command's own descriptor holds what it wrote, and the output is read back by name.
 	defer report.Close()
-	command.Stdout = out
-	command.Stderr = report
+	// The run is a copy, so the caller's command comes back as it was handed over.
+	prepared := typeAwareCommandWithOutput(command, out, report)
+	if prepared.Dir == "" {
+		prepared.Dir = typeawareHarness.repository
+	}
 	if typeawareHarness.parallel {
-		environment := command.Env
+		environment := slices.Clone(prepared.Env)
 		if environment == nil {
 			environment = os.Environ()
 		}
-		command.Env = append(environment, "GOMAXPROCS=1")
+		prepared.Env = append(environment, "GOMAXPROCS=1")
 	}
 	started := time.Now()
 	var runError error
 	if typeawareHarness.sharedSetup {
-		runError = typeAwareRunBuildCommand(command)
+		runError = typeAwareRunBuildCommand(prepared)
 	} else {
-		runError = typeAwareRunCommand(command)
+		runError = typeAwareRunCommand(prepared)
 	}
 	elapsed := time.Since(started)
 	typeawareHarness.t.Logf("phase command %s %.6fs", name, elapsed.Seconds())
@@ -372,8 +375,12 @@ func typeAwareNativeKey(kind, source, archive string, sanitize bool) (string, er
 var typeAwareArchiveDigests sync.Map
 
 func typeAwareArchiveDigest(archive string) (string, error) {
-	if digest, ok := typeAwareArchiveDigests.Load(archive); ok {
-		return digest.(string), nil
+	if stored, ok := typeAwareArchiveDigests.Load(archive); ok {
+		digest, isDigest := stored.(string)
+		if !isDigest {
+			return "", fmt.Errorf("typeAwareArchiveDigests holds a %T for %s, not a digest", stored, archive)
+		}
+		return digest, nil
 	}
 	data, readError := os.ReadFile(archive)
 	if readError != nil {
@@ -398,7 +405,8 @@ func TestTypeAwareKeysCarryNoMachinePath(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	var natives, lowered []string
+	var natives []string
+	var lowered []string
 	for _, machine := range []string{test.TempDir(), test.TempDir()} {
 		// Where the archive product sits under this machine's ADAMIC_BUILD_CACHE_DIR, and where its checkout is.
 		archive := filepath.Join(machine, "cache", "local", "d91f8adc3a72", "checker.a")
@@ -679,8 +687,16 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 			!bytes.Contains(truth.stdout, []byte("is string instead.")) {
 			test.Fatal("nonempty union/string controls missing")
 		}
-		var generatedFindings, generatedQueries int
-		fmt.Sscanf(summary(truth.stdout), "findings %d queries %d", &generatedFindings, &generatedQueries)
+		var generatedFindings int
+		var generatedQueries int
+		if _, scanError := fmt.Sscanf(
+			summary(truth.stdout),
+			"findings %d queries %d",
+			&generatedFindings,
+			&generatedQueries,
+		); scanError != nil {
+			test.Fatalf("generated summary %q: %v", summary(truth.stdout), scanError)
+		}
 		if generatedFindings < 20 || generatedQueries < 35 {
 			test.Fatalf("generated coverage too small: %s", summary(truth.stdout))
 		}
@@ -888,68 +904,67 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 			harness.t.Fatal(sixFindingUnionError)
 		}
 	})
-	{
-		for _, corpus := range []struct{ name, config, manifest string }{
-			{"compiler", compilerConfiguration, compilerManifest},
-			{"generated", configuration, manifest},
-		} {
-			for round := 1; round <= 3; round++ {
-				files := generatedPaths
-				if corpus.name == "compiler" {
-					files = paths
-				}
-				name := fmt.Sprintf("bench/%s-%d", corpus.name, round)
-				ids := sixIDs(name, files)
-				if rounds != 3 || len(paths) == 0 {
-					ids = nil
-				}
-				expected = append(expected, ids...)
-				add(name, ids, func(harness *harness) {
-					if rounds != 3 || len(paths) == 0 {
-						harness.t.Skip("set ADAMIC_TYPESCRIPT_SOURCE and ADAMIC_TYPEAWARE_BENCH=1")
-					}
-					test := harness.t
-					// Alternate order to avoid always assigning one implementation the warm cache.
-					binaries := []string{oracle, optimized(harness)}
-					if round%2 == 0 {
-						binaries[0], binaries[1] = binaries[1], binaries[0]
-					}
-					var expected []byte
-					for _, binary := range binaries {
-						command := exec.Command(binary, corpus.config, corpus.manifest, "--count")
-						command.Env = append(os.Environ(), "ADAMIC_TSGO_TIMING=1")
-						result := harness.must(
-							fmt.Sprintf("bench-%s-%d-%s", corpus.name, round, filepath.Base(binary)),
-							command,
-						)
-						if expected != nil && !bytes.Equal(expected, result.stdout) {
-							test.Fatal("timed finding counts differ")
-						}
-						expected = result.stdout
-						var findings, queries int
-						if _, scanError := fmt.Sscanf(
-							string(result.stdout),
-							"findings %d queries %d",
-							&findings,
-							&queries,
-						); scanError != nil {
-							test.Fatal(scanError)
-						}
-						test.Logf(
-							"%s round %d %s: %.6fs %.2f findings/s findings=%d queries=%d; %s",
-							corpus.name,
-							round,
-							filepath.Base(binary),
-							result.elapsed.Seconds(),
-							float64(findings)/result.elapsed.Seconds(),
-							findings,
-							queries,
-							strings.TrimSpace(string(result.stderr)),
-						)
-					}
-				})
-
+	for _, corpus := range []struct{ name, config, manifest string }{
+		{"compiler", compilerConfiguration, compilerManifest},
+		{"generated", configuration, manifest},
+	} {
+		for round := 1; round <= 3; round++ {
+			files := generatedPaths
+			if corpus.name == "compiler" {
+				files = paths
 			}
+			name := fmt.Sprintf("bench/%s-%d", corpus.name, round)
+			ids := sixIDs(name, files)
+			if rounds != 3 || len(paths) == 0 {
+				ids = nil
+			}
+			expected = append(expected, ids...)
+			add(name, ids, func(harness *harness) {
+				if rounds != 3 || len(paths) == 0 {
+					harness.t.Skip("set ADAMIC_TYPESCRIPT_SOURCE and ADAMIC_TYPEAWARE_BENCH=1")
+				}
+				test := harness.t
+				// Alternate order to avoid always assigning one implementation the warm cache.
+				binaries := []string{oracle, optimized(harness)}
+				if round%2 == 0 {
+					binaries[0], binaries[1] = binaries[1], binaries[0]
+				}
+				var expected []byte
+				for _, binary := range binaries {
+					command := exec.Command(binary, corpus.config, corpus.manifest, "--count")
+					command.Env = append(os.Environ(), "ADAMIC_TSGO_TIMING=1")
+					result := harness.must(
+						fmt.Sprintf("bench-%s-%d-%s", corpus.name, round, filepath.Base(binary)),
+						command,
+					)
+					if expected != nil && !bytes.Equal(expected, result.stdout) {
+						test.Fatal("timed finding counts differ")
+					}
+					expected = result.stdout
+					var findings int
+					var queries int
+					if _, scanError := fmt.Sscanf(
+						string(result.stdout),
+						"findings %d queries %d",
+						&findings,
+						&queries,
+					); scanError != nil {
+						test.Fatal(scanError)
+					}
+					test.Logf(
+						"%s round %d %s: %.6fs %.2f findings/s findings=%d queries=%d; %s",
+						corpus.name,
+						round,
+						filepath.Base(binary),
+						result.elapsed.Seconds(),
+						float64(findings)/result.elapsed.Seconds(),
+						findings,
+						queries,
+						strings.TrimSpace(string(result.stderr)),
+					)
+				}
+			})
+
 		}
 	}
 	return finish(paths, rounds == 3 && len(paths) != 0)

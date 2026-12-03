@@ -3,15 +3,11 @@ package cssnumbers
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"github.com/system-inc/adamic/internal/childguard"
 	"github.com/system-inc/adamic/stage1/cohere/cssnumbers/oracles"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 )
@@ -25,52 +21,6 @@ type run struct {
 	stdout   []byte
 	stderr   []byte
 	exitCode int
-}
-
-// bounded configures a child command; Run and CombinedOutput below guard its output progress.
-// Silent builds and buffered children use childguard's 30-minute FirstOutput window;
-// after output starts, the default two-minute Stall allows over 3x the measured loaded gaps.
-func bounded(test *testing.T, name string, arguments ...string) *exec.Cmd {
-	test.Helper()
-	command := exec.Command(name, arguments...)
-	test.Cleanup(func() {
-		if command.Process != nil && command.ProcessState == nil {
-			_ = syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
-		}
-	})
-	return command
-}
-
-func execute(test *testing.T, environment []string, name string, arguments ...string) run {
-	test.Helper()
-	command := bounded(test, name, arguments...)
-	if environment != nil {
-		command.Env = append(os.Environ(), environment...)
-	}
-	var stdout, stderr bytes.Buffer
-	command.Stdout = &stdout
-	command.Stderr = &stderr
-	runError := childguard.Run(command, childguard.Options{})
-	var exitError *exec.ExitError
-	if runError != nil && !errors.As(runError, &exitError) {
-		test.Fatalf("running %s: %v", name, runError)
-	}
-	return run{stdout: stdout.Bytes(), stderr: stderr.Bytes(), exitCode: command.ProcessState.ExitCode()}
-}
-
-// onNode runs a program's source on Node, through the oracle's runner, with its arguments.
-func onNode(test *testing.T, path string, arguments ...string) run {
-	test.Helper()
-	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle", "node.mjs"))
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	return execute(
-		test,
-		nil,
-		"node",
-		append([]string{"--disable-warning=ExperimentalWarning", runner, path}, arguments...)...,
-	)
 }
 
 // numbersCorpus preserves the original enumeration, including duplicate texts as distinct cases.
@@ -118,9 +68,15 @@ func prepareCSSNumbersSetup(test *testing.T) {
 		// Only what every unit reads is fetched here; the port's and each mutant's products wait for the units that
 		// read them (numbersPrepareUnitProducts).
 		goBinary := numbersPreparedOracle(test)
-		main, _ := filepath.Abs("main.ts")
+		main, absolutePathError := filepath.Abs("main.ts")
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
+		}
 		library := os.Getenv("ADAMIC_CSSNUMBERS_LIBRARY")
-		script, _ := filepath.Abs("testdata/library.mjs")
+		script, absolutePathError := filepath.Abs("testdata/library.mjs")
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
+		}
 		goIdentity := numbersOracleIdentity(test, goBinary)
 		libraryIdentity := ""
 		if library != "" {
@@ -239,7 +195,10 @@ func prepareCSSNumbersSetup(test *testing.T) {
 					command = numbersPreparedNative(test, -1, false)
 					args = []string{"--batch", cases}
 				case "Node":
-					runner, _ := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+					runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+					if absolutePathError != nil {
+						test.Fatal(absolutePathError)
+					}
 					command = "node"
 					args = []string{"--disable-warning=ExperimentalWarning", runner, main, "--batch", cases}
 				case "Prettier":

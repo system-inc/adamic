@@ -140,6 +140,6 @@ func TestVolumeProfilePartition(test *testing.T) {
 		}
 	}
 	for _, row := range expected {
-		test.Log(fmt.Sprintf("%s -> %s", row.check, row.owner))
+		test.Logf("%s -> %s", row.check, row.owner)
 	}
 }

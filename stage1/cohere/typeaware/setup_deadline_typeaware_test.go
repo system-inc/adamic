@@ -45,6 +45,7 @@ func TestTypeAwareUnitDeadline(test *testing.T) {
 	}
 	for _, mode := range []string{"quick", "slow"} {
 		test.Run(mode, func(test *testing.T) {
+			test.Parallel()
 			marker := filepath.Join(test.TempDir(), "marker")
 			timeoutContext, cancel := context.WithTimeout(context.Background(), typeAwareChildLimit)
 			defer cancel()

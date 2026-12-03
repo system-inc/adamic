@@ -287,9 +287,10 @@ func volumeGuardProduct(harness *volumeGuardHarness, name string) string {
 			defer cancel()
 			command.Dir = harness.repository
 			command.Env = append(command.Env, "PWD="+harness.repository)
-			output, volumeGuardOutputError := volumeGuardOutput(command)
-			if volumeGuardOutputError != nil {
-				return fmt.Errorf("stage0: %w: %s", volumeGuardOutputError, output)
+			var output bytes.Buffer
+			command.Stdout, command.Stderr = &output, &output
+			if volumeGuardExecuteError := volumeGuardExecute(command); volumeGuardExecuteError != nil {
+				return fmt.Errorf("stage0: %w: %s", volumeGuardExecuteError, output.Bytes())
 			}
 			return nil
 		})
@@ -457,13 +458,17 @@ func volumeGuardCommand(parent context.Context, name string, args ...string) (*e
 		}
 		return killError
 	}
-	// No WaitDelay: exec reads volumeGuardOutput's buffer to its end, where one closed it a second after go exited and
+	// No WaitDelay: exec reads the stage 0 build's output buffer to its end, where one closed it a second after go exited and
 	// failed a build that had finished but was slow to drain under load (#n3gk22h's shape). Not childguard.Capture,
 	// which has no Started: volumeGuardUnitContext's cook kills the groups volumeGuardExecute registers before it exits
 	// the process, and a group it couldn't register would outlive the exit. go waits for the compilers it starts before
 	// it exits, so nothing holds a pipe after it, and the cook or the unit's ceiling ends a wait on one that did.
 	return command, cancel
 }
+
+// volumeGuardRun runs a copy of original under the guard's deadline, with its output kept in the harness's directory.
+//
+// Mutates: harness its run counter, which numbers each command's log files so no two runs write the same ones.
 func volumeGuardRun(harness *volumeGuardHarness, name string, original *exec.Cmd) result {
 	harness.t.Helper()
 	command, cancel := volumeGuardCommand(harness.ctx, original.Path, original.Args[1:]...)
@@ -482,11 +487,14 @@ func volumeGuardRun(harness *volumeGuardHarness, name string, original *exec.Cmd
 	if createError != nil {
 		harness.t.Fatal(createError)
 	}
+	// Ignored: the command writes through its own copy of the descriptor, and its output is read back by name below,
+	// so closing this copy can lose nothing.
 	defer out.Close()
 	report, createError := os.Create(stem + ".stderr")
 	if createError != nil {
 		harness.t.Fatal(createError)
 	}
+	// Ignored: as out's, the command's own descriptor holds what it wrote, and the output is read back by name.
 	defer report.Close()
 	command.Stdout, command.Stderr = out, report
 	started := time.Now()
@@ -525,12 +533,6 @@ func volumeGuardExecute(command *exec.Cmd) error {
 	defer volumeGuardCommandGroups.Delete(command.Process.Pid)
 	return command.Wait()
 }
-func volumeGuardOutput(command *exec.Cmd) ([]byte, error) {
-	var output bytes.Buffer
-	command.Stdout, command.Stderr = &output, &output
-	volumeGuardExecuteError := volumeGuardExecute(command)
-	return output.Bytes(), volumeGuardExecuteError
-}
 
 // Cover time spent hashing cache inputs or waiting on a product lock as well as
 // child commands. A cooked unit kills all this split's active process groups.
@@ -541,9 +543,21 @@ func volumeGuardUnitContext(name string) (context.Context, context.CancelFunc) {
 			return
 		}
 		volumeGuardCommandGroups.Range(func(pid, value any) bool {
-			_ = syscall.Kill(-pid.(int), syscall.SIGKILL)
+			leader, isPid := pid.(int)
+			if !isPid {
+				// Invariant: volumeGuardExecute is the only writer of volumeGuardCommandGroups, and its keys are the
+				// pids of the children it started.
+				panic(fmt.Sprintf("volumeGuardCommandGroups holds a %T key, not a pid", pid))
+			}
+			// A group already gone answers ESRCH: its command finished between the deadline and this kill.
+			if killError := syscall.Kill(-leader, syscall.SIGKILL); killError != nil && killError != syscall.ESRCH {
+				// Ignored: the process exits next with status 124, and stderr is the only place left to say which
+				// group outlived it.
+				fmt.Fprintf(os.Stderr, "cooked: process group %d not killed: %v\n", leader, killError)
+			}
 			return true
 		})
+		// Ignored: the process exits next with status 124, and stderr is the only place left to say which unit ran out.
 		fmt.Fprintf(os.Stderr, "cooked: %s exceeded 90s (over budget)\n", name)
 		os.Exit(124)
 	})

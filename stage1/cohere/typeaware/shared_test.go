@@ -30,12 +30,14 @@ type product struct {
 func TestMain(suite *testing.M) {
 	directory, temporaryDirectoryError := os.MkdirTemp("", "typeaware-products-")
 	if temporaryDirectoryError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, temporaryDirectoryError)
 		os.Exit(1)
 	}
 	productDirectory = directory
 	code := suite.Run()
 	if removeError := os.RemoveAll(directory); removeError != nil {
+		// Ignored: exit 1 below already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, removeError)
 		code = 1
 	}
@@ -44,7 +46,11 @@ func TestMain(suite *testing.M) {
 
 func sharedProduct(key string, build func(string) (string, error)) (string, error) {
 	stored, _ := products.LoadOrStore(key, &product{})
-	value := stored.(*product)
+	value, isProduct := stored.(*product)
+	if !isProduct {
+		// Invariant: sharedProduct is the only writer of products, and it stores only *product.
+		panic(fmt.Sprintf("products holds a %T for %s, not a product", stored, key))
+	}
 	value.once.Do(func() {
 		directory, temporaryDirectoryError := os.MkdirTemp(productDirectory, "product-")
 		if temporaryDirectoryError != nil {
@@ -64,19 +70,27 @@ func buildProduct(test *testing.T, name string, command *exec.Cmd, directory str
 	if createError != nil {
 		return createError
 	}
+	// Ignored: the build writes through its own copy of the descriptor, and a failure's log is read back by name, so
+	// closing this copy can lose nothing.
 	defer stdout.Close()
 	stderr, createError := os.Create(filepath.Join(directory, "build.stderr"))
 	if createError != nil {
 		return createError
 	}
+	// Ignored: as stdout's, the build's own descriptor holds what it wrote, and the log is read back by name.
 	defer stderr.Close()
-	command.Stdout, command.Stderr = stdout, stderr
 	started := time.Now()
-	typeAwareRunBuildCommandError := typeAwareRunBuildCommand(command)
+	typeAwareRunBuildCommandError := typeAwareRunBuildCommand(typeAwareCommandWithOutput(command, stdout, stderr))
 	test.Logf("phase command %s %.6fs", name, time.Since(started).Seconds())
 	if typeAwareRunBuildCommandError != nil {
-		out, _ := os.ReadFile(stdout.Name())
-		report, _ := os.ReadFile(stderr.Name())
+		out, readError := os.ReadFile(stdout.Name())
+		if readError != nil {
+			return fmt.Errorf("%s: %w (its stdout unread: %w)", name, typeAwareRunBuildCommandError, readError)
+		}
+		report, readError := os.ReadFile(stderr.Name())
+		if readError != nil {
+			return fmt.Errorf("%s: %w\n%s\n(its stderr unread: %w)", name, typeAwareRunBuildCommandError, out, readError)
+		}
 		return fmt.Errorf("%s: %w\n%s\n%s", name, typeAwareRunBuildCommandError, out, report)
 	}
 	return nil
@@ -97,17 +111,6 @@ func (typeawareHarness *harness) stage0() string {
 		typeawareHarness.t.Fatal(cachedTypeAwareProductError)
 	}
 	return path
-}
-
-// A child has its own logs, sources and counter. Sharing h.t or h.next would
-// race as soon as parallel subtests start.
-func (typeawareHarness *harness) child(test *testing.T) *harness {
-	test.Helper()
-	directory := filepath.Join(typeawareHarness.directory, filepath.Base(test.Name()))
-	if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
-		test.Fatal(createDirectoryError)
-	}
-	return &harness{t: test, repository: typeawareHarness.repository, directory: directory, parallel: true}
 }
 
 // Check publication, key isolation and error propagation under the concurrency

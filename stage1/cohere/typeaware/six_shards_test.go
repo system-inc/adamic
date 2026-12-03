@@ -154,11 +154,13 @@ func sixRunShards(test *testing.T, h *harness, expected []string, shards []sixSh
 		}
 		unit := fmt.Sprintf("shard-%0*d", width, shardIndex)
 		test.Run(unit, func(test *testing.T) {
+			test.Parallel()
 			// Only matching Go -run subtests enter here. Validate their executed union,
 			// while the independent complete-plan union above always covers every case.
+			mutex.Lock()
 			admittedIDs = append(admittedIDs, shard.ids...)
 			admitted++
-			test.Parallel()
+			mutex.Unlock()
 			started := time.Now()
 			defer func() {
 				elapsed := time.Since(started)
@@ -334,7 +336,7 @@ func TestSixShardPlantedDisagreement(test *testing.T) {
 	}
 	test.Parallel()
 	for index := 0; index < testSixShardPlantedDisagreementShards; index++ {
-		// Not parallel within the parent: a parallel subtest queues behind every waiting test in the unit, and that
+		// Not parallel: the unit's parallel slots, where a parallel subtest queues behind every waiting test, and that
 		// wait counts as the parent's own time (99.6 s alone on one core, Home, for four subtests of 0.03 s each).
 		test.Run(fmt.Sprintf("shard-%03d", index), func(test *testing.T) {
 			for _, gate := range []bool{false, true} {

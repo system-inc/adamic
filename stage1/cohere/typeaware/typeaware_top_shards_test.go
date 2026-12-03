@@ -47,7 +47,11 @@ func newTypeAwarePlan(
 func typeAwareTopPlan(test *testing.T, key string) *typeAwarePlan {
 	test.Helper()
 	stored, _ := typeAwarePlans.LoadOrStore(key, &typeAwarePlanEntry{})
-	entry := stored.(*typeAwarePlanEntry)
+	entry, isEntry := stored.(*typeAwarePlanEntry)
+	if !isEntry {
+		// Invariant: typeAwareTopPlan is the only writer of typeAwarePlans, and it stores only *typeAwarePlanEntry.
+		test.Fatalf("plan %s: typeAwarePlans holds a %T, not a plan entry", key, stored)
+	}
 	entry.once.Do(func() {
 		// Any selected shard prepares this plan once per process, without a
 		// setup watchdog. Its own-work deadline starts after preparation.
