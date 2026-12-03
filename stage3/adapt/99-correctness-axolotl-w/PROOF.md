@@ -1,5 +1,7 @@
 # 99w proofs
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-w/provenance.json.
+
 The base and ordinary compiler are unmodified main a28effb2c. No compiler overlay,
 refusal suppression, backend change or partial-root fallback is used.
 provenance.json retains the full commit and exact compiler binary hashes.

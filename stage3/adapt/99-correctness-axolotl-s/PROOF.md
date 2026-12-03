@@ -1,5 +1,7 @@
 # 99s initial proofs (historical)
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-s/direct-mutant-result.json.
+
 The queue amendment has separate current evidence in [QUEUE-BOX-PROOF.md](QUEUE-BOX-PROOF.md).
 
 Base: b729c7e07010fe6db34c6afc1d11c8ca63a86ae3. The new branch has one commit

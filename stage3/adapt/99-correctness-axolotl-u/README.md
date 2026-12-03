@@ -1,5 +1,7 @@
 # 99u: false Debug.type claims leave
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-u/provenance.json.
+
 Task #b5w3ycg. Amended Node parameter ruling is recorded at the end.
 Branch base: main `9a56f1c0760b444f1de85ccb4d44a9713a5d4d1e`.
 Combined-stack oracle source base: main `31d7a244808fa8092643926d21ab9d310a54cce3`.

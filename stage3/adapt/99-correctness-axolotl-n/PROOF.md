@@ -1,5 +1,7 @@
 # 99n proof
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-n/compiler-provenance.json.
+
 All required checks pass for the single kept site, H10 / CW157. The other 25 requested sites are dropped and remain unchanged. See [sites.json](sites.json) for every ID, [trial-deltas.json](trial-deltas.json) for independent proposal effects, and [CENSUS.md](CENSUS.md) for every declaration's next stop.
 
 The final compiler base is main `ab8a85bebf2a14a06fa8c3c4ca8cc93201a2309f`. Work started on `529b6fdb427a7fa7ccd9bdf58d4347e72e49f16c`; main advanced with three Lower commits. The branch was fast-forwarded, both proof binaries were rebuilt, and all six census measurements plus the individual checker trials were rerun. No stage3, setup, source pin or Go workspace input changed between those main commits. `compiler-provenance.json` records the exact commits and binary, adapter and pin hashes.

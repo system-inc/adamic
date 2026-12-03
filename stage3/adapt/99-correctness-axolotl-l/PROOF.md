@@ -1,5 +1,7 @@
 # 99l proof
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-l/comparison.json.
+
 All required checks passed. Exact type and census commands and exits are in
 measurements.json. Compiler build provenance and hashes are in
 compiler-provenance.json. Full logs are retained as .gz files.

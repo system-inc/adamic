@@ -1,5 +1,7 @@
 # getAllKeys proof
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-core-getallkeys/provenance.json.
+
 Base: origin/main e8fc6350f0378eeadb866c4a41ef8eaf9638f8e9. TypeScript 6.0.3: 050880ce59e30b356b686bd3144efe24f875ebc8. Checkpoint 0988e806b was plainly pushed to typescript/core-getallkeys-checkpoint-20261107 after both full applies passed; the requested final branch retains one commit on main, with no force push.
 
 | Proof item | Result |

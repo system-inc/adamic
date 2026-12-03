@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-u/provenance.json.
+
 The final Node-parameter amendment and its current evidence are in the last section. Earlier proof sections and artifacts describe the original 99u versions explicitly bound there.
 
 # 99u proofs and commands

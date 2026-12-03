@@ -1,5 +1,7 @@
 # or predicate helpers
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-core-or-predicate/owner-search.json.
+
 Implementation and proof result for task 1w5bve2. The adaptation is built and its stock
 TypeScript checks pass. Backend witness acceptance remains blocked on main;
 this branch must not be described as a completed proof or accepted adaptation.

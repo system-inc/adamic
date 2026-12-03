@@ -1,5 +1,7 @@
 # Host errors and bounded byte reads
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/47-host-errors/evidence/.
+
 Adaptation 47 adds `src/compiler/hostErrors.ts` to the external TypeScript
 6.0.3 tree, rewrites two caught-property reads, and adds seven BOM assertions
 in sys.ts. Four caught-property sites are deliberately declined. No checker

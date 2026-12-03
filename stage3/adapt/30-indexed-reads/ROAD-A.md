@@ -1,5 +1,7 @@
 # getOwnValues road (a), Step A complete
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/30-indexed-reads/SHA256SUMS.
+
 Do not build Step B. The whole-lane count contains **445 sparse-array calls**,
 and checked native cannot hold the required hole: the id write stops at
 `a[5] = "x"`, before filter, with exit 70. This fails the explicit admission

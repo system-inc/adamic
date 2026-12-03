@@ -1,5 +1,7 @@
 # 99r: SortedArray mints and truthful concatenate callers
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-r/main-runtime-proof.json.
+
 Base: origin/typescript/core-typeonly-adapt at
 b729c7e07010fe6db34c6afc1d11c8ca63a86ae3 (99q, on 99m and 99l).
 Task #b5w3ycg, Adamic's ruling. Only this new adaptation directory is changed.

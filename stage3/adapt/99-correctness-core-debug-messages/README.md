@@ -1,5 +1,7 @@
 # debug.ts lazy assertion failure messages
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-core-debug-messages/ownership-audit.json.
+
 Task b5w3ycg, Adamic's Nov 7 19:16Z road (b), ruled JavaScript-changing.
 Base: origin/main d15620712c459baf72b3d359c1829df8d0808fda.
 TypeScript 6.0.3: 050880ce59e30b356b686bd3144efe24f875ebc8.

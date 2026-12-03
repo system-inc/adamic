@@ -1,5 +1,7 @@
 # getOwnValues measurement, task b5w3ycg
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/30-indexed-reads/SHA256SUMS.
+
 The 73 roots reach core.ts:1326:26 only after elementAt's wall is past.
 This task leaves elementAt unchanged. The ordinary binder results below retain
 any earlier wall; extracted-owner probes are separately labelled and do not

@@ -1,5 +1,7 @@
 # Complete lane count on main 698965fe6
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-core-extend/COUNT.json.
+
 One bounded run of the unchanged whole-lane oracle passed in 604.846 seconds.
 The normal API, test-count, baseline and failure guards all passed: 106366 passes,
 one sanctioned API failure, zero skips. Its complete test-identity multiset and

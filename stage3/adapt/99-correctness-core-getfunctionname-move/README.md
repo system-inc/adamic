@@ -1,5 +1,7 @@
 # getFunctionName belongs to its compatibility user
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-core-getfunctionname-move/SHA256SUMS.
+
 Complete. JavaScript-changing, Adamic task b5w3ycg, Nov 7 22:06:52Z and the
 subsequent explicit replay-pin ruling, Compiler accepts under the delegation.
 This head includes finished cast-message head `aeeb9326bc1dc47ed53074d5b5db454cbc10f2cb` on road (b)'s cut 2a95448b.

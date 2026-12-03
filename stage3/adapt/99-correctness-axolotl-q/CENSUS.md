@@ -1,5 +1,7 @@
 # 99q compiler census
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-q/comparison.json.
+
 The ordinary unmodified main compiler at d40c2470e measured all 79 TypeScript
 compiler roots independently on the complete accepted stack. The measured src
 tree is byte-identical to full apply; comparison.json verifies every file.

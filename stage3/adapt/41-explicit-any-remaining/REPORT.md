@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/41-explicit-any-remaining/evidence/.
+
 Historical report, superseded for void on October 8: all 15 void rewrites are
 dropped as a compiler lesson. Current adaptation 41 retains its type edits.
 See README.md for the ruling and preserved source sites.

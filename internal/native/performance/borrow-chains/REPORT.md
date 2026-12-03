@@ -124,8 +124,9 @@ parsing and rule execution are included. `--count` here selects findings-only
 output; timed binaries have no ADAMIC_COUNT or visit instrumentation. Separate
 untimed binaries use ADAMIC_COUNT and a counter inserted into the generated
 recursive visit function. The exact complete clang command lines, including every
-runtime translation unit, are in [clang-commands.txt](evidence/clang-commands.txt)
-and [clang-commands.json](evidence/clang-commands.json). PATH resolves clang to
+runtime translation unit, are in [clang-commands.txt](evidence/clang-commands.txt);
+the JSON copy was removed Dec 3, in git history at
+internal/native/performance/borrow-chains/evidence/clang-commands.json. PATH resolves clang to
 `/workspace/adamic-tools/llvm/bin/clang`.
 
 | Metric | Before | After | Go |
@@ -150,9 +151,9 @@ Machine: Linux x86_64, AMD EPYC 7763, Go 1.27.1, Node 24.19.0, nproc 5,
 cgroup CPU quota 400000/100000 (four CPUs). No affinity or frequency pinning.
 Load averages before timing: 1.30/2.94/2.23; after: 1.20/2.79/2.19. No task
 compilation or tests ran during the timing rounds. The redundant recursive
-submodule fetch was stopped before timing. Raw five samples are in
-[timing.json](evidence/timing.json); full parity hashes are in
-[parity.json](evidence/parity.json).
+submodule fetch was stopped before timing. The raw five samples and the full
+parity hashes were removed Dec 3, in git history at
+internal/native/performance/borrow-chains/evidence/ (timing.json, parity.json).
 
 ## Which compiler work remains
 
@@ -231,7 +232,8 @@ removing 514 retains and 509 releases with zero rises and identical allocation,
 free, peak-live and region counts; see
 [current-main-fixture-counts.csv](evidence/current-main-fixture-counts.csv).
 The additional changed row is the newly landed devirtualize fixture. Its current-main
-baseline is retained in [current-main-counts-before.md](evidence/current-main-counts-before.md).
+baseline was removed Dec 3, in git history at
+internal/native/performance/borrow-chains/evidence/current-main-counts-before.md.
 Run `python3 tools/count-mutant.py /path/to/checkout` with the final compiler
 and final counts table in that checkout to reproduce the counts control.
 

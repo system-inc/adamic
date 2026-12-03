@@ -1,5 +1,7 @@
 # 99q proofs
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-q/comparison.json.
+
 All four kept source edits are type-only. The only changed source file is
 core.ts, with exactly one changed line in each of the four pinned owners.
 The normal compiler emits identical JavaScript and public declarations.

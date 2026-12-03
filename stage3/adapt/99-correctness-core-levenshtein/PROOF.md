@@ -1,5 +1,7 @@
 # Completed L2 proof
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-core-levenshtein/provenance.json.
+
 The user authorized both the two filled number-array initializers and the six
 checked indexed reads. The real-call count completed before implementation.
 No Adamic compiler source, lane runner, upstream lib or existing adapter changes.

@@ -1,5 +1,7 @@
 # assertEachNode proof and outstanding compiler handoff
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-core-each-node/SHA256SUMS.
+
 Task 8n7eet3, site 2, Adamic Nov 10 22:01Z.
 Final base: `337cf6917f7231422b5e168bc215888752a9f194`. Initial preparation: `e24f2600a5d8a8521c5128827cad395d47c81c81`.
 The audited fast-forward changes no stage3 input. Pinned TypeScript:

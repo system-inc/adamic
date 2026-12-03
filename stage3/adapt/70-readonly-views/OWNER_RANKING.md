@@ -1,5 +1,7 @@
 # Ranked readonly-owner declines, wave 6
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/70-readonly-views/evidence/wave6/.
+
 This wave makes no source edit. The scores below come from stock-checker declaration identity on the 349-site wave 5 input. Context coverage is a prioritization score, not a claim of net refusals cleared; a readonly slot can expose a deeper refusal, as earlier waves proved. Overlapping field scores are not added.
 
 The complete field ranking, direct writes and unresolved structural paths are in evidence/wave6/field-ranking.json. The complete checker-context inventory is in owners.json.gz. The field audit is a shallow replacement survey; zero direct writes alone never authorizes an edit. It does not prove away erased consumers, accessor effects, callbacks or container-element mutation.

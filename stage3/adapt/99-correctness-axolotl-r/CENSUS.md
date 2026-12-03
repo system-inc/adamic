@@ -1,5 +1,7 @@
 # 99r compiler census
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-r/comparison.json, stage3/adapt/99-correctness-axolotl-r/source-manifest.json.
+
 Both are fresh ordinary per-file censuses of the same complete after-tree, built
 with the meter's `go build -o BINARY ./stage3/census/tool` command. There is no
 measurement overlay, refusal suppression, partial-root substitution or backend

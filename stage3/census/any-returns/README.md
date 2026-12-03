@@ -4,7 +4,8 @@
 - The three-callee stock-checker fixture passes; misattributing JSON.parse to tsc is caught.
 - Exact latent instantiation provenance and production fixes remain outside this report.
 
-[RESULT.json](RESULT.json) contains every callee and every boundary observation.
+RESULT.json, which held every callee and every boundary observation, was removed
+Dec 3, in git history at stage3/census/any-returns/RESULT.json.
 The top 20 by credited hidden bytes are below. The diagnostic's declaration
 location identifies the callee; the boundary location identifies where recovery
 stopped. They often differ because lowering enters an imported helper or prepares

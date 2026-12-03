@@ -1,5 +1,5 @@
 Built: ordered parallel test262 execution, persistent compiler workers, and keyed Node/native/successful-C observations, confined to cmd/adamic-test262.
-Commits: baseline e011f8f60899586d6373a5ccb07335ad82cfbf3c; measured implementation cdddbad; final implementation 3daa15d (full identities in evidence/binary-identities.json).
+Commits: baseline e011f8f60899586d6373a5ccb07335ad82cfbf3c; measured implementation cdddbad; final implementation 3daa15d (full identities removed Dec 3, in git history at cmd/adamic-test262/evidence/binary-identities.json).
 Commands and outputs: runner gate, selected race checks, vet, filtered uncached oracle all PASS; 60 benchmark runs produce byte-identical original/parallel JSON, tables and progress.
 Mutants: 13 independently applied and restored mutations fail their intended assertions; logs and detectors listed below.
 Not covered: full repository gate, full test262 corpus, non-Linux execution, and cache reuse for mutable imported inputs; the crash fixture tests the sanitizer-message classifier, not a real sanitizer fault.
@@ -22,7 +22,7 @@ Setup: `bash cloud/setup.sh > /tmp/test262-setup.log 2>&1`. Output: go ready 0s;
 
 Build commands: `go build -o /tmp/test262-before ./cmd/adamic-test262` at e011f8f60899586d6373a5ccb07335ad82cfbf3c; `go build -o /tmp/test262-after ./cmd/adamic-test262` at cdddbad; final `go build -o /tmp/test262-default-final ./cmd/adamic-test262` at 3daa15d. GOFLAGS empty. Native build flags on all runs: `-std=c11 -Wall -Wextra -Werror -pedantic -Wno-unused-variable -Wno-unused-but-set-variable -Wno-unused-function -Wno-unused-parameter -Wno-self-assign -ffp-contract=off -fno-optimize-sibling-calls -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all`.
 
-Instrument: `python3 cmd/adamic-test262/measure.py --before /tmp/test262-before --after /tmp/test262-after --test262 /tmp/adamic-test262-corpus --output /tmp/test262-bench-complete > /tmp/test262-bench-complete.log 2>&1`. Three interleaved rounds on the same machine, cold then warm, each with a separate result-cache root; Go build cache remains warm. Before has no observation cache, including in rows labeled warm. Every command directs output to files. All 60 executions exit 0; every paired JSON and whole stderr log (table and progress) compares byte-for-byte. [All measurements](evidence/measurements.json), [instrument output](evidence/test262-bench-complete.log), and all raw JSON/log pairs are checked in.
+Instrument: `python3 cmd/adamic-test262/measure.py --before /tmp/test262-before --after /tmp/test262-after --test262 /tmp/adamic-test262-corpus --output /tmp/test262-bench-complete > /tmp/test262-bench-complete.log 2>&1`. Three interleaved rounds on the same machine, cold then warm, each with a separate result-cache root; Go build cache remains warm. Before has no observation cache, including in rows labeled warm. Every command directs output to files. All 60 executions exit 0; every paired JSON and whole stderr log (table and progress) compares byte-for-byte. The [instrument output](evidence/test262-bench-complete.log) and the raw JSON/log pairs are checked in; the combined measurements were removed Dec 3, in git history at cmd/adamic-test262/evidence/measurements.json.
 
 Best of three seconds; each instrument below is the exact command for the selected minimum.
 
@@ -83,7 +83,7 @@ Cold small directories are slightly slower. Warm gains come from cached observat
 
 ## Default scratch directory target
 
-On final implementation 3daa15d, omit -work so every iteration uses a newly allocated scratch directory. One cold prime followed by three warm runs; all reports equal the original serial sort report. This supplementary check is not an interleaved before/after comparison. All four raw reports/logs and [flags](evidence/test262-default-final-flags.json) are preserved.
+On final implementation 3daa15d, omit -work so every iteration uses a newly allocated scratch directory. One cold prime followed by three warm runs; all reports equal the original serial sort report. This supplementary check is not an interleaved before/after comparison. All four raw reports/logs are preserved; the flags were removed Dec 3, in git history at cmd/adamic-test262/evidence/test262-default-final-flags.json.
 
 | Loop            | Before |   After | Instrument                                                                                                                                                                                                                                   |
 | --------------- | -----: | ------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -100,7 +100,7 @@ Round 3: 3.036s. Build-flags: binary commit 3daa15d332b791be8daea4eb1f2bce6fc9c3
 
 ## Compiler startup decision
 
-Thirty interleaved compiles per round, three rounds, byte-identical emitted C; best subprocess total 1.128499439s, best direct total 0.961403005s. Startup-only best 0.102575631s for 30 processes, about 3.42ms/request and 9.1% of the best subprocess total. This is a real share, so the runner uses direct compilation inside persistent worker processes. Process isolation preserves killable deadlines. [Raw flags](evidence/test262-startup-flags.json) and three startup logs record all runs.
+Thirty interleaved compiles per round, three rounds, byte-identical emitted C; best subprocess total 1.128499439s, best direct total 0.961403005s. Startup-only best 0.102575631s for 30 processes, about 3.42ms/request and 9.1% of the best subprocess total. This is a real share, so the runner uses direct compilation inside persistent worker processes. Process isolation preserves killable deadlines. Three startup logs record all runs; the raw flags were removed Dec 3, in git history at cmd/adamic-test262/evidence/test262-startup-flags.json.
 
 | Loop                   |                  Before |               After | Instrument                                                                                                           |
 | ---------------------- | ----------------------: | ------------------: | -------------------------------------------------------------------------------------------------------------------- |

@@ -1,5 +1,7 @@
 # 45: Proven regex captures and split density
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/45-regex-captures/evidence/.
+
 `adapt.cjs` resolves all 29 upstream-config regex diagnostics. The original
 proof recorded 19 AST-planned edits in eight compiler files; the parseRange
 amendment below also removes the obsolete separator declaration. It uses stock

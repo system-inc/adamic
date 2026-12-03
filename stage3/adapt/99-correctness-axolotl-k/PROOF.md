@@ -1,5 +1,7 @@
 # 99k proof
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-k/proof-results.json.
+
 All measured checks below pass on initial main 6761c7374 plus this adaptation.
 The adapted upstream pin is 050880ce59e30b356b686bd3144efe24f875ebc8.
 

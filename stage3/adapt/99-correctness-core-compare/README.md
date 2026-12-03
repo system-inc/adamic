@@ -1,5 +1,7 @@
 # compareComparableValues compares like with like
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-core-compare/AMENDMENT.json, stage3/adapt/99-correctness-core-compare/COUNT-REUSE.json.
+
 Compiler amendment, task b5w3ycg: the unreachable mixed arm fails loudly. One amendment commit follows 3cf7ef3e29ab4ec52078d6f85e3545cbd0c6d45c. Both full applies and all affected proofs were rerun; the accepted lane count is retained unchanged. AMENDMENT.json and amendment-evidence.tar.gz are the current proof.
 
 JavaScript-changing, count-authorized established-shape adaptation for task b5w3ycg, wave row L1, site F18 at adapted core.ts:2003:9. Upstream is TypeScript 6.0.3, 050880ce59e30b356b686bd3144efe24f875ebc8. Base is origin/main f0271c6a7b2e92900eb7046d8246cfb89f52cfb6.

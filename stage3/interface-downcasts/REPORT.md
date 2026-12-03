@@ -61,7 +61,7 @@ The proposal in [escape-hatches.md](../../docs/escape-hatches.md#cast-appendix-b
 
 The assertions input is `origin/codex/stage3-fixtures-assertions` 5b173f3920ab2c5b7058f0a9fe4b8e4a91f52523, `stage3/fixtures/assertions/ledger-summary.json`: 4,101 as sites, partitioned as 208 upcasts, 16 as const, 136 tagged union downcasts, 1,178 structural interface downcasts without a tag, 10 as unknown as nodes, 2,553 other. Of other, 1,842 are tagged narrowings outside a partitioned union, a candidate bucket rather than an exact base-interface count. Class downcasts are not separately counted. This unit did not remeasure or reclassify cast forms.
 
-The follow-up refinement of only those 2,553 other sites is reproduced by [refine-other.cjs](refine-other.cjs), with [summary](other-summary.json) and [all locations](other-locations.tsv). Stock TypeScript 6.0.3 reports zero diagnostics; original source hashes, expression offsets/text, type strings (normalizing checkout paths only) and both assignability directions are checked against the shared ledger. Nested assertions are matched by both start and end offsets.
+The follow-up refinement of only those 2,553 other sites is reproduced by [refine-other.cjs](refine-other.cjs), with [all locations](other-locations.tsv); the summary was removed Dec 3, in git history at stage3/interface-downcasts/other-summary.json. Stock TypeScript 6.0.3 reports zero diagnostics; original source hashes, expression offsets/text, type strings (normalizing checkout paths only) and both assignability directions are checked against the shared ledger. Nested assertions are matched by both start and end offsets.
 
 | Other refinement                                  | Sites |
 | ------------------------------------------------- | ----: |
@@ -262,7 +262,8 @@ branch remains in progress and is not ready for integration as complete ruling (
 
 Pinned TypeScript 6.0.3 at 050880ce59e30b356b686bd3144efe24f875ebc8 and the
 assertions ledger with SHA256 15739c81ad33071014c88e0b4514b08c7562cb3191d0bd20e7df321fc2bc1cab
-produce the target-contract audit in default-contract-summary.json. All 2,936 selected
+produce the target-contract audit in default-contract-summary.json (removed Dec 3, in
+git history at stage3/interface-downcasts/default-contract-summary.json). All 2,936 selected
 source expression offsets/text match, with zero stock-checker diagnostics:
 
 | Bucket   | Eligible complete contracts | Callable member refusal | Broader contract NotYet | Untagged admission NotYet |

@@ -1,6 +1,6 @@
 # Required indexed reads in the program partition
 
-Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/32-indexed-reads-program/proof/directory-exists/, stage3/adapt/32-indexed-reads-program/proof/maybebind/, stage3/adapt/32-indexed-reads-program/proof/method-restoration/.
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at 7 paths under stage3/adapt/32-indexed-reads-program/.
 
 ## maybeBind owner fold, task kpp0f8s
 

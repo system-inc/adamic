@@ -1,5 +1,7 @@
 # 99m proofs
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-m/comparison.json, stage3/adapt/99-correctness-axolotl-m/compiler-provenance.json.
+
 The only source change is `append<U>(result, v)` inside flatMap. Exact commands,
 exits, and timings are in measurements.json; full logs are retained compressed.
 Compiler SHAs, dependency pins, binary hashes, and build commands are in

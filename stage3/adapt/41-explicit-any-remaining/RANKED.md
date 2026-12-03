@@ -1,5 +1,7 @@
 # Other source edit candidates
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/41-explicit-any-remaining/evidence/.
+
 These are observed refusal rows with a source-level adaptation route, ranked by count. They are proposals, not proved adaptations. No row here was adapted in 41. Complete exact reason strings and sites are in evidence/before-census.json. Variance remains with the other worker.
 
 | Rank | Family | Observed sites |

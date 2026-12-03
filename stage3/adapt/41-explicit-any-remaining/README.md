@@ -1,5 +1,7 @@
 # Remaining source adaptations
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/41-explicit-any-remaining/evidence/.
+
 This unit is partial. Its any owner edits remove 11 explicit-any tokens at ten
 reviewed source lines in six files. No compiler source is edited. The current
 main base is ef3141e9b1152ab51b51497f8ce3a2799449c8a3; the additional disposition

@@ -1,5 +1,7 @@
 # Unfinished any contracts
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/41-explicit-any-remaining/evidence/.
+
 124 explicit tokens remain. The latent census still observes 36 direct any blockers. This list is an incomplete adaptation handoff, not a claim that these contracts are impossible. The groups reuse adaptation 40’s historical analysis; current locations and source snippets are independently parsed in evidence/remaining-sites.json. Each remaining owner still needs caller, type and behavior proof.
 
 ## Remaining groups

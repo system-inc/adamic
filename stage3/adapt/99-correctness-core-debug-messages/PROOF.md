@@ -1,5 +1,7 @@
 # Completed road (b) proof
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-core-debug-messages/SHA256SUMS, stage3/adapt/99-correctness-core-debug-messages/ownership-audit.json.
+
 Task b5w3ycg, Adamic, Nov 7 19:16Z. JavaScript-changing at the four lazy failure messages listed in README.md.
 
 Base/main/compiler: `d15620712c459baf72b3d359c1829df8d0808fda`. TypeScript 6.0.3 source: `050880ce59e30b356b686bd3144efe24f875ebc8`. Node `v24.19.0`, linux/x64. The ownership audit preceded editing; `ownership-audit.json` pins the inspected sources. No active pin covered these four whole owners or message expressions, so this is a new directory.

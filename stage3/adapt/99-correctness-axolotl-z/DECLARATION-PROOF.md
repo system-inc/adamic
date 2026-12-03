@@ -1,5 +1,7 @@
 # 99z declaration amendment proof, k220r1g
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-z/DECLARATION-PROOF.json.
+
 Built on origin/main `e8f3723bd41abcebedabfcc7546fdf104a9bbf08`. Compiler accepts this established-shape
 amendment under Adamic's delegation, task b5w3ycg, Nov 7 03:20Z.
 No compiler or lane-runner source is changed. The adapter remains

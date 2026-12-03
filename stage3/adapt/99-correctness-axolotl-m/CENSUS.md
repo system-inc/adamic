@@ -1,5 +1,7 @@
 # 99m compiler census
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-m/comparison.json.
+
 The unmodified ordinary main census tool measured all 79 compiler roots independently.
 The complete source snapshot is byte-identical to the full apply output; comparison.json records that check.
 No overlays, refusal suppression, partial-root fallback, or backend changes were used.

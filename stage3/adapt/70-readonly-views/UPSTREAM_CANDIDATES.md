@@ -1,5 +1,7 @@
 # Upstream candidates
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/70-readonly-views/evidence/.
+
 The initial waves verified no reachable wrong-typed write. Wave 5 adds the
 pristine public-API counterexample below. No upstream issue was filed and the
 global upstream ledger was not edited.

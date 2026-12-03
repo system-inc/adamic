@@ -1,6 +1,6 @@
 # Explicit any classification: 75 done, 135 remaining
 
-Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/40-explicit-any/evidence/brands-void/.
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/40-explicit-any/evidence/.
 
 Sites 138 (filesystem entry classification), 58 (array predicate input), and 143 (opaque solution-builder timer slot) are done.
 The original census remains below for traceability.
