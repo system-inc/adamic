@@ -67,6 +67,11 @@
             "kind": "generated",
         },
         {
+            "pattern": "stage1/cohere/lint/regex/sites.json",
+            "reason": "Written by stage1/cohere/lint/regex/testdata/generate.py from testdata/inventory.go's census of cohere's regexp sites, and regex_test.go's TestInventoryMatchesPinnedSource reruns the census and compares bytes (Adamic's ruling, Dec 3, #h2c34ad).",
+            "kind": "generated",
+        },
+        {
             "pattern": "**/package-lock.json",
             "reason": "npm writes every package-lock.json and rewrites it in its own layout on each install, so formatted bytes would churn back at the next install, and only npm reads them (Adamic's ruling, Dec 3, #h2c34ad).",
             "kind": "generated",
