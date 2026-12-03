@@ -27,16 +27,6 @@
             "kind": "input",
         },
         {
-            "pattern": "tsconfig.json",
-            "reason": "Written by internal/load/projects/projects.go's render (json.Encoder, tab indent), and projects_test.go holds the file to render's bytes, so a hand format is drift the test refuses. Generated files leave this list as their generators learn cohere's format (Adamic's ruling, Dec 3, #h2c34ad).",
-            "kind": "generated",
-        },
-        {
-            "pattern": "internal/load/projects/node/tsconfig.json",
-            "reason": "Written by internal/load/projects/projects.go's render, held to render's bytes by projects_test.go, as the root tsconfig.json is (Adamic's ruling, Dec 3, #h2c34ad).",
-            "kind": "generated",
-        },
-        {
             "pattern": "stage1/cohere/lint/.generated/registry.ts",
             "reason": "Written by stage1/cohere/lint/registry's Render, and registry.go's Stale check, run inside every lint test, holds it to Render's bytes (Adamic's ruling, Dec 3, #h2c34ad).",
             "kind": "generated",

@@ -26,8 +26,6 @@
 package main
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
 	"io/fs"
 	"os"
@@ -197,7 +195,9 @@ func place(repository string) (placement, error) {
 	return placed, nil
 }
 
-// render is the two files' bytes, by their names, for these Node sources.
+// render is the two files' bytes, by their names, for these Node sources, laid out as cohere formats them: a tsconfig
+// defines a project, so cohere judges it rather than excluding it, and bytes in any other layout would be reformatted
+// away from what TestTheRootProjectsAreLoadsOwn holds them to.
 func render(nodeSources []string) (map[string][]byte, error) {
 	root := project{
 		CompilerOptions:  options(),
@@ -219,14 +219,11 @@ func render(nodeSources []string) (map[string][]byte, error) {
 	}
 	rendered := map[string][]byte{}
 	for name, value := range map[string]project{rootFile: root, nodeFile: nodeProject} {
-		var buffer bytes.Buffer
-		encoder := json.NewEncoder(&buffer)
-		encoder.SetEscapeHTML(false)
-		encoder.SetIndent("", "\t")
-		if encodeError := encoder.Encode(value); encodeError != nil {
-			return nil, encodeError
+		formattedProject, formatError := formatted(value)
+		if formatError != nil {
+			return nil, fmt.Errorf("%s: %w", name, formatError)
 		}
-		rendered[name] = buffer.Bytes()
+		rendered[name] = formattedProject
 	}
 	return rendered, nil
 }
