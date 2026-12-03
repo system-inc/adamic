@@ -5,9 +5,9 @@ import (
 	"strings"
 )
 
-// nativeFirstASCII computes a necessary first-character condition from bytecode.
+// nativeFirstAscii computes a necessary first-character condition from bytecode.
 // Unknown or nullable paths disable it. Non-ASCII input always uses the VM.
-func (regexpProgram *Program) nativeFirstASCII() ([2]uint64, bool) {
+func (regexpProgram *Program) nativeFirstAscii() ([2]uint64, bool) {
 	var visit func(int, map[int]bool) ([2]uint64, bool)
 	visit = func(pc int, path map[int]bool) ([2]uint64, bool) {
 		var bits [2]uint64
@@ -17,28 +17,28 @@ func (regexpProgram *Program) nativeFirstASCII() ([2]uint64, bool) {
 		path[pc] = true
 		defer delete(path, pc)
 		instruction := regexpProgram.code[pc]
-		switch instruction.op {
-		case opSave, opAssert, opLook, opRepeatInit:
+		switch instruction.operation {
+		case operationSave, operationAssert, operationLook, operationRepeatInit:
 			return visit(pc+1, path)
-		case opJump:
+		case operationJump:
 			return visit(instruction.x, path)
-		case opSplit:
-			a, ok := visit(instruction.x, path)
-			b, yes := visit(instruction.y, path)
-			return [2]uint64{a[0] | b[0], a[1] | b[1]}, ok && yes
-		case opRepeat:
-			a, ok := visit(pc+1, path)
-			if instruction.min.Sign() > 0 {
-				return a, ok
+		case operationSplit:
+			primary, ok := visit(instruction.x, path)
+			secondary, yes := visit(instruction.y, path)
+			return [2]uint64{primary[0] | secondary[0], primary[1] | secondary[1]}, ok && yes
+		case operationRepeat:
+			primary, ok := visit(pc+1, path)
+			if instruction.minimum.Sign() > 0 {
+				return primary, ok
 			}
-			b, yes := visit(instruction.y, path)
-			return [2]uint64{a[0] | b[0], a[1] | b[1]}, ok && yes
-		case opSet:
+			secondary, yes := visit(instruction.y, path)
+			return [2]uint64{primary[0] | secondary[0], primary[1] | secondary[1]}, ok && yes
+		case operationSet:
 			if instruction.direction != 1 {
 				return bits, false
 			}
-			for _, s := range instruction.set.strings {
-				if len(s) == 0 {
+			for _, sequence := range instruction.set.strings {
+				if len(sequence) == 0 {
 					return bits, false
 				}
 			}
@@ -50,8 +50,8 @@ func (regexpProgram *Program) nativeFirstASCII() ([2]uint64, bool) {
 						contains = true
 					}
 				}
-				for _, s := range instruction.set.strings {
-					if fold == s[0] {
+				for _, sequence := range instruction.set.strings {
+					if fold == sequence[0] {
 						contains = true
 					}
 				}
@@ -68,10 +68,10 @@ func (regexpProgram *Program) nativeFirstASCII() ([2]uint64, bool) {
 func (regexpProgram *Program) nativePrefix() []rune {
 	var prefix []rune
 	for _, instruction := range regexpProgram.code {
-		switch instruction.op {
-		case opSave, opAssert, opLook:
+		switch instruction.operation {
+		case operationSave, operationAssert, operationLook:
 			continue
-		case opSet:
+		case operationSet:
 			if instruction.direction != 1 ||
 				instruction.flags.IgnoreCase ||
 				len(instruction.set.strings) != 0 ||
@@ -94,13 +94,13 @@ func (regexpProgram *Program) nativeStraightLine(name string) string {
 		return ""
 	}
 	for _, instruction := range regexpProgram.code {
-		switch instruction.op {
-		case opAccept, opSave:
-		case opAssert:
+		switch instruction.operation {
+		case operationAccept, operationSave:
+		case operationAssert:
 			if instruction.flags.Multiline || instruction.assertion > End {
 				return ""
 			}
-		case opSet:
+		case operationSet:
 			if instruction.direction != 1 || instruction.flags.IgnoreCase || len(instruction.set.strings) != 0 {
 				return ""
 			}
@@ -119,16 +119,16 @@ func (regexpProgram *Program) nativeStraightLine(name string) string {
 	)
 	for pc, instruction := range regexpProgram.code {
 		fail := fmt.Sprintf("{*steps+=%d;return false;}", pc+1)
-		switch instruction.op {
-		case opSave:
+		switch instruction.operation {
+		case operationSave:
 			out += fmt.Sprintf("captures[%d]=at;\n", instruction.x)
-		case opAssert:
+		case operationAssert:
 			if instruction.assertion == Start {
 				out += "if(at!=0)" + fail + "\n"
 			} else {
 				out += "if((size_t)at!=length)" + fail + "\n"
 			}
-		case opSet:
+		case operationSet:
 			out += "if((size_t)at>=length)" + fail + "\nif(!("
 			for index, runeRange := range instruction.set.ranges {
 				if index > 0 {
@@ -140,7 +140,7 @@ func (regexpProgram *Program) nativeStraightLine(name string) string {
 				out += "false"
 			}
 			out += "))" + fail + "\nat++;\n"
-		case opAccept:
+		case operationAccept:
 			out += fmt.Sprintf("*position=at;*steps+=%d;return true;\n", pc+1)
 		}
 	}
@@ -150,10 +150,10 @@ func (regexpProgram *Program) nativeStraightLine(name string) string {
 // A non-multiline start assertion before consumption permits only position zero.
 func (regexpProgram *Program) nativeAnchored() bool {
 	for _, instruction := range regexpProgram.code {
-		switch instruction.op {
-		case opSave, opLook:
+		switch instruction.operation {
+		case operationSave, operationLook:
 			continue
-		case opAssert:
+		case operationAssert:
 			if instruction.assertion == Start && !instruction.flags.Multiline {
 				return true
 			}
@@ -166,11 +166,11 @@ func (regexpProgram *Program) nativeAnchored() bool {
 
 // ASCII strings admit a separate straight-line runner even when Unicode folding
 // or a wide character class requires the general VM on other strings.
-func (regexpProgram *Program) nativeStraightLineASCII(name string) string {
+func (regexpProgram *Program) nativeStraightLineAscii(name string) string {
 	copyProgram := *regexpProgram
 	copyProgram.code = append([]instruction(nil), regexpProgram.code...)
 	for pc, instruction := range copyProgram.code {
-		if instruction.op != opSet {
+		if instruction.operation != operationSet {
 			continue
 		}
 		if instruction.direction != 1 || len(instruction.set.strings) != 0 {
@@ -193,13 +193,13 @@ func (regexpProgram *Program) nativeStraightLineASCII(name string) string {
 // Boolean calls need neither capture registers nor instruction accounting in
 // unlimited mode. Emit their entire search, so flags and first sets are compile
 // time constants rather than tests in the shared runtime loop.
-func (regexpProgram *Program) nativeBooleanASCII(name, first string) string {
-	if regexpProgram.nativeStraightLineASCII(name) == "" {
-		return regexpProgram.nativeRepeatedASCII(name)
+func (regexpProgram *Program) nativeBooleanAscii(name, first string) string {
+	if regexpProgram.nativeStraightLineAscii(name) == "" {
+		return regexpProgram.nativeRepeatedAscii(name)
 	}
 	var out strings.Builder
 	minimum, endAnchored := regexpProgram.nativeBooleanWidth()
-	bits, filter := regexpProgram.nativeFirstASCII()
+	bits, filter := regexpProgram.nativeFirstAscii()
 	if filter && first == "NULL" && !endAnchored && !regexpProgram.nativeAnchored() && !regexpProgram.flags.Sticky {
 		fmt.Fprintf(
 			&out,
@@ -253,16 +253,16 @@ func (regexpProgram *Program) nativeBooleanASCII(name, first string) string {
 		filter &&
 		(first == "NULL" || regexpProgram.nativeLiteralWindow(name) == "")
 	for _, instruction := range regexpProgram.code {
-		switch instruction.op {
-		case opSave:
-		case opAssert:
+		switch instruction.operation {
+		case operationSave:
+		case operationAssert:
 			hasFailure = true
 			if instruction.assertion == Start {
 				out.WriteString("if(at!=0)goto failed;\n")
 			} else {
 				out.WriteString("if(at!=length)goto failed;\n")
 			}
-		case opSet:
+		case operationSet:
 			if firstSet && firstProven {
 				// The emitted first-set scan already proved this predicate.
 				out.WriteString("at++;\n")
@@ -289,7 +289,7 @@ func (regexpProgram *Program) nativeBooleanASCII(name, first string) string {
 				out.WriteString("false")
 			}
 			out.WriteString("))goto failed;at++;\n")
-		case opAccept:
+		case operationAccept:
 			out.WriteString("*position=(ptrdiff_t)at;return true;\n")
 		}
 	}
@@ -308,9 +308,9 @@ func (regexpProgram *Program) nativeBooleanASCII(name, first string) string {
 func (regexpProgram *Program) nativeBooleanWidth() (int, bool) {
 	minimum, endOffset := 0, -1
 	for _, instruction := range regexpProgram.code {
-		if instruction.op == opSet {
+		if instruction.operation == operationSet {
 			minimum++
-		} else if instruction.op == opAssert && instruction.assertion == End {
+		} else if instruction.operation == operationAssert && instruction.assertion == End {
 			endOffset = minimum
 		}
 	}
@@ -320,33 +320,37 @@ func (regexpProgram *Program) nativeBooleanWidth() (int, bool) {
 // An anchored scalar star followed by one scalar needs no choice points for a
 // stateless boolean result. Captures and stateful calls retain the VM, because
 // their preferred end depends on greediness. Saves do not affect existence.
-func (regexpProgram *Program) nativeRepeatedASCII(name string) string {
+func (regexpProgram *Program) nativeRepeatedAscii(name string) string {
 	if regexpProgram.flags.Global || regexpProgram.flags.Sticky {
 		return ""
 	}
 	pc := 0
 	skipSaves := func() {
-		for pc < len(regexpProgram.code) && regexpProgram.code[pc].op == opSave {
+		for pc < len(regexpProgram.code) && regexpProgram.code[pc].operation == operationSave {
 			pc++
 		}
 	}
 	skipSaves()
 	if pc >= len(regexpProgram.code) ||
-		regexpProgram.code[pc].op != opAssert ||
+		regexpProgram.code[pc].operation != operationAssert ||
 		regexpProgram.code[pc].assertion != Start ||
 		regexpProgram.code[pc].flags.Multiline {
 		return ""
 	}
 	pc++
 	skipSaves()
-	if pc+2 >= len(regexpProgram.code) || regexpProgram.code[pc].op != opRepeatInit {
+	if pc+2 >= len(regexpProgram.code) || regexpProgram.code[pc].operation != operationRepeatInit {
 		return ""
 	}
 	id := regexpProgram.code[pc].x
 	pc++
 	choice := pc
 	repeat := regexpProgram.code[pc]
-	if repeat.op != opRepeat || repeat.x != id || repeat.min == nil || repeat.min.Sign() != 0 || repeat.max != nil {
+	if repeat.operation != operationRepeat ||
+		repeat.x != id ||
+		repeat.minimum == nil ||
+		repeat.minimum.Sign() != 0 ||
+		repeat.maximum != nil {
 		return ""
 	}
 	pc++
@@ -358,7 +362,7 @@ func (regexpProgram *Program) nativeRepeatedASCII(name string) string {
 	pc++
 	skipSaves()
 	if pc >= len(regexpProgram.code) ||
-		regexpProgram.code[pc].op != opRepeatEnd ||
+		regexpProgram.code[pc].operation != operationRepeatEnd ||
 		regexpProgram.code[pc].x != id ||
 		regexpProgram.code[pc].y != choice ||
 		repeat.y != pc+1 {
@@ -372,12 +376,12 @@ func (regexpProgram *Program) nativeRepeatedASCII(name string) string {
 	tail := regexpProgram.code[pc]
 	pc++
 	skipSaves()
-	if pc != len(regexpProgram.code)-1 || regexpProgram.code[pc].op != opAccept {
+	if pc != len(regexpProgram.code)-1 || regexpProgram.code[pc].operation != operationAccept {
 		return ""
 	}
 	var out strings.Builder
 	for index, instruction := range []instruction{body, tail} {
-		if instruction.op != opSet || instruction.direction != 1 || len(instruction.set.strings) != 0 {
+		if instruction.operation != operationSet || instruction.direction != 1 || len(instruction.set.strings) != 0 {
 			return ""
 		}
 		var bits [2]uint64
@@ -415,17 +419,17 @@ func (regexpProgram *Program) nativeRepeatedASCII(name string) string {
 // branching, folded and non-ASCII lookbehind remain completely general.
 func (regexpProgram *Program) nativeLookbehindPrefix() []rune {
 	for _, instruction := range regexpProgram.code {
-		if instruction.op == opSave {
+		if instruction.operation == operationSave {
 			continue
 		}
-		if instruction.op != opLook || instruction.negative {
+		if instruction.operation != operationLook || instruction.negative {
 			return nil
 		}
 		var reverse []rune
 		for _, sub := range instruction.look.code {
-			switch sub.op {
-			case opSave, opAccept:
-			case opSet:
+			switch sub.operation {
+			case operationSave, operationAccept:
+			case operationSet:
 				if sub.direction != -1 ||
 					sub.flags.IgnoreCase ||
 					len(sub.set.strings) != 0 ||

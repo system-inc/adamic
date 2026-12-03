@@ -55,9 +55,9 @@ func v8Divergence(tree *Pattern, properties PropertyProvider) error {
 		case *Quantifier:
 			return visit(node.Atom, flags)
 		case *Group:
-			flags = modifiedFlags(flags, node)
-			parserFlags = flags
-			return visit(node.Body, flags)
+			groupFlags := modifiedFlags(flags, node)
+			parserFlags = groupFlags
+			return visit(node.Body, groupFlags)
 		case *CharacterClass:
 			set, compileClassError := compileClass(node.Expr, flags, properties)
 			if compileClassError != nil {
@@ -86,8 +86,8 @@ func v8Divergence(tree *Pattern, properties PropertyProvider) error {
 				// Direct exec ordering agrees with 22.2.2.7; do not call it a
 				// demonstrated ordering bug. Refuse the ruled-on mixed shape.
 				if len(set.ranges) > 0 &&
-					slices.ContainsFunc(set.strings, func(s []rune) bool { return len(s) == 0 }) &&
-					slices.ContainsFunc(set.strings, func(s []rune) bool { return len(s) > 1 }) {
+					slices.ContainsFunc(set.strings, func(text []rune) bool { return len(text) == 0 }) &&
+					slices.ContainsFunc(set.strings, func(text []rune) bool { return len(text) > 1 }) {
 					return &V8DivergenceError{
 						"can repeat an earlier empty match and hang replacement for mixed-length \\q alternatives",
 						"22.2.2.7 CompileAtom and 22.2.6.11 RegExp.prototype [ Symbol.replace ] / AdvanceStringIndex",
@@ -104,7 +104,7 @@ func v8Divergence(tree *Pattern, properties PropertyProvider) error {
 				actual.strings = foldSet(characterSet{strings: actual.strings}, flags).strings
 				if node.Negated {
 					set = negateSet(set, flags)
-					actual.ranges = subtractRanges([]RuneRange{{0, maxCharacter(flags)}}, actual.ranges)
+					actual.ranges = subtractRanges([]RuneRange{{0, maximumCharacter(flags)}}, actual.ranges)
 				}
 				if !sameCharacterSets(matchedCharacters(set, flags), actual) {
 					if parserFlags.IgnoreCase != flags.IgnoreCase {
@@ -150,6 +150,8 @@ func v8Divergence(tree *Pattern, properties PropertyProvider) error {
 					return modifierDivergence()
 				}
 			}
+		case *Assertion, *Backreference, *Dot:
+			// No ruled-on divergence involves these atoms.
 		}
 		return nil
 	}
@@ -164,17 +166,17 @@ func v8UnicodeClass(
 	flags, parserFlags Flags,
 	properties PropertyProvider,
 ) (characterSet, error) {
-	switch expr := expression.(type) {
+	switch typed := expression.(type) {
 	case *ClassCharacter:
 		operandFlags := flags
-		if expr.Character.Kind == ClassEscape && strings.EqualFold(expr.Character.Raw, `\w`) {
+		if typed.Character.Kind == ClassEscape && strings.EqualFold(typed.Character.Raw, `\w`) {
 			operandFlags = parserFlags
 		}
-		set, compileCharacterError := compileCharacter(expr.Character, operandFlags, properties)
+		set, compileCharacterError := compileCharacter(typed.Character, operandFlags, properties)
 		return matchedCharacters(set, operandFlags), compileCharacterError
 	case *ClassUnion:
 		var result characterSet
-		for _, operand := range expr.Operands {
+		for _, operand := range typed.Operands {
 			set, v8UnicodeClassError := v8UnicodeClass(operand, flags, parserFlags, properties)
 			if v8UnicodeClassError != nil {
 				return result, v8UnicodeClassError
@@ -184,7 +186,7 @@ func v8UnicodeClass(
 		result.ranges = normalizeRanges(result.ranges)
 		return result, nil
 	default:
-		set, compileClassError := compileClass(expr, flags, properties)
+		set, compileClassError := compileClass(typed, flags, properties)
 		return matchedCharacters(set, flags), compileClassError
 	}
 }
@@ -230,12 +232,12 @@ func sameCharacterSets(left, right characterSet) bool {
 // V8 expands ordinary v operands to their equivalence classes, but puts a
 // one-code-point ClassString directly in the ranges as its folded spelling.
 func v8Class(expression ClassExpression, flags Flags, properties PropertyProvider) (characterSet, error) {
-	switch expr := expression.(type) {
+	switch typed := expression.(type) {
 	case *ClassString:
-		return compileClass(expr, flags, properties)
+		return compileClass(typed, flags, properties)
 	case *ClassUnion:
 		var result characterSet
-		for _, operand := range expr.Operands {
+		for _, operand := range typed.Operands {
 			set, v8ClassError := v8Class(operand, flags, properties)
 			if v8ClassError != nil {
 				return result, v8ClassError
@@ -246,41 +248,44 @@ func v8Class(expression ClassExpression, flags Flags, properties PropertyProvide
 		result.ranges = normalizeRanges(result.ranges)
 		return result, nil
 	case *ClassIntersection:
-		a, v8ClassError := v8Class(expr.Left, flags, properties)
+		left, v8ClassError := v8Class(typed.Left, flags, properties)
 		if v8ClassError != nil {
-			return a, v8ClassError
+			return left, v8ClassError
 		}
-		b, v8ClassError := v8Class(expr.Right, flags, properties)
-		return combineSets(a, b, true), v8ClassError
+		right, v8ClassError := v8Class(typed.Right, flags, properties)
+		return combineSets(left, right, true), v8ClassError
 	case *ClassSubtraction:
-		a, v8ClassError := v8Class(expr.Left, flags, properties)
+		left, v8ClassError := v8Class(typed.Left, flags, properties)
 		if v8ClassError != nil {
-			return a, v8ClassError
+			return left, v8ClassError
 		}
-		b, v8ClassError := v8Class(expr.Right, flags, properties)
-		return combineSets(a, b, false), v8ClassError
+		right, v8ClassError := v8Class(typed.Right, flags, properties)
+		return combineSets(left, right, false), v8ClassError
 	case *ClassNegation:
-		set, v8ClassError := v8Class(expr.Operand, flags, properties)
-		set.ranges = subtractRanges([]RuneRange{{0, maxCharacter(flags)}}, set.ranges)
+		set, v8ClassError := v8Class(typed.Operand, flags, properties)
+		set.ranges = subtractRanges([]RuneRange{{0, maximumCharacter(flags)}}, set.ranges)
 		return set, v8ClassError
 	default:
-		set, compileClassError := compileClass(expr, flags, properties)
+		set, compileClassError := compileClass(typed, flags, properties)
 		return matchedCharacters(set, flags), compileClassError
 	}
 }
 
 func classWordEscape(expression ClassExpression, uppercaseOnly bool) bool {
-	switch expr := expression.(type) {
+	switch typed := expression.(type) {
 	case *ClassCharacter:
-		return expr.Character.Kind == ClassEscape &&
-			(expr.Character.Raw == `\W` || !uppercaseOnly && expr.Character.Raw == `\w`)
+		return typed.Character.Kind == ClassEscape &&
+			(typed.Character.Raw == `\W` || !uppercaseOnly && typed.Character.Raw == `\w`)
 	case *ClassUnion:
 		return slices.ContainsFunc(
-			expr.Operands,
+			typed.Operands,
 			func(operand ClassExpression) bool { return classWordEscape(operand, uppercaseOnly) },
 		)
 	case *ClassNegation:
-		return classWordEscape(expr.Operand, uppercaseOnly)
+		return classWordEscape(typed.Operand, uppercaseOnly)
+	case *ClassIntersection, *ClassRange, *ClassString, *ClassSubtraction:
+		// A range holds no class escape, and set operations and class strings exist only under v, which
+		// this non-v check never sees.
 	}
 	return false
 }

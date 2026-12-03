@@ -13,7 +13,7 @@ func (regexpProgram *Program) nativeRegular(name string) (string, string) {
 	var out strings.Builder
 	fmt.Fprintf(&out, "static const adamic_regex_regular_instruction %s_regular_code[] = {", name)
 	for _, instruction := range regularProgram.code {
-		fmt.Fprintf(&out, "{%d,%d,%d,%d},", instruction.op, instruction.x, instruction.y, instruction.source)
+		fmt.Fprintf(&out, "{%d,%d,%d,%d},", instruction.operation, instruction.x, instruction.y, instruction.source)
 	}
 	out.WriteString("};\n")
 	fmt.Fprintf(&out, "static const unsigned char %s_regular_classes[128] = {", name)
@@ -31,9 +31,9 @@ func (regexpProgram *Program) nativeRegular(name string) (string, string) {
 	for _, representative := range regularProgram.representatives {
 		masks := make([]uint64, words)
 		for pc, regularInstruction := range regularProgram.code {
-			if regularInstruction.op == opSet {
-				i := regexpProgram.code[regularInstruction.source]
-				if i.set.contains(canonicalize(rune(representative), i.flags)) {
+			if regularInstruction.operation == operationSet {
+				setInstruction := regexpProgram.code[regularInstruction.source]
+				if setInstruction.set.contains(canonicalize(rune(representative), setInstruction.flags)) {
 					masks[pc/64] |= uint64(1) << uint(pc%64)
 				}
 			}
@@ -67,14 +67,14 @@ func (regexpProgram *Program) nativeSparseFirst(name string) (string, string) {
 			return body, name + "_first"
 		}
 	}
-	bits, filter := regexpProgram.nativeFirstASCII()
+	bits, filter := regexpProgram.nativeFirstAscii()
 	if !filter || regexpProgram.nativeAnchored() {
 		return "", "NULL"
 	}
 	var characters []int
-	for c := 0; c < 128; c++ {
-		if bits[c/64]&(uint64(1)<<uint(c%64)) != 0 {
-			characters = append(characters, c)
+	for character := 0; character < 128; character++ {
+		if bits[character/64]&(uint64(1)<<uint(character%64)) != 0 {
+			characters = append(characters, character)
 		}
 	}
 	if len(characters) > 4 {
@@ -97,39 +97,9 @@ func (regexpProgram *Program) nativeSparseFirst(name string) (string, string) {
 
 // In an ASCII input every forward scalar set consumes one byte. A literal
 // window after a fixed number of such sets is necessary even when the first
-// set is broad. Stop before any variable-width or branching instruction.
+// set is broad.
 func (regexpProgram *Program) nativeLiteralWindow(name string) string {
-	var best, run []rune
-	offset, runOffset, bestOffset := 0, 0, 0
-	for _, instruction := range regexpProgram.code {
-		switch instruction.op {
-		case opSave, opAssert, opLook:
-			continue
-		case opSet:
-			if instruction.direction != 1 || len(instruction.set.strings) != 0 {
-				goto finished
-			}
-			if !instruction.flags.IgnoreCase &&
-				len(instruction.set.ranges) == 1 &&
-				instruction.set.ranges[0].From == instruction.set.ranges[0].To &&
-				instruction.set.ranges[0].To < 128 {
-				if len(run) == 0 {
-					runOffset = offset
-				}
-				run = append(run, instruction.set.ranges[0].From)
-				if runOffset > 0 && len(run) > len(best) {
-					best = run
-					bestOffset = runOffset
-				}
-			} else {
-				run = nil
-			}
-			offset++
-		default:
-			goto finished
-		}
-	}
-finished:
+	best, bestOffset := regexpProgram.nativeWindowLiteral()
 	if len(best) < 2 {
 		return ""
 	}
@@ -161,4 +131,42 @@ finished:
 		bestOffset,
 	)
 	return out.String()
+}
+
+// nativeWindowLiteral finds the longest literal run after at least one
+// consuming set, and its offset. It stops before any variable-width or
+// branching instruction.
+func (regexpProgram *Program) nativeWindowLiteral() ([]rune, int) {
+	var best []rune
+	var run []rune
+	offset, runOffset, bestOffset := 0, 0, 0
+	for _, instruction := range regexpProgram.code {
+		switch instruction.operation {
+		case operationSave, operationAssert, operationLook:
+			continue
+		case operationSet:
+			if instruction.direction != 1 || len(instruction.set.strings) != 0 {
+				return best, bestOffset
+			}
+			if !instruction.flags.IgnoreCase &&
+				len(instruction.set.ranges) == 1 &&
+				instruction.set.ranges[0].From == instruction.set.ranges[0].To &&
+				instruction.set.ranges[0].To < 128 {
+				if len(run) == 0 {
+					runOffset = offset
+				}
+				run = append(run, instruction.set.ranges[0].From)
+				if runOffset > 0 && len(run) > len(best) {
+					best = run
+					bestOffset = runOffset
+				}
+			} else {
+				run = nil
+			}
+			offset++
+		default:
+			return best, bestOffset
+		}
+	}
+	return best, bestOffset
 }

@@ -21,6 +21,7 @@ func TestV8CompatibilityRefusals(test *testing.T) {
 		{`[\q{ab|a|}]`, "v", "empty"},
 	} {
 		test.Run(row[0]+"/"+row[1], func(test *testing.T) {
+			test.Parallel()
 			program, compileError := Compile(row[0], row[1])
 			if compileError != nil {
 				test.Fatal(compileError)
@@ -184,15 +185,15 @@ func TestV8EmptyClassStringReplacement(test *testing.T) {
 	if !strings.HasPrefix(string(out), "🌍🌍\n") {
 		test.Fatalf("unexpected control %q", out)
 	}
-	ctxSlow, cancelSlow := context.WithTimeout(context.Background(), 2*time.Second)
+	slowContext, cancelSlow := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancelSlow()
 	out, combinedOutputError = exec.CommandContext(
-		ctxSlow,
+		slowContext,
 		"node",
 		"-e",
 		`const r=/[\q{ab|a|}]/gv; const [zero]=[0,NaN]; r.lastIndex=zero; console.log("🌍a🌍".replace(r,""));`,
 	).CombinedOutput()
-	if ctxSlow.Err() != context.DeadlineExceeded {
+	if slowContext.Err() != context.DeadlineExceeded {
 		test.Fatalf("recorded slow-path hang changed: err=%v output=%q", combinedOutputError, out)
 	}
 	test.Log("slow-path reproduction: timed out after 2s (process killed)")

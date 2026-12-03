@@ -75,7 +75,8 @@ const results=cases.map((c,index)=>{
  return {captures:m?Array.from(m.indices,x=>x??null):null,lastIndex:r.lastIndex,groups:m?.indices.groups?Object.fromEntries(Object.entries(m.indices.groups).map(([k,v])=>[k,v??null])):null};
 });process.stdout.write(JSON.stringify(results));`)
 	command.Stdin = bytes.NewReader(data)
-	var output, progress bytes.Buffer
+	var output bytes.Buffer
+	var progress bytes.Buffer
 	command.Stdout, command.Stderr = &output, &progress
 	if runError := childguard.Run(command, childguard.Options{}); runError != nil {
 		test.Fatalf("Node execution oracle: %v\n%s\n%s", runError, progress.Bytes(), output.Bytes())
@@ -106,23 +107,23 @@ func compareExecutionCases(test *testing.T, cases []executionCase, external bool
 		}
 		program := programs[key]
 		if program == nil {
-			var err error
+			var compileError error
 			if executionCase.PatternUnits != nil {
-				program, err = CompileUTF16(executionCase.PatternUnits, executionCase.Flags)
+				program, compileError = CompileUTF16(executionCase.PatternUnits, executionCase.Flags)
 			} else {
-				program, err = Compile(executionCase.Pattern, executionCase.Flags)
+				program, compileError = Compile(executionCase.Pattern, executionCase.Flags)
 			}
-			if err != nil {
+			if compileError != nil {
 				var unavailableProperty *UnavailablePropertyError
-				if !external && errors.As(err, &unavailableProperty) {
+				if !external && errors.As(compileError, &unavailableProperty) {
 					unavailable++
-					unavailablePrograms[key] = err
+					unavailablePrograms[key] = compileError
 					test.Logf(
 						"UNAVAILABLE source=%s pattern=%q flags=%q error=%v",
 						executionCase.Source,
 						executionCase.Pattern,
 						executionCase.Flags,
-						err,
+						compileError,
 					)
 					continue
 				}
@@ -131,7 +132,7 @@ func compareExecutionCases(test *testing.T, cases []executionCase, external bool
 					executionCase.Source,
 					executionCase.Pattern,
 					executionCase.Flags,
-					err,
+					compileError,
 				)
 				continue
 			}
@@ -266,21 +267,21 @@ func TestMatcherNodeControls(test *testing.T) {
 			executionCase{Pattern: x[0], Flags: x[1], Input: utf16.Encode([]rune(x[2])), Source: "control"},
 		)
 	}
-	for _, f := range []string{"", "g", "y", "gu", "yu"} {
+	for _, flags := range []string{"", "g", "y", "gu", "yu"} {
 		for _, index := range []uint64{0, 1, 2, 3, 9} {
 			cases = append(cases, executionCase{
 				Pattern:   ".",
-				Flags:     f,
+				Flags:     flags,
 				Input:     utf16.Encode([]rune("🌍a")),
 				LastIndex: index,
 				Source:    "lastIndex",
 			})
 		}
 	}
-	for _, f := range []string{"", "u", "v"} {
+	for _, flags := range []string{"", "u", "v"} {
 		cases = append(
 			cases,
-			executionCase{Pattern: ".", Flags: f, Input: []uint16{0xd800, 0x61, 0xdc00}, Source: "lone surrogates"},
+			executionCase{Pattern: ".", Flags: flags, Input: []uint16{0xd800, 0x61, 0xdc00}, Source: "lone surrogates"},
 		)
 	}
 	compareExecutionCases(test, cases, true)
@@ -358,10 +359,12 @@ func runMatcherTest262Executions(test *testing.T, shard int) {
 	if gzipError != nil {
 		test.Fatal(gzipError)
 	}
-	defer reader.Close()
 	data, readError = io.ReadAll(reader)
 	if readError != nil {
 		test.Fatal(readError)
+	}
+	if closeError := reader.Close(); closeError != nil {
+		test.Fatal(closeError)
 	}
 	var cases []executionCase
 	if decodeError := json.Unmarshal(data, &cases); decodeError != nil {
@@ -505,22 +508,26 @@ type storedPropertyProvider struct{ data PropertySet }
 func (provider storedPropertyProvider) Lookup(string) (PropertySet, error) { return provider.data, nil }
 func TestMatcherProviderSnapshot(test *testing.T) {
 	test.Parallel()
-	c := executionCase{
+	snapshotCase := executionCase{
 		Pattern: "\\p{RGI_Emoji}",
 		Flags:   "v",
 		Input:   utf16.Encode([]rune("👩‍💻")),
 		Source:  "provider snapshot",
 	}
-	expected := nodeResults(test, []executionCase{c})[0]
+	expected := nodeResults(test, []executionCase{snapshotCase})[0]
 	data := PropertySet{Strings: [][]rune{[]rune("👩‍💻")}}
-	program, compileWithPropertiesError := CompileWithProperties(c.Pattern, c.Flags, storedPropertyProvider{data})
+	program, compileWithPropertiesError := CompileWithProperties(
+		snapshotCase.Pattern,
+		snapshotCase.Flags,
+		storedPropertyProvider{data},
+	)
 	if compileWithPropertiesError != nil {
 		test.Fatal(compileWithPropertiesError)
 	}
 	data.Strings[0][0] = 'x'
 	exp := program.New()
 	exp.StepLimit = 10000
-	got, matcherResultError := matcherResult(exp, c.Input)
+	got, matcherResultError := matcherResult(exp, snapshotCase.Input)
 	if matcherResultError != nil || !reflect.DeepEqual(got, expected) {
 		test.Errorf("property provider snapshot got=%+v node=%+v error=%v", got, expected, matcherResultError)
 	}

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os/exec"
 	"reflect"
+	"sync/atomic"
 	"testing"
 	"time"
 	"unicode/utf16"
@@ -148,9 +149,14 @@ func TestMatcherOct6LoopsNode(test *testing.T) {
 	test.Parallel()
 	loops := oct6Loops()
 	expected := oct6NodeLoops(test, loops)
-	executions := 0
+	// The subtests run in parallel, so the count is atomic and logged once they all finish.
+	var executions atomic.Int64
+	test.Cleanup(func() {
+		test.Logf("%d stateful loops, %d executions compared with Node", len(loops), executions.Load())
+	})
 	for index, loop := range loops {
 		test.Run(loop.Name, func(test *testing.T) {
+			test.Parallel()
 			program, compileError := Compile(loop.Pattern, loop.Flags)
 			if compileError != nil {
 				test.Fatal(compileError)
@@ -166,7 +172,7 @@ func TestMatcherOct6LoopsNode(test *testing.T) {
 				if matcherResultError != nil {
 					test.Fatal(matcherResultError)
 				}
-				executions++
+				executions.Add(1)
 				if !reflect.DeepEqual(got, expected[index][step]) {
 					test.Errorf(
 						"step %d pattern=%q flags=%q: matcher=%+v Node=%+v",
@@ -190,5 +196,4 @@ func TestMatcherOct6LoopsNode(test *testing.T) {
 			}
 		})
 	}
-	test.Logf("%d stateful loops, %d executions compared with Node", len(loops), executions)
 }

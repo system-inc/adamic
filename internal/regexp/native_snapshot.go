@@ -43,11 +43,11 @@ func (regexpProgram *Program) NativeBytecodeSnapshot() ([]byte, error) {
 			}
 		}
 		for _, instruction := range program.code {
-			if instruction.min != nil && !instruction.min.IsUint64() ||
-				instruction.max != nil && !instruction.max.IsUint64() {
+			if instruction.minimum != nil && !instruction.minimum.IsUint64() ||
+				instruction.maximum != nil && !instruction.maximum.IsUint64() {
 				return fmt.Errorf("native regexp quantifier bounds above uint64 are not yet supported")
 			}
-			number(uint64(instruction.op))
+			number(uint64(instruction.operation))
 			number(uint64(instruction.x))
 			number(uint64(instruction.y))
 			number(uint64(instruction.direction))
@@ -55,16 +55,17 @@ func (regexpProgram *Program) NativeBytecodeSnapshot() ([]byte, error) {
 			number(uint64(instruction.assertion))
 			boolean(instruction.negative)
 			boolean(instruction.greedy)
-			boolean(instruction.max == nil)
-			var lo, hi uint64
-			if instruction.min != nil {
-				lo = instruction.min.Uint64()
+			boolean(instruction.maximum == nil)
+			var minimum uint64
+			if instruction.minimum != nil {
+				minimum = instruction.minimum.Uint64()
 			}
-			if instruction.max != nil {
-				hi = instruction.max.Uint64()
+			var maximum uint64
+			if instruction.maximum != nil {
+				maximum = instruction.maximum.Uint64()
 			}
-			number(lo)
-			number(hi)
+			number(minimum)
+			number(maximum)
 			number(uint64(len(instruction.set.ranges)))
 			for _, interval := range instruction.set.ranges {
 				number(uint64(interval.From))
@@ -78,7 +79,7 @@ func (regexpProgram *Program) NativeBytecodeSnapshot() ([]byte, error) {
 				}
 			}
 			ids := instruction.references
-			if instruction.op == opRepeat {
+			if instruction.operation == operationRepeat {
 				ids = instruction.clear
 			}
 			number(uint64(len(ids)))

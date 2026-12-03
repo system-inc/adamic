@@ -25,13 +25,14 @@ type PropertyProvider interface {
 }
 
 func wordCharacter(character rune, flags Flags) bool {
+	folded := character
 	if unicodeMode(flags) && flags.IgnoreCase {
-		character = canonicalize(character, flags)
+		folded = canonicalize(character, flags)
 	}
-	return character == '_' ||
-		character >= '0' && character <= '9' ||
-		character >= 'a' && character <= 'z' ||
-		character >= 'A' && character <= 'Z'
+	return folded == '_' ||
+		folded >= '0' && folded <= '9' ||
+		folded >= 'a' && folded <= 'z' ||
+		folded >= 'A' && folded <= 'Z'
 }
 
 type characterSet struct {
@@ -63,18 +64,18 @@ func normalizeRanges(ranges []RuneRange) []RuneRange {
 }
 func subtractRanges(left, right []RuneRange) []RuneRange {
 	var out []RuneRange
-	j := 0
+	rightIndex := 0
 	for _, runeRange := range left {
 		start := runeRange.From
-		for j < len(right) && right[j].To < start {
-			j++
+		for rightIndex < len(right) && right[rightIndex].To < start {
+			rightIndex++
 		}
-		for k := j; k < len(right) && right[k].From <= runeRange.To; k++ {
-			if right[k].From > start {
-				out = append(out, RuneRange{start, right[k].From - 1})
+		for overlap := rightIndex; overlap < len(right) && right[overlap].From <= runeRange.To; overlap++ {
+			if right[overlap].From > start {
+				out = append(out, RuneRange{start, right[overlap].From - 1})
 			}
-			if right[k].To >= start {
-				start = right[k].To + 1
+			if right[overlap].To >= start {
+				start = right[overlap].To + 1
 			}
 			if start > runeRange.To {
 				break
@@ -88,27 +89,27 @@ func subtractRanges(left, right []RuneRange) []RuneRange {
 }
 func intersectRanges(left, right []RuneRange) []RuneRange {
 	var out []RuneRange
-	i, j := 0, 0
-	for i < len(left) && j < len(right) {
-		lo, hi := max(left[i].From, right[j].From), min(left[i].To, right[j].To)
+	leftIndex, rightIndex := 0, 0
+	for leftIndex < len(left) && rightIndex < len(right) {
+		lo, hi := max(left[leftIndex].From, right[rightIndex].From), min(left[leftIndex].To, right[rightIndex].To)
 		if lo <= hi {
 			out = append(out, RuneRange{lo, hi})
 		}
-		if left[i].To < right[j].To {
-			i++
+		if left[leftIndex].To < right[rightIndex].To {
+			leftIndex++
 		} else {
-			j++
+			rightIndex++
 		}
 	}
 	return out
 }
 func foldSet(set characterSet, flags Flags) characterSet {
 	var stringsSet [][]rune
-	for _, str := range set.strings {
-		if len(str) == 1 {
-			set.ranges = append(set.ranges, RuneRange{str[0], str[0]})
+	for _, setString := range set.strings {
+		if len(setString) == 1 {
+			set.ranges = append(set.ranges, RuneRange{setString[0], setString[0]})
 		} else {
-			stringsSet = append(stringsSet, str)
+			stringsSet = append(stringsSet, setString)
 		}
 	}
 	set.strings = stringsSet
@@ -123,7 +124,8 @@ func foldSet(set characterSet, flags Flags) characterSet {
 	if unicodeMode(flags) {
 		table = simpleCaseFold[:]
 	}
-	var sources, targets []RuneRange
+	var sources []RuneRange
+	var targets []RuneRange
 	for _, pair := range table {
 		if set.contains(pair[0]) {
 			sources = append(sources, RuneRange{pair[0], pair[0]})
@@ -131,17 +133,17 @@ func foldSet(set characterSet, flags Flags) characterSet {
 		}
 	}
 	set.ranges = normalizeRanges(append(subtractRanges(set.ranges, sources), targets...))
-	for i, s := range set.strings {
-		copyS := slices.Clone(s)
-		for j, character := range s {
-			copyS[j] = canonicalize(character, flags)
+	for index, setString := range set.strings {
+		folded := slices.Clone(setString)
+		for position, character := range setString {
+			folded[position] = canonicalize(character, flags)
 		}
-		set.strings[i] = copyS
+		set.strings[index] = folded
 	}
 	return set
 }
 func negateSet(set characterSet, flags Flags) characterSet {
-	universe := characterSet{ranges: []RuneRange{{0, maxCharacter(flags)}}}
+	universe := characterSet{ranges: []RuneRange{{0, maximumCharacter(flags)}}}
 	if flags.UnicodeSets {
 		universe = foldSet(universe, flags)
 	}
@@ -208,15 +210,15 @@ func compileCharacter(character *Character, flags Flags, provider PropertyProvid
 		set = foldSet(set, flags)
 		if character.Raw[1] >= 'A' &&
 			character.Raw[1] <= 'Z' { // Complements are of the canonical character domain in both modes.
-			universe := foldSet(characterSet{ranges: []RuneRange{{0, maxCharacter(flags)}}}, flags)
+			universe := foldSet(characterSet{ranges: []RuneRange{{0, maximumCharacter(flags)}}}, flags)
 			set.ranges = subtractRanges(universe.ranges, set.ranges)
 		}
 		return set, nil
 	default:
 		value := characterValue(character)
 		if value > 0xffff && !unicodeMode(flags) {
-			h, l := utf16.EncodeRune(value)
-			set.ranges = []RuneRange{{h, h}, {l, l}}
+			highSurrogate, lowSurrogate := utf16.EncodeRune(value)
+			set.ranges = []RuneRange{{highSurrogate, highSurrogate}, {lowSurrogate, lowSurrogate}}
 		} else {
 			set.ranges = []RuneRange{{value, value}}
 		}
@@ -238,14 +240,14 @@ func compileClass(expression ClassExpression, flags Flags, provider PropertyProv
 	case *ClassString:
 		set := characterSet{}
 		for _, alternative := range typed.Alternatives {
-			var str []rune
+			var classString []rune
 			for _, character := range alternative {
-				str = append(str, characterValue(character))
+				classString = append(classString, characterValue(character))
 			}
-			if len(str) == 1 {
-				set.ranges = append(set.ranges, RuneRange{str[0], str[0]})
+			if len(classString) == 1 {
+				set.ranges = append(set.ranges, RuneRange{classString[0], classString[0]})
 			} else {
-				set.strings = append(set.strings, str)
+				set.strings = append(set.strings, classString)
 			}
 		}
 		set.ranges = normalizeRanges(set.ranges)
@@ -263,25 +265,25 @@ func compileClass(expression ClassExpression, flags Flags, provider PropertyProv
 		result.ranges = normalizeRanges(result.ranges)
 		return result, nil
 	case *ClassIntersection:
-		a, compileClassError := compileClass(typed.Left, flags, provider)
+		left, compileClassError := compileClass(typed.Left, flags, provider)
 		if compileClassError != nil {
-			return a, compileClassError
+			return left, compileClassError
 		}
-		b, compileClassError := compileClass(typed.Right, flags, provider)
+		right, compileClassError := compileClass(typed.Right, flags, provider)
 		if compileClassError != nil {
-			return b, compileClassError
+			return right, compileClassError
 		}
-		return combineSets(a, b, true), nil
+		return combineSets(left, right, true), nil
 	case *ClassSubtraction:
-		a, compileClassError := compileClass(typed.Left, flags, provider)
+		left, compileClassError := compileClass(typed.Left, flags, provider)
 		if compileClassError != nil {
-			return a, compileClassError
+			return left, compileClassError
 		}
-		b, compileClassError := compileClass(typed.Right, flags, provider)
+		right, compileClassError := compileClass(typed.Right, flags, provider)
 		if compileClassError != nil {
-			return b, compileClassError
+			return right, compileClassError
 		}
-		return combineSets(a, b, false), nil
+		return combineSets(left, right, false), nil
 	}
 	return characterSet{}, fmt.Errorf("regexp: unsupported class %T", expression)
 }
@@ -292,16 +294,16 @@ func combineSets(left, right characterSet, intersection bool) characterSet {
 	} else {
 		result.ranges = subtractRanges(left.ranges, right.ranges)
 	}
-	for _, s := range left.strings {
+	for _, leftString := range left.strings {
 		contains := false
-		for _, t := range right.strings {
-			if slices.Equal(s, t) {
+		for _, rightString := range right.strings {
+			if slices.Equal(leftString, rightString) {
 				contains = true
 				break
 			}
 		}
 		if contains == intersection {
-			result.strings = append(result.strings, s)
+			result.strings = append(result.strings, leftString)
 		}
 	}
 	return result
@@ -310,18 +312,18 @@ func (set characterSet) contains(character rune) bool {
 	index := sort.Search(len(set.ranges), func(index int) bool { return set.ranges[index].To >= character })
 	return index < len(set.ranges) && set.ranges[index].From <= character
 }
-func (set characterSet) match(input []uint16, pos, dir int, flags Flags) []int {
+func (set characterSet) match(input []uint16, position, dir int, flags Flags) []int {
 	var positions []int
-	for _, str := range set.strings {
-		at := pos
+	for _, setString := range set.strings {
+		at := position
 		ok := true
-		for j := 0; j < len(str); j++ {
-			index := j
+		for offset := 0; offset < len(setString); offset++ {
+			index := offset
 			if dir < 0 {
-				index = len(str) - 1 - j
+				index = len(setString) - 1 - offset
 			}
 			character, next, exists := readCharacter(input, at, dir, unicodeMode(flags))
-			if !exists || canonicalize(character, flags) != str[index] {
+			if !exists || canonicalize(character, flags) != setString[index] {
 				ok = false
 				break
 			}
@@ -331,19 +333,19 @@ func (set characterSet) match(input []uint16, pos, dir int, flags Flags) []int {
 			positions = append(positions, at)
 		}
 	}
-	character, next, exists := readCharacter(input, pos, dir, unicodeMode(flags))
+	character, next, exists := readCharacter(input, position, dir, unicodeMode(flags))
 	if exists && set.contains(canonicalize(character, flags)) {
 		positions = append(positions, next)
 	}
 	sort.SliceStable(
 		positions,
-		func(left, right int) bool { return abs(positions[left]-pos) > abs(positions[right]-pos) },
+		func(left, right int) bool { return abs(positions[left]-position) > abs(positions[right]-position) },
 	)
 	return slices.Compact(positions)
 }
-func abs(n int) int {
-	if n < 0 {
-		return -n
+func abs(value int) int {
+	if value < 0 {
+		return -value
 	}
-	return n
+	return value
 }

@@ -29,7 +29,7 @@ type Program struct {
 	captures    int
 	names       map[string][]int
 	repeats     int
-	firstASCII  [2]uint64
+	firstAscii  [2]uint64
 	filterFirst bool
 	prefix      []rune
 	anchored    bool
@@ -40,21 +40,21 @@ type Program struct {
 type opcode uint8
 
 const (
-	opAccept opcode = iota
-	opSet
-	opSplit
-	opJump
-	opSave
-	opAssert
-	opLook
-	opReference
-	opRepeatInit
-	opRepeat
-	opRepeatEnd
+	operationAccept opcode = iota
+	operationSet
+	operationSplit
+	operationJump
+	operationSave
+	operationAssert
+	operationLook
+	operationReference
+	operationRepeatInit
+	operationRepeat
+	operationRepeatEnd
 )
 
 type instruction struct {
-	op         opcode
+	operation  opcode
 	x, y       int
 	direction  int
 	flags      Flags
@@ -63,7 +63,8 @@ type instruction struct {
 	look       *Program
 	negative   bool
 	references []int
-	min, max   *big.Int
+	minimum    *big.Int
+	maximum    *big.Int
 	greedy     bool
 	clear      []int
 }
@@ -73,7 +74,7 @@ func Compile(pattern, flags string) (*Program, error) {
 	return CompileWithProperties(pattern, flags, UnicodeProperties{})
 }
 
-// CompileWithProperties supplies the Unicode data seam used by UCD tables.
+// CompileWithProperties supplies the Unicode data seam used by the Unicode Character Database tables.
 func CompileWithProperties(pattern, flags string, properties PropertyProvider) (*Program, error) {
 	tree, parsePatternError := parsePattern(pattern, flags, true)
 	if parsePatternError != nil {
@@ -87,9 +88,9 @@ func CompileUTF16(pattern []uint16, flags string) (*Program, error) {
 	return CompileUTF16WithProperties(pattern, flags, UnicodeProperties{})
 }
 
-// CompileUTF16WithProperties combines exact pattern strings and the UCD seam.
+// CompileUTF16WithProperties combines exact pattern strings and the Unicode data seam.
 func CompileUTF16WithProperties(pattern []uint16, flags string, properties PropertyProvider) (*Program, error) {
-	tree, parsePatternError := parsePattern(patternFromUTF16(pattern), flags, true)
+	tree, parsePatternError := parsePattern(patternFromUtf16(pattern), flags, true)
 	if parsePatternError != nil {
 		return nil, parsePatternError
 	}
@@ -118,15 +119,17 @@ func compilePattern(tree *Pattern, properties PropertyProvider) (*Program, error
 			number(typed.Body)
 		case *Quantifier:
 			number(typed.Atom)
+		case *Assertion, *Backreference, *Character, *CharacterClass, *Dot:
+			// Leaves hold no group to number.
 		}
 	}
 	number(tree.Body)
-	compiler := compiler{p: program, groups: groups, properties: properties}
+	compiler := compiler{program: program, groups: groups, properties: properties}
 	if disjunctionError := compiler.disjunction(tree.Body, tree.Flags, 1); disjunctionError != nil {
 		return nil, disjunctionError
 	}
-	program.code = append(program.code, instruction{op: opAccept})
-	program.firstASCII, program.filterFirst = program.nativeFirstASCII()
+	program.code = append(program.code, instruction{operation: operationAccept})
+	program.firstAscii, program.filterFirst = program.nativeFirstAscii()
 	program.prefix = program.nativePrefix()
 	program.anchored = program.nativeAnchored()
 	program.regular = program.compileRegular()
@@ -135,14 +138,14 @@ func compilePattern(tree *Pattern, properties PropertyProvider) (*Program, error
 }
 
 type compiler struct {
-	p          *Program
+	program    *Program
 	groups     map[*Group]int
 	properties PropertyProvider
 }
 
 func (regexpCompiler *compiler) emit(instruction instruction) int {
-	at := len(regexpCompiler.p.code)
-	regexpCompiler.p.code = append(regexpCompiler.p.code, instruction)
+	at := len(regexpCompiler.program.code)
+	regexpCompiler.program.code = append(regexpCompiler.program.code, instruction)
 	return at
 }
 func (regexpCompiler *compiler) disjunction(disjunction *Disjunction, flags Flags, dir int) error {
@@ -150,24 +153,24 @@ func (regexpCompiler *compiler) disjunction(disjunction *Disjunction, flags Flag
 	for index, alternative := range disjunction.Alternatives {
 		split := -1
 		if index+1 < len(disjunction.Alternatives) {
-			split = regexpCompiler.emit(instruction{op: opSplit, x: len(regexpCompiler.p.code) + 1})
+			split = regexpCompiler.emit(instruction{operation: operationSplit, x: len(regexpCompiler.program.code) + 1})
 		}
 		terms := slices.Clone(alternative.Terms)
 		// The parser preserves raw astral literals. In legacy mode they are two
 		// atoms; a suffix quantifier applies only to the trailing code unit.
 		var normalized []Node
 		for _, term := range terms {
-			if ch, ok := term.(*Character); ok && ch.Value > 0xffff && !unicodeMode(flags) {
-				h, l := utf16.EncodeRune(ch.Value)
-				normalized = append(normalized, &Character{Value: h}, &Character{Value: l})
+			if character, ok := term.(*Character); ok && character.Value > 0xffff && !unicodeMode(flags) {
+				highSurrogate, lowSurrogate := utf16.EncodeRune(character.Value)
+				normalized = append(normalized, &Character{Value: highSurrogate}, &Character{Value: lowSurrogate})
 				continue
 			}
 			if quantifier, ok := term.(*Quantifier); ok && !unicodeMode(flags) {
-				if ch, ok := quantifier.Atom.(*Character); ok && ch.Value > 0xffff {
-					h, l := utf16.EncodeRune(ch.Value)
+				if character, ok := quantifier.Atom.(*Character); ok && character.Value > 0xffff {
+					highSurrogate, lowSurrogate := utf16.EncodeRune(character.Value)
 					copyQ := *quantifier
-					copyQ.Atom = &Character{Value: l}
-					normalized = append(normalized, &Character{Value: h}, &copyQ)
+					copyQ.Atom = &Character{Value: lowSurrogate}
+					normalized = append(normalized, &Character{Value: highSurrogate}, &copyQ)
 					continue
 				}
 			}
@@ -183,12 +186,12 @@ func (regexpCompiler *compiler) disjunction(disjunction *Disjunction, flags Flag
 			}
 		}
 		if split >= 0 {
-			jumps = append(jumps, regexpCompiler.emit(instruction{op: opJump}))
-			regexpCompiler.p.code[split].y = len(regexpCompiler.p.code)
+			jumps = append(jumps, regexpCompiler.emit(instruction{operation: operationJump}))
+			regexpCompiler.program.code[split].y = len(regexpCompiler.program.code)
 		}
 	}
 	for _, jump := range jumps {
-		regexpCompiler.p.code[jump].x = len(regexpCompiler.p.code)
+		regexpCompiler.program.code[jump].x = len(regexpCompiler.program.code)
 	}
 	return nil
 }
@@ -202,7 +205,7 @@ func (regexpCompiler *compiler) node(node Node, flags Flags, dir int) error {
 		if compileCharacterError != nil {
 			return compileCharacterError
 		}
-		base.op = opSet
+		base.operation = operationSet
 		base.set = set
 		regexpCompiler.emit(base)
 	case *CharacterClass:
@@ -213,24 +216,24 @@ func (regexpCompiler *compiler) node(node Node, flags Flags, dir int) error {
 		if typed.Negated {
 			set = negateSet(set, flags)
 		}
-		base.op = opSet
+		base.operation = operationSet
 		base.set = set
 		regexpCompiler.emit(base)
 	case *Dot:
-		base.op = opSet
-		base.set = characterSet{ranges: []RuneRange{{0, maxCharacter(flags)}}}
+		base.operation = operationSet
+		base.set = characterSet{ranges: []RuneRange{{0, maximumCharacter(flags)}}}
 		if !flags.DotAll {
 			base.set.ranges = subtractRanges(base.set.ranges, []RuneRange{{10, 10}, {13, 13}, {0x2028, 0x2029}})
 		}
 		regexpCompiler.emit(base)
 	case *Assertion:
-		base.op = opAssert
+		base.operation = operationAssert
 		base.assertion = typed.Kind
 		regexpCompiler.emit(base)
 	case *Backreference:
-		base.op = opReference
+		base.operation = operationReference
 		if typed.Name != "" {
-			base.references = regexpCompiler.p.names[typed.Name]
+			base.references = regexpCompiler.program.names[typed.Name]
 		} else {
 			base.references = []int{typed.Index}
 		}
@@ -244,41 +247,49 @@ func (regexpCompiler *compiler) node(node Node, flags Flags, dir int) error {
 			if typed.Kind == PositiveLookbehind || typed.Kind == NegativeLookbehind {
 				direction = -1
 			}
-			sub := &Program{flags: flags, captures: regexpCompiler.p.captures, names: regexpCompiler.p.names}
-			child := compiler{p: sub, groups: regexpCompiler.groups, properties: regexpCompiler.properties}
+			sub := &Program{
+				flags:    flags,
+				captures: regexpCompiler.program.captures,
+				names:    regexpCompiler.program.names,
+			}
+			child := compiler{program: sub, groups: regexpCompiler.groups, properties: regexpCompiler.properties}
 			if disjunctionError := child.disjunction(typed.Body, flags, direction); disjunctionError != nil {
 				return disjunctionError
 			}
-			child.emit(instruction{op: opAccept})
-			base.op = opLook
+			child.emit(instruction{operation: operationAccept})
+			base.operation = operationLook
 			base.look = sub
 			base.negative = typed.Kind == NegativeLookahead || typed.Kind == NegativeLookbehind
 			regexpCompiler.emit(base)
 		} else {
 			id := regexpCompiler.groups[typed]
 			if id != 0 {
-				regexpCompiler.emit(instruction{op: opSave, x: 2*id + boolInt(dir < 0)})
+				regexpCompiler.emit(instruction{operation: operationSave, x: 2*id + boolInt(dir < 0)})
 			}
 			if disjunctionError := regexpCompiler.disjunction(typed.Body, flags, dir); disjunctionError != nil {
 				return disjunctionError
 			}
 			if id != 0 {
-				regexpCompiler.emit(instruction{op: opSave, x: 2*id + boolInt(dir > 0)})
+				regexpCompiler.emit(instruction{operation: operationSave, x: 2*id + boolInt(dir > 0)})
 			}
 		}
 	case *Quantifier:
-		id := regexpCompiler.p.repeats
-		regexpCompiler.p.repeats++
-		regexpCompiler.emit(instruction{op: opRepeatInit, x: id})
-		choice := regexpCompiler.emit(
-			instruction{op: opRepeat, x: id, min: typed.Min, max: typed.Max, greedy: typed.Greedy},
-		)
+		id := regexpCompiler.program.repeats
+		regexpCompiler.program.repeats++
+		regexpCompiler.emit(instruction{operation: operationRepeatInit, x: id})
+		choice := regexpCompiler.emit(instruction{
+			operation: operationRepeat,
+			x:         id,
+			minimum:   typed.Min,
+			maximum:   typed.Max,
+			greedy:    typed.Greedy,
+		})
 		var collect func(Node)
 		collect = func(node Node) {
 			switch typed := node.(type) {
 			case *Group:
 				if group := regexpCompiler.groups[typed]; group != 0 {
-					regexpCompiler.p.code[choice].clear = append(regexpCompiler.p.code[choice].clear, group)
+					regexpCompiler.program.code[choice].clear = append(regexpCompiler.program.code[choice].clear, group)
 				}
 				collect(typed.Body)
 			case *Quantifier:
@@ -289,27 +300,29 @@ func (regexpCompiler *compiler) node(node Node, flags Flags, dir int) error {
 						collect(term)
 					}
 				}
+			case *Assertion, *Backreference, *Character, *CharacterClass, *Dot:
+				// Leaves hold no capture for an iteration to clear.
 			}
 		}
 		collect(typed.Atom)
 		if nodeError := regexpCompiler.node(typed.Atom, flags, dir); nodeError != nil {
 			return nodeError
 		}
-		regexpCompiler.emit(instruction{op: opRepeatEnd, x: id, y: choice, min: typed.Min})
-		regexpCompiler.p.code[choice].y = len(regexpCompiler.p.code)
+		regexpCompiler.emit(instruction{operation: operationRepeatEnd, x: id, y: choice, minimum: typed.Min})
+		regexpCompiler.program.code[choice].y = len(regexpCompiler.program.code)
 	default:
 		return fmt.Errorf("regexp: unsupported syntax %T", typed)
 	}
 	return nil
 }
-func boolInt(b bool) int {
-	if b {
+func boolInt(condition bool) int {
+	if condition {
 		return 1
 	}
 	return 0
 }
 func unicodeMode(flags Flags) bool { return flags.Unicode || flags.UnicodeSets }
-func maxCharacter(flags Flags) rune {
+func maximumCharacter(flags Flags) rune {
 	if unicodeMode(flags) {
 		return 0x10ffff
 	}
@@ -367,8 +380,10 @@ func (exp *RegExp) Exec(input []uint16) (*Match, error) {
 		}
 		if !program.anchored && !program.flags.Sticky {
 			for position < len(input) {
-				c := input[position]
-				possible := !program.filterFirst || c >= 128 || program.firstASCII[c/64]&(uint64(1)<<uint(c%64)) != 0
+				unit := input[position]
+				possible := !program.filterFirst ||
+					unit >= 128 ||
+					program.firstAscii[unit/64]&(uint64(1)<<uint(unit%64)) != 0
 				prefix := len(program.prefix) == 0
 				if len(program.prefix) > 0 && position+len(program.prefix) <= len(input) {
 					prefix = true
@@ -399,7 +414,7 @@ func (exp *RegExp) Exec(input []uint16) (*Match, error) {
 			return nil, runError
 		}
 		if ok {
-			state.caps[1] = state.pos
+			state.caps[1] = state.position
 			match := &Match{Captures: make([]Capture, program.captures+1), Groups: map[string]Capture{}}
 			for index := range match.Captures {
 				match.Captures[index] = Capture{state.caps[2*index], state.caps[2*index+1]}
@@ -414,7 +429,7 @@ func (exp *RegExp) Exec(input []uint16) (*Match, error) {
 				match.Groups[name] = capture
 			}
 			if stateful {
-				exp.LastIndex = uint64(state.pos)
+				exp.LastIndex = uint64(state.position)
 			}
 			return match, nil
 		}
@@ -442,9 +457,9 @@ type repeatRegister struct {
 	start int
 }
 type machineState struct {
-	pc, pos int
-	caps    []int
-	repeats []repeatRegister
+	pc, position int
+	caps         []int
+	repeats      []repeatRegister
 }
 
 func (state machineState) clone() machineState {
@@ -464,11 +479,15 @@ func (budget *executionBudget) step() error {
 }
 func (regexpProgram *Program) run(
 	input []uint16,
-	pos int,
+	position int,
 	caps []int,
 	budget *executionBudget,
 ) (machineState, bool, error) {
-	state := machineState{pos: pos, caps: slices.Clone(caps), repeats: make([]repeatRegister, regexpProgram.repeats)}
+	state := machineState{
+		position: position,
+		caps:     slices.Clone(caps),
+		repeats:  make([]repeatRegister, regexpProgram.repeats),
+	}
 	var stack []machineState
 	one := big.NewInt(1)
 	for {
@@ -477,64 +496,64 @@ func (regexpProgram *Program) run(
 		}
 		instruction := regexpProgram.code[state.pc]
 		failed := false
-		switch instruction.op {
-		case opAccept:
+		switch instruction.operation {
+		case operationAccept:
 			return state, true, nil
-		case opJump:
+		case operationJump:
 			state.pc = instruction.x
 			continue
-		case opSplit:
+		case operationSplit:
 			alternative := state.clone()
 			alternative.pc = instruction.y
 			stack = append(stack, alternative)
 			state.pc = instruction.x
 			continue
-		case opSave:
-			state.caps[instruction.x] = state.pos
-		case opSet:
+		case operationSave:
+			state.caps[instruction.x] = state.position
+		case operationSet:
 			if len(instruction.set.strings) == 0 {
 				character, next, exists := readCharacter(
 					input,
-					state.pos,
+					state.position,
 					instruction.direction,
 					unicodeMode(instruction.flags),
 				)
 				if exists && instruction.set.contains(canonicalize(character, instruction.flags)) {
-					state.pos = next
+					state.position = next
 				} else {
 					failed = true
 				}
 				break
 			}
-			positions := instruction.set.match(input, state.pos, instruction.direction, instruction.flags)
+			positions := instruction.set.match(input, state.position, instruction.direction, instruction.flags)
 			if len(positions) == 0 {
 				failed = true
 			} else {
 				for index := len(positions) - 1; index > 0; index-- {
 					alt := state.clone()
 					alt.pc++
-					alt.pos = positions[index]
+					alt.position = positions[index]
 					stack = append(stack, alt)
 				}
-				state.pos = positions[0]
+				state.position = positions[0]
 			}
-		case opAssert:
-			before := state.pos > 0 && lineTerminator(rune(input[state.pos-1]))
-			after := state.pos < len(input) && lineTerminator(rune(input[state.pos]))
+		case operationAssert:
+			before := state.position > 0 && lineTerminator(rune(input[state.position-1]))
+			after := state.position < len(input) && lineTerminator(rune(input[state.position]))
 			switch instruction.assertion {
 			case Start:
-				failed = !(state.pos == 0 || instruction.flags.Multiline && before)
+				failed = !(state.position == 0 || instruction.flags.Multiline && before)
 			case End:
-				failed = !(state.pos == len(input) || instruction.flags.Multiline && after)
+				failed = !(state.position == len(input) || instruction.flags.Multiline && after)
 			default:
-				left, _, l := readCharacter(input, state.pos, -1, unicodeMode(instruction.flags))
-				right, _, r := readCharacter(input, state.pos, 1, unicodeMode(instruction.flags))
-				boundary := (l &&
-					wordCharacter(left, instruction.flags)) != (r && wordCharacter(right, instruction.flags))
+				left, _, leftReadable := readCharacter(input, state.position, -1, unicodeMode(instruction.flags))
+				right, _, rightReadable := readCharacter(input, state.position, 1, unicodeMode(instruction.flags))
+				boundary := (leftReadable && wordCharacter(left, instruction.flags)) !=
+					(rightReadable && wordCharacter(right, instruction.flags))
 				failed = boundary == (instruction.assertion == NotWordBoundary)
 			}
-		case opLook:
-			sub, ok, runError := instruction.look.run(input, state.pos, state.caps, budget)
+		case operationLook:
+			sub, ok, runError := instruction.look.run(input, state.position, state.caps, budget)
 			if runError != nil {
 				return state, false, runError
 			}
@@ -542,7 +561,7 @@ func (regexpProgram *Program) run(
 			if ok && !instruction.negative {
 				state.caps = sub.caps
 			}
-		case opReference:
+		case operationReference:
 			capture := Capture{-1, -1}
 			for _, id := range instruction.references {
 				if state.caps[2*id] >= 0 && state.caps[2*id+1] >= 0 {
@@ -555,34 +574,41 @@ func (regexpProgram *Program) run(
 					at, end = end, at
 				}
 				for at != end {
-					a, next, ok := readCharacter(input, at, instruction.direction, unicodeMode(instruction.flags))
-					b, target, exists := readCharacter(
+					expected, next, ok := readCharacter(
 						input,
-						state.pos,
+						at,
 						instruction.direction,
 						unicodeMode(instruction.flags),
 					)
-					if !ok || !exists || canonicalize(a, instruction.flags) != canonicalize(b, instruction.flags) {
+					actual, target, exists := readCharacter(
+						input,
+						state.position,
+						instruction.direction,
+						unicodeMode(instruction.flags),
+					)
+					if !ok ||
+						!exists ||
+						canonicalize(expected, instruction.flags) != canonicalize(actual, instruction.flags) {
 						failed = true
 						break
 					}
 					at = next
-					state.pos = target
+					state.position = target
 				}
 			}
-		case opRepeatInit:
+		case operationRepeatInit:
 			state.repeats[instruction.x] = repeatRegister{count: new(big.Int)}
-		case opRepeat:
+		case operationRepeat:
 			reg := state.repeats[instruction.x]
-			canExit := reg.count.Cmp(instruction.min) >= 0
-			canBody := instruction.max == nil || reg.count.Cmp(instruction.max) < 0
+			canExit := reg.count.Cmp(instruction.minimum) >= 0
+			canBody := instruction.maximum == nil || reg.count.Cmp(instruction.maximum) < 0
 			if !canBody && !canExit {
 				failed = true
 				break
 			}
 			enter := func(state *machineState) {
 				state.pc++
-				state.repeats[instruction.x].start = state.pos
+				state.repeats[instruction.x].start = state.position
 				for _, id := range instruction.clear {
 					state.caps[2*id] = -1
 					state.caps[2*id+1] = -1
@@ -603,9 +629,9 @@ func (regexpProgram *Program) run(
 				state.pc = instruction.y
 			}
 			continue
-		case opRepeatEnd:
+		case operationRepeatEnd:
 			reg := state.repeats[instruction.x]
-			if reg.count.Cmp(instruction.min) >= 0 && reg.start == state.pos {
+			if reg.count.Cmp(instruction.minimum) >= 0 && reg.start == state.position {
 				failed = true
 			} else {
 				state.repeats[instruction.x].count = new(big.Int).Add(reg.count, one)
@@ -624,30 +650,30 @@ func (regexpProgram *Program) run(
 		}
 	}
 }
-func high(c uint16) bool { return c >= 0xd800 && c <= 0xdbff }
-func low(c uint16) bool  { return c >= 0xdc00 && c <= 0xdfff }
-func readCharacter(input []uint16, pos, dir int, unicode bool) (rune, int, bool) {
-	if unicode && pos > 0 && pos < len(input) && high(input[pos-1]) && low(input[pos]) {
-		return 0, pos, false
+func high(unit uint16) bool { return unit >= 0xd800 && unit <= 0xdbff }
+func low(unit uint16) bool  { return unit >= 0xdc00 && unit <= 0xdfff }
+func readCharacter(input []uint16, position, dir int, unicode bool) (rune, int, bool) {
+	if unicode && position > 0 && position < len(input) && high(input[position-1]) && low(input[position]) {
+		return 0, position, false
 	}
 	if dir > 0 {
-		if pos >= len(input) {
-			return 0, pos, false
+		if position >= len(input) {
+			return 0, position, false
 		}
-		c := input[pos]
-		if unicode && high(c) && pos+1 < len(input) && low(input[pos+1]) {
-			return utf16.DecodeRune(rune(c), rune(input[pos+1])), pos + 2, true
+		unit := input[position]
+		if unicode && high(unit) && position+1 < len(input) && low(input[position+1]) {
+			return utf16.DecodeRune(rune(unit), rune(input[position+1])), position + 2, true
 		}
-		return rune(c), pos + 1, true
+		return rune(unit), position + 1, true
 	}
-	if pos <= 0 {
-		return 0, pos, false
+	if position <= 0 {
+		return 0, position, false
 	}
-	c := input[pos-1]
-	if unicode && low(c) && pos > 1 && high(input[pos-2]) {
-		return utf16.DecodeRune(rune(input[pos-2]), rune(c)), pos - 2, true
+	unit := input[position-1]
+	if unicode && low(unit) && position > 1 && high(input[position-2]) {
+		return utf16.DecodeRune(rune(input[position-2]), rune(unit)), position - 2, true
 	}
-	return rune(c), pos - 1, true
+	return rune(unit), position - 1, true
 }
 func lineTerminator(character rune) bool {
 	return character == 10 || character == 13 || character == 0x2028 || character == 0x2029

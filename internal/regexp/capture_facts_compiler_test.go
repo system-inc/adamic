@@ -67,10 +67,10 @@ func TestCaptureFactsCompilerTable(test *testing.T) {
 				if captureFactsError != nil {
 					test.Errorf("%s: %v", path, captureFactsError)
 				}
-				pos := strings.Index(text[node.Pos():], literal) + node.Pos()
+				literalStart := strings.Index(text[node.Pos():], literal) + node.Pos()
 				actual = append(actual, captureLiteral{
 					File:    strings.TrimPrefix(filepath.ToSlash(path), "../../"),
-					Line:    strings.Count(text[:pos], "\n") + 1,
+					Line:    strings.Count(text[:literalStart], "\n") + 1,
 					Pattern: literal[1:end],
 					Flags:   literal[end+1:],
 					Facts:   facts,

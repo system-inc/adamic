@@ -5,7 +5,7 @@ import (
 	"github.com/system-inc/adamic/internal/unicodeproperties"
 )
 
-// UnicodeProperties resolves every ECMAScript property using generated UCD data.
+// UnicodeProperties resolves every ECMAScript property using generated Unicode Character Database data.
 // Syntax checking has already restricted properties of strings to the v flag.
 type UnicodeProperties struct{}
 

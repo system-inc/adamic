@@ -9,7 +9,7 @@ import "math/bits"
 const regularLimit = 768
 
 type regularInstruction struct {
-	op           opcode
+	operation    opcode
 	x, y, source int
 }
 type regularProgram struct {
@@ -22,18 +22,20 @@ type regularProgram struct {
 func (regexpProgram *Program) compileRegular() *regularProgram {
 	for _, instruction := range regexpProgram.code {
 		// Unicode boundary assertions can match a pair interior in V8; retain its VM walk.
-		if instruction.op == opAssert && instruction.assertion >= WordBoundary && unicodeMode(instruction.flags) {
+		if instruction.operation == operationAssert &&
+			instruction.assertion >= WordBoundary &&
+			unicodeMode(instruction.flags) {
 			return nil
 		}
-		if instruction.op == opReference || instruction.op == opLook {
+		if instruction.operation == operationReference || instruction.operation == operationLook {
 			return nil
 		}
-		if instruction.op == opSet && (instruction.direction != 1 || len(instruction.set.strings) != 0) {
+		if instruction.operation == operationSet && (instruction.direction != 1 || len(instruction.set.strings) != 0) {
 			return nil
 		}
-		if instruction.op == opRepeat && (!instruction.min.IsUint64() ||
-			instruction.min.Uint64() > 32 ||
-			instruction.max != nil && (!instruction.max.IsUint64() || instruction.max.Uint64() > 32)) {
+		if instruction.operation == operationRepeat && (!instruction.minimum.IsUint64() ||
+			instruction.minimum.Uint64() > 32 ||
+			instruction.maximum != nil && (!instruction.maximum.IsUint64() || instruction.maximum.Uint64() > 32)) {
 			return nil
 		}
 	}
@@ -45,25 +47,27 @@ func (regexpProgram *Program) compileRegular() *regularProgram {
 		regularProgram.code = append(regularProgram.code, instruction)
 		return len(regularProgram.code) - 1
 	}
-	accept := add(regularInstruction{op: opAccept})
+	accept := add(regularInstruction{operation: operationAccept})
 	// Empty bounded bodies can expand exponentially without adding states.
 	// Bound construction work as well as output size, then retain the VM.
 	work := 0
 	var segment func(int, int, int) int
-	segment = func(lo, hi, next int) int {
+	segment = func(lo, hi, exit int) int {
+		// entry is where the code from pc to hi begins, built backward from exit.
+		entry := exit
 		work++
 		if work > regularLimit*8 {
 			return -1
 		}
-		mapped := map[int]int{hi: next}
+		mapped := map[int]int{hi: exit}
 		for pc := hi - 1; pc >= lo; pc-- {
 			instruction := regexpProgram.code[pc]
-			switch instruction.op {
-			case opRepeatEnd:
+			switch instruction.operation {
+			case operationRepeatEnd:
 				choice := instruction.y
 				instruction := regexpProgram.code[choice]
-				if instruction.max == nil {
-					loop := add(regularInstruction{op: opSplit, y: next})
+				if instruction.maximum == nil {
+					loop := add(regularInstruction{operation: operationSplit, y: entry})
 					if loop < 0 {
 						return -1
 					}
@@ -72,54 +76,54 @@ func (regexpProgram *Program) compileRegular() *regularProgram {
 						return -1
 					}
 					regularProgram.code[loop].x = body
-					next = loop
+					entry = loop
 				} else {
-					for count := instruction.max.Uint64(); count > instruction.min.Uint64(); count-- {
-						body := segment(choice+1, pc, next)
+					for count := instruction.maximum.Uint64(); count > instruction.minimum.Uint64(); count-- {
+						body := segment(choice+1, pc, entry)
 						if body < 0 {
 							return -1
 						}
-						next = add(regularInstruction{op: opSplit, x: body, y: next})
-						if next < 0 {
+						entry = add(regularInstruction{operation: operationSplit, x: body, y: entry})
+						if entry < 0 {
 							return -1
 						}
 					}
 				}
-				for count := uint64(0); count < instruction.min.Uint64(); count++ {
-					next = segment(choice+1, pc, next)
-					if next < 0 {
+				for count := uint64(0); count < instruction.minimum.Uint64(); count++ {
+					entry = segment(choice+1, pc, entry)
+					if entry < 0 {
 						return -1
 					}
 				}
 				pc = choice - 1
-			case opSet, opAssert:
-				next = add(regularInstruction{op: instruction.op, x: next, source: pc})
-			case opSplit:
-				a, aok := mapped[instruction.x]
-				b, bok := mapped[instruction.y]
-				if !aok || !bok {
+			case operationSet, operationAssert:
+				entry = add(regularInstruction{operation: instruction.operation, x: entry, source: pc})
+			case operationSplit:
+				preferred, preferredMapped := mapped[instruction.x]
+				alternative, alternativeMapped := mapped[instruction.y]
+				if !preferredMapped || !alternativeMapped {
 					return -1
 				}
-				next = add(regularInstruction{op: opSplit, x: a, y: b})
-			case opJump:
+				entry = add(regularInstruction{operation: operationSplit, x: preferred, y: alternative})
+			case operationJump:
 				var ok bool
-				next, ok = mapped[instruction.x]
+				entry, ok = mapped[instruction.x]
 				if !ok {
 					return -1
 				}
-			case opSave, opReference:
-				// opReference is unreachable unless the eligibility guard is mutated.
-			case opAccept:
-				next = accept
+			case operationSave, operationReference:
+				// operationReference is unreachable unless the eligibility guard is mutated.
+			case operationAccept:
+				entry = accept
 			default:
 				return -1
 			}
-			if next < 0 {
+			if entry < 0 {
 				return -1
 			}
-			mapped[pc] = next
+			mapped[pc] = entry
 		}
-		return next
+		return entry
 	}
 	regularProgram.start = segment(0, len(regexpProgram.code), accept)
 	if regularProgram.start < 0 {
@@ -128,29 +132,29 @@ func (regexpProgram *Program) compileRegular() *regularProgram {
 	// ASCII alphabet classes preserve every consuming predicate and assertion.
 	// Folding is performed at compile time with exactly the VM's Canonicalize.
 	keys := map[string]uint8{}
-	for c := 0; c < 128; c++ {
+	for character := 0; character < 128; character++ {
 		key := make([]byte, (len(regularProgram.code)+7)/8+2)
 		for pc, regularInstruction := range regularProgram.code {
-			if regularInstruction.op == opSet {
-				i := regexpProgram.code[regularInstruction.source]
-				if i.set.contains(canonicalize(rune(c), i.flags)) {
+			if regularInstruction.operation == operationSet {
+				setInstruction := regexpProgram.code[regularInstruction.source]
+				if setInstruction.set.contains(canonicalize(rune(character), setInstruction.flags)) {
 					key[pc/8] |= 1 << uint(pc%8)
 				}
 			}
 		}
-		if wordCharacter(rune(c), Flags{}) {
+		if wordCharacter(rune(character), Flags{}) {
 			key[len(key)-2] = 1
 		}
-		if lineTerminator(rune(c)) {
+		if lineTerminator(rune(character)) {
 			key[len(key)-1] = 1
 		}
 		id, ok := keys[string(key)]
 		if !ok {
 			id = uint8(len(regularProgram.representatives))
 			keys[string(key)] = id
-			regularProgram.representatives = append(regularProgram.representatives, byte(c))
+			regularProgram.representatives = append(regularProgram.representatives, byte(character))
 		}
-		regularProgram.classes[c] = id
+		regularProgram.classes[character] = id
 	}
 	return regularProgram
 }
@@ -162,9 +166,10 @@ func regularAssertion(instruction instruction, input []uint16, at int) bool {
 	case End:
 		return at == len(input) || instruction.flags.Multiline && lineTerminator(rune(input[at]))
 	default:
-		left, _, l := readCharacter(input, at, -1, unicodeMode(instruction.flags))
-		right, _, r := readCharacter(input, at, 1, unicodeMode(instruction.flags))
-		boundary := (l && wordCharacter(left, instruction.flags)) != (r && wordCharacter(right, instruction.flags))
+		left, _, leftReadable := readCharacter(input, at, -1, unicodeMode(instruction.flags))
+		right, _, rightReadable := readCharacter(input, at, 1, unicodeMode(instruction.flags))
+		boundary := (leftReadable && wordCharacter(left, instruction.flags)) !=
+			(rightReadable && wordCharacter(right, instruction.flags))
 		return boundary != (instruction.assertion == NotWordBoundary)
 	}
 }
@@ -214,13 +219,13 @@ func (regexpProgram *Program) regularFind(input []uint16, start int, sticky bool
 			if best >= 0 && origin >= best {
 				continue
 			}
-			switch instruction.op {
-			case opAccept:
+			switch instruction.operation {
+			case operationAccept:
 				best = origin
-			case opSplit:
+			case operationSplit:
 				put(instruction.x, origin)
 				put(instruction.y, origin)
-			case opAssert:
+			case operationAssert:
 				if regularAssertion(regexpProgram.code[instruction.source], input, at) {
 					put(instruction.x, origin)
 				}
@@ -239,9 +244,9 @@ func (regexpProgram *Program) regularFind(input []uint16, start int, sticky bool
 				continue
 			}
 			regularInstruction := regularProgram.code[pc]
-			if regularInstruction.op == opSet && readable {
-				i := regexpProgram.code[regularInstruction.source]
-				if i.set.contains(canonicalize(character, i.flags)) &&
+			if regularInstruction.operation == operationSet && readable {
+				setInstruction := regexpProgram.code[regularInstruction.source]
+				if setInstruction.set.contains(canonicalize(character, setInstruction.flags)) &&
 					(next[regularInstruction.x] < 0 || origin < next[regularInstruction.x]) {
 					next[regularInstruction.x] = origin
 					alive = true

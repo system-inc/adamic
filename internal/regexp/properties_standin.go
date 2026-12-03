@@ -18,9 +18,10 @@ func (propertyError *UnavailablePropertyError) Error() string {
 	)
 }
 
-// GoProperties is a STAND-IN using Go's Unicode version, General_Category and
+// GoProperties is a stand-in using Go's Unicode version, General_Category and
 // Script only. It deliberately refuses Script_Extensions and binary/string
-// properties until the generated UCD provider lands. Alias spelling is exact.
+// properties until the generated Unicode Character Database provider lands.
+// Alias spelling is exact.
 type GoProperties struct{}
 
 func (GoProperties) Lookup(property string) (PropertySet, error) {
@@ -61,8 +62,8 @@ func goRanges(table *unicode.RangeTable) []RuneRange {
 		if range16.Stride == 1 {
 			out = append(out, RuneRange{rune(range16.Lo), rune(range16.Hi)})
 		} else {
-			for c := uint32(range16.Lo); c <= uint32(range16.Hi); c += uint32(range16.Stride) {
-				out = append(out, RuneRange{rune(c), rune(c)})
+			for codePoint := uint32(range16.Lo); codePoint <= uint32(range16.Hi); codePoint += uint32(range16.Stride) {
+				out = append(out, RuneRange{rune(codePoint), rune(codePoint)})
 			}
 		}
 	}
@@ -70,8 +71,8 @@ func goRanges(table *unicode.RangeTable) []RuneRange {
 		if range32.Stride == 1 {
 			out = append(out, RuneRange{rune(range32.Lo), rune(range32.Hi)})
 		} else {
-			for c := range32.Lo; c <= range32.Hi; c += range32.Stride {
-				out = append(out, RuneRange{rune(c), rune(c)})
+			for codePoint := range32.Lo; codePoint <= range32.Hi; codePoint += range32.Stride {
+				out = append(out, RuneRange{rune(codePoint), rune(codePoint)})
 			}
 		}
 	}

@@ -63,12 +63,12 @@ func assertCaptureFacts(test *testing.T, cases []captureCase) []captureObservati
 	test.Helper()
 	observed := captureNode(test, cases)
 	matches := 0
-	for i, captureCase := range cases {
+	for index, captureCase := range cases {
 		facts, captureFactsError := CaptureFacts(captureCase.Pattern, captureCase.Flags)
 		if captureFactsError != nil {
 			test.Fatalf("%s /%s/%s: %v", captureCase.Source, captureCase.Pattern, captureCase.Flags, captureFactsError)
 		}
-		observation := observed[i]
+		observation := observed[index]
 		if !observation.Match {
 			continue
 		}
@@ -147,12 +147,15 @@ func TestCaptureFactsTest262Node(test *testing.T) {
 	if openError != nil {
 		test.Fatal(openError)
 	}
-	defer file.Close()
+	defer func() {
+		if closeError := file.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	}()
 	zip, gzipError := gzip.NewReader(file)
 	if gzipError != nil {
 		test.Fatal(gzipError)
 	}
-	defer zip.Close()
 	var rows []struct {
 		Pattern, Flags, Source string
 		Input                  []uint16
@@ -160,6 +163,9 @@ func TestCaptureFactsTest262Node(test *testing.T) {
 	}
 	if decodeError := json.NewDecoder(zip).Decode(&rows); decodeError != nil {
 		test.Fatal(decodeError)
+	}
+	if closeError := zip.Close(); closeError != nil {
+		test.Fatal(closeError)
 	}
 	var cases []captureCase
 	patterns := map[string]bool{}
@@ -280,8 +286,8 @@ func captureFactsOptionalMutant(test testing.TB) string {
 		nil,
 		[]buildcache.Mutation{{
 			File:   "internal/regexp/capture_facts.go",
-			Before: "if n.Min.Sign() > 0 {",
-			After:  "if n.Min.Sign() >= 0 {",
+			Before: "if typed.Min.Sign() > 0 {",
+			After:  "if typed.Min.Sign() >= 0 {",
 		}},
 	)
 }

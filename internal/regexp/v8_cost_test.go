@@ -24,15 +24,21 @@ func TestV8RefusalCost(test *testing.T) {
 	if openError != nil {
 		test.Fatal(openError)
 	}
-	defer data.Close()
+	defer func() {
+		if closeError := data.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	}()
 	reader, gzipError := gzip.NewReader(data)
 	if gzipError != nil {
 		test.Fatal(gzipError)
 	}
-	defer reader.Close()
 	var cases []executionCase
 	if decodeError := json.NewDecoder(reader).Decode(&cases); decodeError != nil {
 		test.Fatal(decodeError)
+	}
+	if closeError := reader.Close(); closeError != nil {
+		test.Fatal(closeError)
 	}
 	programs := map[string]*Program{}
 	rows := map[string]*v8CostRow{}

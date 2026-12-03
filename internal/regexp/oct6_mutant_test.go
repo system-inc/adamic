@@ -23,8 +23,9 @@ func TestMatcherOct6Mutants(test *testing.T) {
 			for _, instruction := range program.code {
 				if instruction.look != nil {
 					for index := range instruction.look.code {
-						if instruction.look.code[index].op == opSplit {
-							instruction.look.code[index].x, instruction.look.code[index].y = instruction.look.code[index].y, instruction.look.code[index].x
+						lookInstruction := &instruction.look.code[index]
+						if lookInstruction.operation == operationSplit {
+							lookInstruction.x, lookInstruction.y = lookInstruction.y, lookInstruction.x
 						}
 					}
 				}
@@ -32,14 +33,14 @@ func TestMatcherOct6Mutants(test *testing.T) {
 		}},
 		{"ignore repeated backreferences", 15, func(program *Program) {
 			for index := range program.code {
-				if program.code[index].op == opReference {
+				if program.code[index].operation == operationReference {
 					program.code[index].references = nil
 				}
 			}
 		}},
 		{"case sensitive non-ASCII backreference", 21, func(program *Program) {
 			for index := range program.code {
-				if program.code[index].op == opReference {
+				if program.code[index].operation == operationReference {
 					program.code[index].flags.IgnoreCase = false
 				}
 			}
@@ -49,6 +50,7 @@ func TestMatcherOct6Mutants(test *testing.T) {
 	expected := nodeResults(test, cases)
 	for _, mutant := range mutants {
 		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			executionCase := cases[mutant.caseIndex]
 			program, compileError := Compile(executionCase.Pattern, executionCase.Flags)
 			if compileError != nil {
@@ -86,12 +88,17 @@ func TestMatcherOct6Mutants(test *testing.T) {
 		},
 		{"empty pattern consumes a unit", 3, func(program *Program) {
 			program.code = append(
-				[]instruction{{op: opSet, direction: 1, set: characterSet{ranges: []RuneRange{{0, 0xffff}}}}},
+				[]instruction{{
+					operation: operationSet,
+					direction: 1,
+					set:       characterSet{ranges: []RuneRange{{0, 0xffff}}},
+				}},
 				program.code...,
 			)
 		}},
 	} {
 		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			loop := loops[mutant.index]
 			program, compileError := Compile(loop.Pattern, loop.Flags)
 			if compileError != nil {

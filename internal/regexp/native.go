@@ -17,8 +17,8 @@ func (regexpProgram *Program) NativeDeclarations(name string) (string, error) {
 	var emit func(*Program, string) error
 	emit = func(program *Program, name string) error {
 		for index, instruction := range program.code {
-			if instruction.min != nil && !instruction.min.IsUint64() ||
-				instruction.max != nil && !instruction.max.IsUint64() {
+			if instruction.minimum != nil && !instruction.minimum.IsUint64() ||
+				instruction.maximum != nil && !instruction.maximum.IsUint64() {
 				return fmt.Errorf("native regexp quantifier bounds above uint64 are not yet supported")
 			}
 			if instruction.look != nil {
@@ -33,25 +33,25 @@ func (regexpProgram *Program) NativeDeclarations(name string) (string, error) {
 				}
 				out.WriteString("};\n")
 			}
-			for k, s := range instruction.set.strings {
-				fmt.Fprintf(&out, "static const uint32_t %s_text_%d_%d[] = {", name, index, k)
-				if len(s) == 0 {
+			for sequenceIndex, sequence := range instruction.set.strings {
+				fmt.Fprintf(&out, "static const uint32_t %s_text_%d_%d[] = {", name, index, sequenceIndex)
+				if len(sequence) == 0 {
 					out.WriteString("0")
 				}
-				for _, character := range s {
+				for _, character := range sequence {
 					fmt.Fprintf(&out, "%d,", character)
 				}
 				out.WriteString("};\n")
 			}
 			if len(instruction.set.strings) > 0 {
 				fmt.Fprintf(&out, "static const adamic_regex_text %s_strings_%d[] = {", name, index)
-				for k, s := range instruction.set.strings {
-					fmt.Fprintf(&out, "{%s_text_%d_%d,%d},", name, index, k, len(s))
+				for sequenceIndex, sequence := range instruction.set.strings {
+					fmt.Fprintf(&out, "{%s_text_%d_%d,%d},", name, index, sequenceIndex, len(sequence))
 				}
 				out.WriteString("};\n")
 			}
 			ids := instruction.references
-			if instruction.op == opRepeat {
+			if instruction.operation == operationRepeat {
 				ids = instruction.clear
 			}
 			if len(ids) > 0 {
@@ -72,7 +72,7 @@ func (regexpProgram *Program) NativeDeclarations(name string) (string, error) {
 				stringName = fmt.Sprintf("%s_strings_%d", name, index)
 			}
 			ids := instruction.references
-			if instruction.op == opRepeat {
+			if instruction.operation == operationRepeat {
 				ids = instruction.clear
 			}
 			if len(ids) > 0 {
@@ -81,17 +81,18 @@ func (regexpProgram *Program) NativeDeclarations(name string) (string, error) {
 			if instruction.look != nil {
 				lookName = fmt.Sprintf("&%s_look_%d", name, index)
 			}
-			var lo, hi uint64
-			if instruction.min != nil {
-				lo = instruction.min.Uint64()
+			var minimum uint64
+			if instruction.minimum != nil {
+				minimum = instruction.minimum.Uint64()
 			}
-			if instruction.max != nil {
-				hi = instruction.max.Uint64()
+			var maximum uint64
+			if instruction.maximum != nil {
+				maximum = instruction.maximum.Uint64()
 			}
 			fmt.Fprintf(
 				&out,
 				"{%d,%d,%d,%d,%d,%d,%t,%t,%t,UINT64_C(%d),UINT64_C(%d),%s,%d,%s,%d,%s,%d,%s},\n",
-				instruction.op,
+				instruction.operation,
 				instruction.x,
 				instruction.y,
 				instruction.direction,
@@ -99,9 +100,9 @@ func (regexpProgram *Program) NativeDeclarations(name string) (string, error) {
 				instruction.assertion,
 				instruction.negative,
 				instruction.greedy,
-				instruction.max == nil,
-				lo,
-				hi,
+				instruction.maximum == nil,
+				minimum,
+				maximum,
 				rangeName,
 				len(instruction.set.ranges),
 				stringName,
@@ -120,16 +121,23 @@ func (regexpProgram *Program) NativeDeclarations(name string) (string, error) {
 		groupNames := "NULL"
 		if len(names) > 0 {
 			groupNames = name + "_groups"
-			for index, n := range names {
+			for index, groupName := range names {
 				fmt.Fprintf(&out, "static const size_t %s_group_%d[] = {", name, index)
-				for _, id := range program.names[n] {
+				for _, id := range program.names[groupName] {
 					fmt.Fprintf(&out, "%d,", id)
 				}
 				out.WriteString("};\n")
 			}
 			fmt.Fprintf(&out, "static const adamic_regex_group %s[] = {", groupNames)
-			for index, n := range names {
-				fmt.Fprintf(&out, "{%s,%s_group_%d,%d},", strconv.QuoteToASCII(n), name, index, len(program.names[n]))
+			for index, groupName := range names {
+				fmt.Fprintf(
+					&out,
+					"{%s,%s_group_%d,%d},",
+					strconv.QuoteToASCII(groupName),
+					name,
+					index,
+					len(program.names[groupName]),
+				)
 			}
 			out.WriteString("};\n")
 		}
@@ -161,7 +169,7 @@ func (regexpProgram *Program) NativeDeclarations(name string) (string, error) {
 				name,
 			)
 		}
-		bits, filter := program.nativeFirstASCII()
+		bits, filter := program.nativeFirstAscii()
 		prefix := program.nativePrefix()
 		prefixName := "NULL"
 		if len(prefix) > 0 {
@@ -178,7 +186,7 @@ func (regexpProgram *Program) NativeDeclarations(name string) (string, error) {
 			out.WriteString(body)
 			fast = name + "_fast"
 		}
-		if body := program.nativeStraightLineASCII(name); body != "" {
+		if body := program.nativeStraightLineAscii(name); body != "" {
 			out.WriteString(body)
 			ascii = name + "_ascii"
 		}
@@ -195,7 +203,7 @@ func (regexpProgram *Program) NativeDeclarations(name string) (string, error) {
 		firstBody, firstName := program.nativeSparseFirst(name)
 		out.WriteString(firstBody)
 		testName := "NULL"
-		if body := program.nativeBooleanASCII(name, firstName); body != "" {
+		if body := program.nativeBooleanAscii(name, firstName); body != "" {
 			out.WriteString(body)
 			testName = name + "_test"
 		}

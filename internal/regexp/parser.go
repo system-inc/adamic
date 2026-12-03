@@ -27,11 +27,11 @@ func Parse(pattern, flags string) (*Pattern, error) {
 // Native compilation uses Node 24.19.0 V8 interval bounds; Parse remains the
 // specification reference for syntax-oracle diagnostics.
 func parsePattern(pattern, flags string, nativeBounds bool) (*Pattern, error) {
-	f, parseFlagsError := parseFlags(flags)
+	parsedFlags, parseFlagsError := parseFlags(flags)
 	if parseFlagsError != nil {
 		return nil, parseFlagsError
 	}
-	parser := &parser{source: pattern, flags: f, nativeBounds: nativeBounds, names: make(map[string]bool)}
+	parser := &parser{source: pattern, flags: parsedFlags, nativeBounds: nativeBounds, names: make(map[string]bool)}
 	// Decimal escapes depend on the total capture count, including captures to
 	// their right. Count them without interpreting pattern contents first.
 	parser.captureCount, parser.hasNamedCapture = countCaptures(pattern)
@@ -50,14 +50,14 @@ func parsePattern(pattern, flags string, nativeBounds bool) (*Pattern, error) {
 	if validateDuplicateNamesError := validateDuplicateNames(body); validateDuplicateNamesError != nil {
 		return nil, validateDuplicateNamesError
 	}
-	return &Pattern{Flags: f, Body: body}, nil
+	return &Pattern{Flags: parsedFlags, Body: body}, nil
 }
 
 // ParseUTF16 preserves JavaScript pattern strings, including lone surrogates.
 func ParseUTF16(pattern []uint16, flags string) (*Pattern, error) {
-	return Parse(patternFromUTF16(pattern), flags)
+	return Parse(patternFromUtf16(pattern), flags)
 }
-func patternFromUTF16(pattern []uint16) string {
+func patternFromUtf16(pattern []uint16) string {
 	var encoded []byte
 	for index := 0; index < len(pattern); index++ {
 		character := rune(pattern[index])
@@ -138,7 +138,7 @@ func parseFlags(text string) (Flags, error) {
 type parser struct {
 	nativeBounds           bool
 	source                 string
-	pos                    int
+	position               int
 	flags                  Flags
 	captureCount, captures int
 	hasNamedCapture        bool
@@ -158,7 +158,7 @@ func (parser *parser) disjunction(stop byte) (*Disjunction, error) {
 		if parser.done() || parser.peek() != '|' {
 			break
 		}
-		parser.pos++
+		parser.position++
 	}
 	return disjunction, nil
 }
@@ -194,20 +194,20 @@ func (parser *parser) alternative(stop byte) (*Alternative, error) {
 func (parser *parser) term() (Node, bool, error) {
 	switch parser.peek() {
 	case '^':
-		parser.pos++
+		parser.position++
 		return &Assertion{Kind: Start}, false, nil
 	case '$':
-		parser.pos++
+		parser.position++
 		return &Assertion{Kind: End}, false, nil
 	case '.':
-		parser.pos++
+		parser.position++
 		return &Dot{}, true, nil
 	case '[':
 		node, characterClassError := parser.characterClass()
 		return node, true, characterClassError
 	case '(':
-		node, q, groupError := parser.group()
-		return node, q, groupError
+		node, quantifiable, groupError := parser.group()
+		return node, quantifiable, groupError
 	case '\\':
 		return parser.escape(false)
 	case '*', '+', '?':
@@ -228,9 +228,10 @@ func (parser *parser) term() (Node, bool, error) {
 }
 
 func (parser *parser) group() (Node, bool, error) {
-	parser.pos++
+	parser.position++
 	kind, name := Capturing, ""
-	var enable, disable Flags
+	var enable Flags
+	var disable Flags
 	if parser.take('?') {
 		switch {
 		case parser.take(':'):
@@ -274,22 +275,23 @@ func (parser *parser) group() (Node, bool, error) {
 	if !parser.take(')') {
 		return nil, false, parser.fail("unterminated group")
 	}
-	q := kind == Capturing || kind == NonCapturing
+	quantifiable := kind == Capturing || kind == NonCapturing
 	if !parser.flags.Unicode && !parser.flags.UnicodeSets && (kind == PositiveLookahead || kind == NegativeLookahead) {
-		q = true
+		quantifiable = true
 	}
-	return &Group{Kind: kind, Name: name, Body: body, Enable: enable, Disable: disable}, q, nil
+	return &Group{Kind: kind, Name: name, Body: body, Enable: enable, Disable: disable}, quantifiable, nil
 }
 
 func (parser *parser) modifiers() (Flags, Flags, error) {
-	var enable, disable Flags
+	var enable Flags
+	var disable Flags
 	disabling, any := false, false
 	seen := make(map[byte]bool)
 	for !parser.done() && parser.peek() != ':' {
 		peek := parser.peek()
 		if peek == '-' && !disabling {
 			disabling = true
-			parser.pos++
+			parser.position++
 			continue
 		}
 		if peek != 'i' && peek != 'm' && peek != 's' || seen[peek] {
@@ -308,7 +310,7 @@ func (parser *parser) modifiers() (Flags, Flags, error) {
 		case 's':
 			target.DotAll = true
 		}
-		parser.pos++
+		parser.position++
 	}
 	if !any || !parser.take(':') {
 		return enable, disable, parser.fail("invalid modifiers")
@@ -320,30 +322,30 @@ func (parser *parser) quantifier(atom Node) (Node, error) {
 	minimum, maximum := big.NewInt(0), (*big.Int)(nil)
 	switch parser.peek() {
 	case '*':
-		parser.pos++
+		parser.position++
 	case '+':
-		parser.pos++
+		parser.position++
 		minimum = big.NewInt(1)
 	case '?':
-		parser.pos++
+		parser.position++
 		maximum = big.NewInt(1)
 	case '{':
-		start := parser.pos
-		parser.pos++
-		m, ok := parser.decimal()
+		start := parser.position
+		parser.position++
+		lowerBound, ok := parser.decimal()
 		if !ok {
-			parser.pos = start
+			parser.position = start
 			return nil, parser.fail("incomplete quantifier")
 		}
-		minimum, maximum = m, new(big.Int).Set(m)
+		minimum, maximum = lowerBound, new(big.Int).Set(lowerBound)
 		if parser.take(',') {
 			maximum = nil
-			if n, ok := parser.decimal(); ok {
-				maximum = n
+			if upperBound, ok := parser.decimal(); ok {
+				maximum = upperBound
 			}
 		}
 		if !parser.take('}') {
-			parser.pos = start
+			parser.position = start
 			return nil, parser.fail("incomplete quantifier")
 		}
 		if maximum != nil && minimum.Cmp(maximum) > 0 {
@@ -374,8 +376,8 @@ func (parser *parser) quantifier(atom Node) (Node, error) {
 }
 
 func (parser *parser) escape(inClass bool) (Node, bool, error) {
-	start := parser.pos
-	parser.pos++
+	start := parser.position
+	parser.position++
 	if parser.done() {
 		return nil, false, parser.fail("trailing escape")
 	}
@@ -387,13 +389,17 @@ func (parser *parser) escape(inClass bool) (Node, bool, error) {
 		if literalError != nil {
 			return nil, false, literalError
 		}
-		character := node.(*Character)
+		character, isCharacter := node.(*Character)
+		if !isCharacter {
+			// Invariant: literal returns a *Character whenever it returns no error.
+			panic(fmt.Sprintf("regexp: literal returned %T", node))
+		}
 		character.Kind = Escape
-		character.Raw = parser.source[start:parser.pos]
+		character.Raw = parser.source[start:parser.position]
 		return character, true, nil
 	}
 	peek := parser.peek()
-	parser.pos++
+	parser.position++
 	if !inClass && (peek == 'b' || peek == 'B') {
 		kind := WordBoundary
 		if peek == 'B' {
@@ -402,17 +408,17 @@ func (parser *parser) escape(inClass bool) (Node, bool, error) {
 		return &Assertion{Kind: kind}, false, nil
 	}
 	if peek >= '1' && peek <= '9' {
-		parser.pos--
-		n, _ := parser.decimal()
-		if !inClass && n.IsInt64() && n.Int64() <= int64(parser.captureCount) {
-			return &Backreference{Index: int(n.Int64())}, true, nil
+		parser.position--
+		reference, _ := parser.decimal()
+		if !inClass && reference.IsInt64() && reference.Int64() <= int64(parser.captureCount) {
+			return &Backreference{Index: int(reference.Int64())}, true, nil
 		}
 		if parser.flags.Unicode || parser.flags.UnicodeSets {
 			return nil, false, parser.failAt(start, "invalid decimal escape")
 		}
 		// Annex B.1.2 ClassEscape / LegacyOctalEscapeSequence also
 		// applies inside legacy classes, independently of capture count.
-		parser.pos = start + 1
+		parser.position = start + 1
 		return parser.legacyOctal(start)
 	}
 	if !inClass && peek == 'k' {
@@ -420,7 +426,7 @@ func (parser *parser) escape(inClass bool) (Node, bool, error) {
 			if parser.flags.Unicode || parser.flags.UnicodeSets {
 				return nil, false, parser.failAt(start, "invalid named reference")
 			}
-			return &Character{Value: 'k', Raw: parser.source[start:parser.pos], Kind: Escape}, true, nil
+			return &Character{Value: 'k', Raw: parser.source[start:parser.position], Kind: Escape}, true, nil
 		}
 		if !parser.take('<') {
 			return nil, false, parser.fail("invalid named reference")
@@ -437,37 +443,37 @@ func (parser *parser) escape(inClass bool) (Node, bool, error) {
 	}
 	if peek == 'p' || peek == 'P' {
 		if !(parser.flags.Unicode || parser.flags.UnicodeSets) {
-			return &Character{Value: rune(peek), Raw: parser.source[start:parser.pos], Kind: Escape}, true, nil
+			return &Character{Value: rune(peek), Raw: parser.source[start:parser.position], Kind: Escape}, true, nil
 		}
 		if !parser.take('{') {
 			return nil, false, parser.failAt(start, "invalid property escape")
 		}
-		end := strings.IndexByte(parser.source[parser.pos:], '}')
+		end := strings.IndexByte(parser.source[parser.position:], '}')
 		if end < 0 {
 			return nil, false, parser.fail("unterminated property escape")
 		}
-		property := parser.source[parser.pos : parser.pos+end]
-		parser.pos += end + 1
+		property := parser.source[parser.position : parser.position+end]
+		parser.position += end + 1
 		if !validProperty(property, parser.flags.UnicodeSets) || peek == 'P' && stringProperties[property] {
 			return nil, false, parser.failAt(start, "invalid Unicode property")
 		}
-		return &Character{Raw: parser.source[start:parser.pos], Kind: PropertyEscape}, true, nil
+		return &Character{Raw: parser.source[start:parser.position], Kind: PropertyEscape}, true, nil
 	}
 	if strings.ContainsRune("dDsSwW", rune(peek)) {
-		return &Character{Raw: parser.source[start:parser.pos], Kind: ClassEscape}, true, nil
+		return &Character{Raw: parser.source[start:parser.position], Kind: ClassEscape}, true, nil
 	}
 	if inClass && peek == 'b' {
-		return &Character{Value: '\b', Raw: parser.source[start:parser.pos], Kind: Escape}, true, nil
+		return &Character{Value: '\b', Raw: parser.source[start:parser.position], Kind: Escape}, true, nil
 	}
 	if peek == '0' {
 		if !parser.done() && parser.peek() >= '0' && parser.peek() <= '9' {
 			if parser.flags.Unicode || parser.flags.UnicodeSets {
 				return nil, false, parser.failAt(start, "invalid decimal escape")
 			}
-			parser.pos = start + 1
+			parser.position = start + 1
 			return parser.legacyOctal(start)
 		}
-		return &Character{Value: 0, Raw: parser.source[start:parser.pos], Kind: Escape}, true, nil
+		return &Character{Value: 0, Raw: parser.source[start:parser.position], Kind: Escape}, true, nil
 	}
 	if peek == 'c' {
 		if !parser.done() &&
@@ -476,31 +482,31 @@ func (parser *parser) escape(inClass bool) (Node, bool, error) {
 				!parser.flags.UnicodeSets &&
 				(parser.peek() >= '0' && parser.peek() <= '9' || parser.peek() == '_')) {
 			value := parser.peek() % 32
-			parser.pos++
-			return &Character{Value: rune(value), Raw: parser.source[start:parser.pos], Kind: Escape}, true, nil
+			parser.position++
+			return &Character{Value: rune(value), Raw: parser.source[start:parser.position], Kind: Escape}, true, nil
 		}
 		if parser.flags.Unicode || parser.flags.UnicodeSets {
 			return nil, false, parser.failAt(start, "invalid control escape")
 		}
-		parser.pos = start + 1
-		return &Character{Value: '\\', Raw: parser.source[start:parser.pos], Kind: Literal}, true, nil
+		parser.position = start + 1
+		return &Character{Value: '\\', Raw: parser.source[start:parser.position], Kind: Literal}, true, nil
 	}
 	if peek == 'u' {
-		ch, unicodeEscapeError := parser.unicodeEscape(start)
-		return ch, true, unicodeEscapeError
+		character, unicodeEscapeError := parser.unicodeEscape(start)
+		return character, true, unicodeEscapeError
 	}
 	if peek == 'x' {
-		ch, hexEscapeError := parser.hexEscape(start, 2)
+		character, hexEscapeError := parser.hexEscape(start, 2)
 		if hexEscapeError != nil && !parser.flags.Unicode && !parser.flags.UnicodeSets {
-			parser.pos = start + 2
-			return &Character{Value: 'x', Raw: parser.source[start:parser.pos], Kind: Escape}, true, nil
+			parser.position = start + 2
+			return &Character{Value: 'x', Raw: parser.source[start:parser.position], Kind: Escape}, true, nil
 		}
-		return ch, true, hexEscapeError
+		return character, true, hexEscapeError
 	}
 	if strings.ContainsRune("fnrtv", rune(peek)) {
 		return &Character{
 			Value: map[byte]rune{'f': 12, 'n': 10, 'r': 13, 't': 9, 'v': 11}[peek],
-			Raw:   parser.source[start:parser.pos],
+			Raw:   parser.source[start:parser.position],
 			Kind:  Escape,
 		}, true, nil
 	}
@@ -509,11 +515,11 @@ func (parser *parser) escape(inClass bool) (Node, bool, error) {
 		!(inClass && (peek == '-' || parser.flags.UnicodeSets && strings.ContainsRune("!#%&,:;<=>@`~", rune(peek)))) {
 		return nil, false, parser.failAt(start, "invalid identity escape")
 	}
-	return &Character{Value: rune(peek), Raw: parser.source[start:parser.pos], Kind: Escape}, true, nil
+	return &Character{Value: rune(peek), Raw: parser.source[start:parser.position], Kind: Escape}, true, nil
 }
 
 func (parser *parser) characterClass() (Node, error) {
-	parser.pos++
+	parser.position++
 	neg := parser.take('^')
 	union := &ClassUnion{}
 	for !parser.done() && parser.peek() != ']' {
@@ -529,8 +535,8 @@ func (parser *parser) characterClass() (Node, error) {
 			if _, rangeOperand := operand.(*ClassRange); rangeOperand {
 				return nil, parser.fail("range must be nested in Unicode set operation")
 			}
-			op := parser.source[parser.pos : parser.pos+2]
-			parser.pos += 2
+			operator := parser.source[parser.position : parser.position+2]
+			parser.position += 2
 			left := ClassExpression(union)
 			for {
 				right, operandError := parser.classSetOperand()
@@ -540,15 +546,15 @@ func (parser *parser) characterClass() (Node, error) {
 				if _, rangeOperand := right.(*ClassRange); rangeOperand {
 					return nil, parser.fail("range must be nested in Unicode set operation")
 				}
-				if op == "&&" {
+				if operator == "&&" {
 					left = &ClassIntersection{Left: left, Right: right}
 				} else {
 					left = &ClassSubtraction{Left: left, Right: right}
 				}
-				if !parser.match(op) {
+				if !parser.match(operator) {
 					break
 				}
-				parser.pos += 2
+				parser.position += 2
 			}
 			return parser.finishClass(neg, left)
 		}
@@ -571,14 +577,18 @@ func (parser *parser) classSetOperand() (ClassExpression, error) {
 		if characterClassError != nil {
 			return nil, characterClassError
 		}
-		class := node.(*CharacterClass)
+		class, isClass := node.(*CharacterClass)
+		if !isClass {
+			// Invariant: characterClass returns a *CharacterClass whenever it returns no error.
+			panic(fmt.Sprintf("regexp: characterClass returned %T", node))
+		}
 		if class.Negated {
 			return &ClassNegation{Operand: class.Expr}, nil
 		}
 		return class.Expr, nil
 	}
 	if parser.flags.UnicodeSets && parser.match("\\q{") {
-		parser.pos += 3
+		parser.position += 3
 		result := &ClassString{Alternatives: [][]*Character{{}}}
 		for !parser.done() && parser.peek() != '}' {
 			if parser.take('|') {
@@ -602,10 +612,10 @@ func (parser *parser) classSetOperand() (ClassExpression, error) {
 		return nil, classCharacterError
 	}
 	if parser.peek() == '-' &&
-		parser.pos+1 < len(parser.source) &&
-		parser.source[parser.pos+1] != ']' &&
+		parser.position+1 < len(parser.source) &&
+		parser.source[parser.position+1] != ']' &&
 		!(parser.flags.UnicodeSets && parser.match("--")) {
-		parser.pos++
+		parser.position++
 		right, classCharacterError := parser.classCharacter()
 		if classCharacterError != nil {
 			return nil, classCharacterError
@@ -651,13 +661,21 @@ func (parser *parser) classCharacter() (*Character, error) {
 		return character, nil
 	}
 	if parser.flags.UnicodeSets &&
-		(strings.ContainsRune("(){}|/-", rune(parser.peek())) || parser.pos+1 < len(parser.source) &&
-			parser.source[parser.pos] == parser.source[parser.pos+1] &&
+		(strings.ContainsRune("(){}|/-", rune(parser.peek())) || parser.position+1 < len(parser.source) &&
+			parser.source[parser.position] == parser.source[parser.position+1] &&
 			strings.ContainsRune("!#$%&*+,.:;<=>?@^`~", rune(parser.peek()))) {
 		return nil, parser.fail("reserved character in Unicode set")
 	}
 	node, _, literalError := parser.literal()
-	return node.(*Character), literalError
+	if literalError != nil {
+		return nil, literalError
+	}
+	character, isCharacter := node.(*Character)
+	if !isCharacter {
+		// Invariant: literal returns a *Character whenever it returns no error.
+		panic(fmt.Sprintf("regexp: literal returned %T", node))
+	}
+	return character, nil
 }
 
 func classMayContainStrings(expression ClassExpression) bool {
@@ -685,6 +703,8 @@ func classMayContainStrings(expression ClassExpression) bool {
 		return classMayContainStrings(expression.Left) && classMayContainStrings(expression.Right)
 	case *ClassSubtraction:
 		return classMayContainStrings(expression.Left)
+	case *ClassNegation, *ClassRange:
+		// A range holds single code points, and a class holding strings is refused before it can be negated.
 	}
 	return false
 }
@@ -710,6 +730,9 @@ func validateDuplicateNames(body *Disjunction) error {
 			visitDisjunction(node.Body, path)
 		case *Quantifier:
 			visitNode(node.Atom, path)
+		case *Assertion, *Backreference, *Character, *CharacterClass, *Disjunction, *Dot:
+			// Leaves hold no named capture. The parser puts a disjunction only in a group's body, which the
+			// group case visits, never in a term list.
 		}
 	}
 	visitDisjunction = func(disjunction *Disjunction, path map[*Disjunction]int) {
@@ -724,10 +747,10 @@ func validateDuplicateNames(body *Disjunction) error {
 	visitDisjunction(body, make(map[*Disjunction]int))
 	for name, captures := range locations {
 		for captureIndex := range captures {
-			for j := 0; j < captureIndex; j++ {
+			for earlierIndex := 0; earlierIndex < captureIndex; earlierIndex++ {
 				disjoint := false
 				for key, value := range captures[captureIndex].path {
-					if b, ok := captures[j].path[key]; ok && value != b {
+					if earlierValue, ok := captures[earlierIndex].path[key]; ok && value != earlierValue {
 						disjoint = true
 						break
 					}
@@ -747,42 +770,39 @@ func (parser *parser) literal() (Node, bool, error) {
 		parser.pendingCharacter = nil
 		return character, true, nil
 	}
-	start := parser.pos
-	character, n := patternRune(parser.source[parser.pos:])
-	if character == utf8.RuneError && n == 1 {
+	start := parser.position
+	character, width := patternRune(parser.source[parser.position:])
+	if character == utf8.RuneError && width == 1 {
 		return nil, false, parser.fail("invalid UTF-8")
 	}
-	parser.pos += n
+	parser.position += width
 	if character > 0xffff && !parser.flags.Unicode && !parser.flags.UnicodeSets {
 		value := character - 0x10000
 		parser.pendingCharacter = &Character{
 			Value: 0xdc00 + value%0x400,
-			Raw:   parser.source[start:parser.pos],
+			Raw:   parser.source[start:parser.position],
 			Kind:  Literal,
 		}
 		character = 0xd800 + value/0x400
 	}
-	return &Character{Value: character, Raw: parser.source[start:parser.pos], Kind: Literal}, true, nil
-}
-func (parser *parser) char(start int, kind CharacterKind) (Node, bool, error) {
-	return &Character{Raw: parser.source[start:parser.pos], Kind: kind}, true, nil
+	return &Character{Value: character, Raw: parser.source[start:parser.position], Kind: Literal}, true, nil
 }
 func (parser *parser) unicodeEscape(start int) (*Character, error) {
 	if parser.take('{') {
 		if !(parser.flags.Unicode || parser.flags.UnicodeSets) {
-			parser.pos = start + 2
-			return &Character{Value: 'u', Raw: parser.source[start:parser.pos], Kind: Escape}, nil
+			parser.position = start + 2
+			return &Character{Value: 'u', Raw: parser.source[start:parser.position], Kind: Escape}, nil
 		}
-		n, ok := parser.hexNumber('}')
-		if !ok || n > 0x10ffff {
+		value, ok := parser.hexNumber('}')
+		if !ok || value > 0x10ffff {
 			return nil, parser.failAt(start, "invalid Unicode escape")
 		}
-		return &Character{Value: rune(n), Raw: parser.source[start:parser.pos], Kind: Escape}, nil
+		return &Character{Value: rune(value), Raw: parser.source[start:parser.position], Kind: Escape}, nil
 	}
 	first, hexEscapeError := parser.hexEscape(start, 4)
 	if hexEscapeError != nil && !parser.flags.Unicode && !parser.flags.UnicodeSets {
-		parser.pos = start + 2
-		return &Character{Value: 'u', Raw: parser.source[start:parser.pos], Kind: Escape}, nil
+		parser.position = start + 2
+		return &Character{Value: 'u', Raw: parser.source[start:parser.position], Kind: Escape}, nil
 	}
 	if hexEscapeError != nil {
 		return nil, hexEscapeError
@@ -793,34 +813,34 @@ func (parser *parser) unicodeEscape(start int) (*Character, error) {
 		first.Value >= 0xd800 &&
 		first.Value <= 0xdbff &&
 		parser.match("\\u") {
-		secondStart := parser.pos
-		parser.pos += 2
+		secondStart := parser.position
+		parser.position += 2
 		second, secondError := parser.hexEscape(secondStart, 4)
 		if secondError == nil && second.Value >= 0xdc00 && second.Value <= 0xdfff {
 			first.Value = 0x10000 + (first.Value-0xd800)*0x400 + second.Value - 0xdc00
-			first.Raw = parser.source[start:parser.pos]
+			first.Raw = parser.source[start:parser.position]
 		} else {
-			parser.pos = secondStart
+			parser.position = secondStart
 		}
 	}
 	return first, nil
 }
-func (parser *parser) hexEscape(start, n int) (*Character, error) {
-	if parser.pos+n > len(parser.source) {
+func (parser *parser) hexEscape(start, digits int) (*Character, error) {
+	if parser.position+digits > len(parser.source) {
 		return nil, parser.failAt(start, "invalid hex escape")
 	}
-	number, parseError := strconv.ParseUint(parser.source[parser.pos:parser.pos+n], 16, 32)
+	number, parseError := strconv.ParseUint(parser.source[parser.position:parser.position+digits], 16, 32)
 	if parseError != nil {
 		return nil, parser.failAt(start, "invalid hex escape")
 	}
-	parser.pos += n
-	return &Character{Value: rune(number), Raw: parser.source[start:parser.pos], Kind: Escape}, nil
+	parser.position += digits
+	return &Character{Value: rune(number), Raw: parser.source[start:parser.position], Kind: Escape}, nil
 }
 func (parser *parser) legacyOctal(start int) (Node, bool, error) {
 	if parser.peek() == '8' || parser.peek() == '9' {
 		value := rune(parser.peek())
-		parser.pos++
-		return &Character{Value: value, Raw: parser.source[start:parser.pos], Kind: Escape}, true, nil
+		parser.position++
+		return &Character{Value: value, Raw: parser.source[start:parser.position], Kind: Escape}, true, nil
 	}
 	limit := 3
 	if parser.peek() >= '4' {
@@ -829,13 +849,13 @@ func (parser *parser) legacyOctal(start int) (Node, bool, error) {
 	count := 0
 	for index := 0; index < limit && !parser.done() && parser.peek() >= '0' && parser.peek() <= '7'; index++ {
 		count = count*8 + int(parser.peek()-'0')
-		parser.pos++
+		parser.position++
 	}
-	return &Character{Value: rune(count), Raw: parser.source[start:parser.pos], Kind: Escape}, true, nil
+	return &Character{Value: rune(count), Raw: parser.source[start:parser.position], Kind: Escape}, true, nil
 }
 
 func (parser *parser) groupName() (string, error) {
-	start := parser.pos
+	start := parser.position
 	var name []rune
 	for !parser.done() && parser.peek() != '>' {
 		character, groupNameRuneError := parser.groupNameRune()
@@ -854,15 +874,15 @@ func (parser *parser) groupName() (string, error) {
 
 func (parser *parser) groupNameRune() (rune, error) {
 	if parser.peek() != '\\' {
-		character, width := patternRune(parser.source[parser.pos:])
+		character, width := patternRune(parser.source[parser.position:])
 		if character == utf8.RuneError && width == 1 {
 			return 0, parser.fail("invalid UTF-8")
 		}
-		parser.pos += width
+		parser.position += width
 		return character, nil
 	}
-	start := parser.pos
-	parser.pos++
+	start := parser.position
+	parser.position++
 	if !parser.take('u') {
 		return 0, parser.failAt(start, "invalid capture name escape")
 	}
@@ -878,13 +898,13 @@ func (parser *parser) groupNameRune() (rune, error) {
 		return 0, hexEscapeError
 	}
 	if first.Value >= 0xD800 && first.Value <= 0xDBFF && parser.match("\\u") {
-		secondStart := parser.pos
-		parser.pos += 2
+		secondStart := parser.position
+		parser.position += 2
 		second, secondError := parser.hexEscape(secondStart, 4)
 		if secondError == nil && second.Value >= 0xDC00 && second.Value <= 0xDFFF {
 			return utf8.RuneSelf + (first.Value-0xD800)*0x400 + second.Value - 0xDC00 - utf8.RuneSelf + 0x10000, nil
 		}
-		parser.pos = secondStart
+		parser.position = secondStart
 	}
 	return first.Value, nil
 }
@@ -902,42 +922,42 @@ func isRegExpIdentifierPart(character rune) bool {
 		property.Contains(character)
 }
 func (parser *parser) decimal() (*big.Int, bool) {
-	start := parser.pos
+	start := parser.position
 	for !parser.done() && parser.peek() >= '0' && parser.peek() <= '9' {
-		parser.pos++
+		parser.position++
 	}
-	if parser.pos == start {
+	if parser.position == start {
 		return nil, false
 	}
-	n, ok := new(big.Int).SetString(parser.source[start:parser.pos], 10)
-	return n, ok
+	value, ok := new(big.Int).SetString(parser.source[start:parser.position], 10)
+	return value, ok
 }
 func (parser *parser) hexNumber(end byte) (int, bool) {
-	start := parser.pos
+	start := parser.position
 	count := 0
 	for !parser.done() && parser.peek() != end {
 		peek := parser.peek()
-		d := -1
+		digit := -1
 		if peek >= '0' && peek <= '9' {
-			d = int(peek - '0')
+			digit = int(peek - '0')
 		} else if peek >= 'a' && peek <= 'f' {
-			d = int(peek-'a') + 10
+			digit = int(peek-'a') + 10
 		} else if peek >= 'A' && peek <= 'F' {
-			d = int(peek-'A') + 10
+			digit = int(peek-'A') + 10
 		}
-		if d < 0 || count > (utf8.MaxRune-d)/16 {
+		if digit < 0 || count > (utf8.MaxRune-digit)/16 {
 			return 0, false
 		}
-		count = count*16 + d
-		parser.pos++
+		count = count*16 + digit
+		parser.position++
 	}
-	if parser.pos == start || !parser.take(end) {
+	if parser.position == start || !parser.take(end) {
 		return 0, false
 	}
 	return count, true
 }
 func (parser *parser) done() bool {
-	return parser.pendingCharacter == nil && parser.pos >= len(parser.source)
+	return parser.pendingCharacter == nil && parser.position >= len(parser.source)
 }
 func (parser *parser) peek() byte {
 	if parser.pendingCharacter != nil {
@@ -947,20 +967,22 @@ func (parser *parser) peek() byte {
 	if parser.done() {
 		return 0
 	}
-	return parser.source[parser.pos]
+	return parser.source[parser.position]
 }
 func (parser *parser) take(character byte) bool {
 	if parser.peek() == character {
-		parser.pos++
+		parser.position++
 		return true
 	}
 	return false
 }
 func (parser *parser) match(text string) bool {
-	return strings.HasPrefix(parser.source[parser.pos:], text)
+	return strings.HasPrefix(parser.source[parser.position:], text)
 }
-func (parser *parser) fail(text string) error          { return parser.failAt(parser.pos, text) }
-func (parser *parser) failAt(n int, text string) error { return &SyntaxError{Offset: n, Message: text} }
+func (parser *parser) fail(text string) error { return parser.failAt(parser.position, text) }
+func (parser *parser) failAt(offset int, text string) error {
+	return &SyntaxError{Offset: offset, Message: text}
+}
 func (parser *parser) quantifierAhead() bool {
 	peek := parser.peek()
 	if peek == '*' || peek == '+' || peek == '?' {
@@ -969,7 +991,7 @@ func (parser *parser) quantifierAhead() bool {
 	if peek != '{' {
 		return false
 	}
-	index := parser.pos + 1
+	index := parser.position + 1
 	if index >= len(parser.source) || parser.source[index] < '0' || parser.source[index] > '9' {
 		return false
 	}
@@ -983,13 +1005,6 @@ func (parser *parser) quantifierAhead() bool {
 		}
 	}
 	return index < len(parser.source) && parser.source[index] == '}'
-}
-func isIdentifierPart(character byte) bool {
-	return character == '_' ||
-		character == '$' ||
-		character >= '0' && character <= '9' ||
-		character >= 'a' && character <= 'z' ||
-		character >= 'A' && character <= 'Z'
 }
 func countCaptures(text string) (int, bool) {
 	count := 0

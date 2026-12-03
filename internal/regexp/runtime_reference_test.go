@@ -32,7 +32,10 @@ func TestRuntimeReferenceNode(test *testing.T) {
 		{`\u{10ffff}`, "u", true},
 		{`\u{110000}`, "u", false},
 	}
-	input, _ := json.Marshal(cases)
+	input, encodeError := json.Marshal(cases)
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
 	command := exec.Command(
 		"node",
 		"-e",
@@ -124,32 +127,32 @@ func runtimeReferenceMutantShards(test testing.TB, source string) []runtimeRefer
 		test.Fatal("missing divergence return")
 	}
 	return []runtimeReferenceMutant{
-		{"stop on embedded NUL", "(stop == 0 || p.peek() != stop)", "p.peek() != stop"},
+		{"stop on embedded NUL", "(stop == 0 || parser.peek() != stop)", "parser.peek() != stop"},
 		{
 			"drop Other_ID_Start",
-			"return r == '$' || r == '_' || property.Contains(r)",
-			"return r == '$' || r == '_' || (r != 0x2118 && property.Contains(r))",
+			"return character == '$' || character == '_' || property.Contains(character)",
+			"return character == '$' || character == '_' || (character != 0x2118 && property.Contains(character))",
 		},
 		{
 			"drop Other_ID_Continue",
-			"r == 0x200D || property.Contains(r)",
-			"r == 0x200D || (r != 0x00b7 && property.Contains(r))",
+			"character == 0x200D ||\n\t\tproperty.Contains(character)",
+			"character == 0x200D ||\n\t\t(character != 0x00b7 && property.Contains(character))",
 		},
 		{
 			"accept Pattern_Syntax letter",
-			"return r == '$' || r == '_' || property.Contains(r)",
-			"return r == '$' || r == '_' || r == 0x2e2f || property.Contains(r)",
+			"return character == '$' || character == '_' || property.Contains(character)",
+			"return character == '$' || character == '_' || character == 0x2e2f || property.Contains(character)",
 		},
-		{"wrap oversized Unicode escape", "d < 0 || n > (utf8.MaxRune-d)/16", "d < 0"},
+		{"wrap oversized Unicode escape", "digit < 0 || count > (utf8.MaxRune-digit)/16", "digit < 0"},
 		{
 			"silently accept clamped reversed bounds",
 			divergenceReturn,
-			"return &Quantifier{Atom: atom, Min: min, Max: max, Greedy: true}, nil",
+			"return &Quantifier{Atom: atom, Min: minimum, Max: maximum, Greedy: true}, nil",
 		},
 		{
 			"classify divergence as SyntaxError",
 			divergenceReturn,
-			`return nil, p.failAt(start, "quantifier range out of order")`,
+			`return nil, parser.failAt(start, "quantifier range out of order")`,
 		},
 	}
 }

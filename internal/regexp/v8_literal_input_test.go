@@ -26,6 +26,7 @@ func TestV8LiteralTestInputProof(test *testing.T) {
 		{`[\q{Ss|x}]`, "iv", string([]byte{0xed, 0xa0, 0x80}), false},
 	} {
 		test.Run(testCase.pattern+"/"+testCase.flags+"/"+testCase.input, func(test *testing.T) {
+			test.Parallel()
 			program, compileError := Compile(testCase.pattern, testCase.flags)
 			if compileError != nil {
 				test.Fatal(compileError)

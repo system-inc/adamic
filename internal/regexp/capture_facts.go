@@ -41,6 +41,8 @@ func CaptureFacts(pattern, flags string) (CaptureParticipation, error) {
 				}
 			}
 			enumerate(typed.Body)
+		case *Assertion, *Backreference, *Character, *CharacterClass, *Dot:
+			// Leaves hold no capture to number.
 		}
 	}
 	enumerate(tree.Body)
@@ -84,8 +86,11 @@ func CaptureFacts(pattern, flags string) (CaptureParticipation, error) {
 					}
 				}
 			}
+		case *Backreference:
 			// An unmatched (including forward) backreference can match the empty
 			// string. It therefore supplies no participation proof for its target.
+		case *Assertion, *Character, *CharacterClass, *Dot:
+			// Leaves hold no capture to prove.
 		}
 		return result
 	}
