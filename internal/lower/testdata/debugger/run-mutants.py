@@ -9,13 +9,13 @@ logs = Path('/tmp/adamic-debugger-mutants')
 logs.mkdir(exist_ok=True)
 mutants = [
     ('trap-artifact', 'internal/native/emit_statements.go',
-     'case ir.Debugger:', 'case ir.Debugger:\n\t\te.line("__builtin_trap();")',
+     'case ir.Debugger:', 'case ir.Debugger:\n\t\tnativeEmitter.line("__builtin_trap();")',
      './internal/oracle', 'TestDebuggerNativeEmitsNothing', 'debugger emitted a trap or breakpoint call'),
     ('trap-oracle', 'internal/native/emit_statements.go',
-     'case ir.Debugger:', 'case ir.Debugger:\n\t\te.line("__builtin_trap();")',
+     'case ir.Debugger:', 'case ir.Debugger:\n\t\tnativeEmitter.line("__builtin_trap();")',
      './internal/oracle', 'TestNativeAgreesWithNode/internal/oracle/testdata/debugger_fail', 'exit codes differ'),
     ('javascript-dropped', 'internal/javascript/javascript.go',
-     'e.line("debugger;")', '',
+     'javascriptEmitter.line("debugger;")', '',
      './internal/oracle', 'TestDebuggerNativeEmitsNothing', 'JavaScript kept 0 debugger statements'),
     ('lowering-dropped', 'internal/lower/statements.go',
      'return []ir.Statement{ir.Debugger{}}, nil', 'return nil, nil',
@@ -26,7 +26,7 @@ mutants = [
      './internal/oracle', 'TestDebuggerNativeEmitsNothing', 'refuses debugger'),
     ('flow-instruction', 'internal/flow/build.go',
      '// With no debugger attached, it reads and writes nothing and keeps the path.\n\t\treturn',
-     '// With no debugger attached, it reads and writes nothing and keeps the path.\n\t\tb.emit(at, 0, nil, nil, nil)\n\t\treturn',
+     '// With no debugger attached, it reads and writes nothing and keeps the path.\n\t\tbuilder.emit(at, 0, nil, nil, nil)\n\t\treturn',
      './internal/flow', 'TestDebuggerHasNoFlowInstruction', 'debugger changed the flow: 2 instructions'),
 ]
 for name, file, old, new, package, test, catcher in mutants:

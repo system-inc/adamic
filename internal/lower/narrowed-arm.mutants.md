@@ -6,7 +6,7 @@ The unmodified arm pins passed in both .a and .ts.
 | Mutant | Edit | Red test and failure |
 |---|---|---|
 | 1. Rule unregistered | Delete the 3350 registration. | `TestNarrowedArmReadOfACallWrittenLetIsNotYet` (all four probes in both dialects), `narrowed_arm_read_test.go:69`, got nil where the read should stop. `TestRefusalRulesRunInOrder`, `refusal_rules_test.go:120`, misses 3350. |
-| 2. Cross-function gate removed | Drop `\|\| !l.writtenAcrossFunctions(symbol)` from the arm rule. | `TestNarrowedArmReadOfAnUnwrittenLetLowers` (both dialects), `narrowed_arm_read_test.go:83`, stops at `main.a:7:20` and `main.ts:7:20` instead of lowering. |
+| 2. Cross-function gate removed | Drop `\|\| !lowering.writtenAcrossFunctions(symbol)` from the arm rule. | `TestNarrowedArmReadOfAnUnwrittenLetLowers` (both dialects), `narrowed_arm_read_test.go:83`, stops at `main.a:7:20` and `main.ts:7:20` instead of lowering. |
 | 3. Exemption widened to all storage | Replace the representation test with `if declared != nil {` and drop the unused IR import. The type identity comparison has already dereferenced `declared`. | `TestNarrowedArmReadOfACallWrittenLetIsNotYet` (both original programs and both other probes in both dialects), `narrowed_arm_read_test.go:69`, got nil where the read should stop. |
 
 The first three runs exited 1. Mutant 1 ran the full targeted selection before the never-read

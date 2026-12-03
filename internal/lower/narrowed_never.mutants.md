@@ -25,10 +25,10 @@ SEGV in adamic_string_to_upper again, where Node throws.
 Old:
 
 ```go
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsVariable == 0 || !l.writtenAcrossFunctions(symbol) {
+	if symbol == nil || symbol.Flags&ast.SymbolFlagsVariable == 0 || !lowering.writtenAcrossFunctions(symbol) {
 		return nil
 	}
-	if l.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsNever == 0 {
+	if lowering.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsNever == 0 {
 ```
 
 New:
@@ -37,7 +37,7 @@ New:
 	if symbol == nil || symbol.Flags&ast.SymbolFlagsVariable == 0 {
 		return nil
 	}
-	if l.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsNever == 0 {
+	if lowering.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsNever == 0 {
 ```
 
 Expected: TestNeverReadOfAnUnwrittenParameterLowers goes red: nv4's parameter, which only its own function

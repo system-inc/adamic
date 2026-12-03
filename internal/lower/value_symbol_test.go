@@ -202,7 +202,7 @@ func symbolComparisons(body *ast.BlockStmt) []token.Pos {
 		}
 		return symbolCall(operand) == "Resolved"
 	}
-	// loweringTable is one of loweringTables on the lowering, l.locals or p.l.locals.
+	// loweringTable is one of loweringTables on the lowering, lowering.locals or a helper's x.l.locals.
 	loweringTable := func(table ast.Expr) bool {
 		field, isField := ast.Unparen(table).(*ast.SelectorExpr)
 		if !isField || !loweringTables[field.Sel.Name] {
@@ -210,7 +210,7 @@ func symbolComparisons(body *ast.BlockStmt) []token.Pos {
 		}
 		switch owner := ast.Unparen(field.X).(type) {
 		case *ast.Ident:
-			return owner.Name == "l"
+			return owner.Name == "lowering"
 		case *ast.SelectorExpr:
 			return owner.Sel.Name == "l"
 		}

@@ -1,10 +1,11 @@
 --- a/internal/lower/instantiate.go
 +++ b/internal/lower/instantiate.go
-@@ -66,9 +66,6 @@
+@@ -66,10 +66,6 @@ func (lowering *lowering) concrete(proven *checker.Type) *checker.Type {
  // (isNoInferTargetType), so instantiating NoInfer<S> at S = Symbol still gives NoInfer<Symbol>. An array
  // of them is unwrapped where its element passes through concrete, as kept's representation does.
  func withoutNoInfer(proven *checker.Type) *checker.Type {
--	for proven.Flags()&checker.TypeFlagsSubstitution != 0 && proven.AsSubstitutionType().SubstConstraint().Flags()&checker.TypeFlagsUnknown != 0 {
+-	for proven.Flags()&checker.TypeFlagsSubstitution != 0 &&
+-		proven.AsSubstitutionType().SubstConstraint().Flags()&checker.TypeFlagsUnknown != 0 {
 -		proven = proven.AsSubstitutionType().BaseType()
 -	}
  	return proven

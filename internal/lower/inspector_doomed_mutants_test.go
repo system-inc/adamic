@@ -19,14 +19,14 @@ func inspectorDoomedMutant(test *testing.T, mode string) string {
 	case "Gate":
 		mutations = []buildcache.Mutation{{
 			File:   file,
-			Before: "func (l *lowering) inspectorProgramHasRequire() bool {",
-			After:  "func (l *lowering) inspectorProgramHasRequire() bool {\n return false // mutant: ignore every inspector require",
+			Before: "func (lowering *lowering) inspectorProgramHasRequire() bool {",
+			After:  "func (lowering *lowering) inspectorProgramHasRequire() bool {\n return false // mutant: ignore every inspector require",
 		}}
 	case "AnyRequire":
 		mutations = []buildcache.Mutation{{
 			File:   file,
-			Before: "if initializer.Kind == ast.KindCallExpression && l.nodeLibraryMember(initializer) == nodeRequireMember && nodeInspectorRequireThrows(initializer) {\n\t\t\treturn l.nodeCommonJSRequireRoot(initializer), false\n\t\t}",
-			After:  "if initializer.Kind == ast.KindCallExpression && l.nodeLibraryMember(initializer) == nodeRequireMember { return initializer, false }",
+			Before: "if initializer.Kind == ast.KindCallExpression &&\n\t\t\tlowering.nodeLibraryMember(initializer) == nodeRequireMember &&\n\t\t\tnodeInspectorRequireThrows(initializer) {\n\t\t\treturn lowering.nodeCommonJSRequireRoot(initializer), false\n\t\t}",
+			After:  "if initializer.Kind == ast.KindCallExpression && lowering.nodeLibraryMember(initializer) == nodeRequireMember { return initializer, false }",
 		}}
 	case "Let":
 		mutations = []buildcache.Mutation{{
@@ -42,20 +42,20 @@ func inspectorDoomedMutant(test *testing.T, mode string) string {
 		}}
 	case "ReadDrop":
 		mutations = []buildcache.Mutation{
-			{File: file, Before: "read, err := l.expression(root)", After: "_, err := ir.Expression(nil), error(nil)"},
+			{File: file, Before: "read, expressionError := lowering.expression(root)", After: "_, expressionError := ir.Expression(nil), error(nil)"},
 			{File: file, Before: "ir.Evaluate{Value: read}, ", After: ""},
 		}
 	case "ValueHook":
 		mutations = []buildcache.Mutation{{
 			File:   "internal/lower/expression.go",
-			Before: "\tif value, handled, err := l.inspectorDoomedValue(node); handled {\n\t\treturn value, err\n\t}\n",
+			Before: "\tif value, handled, inspectorDoomedValueError := lowering.inspectorDoomedValue(node); handled {\n\t\treturn value, inspectorDoomedValueError\n\t}\n",
 			After:  "\t// mutant: omit the value trap hook\n",
 		}}
 	case "Fallthrough":
 		mutations = []buildcache.Mutation{{
 			File:   file,
-			Before: "func (l *lowering) checkInspectorDoomedContracts() error {",
-			After:  "func (l *lowering) checkInspectorDoomedContracts() error {\n return nil // mutant: a contract skip may fall through without its Panic",
+			Before: "func (lowering *lowering) checkInspectorDoomedContracts() error {",
+			After:  "func (lowering *lowering) checkInspectorDoomedContracts() error {\n return nil // mutant: a contract skip may fall through without its Panic",
 		}}
 	case "AnyLet":
 		mutations = []buildcache.Mutation{{
@@ -74,14 +74,14 @@ func inspectorDoomedMutant(test *testing.T, mode string) string {
 	case "DeclaredType":
 		mutations = []buildcache.Mutation{{
 			File:   file,
-			Before: "if initializer == nil && !inspectorDeclaredUndefined(l.checker.GetTypeOfSymbol(symbol)) {",
-			After:  "if false && initializer == nil && !inspectorDeclaredUndefined(l.checker.GetTypeOfSymbol(symbol)) {",
+			Before: "if initializer == nil && !inspectorDeclaredUndefined(lowering.checker.GetTypeOfSymbol(symbol)) {",
+			After:  "if false && initializer == nil && !inspectorDeclaredUndefined(lowering.checker.GetTypeOfSymbol(symbol)) {",
 		}}
 	case "DerivedWrite":
 		mutations = []buildcache.Mutation{{
 			File:   file,
-			Before: "if doomed, viaLet := l.inspectorDoomedBinding(root, seen); doomed != nil && (!viaLet || ast.IsIdentifier(ast.SkipOuterExpressions(value, ast.OEKAll))) {",
-			After:  "if doomed, _ := l.inspectorDoomedBinding(root, seen); doomed != nil {",
+			Before: "if doomed, viaLet := lowering.inspectorDoomedBinding(\n\t\t\t\troot,\n\t\t\t\tseen,\n\t\t\t); doomed != nil && (!viaLet || ast.IsIdentifier(ast.SkipOuterExpressions(value, ast.OEKAll))) {",
+			After:  "if doomed, _ := lowering.inspectorDoomedBinding(root, seen); doomed != nil {",
 		}}
 	case "FifthWrite":
 		mutations = []buildcache.Mutation{{

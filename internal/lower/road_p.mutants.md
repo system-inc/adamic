@@ -13,7 +13,8 @@ File: internal/lower/method_presence.go, truthinessOnly.
 Old:
 
 ```go
-		return parent.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken && truthinessOnly(parent)
+		return parent.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken &&
+			truthinessOnly(parent)
 ```
 
 New:
@@ -32,7 +33,8 @@ File: internal/lower/method_presence.go, truthinessOnly.
 Old:
 
 ```go
-		return parent.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken && truthinessOnly(parent)
+		return parent.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken &&
+			truthinessOnly(parent)
 ```
 
 New:
@@ -71,7 +73,8 @@ File: internal/lower/method_presence.go, presenceConsumer. methodPresenceAndRigh
 Old:
 
 ```go
-		if parent.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken && parent.AsBinaryExpression().Left == node {
+		if parent.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken &&
+			parent.AsBinaryExpression().Left == node {
 ```
 
 New:

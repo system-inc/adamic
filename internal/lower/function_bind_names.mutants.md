@@ -7,13 +7,16 @@ In `internal/lower/function_bind_names.go`, in the function returned by
 `boundNameReach`, change exactly:
 
 ```go
-if entry == nil || entry.unreadable || l.boundMemberUnreadable(l.checker.GetTypeAtLocation(target.AsPropertyAccessExpression().Expression), target.Name().Text()) {
+if entry == nil || entry.unreadable || lowering.boundMemberUnreadable(
+			lowering.checker.GetTypeAtLocation(target.AsPropertyAccessExpression().Expression),
+			target.Name().Text(),
+		) {
 ```
 
 to:
 
 ```go
-if entry == nil || l.boundMemberUnreadable(l.checker.GetTypeAtLocation(target.AsPropertyAccessExpression().Expression), target.Name().Text()) {
+if entry == nil || lowering.boundMemberUnreadable(lowering.checker.GetTypeAtLocation(target.AsPropertyAccessExpression().Expression), target.Name().Text()) {
 ```
 
 This treats an unreadable name as its readable candidates alone, which can be

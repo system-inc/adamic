@@ -1,12 +1,12 @@
 --- a/internal/lower/first_link_passes.go
 +++ b/internal/lower/first_link_passes.go
-@@ -353,9 +353,6 @@
- 	if l.unlowerable != nil {
+@@ -421,9 +421,6 @@ func (lowering *lowering) firstLinkHeldStops() {
+ 	if lowering.unlowerable != nil {
  		var kept error
- 		for _, stop := range l.firstLinkUnlowerables {
--			if l.firstLinkSkipsAt(firstLinkStopSite(stop)) {
+ 		for _, stop := range lowering.firstLinkUnlowerables {
+-			if lowering.firstLinkSkipsAt(firstLinkStopSite(stop)) {
 -				continue
 -			}
- 			if err := l.firstLinkPass("unlowerable", false, stop, nil); err != nil && kept == nil {
- 				kept = err
- 			}
+ 			if firstLinkPassError := lowering.firstLinkPass(
+ 				"unlowerable",
+ 				false,

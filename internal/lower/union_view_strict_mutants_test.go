@@ -25,8 +25,8 @@ var unionViewStrictMutations = []unionViewStrictMutation{
 	},
 	{
 		"Registered",
-		"			return nil, true, l.notYet(node, \"checked view field \"",
-		"			l.viewSources = append(l.viewSources, viewSource{})\n			return nil, true, l.notYet(node, \"checked view field \"",
+		"\t\t\treturn nil, true, lowering.notYet(\n\t\t\t\tnode,\n\t\t\t\t\"checked view field \"",
+		"\t\t\tlowering.viewSources = append(lowering.viewSources, viewSource{})\n\t\t\treturn nil, true, lowering.notYet(\n\t\t\t\tnode,\n\t\t\t\t\"checked view field \"",
 		"TestUnionViewStrictLowers/array_read",
 		[]string{"array read met the compiler bug"},
 	},

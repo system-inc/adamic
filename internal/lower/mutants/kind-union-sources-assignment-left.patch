@@ -1,11 +1,13 @@
 --- a/internal/lower/cast_kind_union_writes.go
 +++ b/internal/lower/cast_kind_union_writes.go
-@@ -284,7 +284,7 @@
+@@ -332,9 +332,7 @@ func (lowering *lowering) kindUnionWriteLiterals(part *ast.Node, proof *kindUnio
  			return proof.literals
  		}
  		assignment := target.Parent.AsBinaryExpression()
--		if assignment.Left != target || !ast.IsAssignmentOperator(assignment.OperatorToken.Kind) || l.kindUnionWriteEffect(assignment.Right) {
-+		if l.kindUnionWriteEffect(assignment.Right) {
+-		if assignment.Left != target ||
+-			!ast.IsAssignmentOperator(assignment.OperatorToken.Kind) ||
+-			lowering.kindUnionWriteEffect(assignment.Right) {
++		if lowering.kindUnionWriteEffect(assignment.Right) {
  			return proof.literals
  		}
  		own = map[*checker.Type]bool{}

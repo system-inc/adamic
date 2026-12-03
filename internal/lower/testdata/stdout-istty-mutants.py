@@ -16,8 +16,8 @@ cases = [
      '(l.nodeLibraryMember(node.AsPropertyAccessExpression().Expression) == "node:process.Process.stdout" || l.nodeLibraryMember(node.AsPropertyAccessExpression().Expression) == "node:process.Process.stderr")\n}',
      './internal/lower', 'TestNodeStdoutIsTTYRefusesOtherStreams', 'got <nil>'),
     ('admit-write', 'internal/lower/library_node_host.go',
-     'if ast.IsAssignmentTarget(outer) {\n\t\treturn l.notYet(node, name+" written',
-     'if false && ast.IsAssignmentTarget(outer) {\n\t\treturn l.notYet(node, name+" written',
+     'if ast.IsAssignmentTarget(outer) {\n\t\treturn lowering.notYet(\n\t\t\tnode,\n\t\t\tname+" written',
+     'if false && ast.IsAssignmentTarget(outer) {\n\t\treturn lowering.notYet(\n\t\t\tnode,\n\t\t\tname+" written',
      './internal/lower', 'TestNodeStdoutIsTTYRefusesMutation', 'got <nil>'),
 ]
 for name, file, before, after, package, test, reason in cases:
@@ -48,8 +48,8 @@ for name, file, before, after, package, test, reason in cases:
             anchor = 'target := ast.SkipParentheses(binary.Left)'
             if setter.count(anchor) != 1:
                 raise SystemExit('write admission anchor drifted')
-            setter = setter.replace(anchor, anchor + '''\n if l.nodeStdoutIsTTYMember(target) && binary.OperatorToken.Kind == ast.KindEqualsToken {
-  value, err := l.expression(binary.Right)
+            setter = setter.replace(anchor, anchor + '''\n if lowering.nodeStdoutIsTTYMember(target) && binary.OperatorToken.Kind == ast.KindEqualsToken {
+  value, err := lowering.expression(binary.Right)
   return []ir.Statement{ir.Evaluate{Value:value}}, err
  }''')
             setter_file = pathlib.Path(tmp) / 'assignments.go'

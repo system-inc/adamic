@@ -1,10 +1,10 @@
 --- a/internal/lower/first_link_traps.go
 +++ b/internal/lower/first_link_traps.go
-@@ -43,7 +43,6 @@
+@@ -43,7 +43,6 @@ func (lowering *lowering) firstLinkBody(index int, declaration *ast.Node, pendin
  	})
- 	l.firstLinkNoteHelpers(from, declaration)
+ 	lowering.firstLinkNoteHelpers(from, declaration)
  	if trapped {
--		l.firstLinkStubPlaced(declaration, stub)
- 		l.result.Functions[index].Body = []ir.Statement{stub}
- 		return err
+-		lowering.firstLinkStubPlaced(declaration, stub)
+ 		lowering.result.Functions[index].Body = []ir.Statement{stub}
+ 		return firstLinkCatchError
  	}

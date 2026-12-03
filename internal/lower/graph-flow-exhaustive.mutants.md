@@ -71,10 +71,10 @@ File: internal/native/emit_branches.go, the end of coalesce.
 Old:
 
 ```go
-	e.indent--
-	e.line("}")
+	nativeEmitter.indent--
+	nativeEmitter.line("}")
 	if coalesce.Of.IsReference() {
-		e.owned = append(e.owned, result)
+		nativeEmitter.owned = append(nativeEmitter.owned, result)
 	}
 	return result
 }
@@ -83,13 +83,13 @@ Old:
 New:
 
 ```go
-	e.indent--
-	e.line("}")
-	if coalesce.Of == ir.Array && len(e.program.GraphTypes) != 0 {
-		e.line("%s = adamic_graph_adopt(%s, sizeof *%s);", result, result, result)
+	nativeEmitter.indent--
+	nativeEmitter.line("}")
+	if coalesce.Of == ir.Array && len(nativeEmitter.program.GraphTypes) != 0 {
+		nativeEmitter.line("%s = adamic_graph_adopt(%s, sizeof *%s);", result, result, result)
 	}
 	if coalesce.Of.IsReference() {
-		e.owned = append(e.owned, result)
+		nativeEmitter.owned = append(nativeEmitter.owned, result)
 	}
 	return result
 }
@@ -162,14 +162,14 @@ File: internal/native/emit_records.go, the end of the values and entries case.
 Old:
 
 ```go
-		e.adoptGraph(result, "sizeof *"+result, graph)
+		nativeEmitter.adoptGraph(result, "sizeof *"+result, graph)
 ```
 
 New:
 
 ```go
-		e.line("adamic_retain(%s);", result)
-		e.adoptGraph(result, "sizeof *"+result, graph)
+		nativeEmitter.line("adamic_retain(%s);", result)
+		nativeEmitter.adoptGraph(result, "sizeof *"+result, graph)
 ```
 
 Expected: TestRecordGraphArraysAdoptedUnretained (internal/native/record_graph_emission_test.go) reds, "the record
@@ -187,7 +187,7 @@ File: internal/native/emit_records.go, inside the entries walk.
 Old:
 
 ```go
-				e.adoptGraph(pair, fmt.Sprintf("adamic_object_allocation_size(%s)", pair), graph)
+				nativeEmitter.adoptGraph(pair, fmt.Sprintf("adamic_object_allocation_size(%s)", pair), graph)
 ```
 
 New: the line deleted.
@@ -209,8 +209,8 @@ Old:
 ```go
 				if targets.Unknown {
 					// A spread argument is its array, the operand followed here like any other, and its id is 0.
-					for i, argument := range value.Arguments {
-						if i >= len(value.ArgumentTypeIDs) || mayHold(value.ArgumentTypeIDs[i]) {
+					for index, argument := range value.Arguments {
+						if index >= len(value.ArgumentTypeIDs) || mayHold(value.ArgumentTypeIDs[index]) {
 							quietly = append(quietly, argument)
 						}
 					}
@@ -267,15 +267,15 @@ File: internal/lower/graph_flow.go, argumentTypeID.
 Old:
 
 ```go
-	if slot := l.slotType(argument); slot != nil {
-		keep(l.concrete(slot))
+	if slot := lowering.slotType(argument); slot != nil {
+		keep(lowering.concrete(slot))
 	}
 ```
 
 New:
 
 ```go
-	if slot := l.slotType(argument); slot != nil {
+	if slot := lowering.slotType(argument); slot != nil {
 		_ = slot
 	}
 ```

@@ -52,13 +52,14 @@ undefined-or-null condition mutant that was run and caught on all three backends
 internal/lower/expression.go, `mayHoldNull`. Old:
 
 ```go
-	return l.includesNull(concrete) || concrete.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsAny|checker.TypeFlagsInstantiable) != 0
+	return lowering.includesNull(concrete) ||
+		concrete.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsAny|checker.TypeFlagsInstantiable) != 0
 ```
 
 New:
 
 ```go
-	return l.includesNull(concrete)
+	return lowering.includesNull(concrete)
 ```
 
 There is no destructuring witness for this narrower guard: unknown is held as

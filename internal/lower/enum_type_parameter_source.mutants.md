@@ -9,9 +9,12 @@ enumAssignable of TKind and refuses it. (The read itself sat lower on main; skip
 the open enum arm first, exactly main's road for pin 1.)
 
 old:
-	if from.Flags()&checker.TypeFlagsTypeParameter != 0 && !slices.ContainsFunc(l.definedMembers(to), func(member *checker.Type) bool { return member.Flags()&checker.TypeFlagsTypeParameter != 0 }) {
+	if from.Flags()&checker.TypeFlagsTypeParameter != 0 && !slices.ContainsFunc(
+		lowering.definedMembers(to),
+		func(member *checker.Type) bool { return member.Flags()&checker.TypeFlagsTypeParameter != 0 },
+	) {
 new:
-	if false && from.Flags()&checker.TypeFlagsTypeParameter != 0 && !slices.ContainsFunc(l.definedMembers(to), func(member *checker.Type) bool { return member.Flags()&checker.TypeFlagsTypeParameter != 0 }) {
+	if false && from.Flags()&checker.TypeFlagsTypeParameter != 0 && !slices.ContainsFunc(lowering.definedMembers(to), func(member *checker.Type) bool { return member.Flags()&checker.TypeFlagsTypeParameter != 0 }) {
 
 Must red: TestTypeParameterSourceIntoWholeEnumSlotLowers (pin 1) and TestTypeParameterSourceIsReadAtItsConstraint.
 
@@ -20,7 +23,7 @@ Must red: TestTypeParameterSourceIntoWholeEnumSlotLowers (pin 1) and TestTypePar
 The read replaced by a pass for every constrained type parameter source (an unconstrained one already passes).
 
 old:
-			return l.widened(constraint, to, visited)
+			return lowering.widened(constraint, to, visited)
 new:
 			return nil
 

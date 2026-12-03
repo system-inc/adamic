@@ -8,7 +8,7 @@ comparison was split (#sq4myx1).
 
 ## The cached answer stored empty (#6xt6p1f's comparison mutant)
 
-In `notePlaceholderSlots` (placeholder.go), `sources: maps.Clone(l.result.PlaceholderSources)` becomes
+In `notePlaceholderSlots` (placeholder.go), `sources: maps.Clone(lowering.result.PlaceholderSources)` becomes
 `sources: ir.SortedMap[string, string]{}`, so every lowering that takes the cache's answer has no sources, and
 `placeholderSlotCompare`'s fresh walk panics where it finds them.
 

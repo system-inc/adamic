@@ -13,13 +13,15 @@ File: internal/lower/census_small.go
 Old:
 
 ```go
-		if l.checkedAssertionSource(implementation) && l.checkedAssertionSource(overload) && l.overloadKindExtractIntersection(promised, produced) {
+		if lowering.checkedAssertionSource(implementation) &&
+			lowering.checkedAssertionSource(overload) &&
+			lowering.overloadKindExtractIntersection(promised, produced) {
 ```
 
 New:
 
 ```go
-		if l.overloadKindExtractIntersection(promised, produced) {
+		if lowering.overloadKindExtractIntersection(promised, produced) {
 ```
 
 Expected: `TestOverloadKindExtractIntersectionStaysRefusedInA` reds: the .a program stops as the NotYet, not as

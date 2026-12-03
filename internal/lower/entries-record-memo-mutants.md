@@ -11,7 +11,7 @@ change, on macOS. Restored, it passes.
    ```
    entries_provenance_test.go:127: no records: the program alone has records=true, want false
    ```
-2. A kept program answer read as false (`return l.entriesProgramRecords && false`):
+2. A kept program answer read as false (`return lowering.entriesProgramRecords && false`):
    ```
    entries_provenance_test.go:127: records: the program alone has records=false, want true
    ```

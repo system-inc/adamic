@@ -84,7 +84,7 @@ func statsOptionalReceiverMarkMutant(test *testing.T) string {
 	test.Helper()
 	mutations := []buildcache.Mutation{{
 		File:   "internal/lower/library_node_fs_file.go",
-		Before: "(!receiverOptional || l.optionalReceiverCall != node)",
+		Before: "(!receiverOptional || lowering.optionalReceiverCall != node)",
 		After:  "!receiverOptional",
 	}}
 	return buildcache.GoTestMutated(test, "", "stats-optional-mark-lower.test", "./internal/lower", nil, mutations)

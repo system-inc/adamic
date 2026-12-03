@@ -66,7 +66,7 @@ func firstLinkStringLiteral(expression ast.Expr) (string, bool) {
 	return value, unquoteError == nil
 }
 
-// firstLinkHelperCall is the helper a call names through a selector (l.firstLinkRow(...)), or empty.
+// firstLinkHelperCall is the helper a call names through a selector (lowering.firstLinkRow(...)), or empty.
 func firstLinkHelperCall(node ast.Node) (*ast.CallExpr, string) {
 	call, ok := node.(*ast.CallExpr)
 	if !ok {
@@ -338,12 +338,12 @@ func TestFirstLinkPhasesMatchHarnessReport(test *testing.T) {
 		test.Errorf("with Statics dropped from BODY_PHASES: got %q, want the gap to name Statics", gap)
 	}
 
-	passes := "\nfunc (l *lowering) firstLinkPass(name string,"
+	passes := "\nfunc (lowering *lowering) firstLinkPass(name string,"
 	probe := firstLinkPlant(
 		test,
 		"first_link_passes.go",
 		passes,
-		"\nfunc (l *lowering) firstLinkProbeOnly() error { return l.firstLinkPass(\"probeOnly\", false, nil, nil) }\n"+
+		"\nfunc (lowering *lowering) firstLinkProbeOnly() error { return lowering.firstLinkPass(\"probeOnly\", false, nil, nil) }\n"+
 			passes,
 	)
 	probeBody, probeWhole, probeUnread := firstLinkLoweringPhases(test, probe)
@@ -364,7 +364,7 @@ func TestFirstLinkPhasesMatchHarnessReport(test *testing.T) {
 		test,
 		"first_link_passes.go",
 		passes,
-		"\nfunc (l *lowering) firstLinkProbeVariable(name string) error { return l.firstLinkPass(name, false, nil, nil) }\n"+
+		"\nfunc (lowering *lowering) firstLinkProbeVariable(name string) error { return lowering.firstLinkPass(name, false, nil, nil) }\n"+
 			passes,
 	)
 	if _, _, variableUnread := firstLinkLoweringPhases(test, variable); len(variableUnread) != 1 ||
@@ -376,7 +376,7 @@ func TestFirstLinkPhasesMatchHarnessReport(test *testing.T) {
 		)
 	}
 
-	gap := "if row, stopped := l.firstLinkRow(nil, stop, \"Refusal\", nil, nil); stopped {\n"
+	gap := "if row, stopped := lowering.firstLinkRow(nil, stop, \"Refusal\", nil, nil); stopped {\n"
 	reassigned := firstLinkPlant(test, "first_link_refusals.go", gap, gap+"\t\trow = r\n")
 	if _, _, reassignedUnread := firstLinkLoweringPhases(test, reassigned); len(reassignedUnread) != 1 ||
 		!strings.HasPrefix(reassignedUnread[0], "first_link_refusals.go:") ||

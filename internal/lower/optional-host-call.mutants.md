@@ -20,7 +20,7 @@ stderr empty. The difference is stdout line 1, not a compiler or tool failure.
 In internal/lower/expression.go, optionalCall, replace exactly:
 
 ```go
-return l.optionalHostCall(call, method)
+return lowering.optionalHostCall(call, method)
 ```
 
 with:

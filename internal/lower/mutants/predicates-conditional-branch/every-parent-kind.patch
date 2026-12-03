@@ -1,6 +1,6 @@
 --- a/internal/lower/predicates_checked.go
 +++ b/internal/lower/predicates_checked.go
-@@ -273,7 +273,7 @@
+@@ -316,7 +316,7 @@ func (lowering *lowering) checkedPredicateUnclassifiedUse(call *ast.CallExpressi
  	// conditional stands. A narrowing by the call inside its branch, as under an && there, is a flow
  	// condition, which the direction walk reads (#tpym95j: tsc's nodeCanBeDecorated and
  	// isValidESSymbolDeclaration, each a branch's call in a conditional that is an && or || operand).
@@ -8,4 +8,4 @@
 +	if parent != nil {
  		return ""
  	}
- 	for child, holder := parent, parent.Parent; holder != nil && !ast.IsFunctionLike(holder); child, holder = holder, holder.Parent {
+ 	for child, holder := parent, parent.Parent; holder != nil &&

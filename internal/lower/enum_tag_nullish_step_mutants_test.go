@@ -25,7 +25,7 @@ var nullishStepMutations = []nullishStepMutation{
 	// The true side outside the local tests asks proves again, as before U8.
 	{
 		"Local",
-		"if w.tests == nil || w.inLocalTests(at) {",
+		"if walk.tests == nil || walk.inLocalTests(at) {",
 		"if true {",
 		"TestEnumTagNullishStepLowers",
 		[]string{"early_return,_then_the_read_re-tested", "a_resetting_call_before_the_re-test"},
@@ -35,7 +35,7 @@ var nullishStepMutations = []nullishStepMutation{
 	{
 		"Proves",
 		"\t\treturn true, true\n\t}\n\tif before.Flags()",
-		"\t\tw.proved++\n\t\tif at != nil && (w.firstProof < 0 || at.Pos() < w.firstProof) {\n\t\t\tw.firstProof = at.Pos()\n\t\t}\n\t\treturn true, true\n\t}\n\tif before.Flags()",
+		"\t\twalk.proved++\n\t\tif at != nil && (walk.firstProof < 0 || at.Pos() < walk.firstProof) {\n\t\t\twalk.firstProof = at.Pos()\n\t\t}\n\t\treturn true, true\n\t}\n\tif before.Flags()",
 		"TestEnumTagNullishStepLowers",
 		[]string{"early_return,_then_the_read_re-tested", "a_resetting_call_before_the_re-test"},
 	},

@@ -31,7 +31,7 @@ In `sameRecordStorage` (records.go), make the Promise and PromiseLike arm never 
 
 | Old text | New text |
 |---|---|
-| `if l.isLibraryType(from, "Promise", "PromiseLike") && l.isLibraryType(to, "Promise", "PromiseLike") {` | `if false && l.isLibraryType(from, "Promise", "PromiseLike") && l.isLibraryType(to, "Promise", "PromiseLike") {` |
+| `if lowering.isLibraryType(from, "Promise", "PromiseLike") && lowering.isLibraryType(to, "Promise", "PromiseLike") {` | `if false && lowering.isLibraryType(from, "Promise", "PromiseLike") && lowering.isLibraryType(to, "Promise", "PromiseLike") {` |
 
 Run:
 

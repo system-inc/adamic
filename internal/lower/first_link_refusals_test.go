@@ -11,10 +11,10 @@ import (
 	"testing"
 )
 
-// firstLinkPrecheckGap holds firstLinkRefuse's pre-checks to refuse's, by name and in order: the l.<check>(module)
-// calls refuse makes before its contracts walk are firstLinkRefuse's list, which ends with firstLinkContracts, its
-// copy of that walk. A pre-check refuse gains and firstLinkRefuse doesn't would go unjudged in a first-link
-// lowering with nothing saying so. It's empty when they agree.
+// firstLinkPrecheckGap holds firstLinkRefuse's pre-checks to refuse's, by name and in order: the
+// lowering.<check>(module) calls refuse makes before its contracts walk are firstLinkRefuse's list, which ends with
+// firstLinkContracts, its copy of that walk. A pre-check refuse gains and firstLinkRefuse doesn't would go unjudged
+// in a first-link lowering with nothing saying so. It's empty when they agree.
 func firstLinkPrecheckGap(refusals, firstLink string) string {
 	function := func(source, name string) *ast.FuncDecl {
 		file, parseFileError := parser.ParseFile(token.NewFileSet(), name+".go", source, 0)
@@ -35,8 +35,8 @@ func firstLinkPrecheckGap(refusals, firstLink string) string {
 	if refuse == nil || firstLinkRefuse == nil {
 		return "refuse or firstLinkRefuse not found"
 	}
-	// refuse's pre-checks are its top-level `if err := l.<check>(module); err != nil` statements, before the
-	// contracts walk is assigned.
+	// refuse's pre-checks are its top-level `if <check>Error := lowering.<check>(module); <check>Error != nil`
+	// statements, before the contracts walk is assigned.
 	var want []string
 	for _, statement := range refuse.Body.List {
 		if assignment, isAssignment := statement.(*ast.AssignStmt); isAssignment && len(assignment.Lhs) == 1 {
@@ -57,7 +57,7 @@ func firstLinkPrecheckGap(refusals, firstLink string) string {
 			continue
 		}
 		if method, isMethod := call.Fun.(*ast.SelectorExpr); isMethod {
-			if receiver, isReceiver := method.X.(*ast.Ident); isReceiver && receiver.Name == "l" {
+			if receiver, isReceiver := method.X.(*ast.Ident); isReceiver && receiver.Name == "lowering" {
 				want = append(want, method.Sel.Name)
 			}
 		}
@@ -132,9 +132,9 @@ func TestFirstLinkRefuseDroppedPrecheckMutant(test *testing.T) {
 	// Reads: internal/lower/refusals.go
 	// Reads: internal/lower/first_link_refusals.go
 	refusals, firstLink := readRefusalSources(test)
-	mutant := strings.Replace(firstLink, "l.mergedFieldRulings, ", "", 1)
+	mutant := strings.Replace(firstLink, "\t\tlowering.mergedFieldRulings,\n", "", 1)
 	if mutant == firstLink {
-		test.Fatal("the mutant found no l.mergedFieldRulings in firstLinkRefuse's list")
+		test.Fatal("the mutant found no lowering.mergedFieldRulings in firstLinkRefuse's list")
 	}
 	if gap := firstLinkPrecheckGap(refusals, mutant); !strings.Contains(gap, "mergedFieldRulings") {
 		test.Fatalf("dropping a pre-check: got %q, want the guard to name mergedFieldRulings", gap)

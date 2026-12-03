@@ -8,9 +8,9 @@ on a Linux cloud worker (go1.27.1, clang 20.1.8; evidence/compiler/assigned-symb
 
 | Mutant | Red | Failing line |
 |---|---|---|
-| a. the walk reads `l.program.Files()[:1]` | TestAssignedSymbolAnswersAsAFreshLowering | `assignedThere alone: assigned=false, want true` |
-| b. `if l.assignedSymbols != nil { return false }` at the top | TestAssignedSymbolAnswersAsAFreshLowering | `assignedThere from the memo: assigned=false, want true` |
-| c. `return len(l.assignedSymbols) > 0` | TestAssignedSymbolAnswersAsAFreshLowering | `readHere alone: assigned=true, want false` |
+| a. the walk reads `lowering.program.Files()[:1]` | TestAssignedSymbolAnswersAsAFreshLowering | `assignedThere alone: assigned=false, want true` |
+| b. `if lowering.assignedSymbols != nil { return false }` at the top | TestAssignedSymbolAnswersAsAFreshLowering | `assignedThere from the memo: assigned=false, want true` |
+| c. `return len(lowering.assignedSymbols) > 0` | TestAssignedSymbolAnswersAsAFreshLowering | `readHere alone: assigned=true, want false` |
 
 TestPredicateCallbackContracts passed under all three, `reassigned` included: its program is one file with one
 assignment, which each mutant still answers right.

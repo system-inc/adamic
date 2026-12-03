@@ -7,13 +7,13 @@ Each is one edit, applied alone, then the named test run with -v.
 In internal/lower/never_read.go, old:
 
 ```go
-	case l.neverPlaceWrittenBetween(node, making.earliest.from, making.earliest.observed):
+	case lowering.neverPlaceWrittenBetween(node, making.earliest.from, making.earliest.observed):
 ```
 
 New:
 
 ```go
-	case l.neverPlaceWrittenBetween(node, making.madeNever.from, making.madeNever.observed):
+	case lowering.neverPlaceWrittenBetween(node, making.madeNever.from, making.madeNever.observed):
 ```
 
 Expected: TestNeverReadAcrossAWriteIsNotYet goes red at nv1, nv3 and nv5, each lowering with no error: the
@@ -26,13 +26,13 @@ yet, at narrowedNeverReadGap.
 In internal/lower/never_read.go, old:
 
 ```go
-	case l.neverPlaceWrittenBetween(node, making.earliest.from, making.earliest.observed):
+	case lowering.neverPlaceWrittenBetween(node, making.earliest.from, making.earliest.observed):
 ```
 
 New:
 
 ```go
-	case false && l.neverPlaceWrittenBetween(node, making.earliest.from, making.earliest.observed):
+	case false && lowering.neverPlaceWrittenBetween(node, making.earliest.from, making.earliest.observed):
 ```
 
 Expected: TestNeverReadAcrossAWriteIsNotYet goes red at nv1, nv3 and nv5, each lowering to the trap.
@@ -64,8 +64,8 @@ main with the rule in.
 
 ## 4. enum_never's read judged by nothing (#afs4xvb)
 
-In internal/lower/expression.go and internal/lower/object.go, each `if err := l.enumNeverReadGap(...); err
-!= nil {` becomes `if err := error(nil); err != nil {`.
+In internal/lower/expression.go and internal/lower/object.go, each `if enumNeverReadGapError := lowering.enumNeverReadGap(...);
+enumNeverReadGapError != nil {` becomes `if enumNeverReadGapError := error(nil); enumNeverReadGapError != nil {`.
 
 Expected: TestEnumNeverAcrossAWriteIsNotYet goes red at path, deep and index_getter, .a and .ts, each
 lowering to enum_never's trap, which exits 70 where Node prints seen 0 (J-xz537sq). The let row stays not
@@ -80,8 +80,8 @@ reads count as code between the earliest narrowing and the read, and a name a nu
 
 ## 6. The switch's scrutinee judged by nothing
 
-In internal/lower/object.go, `if err := l.enumSwitchScrutineeGap(statement.Expression); err != nil {`
-becomes `if err := error(nil); err != nil {`.
+In internal/lower/object.go, `if enumSwitchScrutineeGapError := lowering.enumSwitchScrutineeGap(\n\t\t\tstatement.Expression,\n\t\t); enumSwitchScrutineeGapError != nil {`
+becomes `if enumSwitchScrutineeGapError := error(nil); enumSwitchScrutineeGapError != nil {`.
 
 Expected: TestEnumNeverAcrossAWriteIsNotYet goes red at switch_implicit and switch_default, .a and .ts.
 switch_implicit lowers to the implicit default's trap, which exits 70 where Node prints after

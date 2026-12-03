@@ -5,18 +5,18 @@ from pathlib import Path
 parser=argparse.ArgumentParser();parser.add_argument('--log',type=Path,required=True);args=parser.parse_args()
 root=Path(__file__).resolve().parents[3]
 source=root/'internal/lower/library_node_process.go';text=source.read_text()
-anchor='func (l *lowering) nodeProcessValue(node *ast.Node) (ir.Expression, bool, error) {\n'
+anchor='func (lowering *lowering) nodeProcessValue(node *ast.Node) (ir.Expression, bool, error) {\n'
 restore='''
- if node.Kind == ast.KindBinaryExpression && node.AsBinaryExpression().OperatorToken.Kind == ast.KindQuestionQuestionToken && l.processPath(node.AsBinaryExpression().Left) == "process.stdout.columns" {
-  fallback, err := l.expression(node.AsBinaryExpression().Right)
+ if node.Kind == ast.KindBinaryExpression && node.AsBinaryExpression().OperatorToken.Kind == ast.KindQuestionQuestionToken && lowering.processPath(node.AsBinaryExpression().Left) == "process.stdout.columns" {
+  fallback, err := lowering.expression(node.AsBinaryExpression().Right)
   if err != nil { return nil,true,err }
-  if fallback.Type() != ir.Number { return nil,true,l.notYet(node,"a TTY fallback outside the primitive host ABI") }
+  if fallback.Type() != ir.Number { return nil,true,lowering.notYet(node,"a TTY fallback outside the primitive host ABI") }
   return ir.Coalesce{Value:ir.ProcessCall{Operation:"columns",Of:ir.MaybeNumber},Fallback:fallback,Of:ir.Number},true,nil
  }
 '''
 assert text.count(anchor)==1;text=text.replace(anchor,anchor+restore)
-anchor='\treturn l.processPath(outer) == "process.stdout._handle"'
-restore=''' if l.processPath(outer) == "process.stdout.columns" && outer.Parent != nil && outer.Parent.Kind == ast.KindBinaryExpression && outer.Parent.AsBinaryExpression().OperatorToken.Kind == ast.KindQuestionQuestionToken && outer.Parent.AsBinaryExpression().Left == outer { return true }
+anchor='\treturn lowering.processPath(outer) == "process.stdout._handle"'
+restore=''' if lowering.processPath(outer) == "process.stdout.columns" && outer.Parent != nil && outer.Parent.Kind == ast.KindBinaryExpression && outer.Parent.AsBinaryExpression().OperatorToken.Kind == ast.KindQuestionQuestionToken && outer.Parent.AsBinaryExpression().Left == outer { return true }
 '''
 assert text.count(anchor)==1;text=text.replace(anchor,restore+anchor)
 anchor='func init() {';assert text.count(anchor)==1;text=text.replace(anchor,anchor+'\n RegisterNodeLibraryMembers("node:tty.WriteStream.columns")',1)

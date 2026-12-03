@@ -1,13 +1,13 @@
 --- a/internal/lower/cast_kind_union.go
 +++ b/internal/lower/cast_kind_union.go
-@@ -79,8 +79,8 @@
+@@ -87,8 +87,8 @@ func (lowering *lowering) kindUnionCast(node *ast.Node, source, target *checker.
  					valid = false
  					break
  				}
--				literal := l.fieldLiteral(member, cast.field)
--				if literal == nil || l.tagHoldsAnyNumber(literal) {
-+				declared := l.checker.GetTypeOfSymbol(tag)
-+				if l.tagHoldsAnyNumber(declared) {
+-				literal := lowering.fieldLiteral(member, cast.field)
+-				if literal == nil || lowering.tagHoldsAnyNumber(literal) {
++				declared := lowering.checker.GetTypeOfSymbol(tag)
++				if lowering.tagHoldsAnyNumber(declared) {
  					valid = false
  					break
  				}

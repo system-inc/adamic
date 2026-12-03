@@ -1,7 +1,8 @@
 diff --git a/internal/lower/method_presence.go b/internal/lower/method_presence.go
+index ec016a39bb..d3f82f1374 100644
 --- a/internal/lower/method_presence.go
 +++ b/internal/lower/method_presence.go
-@@ -137,6 +137,11 @@
+@@ -143,6 +143,11 @@ func (lowering *lowering) nullishComparisonOnly(node *ast.Node) bool {
  		other = binary.Left
  	}
  	other = ast.SkipParentheses(other)
@@ -11,5 +12,5 @@ diff --git a/internal/lower/method_presence.go b/internal/lower/method_presence.
 +		return true
 +	}
  	return other.Kind == ast.KindNullKeyword ||
- 		undefinedIdentifier(other) && l.valueSymbol(other) == l.checker.GetUndefinedSymbol()
+ 		undefinedIdentifier(other) && lowering.valueSymbol(other) == lowering.checker.GetUndefinedSymbol()
  }

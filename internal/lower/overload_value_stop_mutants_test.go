@@ -26,7 +26,7 @@ func overloadValueStopMutantBinary(test *testing.T) string {
 		nil,
 		[]buildcache.Mutation{{
 			File:   "internal/lower/expression.go",
-			Before: "\t\t\treturn l.notYet(node, \"an overloaded function as a value\")\n",
+			Before: "\t\t\treturn lowering.notYet(node, \"an overloaded function as a value\")\n",
 			After:  "",
 		}},
 	)

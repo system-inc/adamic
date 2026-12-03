@@ -12,8 +12,8 @@ run yet: each "Red" is what the code says until a run quotes it.
 ## M-a. Road 3 dropped: a function that never runs collected anyway
 
 File: internal/lower/view_flow.go, collectAllocationFlowGraph.
-Old: `		if !graph.running[i] {`
-New: `		if false && !graph.running[i] {`
+Old: `		if !graph.running[index] {`
+New: `		if false && !graph.running[index] {`
 Run: `go test ./internal/lower -run '^TestTsSys' -count=1 -v`
 Red: TestTsSysPresenceLowers, both rows, stops with a not yet at the first presence test judged, "whose receiver may
 hold a value the program didn't build as a plain object literal (local or result has no tracked producer)": setSys,

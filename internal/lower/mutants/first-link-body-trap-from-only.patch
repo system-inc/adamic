@@ -1,15 +1,15 @@
 --- a/internal/lower/first_link_traps.go
 +++ b/internal/lower/first_link_traps.go
-@@ -43,7 +43,11 @@
+@@ -43,7 +43,11 @@ func (lowering *lowering) firstLinkBody(index int, declaration *ast.Node, pendin
  	})
- 	l.firstLinkNoteHelpers(from, declaration)
+ 	lowering.firstLinkNoteHelpers(from, declaration)
  	if trapped {
--		l.firstLinkStubPlaced(declaration, stub)
-+		for lowered := from; lowered < len(l.result.Functions); lowered++ {
-+			if inside := l.functionNodes[lowered]; inside != nil {
-+				l.firstLinkStubDeclared(lowered, inside, declaration, stub)
+-		lowering.firstLinkStubPlaced(declaration, stub)
++		for lowered := from; lowered < len(lowering.result.Functions); lowered++ {
++			if inside := lowering.functionNodes[lowered]; inside != nil {
++				lowering.firstLinkStubDeclared(lowered, inside, declaration, stub)
 +			}
 +		}
- 		l.result.Functions[index].Body = []ir.Statement{stub}
- 		return err
+ 		lowering.result.Functions[index].Body = []ir.Statement{stub}
+ 		return firstLinkCatchError
  	}

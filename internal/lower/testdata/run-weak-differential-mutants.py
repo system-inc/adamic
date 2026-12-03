@@ -9,15 +9,19 @@ ROOT = Path(__file__).resolve().parents[3]
 EXPRESSION = ROOT / "internal/lower/expression.go"
 CALLBACK = ROOT / "internal/lower/weak_representations.go"
 EVIDENCE = ROOT / "review/compiler/miscompile-fxspptb-2b"
-METHOD = """				if inside := l.checker.GetPropertyOfType(from, viewed.Name); inside != nil && !l.sameWeakMethodSlots(l.checker.GetTypeOfSymbol(inside), l.checker.GetTypeOfSymbol(viewed)) {
+METHOD = """				if inside := lowering.checker.GetPropertyOfType(from, viewed.Name); inside != nil &&
+					!lowering.sameWeakMethodSlots(
+						lowering.checker.GetTypeOfSymbol(inside),
+						lowering.checker.GetTypeOfSymbol(viewed),
+					) {
 					return false
 				}
 """
-FILTER = 'return l.notYet(node, callee.Name().Text()+" callback over narrowed Weak elements whose parameter needs handle-to-target conversion; use a loop with an explicit narrowed copy")'
+FILTER = 'return lowering.notYet(node, callee.Name().Text()+\n\t\t\t\t\t" callback over narrowed Weak elements whose parameter needs handle-to-target conversion; use a loop with an explicit narrowed copy")'
 MUTANTS = [
     ("method-views", EXPRESSION, METHOD, "", "^TestWeakDifferential(ViewMethodParameter|ViewMethod)$",
      ["both backends unexpectedly admit the pinned view NotYet", 'release: exit=0 stdout="t1 none', "release: stdout differs", "AddressSanitizer"]),
-    ("union-liveness", EXPRESSION, "\t\tpresent = !l.includesUndefined(read)\n", "", "^TestWeakDifferentialUnionNarrowed$",
+    ("union-liveness", EXPRESSION, "\t\tpresent = !lowering.includesUndefined(read)\n", "", "^TestWeakDifferentialUnionNarrowed$",
      ["release: exit codes differ", "sanitized: exit codes differ", "runtime error: member access within null pointer"]),
     ("weak-callback", CALLBACK, FILTER, "return nil", "^TestWeakDifferential(Each|Find|Map|Reduce|Some|Sort)$",
      ["both backends unexpectedly admit the pinned callback NotYet", "AddressSanitizer: heap-buffer-overflow", "sanitized: exit codes differ"]),

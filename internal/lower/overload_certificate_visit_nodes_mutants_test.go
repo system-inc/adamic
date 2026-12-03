@@ -30,8 +30,8 @@ var visitNodesMutations = []visitNodesMutation{
 	{
 		"Adjacent",
 		"internal/lower/overload_certificate_visit_nodes.go",
-		"\treturn l.overloadGuardedLoop(implementation, guarded, test, statements[position-1], local)\n",
-		"\tfor _, earlier := range statements[:position] {\n\t\tif l.overloadGuardedLoop(implementation, guarded, test, earlier, local) {\n\t\t\treturn true\n\t\t}\n\t}\n\treturn false\n",
+		"\treturn lowering.overloadGuardedLoop(implementation, guarded, test, statements[position-1], local)\n",
+		"\tfor _, earlier := range statements[:position] {\n\t\tif lowering.overloadGuardedLoop(implementation, guarded, test, earlier, local) {\n\t\t\treturn true\n\t\t}\n\t}\n\treturn false\n",
 		"TestVisitNodesCertificateLoopShape",
 		[]string{"a_statement_between"},
 		true,
@@ -52,7 +52,7 @@ var visitNodesMutations = []visitNodesMutation{
 	{
 		"FirstStatement",
 		"internal/lower/overload_certificate_visit_nodes.go",
-		"len(block.Statements.Nodes) == 0 || block.Statements.Nodes[0] != statement {",
+		"len(block.Statements.Nodes) == 0 ||\n\t\t\tblock.Statements.Nodes[0] != statement {",
 		"len(block.Statements.Nodes) == 0 {",
 		"TestVisitNodesCertificateUndefinedArm",
 		[]string{"a_statement_before_the_return"},
@@ -75,8 +75,8 @@ var visitNodesMutations = []visitNodesMutation{
 	{
 		"ReadHook",
 		"internal/lower/view_arrays.go",
-		"\tif check, err := l.overloadGuardedElementCheck(node, source); err != nil || check != nil {\n",
-		"\tif check, err := l.overloadGuardedElementCheck(node, source); false && (err != nil || check != nil) {\n",
+		"\tif check, overloadGuardedElementCheckError := lowering.overloadGuardedElementCheck(\n\t\tnode,\n\t\tsource,\n\t); overloadGuardedElementCheckError != nil || check != nil {\n",
+		"\tif check, overloadGuardedElementCheckError := lowering.overloadGuardedElementCheck(node, source); false && (overloadGuardedElementCheckError != nil || check != nil) {\n",
 		"TestVisitNodesReadsCheckEveryHandout",
 		[]string{
 			"index",
@@ -103,8 +103,8 @@ var visitNodesMutations = []visitNodesMutation{
 	{
 		"VisitHandout",
 		"internal/lower/object.go",
-		"\tvisit.ElementCheck, err = l.viewArrayElementCheck(node, ast.SkipParentheses(node.AsCallExpression().Expression).AsPropertyAccessExpression().Expression)\n",
-		"\tvisit.ElementCheck, err = nil, nil\n",
+		"\tvisit.ElementCheck, viewArrayElementCheckError = lowering.viewArrayElementCheck(\n\t\tnode,\n\t\tast.SkipParentheses(node.AsCallExpression().Expression).AsPropertyAccessExpression().Expression,\n\t)\n",
+		"\tvisit.ElementCheck, viewArrayElementCheckError = nil, nil\n",
 		"TestVisitNodesReadsCheckEveryHandout",
 		[]string{"forEach", "filter", "find", "findIndex", "some", "every", "forEach_destructuring_its_parameter"},
 		false,
@@ -115,8 +115,8 @@ var visitNodesMutations = []visitNodesMutation{
 	{
 		"ForOfHandout",
 		"internal/lower/object.go",
-		"\t\tlowered.ElementCheck, err = l.viewArrayElementCheck(node, iterated)\n",
-		"\t\tlowered.ElementCheck, err = nil, nil\n",
+		"\t\tlowered.ElementCheck, viewArrayElementCheckError = lowering.viewArrayElementCheck(node, iterated)\n",
+		"\t\tlowered.ElementCheck, viewArrayElementCheckError = nil, nil\n",
 		"TestVisitNodesReadsCheckEveryHandout",
 		[]string{"for-of", "a_for-of_destructuring_an_object"},
 		false,
@@ -128,7 +128,7 @@ var visitNodesMutations = []visitNodesMutation{
 	{
 		"GenericClause",
 		"internal/lower/overload_certificate_visit_nodes_reads.go",
-		"\tif element.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 || l.mentionsTypeParameter(element, map[*checker.Type]bool{}) {\n\t\treturn true\n\t}\n",
+		"\tif element.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 ||\n\t\tlowering.mentionsTypeParameter(element, map[*checker.Type]bool{}) {\n\t\treturn true\n\t}\n",
 		"\tif false {\n\t\treturn true\n\t}\n",
 		"TestVisitNodesReadsKeyATypeParameter",
 		nil,
@@ -150,7 +150,7 @@ var visitNodesMutations = []visitNodesMutation{
 	{
 		"MembershipOnly",
 		"internal/lower/overload_certificate_visit_nodes_reads.go",
-		"\tif !elementContractCheckable(l.result, id, map[ir.ViewContractID]bool{}) || !overloadGuardedMembershipOnly(l.result, id, map[ir.ViewContractID]bool{}) {\n\t\treturn false, nil\n",
+		"\tif !elementContractCheckable(lowering.result, id, map[ir.ViewContractID]bool{}) ||\n\t\t!overloadGuardedMembershipOnly(lowering.result, id, map[ir.ViewContractID]bool{}) {\n\t\treturn false, nil\n",
 		"\tif id != 0 || true {\n\t\treturn false, nil\n",
 		"TestVisitNodesCertificateLowers",
 		nil,
@@ -174,7 +174,7 @@ var visitNodesMutations = []visitNodesMutation{
 	{
 		"Escape",
 		"internal/lower/overload_certificate_visit_nodes_reads.go",
-		"\tif len(l.overloadGuardedReadKeyOf().claims) == 0 {\n\t\treturn nil\n\t}\n",
+		"\tif len(lowering.overloadGuardedReadKeyOf().claims) == 0 {\n\t\treturn nil\n\t}\n",
 		"\tif true {\n\t\treturn nil\n\t}\n",
 		"TestVisitNodesReadsEscapesStop",
 		[]string{"a_comparator", "the_Set_constructor", "flatMap"},
@@ -188,8 +188,8 @@ var visitNodesMutations = []visitNodesMutation{
 	{
 		"WholeContract",
 		"internal/lower/overload_certificate_visit_nodes_reads.go",
-		"\t\tif accessor := l.overloadGuardedAccessor(id); accessor != \"\" {\n",
-		"\t\tif accessor := l.overloadGuardedAccessor(id); true || accessor != \"\" {\n",
+		"\t\tif accessor := lowering.overloadGuardedAccessor(id); accessor != \"\" {\n",
+		"\t\tif accessor := lowering.overloadGuardedAccessor(id); true || accessor != \"\" {\n",
 		"TestVisitNodesReadsCheckAWholeContract",
 		[]string{"honest"},
 		false,
@@ -199,8 +199,8 @@ var visitNodesMutations = []visitNodesMutation{
 	{
 		"GetterDeclared",
 		"internal/lower/overload_certificate_visit_nodes_reads.go",
-		"\t\tif accessor := l.overloadGuardedAccessor(id); accessor != \"\" {\n",
-		"\t\tif accessor := l.overloadGuardedAccessor(id); false && accessor != \"\" {\n",
+		"\t\tif accessor := lowering.overloadGuardedAccessor(id); accessor != \"\" {\n",
+		"\t\tif accessor := lowering.overloadGuardedAccessor(id); false && accessor != \"\" {\n",
 		"TestVisitNodesReadsWholeContractGetterStops",
 		[]string{"an_interface_getter"},
 		true,
@@ -213,8 +213,8 @@ var visitNodesMutations = []visitNodesMutation{
 	{
 		"GetterNamed",
 		"internal/lower/overload_certificate_visit_nodes_reads.go",
-		"\t\tif name := overloadGuardedContractReads(l.result, read.contract, owned, map[ir.ViewContractID]bool{}); name != \"\" {\n",
-		"\t\tif name := overloadGuardedContractReads(l.result, read.contract, owned, map[ir.ViewContractID]bool{}); false && name != \"\" {\n",
+		"\t\tif name := overloadGuardedContractReads(\n\t\t\tlowering.result,\n\t\t\tread.contract,\n\t\t\towned,\n\t\t\tmap[ir.ViewContractID]bool{},\n\t\t); name != \"\" {\n",
+		"\t\tif name := overloadGuardedContractReads(lowering.result, read.contract, owned, map[ir.ViewContractID]bool{}); false && name != \"\" {\n",
 		"TestVisitNodesReadsWholeContractGetterStops",
 		[]string{"an_object_literal_getter"},
 		true,
@@ -235,8 +235,8 @@ var visitNodesMutations = []visitNodesMutation{
 	{
 		"FieldlessMatch",
 		"internal/lower/overload_certificate_visit_nodes_reads.go",
-		"\t\tif fieldless := overloadGuardedFieldless(l.result, id, map[ir.ViewContractID]bool{}); fieldless != \"\" {\n",
-		"\t\tif fieldless := overloadGuardedFieldless(l.result, id, map[ir.ViewContractID]bool{}); false && fieldless != \"\" {\n",
+		"\t\tif fieldless := overloadGuardedFieldless(lowering.result, id, map[ir.ViewContractID]bool{}); fieldless != \"\" {\n",
+		"\t\tif fieldless := overloadGuardedFieldless(lowering.result, id, map[ir.ViewContractID]bool{}); false && fieldless != \"\" {\n",
 		"TestVisitNodesReadsFieldlessMemberStops",
 		nil,
 		true,
@@ -256,8 +256,8 @@ var visitNodesMutations = []visitNodesMutation{
 	{
 		"MixedKeyed",
 		"internal/lower/overload_certificate_visit_nodes_reads.go",
-		"\t\t\t\tif l.overloadGuardedKeyed(l.concrete(element)) {\n",
-		"\t\t\t\tif false && l.overloadGuardedKeyed(l.concrete(element)) {\n",
+		"\t\t\t\tif lowering.overloadGuardedKeyed(lowering.concrete(element)) {\n",
+		"\t\t\t\tif false && lowering.overloadGuardedKeyed(lowering.concrete(element)) {\n",
 		"TestVisitNodesReadsMixedUnion",
 		[]string{"a_keyed_element"},
 		true,

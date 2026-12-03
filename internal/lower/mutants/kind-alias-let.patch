@@ -1,12 +1,14 @@
 diff --git a/internal/lower/enum_tag_kind_alias.go b/internal/lower/enum_tag_kind_alias.go
-index 0a949360cf..cf7318f654 100644
+index c8a75cac9f..cd10759954 100644
 --- a/internal/lower/enum_tag_kind_alias.go
 +++ b/internal/lower/enum_tag_kind_alias.go
-@@ -47,7 +47,7 @@ func (w *enumTagWalk) kindAliasField(statement *ast.Node) string {
+@@ -47,9 +47,7 @@ func (walk *enumTagWalk) kindAliasField(statement *ast.Node) string {
  	}
  	declaration := symbol.Declarations[0]
  	list := declaration.Parent
--	if declaration.Kind != ast.KindVariableDeclaration || list == nil || list.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst {
+-	if declaration.Kind != ast.KindVariableDeclaration ||
+-		list == nil ||
+-		list.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst {
 +	if declaration.Kind != ast.KindVariableDeclaration || list == nil || list.Flags&ast.NodeFlagsBlockScoped == 0 {
  		return ""
  	}

@@ -22,7 +22,9 @@ File: internal/lower/overload_certificate_filter.go
 Old:
 
 ```go
-				case initializer.Kind == ast.KindArrayLiteralExpression && len(initializer.AsArrayLiteralExpression().Elements.Nodes) == 0, l.overloadFilterSlice(initializer, array):
+				case initializer.Kind == ast.KindArrayLiteralExpression && len(
+					initializer.AsArrayLiteralExpression().Elements.Nodes,
+				) == 0, lowering.overloadFilterSlice(initializer, array):
 ```
 
 New:
@@ -45,13 +47,15 @@ File: internal/lower/overload_certificate_filter.go
 Old:
 
 ```go
-				case initializer.Kind == ast.KindArrayLiteralExpression && len(initializer.AsArrayLiteralExpression().Elements.Nodes) == 0, l.overloadFilterSlice(initializer, array):
+				case initializer.Kind == ast.KindArrayLiteralExpression && len(
+					initializer.AsArrayLiteralExpression().Elements.Nodes,
+				) == 0, lowering.overloadFilterSlice(initializer, array):
 ```
 
 New:
 
 ```go
-				case initializer.Kind == ast.KindArrayLiteralExpression && len(initializer.AsArrayLiteralExpression().Elements.Nodes) == 0, l.overloadFilterSlice(initializer, array), ast.IsIdentifier(initializer):
+				case initializer.Kind == ast.KindArrayLiteralExpression && len(initializer.AsArrayLiteralExpression().Elements.Nodes) == 0, lowering.overloadFilterSlice(initializer, array), ast.IsIdentifier(initializer):
 ```
 
 Observed (J-5fnqd1q): only `TestOverloadCertificateFilterNegativesStayRefused/m1_outer_alias` reds, so that row is
@@ -64,13 +68,13 @@ File: internal/lower/overload_certificate_filter.go
 Old:
 
 ```go
-func (l *lowering) overloadFilterParameterRead(reference *ast.Node, array *ast.Symbol) bool {
+func (lowering *lowering) overloadFilterParameterRead(reference *ast.Node, array *ast.Symbol) bool {
 ```
 
 New:
 
 ```go
-func (l *lowering) overloadFilterParameterRead(reference *ast.Node, array *ast.Symbol) bool {
+func (lowering *lowering) overloadFilterParameterRead(reference *ast.Node, array *ast.Symbol) bool {
 	return true
 ```
 

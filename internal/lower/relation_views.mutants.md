@@ -27,7 +27,7 @@ since in .ts it returned nil to defer to the view.
 
 ## (b) The entry deleted when it's taken
 
-`relationViewValue` does `delete(l.relationViews, key)` after viewing, instead of marking
+`relationViewValue` does `delete(lowering.relationViews, key)` after viewing, instead of marking
 `relationViewsTaken`.
 
 Red: `lowered_twice.ts`'s row. `admit<Tag>` holds the relation `const target: Target = source;` and is
@@ -83,7 +83,7 @@ records. A pin refused by another rule first, or in .a, has the same outcome wit
 
 ## (e) shorthand's own refusal removed
 
-`shorthand` no longer refuses when `l.relationViews` holds the shorthand's name (object.go:2035).
+`shorthand` no longer refuses when `lowering.relationViews` holds the shorthand's name (object.go:2035).
 
 No row turns red alone: `shorthand.ts` is still refused, by the post-pass, in the same words at
 14:20. The refusal is there for Compiler's gate (below): the post-pass is one boolean per node, so a
@@ -124,7 +124,7 @@ never, a primitive, a library's type or an instantiable one (`relationViewOpen`)
 
 Found by reading, not by running: every function in internal/lower that takes an `*ast.Node` and gives
 an `ir.Expression` (262 of them), each call site that hands it a child rather than the node `value`
-dispatched, and every direct `ir.Read` of a local built from a node (`l.local`, `l.locals[...]`).
+dispatched, and every direct `ir.Read` of a local built from a node (`lowering.local`, `lowering.locals[...]`).
 
 Verdict: (b). Every lowering of a keyed node views it or refuses. Every shape but one reaches lowering
 only through `value`; the shorthand's name never does, and now refuses on its own road.
@@ -230,7 +230,7 @@ Red: `generic_called.ts`'s row, which wants rule 3300's refusal at 13:17 and get
 rule judges `admit`'s body as the checker types it, where `show(plain)`'s resolved slot is `Box<Tag>`. The
 walk reaches `label` through no constraint, so `constrained` doesn't refuse it, and without the condition
 the relation is recorded. `admit<number>` lowers the body, `relationViewValue` views the argument as
-`l.concrete(Box<Tag>)`, `Box<number>`, the view the ruling forbids, and the post-pass is satisfied. Its values
+`lowering.concrete(Box<Tag>)`, `Box<number>`, the view the ruling forbids, and the post-pass is satisfied. Its values
 are honest, so it prints `absent` as Node does.
 
 `generic_deferred.ts` stays green: nothing calls its `admit`, so `checkRelationViewsTaken` refuses it in

@@ -12,7 +12,7 @@ File: internal/lower/view_flow.go, newAllocationFlowGraph's pass.
 Old:
 
 ```go
-			case function.OptionalParameters[param] && !slices.Contains(spread, true):
+			case function.OptionalParameters[parameter] && !slices.Contains(spread, true):
 ```
 
 New:
@@ -53,13 +53,13 @@ File: internal/lower/view_flow.go, newAllocationFlowGraph's pass.
 Old:
 
 ```go
-			case function.OptionalParameters[param] && !slices.Contains(spread, true):
+			case function.OptionalParameters[parameter] && !slices.Contains(spread, true):
 ```
 
 New:
 
 ```go
-			case function.OptionalParameters[param] && !slices.Contains(spread[:0], true):
+			case function.OptionalParameters[parameter] && !slices.Contains(spread[:0], true):
 ```
 
 `spread[:0]` is empty, so the test is never true, which drops the spread guard.
@@ -74,7 +74,7 @@ File: internal/lower/view_flow.go, newAllocationFlowGraph's pass.
 Old:
 
 ```go
-			case function.OptionalParameters[param] && !slices.Contains(spread, true):
+			case function.OptionalParameters[parameter] && !slices.Contains(spread, true):
 ```
 
 New:
@@ -132,13 +132,13 @@ File: internal/lower/view_flow.go, collectAllocationFlowGraph.
 Old:
 
 ```go
-		if !graph.running[i] {
+		if !graph.running[index] {
 ```
 
 New:
 
 ```go
-		if false && !graph.running[i] {
+		if false && !graph.running[index] {
 ```
 
 The set is the graph's field, which checkFlowLiveness reads at the end of lowering, so the plain `if false {` compiles
@@ -321,13 +321,13 @@ File: internal/lower/host_member_write.go, in checkHostMemberWrites.
 Old:
 
 ```go
-	graph := l.flowGraph(l.result)
+	graph := lowering.flowGraph(lowering.result)
 ```
 
 New:
 
 ```go
-	graph := newAllocationFlowGraph(l.result)
+	graph := newAllocationFlowGraph(lowering.result)
 ```
 
 Expected: TestEveryLoweringGraphNotesItsDead names host_member_write.go's call. The graph's dead functions go
@@ -387,13 +387,18 @@ File: internal/lower/locals.go, checked.
 Old:
 
 ```go
-	return l.result.Locals[local].NamespaceState || l.result.Locals[local].Ready != 0 || (l.result.Locals[local].Global && (l.function != nil || l.cyclicModules)) || (l.function != nil && l.result.Locals[local].Preallocated && l.result.Locals[local].Captured)
+	return lowering.result.Locals[local].NamespaceState ||
+		lowering.result.Locals[local].Ready != 0 ||
+		(lowering.result.Locals[local].Global && (lowering.function != nil || lowering.cyclicModules)) ||
+		(lowering.function != nil &&
+			lowering.result.Locals[local].Preallocated &&
+			lowering.result.Locals[local].Captured)
 ```
 
 New:
 
 ```go
-	return l.result.Locals[local].NamespaceState || l.result.Locals[local].Ready != 0 || (l.result.Locals[local].Global && (l.function != nil || l.cyclicModules)) || (false && l.function != nil && l.result.Locals[local].Preallocated && l.result.Locals[local].Captured)
+	return lowering.result.Locals[local].NamespaceState || lowering.result.Locals[local].Ready != 0 || (lowering.result.Locals[local].Global && (lowering.function != nil || lowering.cyclicModules)) || (false && lowering.function != nil && lowering.result.Locals[local].Preallocated && lowering.result.Locals[local].Captured)
 ```
 
 Run: `go test ./internal/oracle -run '^TestTsSysEarlyReadStopsAsNodeDoes$' -count=1 -v`.

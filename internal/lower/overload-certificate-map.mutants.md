@@ -22,7 +22,7 @@ File: internal/lower/overload_certificate_map.go
 Old:
 
 ```go
-		if initializer == nil || !l.overloadIdentityDefault(initializer) {
+		if initializer == nil || !lowering.overloadIdentityDefault(initializer) {
 ```
 
 New:
@@ -44,7 +44,7 @@ File: internal/lower/overload_certificate_map.go
 Old:
 
 ```go
-		defaults = ast.HasQuestionToken(declared[shape.mapper]) || l.censusHasUndefined(mapper)
+		defaults = ast.HasQuestionToken(declared[shape.mapper]) || lowering.censusHasUndefined(mapper)
 ```
 
 New: the line deleted, so a mapper the overload declares is never taken to run the default.
@@ -80,13 +80,13 @@ File: internal/lower/overload_certificate_array.go
 Old:
 
 ```go
-func (l *lowering) overloadCertificateEntry(node *ast.Node, overload *ast.Node) (erase bool) {
+func (lowering *lowering) overloadCertificateEntry(node *ast.Node, overload *ast.Node) (erase bool) {
 ```
 
 New:
 
 ```go
-func (l *lowering) overloadCertificateEntry(node *ast.Node, overload *ast.Node) (erase bool) {
+func (lowering *lowering) overloadCertificateEntry(node *ast.Node, overload *ast.Node) (erase bool) {
 	if node != nil && (node.Kind == ast.KindCallExpression || node.Kind == ast.KindNewExpression || node.Kind == ast.KindTaggedTemplateExpression) {
 		return true
 	}
@@ -103,7 +103,7 @@ File: internal/lower/census_small.go
 Old:
 
 ```go
-				l.censusInferRemainder(pair[0], pair[1], served, inferred)
+				lowering.censusInferRemainder(pair[0], pair[1], served, inferred)
 ```
 
 New:
@@ -128,7 +128,7 @@ File: internal/lower/overload_certificate_array.go
 Old:
 
 ```go
-		return l.overloadCertificateStorage(node, overload, resolved)
+		return lowering.overloadCertificateStorage(node, overload, resolved)
 ```
 
 New:

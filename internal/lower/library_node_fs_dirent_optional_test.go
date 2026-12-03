@@ -96,7 +96,7 @@ func direntOptionalReceiverMarkMutant(test *testing.T) string {
 	test.Helper()
 	mutations := []buildcache.Mutation{{
 		File:   "internal/lower/library_node_fs_directory.go",
-		Before: "(!receiverOptional || l.optionalReceiverCall != node)",
+		Before: "(!receiverOptional || lowering.optionalReceiverCall != node)",
 		After:  "!receiverOptional",
 	}}
 	return buildcache.GoTestMutated(test, "", "dirent-optional-mark-lower.test", "./internal/lower", nil, mutations)

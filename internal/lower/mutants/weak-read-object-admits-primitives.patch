@@ -1,7 +1,8 @@
 diff --git a/internal/lower/entries_records.go b/internal/lower/entries_records.go
+index 6f45502aa1..51ce1c9cc6 100644
 --- a/internal/lower/entries_records.go
 +++ b/internal/lower/entries_records.go
-@@ -782,9 +782,7 @@
+@@ -910,9 +910,7 @@ func (lowering *lowering) weakUnionRecordRead(node *ast.Node, stored ir.Expressi
  			}
  			test = ir.IsUndefined{Value: value}
  		case "object":
@@ -11,4 +12,4 @@ diff --git a/internal/lower/entries_records.go b/internal/lower/entries_records.
 +			test = ir.BooleanConstant{Value: true}
  		case "string", "number", "boolean":
  			test = isTag(name)
- 			if literal, of, known := l.literalConstant(member); known && (of != ir.Number || !openNumber) {
+ 			if literal, of, known := lowering.literalConstant(member); known && (of != ir.Number || !openNumber) {

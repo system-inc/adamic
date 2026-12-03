@@ -61,13 +61,13 @@ File: internal/lower/host_binding_absent_members.go, hostBindingAbsentMemberRefu
 Old:
 
 ```go
-			if l.hostBindingProcessAbsentViewed(view) {
+			if lowering.hostBindingProcessAbsentViewed(view) {
 ```
 
 New:
 
 ```go
-			if l.checker.GetPropertyOfType(l.checker.GetNonNullableType(view), "browser") != nil {
+			if lowering.checker.GetPropertyOfType(lowering.checker.GetNonNullableType(view), "browser") != nil {
 ```
 
 Expected: Language's first attack row of TestProcessRecordReplayRoadsStop,

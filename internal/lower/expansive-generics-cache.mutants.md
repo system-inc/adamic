@@ -9,7 +9,7 @@ every lowering of a latent census run walks the program again, as before #bmqm0k
 
 | Old text | New text |
 |---|---|
-| `	if l.expansiveGenericsHeld == nil {` | `	if true {` |
+| `	if lowering.expansiveGenericsHeld == nil {` | `	if true {` |
 
 Run:
 

@@ -8,9 +8,9 @@ run on a house box, then put back.
 The view cast's relation is walked with no slots, so it's refused at the cast as on main.
 
 In `viewCastRefusal`, old:
-	if found := l.widenedPast(source, target, slots, map[[2]*checker.Type]bool{}); found != nil {
+	if found := lowering.widenedPast(source, target, slots, map[[2]*checker.Type]bool{}); found != nil {
 new:
-	if found := l.widenedPast(source, target, nil, map[[2]*checker.Type]bool{}); found != nil {
+	if found := lowering.widenedPast(source, target, nil, map[[2]*checker.Type]bool{}); found != nil {
 
 Must red: TestViewCastMemberSlotsLower, all four subtests. Also expected red: the oracle's
 TestViewCastEnumSlotsHonestAgreeWithNode and TestViewCastEnumSlotsLiesStopAtTheRead, each at `lowered`.
@@ -33,7 +33,7 @@ green, since no slot is recorded there and the walk is refuseWidening's.
 A slot reached through a writable field is recorded as if the field were readonly.
 
 In `walkViewCastFields`, old:
-		through := path.readonly && l.checker.IsReadonlySymbol(viewed)
+		through := path.readonly && lowering.checker.IsReadonlySymbol(viewed)
 new:
 		through := path.readonly
 
@@ -46,9 +46,10 @@ A slot behind any field is walked past as if every field's contract were unbuilt
 contract for is walked past too.
 
 In `walkViewCastFields`, old:
-			if field.contract != 0 && strings.HasPrefix(l.result.ViewContracts[field.contract-1].Unsupported, unbuiltFieldFamily) {
+			if field.contract != 0 &&
+				strings.HasPrefix(lowering.result.ViewContracts[field.contract-1].Unsupported, unbuiltFieldFamily) {
 new:
-			if true || strings.HasPrefix(l.result.ViewContracts[field.contract-1].Unsupported, unbuiltFieldFamily) {
+			if true || strings.HasPrefix(lowering.result.ViewContracts[field.contract-1].Unsupported, unbuiltFieldFamily) {
 
 Must red: TestViewCastSlotsUnderAnotherIdentityStayRefused, and TestViewCastSlotsStayRefused's
 a_holder_with_no_contract.

@@ -141,7 +141,14 @@ var neverRefusalMutants = []neverRefusalMutant{
 
 func neverRefusalMutantBinary(test testing.TB, probe neverRefusalMutant) string {
 	test.Helper()
-	before := `return &Refused{Where: l.program.Where(node), What: "` + probe.what + `", Fix:`
+	// The refusal's return is a statement of its function's body, or of an if's for eval and Function, a tab
+	// deeper.
+	indent := "\t"
+	if probe.name == "eval" || probe.name == "function" {
+		indent = "\t\t"
+	}
+	before := "return &Refused{\n" + indent + "\tWhere: lowering.program.Where(node),\n" + indent + "\tWhat:  \"" +
+		probe.what + "\",\n" + indent + "\tFix:  "
 	fixes := map[string]string{
 		"any":      "type it unknown and narrow it where it's read, or give it its real type",
 		"eval":     "parse the input with decodeJson<T>, or call the function directly",
@@ -153,7 +160,7 @@ func neverRefusalMutantBinary(test testing.TB, probe neverRefusalMutant) string 
 		where = "target"
 		before = strings.Replace(before, "Where(node)", "Where(target)", 1)
 	}
-	before += ` "` + fixes[probe.name] + `"}`
+	before += ` "` + fixes[probe.name] + "\",\n" + indent + "}"
 	return buildcache.GoTestMutated(
 		test,
 		"",
@@ -163,7 +170,7 @@ func neverRefusalMutantBinary(test testing.TB, probe neverRefusalMutant) string 
 		[]buildcache.Mutation{{
 			File:   "internal/lower/never_refused.go",
 			Before: before,
-			After:  `return l.notYet(` + where + `, "` + probe.what + `")`,
+			After:  `return lowering.notYet(` + where + `, "` + probe.what + `")`,
 		}},
 	)
 }

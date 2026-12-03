@@ -15,7 +15,11 @@ File: internal/lower/overload_parse_tree_node.go
 Old:
 
 ```go
-	return &Refused{Where: l.program.Where(node), What: "a call to an overload whose result is honest only for a proven node test, made without one", Fix: "pass the node test that proves the result's type"}
+	return &Refused{
+		Where: lowering.program.Where(node),
+		What:  "a call to an overload whose result is honest only for a proven node test, made without one",
+		Fix:   "pass the node test that proves the result's type",
+	}
 ```
 
 New:
@@ -61,14 +65,14 @@ File: internal/lower/locals.go
 Old:
 
 ```go
-func (l *lowering) valueSymbol(node *ast.Node) *ast.Symbol {
+func (lowering *lowering) valueSymbol(node *ast.Node) *ast.Symbol {
 ```
 
 New:
 
 ```go
-func (l *lowering) valueSymbol(node *ast.Node) *ast.Symbol {
-	return l.symbol(node)
+func (lowering *lowering) valueSymbol(node *ast.Node) *ast.Symbol {
+	return lowering.symbol(node)
 ```
 
 The same edit as shorthand-value-symbol.mutants.md's: the proof reads every name through valueSymbol.

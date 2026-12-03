@@ -191,8 +191,8 @@ func TestFirstLinkTrapsOptionHasOneDoor(test *testing.T) {
 		{
 			"loweringOptions setting it",
 			"cmd/adamic/main.go",
-			"Debug: debug, ModuleFormat: format}",
-			"Debug: debug, ModuleFormat: format, FirstLinkTraps: true}",
+			"Debug:          debug,\n\t\tModuleFormat:   format,\n\t}",
+			"Debug:          debug,\n\t\tModuleFormat:   format,\n\t\tFirstLinkTraps: true,\n\t}",
 		},
 		{
 			"the field found by its name",

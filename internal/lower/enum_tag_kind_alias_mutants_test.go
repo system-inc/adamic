@@ -18,22 +18,22 @@ type kindAliasMutation struct {
 var kindAliasMutations = []kindAliasMutation{
 	{
 		"Initializer",
-		"return w.fieldRead(variable.Initializer)",
+		"return walk.fieldRead(variable.Initializer)",
 		"return ast.SkipParentheses(variable.Initializer).Name().Text()",
 		"TestKindAliasFallbacksKeepFamilyOne/(other_reference|getter)",
 		[]string{"other_reference", "getter"},
 	},
 	{
 		"RunsFirst",
-		"|| !kindAliasRunsFirst(list.Parent, statement) {",
+		"||\n\t\t!kindAliasRunsFirst(list.Parent, statement) {",
 		"|| false && !kindAliasRunsFirst(list.Parent, statement) {",
 		"TestKindAliasFallbacksKeepFamilyOne/(after|other_function|loop)",
 		[]string{"after", "other_function", "loop"},
 	},
 	{
 		"Rewritten",
-		"if w.kindAliasRewritten(",
-		"if false && w.kindAliasRewritten(",
+		"if walk.kindAliasRewritten(",
+		"if false && walk.kindAliasRewritten(",
 		"TestKindAliasFallbacksKeepFamilyOne/(assigned|destructured|shorthand)",
 		[]string{"assigned", "destructured", "shorthand"},
 	},
