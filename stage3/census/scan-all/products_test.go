@@ -46,7 +46,11 @@ func scanAllProduct(test *testing.T, instrumented bool) string {
 		if temporaryDirectoryError != nil {
 			return temporaryDirectoryError
 		}
-		defer os.RemoveAll(scratch)
+		defer func() {
+			if removeError := os.RemoveAll(scratch); removeError != nil {
+				test.Errorf("removing the build's scratch %s: %v", scratch, removeError)
+			}
+		}()
 		run := func(name string, arguments ...string) error {
 			command := toolchain.CommandIn(root, name, arguments...)
 			output, combinedOutputError := command.CombinedOutput()

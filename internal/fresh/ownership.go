@@ -93,14 +93,14 @@ func QueryOwnership(snapshot OwnershipSnapshot, owner string) OwnershipAnswer {
 	}
 	for id := range forward {
 		sort.Slice(forward[id], func(left, right int) bool {
-			a, b := forward[id][left], forward[id][right]
-			if a.Label != b.Label {
-				return a.Label < b.Label
+			first, second := forward[id][left], forward[id][right]
+			if first.Label != second.Label {
+				return first.Label < second.Label
 			}
-			if a.To != b.To {
-				return a.To < b.To
+			if first.To != second.To {
+				return first.To < second.To
 			}
-			return !a.Weak && b.Weak
+			return !first.Weak && second.Weak
 		})
 	}
 	var selected *OwnershipRoot
@@ -153,14 +153,14 @@ func QueryOwnership(snapshot OwnershipSnapshot, owner string) OwnershipAnswer {
 	}
 	for id := range reverse {
 		sort.Slice(reverse[id], func(left, right int) bool {
-			a, b := reverse[id][left], reverse[id][right]
-			if a.From != b.From {
-				return a.From < b.From
+			first, second := reverse[id][left], reverse[id][right]
+			if first.From != second.From {
+				return first.From < second.From
 			}
-			if a.Label != b.Label {
-				return a.Label < b.Label
+			if first.Label != second.Label {
+				return first.Label < second.Label
 			}
-			return !a.Weak && b.Weak
+			return !first.Weak && second.Weak
 		})
 	}
 	type stateKey struct {
@@ -228,13 +228,13 @@ func QueryOwnership(snapshot OwnershipSnapshot, owner string) OwnershipAnswer {
 			unknown("unresolved frontier reachable from " + root.Name)
 		}
 		key := stateKey{root.Object, false}
-		strong, strongOK := paths[key]
+		strong, strongFound := paths[key]
 		weakKey := stateKey{root.Object, true}
-		weak, weakOK := paths[weakKey]
-		if !strongOK && !weakOK {
+		weak, weakFound := paths[weakKey]
+		if !strongFound && !weakFound {
 			continue
 		}
-		if weakOK && (!strongOK || weak.distance < strong.distance) {
+		if weakFound && (!strongFound || weak.distance < strong.distance) {
 			key = weakKey
 		}
 		observedWeak := root.Weak || key.weak

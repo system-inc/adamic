@@ -86,6 +86,7 @@ func TestFreshCorpusRemainder(test *testing.T) {
 		}
 		count++
 		test.Run(filepath.ToSlash(path), func(test *testing.T) {
+			test.Parallel()
 			checkFreshProgram(test, path)
 		})
 	}

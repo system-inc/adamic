@@ -3,6 +3,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/format"
@@ -12,9 +13,16 @@ import (
 	"strings"
 )
 
+// printed is node as gofmt prints it, or "" for no node.
 func printed(node ast.Node) string {
+	if node == nil {
+		return ""
+	}
 	var buffer bytes.Buffer
-	_ = format.Node(&buffer, token.NewFileSet(), node)
+	if nodeError := format.Node(&buffer, token.NewFileSet(), node); nodeError != nil {
+		// Invariant: every node printed is a type the parser made, a node format prints.
+		panic(nodeError)
+	}
 	return buffer.String()
 }
 
@@ -32,41 +40,50 @@ func fieldTypes(fields *ast.FieldList) string {
 }
 
 func main() {
-	if len(os.Args) != 3 {
-		panic("usage: statementrewrite input output")
+	if runError := run(os.Args[1:]); runError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintln(os.Stderr, runError)
+		os.Exit(1)
+	}
+}
+
+// run rewrites the input file's lowering.statement into the output file, writing nothing when it fails.
+func run(arguments []string) error {
+	if len(arguments) != 2 {
+		return errors.New("usage: statementrewrite input output")
 	}
 	fs := token.NewFileSet()
-	file, parseFileError := parser.ParseFile(fs, os.Args[1], nil, parser.ParseComments)
+	file, parseFileError := parser.ParseFile(fs, arguments[0], nil, parser.ParseComments)
 	if parseFileError != nil {
-		panic(parseFileError)
+		return parseFileError
 	}
 	matches := []*ast.FuncDecl{}
-	for _, decl := range file.Decls {
-		if fn, ok := decl.(*ast.FuncDecl); ok {
-			if fn.Name.Name == "latentStatementRaw" {
-				panic("latent statement rewrite: lowering.statement: raw method already exists")
+	for _, declaration := range file.Decls {
+		if candidate, ok := declaration.(*ast.FuncDecl); ok {
+			if candidate.Name.Name == "latentStatementRaw" {
+				return errors.New("latent statement rewrite: lowering.statement: raw method already exists")
 			}
-			if fn.Name.Name == "statement" &&
-				fn.Recv != nil &&
-				len(fn.Recv.List) == 1 &&
-				printed(fn.Recv.List[0].Type) == "*lowering" {
-				matches = append(matches, fn)
+			if candidate.Name.Name == "statement" &&
+				candidate.Recv != nil &&
+				len(candidate.Recv.List) == 1 &&
+				printed(candidate.Recv.List[0].Type) == "*lowering" {
+				matches = append(matches, candidate)
 			}
 		}
 	}
 	if len(matches) != 1 {
-		panic(fmt.Sprintf(
+		return fmt.Errorf(
 			"latent statement rewrite: lowering.statement: expected exactly one function, found %d",
 			len(matches),
-		))
+		)
 	}
-	fn := matches[0]
+	statement := matches[0]
 	// The types are the contract, not the names: Diagnostics' debug source lines (f2cf1ebb) name the results so a
 	// defer can prepend a marker, and the raw method keeps its own names under the unnamed wrapper (#mdaed6m).
-	if fieldTypes(fn.Type.Params) != "*ast.Node" || fieldTypes(fn.Type.Results) != "[]ir.Statement, error" {
-		panic("latent statement rewrite: lowering.statement: unsupported signature " + printed(fn.Type))
+	if fieldTypes(statement.Type.Params) != "*ast.Node" || fieldTypes(statement.Type.Results) != "[]ir.Statement, error" {
+		return errors.New("latent statement rewrite: lowering.statement: unsupported signature " + printed(statement.Type))
 	}
-	fn.Name.Name = "latentStatementRaw"
+	statement.Name.Name = "latentStatementRaw"
 	wrapper, parseFileError := parser.ParseFile(
 		fs,
 		"wrapper.go",
@@ -74,14 +91,13 @@ func main() {
 		0,
 	)
 	if parseFileError != nil {
+		// Invariant: the wrapper is this command's own fixed source, which parses.
 		panic(parseFileError)
 	}
 	file.Decls = append(file.Decls, wrapper.Decls[0])
 	var out bytes.Buffer
 	if nodeError := format.Node(&out, fs, file); nodeError != nil {
-		panic(nodeError)
+		return nodeError
 	}
-	if writeError := os.WriteFile(os.Args[2], out.Bytes(), 0o600); writeError != nil {
-		panic(writeError)
-	}
+	return os.WriteFile(arguments[1], out.Bytes(), 0o600)
 }

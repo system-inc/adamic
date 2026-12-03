@@ -44,7 +44,7 @@ func insideTree(name string) bool {
 func checkGeneratedFile(root, name string, maximumBytes int64) error {
 	information, statError := os.Lstat(filepath.Join(root, filepath.FromSlash(name)))
 	if statError != nil {
-		return fmt.Errorf("%s: %v", name, statError)
+		return fmt.Errorf("%s: %w", name, statError)
 	}
 	if !information.Mode().IsRegular() {
 		return fmt.Errorf("%s is not a regular file", name)
@@ -64,7 +64,7 @@ func checkGenerated(root string, data []byte) error {
 	decoder.DisallowUnknownFields()
 	var list generatedList
 	if decodeError := decoder.Decode(&list); decodeError != nil {
-		return fmt.Errorf("generated.json: %v", decodeError)
+		return fmt.Errorf("generated.json: %w", decodeError)
 	}
 	if len(list.Files) == 0 {
 		return fmt.Errorf("generated.json declares no files")
@@ -72,7 +72,8 @@ func checkGenerated(root string, data []byte) error {
 	if list.MaxFiles < len(list.Files) {
 		return fmt.Errorf("maxFiles %d is under the %d files declared", list.MaxFiles, len(list.Files))
 	}
-	var paths, unders []generatedFile
+	var paths []generatedFile
+	var unders []generatedFile
 	for _, file := range list.Files {
 		name := file.Path + file.Under
 		if (file.Path == "") == (file.Under == "") {
@@ -111,7 +112,7 @@ func checkGenerated(root string, data []byte) error {
 			return fmt.Errorf("%q is not a clean directory inside the tree ending in a slash", file.Under)
 		}
 		if file.Suffix == "" || strings.ContainsAny(file.Suffix, "/\\") || strings.Contains(file.Suffix, "..") {
-			return fmt.Errorf("%s's suffix %q is empty or holds a slash, a backslash or ..", file.Under, file.Suffix)
+			return fmt.Errorf("%s's suffix %q is empty or holds .., a slash or a backslash", file.Under, file.Suffix)
 		}
 		held := 0
 		walkError := filepath.WalkDir(filepath.Join(
@@ -129,7 +130,7 @@ func checkGenerated(root string, data []byte) error {
 			return checkGeneratedFile(root, filepath.ToSlash(relative), file.MaxBytes)
 		})
 		if walkError != nil {
-			return fmt.Errorf("%s: %v", file.Under, walkError)
+			return fmt.Errorf("%s: %w", file.Under, walkError)
 		}
 		if held == 0 {
 			return fmt.Errorf("%s holds no file ending in %s", file.Under, file.Suffix)

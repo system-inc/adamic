@@ -32,7 +32,15 @@ func lower() error { return errors.New(f.Sprint("production")) }
 	if parseFileError != nil {
 		test.Fatal(parseFileError)
 	}
-	file.Decls[1].(*ast.FuncDecl).Body = replacement.Decls[0].(*ast.FuncDecl).Body
+	lowerDeclaration, isFunction := file.Decls[1].(*ast.FuncDecl)
+	if !isFunction {
+		test.Fatalf("the fixture's second declaration is a %T, not lower", file.Decls[1])
+	}
+	replacementDeclaration, isFunction := replacement.Decls[0].(*ast.FuncDecl)
+	if !isFunction {
+		test.Fatalf("the replacement's declaration is a %T, not lower", replacement.Decls[0])
+	}
+	lowerDeclaration.Body = replacementDeclaration.Body
 	var rewritten bytes.Buffer
 	if nodeError := format.Node(&rewritten, fs, file); nodeError != nil {
 		test.Fatal(nodeError)
@@ -55,7 +63,7 @@ func lower() error { return errors.New(f.Sprint("production")) }
 
 // Main's own lowering files, the stable input under every overlay rewrite, use each import they declare, so
 // importclean must take each one without an error and give it back unchanged, blank imports like _ "unsafe" for
-// go:linkname included. An import form it can't read or misjudges reds here, at its author's change, not at the meter.
+// `go:linkname` included. An import form it can't read or misjudges reds here, at its author's change, not at the meter.
 func TestImportCleanKeepsMainLowerImports(test *testing.T) {
 	test.Parallel()
 	// Reads: internal/lower/*.go
@@ -135,7 +143,9 @@ func unusedImports(test *testing.T, source []byte) []string {
 			}
 		},
 	}
-	_, _ = configuration.Check("fixture", fs, []*ast.File{file}, nil)
+	// Ignored: Check hands every error to Error above, which keeps the unused imports and passes over the rest, and
+	// returns the first of them again, so its results add nothing.
+	configuration.Check("fixture", fs, []*ast.File{file}, nil)
 	return unused
 }
 

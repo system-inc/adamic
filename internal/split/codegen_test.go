@@ -37,7 +37,7 @@ func runCodegenSnapshot(test *testing.T, shard int) {
 
 func snapshotOracleFixture(test *testing.T, directory, path string) {
 	test.Helper()
-	err := func() error {
+	snapshotError := func() error {
 		relative, relativePathError := filepath.Rel("../oracle/testdata", path)
 		if relativePathError != nil {
 			return relativePathError
@@ -83,8 +83,8 @@ func snapshotOracleFixture(test *testing.T, directory, path string) {
 		}
 		return nil
 	}()
-	if err != nil {
-		test.Fatalf("%s: %v", path, err)
+	if snapshotError != nil {
+		test.Fatalf("%s: %v", path, snapshotError)
 	}
 }
 

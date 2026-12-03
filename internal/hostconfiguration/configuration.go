@@ -64,30 +64,42 @@ func Resolve(
 var probes sync.Map
 
 type probeResult struct {
-	once sync.Once
-	err  error
+	once       sync.Once
+	probeError error
 }
 
 func probe(binary, expression, expected string) error {
 	key := struct{ binary, expression, expected string }{binary, expression, expected}
 	entry, _ := probes.LoadOrStore(key, &probeResult{})
-	result := entry.(*probeResult)
+	result, isProbeResult := entry.(*probeResult)
+	if !isProbeResult {
+		// Invariant: probes holds only the *probeResult this function stores.
+		panic(fmt.Sprintf("hostconfiguration: probes holds a %T", entry))
+	}
 	result.once.Do(func() {
 		timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		output, combinedOutputError := exec.CommandContext(timeoutContext, binary, "-p", expression).CombinedOutput()
 		actual := strings.TrimSuffix(string(output), "\n")
-		if combinedOutputError != nil || actual != expected {
-			result.err = fmt.Errorf(
-				"configuration probe %q printed %q; expected %q (execution: %v)",
+		switch {
+		case combinedOutputError != nil:
+			result.probeError = fmt.Errorf(
+				"configuration probe %q printed %q; expected %q (execution: %w)",
 				binary,
 				actual,
 				expected,
 				combinedOutputError,
 			)
+		case actual != expected:
+			result.probeError = fmt.Errorf(
+				"configuration probe %q printed %q; expected %q (execution: <nil>)",
+				binary,
+				actual,
+				expected,
+			)
 		}
 	})
-	return result.err
+	return result.probeError
 }
 
 // Skip returns a reason only for a valid configuration whose binary is missing.

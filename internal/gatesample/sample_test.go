@@ -36,8 +36,8 @@ func TestSelection(test *testing.T) {
 		test.Fatal("selection is not deterministic")
 	}
 	reversed := append([]string(nil), paths...)
-	for i, j := 0, len(reversed)-1; i < j; i, j = i+1, j-1 {
-		reversed[i], reversed[j] = reversed[j], reversed[i]
+	for left, right := 0, len(reversed)-1; left < right; left, right = left+1, right-1 {
+		reversed[left], reversed[right] = reversed[right], reversed[left]
 	}
 	second, selectError = Select(root, reversed, 3)
 	if selectError != nil {
@@ -140,9 +140,11 @@ func TestUnsetIsWholeCorpus(test *testing.T) {
 	}
 	test.Cleanup(func() {
 		if set {
-			os.Setenv("ADAMIC_GATE_SAMPLE", old)
-		} else {
-			os.Unsetenv("ADAMIC_GATE_SAMPLE")
+			if setenvError := os.Setenv("ADAMIC_GATE_SAMPLE", old); setenvError != nil {
+				test.Error(setenvError)
+			}
+		} else if unsetenvError := os.Unsetenv("ADAMIC_GATE_SAMPLE"); unsetenvError != nil {
+			test.Error(unsetenvError)
 		}
 	})
 	test.Setenv("ADAMIC_GATE_CHANGED", "/does/not/exist")

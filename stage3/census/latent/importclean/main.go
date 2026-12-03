@@ -3,6 +3,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"go/format"
 	"go/parser"
 	"go/token"
@@ -43,17 +44,27 @@ func clean(source []byte) ([]byte, error) {
 }
 
 func main() {
-	for _, path := range os.Args[1:] {
+	if runError := run(os.Args[1:]); runError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintln(os.Stderr, "importclean:", runError)
+		os.Exit(1)
+	}
+}
+
+// run cleans each file at paths in place, stopping at the first it can't read, clean or write back.
+func run(paths []string) error {
+	for _, path := range paths {
 		source, readError := os.ReadFile(path)
 		if readError != nil {
-			panic(readError)
+			return readError
 		}
 		output, cleanError := clean(source)
 		if cleanError != nil {
-			panic(cleanError)
+			return fmt.Errorf("%s: %w", path, cleanError)
 		}
 		if writeError := os.WriteFile(path, output, 0o600); writeError != nil {
-			panic(writeError)
+			return writeError
 		}
 	}
+	return nil
 }

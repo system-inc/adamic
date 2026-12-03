@@ -25,6 +25,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -89,6 +90,7 @@ func run(arguments []string, stderr io.Writer) int {
 		unmeasured:      *unmeasured,
 		unmeasuredGiven: unmeasuredGiven,
 	}); writeError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(stderr, "adamic-performance:", writeError)
 		return 1
 	}
@@ -155,19 +157,22 @@ func write(request writeRequest) error {
 
 // replaceFile writes data to path whole or not at all: to a temporary file beside it, then renamed over it, so a write
 // that fails partway (a full disk) leaves the old file, never half of the new one.
-func replaceFile(path string, data []byte) error {
+func replaceFile(path string, data []byte) (replaceError error) {
 	temporary, temporaryFileError := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
 	if temporaryFileError != nil {
 		return temporaryFileError
 	}
-	defer os.Remove(temporary.Name())
+	// The temporary file is gone once the rename lands it at path, so only a failed write leaves one to remove.
+	defer func() {
+		if removeError := os.Remove(temporary.Name()); removeError != nil && !errors.Is(removeError, fs.ErrNotExist) {
+			replaceError = errors.Join(replaceError, removeError)
+		}
+	}()
 	if _, writeError := temporary.Write(data); writeError != nil {
-		temporary.Close()
-		return writeError
+		return errors.Join(writeError, temporary.Close())
 	}
 	if chmodError := temporary.Chmod(0o644); chmodError != nil {
-		temporary.Close()
-		return chmodError
+		return errors.Join(chmodError, temporary.Close())
 	}
 	if closeError := temporary.Close(); closeError != nil {
 		return closeError
@@ -220,7 +225,13 @@ func measureSnapshot(request writeRequest, previous *snapshot) (snapshot, error)
 	if temporaryDirectoryError != nil {
 		return snapshot{}, temporaryDirectoryError
 	}
-	defer os.RemoveAll(work)
+	defer func() {
+		if removeError := os.RemoveAll(work); removeError != nil && request.log != nil {
+			// Ignored: the numbers stand whether or not their temporary directory went, and the log is the only place
+			// left to say one was left behind.
+			fmt.Fprintf(request.log, "adamic-performance: leaving %s: %v\n", work, removeError)
+		}
+	}()
 
 	started := time.Now()
 	loadBefore, loadAverageError := loadAverage()
@@ -249,6 +260,8 @@ func measureSnapshot(request writeRequest, previous *snapshot) (snapshot, error)
 		return snapshot{}, measureExecuteError
 	}
 	if line := archivesLine(archivesBuilt); line != "" && request.log != nil {
+		// Ignored: the line tells a watcher which runtime archives the measure built, which the snapshot never holds,
+		// so a log that can't take it changes no number.
 		fmt.Fprint(request.log, line)
 	}
 	loadAfter, loadAverageError := loadAverage()
@@ -308,7 +321,8 @@ func adamicRunner(adamic string) runner {
 		command := exec.Command(adamic, child.arguments...)
 		command.Dir = child.directory
 		command.Env = append(environment(), child.environment...)
-		var stdout, stderr bytes.Buffer
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
 		command.Stderr = &stderr
 		if child.keepOutput {
 			command.Stdout = &stdout
@@ -318,6 +332,7 @@ func adamicRunner(adamic string) runner {
 			if openError != nil {
 				return childResult{}, openError
 			}
+			// Ignored: the null device keeps nothing, so a close that fails loses nothing the measure reads.
 			defer discard.Close()
 			command.Stdout = discard
 		}
@@ -326,7 +341,7 @@ func adamicRunner(adamic string) runner {
 		elapsed := time.Since(started)
 		if runError != nil {
 			return childResult{}, fmt.Errorf(
-				"adamic %s in %s: %v\n%s",
+				"adamic %s in %s: %w\n%s",
 				strings.Join(child.arguments, " "),
 				child.directory,
 				runError,

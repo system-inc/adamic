@@ -48,7 +48,11 @@ func Select(root string, paths []string, stride int, controls ...string) (Select
 	if stride < 1 {
 		return Selection{}, fmt.Errorf("gate sample stride must be positive: %d", stride)
 	}
-	prefix, _ := strconv.ParseUint(sha[:8], 16, 32)
+	prefix, parseError := strconv.ParseUint(sha[:8], 16, 32)
+	if parseError != nil {
+		// Invariant: Validate above holds sha to 40 hex digits, so its first 8 are a 32-bit hex number.
+		panic(parseError)
+	}
 	selection.Offset = int(prefix % uint64(stride))
 	changed := map[string]bool{}
 	for _, name := range controls {

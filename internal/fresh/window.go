@@ -155,6 +155,11 @@ func (watch *windowWatch) ran(analysis *analysis, id flow.InstructionId) {
 			local = statement.Local
 		case ir.Assign:
 			local = statement.Local
+		case ir.AllocateEnvironment, ir.Block, ir.Break, ir.Continue, ir.Debugger, ir.Evaluate, ir.ForOf, ir.If,
+			ir.Labeled, ir.Loop, ir.Panic, ir.Return, ir.SetIndex, ir.SetProperty, ir.SourceLine, ir.Switch, ir.Throw,
+			ir.Try, ir.WriteLine:
+			// Only a declaration or an assignment gives a local the object it makes, so any other leaves no local
+			// to read.
 		}
 		if held, tracked := analysis.state.locals[local]; tracked && len(held.strong) == 1 {
 			for made := range held.strong {
@@ -295,11 +300,12 @@ func (watch *windowWatch) edges(
 	visit func(flow.BlockId, windowState),
 ) {
 	hand := func(successor flow.BlockId, handed windowState) {
+		entered := handed
 		if watch.entryExposed[successor] && handed.open {
 			shown(handed)
-			handed = windowState{reached: true}
+			entered = windowState{reached: true}
 		}
-		visit(successor, handed)
+		visit(successor, entered)
 	}
 	if throws, ok := block.Terminal.(*flow.MayThrow); ok {
 		hand(throws.Next, after)
@@ -320,7 +326,9 @@ func (watch *windowWatch) settle(graph *flow.Function) Window {
 	}
 	in := map[flow.BlockId]windowState{}
 	entered := map[flow.BlockId]bool{graph.Entry: true}
-	ignore := func(windowState) {}
+	ignore := func(windowState) {
+		// The walk to the fixed point keeps no state the object may be seen in; the walk after it does.
+	}
 	changed := true
 	for changed {
 		changed = false
@@ -348,7 +356,9 @@ func (watch *windowWatch) settle(graph *flow.Function) Window {
 			continue
 		}
 		before, after := watch.block(block, in[block.Id], keep)
-		watch.edges(block, before, after, keep, func(flow.BlockId, windowState) {})
+		watch.edges(block, before, after, keep, func(flow.BlockId, windowState) {
+			// The fixed point above settled what each block is handed, so this walk only keeps what is shown.
+		})
 	}
 	if len(seen) == 0 {
 		// Nothing lets the object be seen: no field is one every path shows.

@@ -25,9 +25,9 @@ func fixture(test *testing.T, root, extension string) (string, string, string) {
 	return directory, pin, name
 }
 
-func runGit(test *testing.T, directory string, args ...string) string {
+func runGit(test *testing.T, directory string, arguments ...string) string {
 	test.Helper()
-	data, gitError := git(directory, args...)
+	data, gitError := git(directory, arguments...)
 	if gitError != nil {
 		test.Fatal(gitError)
 	}
@@ -104,7 +104,7 @@ func TestConvertedPackageContracts(test *testing.T) {
 			requireFailure(test, directory, pin, testCase.root, pattern, filepath.ToSlash(tracked))
 			runGit(test, directory, "add", "--", tracked)
 			// Index-only fault: the worktree still equals the index, so only
-			// the HEAD/index check can catch this edit.
+			// the `HEAD`/index check can catch this edit.
 			requireFailure(test, directory, "", testCase.root, pattern, "index", filepath.ToSlash(tracked))
 			writeFile(test, filepath.Join(directory, tracked), "original\n")
 			requireFailure(test, directory, "", testCase.root, pattern, "index", filepath.ToSlash(tracked))
@@ -161,10 +161,10 @@ func TestDeterministicRootsPatternsAndMissingGit(test *testing.T) {
 	writeFile(test, filepath.Join(directory, "inputs", "a.ts"), "a\n")
 	runGit(test, directory, "add", ".")
 	runGit(test, directory, "commit", "-qm", "More fixture inputs")
-	a := Repository(test, directory, []string{"inputs", "inputs"}, []string{"*.ts", "*.TS"})
-	b := Repository(test, directory, []string{"inputs"}, []string{"*.ts"})
-	if !reflect.DeepEqual(a, b) || len(a) != 3 || filepath.Base(a[0]) != "a.ts" {
-		test.Fatalf("selection: %v / %v", a, b)
+	repeated := Repository(test, directory, []string{"inputs", "inputs"}, []string{"*.ts", "*.TS"})
+	single := Repository(test, directory, []string{"inputs"}, []string{"*.ts"})
+	if !reflect.DeepEqual(repeated, single) || len(repeated) != 3 || filepath.Base(repeated[0]) != "a.ts" {
+		test.Fatalf("selection: %v / %v", repeated, single)
 	}
 	test.Setenv("PATH", test.TempDir())
 	requireFailure(test, directory, "", "inputs", "*.ts", "git", "executable file not found")
@@ -216,7 +216,7 @@ func unpacked(test *testing.T, directory string, manifest bool) string {
 }
 
 // The same contract in a source with no .git: the selection is the checkout's, and every fault git would name
-// against HEAD is named against the manifest. An index-only fault has no analog: the manifest is HEAD and index.
+// against `HEAD` is named against the manifest. An index-only fault has no analog: the manifest is `HEAD` and index.
 func TestManifestPackageContracts(test *testing.T) {
 	test.Parallel()
 	for _, testCase := range convertedPackages {
@@ -292,11 +292,11 @@ func TestManifestPackageContracts(test *testing.T) {
 // is a dirty root, as git status reports it, while Repository, which checks only selected files, still selects.
 func TestManifestUpstreamCoversEveryFileUnderARoot(test *testing.T) {
 	test.Parallel()
-	checkout, pin, _ := fixture(test, "inputs", ".ts")
+	checkout, _, _ := fixture(test, "inputs", ".ts")
 	writeFile(test, filepath.Join(checkout, "inputs", "notes.txt"), "notes\n")
 	runGit(test, checkout, "add", ".")
 	runGit(test, checkout, "commit", "-qm", "Notes beside the corpus")
-	pin = strings.TrimSpace(runGit(test, checkout, "rev-parse", "HEAD"))
+	pin := strings.TrimSpace(runGit(test, checkout, "rev-parse", "HEAD"))
 	directory := unpacked(test, checkout, true)
 	Upstream(test, directory, pin, []string{"inputs"}, []string{"*.ts"})
 	writeFile(test, filepath.Join(directory, "inputs", "notes.txt"), "edited\n")

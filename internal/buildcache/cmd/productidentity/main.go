@@ -51,6 +51,10 @@ import (
 
 const token = "product-identity-local-token"
 
+// buildFlags is what makes a Go product's bytes a function of its key (@system_adamic, Oct 9): without them a binary
+// stamps the commit it was built at and the path of the checkout, inputs no key sees. cloud/setup.sh exports them.
+const buildFlags = "-buildvcs=false -trimpath"
+
 var modes = []string{"fresh", "cold", "warm", "warm-main"}
 
 func main() {
@@ -103,12 +107,16 @@ func main() {
 	for _, unit := range units {
 		total += len(unit.tests)
 	}
-	fmt.Printf("products: %d TestProduct_ units in %d packages\n", total, len(units))
+	say("products: %d TestProduct_ units in %d packages\n", total, len(units))
 
 	server := &store{directory: filepath.Join(scratch, "stores")}
 	listener, listenError := net.Listen("tcp", "127.0.0.1:0")
 	check(listenError)
-	go http.Serve(listener, server)
+	// The listener is never closed, so Serve returning at all means the stores stopped answering, and every run after
+	// would read nothing.
+	go func() {
+		check(http.Serve(listener, server))
+	}()
 	address := "http://" + listener.Addr().String()
 	tokenPath := filepath.Join(scratch, "publish-token")
 	check(os.WriteFile(tokenPath, []byte(token+"\n"), 0o600))
@@ -132,7 +140,7 @@ func main() {
 			started := time.Now()
 			outcome, runError := result.run(root, scratch, address, tokenPath, unit, *parallelFlag, *timeoutFlag)
 			check(runError)
-			fmt.Printf(
+			say(
 				"ran %s %s: %d passed, %d failed, %d skipped, %.1fs\n",
 				mode,
 				unit.directory,
@@ -143,7 +151,7 @@ func main() {
 			)
 			if len(outcome.failed) > 0 {
 				healthy = false
-				fmt.Printf(
+				say(
 					"FAIL %s %s: %s (log %s)\n",
 					mode,
 					unit.directory,
@@ -158,7 +166,7 @@ func main() {
 	}
 	for _, conflict := range server.conflicts {
 		healthy = false
-		fmt.Printf("FAIL store: %s\n", conflict)
+		say("FAIL store: %s\n", conflict)
 	}
 	if *flipFlag {
 		if !flip(root, scratch, address, server, results, units, *parallelFlag, *timeoutFlag) {
@@ -171,10 +179,10 @@ func main() {
 		}
 	}
 	if !healthy {
-		fmt.Println("product identity: FAIL")
+		say("product identity: FAIL\n")
 		os.Exit(1)
 	}
-	fmt.Println("product identity: ok")
+	say("product identity: ok\n")
 }
 
 // A package's TestProduct_ units, as go test -list names them (the way the gate finds them).
@@ -219,13 +227,17 @@ func productUnits(root, packages, run string) ([]productUnit, error) {
 	}
 	var filter *regexp.Regexp
 	if run != "" {
-		filter = regexp.MustCompile(run)
+		compiled, compileError := regexp.Compile(run)
+		if compileError != nil {
+			return nil, fmt.Errorf("-run %q: %w", run, compileError)
+		}
+		filter = compiled
 	}
 	var units []productUnit
 	for _, directory := range directories {
 		output, outputError := toolchain.CommandIn(root, "go", "test", "-list", "^TestProduct_", directory).Output()
 		if outputError != nil {
-			return nil, fmt.Errorf("go test -list %s: %v", directory, outputError)
+			return nil, fmt.Errorf("go test -list %s: %w", directory, outputError)
 		}
 		unit := productUnit{directory: directory}
 		for _, line := range strings.Split(string(output), "\n") {
@@ -242,7 +254,7 @@ func productUnits(root, packages, run string) ([]productUnit, error) {
 
 // modeResult is one way of running the product units: mode says how (fresh, cold, warm, warm-main), store which of
 // this command's stores it reads or writes, label where its logs and temporary files go, and extra any environment
-// it adds (the GOFLAGS the checkout comparison varies).
+// it adds (the `GOFLAGS` the checkout comparison varies).
 type modeResult struct {
 	mode, label, store, cache, log string
 	extra                          map[string]string
@@ -344,7 +356,13 @@ func (result *modeResult) runWith(
 	command := exec.Command(goPath, arguments...)
 	command.Dir = root
 	command.Env = withEnvironment(os.Environ(), environment)
-	output, _ := command.CombinedOutput()
+	// go test exits non-zero when a unit fails, which the units' own results below say; only a go that didn't run is
+	// this run's failure.
+	output, runError := command.CombinedOutput()
+	var exitError *exec.ExitError
+	if runError != nil && !errors.As(runError, &exitError) {
+		return runOutcome{}, fmt.Errorf("go test %s: %w", unit.directory, runError)
+	}
 	if writeError := os.WriteFile(log, output, 0o644); writeError != nil {
 		return runOutcome{}, writeError
 	}
@@ -522,9 +540,9 @@ func compare(server *store, results map[string]*modeResult) bool {
 			healthy = false
 			line.WriteString(" DIFFERS: " + strings.Join(problems, "; "))
 		}
-		fmt.Println(line.String())
+		say("%s\n", line.String())
 	}
-	fmt.Printf(
+	say(
 		"compared %d products: %d identical in all four modes, %d not\n",
 		len(sorted),
 		identical,
@@ -549,7 +567,11 @@ func nameOf(products map[string]map[string]product, key string) string {
 // each key's outcomes.
 func census(path string) (map[string]string, map[string][]string) {
 	seconds, outcomes := map[string]string{}, map[string][]string{}
-	content, _ := os.ReadFile(path)
+	// A mode that built nothing writes no log, which reads as no seconds and no outcomes.
+	content, readError := os.ReadFile(path)
+	if readError != nil && !errors.Is(readError, fs.ErrNotExist) {
+		check(readError)
+	}
 	for _, line := range strings.Split(string(content), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) != 5 || fields[0] != "build" {
@@ -747,11 +769,11 @@ type region struct {
 // machoRegions finds LC_UUID's bytes and the code signature's in a Mach-O, the two places a macOS link may differ
 // between two links of the same objects (#cchsq45).
 func machoRegions(content []byte) []region {
+	// A Mach-O read from bytes holds no file, so there is nothing for Close to release.
 	file, newFileError := macho.NewFile(bytes.NewReader(content))
 	if newFileError != nil {
 		return nil
 	}
-	defer file.Close()
 	var regions []region
 	offset := 32
 	if file.Magic == macho.Magic32 {
@@ -820,7 +842,7 @@ func flip(
 		}
 	}
 	if chosen == nil {
-		fmt.Println("FAIL flip: no warm-fetched product found to flip (the census lines aren't in the test output)")
+		say("FAIL flip: no warm-fetched product found to flip (the census lines aren't in the test output)\n")
 		return false
 	}
 	victim := stored[chosen.key]
@@ -835,7 +857,7 @@ func flip(
 		}
 	}
 	if len(content) == 0 {
-		fmt.Printf("FAIL flip: product %s has no file with a byte to flip\n", chosen.key[:12])
+		say("FAIL flip: product %s has no file with a byte to flip\n", chosen.key[:12])
 		return false
 	}
 	blob := filepath.Join(server.directory, "shared", "blobs", file.sha256)
@@ -858,7 +880,7 @@ func flip(
 	check(runWithError)
 	_, served := os.Stat(filepath.Join(cache, chosen.key))
 	poisoned := strings.Contains(outcome.output, "cache poisoning") && strings.Contains(outcome.output, file.sha256)
-	fmt.Printf(
+	say(
 		"flip: byte %d of %s (%s, blob %s) in product %s %s; warm run of %s: %d passed, %d failed; poisoning reported %t; served %t\n",
 		position,
 		file.path,
@@ -873,17 +895,19 @@ func flip(
 		served == nil,
 	)
 	if !poisoned || len(outcome.failed) == 0 || served == nil {
-		fmt.Println("FAIL flip: a flipped blob was not refused")
+		say("FAIL flip: a flipped blob was not refused\n")
 		return false
 	}
 	return true
 }
 
+// fetchedKeyPattern is a census line of a product fetched or hit, its key prefix captured.
+var fetchedKeyPattern = regexp.MustCompile(`build \S+ ([0-9a-f]{12}) (fetched|hit) `)
+
 // keysFetchedBy is every key a go test -json log's census lines name (each Product call logs its line).
 func keysFetchedBy(output []byte) []string {
 	var keys []string
-	pattern := regexp.MustCompile(`build \S+ ([0-9a-f]{12}) (fetched|hit) `)
-	for _, match := range pattern.FindAllSubmatch(output, -1) {
+	for _, match := range fetchedKeyPattern.FindAllSubmatch(output, -1) {
 		keys = append(keys, string(match[1]))
 	}
 	return keys
@@ -937,6 +961,8 @@ func (store *store) ServeHTTP(writer http.ResponseWriter, request *http.Request)
 		http.NotFound(writer, request)
 		return
 	}
+	// Ignored: the client holds every blob to its hash and every ref to a blob it can read, so an answer cut short is
+	// refused at that end, and its run reports the failure.
 	writer.Write(content)
 }
 
@@ -1055,7 +1081,11 @@ func repositoryRoot() (string, error) {
 }
 
 func mustRelative(root, path string) string {
-	relative, _ := filepath.Rel(root, path)
+	relative, relativeError := filepath.Rel(root, path)
+	if relativeError != nil {
+		// Invariant: every path this takes was found by walking root, so it lies under root and Rel always answers.
+		panic(relativeError)
+	}
 	return relative
 }
 
@@ -1066,18 +1096,22 @@ func check(sourceError error) {
 }
 
 func fail(format string, arguments ...any) {
+	// Ignored: exit 2 already reports the failure, and stderr is the only place left to say why.
 	fmt.Fprintf(os.Stderr, "productidentity: "+format+"\n", arguments...)
 	os.Exit(2)
 }
 
-// buildFlags is what makes a Go product's bytes a function of its key (@system_adamic, Oct 9): without them a binary
-// stamps the commit it was built at and the path of the checkout, inputs no key sees. cloud/setup.sh exports them.
-const buildFlags = "-buildvcs=false -trimpath"
+// say writes the report's next lines. The report is what the check is for, so a stdout that can't take them stops it.
+func say(format string, arguments ...any) {
+	if _, writeError := fmt.Printf(format, arguments...); writeError != nil {
+		fail("writing the report: %v", writeError)
+	}
+}
 
 // elsewhere proves a candidate at another commit and another checkout path gets main's product: a second checkout of
 // the same commit, at a different path, with one unrelated commit on top, builds every product fresh and fetches main's
 // (warm-main), and the two must be the same bytes as main's own fresh build. It runs twice: with buildFlags, where the
-// three must agree and the fetch must hit main's key, and without them (GOFLAGS=-buildvcs=auto, which also overrides a
+// three must agree and the fetch must hit main's key, and without them (`GOFLAGS=-buildvcs=auto`, which also overrides a
 // -trimpath from the go env file), the mutant, where the fresh builds must differ, or the first run proves nothing.
 // On macOS a product holding an archive is reported, not required: macOS's ar stamps the archive's symbol table with
 // the time it ran, so two builds of an archive differ there anywhere (byte-identical with ZERO_AR_DATE=1).
@@ -1095,7 +1129,7 @@ func elsewhere(
 		"--untracked-files=no",
 		"--ignore-submodules=all",
 	); gitOutputError != nil || status != "" {
-		fmt.Printf(
+		say(
 			"FAIL elsewhere: the checkout must be committed and clean to be cloned exactly (%v): %s\n",
 			gitOutputError,
 			status,
@@ -1127,7 +1161,7 @@ func elsewhere(
 		if output, combinedOutputError := toolchain.GitCommand(
 			arguments...,
 		).CombinedOutput(); combinedOutputError != nil {
-			fmt.Printf("FAIL elsewhere: git %s: %v\n%s", strings.Join(arguments, " "), combinedOutputError, output)
+			say("FAIL elsewhere: git %s: %v\n%s", strings.Join(arguments, " "), combinedOutputError, output)
 			return false
 		}
 	}
@@ -1135,7 +1169,7 @@ func elsewhere(
 	check(linkTree(filepath.Join(root, "cohere"), filepath.Join(other, "cohere")))
 	otherHead, gitOutputError := gitOutput(other, "rev-parse", "HEAD")
 	check(gitOutputError)
-	fmt.Printf("elsewhere: %s at %s, another checkout at %s at %s\n", root, head[:10], other, otherHead[:10])
+	say("elsewhere: %s at %s, another checkout at %s at %s\n", root, head[:10], other, otherHead[:10])
 
 	healthy := true
 	for _, variant := range []struct {
@@ -1170,7 +1204,7 @@ func elsewhere(
 				started := time.Now()
 				outcome, runError := run.mode.run(run.directory, scratch, address, tokenPath, unit, parallel, timeout)
 				check(runError)
-				fmt.Printf(
+				say(
 					"ran %s %s in %s: %d passed, %d failed, %.1fs\n",
 					variant.name,
 					run.mode.label,
@@ -1181,7 +1215,7 @@ func elsewhere(
 				)
 				if len(outcome.failed) > 0 {
 					healthy = false
-					fmt.Printf(
+					say(
 						"FAIL elsewhere %s %s: %s (log %s)\n",
 						variant.name,
 						run.mode.label,
@@ -1213,7 +1247,7 @@ func elsewhere(
 		sort.Strings(names)
 		if len(names) == 0 {
 			healthy = false
-			fmt.Printf("FAIL elsewhere %s: main's fresh build published nothing\n", variant.name)
+			say("FAIL elsewhere %s: main's fresh build published nothing\n", variant.name)
 		}
 		for _, name := range names {
 			publishedKey := byName(mainFresh)[name]
@@ -1228,7 +1262,7 @@ func elsewhere(
 			otherKey, ok := otherKeys[name]
 			if !ok {
 				healthy = false
-				fmt.Println(line + " FAIL: the other checkout's fresh build didn't publish it")
+				say("%s FAIL: the other checkout's fresh build didn't publish it\n", line)
 				continue
 			}
 			other := otherFresh[otherKey]
@@ -1270,7 +1304,7 @@ func elsewhere(
 			default:
 				line += " differs, as it must without " + buildFlags + ": " + difference(published, other)
 			}
-			fmt.Println(line)
+			say("%s\n", line)
 		}
 	}
 	return healthy

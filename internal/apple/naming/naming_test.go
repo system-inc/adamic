@@ -65,9 +65,9 @@ func TestDocumentationFixtures(test *testing.T) {
 			}
 		})
 	}
-	for _, f := range []string{"AppKit", "Foundation", "UIKit", "CoreGraphics"} {
-		if frameworks[f] < 10 {
-			test.Errorf("too few %s fixtures: %d", f, frameworks[f])
+	for _, framework := range []string{"AppKit", "Foundation", "UIKit", "CoreGraphics"} {
+		if frameworks[framework] < 10 {
+			test.Errorf("too few %s fixtures: %d", framework, frameworks[framework])
 		}
 	}
 }
@@ -91,8 +91,8 @@ func TestFixtureBijection(test *testing.T) {
 			test.Fatalf("cannot reverse %s", id)
 		}
 	}
-	for i, j := 0, len(declarations)-1; i < j; i, j = i+1, j-1 {
-		declarations[i], declarations[j] = declarations[j], declarations[i]
+	for left, right := 0, len(declarations)-1; left < right; left, right = left+1, right-1 {
+		declarations[left], declarations[right] = declarations[right], declarations[left]
 	}
 	reversed, buildError := Build(declarations)
 	if buildError != nil || !reflect.DeepEqual(surface, reversed) {
@@ -223,16 +223,16 @@ func TestArgumentLayout(test *testing.T) {
 		for _, option := range out.Arguments.Options {
 			options = append(options, option.Name)
 		}
-		wantPos := []int(nil)
+		wantPositional := []int(nil)
 		wantOptions := []string{"with", "completionHandler"}
 		if declaration.Name == "setFrame:display:animate:" {
-			wantPos = []int{0}
+			wantPositional = []int{0}
 			wantOptions = []string{"display", "animate"}
 		}
 		if declaration.Name == "dismissViewControllerAnimated:completion:" {
 			wantOptions = []string{"animated", "completion"}
 		}
-		if !reflect.DeepEqual(positional, wantPos) || !reflect.DeepEqual(options, wantOptions) {
+		if !reflect.DeepEqual(positional, wantPositional) || !reflect.DeepEqual(options, wantOptions) {
 			test.Fatalf("%s layout %v %v", declaration.Name, positional, options)
 		}
 		all := append(append([]Argument{}, out.Arguments.Positional...), out.Arguments.Options...)
@@ -446,8 +446,8 @@ func TestErrorsAndMetadata(test *testing.T) {
 func TestPortSafeguards(test *testing.T) {
 	test.Parallel()
 	for _, tt := range []struct {
-		name, typ, role, want string
-		properties            []string
+		name, typeSpelling, role, want string
+		properties                     []string
 	}{
 		{"setObject", "NSObject", "base", "setObject", nil},
 		{"addOperation", "NSOperation", "base", "addOperation", []string{"operations"}},
@@ -459,13 +459,13 @@ func TestPortSafeguards(test *testing.T) {
 		{"withIndices", "NSIndexSet", "subsequent", "with", nil},
 		{"usingObjectValue", "AnyObject", "subsequent", "using", nil},
 	} {
-		if got := trailing(tt.name, omissionType{name: tt.typ}, tt.role, tt.properties); got != tt.want {
+		if got := trailing(tt.name, omissionType{name: tt.typeSpelling}, tt.role, tt.properties); got != tt.want {
 			test.Errorf("trailing %s: %s want %s", tt.name, got, tt.want)
 		}
 	}
 	for _, tt := range []struct {
 		name                   string
-		typ                    omissionType
+		omitted                omissionType
 		parameter, base, label string
 	}{
 		{"dismissAnimated", omissionType{name: "Bool", boolean: true}, "animated", "dismiss", "animated"},
@@ -478,7 +478,7 @@ func TestPortSafeguards(test *testing.T) {
 		{"plugIn", omissionType{name: "NSObject"}, "object", "plugIn", ""},
 		{"convertToBacking", omissionType{name: "NSRect"}, "rect", "convertToBacking", ""},
 	} {
-		base, label := splitBase(tt.name, tt.typ, tt.parameter)
+		base, label := splitBase(tt.name, tt.omitted, tt.parameter)
 		if base != tt.base || label != tt.label {
 			test.Errorf("split %s: %s %s want %s %s", tt.name, base, label, tt.base, tt.label)
 		}

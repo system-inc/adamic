@@ -12,17 +12,25 @@ import (
 
 const function = "lowering.refuse"
 
-func fail(message string, args ...any) error {
-	return fmt.Errorf("latent refusal rewrite: %s: %s", function, fmt.Sprintf(message, args...))
+func fail(message string, arguments ...any) error {
+	return fmt.Errorf("latent refusal rewrite: %s: %s", function, fmt.Sprintf(message, arguments...))
 }
 
 func ident(node ast.Node, name string) bool {
 	ident, ok := node.(*ast.Ident)
 	return ok && ident.Name == name
 }
+// printed is node as gofmt prints it, or "" for no node, as a variable declared without a type has no type to print.
 func printed(node ast.Node) string {
+	if node == nil {
+		return ""
+	}
 	var buffer bytes.Buffer
-	_ = format.Node(&buffer, token.NewFileSet(), node)
+	if nodeError := format.Node(&buffer, token.NewFileSet(), node); nodeError != nil {
+		// Invariant: every node printed is one the parser made, an expression, a statement or a declaration, each a
+		// node format prints.
+		panic(nodeError)
+	}
 	return buffer.String()
 }
 
@@ -35,9 +43,15 @@ func statements(text string) []ast.Stmt {
 		0,
 	)
 	if parseFileError != nil {
+		// Invariant: text is this package's own fixed instrumentation, which parses.
 		panic(parseFileError)
 	}
-	return file.Decls[0].(*ast.FuncDecl).Body.List
+	instrument, isFunction := file.Decls[0].(*ast.FuncDecl)
+	if !isFunction {
+		// Invariant: the wrapper around text declares one function and nothing else.
+		panic(fmt.Sprintf("latent refusal rewrite: the instrumentation wrapper parsed as a %T", file.Decls[0]))
+	}
+	return instrument.Body.List
 }
 
 // Rewrite retains production refuse and appends a separate measurement-only clone.
@@ -50,15 +64,15 @@ func Rewrite(source []byte) ([]byte, error) {
 	}
 	var matches []*ast.FuncDecl
 	for _, declaration := range file.Decls {
-		fn, ok := declaration.(*ast.FuncDecl)
+		candidate, ok := declaration.(*ast.FuncDecl)
 		if ok &&
-			fn.Name.Name == "refuse" &&
-			fn.Recv != nil &&
-			len(fn.Recv.List) == 1 &&
-			printed(fn.Recv.List[0].Type) == "*lowering" {
-			matches = append(matches, fn)
+			candidate.Name.Name == "refuse" &&
+			candidate.Recv != nil &&
+			len(candidate.Recv.List) == 1 &&
+			printed(candidate.Recv.List[0].Type) == "*lowering" {
+			matches = append(matches, candidate)
 		}
-		if ok && fn.Name.Name == "latentRefuse" {
+		if ok && candidate.Name.Name == "latentRefuse" {
 			return nil, fail("latentRefuse already exists")
 		}
 	}
@@ -79,7 +93,10 @@ func Rewrite(source []byte) ([]byte, error) {
 	if parseFileError != nil {
 		return nil, fail("cannot clone: %v", parseFileError)
 	}
-	clone := cloneFile.Decls[0].(*ast.FuncDecl)
+	clone, isFunction := cloneFile.Decls[0].(*ast.FuncDecl)
+	if !isFunction {
+		return nil, fail("cannot clone: the clone parsed as a %T", cloneFile.Decls[0])
+	}
 	clone.Name.Name = "latentRefuse"
 	var collision bool
 	ast.Inspect(clone.Body, func(node ast.Node) bool {
@@ -154,9 +171,9 @@ func Rewrite(source []byte) ([]byte, error) {
 			}
 			if expression, ok := node.(*ast.ExprStmt); ok {
 				if call, ok := expression.X.(*ast.CallExpr); ok && len(call.Args) == 1 && ident(call.Args[0], name) {
-					if sel, ok := call.Fun.(*ast.SelectorExpr); ok &&
-						ident(sel.X, "node") &&
-						sel.Sel.Name == "ForEachChild" {
+					if selector, ok := call.Fun.(*ast.SelectorExpr); ok &&
+						ident(selector.X, "node") &&
+						selector.Sel.Name == "ForEachChild" {
 						expression.X = ast.NewIdent("nil")
 						count++
 					}
@@ -202,11 +219,16 @@ if latentFullEnabled() && node.Kind == ast.KindFunctionDeclaration {
 			printed(first.Rhs[0]) != "module.CommentDirectives[0]" {
 			return nil, fail("missing directive binding")
 		}
+		directivesAssignment, isAssignment := statements("_ = module.CommentDirectives")[0].(*ast.AssignStmt)
+		if !isAssignment {
+			// Invariant: the fixed text is one assignment statement.
+			panic("latent refusal rewrite: the directives' assignment parsed as another statement")
+		}
 		clone.Body.List[index] = &ast.RangeStmt{
 			Key:   ast.NewIdent("_"),
 			Value: ast.NewIdent("directive"),
 			Tok:   token.DEFINE,
-			X:     statements("_ = module.CommentDirectives")[0].(*ast.AssignStmt).Rhs[0],
+			X:     directivesAssignment.Rhs[0],
 			Body:  &ast.BlockStmt{List: conditional.Body.List[1:]},
 		}
 		directives++
@@ -322,6 +344,9 @@ func collectReturns(block *ast.BlockStmt) {
 }
 
 // Only statement blocks are visited; nested function literals are separate scopes.
+//
+// Mutates: block is the clone's body or a block inside it, whose statements this rewrites in place, as the clone is
+// built to be changed.
 func rewriteBlocks(block *ast.BlockStmt, rewrite func(ast.Stmt) []ast.Stmt) {
 	var list []ast.Stmt
 	for _, statement := range block.List {

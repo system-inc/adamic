@@ -22,7 +22,7 @@ const TypeScriptCommit = "050880ce59e30b356b686bd3144efe24f875ebc8"
 const TypeScriptGoCommit = "d92d9bfee114c80be2c375d72edae966176e3a4f"
 const PrettierCommit = "cb4b33fba24a8428d00e54be85fc886288a374ea"
 
-// Repository returns sorted absolute paths tracked at HEAD under each named root.
+// Repository returns sorted absolute paths tracked at `HEAD` under each named root.
 // Patterns are case-insensitive basename globs, such as *.md or *_test.go.
 // Matching tracked files must be clean in the index and worktree separately.
 func Repository(test testing.TB, checkout string, roots, patterns []string) []string {
@@ -71,13 +71,13 @@ func checked(test testing.TB, checkout, pin string, roots, patterns, skip []stri
 
 // git runs its checks as key-time work (buildcache.Keying): a commit and a clean status gate the corpus, never change
 // a product's bytes, and a read of .git is never a build's (#1p6sent). The listing is tracked.PathsUnder's.
-func git(checkout string, args ...string) ([]byte, error) {
-	command := toolchain.GitCommand(append([]string{"-C", checkout}, args...)...)
+func git(checkout string, arguments ...string) ([]byte, error) {
+	command := toolchain.GitCommand(append([]string{"-C", checkout}, arguments...)...)
 	var output []byte
-	var err error
-	buildcache.Keying(func() { output, err = command.CombinedOutput() })
-	if err != nil {
-		return nil, fmt.Errorf("git %s in %s: %w: %s", strings.Join(args, " "), checkout, err, output)
+	var runError error
+	buildcache.Keying(func() { output, runError = command.CombinedOutput() })
+	if runError != nil {
+		return nil, fmt.Errorf("git %s in %s: %w: %s", strings.Join(arguments, " "), checkout, runError, output)
 	}
 	return output, nil
 }
@@ -91,7 +91,13 @@ func names(data []byte) []string {
 
 func matches(name string, patterns []string) bool {
 	for _, pattern := range patterns {
-		if ok, _ := path.Match(strings.ToLower(pattern), strings.ToLower(path.Base(name))); ok {
+		matched, matchError := path.Match(strings.ToLower(pattern), strings.ToLower(path.Base(name)))
+		if matchError != nil {
+			// Invariant: selectFiles refuses a malformed pattern before any match, and lowering a pattern's case
+			// leaves its syntax as it was.
+			panic(matchError)
+		}
+		if matched {
 			return true
 		}
 	}
@@ -107,7 +113,7 @@ func selectFiles(checkout, pin string, roots, patterns, skip []string) ([]string
 			return nil, "", nil, fmt.Errorf("%s: invalid basename pattern %q", checkout, pattern)
 		}
 	}
-	checkout, absolutePathError := filepath.Abs(checkout)
+	absoluteCheckout, absolutePathError := filepath.Abs(checkout)
 	if absolutePathError != nil {
 		return nil, "", nil, absolutePathError
 	}
@@ -117,25 +123,25 @@ func selectFiles(checkout, pin string, roots, patterns, skip []string) ([]string
 			filepath.Clean(root) != root ||
 			root == ".." ||
 			strings.HasPrefix(root, "../") {
-			return nil, "", nil, fmt.Errorf("%s: invalid named root %q", checkout, root)
+			return nil, "", nil, fmt.Errorf("%s: invalid named root %q", absoluteCheckout, root)
 		}
 	}
-	if !tracked.Git(checkout) {
-		return selectManifest(checkout, pin, roots, patterns, skip)
+	if !tracked.Git(absoluteCheckout) {
+		return selectManifest(absoluteCheckout, pin, roots, patterns, skip)
 	}
-	head, gitError := git(checkout, "rev-parse", "HEAD")
+	head, gitError := git(absoluteCheckout, "rev-parse", "HEAD")
 	if gitError != nil {
 		return nil, "", nil, gitError
 	}
 	actual := strings.TrimSpace(string(head))
 	if pin != "" && actual != pin {
-		return nil, actual, nil, fmt.Errorf("%s: HEAD %s differs from pin %s", checkout, actual, pin)
+		return nil, actual, nil, fmt.Errorf("%s: HEAD %s differs from pin %s", absoluteCheckout, actual, pin)
 	}
 	counts := make([]int, len(roots))
 	selected := map[string]bool{}
 	for index, root := range roots {
-		if _, statError := os.Stat(filepath.Join(checkout, root)); statError != nil {
-			return nil, actual, nil, fmt.Errorf("%s: missing named root %s: %w", checkout, root, statError)
+		if _, statError := os.Stat(filepath.Join(absoluteCheckout, root)); statError != nil {
+			return nil, actual, nil, fmt.Errorf("%s: missing named root %s: %w", absoluteCheckout, root, statError)
 		}
 		spec := ":(top,literal)" + filepath.ToSlash(root)
 		if root == "." {
@@ -143,7 +149,7 @@ func selectFiles(checkout, pin string, roots, patterns, skip []string) ([]string
 		}
 		if pin != "" {
 			status, gitError := git(
-				checkout,
+				absoluteCheckout,
 				"status",
 				"--porcelain=v1",
 				"--ignored",
@@ -158,7 +164,7 @@ func selectFiles(checkout, pin string, roots, patterns, skip []string) ([]string
 			if len(status) != 0 {
 				return nil, actual, nil, fmt.Errorf(
 					"%s root %s: dirty, untracked or ignored upstream paths: %q",
-					checkout,
+					absoluteCheckout,
 					root,
 					names(status),
 				)
@@ -166,13 +172,13 @@ func selectFiles(checkout, pin string, roots, patterns, skip []string) ([]string
 		}
 		// A staged edit restored only in the worktree must not hide the index.
 		for _, side := range []struct {
-			name string
-			args []string
+			name      string
+			arguments []string
 		}{
 			{"index", []string{"diff", "--cached", "--name-only", "--no-renames", "-z", "HEAD", "--", spec}},
 			{"worktree", []string{"diff", "--name-only", "--no-renames", "-z", "--", spec}},
 		} {
-			data, gitError := git(checkout, side.args...)
+			data, gitError := git(absoluteCheckout, side.arguments...)
 			if gitError != nil {
 				return nil, actual, nil, gitError
 			}
@@ -185,7 +191,7 @@ func selectFiles(checkout, pin string, roots, patterns, skip []string) ([]string
 			if len(dirty) != 0 {
 				return nil, actual, nil, fmt.Errorf(
 					"%s root %s: dirty %s paths against HEAD: %q",
-					checkout,
+					absoluteCheckout,
 					root,
 					side.name,
 					dirty,
@@ -193,7 +199,7 @@ func selectFiles(checkout, pin string, roots, patterns, skip []string) ([]string
 			}
 		}
 		// git ls-files, or under Workshop's trace a walk the build's read set keys (tracked.PathsUnder).
-		listed, pathsUnderError := tracked.PathsUnder(checkout, root, skip...)
+		listed, pathsUnderError := tracked.PathsUnder(absoluteCheckout, root, skip...)
 		if pathsUnderError != nil {
 			return nil, actual, nil, pathsUnderError
 		}
@@ -202,7 +208,7 @@ func selectFiles(checkout, pin string, roots, patterns, skip []string) ([]string
 			if !matches(name, patterns) {
 				continue
 			}
-			absolute := filepath.Join(checkout, filepath.FromSlash(name))
+			absolute := filepath.Join(absoluteCheckout, filepath.FromSlash(name))
 			info, statError := os.Stat(absolute)
 			if statError != nil || info.IsDir() {
 				missing = append(missing, name)
@@ -214,13 +220,13 @@ func selectFiles(checkout, pin string, roots, patterns, skip []string) ([]string
 		if len(missing) != 0 {
 			return nil, actual, nil, fmt.Errorf(
 				"%s root %s: missing tracked corpus files (including sparse-checkout omissions): %q",
-				checkout,
+				absoluteCheckout,
 				root,
 				missing,
 			)
 		}
 		if counts[index] == 0 {
-			return nil, actual, nil, fmt.Errorf("%s root %s: no tracked files match %q", checkout, root, patterns)
+			return nil, actual, nil, fmt.Errorf("%s root %s: no tracked files match %q", absoluteCheckout, root, patterns)
 		}
 	}
 	var files []string
@@ -232,8 +238,8 @@ func selectFiles(checkout, pin string, roots, patterns, skip []string) ([]string
 }
 
 // selectManifest is selectFiles for a source with no .git: the commit and the tracked entries come from the tree's
-// manifest, and the checks git makes against HEAD are made against it, file by file. There is no index, so the
-// manifest is HEAD and index at once. Upstream's status becomes: every file under a root is a recorded entry (anything
+// manifest, and the checks git makes against `HEAD` are made against it, file by file. There is no index, so the
+// manifest is `HEAD` and index at once. Upstream's status becomes: every file under a root is a recorded entry (anything
 // else is untracked, ignored or not), and every entry under it is on disk as recorded. Repository's worktree check
 // becomes: every matching entry is on disk as recorded, and no matching file that the .gitignore files leave in is
 // missing from the record, which would make the selection smaller than git's.

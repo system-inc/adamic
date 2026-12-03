@@ -1,6 +1,8 @@
 package main
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -30,8 +32,13 @@ func TestMissingStatementFailsWithMethodName(test *testing.T) {
 	command.Stdout = log
 	command.Stderr = log
 	runError := command.Run()
-	log.Close()
-	text, _ := os.ReadFile(filepath.Join(root, "rewrite.log"))
+	if closeError := log.Close(); closeError != nil {
+		test.Fatal(closeError)
+	}
+	text, readError := os.ReadFile(filepath.Join(root, "rewrite.log"))
+	if readError != nil {
+		test.Fatal(readError)
+	}
 	if runError == nil ||
 		!strings.Contains(string(text), "lowering.statement: expected exactly one function, found 0") {
 		test.Fatalf("missing statement mutant survived: %v %s", runError, text)
@@ -63,9 +70,18 @@ func rewrittenFile(test *testing.T, input, output string) (string, string, error
 	command.Stdout = log
 	command.Stderr = log
 	runError := command.Run()
-	log.Close()
-	text, _ := os.ReadFile(output + ".log")
-	result, _ := os.ReadFile(output)
+	if closeError := log.Close(); closeError != nil {
+		test.Fatal(closeError)
+	}
+	text, readError := os.ReadFile(output + ".log")
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	// A refused rewrite writes no output, which reads as empty.
+	result, readError := os.ReadFile(output)
+	if readError != nil && !errors.Is(readError, fs.ErrNotExist) {
+		test.Fatal(readError)
+	}
 	return string(result), string(text), runError
 }
 
@@ -136,7 +152,7 @@ func TestStatementRewriteReadsMainStatements(test *testing.T) {
 	}
 }
 
-// statementrewrite is this package's command, a keyed product (GOWORK=off, as go run built it), so no test runs go.
+// statementrewrite is this package's command, a keyed product (`GOWORK=off`, as go run built it), so no test runs go.
 func statementrewrite(test testing.TB) string {
 	test.Helper()
 	return buildcache.GoBuild(test, "statementrewrite", "./stage3/census/latent/statementrewrite", nil, "GOWORK=off")

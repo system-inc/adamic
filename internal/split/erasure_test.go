@@ -30,7 +30,8 @@ func TestBoundaryPreservesErasedFacts(test *testing.T) {
 		test.Fatal(readError)
 	}
 	source := string(contents)
-	compile := func(text string) *ir.Program {
+	// compile runs under the test that asks, so a subtest's failure is its own.
+	compile := func(test *testing.T, text string) *ir.Program {
 		test.Helper()
 		loaded, loadOverlayError := load.LoadOverlay([]string{path}, map[string]string{path: text})
 		if loadOverlayError != nil {
@@ -78,17 +79,18 @@ func TestBoundaryPreservesErasedFacts(test *testing.T) {
 		test.Logf("source Node, emitted JavaScript, sanitized native agree: %q", truth)
 		return program
 	}
-	baseline := compile(source)
+	baseline := compile(test, source)
 	for name, changed := range map[string]string{
 		"mutable global": strings.Replace(source, "const limit", "let limit", 1),
 		"mutable array":  strings.Replace(source, "readonly number[]", "number[]", 1),
 		"boolean array":  strings.Replace(source, "readonly number[]", "readonly boolean[]", 1),
 	} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			if name == "boolean array" {
 				changed = strings.Replace(changed, "[1, 2, 3]", "[true, false, true]", 1)
 			}
-			other := compile(changed)
+			other := compile(test, changed)
 			// The boolean caller needs different literals; compare the analyzed
 			// function boundary, which must retain the different element type.
 			if name == "boolean array" {

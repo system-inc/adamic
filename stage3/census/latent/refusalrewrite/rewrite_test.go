@@ -34,9 +34,9 @@ func TestCompiler41231d51Shape(test *testing.T) {
 		test.Fatal(parseFileError)
 	}
 	find := func(file *ast.File, name string) *ast.FuncDecl {
-		for _, d := range file.Decls {
-			if f, ok := d.(*ast.FuncDecl); ok && f.Name.Name == name {
-				return f
+		for _, declaration := range file.Decls {
+			if function, ok := declaration.(*ast.FuncDecl); ok && function.Name.Name == name {
+				return function
 			}
 		}
 		test.Fatalf("missing %s", name)
@@ -104,9 +104,14 @@ func TestVisitorsCollectContinueAndSkipDiagnosedBodies(test *testing.T) {
 	command.Stdout = log
 	command.Stderr = log
 	runError := command.Run()
-	_ = log.Close()
+	if closeError := log.Close(); closeError != nil {
+		test.Fatal(closeError)
+	}
 	if runError != nil {
-		contents, _ := os.ReadFile(log.Name())
+		contents, readError := os.ReadFile(log.Name())
+		if readError != nil {
+			test.Fatalf("compiled behavior probe: %v, and its log can't be read: %v", runError, readError)
+		}
 		test.Fatalf("compiled behavior probe: %v\n%s", runError, contents)
 	}
 }
@@ -147,8 +152,8 @@ func (lowering *lowering) refuse(module *ast.SourceFile) error {
 }
 `
 
-// behaviorAST is the stub of the ast package Rewrite's output compiles against.
-const behaviorAST = `package ast
+// behaviorAst is the stub of the ast package Rewrite's output compiles against.
+const behaviorAst = `package ast
 const (KindSourceFile=1;KindFunctionDeclaration=2;KindCallExpression=3)
 type Visitor func(*Node) bool
 type Node struct {Kind int;Parent *Node;Children []*Node;Label string;Contract,Syntax,Diagnosed bool}
@@ -195,9 +200,9 @@ func TestBehavior(t *testing.T){
 }
 `
 
-// probeToolchain is the probe's go, asked as its build runs go: toolchain's, under toolchain's environment with GOWORK
-// off, at the repository, whose go and toolchain directives the probe's module declares, so GOTOOLCHAIN selects the
-// same release for the key as for the build, and a go env file (which toolchain's GOENV=off never reads) reaches
+// probeToolchain is the probe's go, asked as its build runs go: toolchain's, under toolchain's environment with `GOWORK`
+// off, at the repository, whose go and toolchain directives the probe's module declares, so `GOTOOLCHAIN` selects the
+// same release for the key as for the build, and a go env file (which toolchain's `GOENV=off` never reads) reaches
 // neither.
 func probeToolchain(test *testing.T) []string {
 	test.Helper()
@@ -218,7 +223,7 @@ func probeToolchain(test *testing.T) []string {
 }
 
 // behaviorProbe is the test binary of a module holding Rewrite's output for behaviorSource beside behaviorAST and
-// behaviorTest: a product built ahead (go test -c with GOWORK off, which vets it as go test did), so the unit runs it
+// behaviorTest: a product built ahead (go test -c with `GOWORK` off, which vets it as go test did), so the unit runs it
 // without go. Rewrite runs in this process, so its source and this file key it.
 func behaviorProbe(test *testing.T) string {
 	test.Helper()
@@ -237,7 +242,7 @@ func behaviorProbe(test *testing.T) string {
 		if rewriteError != nil {
 			return rewriteError
 		}
-		// The probe declares the repository's go version, so GOTOOLCHAIN selects for its build the release the key's
+		// The probe declares the repository's go version, so `GOTOOLCHAIN` selects for its build the release the key's
 		// go version, asked at the repository, names.
 		repository, readError := os.ReadFile("../../../../go.mod")
 		if readError != nil {
@@ -256,7 +261,7 @@ func behaviorProbe(test *testing.T) string {
 		for name, text := range map[string]string{
 			"go.mod":           "module probe\n\n" + directives,
 			"refusals.go":      string(output),
-			"ast/ast.go":       behaviorAST,
+			"ast/ast.go":       behaviorAst,
 			"behavior_test.go": behaviorTest,
 		} {
 			path := filepath.Join(module, name)
@@ -281,7 +286,7 @@ func behaviorProbe(test *testing.T) string {
 		)
 		command.Env = append(command.Env, "GOWORK=off")
 		if combined, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
-			return fmt.Errorf("go test -c of the behavior probe: %v\n%s", combinedOutputError, combined)
+			return fmt.Errorf("go test -c of the behavior probe: %w\n%s", combinedOutputError, combined)
 		}
 		return nil
 	})

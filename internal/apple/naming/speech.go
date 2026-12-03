@@ -5,7 +5,7 @@ import "strings"
 // Ported from swift/lib/Basic/PartsOfSpeech.def and StringExtras.cpp,
 // commit f79ab15f11ffea6cad859da22b17da6cd9252167. Modified for Go lookup.
 // Copyright (c) 2014 - 2017 Apple Inc. and the Swift project authors.
-// Apache-2.0 WITH Swift-exception; see THIRD_PARTY_NOTICES.md.
+// `Apache-2.0 WITH Swift-exception`; see THIRD_PARTY_NOTICES.md.
 var prepositions = wordSet(
 	"above after along alongside as at before below by following for from given in including inside " +
 		"into matching of on passing preceding since to until using via when with within",
@@ -74,15 +74,15 @@ func wordSet(text string) map[string]bool {
 	return result
 }
 func speech(text string) string {
-	text = strings.ToLower(text)
-	if prepositions[text] {
+	lowered := strings.ToLower(text)
+	if prepositions[lowered] {
 		return "preposition"
 	}
-	if verbs[text] {
+	if verbs[lowered] {
 		return "verb"
 	}
-	if strings.HasSuffix(text, "ing") && len(text) > 4 {
-		root := strings.TrimSuffix(text, "ing")
+	if strings.HasSuffix(lowered, "ing") && len(lowered) > 4 {
+		root := strings.TrimSuffix(lowered, "ing")
 		if speech(root) == "verb" ||
 			(!strings.HasSuffix(root, "e") && speech(root+"e") == "verb") ||
 			(len(root) > 1 && root[len(root)-1] == root[len(root)-2] && speech(root[:len(root)-1]) == "verb") {
@@ -90,7 +90,7 @@ func speech(text string) string {
 		}
 	}
 	for _, prefix := range []string{"auto", "re", "de"} {
-		if len(text) > len(prefix) && strings.HasPrefix(text, prefix) && speech(text[len(prefix):]) == "verb" {
+		if len(lowered) > len(prefix) && strings.HasPrefix(lowered, prefix) && speech(lowered[len(prefix):]) == "verb" {
 			return "verb"
 		}
 	}

@@ -4,6 +4,7 @@ package split
 import (
 	"fmt"
 	"io"
+	"maps"
 	"reflect"
 	"sort"
 	"strings"
@@ -23,6 +24,9 @@ type Function struct {
 
 type roots map[int]bool
 
+// add puts from's roots in into and says whether any was new.
+//
+// Mutates: into is the may set the caller grows to its fixed point, which this adds from's roots to.
 func add(into, from roots) bool {
 	changed := false
 	for root := range from {
@@ -33,7 +37,7 @@ func add(into, from roots) bool {
 	}
 	return changed
 }
-func reference(t ir.Type) bool { return t.IsReference() && t != ir.String }
+func reference(valueType ir.Type) bool { return valueType.IsReference() && valueType != ir.String }
 
 type analysis struct {
 	program         *ir.Program
@@ -56,15 +60,15 @@ func (analysis *analysis) merge(into, from roots) {
 // summarize works out every local's aliases and contents and every function's returns and writes,
 // the may sets Analyze judges each function by.
 func summarize(program *ir.Program) *analysis {
-	n := len(program.Functions)
+	functionCount := len(program.Functions)
 	analysis := &analysis{
 		program:  program,
 		aliases:  make([]roots, len(program.Locals)),
 		contents: make([]roots, len(program.Locals)),
-		returns:  make([]roots, n),
-		writes:   make([]roots, n),
-		edges:    make([][]int, n),
-		direct:   make([]string, n),
+		returns:  make([]roots, functionCount),
+		writes:   make([]roots, functionCount),
+		edges:    make([][]int, functionCount),
+		direct:   make([]string, functionCount),
 		globals:  roots{},
 	}
 	for index, local := range program.Locals {
@@ -105,15 +109,15 @@ func summarize(program *ir.Program) *analysis {
 
 // Analyze returns every function in declaration position order. Ties retain IR order.
 func Analyze(program *ir.Program) []Function {
-	n := len(program.Functions)
+	functionCount := len(program.Functions)
 	analysis := summarize(program)
-	pure := make([]bool, n)
-	reasons := make([]string, n)
-	work := make([]bool, n)
+	pure := make([]bool, functionCount)
+	reasons := make([]string, functionCount)
+	work := make([]bool, functionCount)
 	for functionIndex, function := range program.Functions {
 		reasons[functionIndex] = analysis.direct[functionIndex]
 		analysis.current = functionIndex
-		walk(function.Body, func(node any) {
+		walk(reflect.ValueOf(function.Body), func(node any) {
 			if read, ok := node.(ir.Read); ok &&
 				program.Locals[read.Local].Global &&
 				analysis.globals[read.Local] &&
@@ -129,8 +133,8 @@ func Analyze(program *ir.Program) []Function {
 		// A path back to this function proves recursion, including mutual recursion.
 		seen := map[int]bool{}
 		var reaches func(int) bool
-		reaches = func(j int) bool {
-			for _, target := range analysis.edges[j] {
+		reaches = func(from int) bool {
+			for _, target := range analysis.edges[from] {
 				if target == functionIndex {
 					return true
 				}
@@ -167,7 +171,7 @@ func Analyze(program *ir.Program) []Function {
 			constructors[class.Constructor] = true
 		}
 	}
-	result := make([]Function, n)
+	result := make([]Function, functionCount)
 	for functionIndex, function := range program.Functions {
 		reason := reasons[functionIndex]
 		if constructors[functionIndex] && reason == "" {
@@ -223,8 +227,8 @@ func Analyze(program *ir.Program) []Function {
 			}
 		}
 	}
-	sort.SliceStable(result, func(i, j int) bool {
-		left, right := result[i].Position, result[j].Position
+	sort.SliceStable(result, func(first, second int) bool {
+		left, right := result[first].Position, result[second].Position
 		if (left.File == "") != (right.File == "") {
 			return left.File != ""
 		}
@@ -324,7 +328,7 @@ func crossable(schema *ir.JSONDecodeSchema) bool {
 
 // walk follows all embedded IR expressions and statements, including newly nested
 // operands. Nodes are visited before their children in deterministic field order.
-func walk(value any, accept func(any)) {
+func walk(root reflect.Value, accept func(any)) {
 	var visit func(reflect.Value)
 	visit = func(value reflect.Value) {
 		if !value.IsValid() {
@@ -346,7 +350,7 @@ func walk(value any, accept func(any)) {
 			}
 		}
 	}
-	visit(reflect.ValueOf(value))
+	visit(root)
 }
 
 func (analysis *analysis) fail(reason string) {
@@ -366,8 +370,30 @@ func (analysis *analysis) mutate(value roots) {
 	}
 }
 
+// JSON decode and encode perform no I/O; their results depend only on arguments.
+// Only TypedArrayNew is reviewed; Fill, Sort, Set and sharing Subarray remain unknown.
+var knownExpressions = func() map[string]bool {
+	result := map[string]bool{}
+	for _, name := range strings.Fields(
+		`ArrayConcat ArrayFill ArrayFrom ArrayIndex ArrayJoin ArrayLiteral ArrayMap ArrayPop ArrayPush ArrayReduce ArrayReverse ArraySearch ArraySlice ArraySort ArraySplice ArrayVisit Binary BooleanConstant BooleanToString BoundClosure BoundMethod Box Call CallClosure CharCodeAt CheckedCast ClosureSelf Coalesce CodePoints CollectionIterator Concat Conditional Defined FileStatus HasAccessor HasOwn InstanceOf IsNull IsUndefined JSONDecode JSONEncode JSONNull JSONStringify FunctionLength Length LibraryGlobal MakeClosure MakeError MapClear MapDelete MapEntries MapForEach MapGet MapHas MapKeys MapNew MapSet MapSize MapValues MathCall MaybeOf MaybeToString Narrow Null NumberCall NumberConstant NumberFormat NumberToString ObjectCall ObjectKeys ObjectLiteral ProgramArguments Property Read ReadDirectory ReadTextFile RegExpCall RegExpGroup RegExpNew RegExpProperty SetAdd SetNew SetValues StringCall StringConstant StringFromCodes StringIndex StringLength ToFixed Trim TypeOf TypedArrayNew Unary Undefined UnionToString Unwrap Utf8At Utf8Length WeakOf WeakTarget WriteTextFile`,
+	) {
+		result[name] = true
+	}
+	return result
+}()
+
+var knownStatements = func() map[string]bool {
+	result := map[string]bool{}
+	for _, name := range strings.Fields(
+		"Assign Block Break Continue Declare Evaluate ForOf If Loop Panic Return SetIndex SetProperty Switch Throw Try WriteLine",
+	) {
+		result[name] = true
+	}
+	return result
+}()
+
 func (analysis *analysis) walk(body []ir.Statement) {
-	walk(body, func(node any) {
+	walk(reflect.ValueOf(body), func(node any) {
 		if expression, ok := node.(ir.Expression); ok && !knownExpression(expression) {
 			analysis.fail("impure: unknown operation " + reflect.TypeOf(expression).Name())
 		}
@@ -455,8 +481,8 @@ func (analysis *analysis) walk(body []ir.Statement) {
 			}
 		case ir.RegExpCall:
 			analysis.mutate(analysis.origins(node.Value))
-			for _, arg := range node.Arguments {
-				analysis.mutate(analysis.origins(arg))
+			for _, argument := range node.Arguments {
+				analysis.mutate(analysis.origins(argument))
 			}
 		case ir.MapDelete:
 			analysis.mutate(analysis.origins(node.Map))
@@ -493,12 +519,12 @@ func (analysis *analysis) store(container, value ir.Expression) {
 		analysis.merge(analysis.contents[root], held)
 	}
 }
-func (analysis *analysis) closure(node ir.Expression, args []ir.Expression) {
+func (analysis *analysis) closure(node ir.Expression, arguments []ir.Expression) {
 	targets := analysis.closureTargets(node)
 	if targets.Unknown {
 		analysis.fail("impure: unknown callee")
-		for _, arg := range args {
-			analysis.mutate(analysis.origins(arg))
+		for _, argument := range arguments {
+			analysis.mutate(analysis.origins(argument))
 		}
 		// An unresolved closure can reach all reference globals.
 		for index, local := range analysis.program.Locals {
@@ -508,17 +534,17 @@ func (analysis *analysis) closure(node ir.Expression, args []ir.Expression) {
 		}
 		return
 	}
-	analysis.call(targets.Functions, args)
+	analysis.call(targets.Functions, arguments)
 }
-func (analysis *analysis) substitute(target int, value roots, args []ir.Expression) roots {
+func (analysis *analysis) substitute(target int, value roots, arguments []ir.Expression) roots {
 	result := roots{}
 	function := analysis.program.Functions[target]
 	for root := range value {
 		mapped := false
 		for index, parameter := range function.Parameters {
 			if root == parameter {
-				if index < len(args) {
-					add(result, analysis.contained(args[index]))
+				if index < len(arguments) {
+					add(result, analysis.contained(arguments[index]))
 				}
 				mapped = true
 			}
@@ -530,7 +556,7 @@ func (analysis *analysis) substitute(target int, value roots, args []ir.Expressi
 	}
 	return result
 }
-func (analysis *analysis) call(targets []int, args []ir.Expression) {
+func (analysis *analysis) call(targets []int, arguments []ir.Expression) {
 	if len(targets) == 0 {
 		analysis.fail("impure: unknown callee")
 	}
@@ -546,7 +572,7 @@ func (analysis *analysis) call(targets []int, args []ir.Expression) {
 				analysis.edges[analysis.current] = append(analysis.edges[analysis.current], target)
 			}
 		}
-		analysis.mutate(analysis.substitute(target, analysis.writes[target], args))
+		analysis.mutate(analysis.substitute(target, analysis.writes[target], arguments))
 	}
 }
 func (analysis *analysis) origins(value ir.Expression) roots {
@@ -567,8 +593,8 @@ func (analysis *analysis) origins(value ir.Expression) roots {
 			add(result, analysis.substitute(target, analysis.returns[target], node.Arguments))
 		}
 		if targets.Unknown {
-			for _, arg := range node.Arguments {
-				add(result, analysis.origins(arg))
+			for _, argument := range node.Arguments {
+				add(result, analysis.origins(argument))
 			}
 		}
 	case ir.BoundMethod:
@@ -628,9 +654,9 @@ func (analysis *analysis) origins(value ir.Expression) roots {
 
 	default:
 		// Propagate reference origins through fields, narrowing, joins and containers.
-		v := reflect.ValueOf(value)
-		for index := 0; index < v.NumField(); index++ {
-			walk(v.Field(index).Interface(), func(child any) {
+		fields := reflect.ValueOf(value)
+		for index := 0; index < fields.NumField(); index++ {
+			walk(reflect.ValueOf(fields.Field(index).Interface()), func(child any) {
 				if expression, ok := child.(ir.Expression); ok {
 					add(result, analysis.origins(expression))
 				}
@@ -705,14 +731,14 @@ func (analysis *analysis) closureTargets(call ir.Expression) targets {
 					}
 				}
 			}
-			walk(analysis.program.Main, definitions)
+			walk(reflect.ValueOf(analysis.program.Main), definitions)
 			for _, function := range analysis.program.Functions {
 				for _, parameter := range function.Parameters {
 					if parameter == node.Local {
 						result.Unknown = true
 					}
 				}
-				walk(function.Body, definitions)
+				walk(reflect.ValueOf(function.Body), definitions)
 			}
 			if !found {
 				result.Unknown = true
@@ -756,26 +782,27 @@ func (analysis *analysis) scalarArray(value ir.Expression, seen map[int]bool) bo
 		if seen[node.Local] {
 			return false
 		}
-		seen[node.Local] = true
-		defer delete(seen, node.Local)
+		// Each step follows its own copy of the locals being followed, so the caller's stays as it was.
+		followed := maps.Clone(seen)
+		followed[node.Local] = true
 		found, scalar := false, true
 		check := func(value any) {
 			switch binding := value.(type) {
 			case ir.Declare:
 				if binding.Local == node.Local {
 					found = true
-					scalar = scalar && analysis.scalarArray(binding.Value, seen)
+					scalar = scalar && analysis.scalarArray(binding.Value, followed)
 				}
 			case ir.Assign:
 				if binding.Local == node.Local {
 					found = true
-					scalar = scalar && analysis.scalarArray(binding.Value, seen)
+					scalar = scalar && analysis.scalarArray(binding.Value, followed)
 				}
 			}
 		}
-		walk(analysis.program.Main, check)
+		walk(reflect.ValueOf(analysis.program.Main), check)
 		for _, function := range analysis.program.Functions {
-			walk(function.Body, check)
+			walk(reflect.ValueOf(function.Body), check)
 		}
 		return found && scalar
 	}
@@ -812,28 +839,6 @@ func (analysis *analysis) schema(value ir.Expression) (*ir.JSONDecodeSchema, int
 func knownExpression(expression ir.Expression) bool {
 	return knownExpressions[reflect.TypeOf(expression).Name()]
 }
-
-// JSON decode and encode perform no I/O; their results depend only on arguments.
-// Only TypedArrayNew is reviewed; Fill, Sort, Set and sharing Subarray remain unknown.
-var knownExpressions = func() map[string]bool {
-	result := map[string]bool{}
-	for _, name := range strings.Fields(
-		`ArrayConcat ArrayFill ArrayFrom ArrayIndex ArrayJoin ArrayLiteral ArrayMap ArrayPop ArrayPush ArrayReduce ArrayReverse ArraySearch ArraySlice ArraySort ArraySplice ArrayVisit Binary BooleanConstant BooleanToString BoundClosure BoundMethod Box Call CallClosure CharCodeAt CheckedCast ClosureSelf Coalesce CodePoints CollectionIterator Concat Conditional Defined FileStatus HasAccessor HasOwn InstanceOf IsNull IsUndefined JSONDecode JSONEncode JSONNull JSONStringify FunctionLength Length LibraryGlobal MakeClosure MakeError MapClear MapDelete MapEntries MapForEach MapGet MapHas MapKeys MapNew MapSet MapSize MapValues MathCall MaybeOf MaybeToString Narrow Null NumberCall NumberConstant NumberFormat NumberToString ObjectCall ObjectKeys ObjectLiteral ProgramArguments Property Read ReadDirectory ReadTextFile RegExpCall RegExpGroup RegExpNew RegExpProperty SetAdd SetNew SetValues StringCall StringConstant StringFromCodes StringIndex StringLength ToFixed Trim TypeOf TypedArrayNew Unary Undefined UnionToString Unwrap Utf8At Utf8Length WeakOf WeakTarget WriteTextFile`,
-	) {
-		result[name] = true
-	}
-	return result
-}()
-
-var knownStatements = func() map[string]bool {
-	result := map[string]bool{}
-	for _, name := range strings.Fields(
-		"Assign Block Break Continue Declare Evaluate ForOf If Loop Panic Return SetIndex SetProperty Switch Throw Try WriteLine",
-	) {
-		result[name] = true
-	}
-	return result
-}()
 
 func (analysis *analysis) reachable(value roots) roots {
 	result := roots{}
@@ -907,9 +912,9 @@ func (analysis *analysis) contained(value ir.Expression) roots {
 	case ir.JSONDecode, ir.ObjectKeys, ir.RegExpNew:
 		return result
 	}
-	v := reflect.ValueOf(value)
-	for index := 0; index < v.NumField(); index++ {
-		walk(v.Field(index).Interface(), func(child any) {
+	fields := reflect.ValueOf(value)
+	for index := 0; index < fields.NumField(); index++ {
+		walk(reflect.ValueOf(fields.Field(index).Interface()), func(child any) {
 			if expression, ok := child.(ir.Expression); ok {
 				add(result, analysis.contained(expression))
 			}

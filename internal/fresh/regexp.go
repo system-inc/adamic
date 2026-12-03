@@ -1,6 +1,10 @@
 package fresh
 
-import "github.com/system-inc/adamic/internal/ir"
+import (
+	"fmt"
+
+	"github.com/system-inc/adamic/internal/ir"
+)
 
 // regexCall knows only the native regex operations, not arbitrary calls on an
 // object named RegExp. Typed replacement callbacks are conservative calls;
@@ -27,7 +31,7 @@ func (analysis *analysis) regexCall(expression ir.RegExpCall) value {
 	default:
 		// A future method might call user code or store an argument. It must
 		// remain unknown until its effects have been proved too.
-		analysis.unknown(expression)
+		analysis.unknown(fmt.Sprintf("%T", expression))
 		return analysis.call(analysis.operands(expression), expression.Type())
 	}
 }

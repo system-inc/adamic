@@ -1,6 +1,7 @@
 package compilerinputs
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -20,12 +21,16 @@ const (
 // package's file and one tsc baseline. An edit to the baseline must keep the key, and an edit to the linked package
 // must move it: the key names the compiler, never tsc whole. It writes nothing outside a temporary directory it
 // removes.
-func CheckKey(own []string, key func(root string) (string, error)) error {
+func CheckKey(own []string, key func(root string) (string, error)) (checkError error) {
 	root, temporaryDirectoryError := os.MkdirTemp("", "compilerinputs-")
 	if temporaryDirectoryError != nil {
 		return temporaryDirectoryError
 	}
-	defer os.RemoveAll(root)
+	defer func() {
+		if removeError := os.RemoveAll(root); removeError != nil {
+			checkError = errors.Join(checkError, fmt.Errorf("removing the stand-in %s: %w", root, removeError))
+		}
+	}()
 	write := func(name, content string) error {
 		path := filepath.Join(root, filepath.FromSlash(name))
 		if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {

@@ -2,13 +2,13 @@ package fresh
 
 import "github.com/system-inc/adamic/internal/ir"
 
-// nodeFSFile evaluates arguments in order. A watcher retains its listener, and
+// nodeFsFile evaluates arguments in order. A watcher retains its listener, and
 // FSWatcher.on its receiver too; conservatively let their reachable values escape.
 // Other host calls borrow without retaining or storing references and return
 // independently owned Stats/Date objects or primitive values. A Stats' four Dates are
 // independently owned too, and a read of its birthtime (ir.StatsFieldOperations) hands out
 // the Date the Stats holds, as a read of the field would.
-func (analysis *analysis) nodeFSFile(expression ir.NodeFSFile) value {
+func (analysis *analysis) nodeFsFile(expression ir.NodeFSFile) value {
 	held := []value{}
 	for _, argument := range expression.Arguments {
 		operand := analysis.value(argument)

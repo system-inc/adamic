@@ -1,4 +1,4 @@
-// adamic-gocacheprog implements Go's GOCACHEPROG protocol (Go 1.24+).
+// adamic-gocacheprog implements Go's `GOCACHEPROG` protocol (Go 1.24+).
 package main
 
 import (
@@ -7,8 +7,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -46,7 +48,7 @@ type cache struct {
 	dir, store, writer, token, namespace string
 	client                               *http.Client
 	stderr                               io.Writer
-	logMu                                sync.Mutex
+	logMutex                             sync.Mutex
 }
 
 func env(key, fallback string) string {
@@ -57,8 +59,9 @@ func env(key, fallback string) string {
 }
 
 func newCache() (*cache, error) {
-	root, err := os.UserCacheDir()
-	if err != nil {
+	// A user without a cache directory keeps the cache under the temporary directory instead.
+	root, userCacheDirectoryError := os.UserCacheDir()
+	if userCacheDirectoryError != nil {
 		root = os.TempDir()
 	}
 	dir, absolutePathError := filepath.Abs(env("ADAMIC_GOCACHE_DIR", filepath.Join(root, "adamic-gocache")))
@@ -98,19 +101,21 @@ func newCache() (*cache, error) {
 	return cache, nil
 }
 
-func (cache *cache) log(format string, args ...any) {
-	cache.logMu.Lock()
-	defer cache.logMu.Unlock()
-	fmt.Fprintf(cache.stderr, "adamic-gocacheprog: "+format+"\n", args...)
+func (cache *cache) log(format string, arguments ...any) {
+	cache.logMutex.Lock()
+	defer cache.logMutex.Unlock()
+	// Ignored: the log is go's stderr, which go shows its user, and a line that can't reach it has nowhere else to go;
+	// every answer the cache gives go goes out on stdout either way.
+	fmt.Fprintf(cache.stderr, "adamic-gocacheprog: "+format+"\n", arguments...)
 }
 
-func digest(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }
+func digest(content []byte) string { sum := sha256.Sum256(content); return hex.EncodeToString(sum[:]) }
 func validHash(text string) bool {
-	b, decodeStringError := hex.DecodeString(text)
-	return decodeStringError == nil && len(b) == sha256.Size && text == strings.ToLower(text)
+	decoded, decodeStringError := hex.DecodeString(text)
+	return decodeStringError == nil && len(decoded) == sha256.Size && text == strings.ToLower(text)
 }
 
-func atomicFile(path string, b []byte) error {
+func atomicFile(path string, content []byte) (atomicFileError error) {
 	if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o700); createDirectoryError != nil {
 		return createDirectoryError
 	}
@@ -118,10 +123,14 @@ func atomicFile(path string, b []byte) error {
 	if temporaryFileError != nil {
 		return temporaryFileError
 	}
-	defer os.Remove(file.Name())
-	if _, writeError := file.Write(b); writeError != nil {
-		file.Close()
-		return writeError
+	// The temporary file is gone once the rename lands it at path, so only a failed write leaves one to remove.
+	defer func() {
+		if removeError := os.Remove(file.Name()); removeError != nil && !errors.Is(removeError, fs.ErrNotExist) {
+			atomicFileError = errors.Join(atomicFileError, removeError)
+		}
+	}()
+	if _, writeError := file.Write(content); writeError != nil {
+		return errors.Join(writeError, file.Close())
 	}
 	if closeError := file.Close(); closeError != nil {
 		return closeError
@@ -130,11 +139,11 @@ func atomicFile(path string, b []byte) error {
 }
 
 func (cache *cache) blobPath(hash string) string { return filepath.Join(cache.dir, "blobs", hash) }
-func (cache *cache) refPath(ns, action string) string {
+func (cache *cache) referencePath(ns, action string) string {
 	return filepath.Join(cache.dir, "refs", ns, action)
 }
-func (cache *cache) check(b []byte, hash string) bool {
-	if actual := digest(b); actual != hash {
+func (cache *cache) check(content []byte, hash string) bool {
+	if actual := digest(content); actual != hash {
 		cache.log("cache poisoning: blob %s has sha256 %s", hash, actual)
 		return false
 	}
@@ -142,15 +151,17 @@ func (cache *cache) check(b []byte, hash string) bool {
 }
 
 func (cache *cache) readRemote(path string, limit int64) ([]byte, bool) {
-	res, getError := cache.client.Get(cache.store + path)
+	httpResponse, getError := cache.client.Get(cache.store + path)
 	if getError != nil {
 		return nil, false
 	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
+	// Ignored: the body is only read, and what was read is judged whole by its length and hash, so a failed close
+	// changes nothing this returns.
+	defer httpResponse.Body.Close()
+	if httpResponse.StatusCode != http.StatusOK {
 		return nil, false
 	}
-	content, readError := io.ReadAll(io.LimitReader(res.Body, limit+1))
+	content, readError := io.ReadAll(io.LimitReader(httpResponse.Body, limit+1))
 	return content, readError == nil && int64(len(content)) <= limit
 }
 
@@ -172,26 +183,26 @@ func (cache *cache) blob(hash string, limit int64) (body []byte, ok, poisoned bo
 	if cache.store == "" {
 		return nil, false, false
 	}
-	b, ok := cache.readRemote("/blobs/"+hash, limit)
-	if int64(len(b)) > limit {
+	remote, ok := cache.readRemote("/blobs/"+hash, limit)
+	if int64(len(remote)) > limit {
 		cache.log("cache poisoning: blob %s exceeds size limit %d", hash, limit)
 		return nil, false, true
 	}
 	if !ok {
 		return nil, false, false
 	}
-	if !cache.check(b, hash) {
+	if !cache.check(remote, hash) {
 		return nil, false, true
 	}
-	return b, true, false
+	return remote, true, false
 }
 
-func (cache *cache) get(req request) response {
-	out := response{ID: req.ID, Miss: true}
-	if len(req.ActionID) != sha256.Size {
+func (cache *cache) get(incoming request) response {
+	out := response{ID: incoming.ID, Miss: true}
+	if len(incoming.ActionID) != sha256.Size {
 		return out
 	}
-	action := hex.EncodeToString(req.ActionID)
+	action := hex.EncodeToString(incoming.ActionID)
 	namespaces := []string{"gocache"}
 	if cache.namespace != "gocache" {
 		namespaces = append(namespaces, "gocache-candidate")
@@ -211,7 +222,7 @@ func (cache *cache) get(req request) response {
 				}
 			} else {
 				var readError error
-				reference, readError = os.ReadFile(cache.refPath(ns, action))
+				reference, readError = os.ReadFile(cache.referencePath(ns, action))
 				if readError != nil {
 					continue
 				}
@@ -229,11 +240,16 @@ func (cache *cache) get(req request) response {
 					return out
 				}
 			} else {
-				rb, _ = os.ReadFile(cache.blobPath(hash))
-				if rb != nil && !cache.check(rb, hash) {
+				// A record this can't read is a miss on this reference, as one never written is.
+				var readError error
+				rb, readError = os.ReadFile(cache.blobPath(hash))
+				if readError != nil {
+					continue
+				}
+				if !cache.check(rb, hash) {
 					return out
 				}
-				ok = rb != nil
+				ok = true
 			}
 			if !ok {
 				continue
@@ -255,11 +271,16 @@ func (cache *cache) get(req request) response {
 					return out
 				}
 			} else {
-				body, _ = os.ReadFile(cache.blobPath(record.SHA256))
-				if body != nil && !cache.check(body, record.SHA256) {
+				// A body this can't read is a miss on this reference, as one never written is.
+				var readError error
+				body, readError = os.ReadFile(cache.blobPath(record.SHA256))
+				if readError != nil {
+					continue
+				}
+				if !cache.check(body, record.SHA256) {
 					return out
 				}
-				ok = body != nil
+				ok = true
 			}
 			if !ok || int64(len(body)) != record.Size {
 				continue
@@ -269,11 +290,14 @@ func (cache *cache) get(req request) response {
 					continue
 				}
 				if atomicFileError := atomicFile(cache.blobPath(hash), rb); atomicFileError == nil {
-					_ = atomicFile(cache.refPath(ns, action), []byte(hash))
+					// The answer stands without the local reference; the next get reads the store again.
+					if referenceError := atomicFile(cache.referencePath(ns, action), []byte(hash)); referenceError != nil {
+						cache.log("local ref: %v", referenceError)
+					}
 				}
 			}
 			return response{
-				ID:       req.ID,
+				ID:       incoming.ID,
 				OutputID: record.OutputID,
 				Size:     record.Size,
 				DiskPath: cache.blobPath(record.SHA256),
@@ -283,44 +307,51 @@ func (cache *cache) get(req request) response {
 	return out
 }
 
-func (cache *cache) upload(path string, b []byte) bool {
-	request, newRequestError := http.NewRequest(http.MethodPut, cache.writer+path, bytes.NewReader(b))
+func (cache *cache) upload(path string, body []byte) bool {
+	request, newRequestError := http.NewRequest(http.MethodPut, cache.writer+path, bytes.NewReader(body))
 	if newRequestError != nil {
 		cache.log("write: %v", newRequestError)
 		return false
 	}
 	request.Header.Set("Authorization", "Bearer "+cache.token)
-	res, requestError := cache.client.Do(request)
+	httpResponse, requestError := cache.client.Do(request)
 	if requestError != nil {
 		cache.log("write: %v", requestError)
 		return false
 	}
-	defer res.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
-	if res.StatusCode == 200 || res.StatusCode == 201 {
+	// Ignored: the status alone decides the write, so a body that fails to close changes nothing this returns.
+	defer httpResponse.Body.Close()
+	// Ignored: the body is drained only so the connection can carry the next write, and the status alone decides this
+	// one, so a drain that fails changes nothing this returns.
+	io.Copy(io.Discard, io.LimitReader(httpResponse.Body, 4096))
+	if httpResponse.StatusCode == 200 || httpResponse.StatusCode == 201 {
 		return true
 	}
-	if res.StatusCode == 409 && strings.HasPrefix(path, "/refs/") {
+	if httpResponse.StatusCode == 409 && strings.HasPrefix(path, "/refs/") {
 		cache.log("ref conflict: %s already holds a different record; keeping local entry", path)
 	} else {
-		cache.log("write %s: HTTP %d", path, res.StatusCode)
+		cache.log("write %s: HTTP %d", path, httpResponse.StatusCode)
 	}
 	return false
 }
 
-func (cache *cache) put(req request, body []byte) response {
-	out := response{ID: req.ID}
+func (cache *cache) put(incoming request, body []byte) response {
+	out := response{ID: incoming.ID}
 	hash := digest(body)
-	if len(req.ActionID) != sha256.Size ||
-		hex.EncodeToString(req.OutputID) != hash ||
-		req.BodySize != int64(len(body)) {
+	if len(incoming.ActionID) != sha256.Size ||
+		hex.EncodeToString(incoming.OutputID) != hash ||
+		incoming.BodySize != int64(len(body)) {
 		out.Err = "invalid put IDs or body size"
 		return out
 	}
-	record := record{OutputID: req.OutputID, Size: int64(len(body)), SHA256: hash}
-	rb, _ := json.Marshal(record)
+	record := record{OutputID: incoming.OutputID, Size: int64(len(body)), SHA256: hash}
+	rb, marshalError := json.Marshal(record)
+	if marshalError != nil {
+		// Invariant: a record holds only bytes, an integer and a string, each of which json always encodes.
+		panic(marshalError)
+	}
 	rh := digest(rb)
-	action := hex.EncodeToString(req.ActionID)
+	action := hex.EncodeToString(incoming.ActionID)
 	if atomicFileError := atomicFile(cache.blobPath(hash), body); atomicFileError != nil {
 		out.Err = atomicFileError.Error()
 		return out
@@ -328,7 +359,7 @@ func (cache *cache) put(req request, body []byte) response {
 	out.DiskPath = cache.blobPath(hash)
 	if atomicFileError := atomicFile(cache.blobPath(rh), rb); atomicFileError != nil {
 		cache.log("local record: %v", atomicFileError)
-	} else if atomicFileError = atomicFile(cache.refPath(cache.namespace, action), []byte(rh)); atomicFileError != nil {
+	} else if atomicFileError = atomicFile(cache.referencePath(cache.namespace, action), []byte(rh)); atomicFileError != nil {
 		cache.log("local ref: %v", atomicFileError)
 	}
 	if cache.store != "" && cache.token != "" && cache.upload("/blobs/"+hash, body) && cache.upload("/blobs/"+rh, rb) {
@@ -386,13 +417,13 @@ func serve(cache *cache, input io.Reader, output io.Writer) error {
 			}
 			return nextError
 		}
-		var req request
-		if decodeError := json.Unmarshal(line, &req); decodeError != nil {
+		var incoming request
+		if decodeError := json.Unmarshal(line, &incoming); decodeError != nil {
 			waitGroup.Wait()
 			return decodeError
 		}
 		var body []byte
-		if req.Command == "put" && req.BodySize > 0 {
+		if incoming.Command == "put" && incoming.BodySize > 0 {
 			line, nextError := next()
 			if nextError != nil && nextError != io.EOF {
 				waitGroup.Wait()
@@ -413,46 +444,47 @@ func serve(cache *cache, input io.Reader, output io.Writer) error {
 				}
 				cache.log(
 					"put %d abandoned mid-body by go: action %x, BodySize %d, %d base64 bytes arrived; dropped without a response",
-					req.ID,
-					req.ActionID,
-					req.BodySize,
+					incoming.ID,
+					incoming.ActionID,
+					incoming.BodySize,
 					arrived,
 				)
 				continue
 			} else {
 				waitGroup.Wait()
-				return fmt.Errorf("put %d: body is not a JSON string", req.ID)
+				return fmt.Errorf("put %d: body is not a JSON string", incoming.ID)
 			}
 		}
-		if req.Command == "close" {
+		if incoming.Command == "close" {
 			waitGroup.Wait()
-			send(response{ID: req.ID})
+			send(response{ID: incoming.ID})
 			return nil
 		}
 		slots <- struct{}{}
 		waitGroup.Add(1)
-		go func(req request, body []byte) {
+		go func(incoming request, body []byte) {
 			defer waitGroup.Done()
 			defer func() { <-slots }()
-			switch req.Command {
+			switch incoming.Command {
 			case "get":
-				send(cache.get(req))
+				send(cache.get(incoming))
 			case "put":
-				send(cache.put(req, body))
+				send(cache.put(incoming, body))
 			default:
-				send(response{ID: req.ID, Err: "unknown command"})
+				send(response{ID: incoming.ID, Err: "unknown command"})
 			}
-		}(req, body)
+		}(incoming, body)
 	}
 }
 
 func main() {
-	cache, err := newCache()
-	if err == nil {
-		err = serve(cache, os.Stdin, os.Stdout)
+	cache, runError := newCache()
+	if runError == nil {
+		runError = serve(cache, os.Stdin, os.Stdout)
 	}
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "adamic-gocacheprog:", err)
+	if runError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintln(os.Stderr, "adamic-gocacheprog:", runError)
 		os.Exit(1)
 	}
 }

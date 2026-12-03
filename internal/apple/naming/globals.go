@@ -11,17 +11,18 @@ func typeName(spelling, framework string) string {
 	name := normalize(spelling, true)
 	for _, global := range globalNames {
 		if name == normalize(global, true) {
-			if framework == "" {
+			owner := framework
+			if owner == "" {
 				// MapType predates the framework fact. Known namespaces supply its default.
-				for prefix, owner := range map[string]string{"NS": "Foundation", "UI": "UIKit", "CG": "CoreGraphics", "CF": "CoreFoundation", "CA": "QuartzCore", "AV": "AVFoundation"} {
+				for prefix, namespaceOwner := range map[string]string{"NS": "Foundation", "UI": "UIKit", "CG": "CoreGraphics", "CF": "CoreFoundation", "CA": "QuartzCore", "AV": "AVFoundation"} {
 					if strings.HasPrefix(spelling, prefix) {
-						framework = owner
+						owner = namespaceOwner
 						break
 					}
 				}
 			}
-			if framework != "" {
-				return normalize(framework, true) + name
+			if owner != "" {
+				return normalize(owner, true) + name
 			}
 		}
 	}

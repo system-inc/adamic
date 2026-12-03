@@ -40,6 +40,7 @@ func TestFixtures(test *testing.T) {
 	}
 	for _, path := range paths {
 		test.Run(filepath.Base(path), func(test *testing.T) {
+			test.Parallel()
 			program := lowered(test, path)
 			var output bytes.Buffer
 			if printError := split.Print(&output, split.Analyze(program)); printError != nil {

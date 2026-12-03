@@ -19,7 +19,7 @@ import (
 
 // sandboxed-job.sh keeps the kit's own files outside the tree it lays, so a walker that reads every file under $PWD
 // never meets them (internal/acheck read the cache's runtime.a as programs on CLI's J-0pmqbfg; Adamic's rule on
-// #qee4r6g). The build cache and the TypeScript copy go to LOOM_JOB_SCRATCH where the runner names one and to TMPDIR
+// #qee4r6g). The build cache and the TypeScript copy go to LOOM_JOB_SCRATCH where the runner names one and to `TMPDIR`
 // where it doesn't, and a scratch inside the tree is refused before the command.
 //
 // Mutants: ADAMIC_BUILD_CACHE_DIR exported under $PWD again (both outside cases red on the cache); the TypeScript copy
@@ -140,15 +140,15 @@ printf 'cache=%s\ncopy=%s\n' "$ADAMIC_BUILD_CACHE_DIR" "$ADAMIC_TYPESCRIPT_SOURC
 	}
 }
 
-// sandboxed-job.sh puts Go's work directory ($WORK, where every action of a build writes its scratch files) under
-// LOOM_JOB_SCRATCH where the runner names one. go makes it under GOTMPDIR, else TMPDIR, and a house box's TMPDIR is a
+// sandboxed-job.sh puts Go's work directory (`$WORK`, where every action of a build writes its scratch files) under
+// LOOM_JOB_SCRATCH where the runner names one. go makes it under `GOTMPDIR`, else `TMPDIR`, and a house box's `TMPDIR` is a
 // 16 GB /tmp held in memory, which stage1/cohere/markdownblocks' oracle builds filled while the job's scratch on the
-// data disk sat empty (J-3y63xbt, J-ramwydp; #7k79mkn). Where the runner names none, GOTMPDIR stays the caller's (unset
-// here) and go works under TMPDIR as before. The test sources the script in a temporary tree holding a module of one
-// empty main, runs a real `go build -work` there with GOTOOLCHAIN=local and nothing to fetch, and reads the WORK= line
+// data disk sat empty (J-3y63xbt, J-ramwydp; #7k79mkn). Where the runner names none, `GOTMPDIR` stays the caller's (unset
+// here) and go works under `TMPDIR` as before. The test sources the script in a temporary tree holding a module of one
+// empty main, runs a real `go build -work` there with `GOTOOLCHAIN=local` and nothing to fetch, and reads the `WORK=` line
 // go prints on stderr.
 //
-// Mutant: the GOTMPDIR export dropped (the scratch case red, its WORK under TMPDIR).
+// Mutant: the `GOTMPDIR` export dropped (the scratch case red, its `WORK` under `TMPDIR`).
 func TestSandboxedJobGivesGoTheScratchToWorkIn(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
@@ -193,7 +193,7 @@ go build -work -o "$TMPDIR/probe" .
 			if environment == nil {
 				environment = os.Environ()
 			}
-			// The caller's GOFLAGS, workspace, toolchain policy and shared cache (GOCACHEPROG, which may read a store
+			// The caller's `GOFLAGS`, workspace, toolchain policy and shared cache (`GOCACHEPROG`, which may read a store
 			// over HTTP) are left out, so the build reads its own module and the local release's standard library
 			// alone.
 			kept := make([]string, 0, len(environment)+8)
@@ -257,19 +257,19 @@ go build -work -o "$TMPDIR/probe" .
 	}
 }
 
-// sandboxed-job.sh gives the job's TMPDIR to the scratch's own tmp where the runner names LOOM_JOB_SCRATCH, made 0700
+// sandboxed-job.sh gives the job's `TMPDIR` to the scratch's own tmp where the runner names LOOM_JOB_SCRATCH, made 0700
 // and the job's, so every temporary directory a job makes lands on the scratch's disk: internal/native's
 // adamic-build-*, adamic-units-* and adamic-runtime-headers-* filled Lunatic's 16 GB /tmp held in memory while its
 // scratch sat nearly empty (J-54dascs; #7k79mkn). A scratch's tmp that resolves inside the tree keeps the caller's
-// TMPDIR and says so, and where the runner names no scratch TMPDIR stays the caller's. The test sources the script
-// twice in a temporary tree, under `umask 022`, makes a directory with mktemp -d between, and reads TMPDIR after each
-// source; TMPDIR is set outright, so both reads agree.
+// `TMPDIR` and says so, and where the runner names no scratch `TMPDIR` stays the caller's. The test sources the script
+// twice in a temporary tree, under `umask 022`, makes a directory with mktemp -d between, and reads `TMPDIR` after each
+// source; `TMPDIR` is set outright, so both reads agree.
 //
-// Mutants: the `export TMPDIR="$sandboxedJobTemporary"` line dropped (red on the scratch beside the tree, its TMPDIR the
+// Mutants: the `export TMPDIR="$sandboxedJobTemporary"` line dropped (red on the scratch beside the tree, its `TMPDIR` the
 // caller's); the `case` that refuses a path inside the tree dropped, so it always exports (red on the link into the
-// tree, its TMPDIR the link); `chmod 0700` dropped (red on the scratch beside the tree's mode, since `umask 022` leaves
+// tree, its `TMPDIR` the link); `chmod 0700` dropped (red on the scratch beside the tree's mode, since `umask 022` leaves
 // mkdir's 0755); the chmod moved ahead of the refusal (red on the link into the tree, whose inside turns 0700); the
-// XDG_CACHE_HOME export dropped (red on both scratch cases, whose user cache would be HOME's on /tmp).
+// XDG_CACHE_HOME export dropped (red on both scratch cases, whose user cache would be `HOME`'s on /tmp).
 func TestSandboxedJobGivesTheScratchItsTemporaryDirectory(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
@@ -279,7 +279,7 @@ func TestSandboxedJobGivesTheScratchItsTemporaryDirectory(test *testing.T) {
 	for _, testCase := range []struct {
 		name string
 		// scratch names LOOM_JOB_SCRATCH; linked makes the scratch's tmp a link to a directory inside the tree before
-		// the source; stays is what the output says where TMPDIR stays the caller's, or "" where nothing says it stays.
+		// the source; stays is what the output says where `TMPDIR` stays the caller's, or "" where nothing says it stays.
 		scratch bool
 		linked  bool
 		stays   string
@@ -359,7 +359,7 @@ printf 'xdg=%s\n' "${XDG_CACHE_HOME-unset}"
 				}
 			}
 			// The user cache (Go's build cache among it) is the scratch's wherever the runner names one, whatever
-			// TMPDIR did.
+			// `TMPDIR` did.
 			wantCache := "unset"
 			if testCase.scratch {
 				wantCache = filepath.Join(scratch, "cache")
@@ -793,7 +793,7 @@ sandboxed_git && echo "sandboxed_git=ok"`)
 }
 
 // sandboxed_repositories lays each submodule as a repository at its pin from the files the runner laid and its
-// manifest, .tracked/<path>/{HEAD,commit,files}, and proves the pin rather than taking the manifest's word (Operations
+// manifest, `.tracked/<path>/{HEAD,commit,files}`, and proves the pin rather than taking the manifest's word (Operations
 // on
 // #52cxm6c): the gitlink in the parent's index, the commit object hashing to it, and the laid files writing its tree.
 // The test makes a stand-in tree as the runner lays one: a .git whose index holds sub's gitlink, sub's files and those
@@ -806,10 +806,10 @@ sandboxed_git && echo "sandboxed_git=ok"`)
 //
 // Mutants: the info/attributes line dropped (red on the trees laid as they were: sub's CRLF blob is added as LF, so its
 // tree isn't the pin's); the commit's hash check taken out (`[ "$made" = "$gitlink" ] ||` and its refusal made `:`, red
-// on the forged commit, which then refuses only at HEAD, saying something else); the pin read from .tracked/<path>/HEAD
+// on the forged commit, which then refuses only at `HEAD`, saying something else); the pin read from `.tracked/<path>/HEAD`
 // rather than from the parent's index (`gitlink=$(head -c 64 "$manifest/HEAD")` after the gitlink's refusal, red on the
 // .tracked naming another commit, which is then laid); the tree check taken out (`[ "$built" = "$tree" ] ||` and its
-// refusal made `:`, red on both changed files, which then refuse only at git status, whose HEAD names a tree the
+// refusal made `:`, red on both changed files, which then refuse only at git status, whose `HEAD` names a tree the
 // repository lacks, saying something else); the gitlinks-first update-index step taken out (red on the trees laid as
 // they were, but before the index's assertion: inner's files go in as sub's own, and the tree check refuses first, so
 // no mutant that leaves that check reaches the assertion, which holds the shape lay.sh's repository has).
@@ -1080,7 +1080,7 @@ type standInPins struct {
 
 // layStandInTree makes, under directory, a tree as the runner lays a sandboxed job's: its own .git, a commit whose
 // index holds the gitlink sub, the files of sub's pin and of inner's inside it unpacked from git archive, and
-// .tracked/<path>/{HEAD,commit,files} for each. sub's pin is its second commit, which differs from its first (other)
+// `.tracked/<path>/{HEAD,commit,files}` for each. sub's pin is its second commit, which differs from its first (other)
 // in a.txt alone.
 func layStandInTree(test *testing.T, directory string) (string, standInPins) {
 	test.Helper()
@@ -1148,7 +1148,7 @@ func layStandInTree(test *testing.T, directory string) (string, standInPins) {
 }
 
 // writeTracked writes .tracked/<path> in tree as the runner's writeManifest does, each file git's own output byte for
-// byte from repository: HEAD naming head, and the commit object and listing of commit.
+// byte from repository: `HEAD` naming head, and the commit object and listing of commit.
 func writeTracked(test *testing.T, tree, path, repository, head, commit string) {
 	test.Helper()
 	at := filepath.Join(tree, ".tracked", filepath.FromSlash(path))
@@ -1174,33 +1174,33 @@ func unpackStandInArchive(test *testing.T, repository, commit, directory string)
 	}
 	reader := tar.NewReader(bytes.NewReader(standInGitBytes(test, repository, "archive", "--format=tar", commit)))
 	for {
-		header, err := reader.Next()
-		if err == io.EOF {
+		header, unpackError := reader.Next()
+		if unpackError == io.EOF {
 			return
 		}
-		if err != nil {
-			test.Fatal(err)
+		if unpackError != nil {
+			test.Fatal(unpackError)
 		}
 		target := filepath.Join(directory, filepath.FromSlash(header.Name))
 		switch header.Typeflag {
 		case tar.TypeDir:
-			err = os.MkdirAll(target, 0o755)
+			unpackError = os.MkdirAll(target, 0o755)
 		case tar.TypeReg:
 			var content []byte
-			if content, err = io.ReadAll(reader); err == nil {
-				if err = os.MkdirAll(filepath.Dir(target), 0o755); err == nil {
-					err = os.WriteFile(target, content, os.FileMode(header.Mode)&0o777)
+			if content, unpackError = io.ReadAll(reader); unpackError == nil {
+				if unpackError = os.MkdirAll(filepath.Dir(target), 0o755); unpackError == nil {
+					unpackError = os.WriteFile(target, content, os.FileMode(header.Mode)&0o777)
 				}
 			}
 		case tar.TypeSymlink:
-			if err = os.MkdirAll(filepath.Dir(target), 0o755); err == nil {
-				err = os.Symlink(header.Linkname, target)
+			if unpackError = os.MkdirAll(filepath.Dir(target), 0o755); unpackError == nil {
+				unpackError = os.Symlink(header.Linkname, target)
 			}
 		case tar.TypeXGlobalHeader:
 			// git archive's pax header, naming the commit, is no member to lay
 		}
-		if err != nil {
-			test.Fatalf("unpacking %s of %s at %s: %v", header.Name, repository, commit, err)
+		if unpackError != nil {
+			test.Fatalf("unpacking %s of %s at %s: %v", header.Name, repository, commit, unpackError)
 		}
 	}
 }
@@ -1250,8 +1250,8 @@ func standInGitBytes(test *testing.T, directory string, arguments ...string) []b
 // (#nodecache): a lay file for the runner's repository and commit, naming the laid cache at its one path, whose goSums
 // are the tree's go.sum and go.work.sum files exactly, each with its sha256. The lay is found by the name the cache
 // gives it, the hex sha256 of the repository, a newline and the commit, in a lays/ of mode 0711, and a file at the old
-// per-repository path is never read. Every other case keeps the image's GOMODCACHE and says why,
-// a lay that doesn't parse included, and the preamble still returns 0. GOPROXY, GOSUMDB and GOFLAGS are the image's in
+// per-repository path is never read. Every other case keeps the image's `GOMODCACHE` and says why,
+// a lay that doesn't parse included, and the preamble still returns 0. `GOPROXY`, `GOSUMDB` and `GOFLAGS` are the image's in
 // every case. The test sources the script in a temporary tree with two go.sum files (one in a submodule) and a root
 // go.work.sum, and decoys under the .git directories the walk skips, beside a temporary lays directory and laid cache.
 //

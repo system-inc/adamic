@@ -37,11 +37,11 @@ func Admission() []string { return slices.Clone(admission) }
 // Consumer guards judge their projections against this snapshot; the exact-output
 // guard alone compares the snapshot with the live compiler links.
 func InputsFor(roots []string) ([]string, error) {
-	roots = orderedSet(roots)
+	ordered := orderedSet(roots)
 	for _, set := range generatedInputs {
-		if slices.Equal(roots, set.roots) {
+		if slices.Equal(ordered, set.roots) {
 			return slices.Clone(set.inputs), nil
 		}
 	}
-	return nil, fmt.Errorf("no generated compiler inputs for roots %v", roots)
+	return nil, fmt.Errorf("no generated compiler inputs for roots %v", ordered)
 }

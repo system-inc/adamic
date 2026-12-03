@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -194,6 +195,7 @@ func TestHostConfigurationScriptReaders(test *testing.T) {
 	test.Parallel()
 	for _, command := range [][]string{{"python3", "-B", "test_readers.py", "-v"}, {"node", "readers_test.cjs"}} {
 		test.Run(command[0], func(test *testing.T) {
+			test.Parallel()
 			timeoutContext, cancel := context.WithTimeout(test.Context(), 20*time.Second)
 			defer cancel()
 			osCommand := exec.CommandContext(timeoutContext, command[0], command[1:]...)
@@ -296,8 +298,8 @@ func TestHostConfigurationScriptProbes(test *testing.T) {
 		test.Fatal(lookPathError)
 	}
 	scripts := []struct {
-		binary string
-		args   []string
+		binary    string
+		arguments []string
 	}{
 		{"python3", []string{"-B", "-c", `import json,sys,os
 from configuration import node_for
@@ -316,6 +318,7 @@ for i in range(2):
 	for _, script := range scripts {
 		for _, mode := range []string{"stock", "success", "failure"} {
 			test.Run(script.binary+"/"+mode, func(test *testing.T) {
+				test.Parallel()
 				selected := node
 				calls := filepath.Join(test.TempDir(), "calls")
 				if mode != "stock" {
@@ -327,7 +330,7 @@ for i in range(2):
 					text := fmt.Sprintf("#!/bin/sh\necho probe >> '%s'\necho '%s'\n", calls, line)
 					writeExecutable(test, selected, text)
 				}
-				command := exec.Command(script.binary, script.args...)
+				command := exec.Command(script.binary, script.arguments...)
 				command.Stdin = bytes.NewReader(data)
 				command.Env = append(os.Environ(), switchName+"="+selected, "PROBE_TEST_MODE="+mode)
 				out, combinedOutputError := command.CombinedOutput()
@@ -359,14 +362,17 @@ for i in range(2):
 
 // writeExecutable writes a script the test then executes. A parallel test's fork
 // inherits every descriptor open at that moment until its child execs, and an exec of
-// a file still open for writing fails with ETXTBSY. So forks are held off until the
+// a file still open for writing fails with `ETXTBSY`. So forks are held off until the
 // writable descriptor is closed; a rename alone keeps the same inode.
 func writeExecutable(test *testing.T, path, script string) {
 	test.Helper()
 	var temporary string
 	defer func() {
-		if temporary != "" {
-			os.Remove(temporary)
+		if temporary == "" {
+			return
+		}
+		if removeError := os.Remove(temporary); removeError != nil {
+			test.Error(removeError)
 		}
 	}()
 	func() {
@@ -378,12 +384,10 @@ func writeExecutable(test *testing.T, path, script string) {
 		}
 		temporary = file.Name()
 		if _, writeStringError := file.WriteString(script); writeStringError != nil {
-			file.Close()
-			test.Fatal(writeStringError)
+			test.Fatal(errors.Join(writeStringError, file.Close()))
 		}
 		if chmodError := file.Chmod(0o700); chmodError != nil {
-			file.Close()
-			test.Fatal(chmodError)
+			test.Fatal(errors.Join(chmodError, file.Close()))
 		}
 		if closeError := file.Close(); closeError != nil {
 			test.Fatal(closeError)

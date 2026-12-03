@@ -8,6 +8,7 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -86,7 +87,7 @@ func goFiles(root string, visit func(string, *ast.File) error) error {
 
 // Registration and definition are joined by package directory and variable name. An id
 // merely mentioned in a cohere test or policy message is not a registered rule.
-func cohereIDs(root string) (map[string]bool, error) {
+func cohereIds(root string) (map[string]bool, error) {
 	data, readError := os.ReadFile(filepath.Join(root, "cohere/internal/lint/configuration/sets/adamic.json"))
 	if readError != nil {
 		return nil, fmt.Errorf("read cohere adamic set (initialize submodules): %w", readError)
@@ -164,8 +165,8 @@ func cohereIDs(root string) (map[string]bool, error) {
 			if !ok || selector.Sel.Name != "Register" {
 				return true
 			}
-			for _, arg := range call.Args {
-				literal, ok := arg.(*ast.CompositeLit)
+			for _, argument := range call.Args {
+				literal, ok := argument.(*ast.CompositeLit)
 				if !ok {
 					continue
 				}
@@ -215,36 +216,38 @@ func stringValue(expression ast.Expr) (string, bool) {
 	return resolvedString(expression, map[*ast.Object]bool{})
 }
 
+// resolvedString follows an identifier to the value its declaration gives it. visiting is the identifiers already
+// being followed, which a cycle would reach again; each step passes on its own copy, so the caller's stays as it was.
 func resolvedString(expression ast.Expr, visiting map[*ast.Object]bool) (string, bool) {
-	switch value := expression.(type) {
+	switch typed := expression.(type) {
 	case *ast.Ident:
-		if value.Obj == nil || visiting[value.Obj] {
+		if typed.Obj == nil || visiting[typed.Obj] {
 			return "", false
 		}
-		declaration, ok := value.Obj.Decl.(*ast.ValueSpec)
+		declaration, ok := typed.Obj.Decl.(*ast.ValueSpec)
 		if !ok {
 			return "", false
 		}
-		visiting[value.Obj] = true
-		defer delete(visiting, value.Obj)
+		followed := maps.Clone(visiting)
+		followed[typed.Obj] = true
 		for index, name := range declaration.Names {
-			if name.Name == value.Name && index < len(declaration.Values) {
-				return resolvedString(declaration.Values[index], visiting)
+			if name.Name == typed.Name && index < len(declaration.Values) {
+				return resolvedString(declaration.Values[index], followed)
 			}
 		}
 	case *ast.BasicLit:
-		if value.Kind == token.STRING {
-			text, unquoteError := strconv.Unquote(value.Value)
+		if typed.Kind == token.STRING {
+			text, unquoteError := strconv.Unquote(typed.Value)
 			return text, unquoteError == nil
 		}
 	case *ast.BinaryExpr:
-		if value.Op == token.ADD {
-			left, lok := resolvedString(value.X, visiting)
-			right, rok := resolvedString(value.Y, visiting)
+		if typed.Op == token.ADD {
+			left, lok := resolvedString(typed.X, visiting)
+			right, rok := resolvedString(typed.Y, visiting)
 			return left + right, lok && rok
 		}
 	case *ast.ParenExpr:
-		return resolvedString(value.X, visiting)
+		return resolvedString(typed.X, visiting)
 	}
 	return "", false
 }
@@ -359,9 +362,9 @@ func checkMirrors(root string) ([]string, error) {
 	if sourceHeadersError != nil {
 		return nil, sourceHeadersError
 	}
-	ids, cohereIDsError := cohereIDs(root)
-	if cohereIDsError != nil {
-		return nil, cohereIDsError
+	ids, cohereIdsError := cohereIds(root)
+	if cohereIdsError != nil {
+		return nil, cohereIdsError
 	}
 	data, readError := os.ReadFile(filepath.Join(root, "internal/dry/testdata/cohere-mirrors.json"))
 	if readError != nil {

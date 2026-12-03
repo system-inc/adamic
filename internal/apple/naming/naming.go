@@ -5,6 +5,7 @@ package naming
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -91,7 +92,7 @@ type Declaration struct {
 	// KeepNeedlessWords is Swift's conflict rule: a method whose omitted name would collide with
 	// a sibling's keeps its words (NSArrayController's addObject: beside add:).
 	KeepNeedlessWords bool
-	Getter            string // a property's getter selector, including a BOOL is-prefixed getter
+	Getter            string // a property's getter selector, including a `BOOL` is-prefixed getter
 	Setter            string
 	// AccessorProperty joins getter/setter declarations to a property. Such
 	// accessors are emitted through the property, not independently by Build.
@@ -203,7 +204,7 @@ func Name(declaration Declaration) (Output, error) {
 		}
 		keys := map[string]bool{}
 		for index, parameter := range declaration.Parameters {
-			typ, mapTypeError := MapType(parameter.Type)
+			parameterType, mapTypeError := MapType(parameter.Type)
 			if mapTypeError != nil {
 				return Output{}, fmt.Errorf("%s parameter %d: %w", declaration.Name, index, mapTypeError)
 			}
@@ -215,9 +216,9 @@ func Name(declaration Declaration) (Output, error) {
 					key = fmt.Sprintf("argument%d", index+1)
 				}
 			}
-			arg := Argument{Index: index, SwiftLabel: label, Name: key, Type: typ}
+			argument := Argument{Index: index, SwiftLabel: label, Name: key, Type: parameterType}
 			if (index == 0 && label == "_") || declaration.Kind == CFunction {
-				layout.Positional = append(layout.Positional, arg)
+				layout.Positional = append(layout.Positional, argument)
 			} else {
 				if label == "_" {
 					return Output{}, fmt.Errorf(
@@ -230,7 +231,7 @@ func Name(declaration Declaration) (Output, error) {
 					return Output{}, fmt.Errorf("%s: duplicate or invalid options key %q", declaration.Name, key)
 				}
 				keys[key] = true
-				layout.Options = append(layout.Options, arg)
+				layout.Options = append(layout.Options, argument)
 			}
 		}
 		result.Arguments = layout
@@ -238,7 +239,7 @@ func Name(declaration Declaration) (Output, error) {
 			!layout.Constructor &&
 			contains(declaration.TakenNames, result.Name) {
 			if len(layout.Options) > 0 {
-				foldFirstLabel(&result, declaration)
+				result = foldFirstLabel(result, declaration)
 			} else if !declaration.KeepNeedlessWords {
 				// With no label to fold, Swift's conflict rule: keep the words omission dropped,
 				// when that frees the name (NSControl's drawCell: beside NSView's drawRect:, both
@@ -272,16 +273,21 @@ func Name(declaration Declaration) (Output, error) {
 // NSControl's cell, by their labels, and a class member can't, so the
 // first label joins the name and its argument becomes positional, Objective-C's own reading
 // (abbreviationForDate: is abbreviationFor(date), isValidDateInCalendar: is isValidDateIn(calendar)).
-func foldFirstLabel(result *Output, declaration Declaration) {
-	layout := result.Arguments
-	first := layout.Options[0]
-	result.Name += normalize(first.SwiftLabel, true)
+// It returns the folded output and its own layout, leaving result's as they were.
+func foldFirstLabel(result Output, declaration Declaration) Output {
+	folded := result
+	first := result.Arguments.Options[0]
+	folded.Name += normalize(first.SwiftLabel, true)
 	first.Name = normalize(declaration.Parameters[first.Index].Name, false)
 	if first.Name == "" {
 		first.Name = fmt.Sprintf("argument%d", first.Index+1)
 	}
-	layout.Positional = append(layout.Positional, first)
-	layout.Options = layout.Options[1:]
+	folded.Arguments = &Layout{
+		Constructor: result.Arguments.Constructor,
+		Positional:  append(slices.Clone(result.Arguments.Positional), first),
+		Options:     slices.Clone(result.Arguments.Options[1:]),
+	}
+	return folded
 }
 func contains(names []string, name string) bool {
 	for _, candidate := range names {
@@ -295,29 +301,29 @@ func contains(names []string, name string) bool {
 // MapType refuses unknown pointer shapes rather than claiming they are objects.
 // Unspecified reference nullability is deliberately nullable. Scalar values
 // cannot be null unless explicitly marked nullable.
-func MapType(t Type) (string, error) {
-	if t.Nullability != Unspecified && t.Nullability != Nonnull && t.Nullability != Nullable {
-		return "", fmt.Errorf("invalid nullability %q", t.Nullability)
+func MapType(written Type) (string, error) {
+	if written.Nullability != Unspecified && written.Nullability != Nonnull && written.Nullability != Nullable {
+		return "", fmt.Errorf("invalid nullability %q", written.Nullability)
 	}
-	text := strings.TrimSpace(t.Spelling)
-	for _, q := range []string{"const ", "volatile ", "_Nonnull", "_Nullable", "__nonnull", "__nullable"} {
-		text = strings.TrimSpace(strings.ReplaceAll(text, q, ""))
+	text := strings.TrimSpace(written.Spelling)
+	for _, qualifier := range []string{"const ", "volatile ", "_Nonnull", "_Nullable", "__nonnull", "__nullable"} {
+		text = strings.TrimSpace(strings.ReplaceAll(text, qualifier, ""))
 	}
-	if t.Function != nil {
-		args := make([]string, len(t.Function.Parameters))
-		for index, parameter := range t.Function.Parameters {
+	if written.Function != nil {
+		arguments := make([]string, len(written.Function.Parameters))
+		for index, parameter := range written.Function.Parameters {
 			mapped, mapTypeError := MapType(parameter)
 			if mapTypeError != nil {
 				return "", mapTypeError
 			}
-			args[index] = fmt.Sprintf("argument%d: %s", index+1, mapped)
+			arguments[index] = fmt.Sprintf("argument%d: %s", index+1, mapped)
 		}
-		result, mapTypeError := MapType(t.Function.Result)
+		result, mapTypeError := MapType(written.Function.Result)
 		if mapTypeError != nil {
 			return "", mapTypeError
 		}
-		name := "(" + strings.Join(args, ", ") + ") => " + result
-		if t.Nullability != Nonnull {
+		name := "(" + strings.Join(arguments, ", ") + ") => " + result
+		if written.Nullability != Nonnull {
 			name = "(" + name + ") | null"
 		}
 		return name, nil
@@ -334,7 +340,7 @@ func MapType(t Type) (string, error) {
 		name = "void"
 	case "id":
 		name = "unknown"
-		t.Reference = true
+		written.Reference = true
 	case "instancetype":
 		return "", fmt.Errorf("instancetype needs a resolved concrete object type")
 	case "NSString":
@@ -344,33 +350,33 @@ func MapType(t Type) (string, error) {
 		name = "string"
 	default:
 		if !identifier(base) {
-			return "", fmt.Errorf("unsupported type spelling %q", t.Spelling)
+			return "", fmt.Errorf("unsupported type spelling %q", written.Spelling)
 		}
-		if pointer && !t.Object {
-			return "", fmt.Errorf("unknown object pointer %q", t.Spelling)
+		if pointer && !written.Object {
+			return "", fmt.Errorf("unknown object pointer %q", written.Spelling)
 		}
-		name = typeName(base, t.Framework)
+		name = typeName(base, written.Framework)
 	}
 	if pointer && (name == "number" || name == "boolean" || name == "void") {
-		return "", fmt.Errorf("unsupported scalar pointer %q", t.Spelling)
+		return "", fmt.Errorf("unsupported scalar pointer %q", written.Spelling)
 	}
-	if len(t.OptionCases) > 0 {
+	if len(written.OptionCases) > 0 {
 		if pointer {
 			return "", fmt.Errorf("option set cannot be a pointer")
 		}
-		literals := make([]string, len(t.OptionCases))
+		literals := make([]string, len(written.OptionCases))
 		seen := map[string]bool{}
-		for index, optionCase := range t.OptionCases {
-			n := normalize(optionCase, true)
-			if !identifier(n) || seen[n] {
+		for index, optionCase := range written.OptionCases {
+			normalized := normalize(optionCase, true)
+			if !identifier(normalized) || seen[normalized] {
 				return "", fmt.Errorf("empty or colliding option literal %q", optionCase)
 			}
-			seen[n] = true
-			literals[index] = "'" + n + "'"
+			seen[normalized] = true
+			literals[index] = "'" + normalized + "'"
 		}
 		name = "readonly (" + strings.Join(literals, " | ") + ")[]"
 	}
-	if name != "void" && (t.Nullability == Nullable || ((pointer || t.Reference) && t.Nullability == Unspecified)) {
+	if name != "void" && (written.Nullability == Nullable || ((pointer || written.Reference) && written.Nullability == Unspecified)) {
 		name += " | null"
 	}
 	return name, nil
@@ -509,7 +515,7 @@ func Build(declarations []Declaration) (Surface, error) {
 // pair names two colliding originals in sorted order.
 func pair(left, right string) string {
 	if right < left {
-		left, right = right, left
+		return right + " and " + left
 	}
 	return left + " and " + right
 }

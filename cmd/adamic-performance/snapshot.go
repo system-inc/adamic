@@ -155,7 +155,7 @@ func (list programs) lookup(name string) (program, bool) {
 
 // MarshalJSON writes the programs as one object, keyed by name in their order.
 func (list programs) MarshalJSON() ([]byte, error) {
-	return orderedObject(len(list), func(index int) (string, any) { return list[index].Name, list[index].Program })
+	return orderedObject(len(list), func(index int) (string, program) { return list[index].Name, list[index].Program })
 }
 
 // UnmarshalJSON reads the object of programs in the order it holds them (readOrderedObject).
@@ -197,7 +197,7 @@ func (list executions) lookup(name string) (execution, bool) {
 
 // MarshalJSON writes the executions as one object, keyed by name in their order.
 func (list executions) MarshalJSON() ([]byte, error) {
-	return orderedObject(len(list), func(index int) (string, any) { return list[index].Name, list[index].Execution })
+	return orderedObject(len(list), func(index int) (string, execution) { return list[index].Name, list[index].Execution })
 }
 
 // UnmarshalJSON reads the object of executions in the order it holds them (readOrderedObject).
@@ -220,7 +220,7 @@ func (list *executions) UnmarshalJSON(data []byte) error {
 
 // orderedObject writes count entries as one object, each keyed by its name in their order, entry giving the index'th
 // one's name and value.
-func orderedObject(count int, entry func(index int) (string, any)) ([]byte, error) {
+func orderedObject[Value any](count int, entry func(index int) (string, Value)) ([]byte, error) {
 	var buffer bytes.Buffer
 	buffer.WriteByte('{')
 	for index := range count {
@@ -277,7 +277,7 @@ func readOrderedObject(data []byte, read func(name string, decoder *json.Decoder
 
 // encodeCompact is value as JSON with < > and & as they are: encoding/json's default escapes them, and generatedPath
 // would read <generated>.
-func encodeCompact(value any) ([]byte, error) {
+func encodeCompact[Value any](value Value) ([]byte, error) {
 	var buffer bytes.Buffer
 	encoder := json.NewEncoder(&buffer)
 	encoder.SetEscapeHTML(false)

@@ -29,7 +29,6 @@ func typedArrayDecision(test *testing.T, source string) split.Function {
 func TestTypedArraySieveIsWasmEligible(test *testing.T) {
 	test.Parallel()
 	program := lowered(test, "../../workers/compute/handler.a")
-	var reads, writes bool
 	// The real sieve is the regression fixture, with a scalar crossing signature.
 	for _, decision := range split.Analyze(program) {
 		if decision.Name == "primes" {
@@ -38,7 +37,7 @@ func TestTypedArraySieveIsWasmEligible(test *testing.T) {
 			}
 			function := program.Functions[decision.Index]
 			// Lowering represents element access using the existing array operations.
-			inspectTypedIndices(function.Body, &reads, &writes)
+			reads, writes := inspectTypedIndices(function.Body)
 			if !reads || !writes {
 				test.Fatalf("sieve lacks ArrayIndex/SetIndex: read=%t write=%t", reads, writes)
 			}
@@ -48,28 +47,38 @@ func TestTypedArraySieveIsWasmEligible(test *testing.T) {
 	test.Fatal("primes missing")
 }
 
-// inspectTypedIndices checks the sieve's structured loops for the existing index nodes.
-func inspectTypedIndices(body []ir.Statement, reads, writes *bool) {
+// inspectTypedIndices checks the sieve's structured loops for the existing index nodes: whether they read a typed
+// array's element in a condition, and whether they write one.
+func inspectTypedIndices(body []ir.Statement) (reads, writes bool) {
 	for _, statement := range body {
+		var innerReads bool
+		var innerWrites bool
 		switch node := statement.(type) {
 		case ir.SetIndex:
-			if node.Array.Type().IsTypedArray() {
-				*writes = true
-			}
+			innerWrites = node.Array.Type().IsTypedArray()
 		case ir.If:
 			if binary, ok := node.Condition.(ir.Binary); ok {
 				if index, ok := binary.Left.(ir.ArrayIndex); ok && index.Array.Type().IsTypedArray() {
-					*reads = true
+					innerReads = true
 				}
 			}
-			inspectTypedIndices(node.Then, reads, writes)
-			inspectTypedIndices(node.Else, reads, writes)
+			thenReads, thenWrites := inspectTypedIndices(node.Then)
+			elseReads, elseWrites := inspectTypedIndices(node.Else)
+			innerReads = innerReads || thenReads || elseReads
+			innerWrites = thenWrites || elseWrites
 		case ir.Loop:
-			inspectTypedIndices(node.Body, reads, writes)
+			innerReads, innerWrites = inspectTypedIndices(node.Body)
 		case ir.Block:
-			inspectTypedIndices(node.Body, reads, writes)
+			innerReads, innerWrites = inspectTypedIndices(node.Body)
+		case ir.AllocateEnvironment, ir.Assign, ir.Break, ir.Continue, ir.Debugger, ir.Declare, ir.Evaluate, ir.ForOf,
+			ir.Labeled, ir.Panic, ir.Return, ir.SetProperty, ir.SourceLine, ir.Switch, ir.Throw, ir.Try, ir.WriteLine:
+			// The sieve's index nodes sit in a write, a condition, or a loop's or a block's body, so none is looked for
+			// anywhere else.
 		}
+		reads = reads || innerReads
+		writes = writes || innerWrites
 	}
+	return reads, writes
 }
 
 func TestTypedArrayCopiesDoNotAliasSource(test *testing.T) {
@@ -100,6 +109,7 @@ func TestTypedArrayUnreviewedOperationsStayImpure(test *testing.T) {
 		{"TypedArraySort", "values.sort()"}, {"TypedArraySet", "values.set(new Uint8Array(2))"},
 	} {
 		test.Run(row.operation, func(test *testing.T) {
+			test.Parallel()
 			decision := typedArrayDecision(
 				test,
 				`export function tested(n: number): number { const values = new Uint8Array(n); `+

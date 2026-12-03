@@ -61,7 +61,9 @@ func tsgo_go_create(config C.tsgo_view, files *C.tsgo_view, count C.size_t, hand
 	if programs.next == (1<<53)-1 {
 		return failed(error, C.TSGO_HANDLE, "handle space exhausted")
 	}
-	startProfile()
+	if profileError := startProfile(); profileError != nil {
+		return failed(error, C.TSGO_CHECKER, profileError)
+	}
 	programs.next++
 	programs.live[programs.next] = program
 	*handle = C.tsgo_handle(programs.next)

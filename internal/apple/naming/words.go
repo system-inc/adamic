@@ -29,9 +29,9 @@ func digit(character byte) bool { return character >= '0' && character <= '9' }
 
 // words ports camel_case::WordIterator::computeNextPosition from
 // swift/lib/Basic/StringExtras.cpp at f79ab15f11ffea6cad859da22b17da6cd9252167
-// (swift-6.0-RELEASE). Changed to return Go slices instead of LLVM iterators.
+// (`swift-6.0-RELEASE`). Changed to return Go slices instead of LLVM iterators.
 // Copyright (c) 2014 - 2017 Apple Inc. and the Swift project authors.
-// Apache-2.0 WITH Swift-exception; see THIRD_PARTY_NOTICES.md.
+// `Apache-2.0 WITH Swift-exception`; see THIRD_PARTY_NOTICES.md.
 func words(text string) []string {
 	var result []string
 	for start := 0; start < len(text); {
@@ -68,7 +68,7 @@ func words(text string) []string {
 }
 
 // Adamic recognizes adjacent initialisms within an uppercase run. Swift's word
-// iterator deliberately treats HTTPURL as one word; splitting it is rule 3.
+// iterator deliberately treats `HTTPURL` as one word; splitting it is rule 3.
 var acronyms = []string{
 	"HTTPS",
 	"HTTP",
@@ -120,24 +120,23 @@ func adamicWords(text string) []string {
 	return out
 }
 func normalize(text string, pascal bool) string {
-	text = dropPrefix(text)
-	ws := adamicWords(text)
-	for index, w := range ws {
-		w = strings.ToLower(w)
-		if full, ok := expansions[w]; ok && (w != "id" || index == len(ws)-1) {
-			w = strings.ToLower(full)
+	ws := adamicWords(dropPrefix(text))
+	for index, word := range ws {
+		word = strings.ToLower(word)
+		if full, ok := expansions[word]; ok && (word != "id" || index == len(ws)-1) {
+			word = strings.ToLower(full)
 		}
 		if index > 0 || pascal {
-			w = strings.ToUpper(w[:1]) + w[1:]
+			word = strings.ToUpper(word[:1]) + word[1:]
 		}
-		ws[index] = w
+		ws[index] = word
 	}
 	return strings.Join(ws, "")
 }
 func kebab(text string) string {
 	ws := adamicWords(text)
-	for index, w := range ws {
-		ws[index] = strings.ToLower(w)
+	for index, word := range ws {
+		ws[index] = strings.ToLower(word)
 	}
 	return strings.Join(ws, "-")
 }

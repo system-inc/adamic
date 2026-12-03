@@ -1,6 +1,10 @@
 package fresh
 
-import "github.com/system-inc/adamic/internal/ir"
+import (
+	"fmt"
+
+	"github.com/system-inc/adamic/internal/ir"
+)
 
 // Lowering admits numeric bytes and immutable strings only. These operations
 // cannot capture a user reference or call user code. Hash.update returns its
@@ -23,7 +27,7 @@ func (analysis *analysis) nodeBufferCall(call ir.NodeBufferCall) value {
 		}
 		return value{}
 	default:
-		analysis.unknown(call)
+		analysis.unknown(fmt.Sprintf("%T", call))
 		return analysis.call(analysis.operands(call), call.Type())
 	}
 }

@@ -428,10 +428,11 @@ func judge(expect string, code int, stderr string) string {
 // stable is how a program broke as known.txt holds it: the same on every box, the repository's absolute path, which
 // adamic names in its first line, taken off.
 func stable(why, root string) string {
+	trimmed := why
 	for _, prefix := range []string{root + string(filepath.Separator), resolved(root) + string(filepath.Separator)} {
-		why = strings.ReplaceAll(why, prefix, "")
+		trimmed = strings.ReplaceAll(trimmed, prefix, "")
 	}
-	return why
+	return trimmed
 }
 
 // resolved is a path with every link on it followed, or the path itself when it can't be.
@@ -448,6 +449,8 @@ func readKnown(path string) (map[string]string, error) {
 	if openError != nil {
 		return nil, openError
 	}
+	// Ignored: the file is only read, and the scanner's error says whether the read was whole, so a failed close
+	// changes nothing this returns.
 	defer file.Close()
 	known := map[string]string{}
 	scanner := bufio.NewScanner(file)

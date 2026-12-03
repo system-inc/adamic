@@ -103,9 +103,9 @@ func (census Census) Findings() ([]string, error) {
 	// the line builds, so the files it reads and the types it reads them with are one platform's.
 	context := build.Default
 	context.GOOS, context.GOARCH, context.CgoEnabled = runtime.GOOS, runtime.GOARCH, true
-	listed, err := context.ImportDir(census.Directory, 0)
-	if err != nil {
-		return nil, err
+	listed, importError := context.ImportDir(census.Directory, 0)
+	if importError != nil {
+		return nil, importError
 	}
 	findings := map[string]bool{}
 	for _, name := range append(slices.Clone(listed.CgoFiles), listed.SFiles...) {
@@ -143,14 +143,25 @@ func (census Census) Findings() ([]string, error) {
 		Types: map[ast.Expr]types.TypeAndValue{}, Selections: map[*ast.SelectorExpr]*types.Selection{},
 	}
 	checkError := func(sourceError error) {
+		described := sourceError
 		var typeError types.Error
 		if errors.As(sourceError, &typeError) {
 			position := typeError.Fset.Position(typeError.Pos)
-			sourceError = fmt.Errorf("%s:%d: %s", filepath.Base(position.Filename), position.Line, typeError.Msg)
+			described = fmt.Errorf("%s:%d: %s", filepath.Base(position.Filename), position.Line, typeError.Msg)
 		}
-		findings[fmt.Sprintf("a type error, which fails the census closed: %v", sourceError)] = true
+		findings[fmt.Sprintf("a type error, which fails the census closed: %v", described)] = true
 	}
-	checked, _ := (&types.Config{Importer: imports, Error: checkError}).Check(census.ImportPath, fileSet, files, info)
+	checked, firstTypeError := (&types.Config{Importer: imports, Error: checkError}).Check(
+		census.ImportPath,
+		fileSet,
+		files,
+		info,
+	)
+	// Check hands every type error to checkError and returns the first of them, whose finding is then already
+	// recorded; recording it again keeps one Check returns without handing it on from passing unseen.
+	if firstTypeError != nil {
+		checkError(firstTypeError)
+	}
 	if checked == nil {
 		return nil, fmt.Errorf("%s didn't type-check at all", census.Directory)
 	}
@@ -379,7 +390,12 @@ func (census Census) Findings() ([]string, error) {
 		mark(entry)
 		// What the entries are handed: each interface value among their parameters and the fields of their receiver and
 		// parameters, followed through their types, reaches every implementer, as a call of it would (Node's ruling 3).
-		signature := entry.(*types.Func).Signature()
+		function, isFunction := entry.(*types.Func)
+		if !isFunction {
+			// Invariant: entries holds only what a function declaration's name defines, a *types.Func.
+			panic(fmt.Sprintf("leancensus: an entry is a %T", entry))
+		}
+		signature := function.Signature()
 		var handed []*types.Var
 		if signature.Recv() != nil {
 			handed = append(handed, signature.Recv())
@@ -390,11 +406,11 @@ func (census Census) Findings() ([]string, error) {
 		for _, value := range handed {
 			for _, iface := range interfacesIn(value.Type(), map[types.Type]bool{}) {
 				what := fmt.Sprintf("%s is handed a value of %s", entry.Name(), iface)
-				if iface.(*types.Interface).Empty() {
+				if iface.Empty() {
 					findings[what+", which names no method the census can follow"] = true
 					continue
 				}
-				implementers(iface.(*types.Interface), what, bodies[entry])
+				implementers(iface, what, bodies[entry])
 			}
 		}
 	}
@@ -530,8 +546,12 @@ func (census Census) Findings() ([]string, error) {
 		})
 	}
 	reachedPackages = append(reachedPackages, census.Slice...)
-	for _, named := range linknames(census.Root, reachedPackages) {
-		findings[named] = true
+	linked, linknamesError := linknames(census.Root, reachedPackages)
+	if linknamesError != nil {
+		return nil, linknamesError
+	}
+	for _, finding := range linked {
+		findings[finding] = true
 	}
 	var result []string
 	for finding, holds := range findings {
@@ -545,14 +565,16 @@ func (census Census) Findings() ([]string, error) {
 
 // interfacesIn is each interface type typ holds: itself, or through its pointers, elements, keys and the fields of its
 // structs, the named ones' underlying types included.
-func interfacesIn(goType types.Type, seen map[types.Type]bool) []types.Type {
+//
+// Mutates: seen is the types this walk has met, which this adds goType to, so a type that holds itself ends the walk.
+func interfacesIn(goType types.Type, seen map[types.Type]bool) []*types.Interface {
 	if seen[goType] {
 		return nil
 	}
 	seen[goType] = true
 	switch underlying := goType.Underlying().(type) {
 	case *types.Interface:
-		return []types.Type{underlying}
+		return []*types.Interface{underlying}
 	case *types.Pointer:
 		return interfacesIn(underlying.Elem(), seen)
 	case *types.Slice:
@@ -564,7 +586,7 @@ func interfacesIn(goType types.Type, seen map[types.Type]bool) []types.Type {
 	case *types.Map:
 		return append(interfacesIn(underlying.Key(), seen), interfacesIn(underlying.Elem(), seen)...)
 	case *types.Struct:
-		var all []types.Type
+		var all []*types.Interface
 		for field := range underlying.Fields() {
 			all = append(all, interfacesIn(field.Type(), seen)...)
 		}
@@ -768,18 +790,20 @@ func eachShare(
 
 // SharesStorage says whether a copy of a value of typ shares storage with it, so writing the copy writes the original:
 // a pointer, slice, map, channel, function or interface, or a struct or array holding one.
+//
+// Mutates: seen is the types this walk has met, which this adds goType to, so a type that holds itself ends the walk.
 func SharesStorage(goType types.Type, seen map[types.Type]bool) bool {
 	if seen[goType] {
 		return false
 	}
 	seen[goType] = true
-	switch typ := goType.Underlying().(type) {
+	switch underlying := goType.Underlying().(type) {
 	case *types.Pointer, *types.Slice, *types.Map, *types.Chan, *types.Signature, *types.Interface:
 		return true
 	case *types.Array:
-		return SharesStorage(typ.Elem(), seen)
+		return SharesStorage(underlying.Elem(), seen)
 	case *types.Struct:
-		for field := range typ.Fields() {
+		for field := range underlying.Fields() {
 			if SharesStorage(field.Type(), seen) {
 				return true
 			}
@@ -796,27 +820,28 @@ func identOf(expression ast.Expr) *ast.Ident {
 
 // writeRoot is the variable a write to expression writes through, or nil when it isn't one (a call's result).
 func writeRoot(expression ast.Expr, info *types.Info) types.Object {
+	written := expression
 	for {
-		switch place := ast.Unparen(expression).(type) {
+		switch place := ast.Unparen(written).(type) {
 		case *ast.Ident:
 			if object := info.Uses[place]; object != nil {
 				return object
 			}
 			return info.Defs[place]
 		case *ast.IndexExpr:
-			expression = place.X
+			written = place.X
 		case *ast.IndexListExpr:
-			expression = place.X
+			written = place.X
 		case *ast.SliceExpr:
-			expression = place.X
+			written = place.X
 		case *ast.StarExpr:
-			expression = place.X
+			written = place.X
 		case *ast.SelectorExpr:
 			if selection := info.Selections[place]; selection != nil {
 				if selection.Kind() != types.FieldVal {
 					return nil
 				}
-				expression = place.X
+				written = place.X
 				continue
 			}
 			// A qualified name: another package's variable.
@@ -830,14 +855,21 @@ func writeRoot(expression ast.Expr, info *types.Info) types.Object {
 // linknames is a finding for each //go:linkname in a Go file of the tree under root naming a symbol of one of packages,
 // which reaches its variables past every rule (Mentat's N5: another package's linkname wrote a's unexported variable on
 // go1.27.1). As compilercensus walks it: never cohere, another module, nor a testdata, node_modules or hidden
-// directory.
-func linknames(root string, packages []string) []string {
+// directory. A file gone between the walk's listing and its read holds no linkname; any other file or directory it
+// can't read might, so the walk fails, and the census with it.
+func linknames(root string, packages []string) ([]string, error) {
 	var found []string
-	filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
-		if pathError != nil {
+	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+		if errors.Is(pathError, fs.ErrNotExist) {
 			return nil
 		}
-		relative, _ := filepath.Rel(root, path)
+		if pathError != nil {
+			return pathError
+		}
+		relative, relativeError := filepath.Rel(root, path)
+		if relativeError != nil {
+			return relativeError
+		}
 		if entry.IsDir() {
 			if relative == "cohere" ||
 				entry.Name() == "testdata" ||
@@ -851,7 +883,13 @@ func linknames(root string, packages []string) []string {
 			return nil
 		}
 		content, readError := os.ReadFile(path)
-		if readError != nil || !strings.Contains(string(content), "go:linkname") {
+		if errors.Is(readError, fs.ErrNotExist) {
+			return nil
+		}
+		if readError != nil {
+			return readError
+		}
+		if !strings.Contains(string(content), "go:linkname") {
 			return nil
 		}
 		for number, line := range strings.Split(string(content), "\n") {
@@ -872,7 +910,7 @@ func linknames(root string, packages []string) []string {
 		}
 		return nil
 	})
-	return found
+	return found, walkError
 }
 
 // declares says whether file, an absolute path, is one declared names, relative to root, or under a directory it names.

@@ -233,6 +233,7 @@ func render(nodeSources []string) (map[string][]byte, error) {
 
 func main() {
 	if runError := run(); runError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, "projects:", runError)
 		os.Exit(1)
 	}
@@ -256,8 +257,16 @@ func run() error {
 		}
 	}
 	for _, refusal := range placed.refused {
-		fmt.Println("projects: standalone, since Load builds it no program:", refusal)
+		if _, printError := fmt.Println("projects: standalone, since Load builds it no program:", refusal); printError != nil {
+			return fmt.Errorf("reporting a standalone source: %w", printError)
+		}
 	}
-	fmt.Printf("projects: %d sources check under Node's declarations, in %s\n", len(placed.node), nodeFile)
+	if _, printError := fmt.Printf(
+		"projects: %d sources check under Node's declarations, in %s\n",
+		len(placed.node),
+		nodeFile,
+	); printError != nil {
+		return fmt.Errorf("reporting the sources placed: %w", printError)
+	}
 	return nil
 }

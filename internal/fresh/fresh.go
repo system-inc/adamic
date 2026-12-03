@@ -55,6 +55,9 @@ func ProveWrites(program *ir.Program) []Write {
 	return prepare(program, false).writeResults()
 }
 
+// summaryRounds bounds the fixed point over summaries.
+const summaryRounds = 32
+
 func prepare(program *ir.Program, ownership bool) *freshness {
 	proof := &freshness{
 		program:   program,
@@ -174,9 +177,6 @@ func directlyCalled(program *ir.Program) map[int]bool {
 	}
 	return direct
 }
-
-// summaryRounds bounds the fixed point over summaries.
-const summaryRounds = 32
 
 // WriteKind is what a write writes into.
 type WriteKind uint8
@@ -409,8 +409,8 @@ func (state *state) expose(held value) {
 	}
 }
 
-func (state *state) escapeObject(o object, leak bool) {
-	queue := []object{o}
+func (state *state) escapeObject(start object, leak bool) {
+	queue := []object{start}
 	for len(queue) > 0 {
 		next := queue[len(queue)-1]
 		queue = queue[:len(queue)-1]
@@ -490,14 +490,10 @@ func (state *state) reach(from value) objects {
 	return reached
 }
 
-// closes reports whether writing held into holder may close a cycle: whether the value may reach,
-// strongly, an object the holder may be. Why says what was found when it may.
-func (state *state) closes(holder value, held value) (bool, string) {
-	return state.closesWith(holder, held, state.exposed)
-}
-
-// closesWith is closes, with what the value may reach outside judged by exposed: a write a call
-// replays is judged after it, and what the write itself let escape doesn't count against it.
+// closesWith reports whether writing held into holder may close a cycle: whether the value may reach,
+// strongly, an object the holder may be. Why says what was found when it may. What the value may
+// reach outside is judged by exposed: a write a call replays is judged after it, and what the write
+// itself let escape doesn't count against it.
 func (state *state) closesWith(holder value, held value, exposed func(object) bool) (bool, string) {
 	reached := state.reach(held)
 	reachesOutside := false
@@ -648,12 +644,12 @@ type analysis struct {
 	statementWrite bool
 }
 
-// term is a placeholder: parameter param itself (level 0), what it holds in field (level 1), or
-// everything below that (level 2).
+// term is a placeholder: parameter number parameter itself (level 0), what it holds in field (level 1),
+// or everything below that (level 2).
 type term struct {
-	param int
-	field string
-	level int
+	parameter int
+	field     string
+	level     int
 }
 
 // deferral is a write left to the callers to judge, with what it writes into and what it writes.
@@ -676,12 +672,12 @@ func (analysis *analysis) placeholder(term term) object {
 // below is the placeholder for what a placeholder holds in a field: a parameter's field, then
 // everything below that.
 func (analysis *analysis) below(object object, field string) object {
-	t := analysis.termOf(object)
-	switch t.level {
+	objectTerm := analysis.termOf(object)
+	switch objectTerm.level {
 	case 0:
-		return analysis.placeholder(term{param: t.param, field: field, level: 1})
+		return analysis.placeholder(term{parameter: objectTerm.parameter, field: field, level: 1})
 	case 1:
-		return analysis.placeholder(term{param: t.param, field: t.field, level: 2})
+		return analysis.placeholder(term{parameter: objectTerm.parameter, field: objectTerm.field, level: 2})
 	}
 	return object
 }
@@ -764,7 +760,7 @@ func (proof *freshness) analyze(function int, graph *flow.Function) *summary {
 				continue
 			}
 			if analysis.placeholders {
-				parameter := analysis.placeholder(term{param: index})
+				parameter := analysis.placeholder(term{parameter: index})
 				entry.locals[local] = value{strong: objects{parameter: true}, weak: objects{parameter: true}}
 			} else {
 				entry.locals[local] = outsideValue()
@@ -812,6 +808,8 @@ func (proof *freshness) analyze(function int, graph *flow.Function) *summary {
 			// Leaving, either way: what it did on the way is its callers' to know.
 			exit.join(after)
 			exited = true
+		case *flow.Goto, *flow.If, *flow.Unreachable, *flow.MayThrow, *flow.Choose, *flow.Suspend, *flow.Yield:
+			// Each goes on to another block of the function, or is never reached, so none leaves it.
 		}
 	}
 	if function < 0 || !exited {
@@ -935,7 +933,7 @@ func (analysis *analysis) run(id flow.InstructionId) {
 		analysis.value(instruction.Expression)
 	default:
 		// A statement added to the IR after this was written: it may write anything anywhere.
-		analysis.unknown(statement)
+		analysis.unknown(fmt.Sprintf("%T", statement))
 		analysis.value(instruction.Expression)
 	}
 }
@@ -1013,7 +1011,8 @@ func (analysis *analysis) judge(
 func (proof *freshness) record(key writeKey, write Write) *Write {
 	recorded := proof.writes[key]
 	if recorded == nil {
-		recorded = &write
+		first := write
+		recorded = &first
 		recorded.Proven, recorded.Why = true, ""
 		proof.writes[key] = recorded
 	}
@@ -1028,15 +1027,16 @@ func (proof *freshness) unproven(key writeKey, write Write, why string) {
 	}
 }
 
-// unknown records a write this pass can't judge: an IR node it doesn't know.
-func (analysis *analysis) unknown(node any) {
+// unknown records a write this pass can't judge: an IR node it doesn't know, nodeType its Go type as %T
+// prints it.
+func (analysis *analysis) unknown(nodeType string) {
 	key := writeKey{function: analysis.function, instruction: analysis.instruction, ordinal: analysis.writeCount}
 	analysis.writeCount++
 	if analysis.judging {
 		analysis.proof.writes[key] = &Write{
 			Kind:     WriteUnknown,
 			Function: analysis.function,
-			Why:      fmt.Sprintf("%T is a node the cycle finder doesn't know", node),
+			Why:      nodeType + " is a node the cycle finder doesn't know",
 		}
 	}
 }
@@ -1192,6 +1192,10 @@ func (analysis *analysis) value(expression ir.Expression) value {
 			held := analysis.value(write.Value)
 			result.merge(held)
 			analysis.write(WriteElement, write.Site, "", holder, held, elementKey)
+		case ir.AllocateEnvironment, ir.Block, ir.Break, ir.Continue, ir.Debugger, ir.Declare, ir.Evaluate, ir.ForOf,
+			ir.If, ir.Labeled, ir.Loop, ir.Panic, ir.Return, ir.SourceLine, ir.Switch, ir.Throw, ir.Try, ir.WriteLine:
+			// Lowering writes a logical assignment's target as a local, a property or an element, the three
+			// cases above, so no other statement is ever its write.
 		}
 		analysis.state.join(before)
 		return result
@@ -1516,7 +1520,7 @@ func (analysis *analysis) value(expression ir.Expression) value {
 	case ir.NodeHostCall:
 		return analysis.call(analysis.operands(expression), expression.Type())
 	case ir.NodeFSFile:
-		return analysis.nodeFSFile(expression)
+		return analysis.nodeFsFile(expression)
 	case ir.FileStatus:
 		analysis.value(expression.Path)
 		return analysis.fresh(anyField, value{})
@@ -1759,7 +1763,7 @@ func (analysis *analysis) value(expression ir.Expression) value {
 	}
 	// A node added to the IR after this was written: it may write anything anywhere, so it keeps every
 	// slot refused, and it's taken as a call.
-	analysis.unknown(expression)
+	analysis.unknown(fmt.Sprintf("%T", expression))
 	return analysis.call(analysis.operands(expression), expression.Type())
 }
 
@@ -1868,9 +1872,9 @@ func (analysis *analysis) made(function int, callee *summary, arguments []value)
 				changed = analysis.state.storeInto(instances[origin], field, translate(held)) || changed
 			}
 		}
-		for _, t := range callee.edgeTerms() {
-			holders := translate(summaryValue{strongTerms: []term{t}})
-			for field, held := range callee.edges[t] {
+		for _, edgeTerm := range callee.edgeTerms() {
+			holders := translate(summaryValue{strongTerms: []term{edgeTerm}})
+			for field, held := range callee.edges[edgeTerm] {
 				stored := translate(held)
 				for _, object := range holders.strong.sorted() {
 					changed = analysis.state.storeInto(object, field, stored) || changed
@@ -1909,17 +1913,17 @@ func (analysis *analysis) made(function int, callee *summary, arguments []value)
 // argument is what a placeholder of a callee's stands for here: the argument, or everything the
 // argument reaches through the field, strongly or weakly.
 func (analysis *analysis) argument(term term, arguments []value) value {
-	if term.param >= len(arguments) {
+	if term.parameter >= len(arguments) {
 		return outsideValue()
 	}
 	if term.level == 0 {
-		return arguments[term.param].copy()
+		return arguments[term.parameter].copy()
 	}
 	var start value
 	if term.field == anyField {
-		start = analysis.everything(arguments[term.param])
+		start = analysis.everything(arguments[term.parameter])
 	} else {
-		start = analysis.load(arguments[term.param], term.field)
+		start = analysis.load(arguments[term.parameter], term.field)
 	}
 	if term.level == 1 {
 		return start
@@ -2034,8 +2038,8 @@ func (summary *summary) deferredKeys() []writeKey {
 
 func sortTerms(list []term) {
 	slices.SortFunc(list, func(left, right term) int {
-		if left.param != right.param {
-			return left.param - right.param
+		if left.parameter != right.parameter {
+			return left.parameter - right.parameter
 		}
 		if left.level != right.level {
 			return left.level - right.level
@@ -2255,6 +2259,6 @@ func (analysis *analysis) expressionEffect(statement ir.Statement) {
 			analysis.expressionEffect(inner)
 		}
 	default:
-		analysis.unknown(statement)
+		analysis.unknown(fmt.Sprintf("%T", statement))
 	}
 }

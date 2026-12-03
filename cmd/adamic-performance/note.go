@@ -26,7 +26,9 @@ func compareNote(previous *snapshot, current snapshot) string {
 	if len(apart.shared) > 0 {
 		return "not compared: " + strings.Join(slices.Concat(apart.shared, apart.compile, apart.execute), "; ")
 	}
-	var moved, named, notCompared []string
+	var moved []string
+	var named []string
+	var notCompared []string
 	if len(apart.compile) > 0 {
 		notCompared = append(notCompared, "compile not compared: "+strings.Join(apart.compile, "; "))
 	} else {

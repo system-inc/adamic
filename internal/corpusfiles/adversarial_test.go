@@ -12,7 +12,7 @@ import (
 	"github.com/system-inc/adamic/internal/tracked"
 )
 
-func g(test *testing.T, dir string, args ...string) string {
+func committingGit(test *testing.T, dir string, arguments ...string) string {
 	test.Helper()
 	command := toolchain.GitCommand(append([]string{
 		"-C",
@@ -25,28 +25,30 @@ func g(test *testing.T, dir string, args ...string) string {
 		"commit.gpgsign=false",
 		"-c",
 		"protocol.file.allow=always",
-	}, args...)...)
+	}, arguments...)...)
 	out, combinedOutputError := command.CombinedOutput()
 	if combinedOutputError != nil {
-		test.Fatalf("git %v: %v %s", args, combinedOutputError, out)
+		test.Fatalf("git %v: %v %s", arguments, combinedOutputError, out)
 	}
 	return strings.TrimSpace(string(out))
 }
 
-func w(test *testing.T, root, name, text string) {
+func writeUnder(test *testing.T, root, name, text string) {
 	test.Helper()
-	p := filepath.Join(root, name)
-	os.MkdirAll(filepath.Dir(p), 0o755)
-	if writeError := os.WriteFile(p, []byte(text), 0o644); writeError != nil {
-		test.Fatal(writeError)
-	}
+	writeFile(test, filepath.Join(root, name), text)
 }
 
 // Copy a checkout's worktree (minus .git) into dst.
 func unpack(test *testing.T, source, destination string) {
 	test.Helper()
-	filepath.WalkDir(source, func(p string, entry os.DirEntry, pathError error) error {
-		rel, _ := filepath.Rel(source, p)
+	walkError := filepath.WalkDir(source, func(walked string, entry os.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
+		}
+		relative, relativeError := filepath.Rel(source, walked)
+		if relativeError != nil {
+			return relativeError
+		}
 		if entry.Name() == ".git" {
 			if entry.IsDir() {
 				return filepath.SkipDir
@@ -56,10 +58,16 @@ func unpack(test *testing.T, source, destination string) {
 		if entry.IsDir() {
 			return nil
 		}
-		data, _ := os.ReadFile(p)
-		w(test, destination, rel, string(data))
+		data, readError := os.ReadFile(walked)
+		if readError != nil {
+			return readError
+		}
+		writeUnder(test, destination, relative, string(data))
 		return nil
 	})
+	if walkError != nil {
+		test.Fatal(walkError)
+	}
 }
 
 // A1: Repository mode, a manifest from an older commit than the tree: a corpus file added since is named, never
@@ -67,17 +75,17 @@ func unpack(test *testing.T, source, destination string) {
 func TestAdversarialStaleManifestRepository(test *testing.T) {
 	test.Parallel()
 	repo := test.TempDir()
-	g(test, repo, "init", "-q")
-	w(test, repo, "docs/a.md", "a\n")
-	g(test, repo, "add", ".")
-	g(test, repo, "commit", "-qm", "1")
+	committingGit(test, repo, "init", "-q")
+	writeUnder(test, repo, "docs/a.md", "a\n")
+	committingGit(test, repo, "add", ".")
+	committingGit(test, repo, "commit", "-qm", "1")
 	source := test.TempDir()
 	if writeError := tracked.Write(repo, source); writeError != nil { // manifest at commit 1
 		test.Fatal(writeError)
 	}
-	w(test, repo, "docs/b.md", "this one would fail\n")
-	g(test, repo, "add", ".")
-	g(test, repo, "commit", "-qm", "2")
+	writeUnder(test, repo, "docs/b.md", "this one would fail\n")
+	committingGit(test, repo, "add", ".")
+	committingGit(test, repo, "commit", "-qm", "2")
 	unpack(test, repo, source) // tree at commit 2
 	viaGit, _, _, selectFilesError := selectFiles(repo, "", []string{"docs"}, []string{"*.md"}, nil)
 	if selectFilesError != nil {
@@ -95,36 +103,41 @@ func TestAdversarialStaleManifestRepository(test *testing.T) {
 	}
 }
 
-// A2: Upstream mode: HEAD names the pin and matches the parent's gitlink, but files (and the tree) are another
+// A2: Upstream mode: `HEAD` names the pin and matches the parent's gitlink, but files (and the tree) are another
 // commit's. The commit object binds them: the listing rebuilds a tree the pinned commit doesn't name.
 func TestAdversarialHeadNotBoundToFiles(test *testing.T) {
 	test.Parallel()
 	sub := test.TempDir()
-	g(test, sub, "init", "-q")
-	w(test, sub, "x/a.css", "a{}\n")
-	g(test, sub, "add", ".")
-	g(test, sub, "commit", "-qm", "1")
-	old := g(test, sub, "rev-parse", "HEAD")
-	oldFiles := g(test, sub, "ls-tree", "-r", "--full-tree", "HEAD")
+	committingGit(test, sub, "init", "-q")
+	writeUnder(test, sub, "x/a.css", "a{}\n")
+	committingGit(test, sub, "add", ".")
+	committingGit(test, sub, "commit", "-qm", "1")
+	old := committingGit(test, sub, "rev-parse", "HEAD")
+	oldFiles := committingGit(test, sub, "ls-tree", "-r", "--full-tree", "HEAD")
 	_ = oldFiles
-	w(test, sub, "x/a.css", "b{}\n")
-	g(test, sub, "commit", "-qam", "2")
-	pin := g(test, sub, "rev-parse", "HEAD")
+	writeUnder(test, sub, "x/a.css", "b{}\n")
+	committingGit(test, sub, "commit", "-qam", "2")
+	pin := committingGit(test, sub, "rev-parse", "HEAD")
 	parent := test.TempDir()
-	g(test, parent, "init", "-q")
-	w(test, parent, "readme", "r\n")
-	g(test, parent, "add", ".")
-	g(test, parent, "-c", "protocol.file.allow=always", "submodule", "add", "-q", sub, "cohere")
-	g(test, parent, "commit", "-qm", "p")
+	committingGit(test, parent, "init", "-q")
+	writeUnder(test, parent, "readme", "r\n")
+	committingGit(test, parent, "add", ".")
+	committingGit(test, parent, "-c", "protocol.file.allow=always", "submodule", "add", "-q", sub, "cohere")
+	committingGit(test, parent, "commit", "-qm", "p")
 	source := test.TempDir()
 	if writeError := tracked.Write(parent, source); writeError != nil {
 		test.Fatal(writeError)
 	}
-	// Replace cohere's files with the old commit's listing and the tree with old content; HEAD stays the pin.
-	listing, _ := toolchain.GitCommand("-C", sub, "ls-tree", "-r", "-z", "--full-tree", old).Output()
-	os.WriteFile(filepath.Join(source, ".tracked/cohere/files"), listing, 0o644)
-	w(test, source, "readme", "r\n")
-	w(test, source, "cohere/x/a.css", "a{}\n")
+	// Replace cohere's files with the old commit's listing and the tree with old content; `HEAD` stays the pin.
+	listing, listingError := toolchain.GitCommand("-C", sub, "ls-tree", "-r", "-z", "--full-tree", old).Output()
+	if listingError != nil {
+		test.Fatal(listingError)
+	}
+	if writeError := os.WriteFile(filepath.Join(source, ".tracked/cohere/files"), listing, 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
+	writeUnder(test, source, "readme", "r\n")
+	writeUnder(test, source, "cohere/x/a.css", "a{}\n")
 	files, head, _, selectFilesError := selectFiles(
 		filepath.Join(source, "cohere"),
 		pin,
@@ -143,15 +156,17 @@ func TestAdversarialHeadNotBoundToFiles(test *testing.T) {
 func TestAdversarialUntracked(test *testing.T) {
 	test.Parallel()
 	repo := test.TempDir()
-	g(test, repo, "init", "-q")
-	w(test, repo, "r/a.md", "a\n")
-	g(test, repo, "add", ".")
-	g(test, repo, "commit", "-qm", "1")
-	pin := g(test, repo, "rev-parse", "HEAD")
+	committingGit(test, repo, "init", "-q")
+	writeUnder(test, repo, "r/a.md", "a\n")
+	committingGit(test, repo, "add", ".")
+	committingGit(test, repo, "commit", "-qm", "1")
+	pin := committingGit(test, repo, "rev-parse", "HEAD")
 	source := test.TempDir()
-	tracked.Write(repo, source)
+	if writeError := tracked.Write(repo, source); writeError != nil {
+		test.Fatal(writeError)
+	}
 	unpack(test, repo, source)
-	w(test, source, "r/extra.md", "x\n")
+	writeUnder(test, source, "r/extra.md", "x\n")
 	_, _, _, uError := selectFiles(source, pin, []string{"r"}, []string{"*.md"}, nil)
 	files, _, _, rError := selectFiles(source, "", []string{"r"}, []string{"*.md"}, nil)
 	test.Logf("upstream: %v ; repository: %v %v", uError, files, rError)
@@ -167,14 +182,16 @@ func TestAdversarialUntracked(test *testing.T) {
 func TestAdversarialBrokenGitFile(test *testing.T) {
 	test.Parallel()
 	repo := test.TempDir()
-	g(test, repo, "init", "-q")
-	w(test, repo, "r/a.md", "a\n")
-	g(test, repo, "add", ".")
-	g(test, repo, "commit", "-qm", "1")
+	committingGit(test, repo, "init", "-q")
+	writeUnder(test, repo, "r/a.md", "a\n")
+	committingGit(test, repo, "add", ".")
+	committingGit(test, repo, "commit", "-qm", "1")
 	source := test.TempDir()
-	tracked.Write(repo, source)
+	if writeError := tracked.Write(repo, source); writeError != nil {
+		test.Fatal(writeError)
+	}
 	unpack(test, repo, source)
-	w(test, source, ".git", "gitdir: /nonexistent/worktrees/x\n")
+	writeUnder(test, source, ".git", "gitdir: /nonexistent/worktrees/x\n")
 	_, _, _, selectFilesError := selectFiles(source, "", []string{"r"}, []string{"*.md"}, nil)
 	test.Logf("broken .git: %v", selectFilesError)
 	if selectFilesError == nil {
@@ -182,7 +199,7 @@ func TestAdversarialBrokenGitFile(test *testing.T) {
 	}
 	// shallow clone answers through git
 	shallow := filepath.Join(test.TempDir(), "s")
-	g(test, repo, "clone", "-q", "--depth", "1", "file://"+repo, shallow)
+	committingGit(test, repo, "clone", "-q", "--depth", "1", "file://"+repo, shallow)
 	if _, _, _, selectFilesError := selectFiles(
 		shallow,
 		"",

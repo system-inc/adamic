@@ -65,14 +65,14 @@ func TestFullOwnerGuardRequiresFunctionDeclaration(test *testing.T) {
 					"ast.KindFunctionDeclaration",
 					"1",
 				).Replace(condition)
-				value, evalError := types.Eval(token.NewFileSet(), nil, token.NoPos, expression)
+				evaluated, evalError := types.Eval(token.NewFileSet(), nil, token.NoPos, expression)
 				if evalError != nil {
 					test.Fatalf("evaluating emitted owner guard %q: %v", expression, evalError)
 				}
-				if value.Value == nil || value.Value.Kind() != constant.Bool {
+				if evaluated.Value == nil || evaluated.Value.Kind() != constant.Bool {
 					test.Fatalf("owner guard is not boolean: %q", expression)
 				}
-				if got := constant.BoolVal(value.Value); got != probe.want {
+				if got := constant.BoolVal(evaluated.Value); got != probe.want {
 					test.Errorf(
 						"owner guard %q: full=%v function=%v got %v, want %v",
 						condition,
@@ -119,7 +119,8 @@ func TestRewriteAcceptsTwoOuterRefusalReturns(test *testing.T) {
 	if parseFileError != nil {
 		test.Fatal(parseFileError)
 	}
-	var original, production *ast.FuncDecl
+	var original *ast.FuncDecl
+	var production *ast.FuncDecl
 	latent := false
 	for _, declaration := range before.Decls {
 		if function, ok := declaration.(*ast.FuncDecl); ok && function.Name.Name == "refuse" {
