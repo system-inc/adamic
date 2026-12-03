@@ -26,5 +26,40 @@
             "reason": "Lint-oracle adapters behind the lintoracle build tag: they import cohere's internal packages, so they compile and are checked only inside cohere's module with an overlay, by adamic's oracle tests (docs/lint-registration.md:80). No build of adamic's module can compile them.",
             "kind": "input",
         },
+        {
+            "pattern": "tsconfig.json",
+            "reason": "Written by internal/load/projects/projects.go's render (json.Encoder, tab indent), and projects_test.go holds the file to render's bytes, so a hand format is drift the test refuses. Generated files leave this list as their generators learn cohere's format (Adamic's ruling, Dec 3, #h2c34ad).",
+            "kind": "generated",
+        },
+        {
+            "pattern": "internal/load/projects/node/tsconfig.json",
+            "reason": "Written by internal/load/projects/projects.go's render, held to render's bytes by projects_test.go, as the root tsconfig.json is (Adamic's ruling, Dec 3, #h2c34ad).",
+            "kind": "generated",
+        },
+        {
+            "pattern": "stage1/cohere/lint/.generated/registry.ts",
+            "reason": "Written by stage1/cohere/lint/registry's Render, and registry.go's Stale check, run inside every lint test, holds it to Render's bytes (Adamic's ruling, Dec 3, #h2c34ad).",
+            "kind": "generated",
+        },
+        {
+            "pattern": "stage3/lane/sanctioned-api.json",
+            "reason": "Written by stage3/lane/generate-api.py over generate-api.cjs, and test_sanctioned_api_freshness.py regenerates it and compares bytes (Adamic's ruling, Dec 3, #h2c34ad).",
+            "kind": "generated",
+        },
+        {
+            "pattern": "stage3/lane/shard-plan.json",
+            "reason": "Written by stage3/lane/shard_plan.py, whose digests read its fields and whose RUNTIME hash keys every lane unit (Adamic's ruling, Dec 3, #h2c34ad).",
+            "kind": "generated",
+        },
+        {
+            "pattern": "stage3/lane/shards.json",
+            "reason": "Written by stage3/lane/shard_plan.py, and generate_shards.py records the sha256 of its bytes in shards_generated_test.go and refuses when they differ (Adamic's ruling, Dec 3, #h2c34ad).",
+            "kind": "generated",
+        },
+        {
+            "pattern": "**/package-lock.json",
+            "reason": "npm writes every package-lock.json and rewrites it in its own layout on each install, so formatted bytes would churn back at the next install, and only npm reads them (Adamic's ruling, Dec 3, #h2c34ad).",
+            "kind": "generated",
+        },
     ],
 }
