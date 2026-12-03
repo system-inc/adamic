@@ -21,11 +21,11 @@ import (
 const splitProbe = "#include \"adamic.h\"\nstatic int adamic_answer(void);\nstatic int adamic_answer(void) { return 0; }\nint main(void) { return adamic_answer(); }\n"
 
 // The native caches (the runtime's, the split units', the checker runtime's) live under the build cache, never under
-// HOME on their own account: a sandboxed build names its cache and writes nothing in the home directory (#m27xj48). A
-// child builds through each with HOME empty and read-only, no XDG_ variable, and the build cache this process uses, so
-// its runtimes are found as they are here; the child must pass and HOME must stay empty. The units cache is on in the
-// child (no ADAMIC_GATE_UNCACHED), so a unit is written to or found in it. Mutants: os.UserCacheDir back at any one of
-// runtimeLibrary's, buildUnitsWithLibrary's or splitTSGoRuntime's cache, and that build fails writing under HOME.
+// `HOME` on their own account: a sandboxed build names its cache and writes nothing in the home directory (#m27xj48). A
+// child builds through each with `HOME` empty and read-only, no XDG_ variable, and the build cache this process uses,
+// so its runtimes are found as they are here; the child must pass and `HOME` must stay empty. The units cache is on in
+// the child (no ADAMIC_GATE_UNCACHED), so a unit is written to or found in it. Mutants: os.UserCacheDir back at any one
+// of runtimeLibrary's, buildUnitsWithLibrary's or splitTSGoRuntime's cache, and that build fails writing under `HOME`.
 func TestNativeCachesWriteNothingUnderHome(test *testing.T) {
 	test.Parallel()
 	const variable = "ADAMIC_TEST_NATIVE_HOME"
@@ -59,8 +59,12 @@ func TestNativeCachesWriteNothingUnderHome(test *testing.T) {
 	if changeModeError := os.Chmod(home, 0o500); changeModeError != nil {
 		test.Fatal(changeModeError)
 	}
-	// Cleanups run last first: HOME is writable again before test.TempDir removes it.
-	test.Cleanup(func() { os.Chmod(home, 0o700) })
+	// Cleanups run last first: `HOME` is writable again before test.TempDir removes it.
+	test.Cleanup(func() {
+		if changeModeError := os.Chmod(home, 0o700); changeModeError != nil {
+			test.Error(changeModeError)
+		}
+	})
 	command := exec.Command(os.Args[0], "-test.run=^TestNativeCachesWriteNothingUnderHome$")
 	command.Env = []string{
 		variable + "=1",
@@ -89,9 +93,9 @@ func TestNativeCachesWriteNothingUnderHome(test *testing.T) {
 // A checker build's binary names no place the checker archive was on this machine: clang links it through a link in
 // its build directory, and on macOS ld's debug map, which names an archive's members by the archive's path, is given
 // that path relative (#m27xj48: the debug map named the archive's absolute path, so a binary differed with where it was
-// built). The archive here is stubs of the checker ABI, compiled with debug info as Go's c-archive is, under a
+// built). The archive here is stubs of the checker's functions, compiled with debug info as Go's c-archive is, under a
 // directory no build could name by chance; both BuildTSGo and BuildSplitTSGo link it. On Linux the linker copies the
-// DWARF in and names no input, so this holds there with or without the link. Mutants (on macOS): the archive's
+// `DWARF` in and names no input, so this holds there with or without the link. Mutants (on macOS): the archive's
 // absolute path back on BuildTSGo's link line, or on buildUnitsWithLibrary's; objectPrefixFlags off.
 func TestCheckerBuildsNameNoPlaceOfTheArchive(test *testing.T) {
 	test.Parallel()
@@ -146,8 +150,8 @@ func TestCheckerBuildsNameNoPlaceOfTheArchive(test *testing.T) {
 	}
 	for _, name := range []string{"BuildTSGo", "BuildSplitTSGo"} {
 		binary := filepath.Join(test.TempDir(), "checker")
-		if err := builds[name](binary); err != nil {
-			test.Fatalf("%s: %v", name, err)
+		if buildError := builds[name](binary); buildError != nil {
+			test.Fatalf("%s: %v", name, buildError)
 		}
 		content, readError := os.ReadFile(binary)
 		if readError != nil {

@@ -172,6 +172,7 @@ func decodeASCIIDecoder(test *testing.T, target string) string {
 		if temporaryDirectoryError != nil {
 			return temporaryDirectoryError
 		}
+		// Ignored: the decoder links into the product's directory, so objects left here cost temporary disk only.
 		defer os.RemoveAll(objectDirectory)
 		// The checkout's directory is mapped out of the debug information, which would otherwise name it.
 		compileFlags := native_runtime.PrefixMaps(repository, "/adamic-decode")
@@ -206,9 +207,9 @@ func decodeASCIIDecoder(test *testing.T, target string) string {
 		}
 		close(jobs)
 		workers.Wait()
-		for _, err := range failures {
-			if err != nil {
-				return err
+		for _, failure := range failures {
+			if failure != nil {
+				return failure
 			}
 		}
 		arguments := append(append([]string(nil), flags...), objects...)
@@ -236,7 +237,7 @@ func TestProduct_DecodeASCIINative(test *testing.T) {
 	decodeASCIIDecoder(test, "native")
 }
 
-// TestProduct_DecodeASCIIWASI builds the WASI decoder the WASI units run, where they run, so the tree build builds it
+// TestProduct_DecodeASCIIWASI builds the decoder the `WASI` units run, where they run, so the tree build builds it
 // ahead.
 func TestProduct_DecodeASCIIWASI(test *testing.T) {
 	test.Parallel()

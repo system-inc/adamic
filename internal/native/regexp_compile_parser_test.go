@@ -30,7 +30,10 @@ func runtimeParserAcceptance(test *testing.T, wasi bool, mutateMessage ...bool) 
 	test.Helper()
 	cases, corpus := runtimeRegexCompilerCases(test)
 	cohereCount := 875
-	input, _ := json.Marshal(cases)
+	input, marshalError := json.Marshal(cases)
+	if marshalError != nil {
+		test.Fatal(marshalError)
+	}
 	node := exec.Command(
 		"node",
 		"-e",
@@ -59,14 +62,14 @@ func runtimeParserAcceptance(test *testing.T, wasi bool, mutateMessage ...bool) 
 		return builder.String()
 	}
 	disagreements := 0
-	for index, c := range cases {
-		_, parseError := reference.Parse(c[0], c[1])
+	for index, regexCase := range cases {
+		_, parseError := reference.Parse(regexCase[0], regexCase[1])
 		valid := parseError == nil
 		var divergence *reference.V8DivergenceError
 		refused := errors.As(parseError, &divergence)
 		if !refused && valid != (messages[index] == "") {
 			disagreements++
-			test.Logf("reference versus Node %q %q: %v / %s", c[0], c[1], parseError, messages[index])
+			test.Logf("reference versus Node %q %q: %v / %s", regexCase[0], regexCase[1], parseError, messages[index])
 		}
 		expected := 1
 		if valid {
@@ -81,10 +84,10 @@ func runtimeParserAcceptance(test *testing.T, wasi bool, mutateMessage ...bool) 
 		fmt.Fprintf(
 			&source,
 			"{%s,%s,%d,%d,%d,%s,%d},\n",
-			emit(c[0]),
-			emit(c[1]),
-			len(c[0]),
-			len(c[1]),
+			emit(regexCase[0]),
+			emit(regexCase[1]),
+			len(regexCase[0]),
+			len(regexCase[1]),
 			expected,
 			emit(reason),
 			len(reason),
@@ -98,9 +101,12 @@ func runtimeParserAcceptance(test *testing.T, wasi bool, mutateMessage ...bool) 
 	if writeError := os.WriteFile(main, []byte(source.String()), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
-	runtimeDirectory, _ := filepath.Abs("../native_runtime/c")
+	runtimeDirectory, absoluteError := filepath.Abs("../native_runtime/c")
+	if absoluteError != nil {
+		test.Fatal(absoluteError)
+	}
 	binary := filepath.Join(directory, "check")
-	args := []string{
+	arguments := []string{
 		"-std=c11",
 		"-Wall",
 		"-Wextra",
@@ -126,7 +132,7 @@ func runtimeParserAcceptance(test *testing.T, wasi bool, mutateMessage ...bool) 
 			test.Fatal("parser WASI proof requires WASI_SYSROOT")
 		}
 		compiler = filepath.Join(filepath.Dir(filepath.Dir(sysroot)), "bin", "clang")
-		args = []string{
+		arguments = []string{
 			"--target=wasm32-wasi",
 			"--sysroot=" + sysroot,
 			"-DADAMIC_TARGET_WASI=1",
@@ -168,13 +174,13 @@ func runtimeParserAcceptance(test *testing.T, wasi bool, mutateMessage ...bool) 
 		if writeError := os.WriteFile(replacement, data, 0o600); writeError != nil {
 			test.Fatal(writeError)
 		}
-		for index, arg := range args {
-			if arg == parser {
-				args[index] = replacement
+		for index, argument := range arguments {
+			if argument == parser {
+				arguments[index] = replacement
 			}
 		}
 	}
-	command := exec.Command(compiler, args...)
+	command := exec.Command(compiler, arguments...)
 	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 		test.Fatalf("compile: %v\n%s", combinedOutputError, output)
 	}
@@ -270,11 +276,11 @@ func runtimeRegexCompilerCases(test *testing.T) ([][]string, int) {
 	quantifiers := []string{"", "*", "+", "?", "{0}", "{1,}", "{2,4}", "{4,2}", "*?"}
 	flags := []string{"", "u", "v", "i", "gimsy", "uv", "uu"}
 	for index := 0; index < 4000; index++ {
-		p := atoms[rng.Intn(len(atoms))] + quantifiers[rng.Intn(len(quantifiers))]
+		pattern := atoms[rng.Intn(len(atoms))] + quantifiers[rng.Intn(len(quantifiers))]
 		if rng.Intn(2) == 0 {
-			p += "|" + atoms[rng.Intn(len(atoms))]
+			pattern += "|" + atoms[rng.Intn(len(atoms))]
 		}
-		cases = append(cases, []string{p, flags[rng.Intn(len(flags))], "seeded"})
+		cases = append(cases, []string{pattern, flags[rng.Intn(len(flags))], "seeded"})
 	}
 	return cases, corpus
 }

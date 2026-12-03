@@ -55,6 +55,7 @@ func (nativeEmitter *emitter) closureArguments(call ir.CallClosure) (string, str
 // it's anything but an empty array literal.
 func callPack(call ir.CallClosure, index int) ir.Type {
 	if len(call.Packs) != len(call.Arguments) {
+		// Invariant: lowering sets Packs on every call with a spread, one entry for each argument it passes.
 		panic(fmt.Sprintf(
 			"native: compiler bug: a call with a spread packs %d arguments, and its Packs says %d",
 			len(call.Arguments),
@@ -64,6 +65,7 @@ func callPack(call ir.CallClosure, index int) ir.Type {
 	of := call.Packs[index]
 	spread := len(call.Spread) > index && call.Spread[index]
 	if !spread && of != call.Arguments[index].Type() {
+		// Invariant: lowering's Packs entry for a fixed argument is that argument's own type.
 		panic(fmt.Sprintf(
 			"native: compiler bug: a call with a spread packs argument %d as %d, and its Packs says %d",
 			index,
@@ -74,6 +76,7 @@ func callPack(call ir.CallClosure, index int) ir.Type {
 	if literal, isLiteral := call.Arguments[index].(ir.ArrayLiteral); spread &&
 		of == 0 &&
 		(!isLiteral || len(literal.Elements) != 0) {
+		// Invariant: lowering leaves a spread's Packs entry 0 only for an empty array literal, which packs nothing.
 		panic(fmt.Sprintf("native: compiler bug: a call with a spread has no Packs entry for its spread %d", index))
 	}
 	return of
@@ -102,31 +105,33 @@ func (nativeEmitter *emitter) closureSlotsFrom(
 	source, count string,
 ) string {
 	layout := nativeEmitter.program.ClosureArgumentLayout(call)
-	if source == "" && len(slots) > 0 {
-		source = "(adamic_value[]){" + strings.Join(slots, ", ") + "}"
+	packedSource := source
+	if packedSource == "" && len(slots) > 0 {
+		packedSource = "(adamic_value[]){" + strings.Join(slots, ", ") + "}"
 	}
-	if source == "" {
-		source = "((adamic_value *)NULL)"
+	if packedSource == "" {
+		packedSource = "((adamic_value *)NULL)"
 	}
-	for index := len(slots); index < len(layout.Fixed); index++ {
+	padded := slots
+	for index := len(padded); index < len(layout.Fixed); index++ {
 		of := layout.Fixed[index]
-		slots = append(slots, fmt.Sprintf("{.%s = %s}", member(of), slotted(of, missingArgument(of))))
+		padded = append(padded, fmt.Sprintf("{.%s = %s}", member(of), slotted(of, missingArgument(of))))
 	}
 	if len(layout.Rest) == 0 {
-		if len(slots) == 0 {
+		if len(padded) == 0 {
 			return "NULL"
 		}
-		return "(adamic_value[]){" + strings.Join(slots, ", ") + "}"
+		return "(adamic_value[]){" + strings.Join(padded, ", ") + "}"
 	}
 	// Extra actual arguments are evaluated, but only parameter slots are kept.
 	// The original source remains available while collecting each rest tail.
 	base := nativeEmitter.program.FixedArgumentSlots
 	entries := []string{}
-	for index, slot := range slots[:min(base, len(slots))] {
+	for index, slot := range padded[:min(base, len(padded))] {
 		entries = append(entries, fmt.Sprintf("[%d] = %s", index, slot))
 	}
 	for _, rest := range layout.Rest {
-		array := nativeEmitter.restArray(source, count, rest.Start, rest, of, segments)
+		array := nativeEmitter.restArray(packedSource, count, rest.Start, rest, of, segments)
 		entries = append(
 			entries,
 			fmt.Sprintf("[%d] = {.reference = %s}", nativeEmitter.program.RestArgumentSlots[rest], array),
@@ -147,6 +152,7 @@ func (nativeEmitter *emitter) callbackCall(
 	slots ...string,
 ) string {
 	if len(of) != len(slots) {
+		// Invariant: every callbackCall site passes one type for each slot it writes, both listed side by side.
 		panic(fmt.Sprintf("native: compiler bug: a callback call's %d slots come with %d types", len(slots), len(of)))
 	}
 	call := ir.CallClosure{Closure: expression, FunctionType: kind}
@@ -154,7 +160,7 @@ func (nativeEmitter *emitter) callbackCall(
 	return nativeEmitter.packedClosureCall(call, callback, packed, fmt.Sprint(len(slots)))
 }
 
-// The runtime's ordinary sort comparator still has main's ABI. A reader, rest
+// The runtime's ordinary sort comparator still has main's calling convention. A reader, rest
 // tail or omitted optional slot gets an adapter only at that particular sort.
 func (nativeEmitter *emitter) closureComparator(sort ir.ArraySort) string {
 	call := ir.CallClosure{Closure: sort.Callback, FunctionType: sort.CallbackType}
@@ -432,12 +438,12 @@ func (nativeEmitter *emitter) packedClosureCall(call ir.CallClosure, closure, pa
 // This length is distinct from the actual count observed by arguments.length.
 func (nativeEmitter *emitter) packedArgumentSize(call ir.CallClosure) int {
 	layout := nativeEmitter.program.ClosureArgumentLayout(call)
-	n := len(layout.Fixed)
+	size := len(layout.Fixed)
 	if len(call.Spread) == 0 && len(layout.Rest) == 0 {
-		n = max(n, len(call.Arguments))
+		size = max(size, len(call.Arguments))
 	}
 	for _, rest := range layout.Rest {
-		n = max(n, nativeEmitter.program.RestArgumentSlots[rest]+1)
+		size = max(size, nativeEmitter.program.RestArgumentSlots[rest]+1)
 	}
-	return n
+	return size
 }

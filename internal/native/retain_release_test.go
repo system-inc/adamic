@@ -160,6 +160,8 @@ func retainReleaseProduct(test *testing.T, tsan bool) string {
 		if temporaryDirectoryError != nil {
 			return temporaryDirectoryError
 		}
+		// Ignored: every binary is linked into the product's own directory, so a scratch left behind costs temporary
+		// disk only.
 		defer os.RemoveAll(scratch)
 		for _, file := range files {
 			if strings.HasSuffix(file.Name, ".h") {
@@ -236,14 +238,14 @@ func retainReleaseProduct(test *testing.T, tsan bool) string {
 			); writeError != nil {
 				return writeError
 			}
-			args := append(slices.Clone(flags), native_runtime.PrefixMaps(scratch, "/adamic-build")...)
-			args = append(args, "-I", ".", "-o", filepath.Join(directory, name), "main.c")
-			args = append(args, native_runtime.RuntimeLinkFlags(library)...)
-			args = append(args, "-lm")
+			arguments := append(slices.Clone(flags), native_runtime.PrefixMaps(scratch, "/adamic-build")...)
+			arguments = append(arguments, "-I", ".", "-o", filepath.Join(directory, name), "main.c")
+			arguments = append(arguments, native_runtime.RuntimeLinkFlags(library)...)
+			arguments = append(arguments, "-lm")
 			if output, combinedOutputError := toolchain.CommandIn(
 				scratch,
 				compiler,
-				args...,
+				arguments...,
 			).CombinedOutput(); combinedOutputError != nil {
 				return fmt.Errorf("compile %s: %w\n%s", name, combinedOutputError, output)
 			}
@@ -285,7 +287,8 @@ func retainReleaseCheck(test *testing.T, kind string, tsan, mutant bool) {
 			"UBSAN_OPTIONS=halt_on_error=1",
 			"TSAN_OPTIONS=halt_on_error=1",
 		)
-		var stdout, stderr bytes.Buffer
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
 		command.Stdout, command.Stderr = &stdout, &stderr
 		runError := command.Run()
 		output := stderr.String()

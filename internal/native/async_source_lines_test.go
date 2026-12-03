@@ -142,6 +142,7 @@ func TestDebugAsyncUnexportedFields(test *testing.T) {
 		Visible []ir.Statement
 	}{hidden: hidden, Visible: visible})
 	test.Run("struct", func(test *testing.T) {
+		test.Parallel()
 		locations := asyncSourceLineValues(value)
 		if _, found := locations[&hidden[1]]; found {
 			test.Fatal("walked an unexported field")
@@ -151,6 +152,7 @@ func TestDebugAsyncUnexportedFields(test *testing.T) {
 		}
 	})
 	test.Run("field", func(test *testing.T) {
+		test.Parallel()
 		if locations := asyncSourceLineValues(value.Field(0)); len(locations) != 0 {
 			test.Fatal("walked a non-interfaceable value")
 		}

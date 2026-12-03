@@ -16,7 +16,7 @@ cases=[
  ('binding-assigned',paths[0],'||\n\t\tassigned[declare.Local]','',plan),
  ('binding-captured',paths[0],'local.Global ||\n\t\tlocal.Captured ||','local.Global ||',plan),
  ('binding-owned',paths[0],'program.Locals[loop.Local].Borrowed = true','program.Locals[loop.Local].Borrowed = false',oracle),
- ('lending-fact',paths[0],'lending[loop.Iterable.(ir.Read).Local] = true','lending[loop.Iterable.(ir.Read).Local] = false',plan),
+ ('lending-fact',paths[0],'lending[iterable.Local] = true','lending[iterable.Local] = false',plan),
  ('borrow-disabled',paths[0],'ok &&\n\t\t\t\t\tloopBorrowable(program, index, loop, assigned)','ok && false && loopBorrowable(program, index, loop, assigned)',plan),
  ('throw-owned',paths[2],'nativeEmitter.line(\n\t\t\t\t"%s %s = %s;",\n\t\t\t\tcType(statement.Element),\n\t\t\t\tnativeEmitter.localName(statement.Local),\n\t\t\t\telement,\n\t\t\t)','nativeEmitter.line(\n\t\t\t\t"%s %s = %s;",\n\t\t\t\tcType(statement.Element),\n\t\t\t\tnativeEmitter.localName(statement.Local),\n\t\t\t\telement,\n\t\t\t)\n\t\t\tif nativeEmitter.function.Name == "throwBody" { nativeEmitter.hold(nativeEmitter.localName(statement.Local)) }',oracle),
  ('iterator-hold',paths[2],'held, nativeEmitter.kept(iterable))','held, func() string { if nativeEmitter.function != nil && nativeEmitter.function.Name == "reassignBody" { return iterable }; return nativeEmitter.kept(iterable) }())',oracle),

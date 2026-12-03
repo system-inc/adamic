@@ -43,6 +43,7 @@ func runRuntimeStaticsParallel(test *testing.T, unit int) {
 			continue
 		}
 		test.Run(fixture, func(test *testing.T) {
+			test.Parallel()
 			binary := staticsRaceFixture(test, root, library, fixture)
 			staticsRaceRun(test, binary, false)
 		})
@@ -119,6 +120,7 @@ func runRuntimeStaticsProtectionMutant(test *testing.T, unit int) {
 			continue
 		}
 		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			if strings.HasPrefix(mutant.name, "normalization_") {
 				for _, unsafe := range []bool{false, true} {
 					name := "guarded"
@@ -126,6 +128,7 @@ func runRuntimeStaticsProtectionMutant(test *testing.T, unit int) {
 						name = "mutant"
 					}
 					test.Run(name, func(test *testing.T) {
+						test.Parallel()
 						library, root := staticsNormalizationRaceLibrary(
 							test,
 							mutant.name,
@@ -146,6 +149,7 @@ func runRuntimeStaticsProtectionMutant(test *testing.T, unit int) {
 						name, changed = "mutant", mutant.changed
 					}
 					test.Run(name, func(test *testing.T) {
+						test.Parallel()
 						library, root := staticsRaceLibrary(test, mutant.file, mutant.old, changed)
 						binary := staticsRaceFixture(test, root, library, "shape_types_contended")
 						staticsRaceRun(test, binary, unsafe)
@@ -191,6 +195,7 @@ func TestRuntimeStaticsSignalAndExit(test *testing.T) {
 			if worker && signal == 0 {
 				continue
 			} // Normal exit belongs to the loop thread.
+			// Not parallel: each process is stopped while four pool callbacks print, which this test runs alone.
 			test.Run(fmt.Sprintf("worker_%t_signal_%d", worker, signal), func(test *testing.T) {
 				staticsSignalRun(test, binary, worker, signal, false)
 			})
@@ -203,6 +208,7 @@ func TestRuntimeStaticsSignalAndExit(test *testing.T) {
 		if mutant {
 			name = "handler_buffer_mutant"
 		}
+		// Not parallel: each process is stopped while four pool callbacks print, which this test runs alone.
 		test.Run(name, func(test *testing.T) {
 			library, root := staticsSignalRaceLibrary(test, mutant)
 			binary := staticsRaceFixture(test, root, library, "signal_race")
@@ -215,6 +221,7 @@ func TestRuntimeStaticsSignalAndExit(test *testing.T) {
 		if mutant {
 			name = "exit_flush_mutant"
 		}
+		// Not parallel: each process exits while four pool callbacks print, which this test runs alone.
 		test.Run(name, func(test *testing.T) {
 			library, root := staticsExitRaceLibrary(test, mutant)
 			binary := staticsRaceFixture(test, root, library, "exit_race")
@@ -236,10 +243,11 @@ func TestRuntimeStaticsStopWholeLines(test *testing.T) {
 	expected, outputError := node.Output()
 	if outputError == nil ||
 		string(expected) != "first whole line\nsecond whole line\n" ||
-		node.ProcessState.Sys().(syscall.WaitStatus).Signal() != syscall.SIGUSR2 {
+		processSignal(node.ProcessState) != syscall.SIGUSR2 {
 		test.Fatalf("unexpected Node observation: %v %q", outputError, expected)
 	}
 	for _, mutant := range []bool{false, true} {
+		// Not parallel: each build occupies the runtime and ThreadSanitizer budget this test runs alone to keep.
 		test.Run(fmt.Sprintf("drop_flush_%t", mutant), func(test *testing.T) {
 			file, old, changed := "", "", ""
 			if mutant {
@@ -258,7 +266,7 @@ func TestRuntimeStaticsStopWholeLines(test *testing.T) {
 				cancel()
 				if outputError == nil ||
 					timedOut ||
-					command.ProcessState.Sys().(syscall.WaitStatus).Signal() != syscall.SIGUSR2 ||
+					processSignal(command.ProcessState) != syscall.SIGUSR2 ||
 					errors.Len() != 0 {
 					test.Fatalf("unexpected stop: %v %s", outputError, errors.String())
 				}
@@ -273,6 +281,16 @@ func TestRuntimeStaticsStopWholeLines(test *testing.T) {
 			}
 		})
 	}
+}
+
+// processSignal is the signal that ended a process, or -1, as syscall.WaitStatus.Signal gives, when no signal did
+// or its status isn't a Unix wait status.
+func processSignal(process *os.ProcessState) syscall.Signal {
+	status, isWaitStatus := process.Sys().(syscall.WaitStatus)
+	if !isWaitStatus {
+		return -1
+	}
+	return status.Signal()
 }
 
 // Instrument only the test snapshot. The protected and mutant handlers use the same gates;

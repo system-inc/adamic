@@ -96,7 +96,8 @@ func recordUncaughtWitness(test *testing.T, source string, mutant func(string) s
 		defer cancel()
 		command := exec.CommandContext(timeoutContext, name, arguments...)
 		command.Env = append(os.Environ(), environment...)
-		var stdout, stderr bytes.Buffer
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
 		command.Stdout = &stdout
 		command.Stderr = &stderr
 		var exited *exec.ExitError
@@ -276,6 +277,7 @@ catch(error) {
 		{"entries record under a hidden name", recordHiddenBesideEntries, 2, 1},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.a")
 			if writeError := os.WriteFile(path, []byte(probe.source), 0o600); writeError != nil {
 				test.Fatal(writeError)

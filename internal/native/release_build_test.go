@@ -26,8 +26,9 @@ var pinnedTriples = map[[2]string]string{
 	{"darwin", "amd64"}: "x86_64-apple-macosx",
 }
 
-// These literals pin order and bytes to the pre-LTO policy, independently of Flags. The build is this host's, as a Loom
-// unit's `GOOS` and `GOARCH` are the box's own and the tests that set them aren't parallel, so they've finished first.
+// These literals pin order and bytes to the policy before link-time optimization, independently of Flags. The build
+// is this host's, as a Loom unit's `GOOS` and `GOARCH` are the box's own and the tests that set them aren't parallel,
+// so they've finished first.
 func TestNonShippingFlagsStayIdentical(test *testing.T) {
 	test.Parallel()
 	triple, found := pinnedTriples[[2]string{goruntime.GOOS, goruntime.GOARCH}]

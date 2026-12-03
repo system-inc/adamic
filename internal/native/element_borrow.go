@@ -49,11 +49,18 @@ func planElementBorrows(program *ir.Program) (map[*ir.Statement]bool, map[int]bo
 				if loop, ok := list[position].(ir.ForOf); ok &&
 					loopBorrowable(program, index, loop, assigned) &&
 					!changes(program, changing, loop.Body) {
+					iterable, isRead := loop.Iterable.(ir.Read)
+					if !isRead {
+						// Invariant: loopBorrowable admits only a loop over an array a variable reads (borrowable).
+						panic("native: a borrowing loop over something other than a variable")
+					}
 					borrows[&list[position]] = true
 					program.Locals[loop.Local].Borrowed = true
-					lending[loop.Iterable.(ir.Read).Local] = true
+					lending[iterable.Local] = true
 				}
-				walkStatement(list[position], func(ir.Expression) {}, statements)
+				walkStatement(list[position], func(ir.Expression) {
+					// Only a statement declares a borrow, so an expression on the way has nothing to plan.
+				}, statements)
 			}
 		}
 		statements(function.Body)
@@ -72,7 +79,17 @@ func borrowedArray(declare ir.Declare) int {
 		root, _ := chainRoot(value, map[string]bool{})
 		return root
 	}
-	return value.(ir.ArrayIndex).Array.(ir.Read).Local
+	element, isElement := value.(ir.ArrayIndex)
+	if !isElement {
+		// Invariant: a declaration that borrows and isn't a field chain passed borrowable, which takes only an element.
+		panic("native: an element borrow whose value isn't an element")
+	}
+	array, isRead := element.Array.(ir.Read)
+	if !isRead {
+		// Invariant: borrowable takes an element only of an array a variable reads.
+		panic("native: an element borrow from something other than a variable")
+	}
+	return array.Local
 }
 
 // borrowable reports whether a declaration's variable could borrow: a local of the function, never
@@ -120,7 +137,9 @@ func assignedLocals(body []ir.Statement) map[int]bool {
 			if assign, ok := statement.(ir.Assign); ok {
 				assigned[assign.Local] = true
 			}
-			walkStatement(statement, func(ir.Expression) {}, statements)
+			walkStatement(statement, func(ir.Expression) {
+				// Only an assignment statement is counted here; an expression on the way is not one.
+			}, statements)
 		}
 	}
 	statements(body)
@@ -202,7 +221,7 @@ func unchanging(program *ir.Program, changing map[int]bool, expression ir.Expres
 }
 
 // borrowElement declares a variable that borrows an element: the element itself, with no count. With
-// a ?? fallback, a missing element gives the fallback, which is fresh: a hidden owner holds it (NULL
+// a ?? fallback, a missing element gives the fallback, which is fresh: a hidden owner holds it (`NULL`
 // when the element was there), and the scope lets go of the owner.
 func (nativeEmitter *emitter) borrowElement(declare ir.Declare) {
 	local := nativeEmitter.program.Locals[declare.Local]
@@ -220,8 +239,13 @@ func (nativeEmitter *emitter) borrowElement(declare ir.Declare) {
 	if hasFallback {
 		value = coalesce.Value
 	}
+	element, isElement := value.(ir.ArrayIndex)
+	if !isElement {
+		// Invariant: elementBorrows holds a declaration that isn't a field chain only when borrowable took its element.
+		panic("native: an element borrow whose value isn't an element")
+	}
 	// Share the ordinary lookup's integer-counter and relative-index rules.
-	slot := nativeEmitter.arrayIndexSlot(value.(ir.ArrayIndex))
+	slot := nativeEmitter.arrayIndexSlot(element)
 	name := nativeEmitter.localName(declare.Local)
 	nativeEmitter.line(
 		"%s %s = %s == NULL ? NULL : (%s)%s->reference;",

@@ -85,6 +85,7 @@ int main(int count, char **arguments) {
 		}
 		return strings.TrimSpace(string(output))
 	}
+	// Not parallel: peak compares two resident sets, a performance gate measured with no sibling running.
 	test.Run("peak", func(test *testing.T) {
 		peak := func(mode string) int {
 			value, parseError := strconv.Atoi(run(test, mode))
@@ -100,7 +101,9 @@ int main(int count, char **arguments) {
 		}
 		test.Logf("held exhausted iterator %d KiB, control %d KiB", held, control)
 	})
+	// Not parallel: its run would load the machine under the peak and speed gates beside it.
 	test.Run("count", func(test *testing.T) { run(test, "count") })
+	// Not parallel: speed holds lookups to a recorded CPU bound, a performance gate measured with no sibling running.
 	test.Run("speed", func(test *testing.T) {
 		seconds, parseError := strconv.ParseFloat(run(test, "speed"), 64)
 		if parseError != nil {

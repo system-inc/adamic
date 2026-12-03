@@ -21,6 +21,36 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
+const programOwnershipSource = `interface RegionNode { id: string; next: RegionNode | undefined; payload: string; }
+interface CountedLeaf { text: string; }
+function run(): void {
+ const root: RegionNode = { id: ` + "`root${1}`" + `, next: undefined, payload: '' };
+ const child: RegionNode = { id: ` + "`child${2}`" + `, next: undefined, payload: '' };
+ root.next = child; child.next = root;
+ root.payload = ` + "`outside${3}`" + `;
+ console.log(root.payload);
+ root.payload = ` + "`replacement${6}`" + `;
+ console.log(root.next.id);
+ const leaf: CountedLeaf = { text: ` + "`leaf${4}`" + ` }; console.log(leaf.text);
+ const scratch = new Map<string,string>(); scratch.set('result', ` + "`scratch${5}`" + `);
+ console.log(String(scratch.get('result')));
+} run();`
+
+const programMapperSource = `interface Node {id:number;children:Node[];}
+function mapped():string {const source:Node[]=[{id:1,children:[]},{id:2,children:[]}];const result=source.map(node=>String(node.id));return result.join(',');}console.log(mapped());`
+
+// None of these containers has a backlink from its element. Their concrete
+// element, key or value type selects them after the owning SCC is established.
+const programContainerSource = `interface Link {next:Link|undefined;}
+function run():void {
+ const root:Link={next:undefined};root.next=root;
+ const keys=new Map<Link,string>();keys.set(root,'root'+1);
+ const values=new Map<string,Link>();values.set('root',root);
+ const nodes=new Set<Link>();nodes.add(root);
+ const tuple:[Link,number]=[root,1];const list:Link[]=[root];
+ console.log(String(keys.get(root))+String(values.get('root')===root)+String(nodes.has(root))+String(tuple[0]===root)+String(list[0]===root));
+}run();`
+
 // These are compiler ownership witnesses, not the later graph corpus. Each
 // control runs source Node first, both backends, sanitizers and the leak check.
 func programCompilerWitness(test *testing.T, source string, mutant func(string) string) *ir.Program {
@@ -30,12 +60,13 @@ func programCompilerWitness(test *testing.T, source string, mutant func(string) 
 	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
-	run := func(env []string, name string, args ...string) ([]byte, []byte, error) {
+	run := func(env []string, name string, arguments ...string) ([]byte, []byte, error) {
 		timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		command := exec.CommandContext(timeoutContext, name, args...)
+		command := exec.CommandContext(timeoutContext, name, arguments...)
 		command.Env = append(os.Environ(), env...)
-		var out, diagnostic bytes.Buffer
+		var out bytes.Buffer
+		var diagnostic bytes.Buffer
 		command.Stdout = &out
 		command.Stderr = &diagnostic
 		runError := command.Run()
@@ -158,21 +189,6 @@ func programCompilerWitness(test *testing.T, source string, mutant func(string) 
 	return program
 }
 
-const programOwnershipSource = `interface RegionNode { id: string; next: RegionNode | undefined; payload: string; }
-interface CountedLeaf { text: string; }
-function run(): void {
- const root: RegionNode = { id: ` + "`root${1}`" + `, next: undefined, payload: '' };
- const child: RegionNode = { id: ` + "`child${2}`" + `, next: undefined, payload: '' };
- root.next = child; child.next = root;
- root.payload = ` + "`outside${3}`" + `;
- console.log(root.payload);
- root.payload = ` + "`replacement${6}`" + `;
- console.log(root.next.id);
- const leaf: CountedLeaf = { text: ` + "`leaf${4}`" + ` }; console.log(leaf.text);
- const scratch = new Map<string,string>(); scratch.set('result', ` + "`scratch${5}`" + `);
- console.log(String(scratch.get('result')));
-} run();`
-
 func TestProgramCompilerOwnership(test *testing.T) {
 	test.Parallel()
 	programCompilerWitness(test, programOwnershipSource, nil)
@@ -206,25 +222,10 @@ func TestProgramCompilerAcyclicTree(test *testing.T) {
 	)
 }
 
-const programMapperSource = `interface Node {id:number;children:Node[];}
-function mapped():string {const source:Node[]=[{id:1,children:[]},{id:2,children:[]}];const result=source.map(node=>String(node.id));return result.join(',');}console.log(mapped());`
-
 func TestProgramCompilerMemberMapperStorage(test *testing.T) {
 	test.Parallel()
 	programCompilerWitness(test, programMapperSource, nil)
 }
-
-// None of these containers has a backlink from its element. Their concrete
-// element, key or value type selects them after the owning SCC is established.
-const programContainerSource = `interface Link {next:Link|undefined;}
-function run():void {
- const root:Link={next:undefined};root.next=root;
- const keys=new Map<Link,string>();keys.set(root,'root'+1);
- const values=new Map<string,Link>();values.set('root',root);
- const nodes=new Set<Link>();nodes.add(root);
- const tuple:[Link,number]=[root,1];const list:Link[]=[root];
- console.log(String(keys.get(root))+String(values.get('root')===root)+String(nodes.has(root))+String(tuple[0]===root)+String(list[0]===root));
-}run();`
 
 func TestProgramCompilerContainerPropagation(test *testing.T) {
 	test.Parallel()

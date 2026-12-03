@@ -342,7 +342,7 @@ func (plan *reusePlan) movable(
 	}
 	if flow.CanThrow(program, instruction) {
 		// A global moved out and then a throw: whoever takes it, in this function or a caller, may
-		// read the global and find it NULL.
+		// read the global and find it `NULL`.
 		return false
 	}
 	// A global: only when this statement assigns it anew, and nothing that runs while it's moved out
@@ -365,6 +365,8 @@ func (plan *reusePlan) movable(
 
 // touches reports whether a function, or anything it calls, reads or writes a global, or calls a
 // function value (which might).
+//
+// Mutates: seen holds the functions the walk has followed, which this adds function to so a call cycle ends.
 func touches(program *ir.Program, function int, global int, seen map[int]bool) bool {
 	if seen[function] {
 		return false
@@ -452,7 +454,8 @@ func reachesGlobal(program *ir.Program, expression ir.Expression, global int, se
 // (ir.Defined), whose check the emitter makes when it evaluates the expression.
 func variableRead(expression ir.Expression) (ir.Read, bool) {
 	if defined, ok := expression.(ir.Defined); ok {
-		expression = defined.Value
+		read, isRead := defined.Value.(ir.Read)
+		return read, isRead
 	}
 	read, ok := expression.(ir.Read)
 	return read, ok
@@ -520,6 +523,11 @@ func defines(instruction *flow.Instruction, local int) bool {
 		return statement.Local == local
 	case ir.Declare:
 		return statement.Local == local
+	case ir.AllocateEnvironment, ir.Block, ir.Break, ir.Continue, ir.Debugger, ir.Evaluate, ir.ForOf, ir.If,
+		ir.Labeled, ir.Loop, ir.Panic, ir.Return, ir.SetIndex, ir.SetProperty, ir.SourceLine, ir.Switch,
+		ir.Throw, ir.Try, ir.WriteLine:
+		// These answer no, the cautious answer: a for...of's or a catch's binding isn't counted, so the old
+		// value stays live past it.
 	}
 	return false
 }
@@ -533,6 +541,10 @@ func evaluated(instruction *flow.Instruction) any {
 	switch statement := (*instruction.At).(type) {
 	case ir.SetIndex, ir.SetProperty:
 		return statement
+	case ir.AllocateEnvironment, ir.Assign, ir.Block, ir.Break, ir.Continue, ir.Debugger, ir.Declare,
+		ir.Evaluate, ir.ForOf, ir.If, ir.Labeled, ir.Loop, ir.Panic, ir.Return, ir.SourceLine, ir.Switch,
+		ir.Throw, ir.Try, ir.WriteLine:
+		// An instruction of one of these that evaluates anything holds it in Expression, read above.
 	}
 	return nil
 }
@@ -707,7 +719,7 @@ func (nativeEmitter *emitter) reused(literal ir.ObjectLiteral) (string, bool) {
 			)
 		}
 		if field.Value.Type().IsReference() {
-			// A field moved out of a unique object left NULL behind, and releasing that is nothing.
+			// A field moved out of a unique object left `NULL` behind, and releasing that is nothing.
 			nativeEmitter.line("adamic_release(%s->reference);", slot)
 			nativeEmitter.line("%s->reference = %s;", slot, nativeEmitter.kept(values[index]))
 		} else {

@@ -138,6 +138,8 @@ func (nativeEmitter *emitter) asyncFunction(index int) string {
 			)
 			nativeEmitter.line("adamic_async_finish_%s(frame); return;", identity)
 		default:
+			// Invariant: NormalizeAsync turns each finally into selector branches and lowering refuses an async
+			// generator, so only a suspend, a return or a throw leaves; suspensionBlocks emits the rest.
 			panic(fmt.Sprintf("native: unproved async terminal %T", terminal))
 		}
 	})
@@ -285,11 +287,14 @@ func (nativeEmitter *emitter) suspensionBlocks(
 						nativeEmitter.asyncHandler = fmt.Sprintf("%s_%d", label, terminal.Block)
 					}
 				}
+			case *flow.If, *flow.Return, *flow.Unreachable, *flow.Throw, *flow.Choose, *flow.Suspend, *flow.Yield:
+				// Only a block that may throw, or one ending in a throw statement, has a handler to go to.
 			}
-			var condition, waiting string
+			var condition string
+			var waiting string
 			var result ir.Expression
-			for _, instructionID := range block.Instructions {
-				instruction := graph.Instructions[instructionID]
+			for _, instructionId := range block.Instructions {
+				instruction := graph.Instructions[instructionId]
 				if source, ok := sourceLines[instruction.At]; ok && source != lastSourceLine {
 					nativeEmitter.statement(source)
 					lastSourceLine = source

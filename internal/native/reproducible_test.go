@@ -17,7 +17,7 @@ import (
 // rebuild and the build cache's audit called it poisoned). Two builds of one program, each with its own home and build
 // cache (so its own runtime cache, which lives under the build cache), temporary directory and output directory, of
 // different lengths, must be byte for byte the same. Sanitized, so the debug info is in them.
-// Not parallel: points HOME, XDG_CACHE_HOME, ADAMIC_BUILD_CACHE_DIR and TMPDIR at this test through test.Setenv.
+// Not parallel: points `HOME`, `XDG_CACHE_HOME`, `ADAMIC_BUILD_CACHE_DIR` and `TMPDIR` here with test.Setenv.
 func TestBuildIsTheSameFromAnyDirectory(test *testing.T) {
 	checked, loadError := load.Load(
 		[]string{filepath.Join("..", "oracle", "testdata", "arguments_length_value_count.a")},

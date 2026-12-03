@@ -47,6 +47,8 @@ func (nativeEmitter *emitter) asideWith(emit func() string) (string, string, []s
 		if nativeEmitter.closes[name] ||
 			nativeEmitter.mostlyNull[name] ||
 			(nativeEmitter.regions != nil && nativeEmitter.regions.cleanups[name] != "") {
+			// Invariant: an aside's own locals are an ir.Effects's plain declarations; a view's close, a region's
+			// end and a mostly-null owner are each made by a statement, never inside an expression.
 			panic("native: compiler bug: an aside holds " + name + ", which a release alone doesn't let go of")
 		}
 	}
@@ -105,11 +107,12 @@ func (nativeEmitter *emitter) logical(binary ir.Binary) string {
 
 // conditional emits ?:, evaluating only the branch JavaScript takes.
 func (nativeEmitter *emitter) conditional(conditional ir.Conditional) string {
-	// undefined is NULL, which only a reference holds: in a number it's C clang refuses, and in a
+	// undefined is `NULL`, which only a reference holds: in a number it's C clang refuses, and in a
 	// boolean it reads false where Node's undefined is no boolean at all (#qgthc6g). A scalar
 	// conditional holds undefined as its maybe, made by lowering's fit.
 	for _, arm := range []ir.Expression{conditional.WhenTrue, conditional.WhenNot} {
 		if _, undefined := arm.(ir.Undefined); undefined && !conditional.Type().IsReference() {
+			// Invariant: lowering's fit holds a scalar conditional's undefined arm as the scalar's maybe.
 			panic(fmt.Sprintf(
 				"native: compiler bug: a conditional held as %s has an undefined arm it can't hold",
 				cType(conditional.Type()),

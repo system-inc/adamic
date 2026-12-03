@@ -50,7 +50,8 @@ func jsonObjectsRuntimeRun(test *testing.T, binary string, arguments ...string) 
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, binary, arguments...)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
-	var stdout, stderr strings.Builder
+	var stdout strings.Builder
+	var stderr strings.Builder
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := command.Run()
 	code := 0

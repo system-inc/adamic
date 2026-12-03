@@ -189,14 +189,15 @@ func runtimeDepthRun(binaryPath string, depth int) ([]byte, error) {
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, binaryPath, strconv.Itoa(depth))
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	if runError := command.Run(); runError != nil {
 		lines := strings.SplitN(stderr.String(), "\n", 16)
 		if len(lines) > 15 {
 			lines = lines[:15]
 		}
-		return nil, fmt.Errorf("%v\n%s", runError, strings.Join(lines, "\n"))
+		return nil, fmt.Errorf("%w\n%s", runError, strings.Join(lines, "\n"))
 	}
 	return stdout.Bytes(), nil
 }
@@ -236,7 +237,7 @@ func runtimeDepthSameBytecode(test *testing.T, shape runtimeDepthShape, depth in
 	}
 }
 
-// Node's answer in the program's form, or its thrown error after THROW.
+// Node's answer in the program's form, or its thrown error after `THROW`.
 func runtimeDepthNode(test *testing.T, shape runtimeDepthShape, depth int) string {
 	test.Helper()
 	script := fmt.Sprintf(
@@ -325,6 +326,7 @@ func TestRegExpRuntimeCompilerDepth(test *testing.T) {
 				binaryPath := runtimeDepthBuild(test, runtimeDepthConstructorProgram(shape), build.options)
 				held := shape.held[build.name]
 				test.Run(strconv.Itoa(held), func(test *testing.T) {
+					test.Parallel()
 					runtimeCompilerDepth(test, shape, binaryPath, held)
 				})
 			})

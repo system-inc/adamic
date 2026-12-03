@@ -96,6 +96,7 @@ func (nativeEmitter *emitter) regexpShapeNames() []string {
 	for index := range nativeEmitter.program.Regexps {
 		tokens, cTokensError := cTokens(nativeEmitter.regexDeclarations(index))
 		if cTokensError != nil {
+			// Invariant: Declarations is regex's NativeDeclarations, C whose every literal and comment it closes.
 			panic("native: malformed generated regexp declarations: " + cTokensError.Error())
 		}
 		for index := 0; index+4 < len(tokens); index++ {
@@ -144,6 +145,7 @@ func (nativeEmitter *emitter) regexDeclarations(index int) string {
 		} else if source[index] == '/' && index+1 < len(source) && source[index+1] == '*' {
 			end := strings.Index(source[index+2:], "*/")
 			if end < 0 {
+				// Invariant: Declarations is regex's NativeDeclarations, which closes every comment it writes.
 				panic("native: unterminated regexp declaration comment")
 			}
 			index += end + 4

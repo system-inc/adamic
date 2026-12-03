@@ -263,7 +263,8 @@ func TestWeakCollection(test *testing.T) {
 	run := func(binary, mode, loops string) leakcheck.Run {
 		command := exec.Command(binary, mode, loops)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1")
-		var stdout, stderr strings.Builder
+		var stdout strings.Builder
+		var stderr strings.Builder
 		command.Stdout, command.Stderr = &stdout, &stderr
 		runError := command.Run()
 		exit := 0

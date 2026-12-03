@@ -159,7 +159,8 @@ func checkRemoteScan(test *testing.T, sanitized bool, variant string) {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, binary)
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := command.Run()
 	if timeoutContext.Err() != nil || command.ProcessState == nil {

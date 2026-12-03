@@ -15,7 +15,7 @@ import (
 // function's is at each await, and its blocks are emitted by the same suspensionBlocks.
 //
 // The frame is runtime/generator.h's: every local and parameter in a cell, each counted cell owning
-// its value or holding NULL, so finish and the drop walk need no state. A yield first hands over its
+// its value or holding `NULL`, so finish and the drop walk need no state. A yield first hands over its
 // value, owned, then kills every counted cell the resume never reads again (flow.LiveIn of the block
 // it resumes at), so a suspended generator holds only what it will use. A cell the graph doesn't
 // track (one an expression assigns) counts as live and is never killed. Unlike an async frame, no
@@ -32,6 +32,7 @@ func (nativeEmitter *emitter) generatorFunction(index int) string {
 	graph := flow.Build(nativeEmitter.program, index)
 	regions := flow.CutAsync(graph)
 	if len(regions.Roots) == 0 || regions.Roots[0] != graph.Entry {
+		// Invariant: flow.Build makes the entry its first block, and CutAsync lists roots in block order.
 		panic("native: a generator's first region must start at its entry")
 	}
 	liveIn := flow.LiveIn(graph)
@@ -91,6 +92,7 @@ func (nativeEmitter *emitter) generatorFunction(index int) string {
 		switch terminal := block.Terminal.(type) {
 		case *flow.Yield:
 			if waiting == "" {
+				// Invariant: lowering refuses a yield without a value, so a yield's block ends reading its value.
 				panic("native: a yield with no value instruction")
 			}
 			of := function.Yields
@@ -117,6 +119,7 @@ func (nativeEmitter *emitter) generatorFunction(index int) string {
 			nativeEmitter.line("return;")
 		case *flow.Return:
 			if result != nil {
+				// Invariant: lowering refuses a generator's return with a value (lower/statements.go).
 				panic("native: a generator returning a value")
 			}
 			nativeEmitter.end()
@@ -131,6 +134,8 @@ func (nativeEmitter *emitter) generatorFunction(index int) string {
 			// from a local and returning is all that follows it.
 			nativeEmitter.line("adamic_generator_finish(frame); adamic_thrown = thrown; return;")
 		default:
+			// Invariant: NormalizeAsync turns a generator's finally into selector branches and lowering refuses an
+			// async generator, so only a yield, a return or a throw leaves; suspensionBlocks emits the rest.
 			panic(fmt.Sprintf("native: unproved generator terminal %T", terminal))
 		}
 	})
@@ -245,6 +250,7 @@ func irTypeName(of ir.Type) string {
 			return "adamic_ir_" + name
 		}
 	}
+	// Invariant: TestIRTypeTags holds every representation the emitter names to a tag in ir.TypeTags.
 	panic(fmt.Sprintf("native: a representation with no ir type tag (%d)", of))
 }
 

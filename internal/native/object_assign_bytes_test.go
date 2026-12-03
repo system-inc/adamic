@@ -69,6 +69,7 @@ func TestObjectAssignCopiesRepresentationBytes(test *testing.T) {
 		{"sentinel", "3 {\"b\":\"7\"}\n"}, {"zero", "0\n"},
 	} {
 		test.Run(each.name, func(test *testing.T) {
+			test.Parallel()
 			stdout, stderr, exit := jsonObjectsRuntimeRun(test, binary, each.name)
 			if exit != 0 || stdout != each.want || stderr != "" {
 				test.Fatalf("exit %d stdout %q stderr %q; want %q", exit, stdout, stderr, each.want)
@@ -83,6 +84,7 @@ func TestObjectAssignRepresentationByteMutants(test *testing.T) {
 	test.Parallel()
 	for _, variant := range []string{"drop", "raw"} {
 		test.Run(variant, func(test *testing.T) {
+			test.Parallel()
 			binary := objectAssignBytesBinary(test, variant)
 			modes := []string{"null", "undefined"}
 			if variant == "raw" {

@@ -65,6 +65,8 @@ func (nativeEmitter *emitter) classDeclarations(builder *strings.Builder) {
 		name, text := nativeEmitter.className(index+1), declaration.String()
 		if previous, exists := definitions[name]; exists {
 			if previous != text {
+				// Invariant: classKey hashes a class's source declaration, specialization and role, and lowering
+				// lays out each of those once, so a repeated name repeats its table.
 				panic("native: conflicting class definitions for stable symbol " + name)
 			}
 		} else {
@@ -170,10 +172,11 @@ func (nativeEmitter *emitter) callCode(call ir.Call, arguments []string) string 
 			// The one road that enters a class's method by its own code without reading the receiver's
 			// identity: a this that isn't the class's instance stops on an invariant (adamic_method_this,
 			// #y4gjeb8). An exact receiver is that class's allocation, so it needs no check.
-			arguments = append(
+			checked := append(
 				[]string{fmt.Sprintf("adamic_method_this(%s, &%s)", arguments[0], nativeEmitter.className(owner))},
 				arguments[1:]...,
 			)
+			return fmt.Sprintf("%s(%s)", nativeEmitter.functionName(targets[0]), strings.Join(checked, ", "))
 		}
 		return fmt.Sprintf("%s(%s)", nativeEmitter.functionName(targets[0]), strings.Join(arguments, ", "))
 	}

@@ -26,6 +26,7 @@ func (nativeEmitter *emitter) nodeArrayLiteral(literal ir.ArrayLiteral) string {
 	// Metadata is reserved, never evaluated as an invented initial value.
 	for _, field := range literal.Metadata {
 		if !field.Absent {
+			// Invariant: lowering makes every metadata field of a NodeArray literal absent (lower/node_array.go).
 			panic("native: NodeArray metadata must be absent at allocation")
 		}
 	}

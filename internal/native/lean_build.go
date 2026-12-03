@@ -1,6 +1,7 @@
 package native
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -31,7 +32,7 @@ func BuildLean(
 	output string,
 	options native_runtime.Options,
 	jobserver *native_runtime.Jobserver,
-) error {
+) (buildError error) {
 	if options.Target == "wasm32-wasi" || options.Request || options.Split {
 		return fmt.Errorf(
 			"native: a lean build is one native translation unit, with no wasm32-wasi target, request or split: %+v",
@@ -41,11 +42,12 @@ func BuildLean(
 	if !filepath.IsAbs(compiler) {
 		return fmt.Errorf("native: a lean build runs the compiler it's handed by its absolute path, not %q", compiler)
 	}
-	options, resolveTargetError := native_runtime.ResolveTarget(options)
+	resolved, resolveTargetError := native_runtime.ResolveTarget(options)
 	if resolveTargetError != nil {
 		return resolveTargetError
 	}
-	if nativeTargetRefusalError := native_runtime.NativeTargetRefusal(options.Target); nativeTargetRefusalError != nil {
+	nativeTargetRefusalError := native_runtime.NativeTargetRefusal(resolved.Target)
+	if nativeTargetRefusalError != nil {
 		return nativeTargetRefusalError
 	}
 	source, readError := os.ReadFile(sourcePath)
@@ -59,14 +61,22 @@ func BuildLean(
 	if createDirectoryError := os.Mkdir(directory, 0o755); createDirectoryError != nil {
 		return fmt.Errorf("native: the lean build's directory: %w", createDirectoryError)
 	}
-	defer os.RemoveAll(directory)
+	defer func() {
+		// A directory left behind fails the next build's Mkdir, so a failed removal fails this build.
+		if removeError := os.RemoveAll(directory); removeError != nil {
+			buildError = errors.Join(
+				buildError,
+				fmt.Errorf("native: removing the lean build's directory: %w", removeError),
+			)
+		}
+	}()
 	return linkOne(
 		directory,
 		compiler,
 		string(source),
 		output,
-		options,
-		native_runtime.Flags(options),
+		resolved,
+		native_runtime.Flags(resolved),
 		filepath.Join(archiveDirectory, "runtime.a"),
 		jobserver,
 		nil,

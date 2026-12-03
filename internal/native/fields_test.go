@@ -150,9 +150,9 @@ func TestRuntimeFieldLayoutsAreIncluded(test *testing.T) {
 	shapePattern := regexp.MustCompile(`static const adamic_shape \w+(?:\[\])? = \{([^;]*)\};`)
 	fieldPattern := regexp.MustCompile(`"([^"]*)"`)
 	offsets := uniformFieldOffsets(&ir.Program{})
-	files, err := native_runtime.Sources.ReadDir("c")
-	if err != nil {
-		test.Fatal(err)
+	files, readDirectoryError := native_runtime.Sources.ReadDir("c")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	checked := 0
 	headers := []string{}

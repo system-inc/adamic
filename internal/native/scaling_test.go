@@ -60,7 +60,7 @@ func TestParallelScaling_tsan(test *testing.T) {
 	parallelScaling(test, native_runtime.Options{ThreadSanitize: true})
 }
 
-// The snapshot hook stops every builder before publication, forcing the CAS
+// The snapshot hook stops every builder before publication, forcing the compare-and-swap
 // losing path without adding synchronization or instrumentation to the runtime.
 func scalingSnapshot(
 	test *testing.T,
@@ -70,9 +70,9 @@ func scalingSnapshot(
 ) string {
 	test.Helper()
 	directory := test.TempDir()
-	files, err := fs.ReadDir(native_runtime.Sources, "c")
-	if err != nil {
-		test.Fatal(err)
+	files, readDirectoryError := fs.ReadDir(native_runtime.Sources, "c")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	for _, entry := range files {
 		data, readFileError := fs.ReadFile(native_runtime.Sources, "c/"+entry.Name())
@@ -163,6 +163,7 @@ func TestParallelCachePublication_tsan(test *testing.T) {
 func TestParallelScalingGuardMutants(test *testing.T) {
 	test.Parallel()
 	test.Run("pointer_guard", func(test *testing.T) {
+		test.Parallel()
 		binary := scalingSnapshot(test, "scaling.c", "object.c", func(source string) string {
 			return strings.Replace(source, "if ((pointer & ~ADAMIC_SLOT_SHAPE_MASK) != 0)", "if (false)", 1)
 		}, native_runtime.Options{})
@@ -176,6 +177,7 @@ func TestParallelScalingGuardMutants(test *testing.T) {
 		test.Logf("pointer_guard caught by expected panic status/message: %v", combinedOutputError)
 	})
 	test.Run("loser_free", func(test *testing.T) {
+		test.Parallel()
 		if goruntime.GOOS != "linux" {
 			test.Skip("LeakSanitizer proof is Linux-only; Darwin positive control runs under leaks")
 		}

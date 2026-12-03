@@ -49,8 +49,12 @@ func recordNodeRun(arguments ...string) (string, string, error) {
 	return recordOutput(toolchain.Command("node", arguments...))
 }
 
+// recordOutput runs command and gives what it wrote to stdout and stderr, and how it ended.
+//
+// Mutates: command, whose Stdout and Stderr this points at buffers of its own before running it.
 func recordOutput(command *exec.Cmd) (string, string, error) {
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := command.Run()
 	return stdout.String(), stderr.String(), runError
@@ -58,8 +62,8 @@ func recordOutput(command *exec.Cmd) (string, string, error) {
 
 func recordNode(test *testing.T, arguments ...string) string {
 	test.Helper()
-	arguments = append([]string{filepath.Join(recordFixtures, "oracle.js")}, arguments...)
-	stdout, stderr, recordNodeRunError := recordNodeRun(arguments...)
+	oracleArguments := append([]string{filepath.Join(recordFixtures, "oracle.js")}, arguments...)
+	stdout, stderr, recordNodeRunError := recordNodeRun(oracleArguments...)
 	if recordNodeRunError != nil || stderr != "" {
 		test.Fatalf("Node: %v\n%s", recordNodeRunError, stderr)
 	}
@@ -169,12 +173,12 @@ func recordAgainstNode(test *testing.T, arguments ...string) {
 	binary := recordBinary(test)
 	var oracle struct {
 		stdout, stderr string
-		err            error
+		runError       error
 	}
 	oracleDone := make(chan struct{})
 	go func() {
 		defer close(oracleDone)
-		oracle.stdout, oracle.stderr, oracle.err = recordNodeRun(
+		oracle.stdout, oracle.stderr, oracle.runError = recordNodeRun(
 			append([]string{filepath.Join(recordFixtures, "oracle.js")}, arguments...)...,
 		)
 	}()
@@ -187,8 +191,8 @@ func recordAgainstNode(test *testing.T, arguments ...string) {
 	recordCheckCounts(test, stderr)
 	recordCheckPin(test, strings.Join(arguments, "-"), stderr)
 	<-oracleDone
-	if oracle.err != nil || oracle.stderr != "" {
-		test.Fatalf("Node: %v\n%s", oracle.err, oracle.stderr)
+	if oracle.runError != nil || oracle.stderr != "" {
+		test.Fatalf("Node: %v\n%s", oracle.runError, oracle.stderr)
 	}
 	want := oracle.stdout
 	if arguments[0] == "bench" {
@@ -223,6 +227,7 @@ func TestRecordFixturesAgainstNode(test *testing.T) {
 		{"bench", "1000"},
 	} {
 		test.Run(strings.Join(arguments, "-"), func(test *testing.T) {
+			test.Parallel()
 			recordAgainstNode(test, arguments...)
 		})
 	}
@@ -242,6 +247,7 @@ func TestRecordMissingMembersStop(test *testing.T) {
 	for _, name := range recordPrototypeNames(test) {
 		for _, operation := range []string{"missing-get", "missing-has"} {
 			test.Run(operation+"/"+name, func(test *testing.T) {
+				test.Parallel()
 				stdout, stderr, recordRunError := recordRun(binary, operation, name)
 				if !recordMemberStop(stdout, stderr, recordRunError, name) {
 					test.Fatalf(
@@ -296,6 +302,7 @@ func TestRecordFixedReadsStop(test *testing.T) {
 		{"uniform-read", "total"},
 	} {
 		test.Run(mode.name, func(test *testing.T) {
+			test.Parallel()
 			stdout, stderr, recordRunError := recordRun(binary, mode.name)
 			exit, ok := recordRunError.(*exec.ExitError)
 			if !ok || exit.ExitCode() != 70 || stdout != "" || !strings.HasPrefix(
@@ -367,6 +374,81 @@ func recordMutant(test *testing.T, name string) string {
 
 // recordMutation is one registered mutant's change to the runtime: before, in file, becomes after.
 type recordMutation struct{ name, file, before, after string }
+
+var recordMutationCases = []struct {
+	name, file, before, after, mode, caught string
+}{
+	{
+		"indices-in-insertion-order",
+		"record.c",
+		"qsort(indices, count, sizeof *indices, compare_indices);",
+		"(void)compare_indices;",
+		"semantics",
+		"Node",
+	},
+	{"uint32-max-as-index", "record.c", "number >= UINT32_MAX", "number > UINT32_MAX", "semantics", "Node"},
+	{
+		"deleted-key-iterated",
+		"record.c",
+		"if (slot != NULL) {\n\t\t\t*key = candidate;\n\t\t\t*value = *slot;",
+		"if (true) {\n\t\t\t*key = candidate;\n\t\t\t*value = slot == NULL ? (adamic_value){.number = 0} : *slot;",
+		"iteration",
+		"Node",
+	},
+	{"overwrite-key-leaked", "map.c", "adamic_release(key.reference);", "(void)key;", "references", "LeakSanitizer"},
+	{
+		"stored-key-freed",
+		"record.c",
+		"adamic_map_set(table(record), (adamic_value){.reference = key}, value);",
+		"adamic_map_set(table(record), (adamic_value){.reference = key}, value);\n\tadamic_release(key);",
+		"semantics",
+		"AddressSanitizer: heap-use-after-free",
+	},
+	{
+		"own-slot-null-read",
+		"record.c",
+		"return adamic_map_get(table(record), (adamic_value){.reference = (void *)key});",
+		"adamic_value *missing = NULL;\n\tvolatile double observed = missing->number;\n\t(void)observed;\n\treturn adamic_map_get(table(record), (adamic_value){.reference = (void *)key});",
+		"prototypes",
+		"runtime error: member access within null pointer",
+	},
+	// A new entry keeps whatever its slot held: stale attributes in a slot compaction freed, and in a fresh one
+	// the sanitized allocator's fill, which UBSan stops at the first attribute read, before the reuse case.
+	{
+		"attributes-not-reset",
+		"map.c",
+		"\t// The slot may be one compaction freed, a record key's with attributes among them.\n\tentry->hidden = false;\n\tentry->readonly = false;\n\tentry->fixed = false;\n",
+		"",
+		"hidden",
+		"runtime error: load of value",
+	},
+	{
+		"hidden-keys-listed",
+		"record.c",
+		"if (!entry->deleted && !entry->hidden && !array_index(entry->key.reference, &number)) {",
+		"if (!entry->deleted && !array_index(entry->key.reference, &number)) {",
+		"hidden",
+		"Node",
+	},
+}
+
+const recordGuardedMiss = "if (value == NULL) {\n\t\tcheck_missing_member(key);\n\t}"
+
+// recordReadMutationCases are TestRecordReadMutants' mutants of record.c, registered with
+// recordMutationCases in recordMutations so TestProduct_RecordMutants builds them too.
+var recordReadMutationCases = []struct {
+	name, before, after, operation string
+}{
+	// Restore JavaScript's inherited in result, which this own-only contract forbids.
+	{
+		"prototype-membership-restored",
+		"return adamic_record_get(record, key) != NULL;",
+		"return adamic_record_get_own(record, key) != NULL || prototype_member(key);",
+		"missing-has",
+	},
+	{"missing-read-silent", recordGuardedMiss, "(void)key;", "missing-get"},
+	{"own-read-checked-as-missing", recordGuardedMiss, "check_missing_member(key);", "reads"},
+}
 
 // recordMutations is every mutant a record test builds, from both tables: recordMutationCases, the
 // mutant units', and recordReadMutationCases, TestRecordReadMutants'. A test reaches its binary by the
@@ -443,6 +525,8 @@ func recordMutants(test *testing.T) string {
 		if temporaryDirectoryError != nil {
 			return temporaryDirectoryError
 		}
+		// Ignored: every mutant is linked into the product's own directory, so a scratch left behind costs temporary
+		// disk only.
 		defer os.RemoveAll(scratch)
 		// compile builds a directory's translation unit from inside it, mapped, so no object names the
 		// scratch directory (native_runtime.CachedRuntime's way).
@@ -553,63 +637,6 @@ func TestProduct_RecordMutants(test *testing.T) {
 	recordMutants(test)
 }
 
-var recordMutationCases = []struct {
-	name, file, before, after, mode, caught string
-}{
-	{
-		"indices-in-insertion-order",
-		"record.c",
-		"qsort(indices, count, sizeof *indices, compare_indices);",
-		"(void)compare_indices;",
-		"semantics",
-		"Node",
-	},
-	{"uint32-max-as-index", "record.c", "number >= UINT32_MAX", "number > UINT32_MAX", "semantics", "Node"},
-	{
-		"deleted-key-iterated",
-		"record.c",
-		"if (slot != NULL) {\n\t\t\t*key = candidate;\n\t\t\t*value = *slot;",
-		"if (true) {\n\t\t\t*key = candidate;\n\t\t\t*value = slot == NULL ? (adamic_value){.number = 0} : *slot;",
-		"iteration",
-		"Node",
-	},
-	{"overwrite-key-leaked", "map.c", "adamic_release(key.reference);", "(void)key;", "references", "LeakSanitizer"},
-	{
-		"stored-key-freed",
-		"record.c",
-		"adamic_map_set(table(record), (adamic_value){.reference = key}, value);",
-		"adamic_map_set(table(record), (adamic_value){.reference = key}, value);\n\tadamic_release(key);",
-		"semantics",
-		"AddressSanitizer: heap-use-after-free",
-	},
-	{
-		"own-slot-null-read",
-		"record.c",
-		"return adamic_map_get(table(record), (adamic_value){.reference = (void *)key});",
-		"adamic_value *missing = NULL;\n\tvolatile double observed = missing->number;\n\t(void)observed;\n\treturn adamic_map_get(table(record), (adamic_value){.reference = (void *)key});",
-		"prototypes",
-		"runtime error: member access within null pointer",
-	},
-	// A new entry keeps whatever its slot held: stale attributes in a slot compaction freed, and in a fresh one
-	// the sanitized allocator's fill, which UBSan stops at the first attribute read, before the reuse case.
-	{
-		"attributes-not-reset",
-		"map.c",
-		"\t// The slot may be one compaction freed, a record key's with attributes among them.\n\tentry->hidden = false;\n\tentry->readonly = false;\n\tentry->fixed = false;\n",
-		"",
-		"hidden",
-		"runtime error: load of value",
-	},
-	{
-		"hidden-keys-listed",
-		"record.c",
-		"if (!entry->deleted && !entry->hidden && !array_index(entry->key.reference, &number)) {",
-		"if (!entry->deleted && !array_index(entry->key.reference, &number)) {",
-		"hidden",
-		"Node",
-	},
-}
-
 func runRecordMutantUnit(test *testing.T, unit int) {
 	test.Helper()
 	shard := testShard{unit, 6}
@@ -618,6 +645,7 @@ func runRecordMutantUnit(test *testing.T, unit int) {
 			continue
 		}
 		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			binary := recordMutant(test, mutant.name)
 			stdout, stderr, recordRunError := recordRun(binary, mutant.mode)
 			if mutant.caught == "Node" {
@@ -636,24 +664,6 @@ func runRecordMutantUnit(test *testing.T, unit int) {
 	}
 }
 
-const recordGuardedMiss = "if (value == NULL) {\n\t\tcheck_missing_member(key);\n\t}"
-
-// recordReadMutationCases are TestRecordReadMutants' mutants of record.c, registered with
-// recordMutationCases in recordMutations so TestProduct_RecordMutants builds them too.
-var recordReadMutationCases = []struct {
-	name, before, after, operation string
-}{
-	// Restore JavaScript's inherited in result, which this own-only contract forbids.
-	{
-		"prototype-membership-restored",
-		"return adamic_record_get(record, key) != NULL;",
-		"return adamic_record_get_own(record, key) != NULL || prototype_member(key);",
-		"missing-has",
-	},
-	{"missing-read-silent", recordGuardedMiss, "(void)key;", "missing-get"},
-	{"own-read-checked-as-missing", recordGuardedMiss, "check_missing_member(key);", "reads"},
-}
-
 func runRecordReadMutant(test *testing.T, unit int) {
 	test.Helper()
 	for index, mutant := range recordReadMutationCases {
@@ -661,6 +671,7 @@ func runRecordReadMutant(test *testing.T, unit int) {
 			continue
 		}
 		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			binary := recordMutant(test, mutant.name)
 			if mutant.operation == "reads" {
 				stdout, stderr, recordRunError := recordRun(binary, "reads")
@@ -756,18 +767,18 @@ func TestRecordBenchmark(test *testing.T) {
 			for step := 0; step < 2; step++ {
 				side := (step + round) % 2
 				var stderr string
-				var err error
+				var runError error
 				if side == 0 {
-					results[side], stderr, err = recordRun(binary, "bench", strconv.Itoa(size))
+					results[side], stderr, runError = recordRun(binary, "bench", strconv.Itoa(size))
 				} else {
-					results[side], stderr, err = recordNodeRun(
+					results[side], stderr, runError = recordNodeRun(
 						filepath.Join(recordFixtures, "oracle.js"),
 						"bench",
 						strconv.Itoa(size),
 					)
 				}
-				if err != nil || stderr != "" {
-					test.Fatalf("benchmark side %d: %v\n%s", side, err, stderr)
+				if runError != nil || stderr != "" {
+					test.Fatalf("benchmark side %d: %v\n%s", side, runError, stderr)
 				}
 				lines := strings.Split(strings.TrimSpace(results[side]), "\n")
 				if len(lines) != 2 {
@@ -791,14 +802,14 @@ func TestRecordBenchmark(test *testing.T) {
 			}
 		}
 		for operation, name := range []string{"insert", "hit", "miss", "delete-half", "iterate"} {
-			test.Log(fmt.Sprintf(
+			test.Logf(
 				"best-of-five size=%d %s native=%.6fs Node=%.6fs ratio=%.3f",
 				size,
 				name,
 				best[0][operation],
 				best[1][operation],
 				best[0][operation]/best[1][operation],
-			))
+			)
 		}
 	}
 }

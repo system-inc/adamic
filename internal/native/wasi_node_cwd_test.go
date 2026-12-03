@@ -2,7 +2,6 @@ package native
 
 import (
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -13,7 +12,7 @@ import (
 	"github.com/system-inc/adamic/internal/wasitest"
 )
 
-var nodeWASICwdBaseline = []string{
+var nodeWasiCwdBaseline = []string{
 	"args_get",
 	"args_sizes_get",
 	"clock_time_get",
@@ -26,16 +25,16 @@ var nodeWASICwdBaseline = []string{
 	"proc_exit",
 }
 
-// nodeWASICwdEnabled skips a test not opted in by ADAMIC_TEST_WASI=1, and fails one opted in without WASI_SYSROOT
+// nodeWasiCwdEnabled skips a test not opted in by ADAMIC_TEST_WASI=1, and fails one opted in without WASI_SYSROOT
 // rather than skipping it (#p3rd3vn).
-func nodeWASICwdEnabled(test *testing.T) {
+func nodeWasiCwdEnabled(test *testing.T) {
 	test.Helper()
 	wasitest.Require(test, "ADAMIC_TEST_WASI")
 }
 
-func nodeWASICwdRuntime(test *testing.T, host bool) {
+func nodeWasiCwdRuntime(test *testing.T, host bool) {
 	test.Helper()
-	nodeWASICwdEnabled(test)
+	nodeWasiCwdEnabled(test)
 	source := ""
 	if host {
 		source = "#define ADAMIC_NODE_HOST 1\n"
@@ -51,16 +50,16 @@ func nodeWASICwdRuntime(test *testing.T, host bool) {
 
 func TestProduct_NodeWASICwdRuntime_000(test *testing.T) {
 	test.Parallel()
-	nodeWASICwdRuntime(test, false)
+	nodeWasiCwdRuntime(test, false)
 }
 func TestProduct_NodeWASICwdRuntime_001(test *testing.T) {
 	test.Parallel()
-	nodeWASICwdRuntime(test, true)
+	nodeWasiCwdRuntime(test, true)
 }
 
-func nodeWASICwdImports(test *testing.T, variant int) {
+func nodeWasiCwdImports(test *testing.T, variant int) {
 	test.Helper()
-	nodeWASICwdEnabled(test)
+	nodeWasiCwdEnabled(test)
 	source := `#include "adamic.h"
 #include "node_cwd_wasi.h"
 int main(int argc, char **argv) {
@@ -102,7 +101,7 @@ int main(int argc, char **argv) {
 	if decodeError := json.Unmarshal(got.stdout, &imports); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	same := slices.Equal(imports, nodeWASICwdBaseline)
+	same := slices.Equal(imports, nodeWasiCwdBaseline)
 	if variant == 2 {
 		if same {
 			test.Fatal("eager cwd initialization survived the import comparison")
@@ -114,17 +113,17 @@ int main(int argc, char **argv) {
 		}
 		test.Log("eager initializer compiled; Node's module import inspection caught it")
 	} else if !same {
-		test.Fatalf("file-free imports: got %v, want %v", imports, nodeWASICwdBaseline)
+		test.Fatalf("file-free imports: got %v, want %v", imports, nodeWasiCwdBaseline)
 	}
 }
 
-func TestNodeWASICwdFileFreeImports(test *testing.T) { test.Parallel(); nodeWASICwdImports(test, 0) }
-func TestNodeWASICwdLexicalImports(test *testing.T)  { test.Parallel(); nodeWASICwdImports(test, 1) }
-func TestNodeWASICwdStartupMutant(test *testing.T)   { test.Parallel(); nodeWASICwdImports(test, 2) }
+func TestNodeWASICwdFileFreeImports(test *testing.T) { test.Parallel(); nodeWasiCwdImports(test, 0) }
+func TestNodeWASICwdLexicalImports(test *testing.T)  { test.Parallel(); nodeWasiCwdImports(test, 1) }
+func TestNodeWASICwdStartupMutant(test *testing.T)   { test.Parallel(); nodeWasiCwdImports(test, 2) }
 
-func nodeWASICwdAgreement(test *testing.T, variant int) {
+func nodeWasiCwdAgreement(test *testing.T, variant int) {
 	test.Helper()
-	nodeWASICwdEnabled(test)
+	nodeWasiCwdEnabled(test)
 	directory := test.TempDir()
 	first := filepath.Join(directory, "first")
 	moved := filepath.Join(first, "nested")
@@ -246,18 +245,18 @@ int main(int argc, char **argv) {
 		}
 		test.Logf("cwd mutant %d compiled and ran cleanly; only Node stdout caught it", variant)
 	} else if string(got.stdout) != string(truth.stdout) {
-		test.Fatal(fmt.Sprintf("cwd: got %q want Node %q", got.stdout, truth.stdout))
+		test.Fatalf("cwd: got %q want Node %q", got.stdout, truth.stdout)
 	}
 }
 
-func TestNodeWASICwdPathFirst(test *testing.T)      { test.Parallel(); nodeWASICwdAgreement(test, 0) }
-func TestNodeWASICwdDirectoryFirst(test *testing.T) { test.Parallel(); nodeWASICwdAgreement(test, 1) }
-func TestNodeWASICwdSharedOnce(test *testing.T)     { test.Parallel(); nodeWASICwdAgreement(test, 2) }
+func TestNodeWASICwdPathFirst(test *testing.T)      { test.Parallel(); nodeWasiCwdAgreement(test, 0) }
+func TestNodeWASICwdDirectoryFirst(test *testing.T) { test.Parallel(); nodeWasiCwdAgreement(test, 1) }
+func TestNodeWASICwdSharedOnce(test *testing.T)     { test.Parallel(); nodeWasiCwdAgreement(test, 2) }
 func TestNodeWASICwdMissingInitMutant(test *testing.T) {
 	test.Parallel()
-	nodeWASICwdAgreement(test, 3)
+	nodeWasiCwdAgreement(test, 3)
 }
 func TestNodeWASICwdRepeatedInitMutant(test *testing.T) {
 	test.Parallel()
-	nodeWASICwdAgreement(test, 4)
+	nodeWasiCwdAgreement(test, 4)
 }

@@ -301,7 +301,8 @@ func objectSpreadExecute(test *testing.T, binary, mode string) objectSpreadRun {
 		"LSAN_OPTIONS=exitcode=23",
 		"UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1",
 	)
-	var stdout, stderr strings.Builder
+	var stdout strings.Builder
+	var stderr strings.Builder
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := command.Run()
 	// A binary that never ran says nothing about its row, and must not read as a red one.
@@ -315,7 +316,8 @@ func objectSpreadExecute(test *testing.T, binary, mode string) objectSpreadRun {
 func objectSpreadNode(test *testing.T, mode string) string {
 	test.Helper()
 	command := toolchain.Command("node", filepath.Join("testdata", "object-spread", "oracle.js"), mode)
-	var stdout, stderr strings.Builder
+	var stdout strings.Builder
+	var stderr strings.Builder
 	command.Stdout, command.Stderr = &stdout, &stderr
 	if runError := command.Run(); runError != nil || stderr.Len() != 0 {
 		test.Fatalf("Node %s: %v\n%s", mode, runError, stderr.String())

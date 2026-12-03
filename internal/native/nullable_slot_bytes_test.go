@@ -28,6 +28,7 @@ func TestAbsentNullableFieldMetadata(test *testing.T) {
 		},
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
 			field := testCase.field
 			field.Name, field.Absent = "target", true
 			program := &ir.Program{Source: "absent nullable field", Main: []ir.Statement{

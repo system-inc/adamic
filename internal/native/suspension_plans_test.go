@@ -54,7 +54,8 @@ func suspensionRun(test *testing.T, program *ir.Program, want string) {
 	}
 	command := exec.Command(binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
-	var out, errs bytes.Buffer
+	var out bytes.Buffer
+	var errs bytes.Buffer
 	command.Stdout, command.Stderr = &out, &errs
 	runError := command.Run()
 	if runError != nil || out.String() != want || errs.Len() != 0 {
@@ -75,7 +76,9 @@ func statementsOf(body []ir.Statement) map[*ir.Statement]bool {
 	visit = func(list []ir.Statement) {
 		for index := range list {
 			set[&list[index]] = true
-			walkStatement(list[index], func(ir.Expression) {}, visit)
+			walkStatement(list[index], func(ir.Expression) {
+				// Only a statement is keyed here, so an expression on the way adds nothing to the set.
+			}, visit)
 		}
 	}
 	visit(body)

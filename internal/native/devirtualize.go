@@ -38,8 +38,14 @@ func (nativeEmitter *emitter) exactReceiverClass(value ir.Expression) int {
 					}
 				case ir.Assign:
 					written = written || statement.Local == value.Local
+				case ir.AllocateEnvironment, ir.Block, ir.Break, ir.Continue, ir.Debugger, ir.Evaluate, ir.ForOf,
+					ir.If, ir.Labeled, ir.Loop, ir.Panic, ir.Return, ir.SetIndex, ir.SetProperty, ir.SourceLine,
+					ir.Switch, ir.Throw, ir.Try, ir.WriteLine:
+					// None of these declares or assigns a local; the walk below enters the ones that nest statements.
 				}
-				walkStatement(statement, func(ir.Expression) {}, statements)
+				walkStatement(statement, func(ir.Expression) {
+					// Only a statement binds the local, so an expression on the way changes nothing here.
+				}, statements)
 			}
 		}
 		statements(nativeEmitter.program.Main)

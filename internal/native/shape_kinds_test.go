@@ -223,7 +223,11 @@ func producerDescriptors(test *testing.T, source string) []shapeDescriptor {
 				rows := regexp.MustCompile(`\{([^{}]*)\}`).FindAllStringSubmatch(matches[len(matches)-1], -1)
 				row := 0
 				if index := regexp.MustCompile(`\[(\d+)\]$`).FindStringSubmatch(value); index != nil {
-					row, _ = strconv.Atoi(index[1])
+					parsed, atoiError := strconv.Atoi(index[1])
+					if atoiError != nil {
+						test.Fatalf("kind row %s: %v", value, atoiError)
+					}
+					row = parsed
 				}
 				if row >= len(rows) {
 					test.Fatalf("missing kind row %s", value)
@@ -250,6 +254,48 @@ func producerDescriptors(test *testing.T, source string) []shapeDescriptor {
 	}
 	return result
 }
+
+const foreignShapeWitness = `
+#include <assert.h>
+static int foreign_payload, foreign_releases;
+static void foreign_release(void *pointer) {
+ assert(pointer == &foreign_payload);
+ foreign_releases++;
+}
+static const adamic_foreign_kind foreign_kind = {"shape probe", foreign_release};
+int main(int argc, char **argv) {
+ adamic_start(argc, argv);
+ adamic_object *object = adamic_foreign_new(&foreign_payload, &foreign_kind);
+ assert(object->shape == &foreign_shape);
+ assert(object->shape->count == 0);
+ assert(object->shape->names == NULL && object->shape->references == NULL && object->shape->kinds == NULL);
+ assert(adamic_foreign_pointer(object) == &foreign_payload);
+ adamic_release(object);
+ assert(foreign_releases == 1);
+ return 0;
+}
+`
+
+const stringShapeWitness = `#include "adamic.h"
+#include <assert.h>
+int main(int argc,char **argv) {
+ adamic_start(argc,argv);
+ static adamic_string text=ADAMIC_STRING("a😀b");
+ adamic_object *iterator=adamic_string_iterator(&text);
+ adamic_closure *next=iterator->slots[0].reference;
+ adamic_object *state=next->cells[0]->value.reference;
+ assert(state->shape->kinds[0]==adamic_field_reference && state->shape->kinds[1]==adamic_field_number);
+ for(int i=0;i<4;i++) {
+  adamic_object *result=adamic_closure_call(next,NULL,0).reference;
+  assert(result->shape->kinds[0]==adamic_field_reference && result->shape->kinds[1]==adamic_field_boolean);
+  if(result->slots[1].boolean) puts("done");
+  else adamic_write_line(adamic_stdout,result->slots[0].reference);
+  adamic_release(result);
+ }
+ adamic_release(iterator);
+ return 0;
+}
+`
 
 func shapeProbeProduct(test *testing.T) string {
 	test.Helper()
@@ -440,27 +486,6 @@ func TestShapeKindsForeign(test *testing.T) {
 	}
 }
 
-const foreignShapeWitness = `
-#include <assert.h>
-static int foreign_payload, foreign_releases;
-static void foreign_release(void *pointer) {
- assert(pointer == &foreign_payload);
- foreign_releases++;
-}
-static const adamic_foreign_kind foreign_kind = {"shape probe", foreign_release};
-int main(int argc, char **argv) {
- adamic_start(argc, argv);
- adamic_object *object = adamic_foreign_new(&foreign_payload, &foreign_kind);
- assert(object->shape == &foreign_shape);
- assert(object->shape->count == 0);
- assert(object->shape->names == NULL && object->shape->references == NULL && object->shape->kinds == NULL);
- assert(adamic_foreign_pointer(object) == &foreign_payload);
- adamic_release(object);
- assert(foreign_releases == 1);
- return 0;
-}
-`
-
 func TestShapeKindsExceptions(test *testing.T) {
 	test.Parallel()
 	checkShapeProducer(test, "Exceptions")
@@ -569,27 +594,6 @@ func TestShapeKindsCheckedView(test *testing.T) {
 	checkShapeProducer(test, "CheckedView")
 }
 
-const stringShapeWitness = `#include "adamic.h"
-#include <assert.h>
-int main(int argc,char **argv) {
- adamic_start(argc,argv);
- static adamic_string text=ADAMIC_STRING("a😀b");
- adamic_object *iterator=adamic_string_iterator(&text);
- adamic_closure *next=iterator->slots[0].reference;
- adamic_object *state=next->cells[0]->value.reference;
- assert(state->shape->kinds[0]==adamic_field_reference && state->shape->kinds[1]==adamic_field_number);
- for(int i=0;i<4;i++) {
-  adamic_object *result=adamic_closure_call(next,NULL,0).reference;
-  assert(result->shape->kinds[0]==adamic_field_reference && result->shape->kinds[1]==adamic_field_boolean);
-  if(result->slots[1].boolean) puts("done");
-  else adamic_write_line(adamic_stdout,result->slots[0].reference);
-  adamic_release(result);
- }
- adamic_release(iterator);
- return 0;
-}
-`
-
 func TestShapeKindsParallelScaling(test *testing.T) {
 	test.Parallel()
 	directory := shapeProbeProduct(test)
@@ -626,9 +630,9 @@ func TestShapeProducerInventory(test *testing.T) {
 	for _, producer := range shapeProducers {
 		known[producer.path] = true
 	}
-	entries, err := native_runtime.Sources.ReadDir("c")
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := native_runtime.Sources.ReadDir("c")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	for _, entry := range entries {
 		data, readFileError := native_runtime.Sources.ReadFile("c/" + entry.Name())

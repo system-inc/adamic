@@ -19,7 +19,8 @@ func jsonRecordsRuntimeBinary(test *testing.T, mutant string) string {
 		test.Fatal(readError)
 	}
 	source := string(encoder)
-	var old, replacement string
+	var old string
+	var replacement string
 	switch mutant {
 	case "prepare":
 		old = "adamic_json_result result = prepare(w, *slot, schema->element, key, &owned);"

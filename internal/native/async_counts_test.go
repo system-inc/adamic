@@ -34,7 +34,8 @@ func asyncCountProtocolRun(test *testing.T, command string, arguments ...string)
 		"ASAN_OPTIONS=detect_leaks="+leaks+":halt_on_error=1",
 		"UBSAN_OPTIONS=halt_on_error=1",
 	)
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	process.Stdout, process.Stderr = &stdout, &stderr
 	runError := process.Run()
 	exit := 0

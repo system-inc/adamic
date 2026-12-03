@@ -29,7 +29,7 @@ func TestTSGoCacheSanitized(test *testing.T) {
 	tsgoCacheWitness(test, native_runtime.Options{Sanitize: true})
 }
 
-// The fixture exercises the include-order features without calling the checker ABI.
+// The fixture exercises the include-order features without calling the checker's C functions.
 // Stub symbols permit a real checker link while keeping each test's setup bounded.
 func tsgoCacheWitness(test *testing.T, options native_runtime.Options) {
 	test.Helper()

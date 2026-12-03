@@ -240,6 +240,7 @@ func TestInitializerBraceLiteralsCrossChunks(test *testing.T) {
 		},
 	} {
 		test.Run(shape.name, func(test *testing.T) {
+			test.Parallel()
 			emitter := &emitter{indent: 1}
 			var statements []string
 			for range initializerChunkStatements - 1 {

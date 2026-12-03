@@ -47,6 +47,7 @@ func TestBuildAppleMissingSDK(test *testing.T) {
 // Not parallel: PATH and the cache directory are process-wide; these controls run serially.
 func TestSwiftCompilerFailureIsNotPlatformMissing(test *testing.T) {
 	for _, phase := range []string{"version", "compile"} {
+		// Not parallel: each phase sets PATH and XDG_CACHE_HOME through test.Setenv.
 		test.Run(phase, func(test *testing.T) {
 			dir := test.TempDir()
 			script := "#!/bin/sh\necho swiftc-rejected >&2\nexit 1\n"

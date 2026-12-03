@@ -111,6 +111,8 @@ func TestProductCompilerBytesAreIndependentOfDirectory(test *testing.T) {
 	var products []map[string][]byte
 	var directoryLengths []int
 	for _, name := range []string{"short", "a-much-longer-build-directory"} {
+		// Not parallel: each build appends to products and directoryLengths, which the comparison below reads once both
+		// have finished.
 		test.Run(name, func(test *testing.T) {
 			root := test.TempDir()
 			directoryLengths = append(directoryLengths, len(root))
@@ -186,13 +188,13 @@ func TestProductCompilerBytesAreIndependentOfDirectory(test *testing.T) {
 		test.Fatal("build directories must have different lengths")
 	}
 	for _, name := range []string{"heap.o", "runtime.a", "harness", "main.c"} {
-		a, b := products[0][name], products[1][name]
-		if !bytes.Equal(a, b) {
+		short, longer := products[0][name], products[1][name]
+		if !bytes.Equal(short, longer) {
 			offset := 0
-			for offset < min(len(a), len(b)) && a[offset] == b[offset] {
+			for offset < min(len(short), len(longer)) && short[offset] == longer[offset] {
 				offset++
 			}
-			test.Errorf("%s differs at byte %d (sizes %d and %d)", name, offset+1, len(a), len(b))
+			test.Errorf("%s differs at byte %d (sizes %d and %d)", name, offset+1, len(short), len(longer))
 		}
 	}
 }

@@ -34,6 +34,7 @@ func sourceKey(source ir.SourceIdentity) string {
 		strconv.Quote(source.Role)
 }
 
+// Mutates: visiting is the walk's set of functions being keyed, which holds index while its body is keyed.
 func (nativeEmitter *emitter) functionKey(index int, visiting map[int]bool) string {
 	function := nativeEmitter.program.Functions[index]
 	if function.Source.Module != "" {
@@ -244,6 +245,8 @@ func (nativeEmitter *emitter) printedFieldName(field ir.Field) string {
 	if field.Private && strings.HasPrefix(field.Name, "#accessor:") {
 		index, parseError := strconv.Atoi(strings.TrimPrefix(field.Name, "#accessor:"))
 		if parseError != nil || index < 0 || index >= len(nativeEmitter.program.Functions) {
+			// Invariant: lowering names a private #accessor: field only by its accessor function's index,
+			// and refuses a property written with that name.
 			panic("native: invalid accessor storage identity")
 		}
 		return nativeEmitter.accessorStorageName(index)

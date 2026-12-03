@@ -21,6 +21,8 @@ func regexReplacementKind(of ir.Type) int {
 	case ir.Boolean:
 		return 5
 	}
+	// Invariant: lowering refuses a replace callback returning other than nothing, a string, a number, a boolean,
+	// a union or null (lower/library_regexp_replace.go), the six kinds above.
 	panic("unsupported regex replacement ABI")
 }
 

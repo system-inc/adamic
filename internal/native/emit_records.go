@@ -6,9 +6,9 @@ import (
 )
 
 func (nativeEmitter *emitter) recordCall(call ir.RecordCall) string {
-	args := make([]string, len(call.Arguments))
+	arguments := make([]string, len(call.Arguments))
 	for index, argument := range call.Arguments {
-		args[index] = nativeEmitter.value(argument)
+		arguments[index] = nativeEmitter.value(argument)
 	}
 	switch call.Method {
 	case "get":
@@ -22,26 +22,26 @@ func (nativeEmitter *emitter) recordCall(call ir.RecordCall) string {
 			result := nativeEmitter.own(ir.Union, "NULL")
 			nativeEmitter.line(
 				"if (%s != NULL && ((const adamic_heap *)%s)->kind == adamic_kind_array) {",
-				args[0],
-				args[0],
+				arguments[0],
+				arguments[0],
 			)
 			nativeEmitter.indent++
 			nativeEmitter.line(
 				"%s = adamic_dynamic_property_keyed((adamic_heap *)%s, %s, NULL, 0);",
 				result,
-				args[0],
-				args[1],
+				arguments[0],
+				arguments[1],
 			)
 			nativeEmitter.indent--
 			nativeEmitter.line("} else {")
 			nativeEmitter.indent++
-			nativeEmitter.line("adamic_value *%s = %s(%s, %s);", slot, lookup, args[0], args[1])
+			nativeEmitter.line("adamic_value *%s = %s(%s, %s);", slot, lookup, arguments[0], arguments[1])
 			nativeEmitter.line("if (%s != NULL) %s = adamic_retain(%s->reference);", slot, result, slot)
 			nativeEmitter.indent--
 			nativeEmitter.line("}")
 			return result
 		}
-		nativeEmitter.line("adamic_value *%s = %s(%s, %s);", slot, lookup, args[0], args[1])
+		nativeEmitter.line("adamic_value *%s = %s(%s, %s);", slot, lookup, arguments[0], arguments[1])
 		if call.Returns.IsMaybe() {
 			return nativeEmitter.snapshot(call.Returns, maybeSlot(call.Element, slot))
 		}
@@ -50,46 +50,52 @@ func (nativeEmitter *emitter) recordCall(call ir.RecordCall) string {
 			fmt.Sprintf("%s == NULL ? NULL : adamic_retain(%s->reference)", slot, slot),
 		)
 	case "set":
-		value := nativeEmitter.snapshot(call.Element, args[2])
+		value := nativeEmitter.snapshot(call.Element, arguments[2])
 		nativeEmitter.recordSet(
-			args[0],
-			retained(args[1]),
+			arguments[0],
+			retained(arguments[1]),
 			held(call.Element, value),
-			args[1],
+			arguments[1],
 			nativeEmitter.program.RecordWriteMayThrow(call),
 		)
 		return value
 	case "delete":
 		if !nativeEmitter.program.RecordWriteMayThrow(call) {
-			return nativeEmitter.snapshot(ir.Boolean, fmt.Sprintf("adamic_record_delete(%s, %s)", args[0], args[1]))
+			return nativeEmitter.snapshot(
+				ir.Boolean,
+				fmt.Sprintf("adamic_record_delete(%s, %s)", arguments[0], arguments[1]),
+			)
 		}
 		deleted := nativeEmitter.snapshot(
 			ir.Boolean,
-			fmt.Sprintf("adamic_record_delete_checked(%s, %s)", args[0], args[1]),
+			fmt.Sprintf("adamic_record_delete_checked(%s, %s)", arguments[0], arguments[1]),
 		)
 		// A fixed key's delete throws: strict code never sees false.
-		nativeEmitter.line("if (!%s) adamic_record_refused(%s, true);", deleted, args[1])
+		nativeEmitter.line("if (!%s) adamic_record_refused(%s, true);", deleted, arguments[1])
 		nativeEmitter.checkThrown()
 		return deleted
 	case "defineHidden":
 		// The record takes key and value, the ones it refuses too; the caller throws on false.
 		return nativeEmitter.snapshot(ir.Boolean, fmt.Sprintf(
 			"adamic_record_define_hidden(%s, %s, %s, %s)",
-			args[0],
-			retained(args[1]),
-			held(call.Element, args[2]),
+			arguments[0],
+			retained(arguments[1]),
+			held(call.Element, arguments[2]),
 			recordScalar(call.Element),
 		))
 	case "has":
-		return nativeEmitter.snapshot(ir.Boolean, fmt.Sprintf("adamic_record_has(%s, %s)", args[1], args[0]))
+		return nativeEmitter.snapshot(ir.Boolean, fmt.Sprintf("adamic_record_has(%s, %s)", arguments[1], arguments[0]))
 	case "hasOwn":
-		return nativeEmitter.snapshot(ir.Boolean, fmt.Sprintf("adamic_record_has_own(%s, %s)", args[0], args[1]))
+		return nativeEmitter.snapshot(
+			ir.Boolean,
+			fmt.Sprintf("adamic_record_has_own(%s, %s)", arguments[0], arguments[1]),
+		)
 	case "keys":
-		return nativeEmitter.own(ir.Array, fmt.Sprintf("adamic_record_keys(%s)", args[0]))
+		return nativeEmitter.own(ir.Array, fmt.Sprintf("adamic_record_keys(%s)", arguments[0]))
 	case "forInKeys":
 		// A for...in's list, owned as keys' is, which the loop holds and lets go of at its end; it may be
 		// the one the record's table keeps for every loop, so it's only ever read.
-		return nativeEmitter.own(ir.Array, fmt.Sprintf("adamic_record_for_in_keys(%s)", args[0]))
+		return nativeEmitter.own(ir.Array, fmt.Sprintf("adamic_record_for_in_keys(%s)", arguments[0]))
 	case "values", "entries":
 		element := call.Element
 		if call.Method == "entries" {
@@ -98,7 +104,7 @@ func (nativeEmitter *emitter) recordCall(call ir.RecordCall) string {
 		}
 		result := nativeEmitter.own(ir.Array, fmt.Sprintf("adamic_array_make(0, %s)", arrayElement(element)))
 		graph := nativeEmitter.graphTypes(call.GraphTypes)
-		nativeEmitter.recordWalk(args[0], func(key, slot string) {
+		nativeEmitter.recordWalk(arguments[0], func(key, slot string) {
 			value := slot
 			if call.Element.IsReference() {
 				value = fmt.Sprintf("(adamic_value){.reference = adamic_retain(%s.reference)}", slot)
@@ -132,6 +138,7 @@ func (nativeEmitter *emitter) recordCall(call ir.RecordCall) string {
 		nativeEmitter.adoptGraph(result, "sizeof *"+result, graph)
 		return result
 	}
+	// Invariant: lowering makes a RecordCall only with one of the methods above (records, for...in, defineProperty).
 	panic("native: unknown record operation")
 }
 

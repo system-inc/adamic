@@ -64,9 +64,9 @@ func TestRuntimeArchiveLogsItsCompilesAndItsHit(test *testing.T) {
 			Contents: []byte(fmt.Sprintf("int unit%d_%s(void) { return %d; }\n", index, nonce, index)),
 		})
 	}
-	compiler, err := toolchain.Path("clang")
-	if err != nil {
-		test.Fatal(err)
+	compiler, pathError := toolchain.Path("clang")
+	if pathError != nil {
+		test.Fatal(pathError)
 	}
 	quiet := test.TempDir()
 	if compileRuntimeError := native_runtime.CompileRuntime(

@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-type errorJSONRow struct {
+type errorJsonRow struct {
 	file, scope, name     string
 	complete              bool
 	keys, measured, probe string
@@ -18,7 +18,7 @@ type errorJSONRow struct {
 
 // Every error shape is either complete or stops, with the Node measurement that names its keys.
 // Factory variants sharing an incomplete shape remain stopped even if this one probe looks simple.
-var errorJSONRows = []errorJSONRow{
+var errorJsonRows = []errorJsonRow{
 	{"exceptions.c", "", "error_shape", true, "", "", "throw new Error('x')"},
 	{"exceptions.c", "", "absent_message_shape", true, "", "", "throw new Error()"},
 	{"exceptions.c", "", "coded_error_shape", true, "code", "code", "require('node:buffer').Buffer.allocUnsafe(-1)"},
@@ -96,8 +96,8 @@ func TestErrorJSONShapeClosure(test *testing.T) {
 	for _, problem := range unknown {
 		test.Error(problem)
 	}
-	rows := map[string]errorJSONRow{}
-	for _, row := range errorJSONRows {
+	rows := map[string]errorJsonRow{}
+	for _, row := range errorJsonRows {
 		key := fmt.Sprintf("%s%s %s %s[0]", hostShapeRuntime, row.file, row.scope, row.name)
 		if _, duplicate := rows[key]; duplicate {
 			test.Fatalf("duplicate row %s", key)
@@ -116,6 +116,7 @@ func TestErrorJSONShapeClosure(test *testing.T) {
 		}
 		seen[shape.key()] = true
 		test.Run(shape.key(), func(test *testing.T) {
+			test.Parallel()
 			data, readError := os.ReadFile(filepath.Join("../native_runtime/c", row.file))
 			if readError != nil {
 				test.Fatal(readError)

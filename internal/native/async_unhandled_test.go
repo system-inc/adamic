@@ -23,14 +23,15 @@ var asyncUnhandledCases = []struct{ name, stdout, message string }{
 
 func asyncUnhandledBuild(test *testing.T, variant string, options native_runtime.Options) string {
 	test.Helper()
-	data, err := os.ReadFile("testdata/unhandled_rejection/harness.c")
-	if err != nil {
-		test.Fatal(err)
+	data, harnessError := os.ReadFile("testdata/unhandled_rejection/harness.c")
+	if harnessError != nil {
+		test.Fatal(harnessError)
 	}
 	code := string(data)
 	binary := filepath.Join(test.TempDir(), "unhandled-rejection")
+	var binaryError error
 	if variant == "control" {
-		err = native.Build(code, binary, options)
+		binaryError = native.Build(code, binary, options)
 	} else {
 		directory := test.TempDir()
 		// Reads: internal/native_runtime/c/*
@@ -47,7 +48,8 @@ func asyncUnhandledBuild(test *testing.T, variant string, options native_runtime
 				test.Fatal(readError)
 			}
 			if entry.Name() == "async.c" {
-				var before, after string
+				var before string
+				var after string
 				count := 1
 				switch variant {
 				case "skip-check":
@@ -72,10 +74,10 @@ func asyncUnhandledBuild(test *testing.T, variant string, options native_runtime
 		if buildError != nil {
 			test.Fatal(buildError)
 		}
-		err = native.BuildWithRuntime(code, binary, options, library)
+		binaryError = native.BuildWithRuntime(code, binary, options, library)
 	}
-	if err != nil {
-		test.Fatal(err)
+	if binaryError != nil {
+		test.Fatal(binaryError)
 	}
 	return binary
 }
@@ -139,6 +141,7 @@ func TestAsyncUnhandledRejections(test *testing.T) {
 				continue
 			}
 			test.Run(each.name+"/"+variant.name, func(test *testing.T) {
+				test.Parallel()
 				got := asyncUnhandledRun(test, binary, each.name)
 				if difference := asyncUnhandledDifference(each.name, false, got); difference != "" {
 					test.Fatalf("%s: %+v", difference, got)
@@ -147,6 +150,7 @@ func TestAsyncUnhandledRejections(test *testing.T) {
 		}
 	}
 	test.Run("handled-later/sanitized", func(test *testing.T) {
+		test.Parallel()
 		binary := asyncUnhandledBuild(test, "control", native_runtime.Options{Sanitize: true, Count: true})
 		got := asyncUnhandledRun(test, binary, "handled-later")
 		if difference := asyncUnhandledDifference("handled-later", true, got); difference != "" {
@@ -163,6 +167,7 @@ func TestAsyncUnhandledRejectionMutants(test *testing.T) {
 	test.Parallel()
 	for _, variant := range []string{"skip-check", "no-retain", "no-handled"} {
 		test.Run(variant, func(test *testing.T) {
+			test.Parallel()
 			counted := variant == "no-handled"
 			binary := asyncUnhandledBuild(test, variant, native_runtime.Options{Sanitize: true, Count: counted})
 			modes := []string{"unhandled"}

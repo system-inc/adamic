@@ -250,6 +250,7 @@ func TestInheritedIgnoresReadTheMaskOnce(test *testing.T) {
 		binary := inheritedIgnoresBuild(test, directory, "control-"+build.name, "", "", build.options)
 		for _, ignoresCase := range inheritedIgnoresCases() {
 			test.Run(build.name+"/"+ignoresCase.name, func(test *testing.T) {
+				test.Parallel()
 				cases := test.TempDir()
 				result := inheritedIgnoresRun(
 					test,
@@ -275,6 +276,7 @@ func TestInheritedIgnoresMutants(test *testing.T) {
 	directory := test.TempDir()
 	for _, mutant := range inheritedIgnoresMutants {
 		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			binary := inheritedIgnoresBuild(
 				test,
 				directory,

@@ -55,13 +55,14 @@ func constantTableConfiguredWitness(
 	}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	run := func(name string, args ...string) (string, string) {
+	run := func(name string, arguments ...string) (string, string) {
 		test.Helper()
 		timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		command := exec.CommandContext(timeoutContext, name, args...)
+		command := exec.CommandContext(timeoutContext, name, arguments...)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-		var out, errors bytes.Buffer
+		var out bytes.Buffer
+		var errors bytes.Buffer
 		command.Stdout = &out
 		command.Stderr = &errors
 		if runError := command.Run(); runError != nil {
@@ -87,7 +88,13 @@ func constantTableConfiguredWitness(
 	if len(counts) != 7 {
 		test.Fatalf("missing counts: %s", stderr)
 	}
-	transform := func(index int) int { number, _ := strconv.Atoi(counts[index]); return number }
+	transform := func(index int) int {
+		number, atoiError := strconv.Atoi(counts[index])
+		if atoiError != nil {
+			test.Fatalf("count %q: %v", counts[index], atoiError)
+		}
+		return number
+	}
 	if transform(1) != transform(2)+transform(6) {
 		test.Fatalf("unbalanced allocations: %s", stderr)
 	}
@@ -136,7 +143,8 @@ func TestConstantNumbersFreshAndSignedZero(test *testing.T) {
 }
 func TestConstantRecordConstructorsStayBounded(test *testing.T) {
 	test.Parallel()
-	var fields, rows []string
+	var fields []string
+	var rows []string
 	for field := 0; field < 24; field++ {
 		fields = append(fields, fmt.Sprintf("field%d:%d", field, field))
 	}
@@ -261,6 +269,10 @@ func constantNumbersAdoptionWitness(test *testing.T, programMode bool) {
 				case ir.Assign:
 					typed.Value = annotate(typed.Value)
 					program.Main[index] = typed
+				case ir.AllocateEnvironment, ir.Block, ir.Break, ir.Continue, ir.Debugger, ir.Evaluate, ir.ForOf,
+					ir.If, ir.Labeled, ir.Loop, ir.Panic, ir.Return, ir.SetIndex, ir.SetProperty, ir.SourceLine,
+					ir.Switch, ir.Throw, ir.Try, ir.WriteLine:
+					// The fixture's one numeric literal is a declaration's value, and marked's count below holds that.
 				}
 			}
 			if marked != 1 {
@@ -315,7 +327,7 @@ func TestConstantDataSharedAcrossPaths(test *testing.T) {
 
 func TestConstantNumbersSmallFunctionsInline(test *testing.T) {
 	test.Parallel()
-	zeros := func(n int) string { return strings.TrimSuffix(strings.Repeat("0,", n), ",") }
+	zeros := func(count int) string { return strings.TrimSuffix(strings.Repeat("0,", count), ",") }
 	source := fmt.Sprintf(
 		`function pair():number[]{return [0,0];}function below():number[]{return [%s];}function boundary():number[]{return [%s];}const moduleValues=[7,8];console.log(pair().length.toString()+':'+below().length.toString()+':'+boundary().length.toString()+':'+moduleValues.join(','));`,
 		zeros(constantNumbers-1),
@@ -328,7 +340,7 @@ func TestConstantNumbersSmallFunctionsInline(test *testing.T) {
 		"adamic_numbers_",
 		true,
 		true,
-		func(p *ir.Program) { program = p },
+		func(built *ir.Program) { program = built },
 	)
 	declarations, splitDeclarationsError := splitDeclarations(code)
 	if splitDeclarationsError != nil {
@@ -366,9 +378,9 @@ func TestConstantNumbersSmallFunctionsInline(test *testing.T) {
 	}
 }
 
-// constantRecordRows is n closed records of one layout, as a literal's source text.
-func constantRecordRows(n int) string {
-	rows := make([]string, n)
+// constantRecordRows is count closed records of one layout, as a literal's source text.
+func constantRecordRows(count int) string {
+	rows := make([]string, count)
 	for index := range rows {
 		rows[index] = fmt.Sprintf("{value:%d,done:false}", index)
 	}
@@ -422,7 +434,7 @@ func TestConstantRecordsInFunctions(test *testing.T) {
 		"adamic_record_table_",
 		true,
 		true,
-		func(p *ir.Program) { program = p },
+		func(built *ir.Program) { program = built },
 	)
 	heap, _ := constantFunctionBodies(test, code, program, "rows")
 	if !strings.Contains(heap, "adamic_initialize_record_table_copy_") {
@@ -476,7 +488,7 @@ func TestConstantRecordsStayOutOfRegions(test *testing.T) {
 		"adamic_record_table_",
 		true,
 		true,
-		func(p *ir.Program) { program = p },
+		func(built *ir.Program) { program = built },
 	)
 	heap, region := constantFunctionBodies(test, code, program, "build")
 	if region == "" {

@@ -21,7 +21,12 @@ import (
 // every allocation was freed. leakcheck.Unbalanced says the same, but leakcheck imports native.
 func generatorLeaked(stderr string) string {
 	lines := strings.Split(strings.TrimSuffix(stderr, "\n"), "\n")
-	var allocations, frees, retains, releases, peak, regions int
+	var allocations int
+	var frees int
+	var retains int
+	var releases int
+	var peak int
+	var regions int
 	if _, scanError := fmt.Sscanf(
 		lines[len(lines)-1],
 		"adamic: counts: allocations %d frees %d retains %d releases %d peak %d regions %d",
@@ -52,7 +57,7 @@ func generatorLeaked(stderr string) string {
 // (#xxhbdqb). The object is native_runtime.CompileRuntime's own, handed the runtime's headers and generator.c alone, so
 // it has the control's flags, prefix maps and tool maps, against the adamic.h native_runtime.CompileRuntime writes with
 // the same feature defines at its top, compiled from inside a directory laid out as the control's. Each runtime .c is
-// one object and nothing else (no LTO, no unity build, no header generated from a .c), so no other member reads
+// one object and nothing else (no `LTO`, no unity build, no header generated from a .c), so no other member reads
 // generator.c's text. The archive sits beside those headers, which buildHarnessWithLibrary's -I reads beside it.
 // generatorReplacementHolds proves this path builds, from the control's files, the control's own generator.o.
 func generatorMutantRuntime(
@@ -150,8 +155,8 @@ func generatorAloneChanged(control, mutated []native_runtime.RuntimeFile) bool {
 // (native_runtime.RuntimeInputs with the same options and feature flag), so one answer holds for all of them. It is an
 // error, never a t.Fatal inside the once, so a failure reaches every guard rather than only the first.
 var generatorReplacement struct {
-	once sync.Once
-	err  error
+	once       sync.Once
+	holdsError error
 }
 
 // generatorReplacementHolds builds the control through the mutants' replace path, from the control's own files, and
@@ -164,6 +169,7 @@ func generatorReplacementHolds(files []native_runtime.RuntimeFile, flags []strin
 	if temporaryDirectoryError != nil {
 		return temporaryDirectoryError
 	}
+	// Ignored: it holds only this check's archive, so one left behind costs temporary disk, never a verdict.
 	defer os.RemoveAll(directory)
 	library, generatorMutantRuntimeError := generatorMutantRuntime(directory, files, flags, compiler, control)
 	if generatorMutantRuntimeError != nil {
@@ -248,6 +254,17 @@ func generatorArchiver(compiler, operation, library string, members ...string) (
 	return output, nil
 }
 
+// modePanics is what each mode that reaches a compiler-bug stop must panic with. A call into a
+// running generator names the generator and the verb it was called with; a hand-driven next() names
+// its site and what it was handed.
+var modePanics = map[string]string{
+	"reentrant":  "adamic: panic: compiler bug: reentering resumed while running",
+	"returning":  "adamic: panic: compiler bug: returning returned while running",
+	"next_other": "adamic: panic: compiler bug: the hand-driven next() at harness.ts:3:9 steps a value that is neither a generator nor a collection's iterator",
+	"next_null":  "adamic: panic: compiler bug: the hand-driven next() at harness.ts:3:9 steps a value that is neither a generator nor a collection's iterator",
+	"next_kind":  "adamic: panic: compiler bug: the hand-driven next() at harness.ts:3:9 steps a generator whose yields no result holds",
+}
+
 // generatorRuntimeGuard runs one mode of the hand-written generator harness, a stand-in for what the
 // emitter will write, against the runtime with no compiler lowering. The build is both sanitized and
 // counted, so a use after free fails under ASan and a leak fails the counts on every platform, Darwin
@@ -307,10 +324,13 @@ func generatorRuntimeGuard(test *testing.T, mode, want, old, replacement, diagno
 			}
 			library = control
 			generatorReplacement.once.Do(func() {
-				generatorReplacement.err = generatorReplacementHolds(files, flags, compiler, control)
+				generatorReplacement.holdsError = generatorReplacementHolds(files, flags, compiler, control)
 			})
-			if generatorReplacement.err != nil {
-				test.Fatalf("a mutant's replaced generator.o isn't the whole build's: %v", generatorReplacement.err)
+			if generatorReplacement.holdsError != nil {
+				test.Fatalf(
+					"a mutant's replaced generator.o isn't the whole build's: %v",
+					generatorReplacement.holdsError,
+				)
 			}
 		case generatorAloneChanged(controlFiles, files):
 			var generatorMutantRuntimeError error
@@ -334,7 +354,8 @@ func generatorRuntimeGuard(test *testing.T, mode, want, old, replacement, diagno
 		binary := buildHarnessWithLibrary(test, string(source), flags, compiler, library)
 		command, release := boundedrun.Command(5*time.Second, binary, mode)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0:halt_on_error=1")
-		var stdout, stderr strings.Builder
+		var stdout strings.Builder
+		var stderr strings.Builder
 		command.Stdout, command.Stderr = &stdout, &stderr
 		runError := command.Run()
 		release()
@@ -368,7 +389,7 @@ func generatorRuntimeGuard(test *testing.T, mode, want, old, replacement, diagno
 
 func TestGeneratorRuntimeComplete(test *testing.T) {
 	test.Parallel()
-	// finish must NULL what it released, or the drop after completion releases it again.
+	// finish must set what it released to `NULL`, or the drop after completion releases it again.
 	generatorRuntimeGuard(
 		test,
 		"complete",
@@ -507,17 +528,6 @@ func TestGeneratorRuntimeDropSelf(test *testing.T) {
 	)
 }
 
-// modePanics is what each mode that reaches a compiler-bug stop must panic with. A call into a
-// running generator names the generator and the verb it was called with; a hand-driven next() names
-// its site and what it was handed.
-var modePanics = map[string]string{
-	"reentrant":  "adamic: panic: compiler bug: reentering resumed while running",
-	"returning":  "adamic: panic: compiler bug: returning returned while running",
-	"next_other": "adamic: panic: compiler bug: the hand-driven next() at harness.ts:3:9 steps a value that is neither a generator nor a collection's iterator",
-	"next_null":  "adamic: panic: compiler bug: the hand-driven next() at harness.ts:3:9 steps a value that is neither a generator nor a collection's iterator",
-	"next_kind":  "adamic: panic: compiler bug: the hand-driven next() at harness.ts:3:9 steps a generator whose yields no result holds",
-}
-
 func TestGeneratorRuntimeReentrant(test *testing.T) {
 	test.Parallel()
 	generatorRuntimeGuard(test, "reentrant", "", "", "", "")
@@ -530,9 +540,9 @@ func TestGeneratorRuntimeReturnWhileRunning(test *testing.T) {
 	generatorRuntimeGuard(test, "returning", "", "", "", "")
 }
 
-// A view's dispatch handed NULL answers "not a generator", and adamic_collection_iterator_is answers
+// A view's dispatch handed `NULL` answers "not a generator", and adamic_collection_iterator_is answers
 // the same, so the dispatch reaches its loud default naming the site (Memory's should on #qk8rztp
-// S2c-1 commit 3). Mutant: the NULL test dropped, and the read faults under ASan.
+// S2c-1 commit 3). Mutant: the `NULL` test dropped, and the read faults under ASan.
 func TestGeneratorRuntimeIsNull(test *testing.T) {
 	test.Parallel()
 	// The harness's undefined-behavior sanitizer stops the mutant's read of a `NULL` heap header
@@ -594,7 +604,7 @@ func TestGeneratorRuntimeNextDrop(test *testing.T) {
 	)
 }
 
-// P3's twin: the body throws on the second step, the arm returns NULL and builds nothing, and next()
+// P3's twin: the body throws on the second step, the arm returns `NULL` and builds nothing, and next()
 // after the throw answers done. M3: the builder runs before the throw test, and its result leaks.
 func TestGeneratorRuntimeNextThrow(test *testing.T) {
 	test.Parallel()
@@ -638,7 +648,7 @@ func TestGeneratorRuntimeNextCollection(test *testing.T) {
 	generatorRuntimeGuard(test, "next_collection", "7\n8\n", "", "", "")
 }
 
-// The loud default: a value the proof should have ruled out, a string or NULL, panics naming the site,
+// The loud default: a value the proof should have ruled out, a string or `NULL`, panics naming the site,
 // never a fault, and a yield off the allowlist panics before any step.
 func TestGeneratorRuntimeNextLoudDefault(test *testing.T) {
 	test.Parallel()

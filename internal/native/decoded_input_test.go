@@ -142,7 +142,8 @@ func checkDecodedInput(test *testing.T, data []byte) {
 	}
 	command, release := boundedrun.Command(10*time.Second, filepath.Join(decodedReadProduct(test), "probe"), path)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	runError := command.Run()
@@ -150,8 +151,13 @@ func checkDecodedInput(test *testing.T, data []byte) {
 	if runError != nil || !bytes.Equal(stdout.Bytes(), truth) {
 		test.Fatalf("Node %q, native %q, error %v: %s", truth, stdout.Bytes(), runError, stderr.String())
 	}
-	var allocations, frees, retains, releases, peak, regions uint64
-	n, scanError := fmt.Sscanf(
+	var allocations uint64
+	var frees uint64
+	var retains uint64
+	var releases uint64
+	var peak uint64
+	var regions uint64
+	scanned, scanError := fmt.Sscanf(
 		stderr.String(),
 		"adamic: counts: allocations %d frees %d retains %d releases %d peak %d regions %d",
 		&allocations,
@@ -161,26 +167,26 @@ func checkDecodedInput(test *testing.T, data []byte) {
 		&peak,
 		&regions,
 	)
-	if scanError != nil || n != 6 || allocations != frees+regions {
+	if scanError != nil || scanned != 6 || allocations != frees+regions {
 		test.Fatalf("unbalanced read: %s", stderr.String())
 	}
 	directory := decodedBackendProduct(test)
 	for _, backend := range []string{"native", "JavaScript"} {
 		var commandName string
-		var args []string
+		var arguments []string
 		if backend == "native" {
 			commandName = filepath.Join(directory, "program")
-			args = []string{path}
+			arguments = []string{path}
 		} else {
 			commandName = "node"
-			args = []string{
+			arguments = []string{
 				"--disable-warning=ExperimentalWarning",
 				"../../oracle/node.mjs",
 				filepath.Join(directory, "program.mjs"),
 				path,
 			}
 		}
-		run, release := boundedrun.Command(10*time.Second, commandName, args...)
+		run, release := boundedrun.Command(10*time.Second, commandName, arguments...)
 		run.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
 		stdout.Reset()
 		stderr.Reset()
@@ -192,7 +198,7 @@ func checkDecodedInput(test *testing.T, data []byte) {
 			test.Fatalf("%s: Node %q, got %q, error %v: %s", backend, truth, stdout.Bytes(), runError, stderr.String())
 		}
 		if backend == "native" {
-			n, scanError := fmt.Sscanf(
+			scanned, scanError := fmt.Sscanf(
 				stderr.String(),
 				"adamic: counts: allocations %d frees %d retains %d releases %d peak %d regions %d",
 				&allocations,
@@ -202,7 +208,7 @@ func checkDecodedInput(test *testing.T, data []byte) {
 				&peak,
 				&regions,
 			)
-			if scanError != nil || n != 6 || allocations != frees+regions {
+			if scanError != nil || scanned != 6 || allocations != frees+regions {
 				test.Fatalf("unbalanced emitted read: %s", stderr.String())
 			}
 		}
@@ -244,7 +250,10 @@ func TestDecodedInputTruncatedSequences(test *testing.T) {
 	}{{"two", []byte{0xc3}}, {"three", []byte{0xe2, 0x82}}, {"four", []byte{0xf0, 0x9f, 0x98}}} {
 		test.Run(
 			testCase.name,
-			func(test *testing.T) { checkDecodedInput(test, append([]byte("é漢😀"), testCase.tail...)) },
+			func(test *testing.T) {
+				test.Parallel()
+				checkDecodedInput(test, append([]byte("é漢😀"), testCase.tail...))
+			},
 		)
 	}
 }

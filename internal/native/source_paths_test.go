@@ -41,21 +41,29 @@ func debugPathFixture(test *testing.T, root string) string {
 }
 
 // Check complete paths, not basenames: a correct line number is insufficient if
-// the debugger cannot open the source. Go's LineReader already resolves DWARF
+// the debugger cannot open the source. Go's LineReader already resolves `DWARF`
 // file-table directory indexes; only a remaining relative name needs comp_dir.
 func debugSourcePaths(test *testing.T, binary, entry string) bool {
 	test.Helper()
 	var data *dwarf.Data
 	var dwarfError error
 	if object, openError := elf.Open(binary); openError == nil {
-		defer object.Close()
+		defer func() {
+			if closeError := object.Close(); closeError != nil {
+				test.Error(closeError)
+			}
+		}()
 		data, dwarfError = object.DWARF()
 	} else {
 		object, openError := macho.Open(binary)
 		if openError != nil {
 			test.Fatal(openError)
 		}
-		defer object.Close()
+		defer func() {
+			if closeError := object.Close(); closeError != nil {
+				test.Error(closeError)
+			}
+		}()
 		data, dwarfError = object.DWARF()
 	}
 	if dwarfError != nil {
@@ -98,7 +106,7 @@ func debugSourcePaths(test *testing.T, binary, entry string) bool {
 				continue
 			}
 			path := row.File.Name
-			// DWARF 5 file zero names the CU's primary source. Go's reader
+			// `DWARF` 5 file zero names the CU's primary source. Go's reader
 			// joins dir zero even when that filename is already absolute.
 			// Use the CU name for it so this check follows debugger semantics.
 			if files := lines.Files(); len(files) > 0 && row.File == files[0] {
@@ -177,13 +185,13 @@ func checkDebugSourcePaths(test *testing.T, split bool) {
 		}
 	}
 	binary := filepath.Join(test.TempDir(), "program")
-	debugCLI(test, entry, binary, "ADAMIC_NATIVE_SPLIT="+map[bool]string{false: "0", true: "1"}[split])
+	debugCli(test, entry, binary, "ADAMIC_NATIVE_SPLIT="+map[bool]string{false: "0", true: "1"}[split])
 	if !debugSourcePaths(test, binary, entry) {
 		test.Fatal("debugger paths do not reach entry and imported source")
 	}
 }
 
-func debugCLI(test *testing.T, entry, binary string, environment ...string) {
+func debugCli(test *testing.T, entry, binary string, environment ...string) {
 	test.Helper()
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -214,7 +222,8 @@ func TestDebugRuntimeArchiveShared(test *testing.T) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	var outcomes, keys []string
+	var outcomes []string
+	var keys []string
 	for _, line := range strings.Split(string(contents), "\n") {
 		match := buildLogLine.FindStringSubmatch(line)
 		if match != nil && match[1] == "cArchive" {

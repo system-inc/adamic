@@ -10,7 +10,7 @@ import (
 	"github.com/system-inc/adamic/internal/wasitest"
 )
 
-// A WASI reactor supplies wake/wait hooks instead of a POSIX pipe. Exercise the
+// A `WASI` reactor supplies wake/wait hooks instead of a `POSIX` pipe. Exercise the
 // ownership and completion path directly, including the unsupported default.
 // Opted in without WASI_SYSROOT, it fails rather than skipping (#p3rd3vn).
 func TestWasiAsyncHostPromises(test *testing.T) {

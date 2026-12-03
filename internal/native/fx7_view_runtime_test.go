@@ -66,11 +66,11 @@ int main(int argc, char **argv) {
 		for _, mode := range []string{"cycle", "guard", "deep"} {
 			guard := mode == "guard"
 			timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			args := []string{}
+			arguments := []string{}
 			if guard {
-				args = append(args, "guard")
+				arguments = append(arguments, "guard")
 			}
-			command := exec.CommandContext(timeoutContext, binary, args...)
+			command := exec.CommandContext(timeoutContext, binary, arguments...)
 			if mode == "deep" {
 				command = exec.CommandContext(
 					timeoutContext,
@@ -81,7 +81,8 @@ int main(int argc, char **argv) {
 					binary,
 				)
 			}
-			var out, errout bytes.Buffer
+			var out bytes.Buffer
+			var errout bytes.Buffer
 			command.Stdout = &out
 			command.Stderr = &errout
 			runError := command.Run()
