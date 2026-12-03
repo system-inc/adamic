@@ -63,7 +63,7 @@ func irImmutable(expression ast.Expr, types map[string]ast.Expr, visiting map[st
 	return false
 }
 
-func (generator *generator) checkIrFields(positions *token.FileSet, policies map[string]irFieldPolicy) {
+func (generator *generator) checkIrFields(positions *token.FileSet, policies map[string]irFieldPolicy) error {
 	for owner, expression := range generator.irTypes {
 		structure, ok := expression.(*ast.StructType)
 		if !ok || !ast.IsExported(owner) {
@@ -71,12 +71,12 @@ func (generator *generator) checkIrFields(positions *token.FileSet, policies map
 		}
 		for _, field := range structure.Fields.List {
 			if len(field.Names) == 0 {
-				panic(fmt.Sprintf(
+				return fmt.Errorf(
 					"%s: state copy: IR %s embedded field %s needs an explicit policy",
 					positions.Position(field.Pos()),
 					owner,
 					printed(field.Type),
-				))
+				)
 			}
 			for _, id := range field.Names {
 				if !id.IsExported() {
@@ -84,39 +84,44 @@ func (generator *generator) checkIrFields(positions *token.FileSet, policies map
 				} // irPrivateFields is checked by loadGenerator.
 				key := owner + "." + id.Name
 				policy, ok := policies[key]
-				fail := func(reason string) {
-					panic(fmt.Sprintf("%s: state copy: IR field %s: %s", positions.Position(id.Pos()), key, reason))
+				fail := func(reason string) error {
+					return fmt.Errorf("%s: state copy: IR field %s: %s", positions.Position(id.Pos()), key, reason)
 				}
 				if !ok {
-					fail("isn't named in statecopy's irSpecFields; say how a speculative copy treats it")
+					return fail("isn't named in statecopy's irSpecFields; say how a speculative copy treats it")
 				}
 				if policy.Type != printed(field.Type) {
-					fail("type changed from " + policy.Type + " to " + printed(field.Type) + "; review its copy policy")
+					return fail(
+						"type changed from " + policy.Type + " to " + printed(field.Type) + "; review its copy policy",
+					)
 				}
 				if policy.Why == "" {
-					fail("copy policy has no reason")
+					return fail("copy policy has no reason")
 				}
 				immutable := irImmutable(field.Type, generator.irTypes, map[string]bool{})
 				switch policy.Copy {
 				case copiedIr:
 					if !immutable {
-						fail("copied policy would alias mutable state; use a deep copy or audited shared pointer")
+						return fail(
+							"copied policy would alias mutable state; use a deep copy or audited shared pointer",
+						)
 					}
 				case deepIr:
 					if immutable {
-						fail("deep policy names an immutable value; review its copy policy")
+						return fail("deep policy names an immutable value; review its copy policy")
 					}
 				case sharedIr:
 					if printed(field.Type) != "*GeneratedType" ||
 						irPrivateFields["GeneratedType.identity"] != privateShared {
-						fail("shared policy lacks an audited immutable pointer identity")
+						return fail("shared policy lacks an audited immutable pointer identity")
 					}
 				default:
-					fail("invalid copy policy")
+					return fail("invalid copy policy")
 				}
 			}
 		}
 	}
+	return nil
 }
 
 // Generate the fast path from the same checked inventory used for every IR

@@ -30,12 +30,11 @@ func TestLatentStatecopySortedMapProgramMembership(test *testing.T) {
 			test.Fatal(writeError)
 		}
 	}
-	defer func() {
-		if failure := recover(); failure != nil {
-			test.Fatalf("program_region.go: programMembership.types: %v", failure)
-		}
-	}()
-	result := string(generate(root, filepath.Join(root, "internal/lower/lower.go")))
+	generated, generateError := generate(root, filepath.Join(root, "internal/lower/lower.go"))
+	if generateError != nil {
+		test.Fatalf("program_region.go: programMembership.types: %v", generateError)
+	}
+	result := string(generated)
 	if !strings.Contains(result, "make(ir.SortedMap[int, []bool]") || !strings.Contains(result, "make([]bool") {
 		test.Fatal(result)
 	}
@@ -51,7 +50,7 @@ func TestLatentStatecopyCoversEveryLoweringStateField(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	generator := loadGenerator(root, filepath.Join(root, "internal/lower/lower.go"))
+	generator := loadedGenerator(test, root, filepath.Join(root, "internal/lower/lower.go"))
 	done := map[string]bool{}
 	for {
 		progressed := false
@@ -82,14 +81,9 @@ func TestLatentStatecopyCoversEveryLoweringStateField(test *testing.T) {
 						printed(field.Type) == "map[*ast.Node]ir.SourceIdentity" {
 						continue
 					}
-					func() {
-						defer func() {
-							if failure := recover(); failure != nil {
-								test.Errorf("%s.%s (%s): %v", name, id.Name, fieldSource(root, name), failure)
-							}
-						}()
-						generator.copy(field.Type, "value."+id.Name)
-					}()
+					if _, copyError := generator.copy(field.Type, "value."+id.Name); copyError != nil {
+						test.Errorf("%s.%s (%s): %v", name, id.Name, fieldSource(root, name), copyError)
+					}
 				}
 			}
 		}
@@ -128,6 +122,26 @@ func fieldSource(root, name string) string {
 	return name
 }
 
+// loadedGenerator is loadGenerator for a test, which fails the test on a refusal.
+func loadedGenerator(test testing.TB, root, lowerInput string) *generator {
+	test.Helper()
+	generator, loadError := loadGenerator(root, lowerInput)
+	if loadError != nil {
+		test.Fatal(loadError)
+	}
+	return generator
+}
+
+// generatedCopier is generate's copier source for a test, which fails the test on a refusal.
+func generatedCopier(test testing.TB, root, lowerInput string) string {
+	test.Helper()
+	generated, generateError := generate(root, lowerInput)
+	if generateError != nil {
+		test.Fatal(generateError)
+	}
+	return string(generated)
+}
+
 // The shared identity map is passed through, never deep-copied: a lowering's copy reads and fills the one map every
 // lowering of a latent run shares (#pv935yw). Mutant: the generator's sourceIdentities case dropped, so the copy gets
 // result.sourceIdentities from a fresh map.
@@ -139,7 +153,7 @@ func TestLatentStatecopySharesSourceIdentities(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	result := string(generate(root, filepath.Join(root, "internal/lower/lower.go")))
+	result := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
 	if !strings.Contains(result, "func latentCopy_lowering(") {
 		test.Fatal("no lowering copier was generated")
 	}
@@ -167,18 +181,14 @@ func TestLatentStatecopyRefusesAnUnnamedPrivateIRField(test *testing.T) {
 			test.Fatal(writeError)
 		}
 	}
-	defer func() {
-		failure := recover()
-		if failure == nil {
-			test.Fatal("an unexported IR field missing from irPrivateFields was not refused")
-		}
-		if text, ok := failure.(string); !ok ||
-			!strings.Contains(text, "Program.addedLater") ||
-			!strings.Contains(text, "ir.go:1") {
-			test.Fatalf("the refusal must name the field and where it's declared: %v", failure)
-		}
-	}()
-	generate(root, filepath.Join(root, "internal/lower/lower.go"))
+	_, generateError := generate(root, filepath.Join(root, "internal/lower/lower.go"))
+	if generateError == nil {
+		test.Fatal("an unexported IR field missing from irPrivateFields was not refused")
+	}
+	if !strings.Contains(generateError.Error(), "Program.addedLater") ||
+		!strings.Contains(generateError.Error(), "ir.go:1") {
+		test.Fatalf("the refusal must name the field and where it's declared: %v", generateError)
+	}
 }
 
 // irPrivateFields names exactly the unexported fields of exported IR structs on this tree: none missing, which
@@ -192,7 +202,7 @@ func TestLatentStatecopyNamesEveryPrivateIRField(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	generator := loadGenerator(root, filepath.Join(root, "internal/lower/lower.go"))
+	generator := loadedGenerator(test, root, filepath.Join(root, "internal/lower/lower.go"))
 	declared := map[string]bool{}
 	for _, key := range generator.privateIrFields {
 		declared[key] = true
@@ -202,7 +212,7 @@ func TestLatentStatecopyNamesEveryPrivateIRField(test *testing.T) {
 			test.Errorf("irPrivateFields names %s, which internal/ir no longer declares", key)
 		}
 	}
-	generated := string(generate(root, filepath.Join(root, "internal/lower/lower.go")))
+	generated := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
 	for _, want := range []string{
 		"func latentPrivateIRField(",
 		"func latentSharedIRPointer(",
@@ -226,7 +236,10 @@ func carryFactGuardGaps(root, lowerInput string) []string {
 		"entriesProgramRecords":      "bool",
 		"entriesProgramRecordsKnown": "bool",
 	}
-	generator := loadGenerator(root, lowerInput)
+	generator, loadError := loadGenerator(root, lowerInput)
+	if loadError != nil {
+		return []string{"the generator can't load " + lowerInput + ": " + loadError.Error()}
+	}
 	declared := map[string]string{}
 	lowering, isLowering := generator.types["lowering"].(*ast.StructType)
 	if !isLowering {
@@ -257,7 +270,11 @@ func carryFactGuardGaps(root, lowerInput string) []string {
 	if len(gaps) > 0 {
 		return gaps
 	}
-	generated := string(generate(root, lowerInput))
+	copier, generateError := generate(root, lowerInput)
+	if generateError != nil {
+		return []string{"the generator refused " + lowerInput + ": " + generateError.Error()}
+	}
+	generated := string(copier)
 	for name, ty := range audited {
 		if strings.HasPrefix(ty, "map[") && !strings.Contains(generated, "result."+name+" = func(value "+ty+")") {
 			gaps = append(gaps, "carried lowering."+name+" lost its owned snapshot map copy")
@@ -352,7 +369,10 @@ func TestLatentSpeculativePrivateIRFields(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	generated := generate(root, filepath.Join(root, "internal/lower/lower.go"))
+	generated, generateError := generate(root, filepath.Join(root, "internal/lower/lower.go"))
+	if generateError != nil {
+		test.Fatal(generateError)
+	}
 	full := filepath.Join(root, "stage3/census/latent/full.go.txt")
 	if latentStatecopyMutant != "" {
 		full = latentStatecopyMutant
@@ -450,15 +470,12 @@ func TestLatentSpeculativeRefusesUnnamedExportedIRField(test *testing.T) {
 	); writeError != nil {
 		test.Fatal(writeError)
 	}
-	defer func() {
-		failure := recover()
-		if failure == nil ||
-			!strings.Contains(fmt.Sprint(failure), "Function.AddedLater") ||
-			!strings.Contains(fmt.Sprint(failure), "ir.go:1") {
-			test.Fatalf("build refusal must name exported field and declaration: %v", failure)
-		}
-	}()
-	generate(root, filepath.Join(root, "internal/lower/lower.go"))
+	_, generateError := generate(root, filepath.Join(root, "internal/lower/lower.go"))
+	if generateError == nil ||
+		!strings.Contains(generateError.Error(), "Function.AddedLater") ||
+		!strings.Contains(generateError.Error(), "ir.go:1") {
+		test.Fatalf("build refusal must name exported field and declaration: %v", generateError)
+	}
 }
 
 func TestLatentSpeculativeBoundaryPolicyRequiredAtBuild(test *testing.T) {
@@ -467,21 +484,18 @@ func TestLatentSpeculativeBoundaryPolicyRequiredAtBuild(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	generator := loadGenerator(root, filepath.Join(root, "internal/lower/lower.go"))
+	generator := loadedGenerator(test, root, filepath.Join(root, "internal/lower/lower.go"))
 	policies := map[string]irFieldPolicy{}
 	for key, value := range irSpecFields {
 		policies[key] = value
 	}
 	delete(policies, "Function.Boundary")
-	defer func() {
-		failure := recover()
-		if failure == nil ||
-			!strings.Contains(fmt.Sprint(failure), "Function.Boundary") ||
-			!strings.Contains(fmt.Sprint(failure), "isn't named") {
-			test.Fatalf("missing Boundary must fail at generation, naming it: %v", failure)
-		}
-	}()
-	generator.checkIrFields(token.NewFileSet(), policies)
+	checkError := generator.checkIrFields(token.NewFileSet(), policies)
+	if checkError == nil ||
+		!strings.Contains(checkError.Error(), "Function.Boundary") ||
+		!strings.Contains(checkError.Error(), "isn't named") {
+		test.Fatalf("missing Boundary must fail at generation, naming it: %v", checkError)
+	}
 }
 
 func TestLatentSpeculativeEveryIRFieldPolicyIsCurrent(test *testing.T) {
@@ -490,7 +504,7 @@ func TestLatentSpeculativeEveryIRFieldPolicyIsCurrent(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	generator := loadGenerator(root, filepath.Join(root, "internal/lower/lower.go"))
+	generator := loadedGenerator(test, root, filepath.Join(root, "internal/lower/lower.go"))
 	declared := map[string]bool{}
 	for name, expression := range generator.irTypes {
 		if structure, ok := expression.(*ast.StructType); ok && ast.IsExported(name) {
@@ -508,7 +522,7 @@ func TestLatentSpeculativeEveryIRFieldPolicyIsCurrent(test *testing.T) {
 			test.Errorf("stale speculative field policy %s", key)
 		}
 	}
-	generated := string(generate(root, filepath.Join(root, "internal/lower/lower.go")))
+	generated := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
 	for _, want := range []string{
 		"result.Boundary = latentCopyIR(value.Boundary, seen)",
 		"result.Source = latentCopyIR(value.Source, seen)",
@@ -718,8 +732,8 @@ func TestLatentStatecopyFixedArrayByValue(test *testing.T) {
 		if parseExpressionError != nil {
 			test.Fatal(parseExpressionError)
 		}
-		if got := generator.copy(ty, "value"); got != "value" {
-			test.Errorf("%s: got %s, want value copy", source, got)
+		if got, copyError := generator.copy(ty, "value"); copyError != nil || got != "value" {
+			test.Errorf("%s: got %s, %v, want value copy", source, got, copyError)
 		}
 	}
 	for _, source := range []string{"[]containerFitPair", "map[containerFitPair]string"} {
@@ -727,9 +741,9 @@ func TestLatentStatecopyFixedArrayByValue(test *testing.T) {
 		if parseExpressionError != nil {
 			test.Fatal(parseExpressionError)
 		}
-		got := generator.copy(ty, "value")
-		if got == "value" || !strings.Contains(got, "make(") {
-			test.Errorf("%s must retain an owned container copy: %s", source, got)
+		got, copyError := generator.copy(ty, "value")
+		if copyError != nil || got == "value" || !strings.Contains(got, "make(") {
+			test.Errorf("%s must retain an owned container copy: %s, %v", source, got, copyError)
 		}
 	}
 	if _, ok := loweringFieldPolicies["containerFits"]; ok {
@@ -761,12 +775,9 @@ func TestLatentStatecopyRefusesFixedArrayNeedingCopy(test *testing.T) {
 					ty = ast.NewIdent("entries")
 					want = "state copy: mutable named container entries requires an explicit copier"
 				}
-				defer func() {
-					if got := recover(); got != want {
-						test.Errorf("got %v, want refusal %s", got, want)
-					}
-				}()
-				generator.copy(ty, "value")
+				if _, copyError := generator.copy(ty, "value"); copyError == nil || copyError.Error() != want {
+					test.Errorf("got %v, want refusal %s", copyError, want)
+				}
 			})
 		}
 	}
@@ -782,7 +793,7 @@ func TestLatentScopedOptionalReceiverCallCopyPolicy(test *testing.T) {
 		test.Fatal("optionalReceiverCall must preserve scoped AST identity, not carry a program fact")
 	}
 	input := filepath.Join(root, "internal/lower/lower.go")
-	generator := loadGenerator(root, input)
+	generator := loadedGenerator(test, root, input)
 	found := false
 	lowering, isLowering := generator.types["lowering"].(*ast.StructType)
 	if !isLowering {
@@ -792,9 +803,9 @@ func TestLatentScopedOptionalReceiverCallCopyPolicy(test *testing.T) {
 		for _, id := range field.Names {
 			if id.Name == "optionalReceiverCall" {
 				found = true
-				if printed(field.Type) != "*ast.Node" ||
-					generator.copyField("lowering", id, field) != "value.optionalReceiverCall" {
-					test.Fatal("scoped optional receiver must preserve the checker-owned AST node")
+				copied, copyError := generator.copyField("lowering", id, field)
+				if printed(field.Type) != "*ast.Node" || copyError != nil || copied != "value.optionalReceiverCall" {
+					test.Fatalf("scoped optional receiver must preserve the checker-owned AST node: %v", copyError)
 				}
 			}
 		}
@@ -802,7 +813,7 @@ func TestLatentScopedOptionalReceiverCallCopyPolicy(test *testing.T) {
 	if !found {
 		test.Fatal("optionalReceiverCall field missing")
 	}
-	generated := string(generate(root, input))
+	generated := generatedCopier(test, root, input)
 	if strings.Contains(generated, "result.optionalReceiverCall =") ||
 		strings.Contains(generated, "result.optionalReceiverCall=") {
 		test.Fatal("snapshot must retain scoped AST identity from its initial struct copy")
@@ -821,7 +832,7 @@ func TestInspectorDoomedMarkersStaySnapshotOwned(test *testing.T) {
 	if loweringFieldPolicies["inspectorSkippedContracts"] != speculativeState {
 		test.Fatal("inspector marker policy must stay snapshot-only")
 	}
-	text := string(generate(root, filepath.Join(root, "internal/lower/lower.go")))
+	text := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
 	if !strings.Contains(text, "result.inspectorSkippedContracts = func(value map[*ast.Node]int)") {
 		test.Fatal("inspector markers lost their owned map snapshot")
 	}
@@ -845,7 +856,7 @@ func TestRelationViewsStaySnapshotOwned(test *testing.T) {
 			test.Fatalf("%s's policy must stay snapshot-only", name)
 		}
 	}
-	text := string(generate(root, filepath.Join(root, "internal/lower/lower.go")))
+	text := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
 	for _, want := range []string{
 		"result.relationViews = func(value map[*ast.Node]relationView)",
 		"result.relationViewsTaken = func(value map[*ast.Node]bool)",
@@ -878,7 +889,7 @@ func TestSourceSlotPendingStaysSnapshotOwned(test *testing.T) {
 			test.Fatalf("%s's policy must stay snapshot-only", name)
 		}
 	}
-	text := string(generate(root, filepath.Join(root, "internal/lower/lower.go")))
+	text := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
 	for _, want := range []string{
 		"result.sourceSlotPending = func(value []sourceSlotPendingStop)",
 		"result.loweredStatements = func(value map[*ast.Node]bool)",
@@ -906,7 +917,7 @@ func TestOverloadVerdictsStaySnapshotOwned(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	text := string(generate(root, filepath.Join(root, "internal/lower/lower.go")))
+	text := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
 	for name, of := range map[string]string{
 		"overloadVerdicts":     "map[*ast.Node]error",
 		"overloadVerdictCalls": "map[*ast.Node]bool",
@@ -935,7 +946,7 @@ func TestEnumerationReachSitesStaySnapshotOwned(test *testing.T) {
 	if loweringFieldPolicies["enumerationReachSites"] != speculativeState {
 		test.Fatal("enumerationReachSites' policy must stay snapshot-only")
 	}
-	text := string(generate(root, filepath.Join(root, "internal/lower/lower.go")))
+	text := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
 	if !strings.Contains(text, "result.enumerationReachSites = func(value []enumerationReachSite)") {
 		test.Fatal("enumerationReachSites lost its owned snapshot")
 	}
@@ -956,7 +967,7 @@ func TestArrayArmSitesStaySnapshotOwned(test *testing.T) {
 	if loweringFieldPolicies["arrayArmSites"] != speculativeState {
 		test.Fatal("arrayArmSites' policy must stay snapshot-only")
 	}
-	text := string(generate(root, filepath.Join(root, "internal/lower/lower.go")))
+	text := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
 	if !strings.Contains(text, "result.arrayArmSites = func(value []arrayArmSite)") {
 		test.Fatal("arrayArmSites lost its owned snapshot")
 	}
@@ -977,7 +988,7 @@ func TestClosureSpreadSitesStaySnapshotOwned(test *testing.T) {
 	if loweringFieldPolicies["closureSpreadSites"] != speculativeState {
 		test.Fatal("closureSpreadSites' policy must stay snapshot-only")
 	}
-	text := string(generate(root, filepath.Join(root, "internal/lower/lower.go")))
+	text := generatedCopier(test, root, filepath.Join(root, "internal/lower/lower.go"))
 	if !strings.Contains(text, "result.closureSpreadSites = func(value []closureSpreadSite)") {
 		test.Fatal("closureSpreadSites lost its owned snapshot")
 	}

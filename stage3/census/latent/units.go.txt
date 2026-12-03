@@ -224,7 +224,8 @@ func latentFullSelected(ctx context.Context, program *load.Program, emit func(La
 				continue
 			}
 			func() {
-				defer latentUnitTimer.Start(record.File, unit.Where)()
+				stopUnitTimer := latentUnitTimer.Start(record.File, unit.Where)
+				defer func() { if err := stopUnitTimer(); err != nil { panic(err) } }()
 				defer func() {
 					if failure := recover(); failure != nil {
 						unit.Status = "panic"
