@@ -194,8 +194,8 @@ Therefore no scanner generated-C byte/line count, clang wall time (unsplit,
 split cold or warm), or binary size is available. Zero stdout is a failed
 emission, not a zero-sized generated program; clang is not reached.
 
-Added build-metrics.go, explicitly run inside the integrated compiler checkout
-(`go run stage3/drivers/scanner/build-metrics.go GENERATED_C NEW_OUTPUT 5`).
+Added build_metrics, explicitly run inside the integrated compiler checkout
+(`go run ./stage3/drivers/scanner/build_metrics GENERATED_C NEW_OUTPUT 5`).
 It prewarms the release runtime, then times native.Build unsplit, split with
 cold object cache, and split with warm object cache. The new private cache
 keeps cold/warm observations separate from unrelated programs. Its wall scope

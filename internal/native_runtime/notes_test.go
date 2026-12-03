@@ -39,11 +39,6 @@ func TestOnlyNotesWriterNamesStderr(test *testing.T) {
 			if parseFileError != nil {
 				test.Fatal(parseFileError)
 			}
-			// A generator beside the package (case_generate.go, `go:build ignore`) is a command of its own, whose
-			// stderr is its own to write.
-			if file.Name.Name == "main" {
-				continue
-			}
 			for _, use := range stderrUses(file) {
 				if directory == "." && use.function == "Options.NotesWriter" {
 					inMethod++

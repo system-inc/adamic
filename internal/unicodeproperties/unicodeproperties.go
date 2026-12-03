@@ -27,7 +27,7 @@ package unicodeproperties
 // tables.go (the properties of strings) and canonicalize_tables.go are generated
 // from the Unicode Character Database. TestVersionMatchesNode fails when the Node
 // the oracle runs has moved to a different Unicode version.
-//go:generate go run generate.go
+//go:generate go run ./generate_tables
 
 import (
 	"sort"
@@ -38,7 +38,7 @@ import (
 
 // Version is the Unicode Character Database version every table here is from.
 // cohere's is the source: its code-point tables are the ones Lookup reads, and
-// generate.go writes the strings and Canonicalize tables from that version's
+// generate_tables writes the strings and Canonicalize tables from that version's
 // files. NodeUnicodeVersion is what process.versions.unicode prints for it
 // (Node says "17.0" for 17.0.0).
 const (

@@ -437,7 +437,7 @@ func streamLines(test *testing.T, arguments []string) (*bufio.Scanner, func()) {
 }
 
 // The tables are Unicode's for the version the Node the oracle runs carries. When Node moves to a new
-// Unicode version, this says to run case_generate.go for it, rather than the sweep failing on whatever
+// Unicode version, this says to run generate_case_tables for it, rather than the sweep failing on whatever
 // characters changed.
 func TestCaseTablesMatchNodesUnicode(test *testing.T) {
 	test.Parallel()
@@ -447,8 +447,8 @@ func TestCaseTablesMatchNodesUnicode(test *testing.T) {
 	}
 	node := strings.TrimSpace(string(output))
 	for _, tables := range []struct{ file, define, generator string }{
-		{"case_tables.h", "CASE_UNICODE_VERSION", "case_generate.go"},
-		{"normalize_tables.h", "NORMALIZE_UNICODE_VERSION", "normalize_generate.go"},
+		{"case_tables.h", "CASE_UNICODE_VERSION", "internal/native/generate_case_tables"},
+		{"normalize_tables.h", "NORMALIZE_UNICODE_VERSION", "internal/native/generate_normalize_tables"},
 	} {
 		contents, readFileError := native_runtime.Sources.ReadFile("c/" + tables.file)
 		if readFileError != nil {

@@ -106,7 +106,7 @@ is preserved.
 - Source: https://www.unicode.org/Public/17.0.0/ucd/ (UnicodeData.txt, SpecialCasing.txt, DerivedCoreProperties.txt)
 - License: `Unicode-3.0`
 - In Adamic: the case-mapping tables in `runtime/case_tables.h`, generated from those files by
-  `internal/native/case_generate.go` for `toUpperCase` and `toLowerCase`.
+  `internal/native/generate_case_tables` for `toUpperCase` and `toLowerCase`.
 
 ```text
 UNICODE LICENSE V3

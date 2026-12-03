@@ -1,6 +1,4 @@
-//go:build ignore
-
-// Run this file with go run inside the integrated compiler checkout.
+// Run this command with go run ./stage3/drivers/scanner/build_metrics inside the integrated compiler checkout.
 // It measures the public native.Build API after emission and runtime preparation.
 package main
 
@@ -19,7 +17,7 @@ import (
 
 func main() {
 	if len(os.Args) != 4 {
-		fmt.Fprintln(os.Stderr, "usage: build-metrics GENERATED_C NEW_OUTPUT_DIRECTORY JOBS")
+		fmt.Fprintln(os.Stderr, "usage: build_metrics GENERATED_C NEW_OUTPUT_DIRECTORY JOBS")
 		os.Exit(2)
 	}
 	var jobs int

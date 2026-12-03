@@ -107,11 +107,11 @@ To measure the emitted C without including TypeScript checking/lowering, run
 compiler. From that compiler checkout, run:
 
 ```sh
-go run stage3/drivers/scanner/build-metrics.go scanner.c NEW_METRICS_DIRECTORY 5 > build-metrics.log 2>&1
+go run ./stage3/drivers/scanner/build_metrics scanner.c NEW_METRICS_DIRECTORY 5 > build-metrics.log 2>&1
 ```
 
-Pass nproc instead of 5 on another box. The helper is ignored by ordinary Go
-package builds and needs the integrated native.Options Split/Jobs API. It
+Pass nproc instead of 5 on another box. The helper is a package main of its
+own, built with the rest of the module, and uses native.Options' Split and Jobs. It
 records C bytes/lines, release flags, binary sizes, and wall time for unsplit,
 cold-object-cache split and warm-object-cache split builds. Runtime preparation
 is measured separately and excluded from those build times; split preprocessing,

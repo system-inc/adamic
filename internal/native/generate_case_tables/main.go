@@ -1,7 +1,5 @@
-//go:build ignore
-
-// case_generate writes internal/native_runtime/c/case_tables.h: the tables toUpperCase and toLowerCase map by, from the
-// Unicode Character Database of the Unicode version Node reports (process.versions.unicode).
+// generate_case_tables writes internal/native_runtime/c/case_tables.h: the tables toUpperCase and toLowerCase map
+// by, from the Unicode Character Database of the Unicode version Node reports (process.versions.unicode).
 //
 // JavaScript's case mapping is Unicode's full, locale-independent mapping: UnicodeData.txt's simple
 // mappings, overridden by SpecialCasing.txt's unconditional ones (ß uppercases to SS), with one
@@ -13,8 +11,10 @@
 // tables can't change without this file changing. unicode.org serves the same bytes; ICU's tag is
 // used because it can't move.
 //
-//	go run case_generate.go             fetches the files
-//	go run case_generate.go -data DIR   reads them from DIR instead
+// Run from internal/native, as go generate does there, since the output path is relative to it:
+//
+//	go run ./generate_case_tables             fetches the files
+//	go run ./generate_case_tables -data DIR   reads them from DIR instead
 package main
 
 import (
@@ -72,8 +72,12 @@ func main() {
 	ignorable := property(files["DerivedCoreProperties.txt"], "Case_Ignorable")
 
 	var out bytes.Buffer
-	fmt.Fprintf(&out, "// case_tables.h: Unicode %s's case mappings, written by case_generate.go. Don't edit it; run\n", unicodeVersion)
-	fmt.Fprintf(&out, "// go generate in internal/native. Only case.c includes it.\n//\n")
+	fmt.Fprintf(
+		&out,
+		"// case_tables.h: Unicode %s's case mappings, written by internal/native/generate_case_tables. Don't edit\n",
+		unicodeVersion,
+	)
+	fmt.Fprintf(&out, "// it; run go generate in internal/native. Only case.c includes it.\n//\n")
 	names := []string{"UnicodeData.txt", "SpecialCasing.txt", "DerivedCoreProperties.txt"}
 	for _, name := range names {
 		fmt.Fprintf(&out, "// %s SHA-256 %s\n", name, pinned[name])

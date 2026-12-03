@@ -1,7 +1,5 @@
-//go:build ignore
-
-// normalize_generate writes internal/native_runtime/c/normalize_tables.h: what String.prototype.normalize needs, from
-// the Unicode Character Database of the Unicode version Node reports (process.versions.unicode).
+// generate_normalize_tables writes internal/native_runtime/c/normalize_tables.h: what String.prototype.normalize
+// needs, from the Unicode Character Database of the Unicode version Node reports (process.versions.unicode).
 //
 // UAX #15 normalization takes three things from it: each code point's canonical combining class and
 // decomposition mapping (UnicodeData.txt, fields 3 and 5; a mapping with a <tag> is a compatibility
@@ -9,11 +7,13 @@
 // DerivedNormalizationProps.txt, which already includes CompositionExclusions.txt). Hangul syllables
 // decompose and compose by arithmetic, so they're in normalize.c, not here.
 //
-// As with case_generate.go, the files come from ICU's release tag for the ICU inside the Node the
+// As with internal/native/generate_case_tables, the files come from ICU's release tag for the ICU inside the Node the
 // oracle runs, each hashed against a pin.
 //
-//	go run normalize_generate.go             fetches the files
-//	go run normalize_generate.go -data DIR   reads them from DIR instead
+// Run from internal/native, as go generate does there, since the output path is relative to it:
+//
+//	go run ./generate_normalize_tables             fetches the files
+//	go run ./generate_normalize_tables -data DIR   reads them from DIR instead
 package main
 
 import (
@@ -86,8 +86,12 @@ func main() {
 	})
 
 	var out bytes.Buffer
-	fmt.Fprintf(&out, "// normalize_tables.h: Unicode %s's normalization data, written by normalize_generate.go. Don't\n", unicodeVersion)
-	fmt.Fprintf(&out, "// edit it; run go generate in internal/native. Only normalize.c includes it.\n//\n")
+	fmt.Fprintf(
+		&out,
+		"// normalize_tables.h: Unicode %s's normalization data, written by generate_normalize_tables in\n",
+		unicodeVersion,
+	)
+	fmt.Fprintf(&out, "// internal/native. Don't edit it; run go generate there. Only normalize.c includes it.\n//\n")
 	for _, name := range []string{"UnicodeData.txt", "DerivedNormalizationProps.txt"} {
 		fmt.Fprintf(&out, "// %s SHA-256 %s\n", name, pinned[name])
 	}
