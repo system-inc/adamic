@@ -21,10 +21,10 @@ import (
 // answer moved in tsc (two eligible literals, both still no), taken by Correctness on that reading; the
 // whole-program uncarried, carried and mutant comparison is owed on #3cvj5sk.
 var carryReplayBodies = map[string]string{
-	"entriesProgramHasRecords":  "d08d63eabd0fb9f08c9750de9bce09b724ecbaf5ec5c3b52dfdd19117100157a",
-	"entriesProgramRecordsWalk": "852371609dd722f09b94d30b04116ede41a67f0ab6d89f9390c69fa236f85fa9",
-	"entriesRecordLiteral":      "f15d4f56c50e7b98d231f5ee967b76caee5bc9c66d50bd7e7143aa7d328ada98",
-	"entriesRecordLiteralWalk":  "06ec77fe884d39399a712f143b37922d7c67eb7ec18ac46bbf1b3c715c6aa478",
+	"entriesProgramHasRecords":  "dac6519acff20ab71cee55af11d6726501d181b8a35704e16acf2355a42b2816",
+	"entriesProgramRecordsWalk": "415b6fd87fa4c930c70599cb0cf0464d7bf59bea2c23589a79ca0356750d3fe7",
+	"entriesRecordLiteral":      "9aae0d7a2e16f167fc5d0b76a8ea8030dc8e0b28d744b8680d702201ba144b7b",
+	"entriesRecordLiteralWalk":  "6165ccdf6f59f7e48e9b6f8cdace786417ea3eb052bce1da06686ec10b15a225",
 }
 
 func carryReplayBodyGaps(source []byte) []string {

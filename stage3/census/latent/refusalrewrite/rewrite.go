@@ -68,7 +68,7 @@ func Rewrite(source []byte) ([]byte, error) {
 	original := matches[0]
 	if printed(original.Type) != "func(module *ast.SourceFile) error" ||
 		len(original.Recv.List[0].Names) != 1 ||
-		original.Recv.List[0].Names[0].Name != "l" {
+		original.Recv.List[0].Names[0].Name != "lowering" {
 		return nil, fail("unsupported signature")
 	}
 	var text bytes.Buffer
@@ -173,12 +173,12 @@ func Rewrite(source []byte) ([]byte, error) {
 		prefix := statements(`
 if latentFullEnabled() && node.Kind == ast.KindFunctionDeclaration {
     outerOwner := latentFindingOwner
-    latentFindingOwner = l.program.Where(node)
+    latentFindingOwner = lowering.program.Where(node)
     defer func(){ latentFindingOwner = outerOwner }()
-    if len(l.latentBodyDiagnostics(node.Body())) > 0 { latentNestedDeclarations(node.Body(), ` + name + `); return false }
+    if len(lowering.latentBodyDiagnostics(node.Body())) > 0 { latentNestedDeclarations(node.Body(), ` + name + `); return false }
 } else {
-    if node.Parent != nil && node.Parent.Kind == ast.KindSourceFile { latentFindingOwner = l.program.Where(node) }
-    if node.Kind == ast.KindFunctionDeclaration && node.Parent != nil && node.Parent.Kind == ast.KindSourceFile && len(l.program.LatentDiagnosticsIn(node.Body())) > 0 { return false }
+    if node.Parent != nil && node.Parent.Kind == ast.KindSourceFile { latentFindingOwner = lowering.program.Where(node) }
+    if node.Kind == ast.KindFunctionDeclaration && node.Parent != nil && node.Parent.Kind == ast.KindSourceFile && len(lowering.program.LatentDiagnosticsIn(node.Body())) > 0 { return false }
 }
 ` + fmt.Sprintf(`defer func(){ latentRecord(%s); %s = nil; node.ForEachChild(%s); latentStop = false }()`, binding, binding, name))
 		walker.Body.List = append(prefix, walker.Body.List...)
@@ -214,7 +214,8 @@ if latentFullEnabled() && node.Kind == ast.KindFunctionDeclaration {
 	if directives != 1 {
 		return nil, fail("expected one directive scan, found %d", directives)
 	}
-	// Top-level module preflights may return only their own local err.
+	// Top-level module preflights may return only their own local error, named for the preflight
+	// (referenceRefusalError for lowering.referenceRefusal).
 	preflightReturns := map[*ast.ReturnStmt]bool{}
 	for _, statement := range clone.Body.List {
 		conditional, ok := statement.(*ast.IfStmt)
@@ -222,11 +223,11 @@ if latentFullEnabled() && node.Kind == ast.KindFunctionDeclaration {
 			continue
 		}
 		condition, ok := conditional.Cond.(*ast.BinaryExpr)
-		if !ok || condition.Op != token.NEQ || !ident(condition.X, "err") || !ident(condition.Y, "nil") {
+		if !ok || condition.Op != token.NEQ || !ident(condition.Y, "nil") {
 			continue
 		}
 		init, ok := conditional.Init.(*ast.AssignStmt)
-		if !ok || init.Tok != token.DEFINE || len(init.Lhs) != 1 || !ident(init.Lhs[0], "err") || len(init.Rhs) != 1 {
+		if !ok || init.Tok != token.DEFINE || len(init.Lhs) != 1 || len(init.Rhs) != 1 {
 			continue
 		}
 		call, ok := init.Rhs[0].(*ast.CallExpr)
@@ -234,11 +235,15 @@ if latentFullEnabled() && node.Kind == ast.KindFunctionDeclaration {
 			continue
 		}
 		method, ok := call.Fun.(*ast.SelectorExpr)
-		if !ok || !ident(method.X, "l") {
+		if !ok || !ident(method.X, "lowering") {
+			continue
+		}
+		binding := method.Sel.Name + "Error"
+		if !ident(condition.X, binding) || !ident(init.Lhs[0], binding) {
 			continue
 		}
 		ret, ok := conditional.Body.List[0].(*ast.ReturnStmt)
-		if ok && len(ret.Results) == 1 && ident(ret.Results[0], "err") {
+		if ok && len(ret.Results) == 1 && ident(ret.Results[0], binding) {
 			preflightReturns[ret] = true
 		}
 	}
@@ -283,7 +288,7 @@ if latentFullEnabled() && node.Kind == ast.KindFunctionDeclaration {
 			conditional.Else == nil &&
 			printed(conditional.Cond) == "found == nil" &&
 			len(conditional.Body.List) == 1 &&
-			printed(conditional.Body.List[0]) == "found = l.refusal.deferred" {
+			printed(conditional.Body.List[0]) == "found = lowering.refusal.deferred" {
 			continue
 		}
 		body = append(body, statement)

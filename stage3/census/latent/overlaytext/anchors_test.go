@@ -30,35 +30,40 @@ var overlayAnchors = []overlayAnchor{
 	{"lower.go", "type lowering struct {", false, "22"},
 	{
 		"expression.go",
-		"func (l *lowering) callFunction(call *ast.CallExpression, function int) (ir.Expression, error) {",
+		"func (lowering *lowering) callFunction(call *ast.CallExpression, function int) (ir.Expression, error) {",
 		false,
 		"70-72",
 	},
 	{
 		"expression.go",
-		"func (l *lowering) functionValue(node *ast.Node, target int) (ir.Expression, error) {",
+		"func (lowering *lowering) functionValue(node *ast.Node, target int) (ir.Expression, error) {",
 		false,
 		"73-75",
 	},
-	{"functions.go", "l.signed[index] = signed{this: this, defaults: defaults, patterns: patterns}", false, "78-80"},
+	{"functions.go", "lowering.signed[index] = signed{this: this, defaults: defaults, patterns: patterns}", false, "78-80"},
 	{
 		"functions.go",
-		"func (l *lowering) lowerFunction(index int, declaration *ast.Node, this int) error {",
+		"func (lowering *lowering) lowerFunction(index int, declaration *ast.Node, this int) error {",
 		false,
 		"82-86",
 	},
 	{
 		"generic.go",
-		"func (l *lowering) instantiateFunctionSignature(call *ast.Node, declaration *ast.Node, resolved *checker.Signature) (int, error) {",
+		"func (lowering *lowering) instantiateFunctionSignature(\n\tcall *ast.Node,\n\tdeclaration *ast.Node,\n\tresolved *checker.Signature,\n) (int, error) {",
 		true,
 		"138-140",
 	},
-	{"generic.go", "\tconcreteTypes := l.instanceTypes(declaration, target, resolved)", true, "145-147"},
-	{"generic.go", "if err := l.lowerFunction(index, declaration, -1); err != nil {", true, "89-90"},
-	{"locals.go", "local, isLocal := l.locals[symbol]", true, "99-100"},
-	{"locals.go", "func (l *lowering) declareLocal(name *ast.Node) (int, error) {", true, "129, 135"},
-	{"expression.go", "func (l *lowering) expression(node *ast.Node) (ir.Expression, error) {", true, "130, 135"},
-	{"functions.go", "\tpending := l.signed[index]", true, "148-149"},
+	{"generic.go", "\tconcreteTypes := lowering.instanceTypes(declaration, target, resolved)", true, "145-147"},
+	{
+		"generic.go",
+		"if lowerFunctionError := lowering.lowerFunction(index, declaration, -1); lowerFunctionError != nil {",
+		true,
+		"89-90",
+	},
+	{"locals.go", "local, isLocal := lowering.locals[symbol]", true, "99-100"},
+	{"locals.go", "func (lowering *lowering) declareLocal(name *ast.Node) (int, error) {", true, "129, 135"},
+	{"expression.go", "func (lowering *lowering) expression(node *ast.Node) (ir.Expression, error) {", true, "130, 135"},
+	{"functions.go", "\tpending := lowering.signed[index]", true, "148-149"},
 }
 
 // overlayAnchorGaps is every make_overlay.py text edit the internal/lower files read reach would miss, in the
@@ -117,9 +122,9 @@ func overlayAnchorGaps(read func(file string) (string, error)) []string {
 	// Lines 120-126: a functions.go with no signatureReturn has signature renamed and a signatureReturn appended, so
 	// line 135 counts the appended one. Either way one declaration has to be there exactly once.
 	if text, ok := source("functions.go"); ok {
-		anchor, lines := "func (l *lowering) signatureReturn(index int, declaration *ast.Node, this int, returns *checker.Type) error {", "131, 135"
-		if !strings.Contains(text, "func (l *lowering) signatureReturn(") {
-			anchor, lines = "func (l *lowering) signature(index int, declaration *ast.Node, this int) error {", "121-122"
+		anchor, lines := "func (lowering *lowering) signatureReturn(index int, declaration *ast.Node, this int, returns *checker.Type) error {", "131, 135"
+		if !strings.Contains(text, "func (lowering *lowering) signatureReturn(") {
+			anchor, lines = "func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {", "121-122"
 		}
 		if count := strings.Count(text, anchor); count != 1 {
 			gaps = append(
@@ -166,21 +171,21 @@ func TestMakeOverlayTextEditsNameAReshape(test *testing.T) {
 		new    string
 		wanted []string
 	}{
-		{"pending renamed", "functions.go", "\tpending := l.signed[index]", "\tpending := l.signed[at]",
-			[]string{`functions.go "\tpending := l.signed[index]" (make_overlay.py line 148-149): found 0, want 1`}},
+		{"pending renamed", "functions.go", "\tpending := lowering.signed[index]", "\tpending := lowering.signed[at]",
+			[]string{`functions.go "\tpending := lowering.signed[index]" (make_overlay.py line 148-149): found 0, want 1`}},
 		{
 			"signature twice",
 			"functions.go",
-			"func (l *lowering) signature(index int, declaration *ast.Node, this int) error {",
-			"func (l *lowering) signature(index int, declaration *ast.Node, this int) error {\n// func (l *lowering) signature(index int, declaration *ast.Node, this int) error {",
+			"func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {",
+			"func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {\n// func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {",
 			[]string{
-				`functions.go "func (l *lowering) signature(index int, declaration *ast.Node, this int) error {" (make_overlay.py line 121-122): found 2, want 1`,
+				`functions.go "func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {" (make_overlay.py line 121-122): found 2, want 1`,
 			},
 		},
-		{"instanceTypes anchor gone", "generic.go", "\tconcreteTypes := l.instanceTypes(declaration, target, resolved)",
-			"\tconcreteTypes := l.instanceTypes(declaration, target, resolvedSignature)",
+		{"instanceTypes anchor gone", "generic.go", "\tconcreteTypes := lowering.instanceTypes(declaration, target, resolved)",
+			"\tconcreteTypes := lowering.instanceTypes(declaration, target, resolvedSignature)",
 			[]string{
-				`generic.go "\tconcreteTypes := l.instanceTypes(declaration, target, resolved)" (make_overlay.py line 145-147): found 0, want 1`,
+				`generic.go "\tconcreteTypes := lowering.instanceTypes(declaration, target, resolved)" (make_overlay.py line 145-147): found 0, want 1`,
 			}},
 		{"lowering struct gone", "lower.go", "\ntype lowering struct {", "\ntype lowered struct {",
 			[]string{

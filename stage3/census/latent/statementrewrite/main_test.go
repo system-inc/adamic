@@ -17,7 +17,7 @@ func TestMissingStatementFailsWithMethodName(test *testing.T) {
 	output := filepath.Join(root, "output.go")
 	if writeError := os.WriteFile(
 		input,
-		[]byte("package lower\nfunc (l *lowering) another() {}\n"),
+		[]byte("package lower\nfunc (lowering *lowering) another() {}\n"),
 		0o600,
 	); writeError != nil {
 		test.Fatal(writeError)
@@ -75,21 +75,21 @@ func TestStatementRewriteAcceptsNamedAndUnnamedResults(test *testing.T) {
 	test.Parallel()
 	for name, signature := range map[string]string{
 		"unnamed": "(node *ast.Node) ([]ir.Statement, error)",
-		"named":   "(node *ast.Node) (result []ir.Statement, err error)",
+		"named":   "(node *ast.Node) (result []ir.Statement, statementError error)",
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
 			output, log, rewrittenError := rewritten(
 				test,
-				"package lower\nfunc (l *lowering) statement"+signature+" { return nil, nil }\n",
+				"package lower\nfunc (lowering *lowering) statement"+signature+" { return nil, nil }\n",
 			)
 			if rewrittenError != nil {
 				test.Fatalf("%s signature refused: %v %s", name, rewrittenError, log)
 			}
-			if !strings.Contains(output, "func (l *lowering) latentStatementRaw"+signature) {
+			if !strings.Contains(output, "func (lowering *lowering) latentStatementRaw"+signature) {
 				test.Fatalf("the raw method lost its signature:\n%s", output)
 			}
-			if !strings.Contains(output, "return l.latentStatement(node)") {
+			if !strings.Contains(output, "return lowering.latentStatement(node)") {
 				test.Fatalf("no latent wrapper:\n%s", output)
 			}
 		})
@@ -109,7 +109,7 @@ func TestStatementRewriteRefusesOtherSignatures(test *testing.T) {
 			test.Parallel()
 			output, log, rewrittenError := rewritten(
 				test,
-				"package lower\nfunc (l *lowering) statement"+signature+" { panic(0) }\n",
+				"package lower\nfunc (lowering *lowering) statement"+signature+" { panic(0) }\n",
 			)
 			if rewrittenError == nil || !strings.Contains(log, "lowering.statement: unsupported signature") {
 				test.Fatalf("%s survived: %v %s", name, rewrittenError, log)
@@ -131,7 +131,7 @@ func TestStatementRewriteReadsMainStatements(test *testing.T) {
 		test.Fatal(absolutePathError)
 	}
 	output, log, rewrittenFileError := rewrittenFile(test, input, filepath.Join(test.TempDir(), "statements.go"))
-	if rewrittenFileError != nil || !strings.Contains(output, "func (l *lowering) latentStatementRaw(") {
+	if rewrittenFileError != nil || !strings.Contains(output, "func (lowering *lowering) latentStatementRaw(") {
 		test.Fatalf("main's lowering.statement doesn't rewrite: %v %s", rewrittenFileError, log)
 	}
 }

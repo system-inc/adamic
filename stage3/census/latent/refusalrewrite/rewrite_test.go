@@ -67,7 +67,7 @@ func TestMissingFunctionMutantFailsLoudly(test *testing.T) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	mutant := strings.Replace(string(source), "func (l *lowering) refuse(", "func (l *lowering) missingRefuse(", 1)
+	mutant := strings.Replace(string(source), "func (lowering *lowering) refuse(", "func (lowering *lowering) missingRefuse(", 1)
 	output, rewriteError := Rewrite([]byte(mutant))
 	if rewriteError == nil ||
 		!strings.Contains(rewriteError.Error(), "lowering.refuse: expected exactly one function, found 0") {
@@ -115,10 +115,10 @@ func TestVisitorsCollectContinueAndSkipDiagnosedBodies(test *testing.T) {
 // visitor and a syntax visitor that stop at diagnosed bodies.
 const behaviorSource = `package lower
 import "probe/ast"
-func (l *lowering) refuse(module *ast.SourceFile) error {
- if err := l.referenceRefusal(module); err != nil { return err }
- if err := l.parallelPreflight(module); err != nil { return err }
- if err := l.futurePreflight(module); err != nil { return err }
+func (lowering *lowering) refuse(module *ast.SourceFile) error {
+ if referenceRefusalError := lowering.referenceRefusal(module); referenceRefusalError != nil { return referenceRefusalError }
+ if parallelPreflightError := lowering.parallelPreflight(module); parallelPreflightError != nil { return parallelPreflightError }
+ if futurePreflightError := lowering.futurePreflight(module); futurePreflightError != nil { return futurePreflightError }
  if len(module.CommentDirectives)>0 {
   directive:=module.CommentDirectives[0]
   return &Refused{What:directive.Name}
@@ -128,7 +128,7 @@ func (l *lowering) refuse(module *ast.SourceFile) error {
  var contracts ast.Visitor
  contracts=func(node *ast.Node) bool {
   if contractError!=nil{return true}
-  if node.Kind==ast.KindCallExpression {contractError=l.predicateArguments(node)}
+  if node.Kind==ast.KindCallExpression {contractError=lowering.predicateArguments(node)}
   if contractError==nil {node.ForEachChild(contracts)}
   return contractError!=nil
  }
@@ -138,7 +138,7 @@ func (l *lowering) refuse(module *ast.SourceFile) error {
  var visit ast.Visitor
  visit=func(node *ast.Node) bool {
   if found!=nil{return true}
-  if err:=l.nodeRefusal(node);err!=nil{found=err;return true}
+  if err:=lowering.nodeRefusal(node);err!=nil{found=err;return true}
   node.ForEachChild(visit)
   return false
  }
@@ -299,15 +299,16 @@ func TestModulePreflightShapes(test *testing.T) {
 		input := strings.Replace(
 			behaviorSource,
 			"if len(module.CommentDirectives)",
-			"if err := l."+preflight+"(module); err != nil { return err }; if len(module.CommentDirectives)",
+			"if "+preflight+"Error := lowering."+preflight+"(module); "+preflight+"Error != nil { return "+
+				preflight+"Error }; if len(module.CommentDirectives)",
 			1,
 		)
 		output, rewriteError := Rewrite([]byte(input))
 		if rewriteError != nil {
 			test.Fatal(rewriteError)
 		}
-		clone := string(output)[strings.Index(string(output), "func (l *lowering) latentRefuse"):]
-		if !strings.Contains(clone, "latentRecord(err)") {
+		clone := string(output)[strings.Index(string(output), "func (lowering *lowering) latentRefuse"):]
+		if !strings.Contains(clone, "latentRecord("+preflight+"Error)") {
 			test.Fatal("preflight error not recorded")
 		}
 	}
@@ -316,10 +317,10 @@ func TestModulePreflightShapes(test *testing.T) {
 func TestUnsupportedPreflightReturns(test *testing.T) {
 	test.Parallel()
 	for _, statement := range []string{
-		`if err := l.unknownPreflight(module); err != nil { return fmt.Errorf("wrapped: %w", err) }`,
-		`if module != nil { if err := l.unknownPreflight(module); err != nil { return err } }`,
-		`if err = l.unknownPreflight(module); err != nil { return err }`,
-		`if err := l.unknownPreflight(other); err != nil { return err }`,
+		`if unknownPreflightError := lowering.unknownPreflight(module); unknownPreflightError != nil { return fmt.Errorf("wrapped: %w", unknownPreflightError) }`,
+		`if module != nil { if unknownPreflightError := lowering.unknownPreflight(module); unknownPreflightError != nil { return unknownPreflightError } }`,
+		`if unknownPreflightError = lowering.unknownPreflight(module); unknownPreflightError != nil { return unknownPreflightError }`,
+		`if unknownPreflightError := lowering.unknownPreflight(other); unknownPreflightError != nil { return unknownPreflightError }`,
 	} {
 		input := strings.Replace(
 			behaviorSource,

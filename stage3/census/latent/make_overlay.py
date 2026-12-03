@@ -26,26 +26,26 @@ overlay('internal/lower/lower.go', original)
 # the read proofs and the need to establish them again. The record walk itself
 # runs only on the disposable program probe, never on a unit.
 records = (repository / 'internal/lower/entries_records.go').read_text()
-needle = 'func (l *lowering) entriesProgramHasRecords() bool {'
+needle = 'func (lowering *lowering) entriesProgramHasRecords() bool {'
 assert records.count(needle) == 1
 records = records.replace(needle, needle + '''
- if l.latentProgramRecordsPending {
-  l.latentProgramRecordsPending = false
-  _, _ = l.moduleOrder(l.program.Files()[0])
+ if lowering.latentProgramRecordsPending {
+  lowering.latentProgramRecordsPending = false
+  _, _ = lowering.moduleOrder(lowering.program.Files()[0])
  }
 ''', 1)
 # The proven literal map is carried too. The original walk established module
 # read proofs only for a const initializer; preserve that first-ask timing, and
 # do not establish cycle proofs merely for querying an unrelated literal.
-needle = 'func (l *lowering) entriesRecordLiteral(literal *ast.Node) bool {'
+needle = 'func (lowering *lowering) entriesRecordLiteral(literal *ast.Node) bool {'
 assert records.count(needle) == 1
 records = records.replace(needle, needle + '''
- if l.latentProgramRecordsPending {
+ if lowering.latentProgramRecordsPending {
   parent := literal.Parent
   for parent != nil && (parent.Kind == ast.KindAsExpression || parent.Kind == ast.KindParenthesizedExpression) { parent = parent.Parent }
   if parent != nil && parent.Kind == ast.KindVariableDeclaration && parent.Parent.Flags & ast.NodeFlagsConst != 0 {
-   l.latentProgramRecordsPending = false
-   _, _ = l.moduleOrder(l.program.Files()[0])
+   lowering.latentProgramRecordsPending = false
+   _, _ = lowering.moduleOrder(lowering.program.Files()[0])
   }
  }
 ''', 1)
@@ -107,7 +107,7 @@ loader = loader.replace('type Program struct {', 'type Program struct {\n latent
 needle = 'return nil, &CheckError{Diagnostics: diagnostics}'
 assert loader.count(needle) == 1
 loader = loader.replace(needle, 'loaded.latentDiagnostics = diagnostics')
-loader = loader.replace('formatted := make([]string, 0, len(all))', 'p.latentSites = all\n formatted := make([]string, 0, len(all))')
+loader = loader.replace('formatted := make([]string, 0, len(all))', 'program.latentSites = all\n formatted := make([]string, 0, len(all))')
 # Rename the permissive API; ordinary Load and LoadOverlay cannot expose rejected programs.
 loader = loader.replace('func Load(paths []string)', 'func LatentLoad(paths []string)')
 loader = loader.replace('func LoadOverlay(paths []string, overlay map[string]string)', 'func latentLoadOverlay(paths []string, overlay map[string]string)')
@@ -117,52 +117,52 @@ overlay('internal/load/load.go', loader)
 overlay('internal/load/latent_hook.go', (territory / 'load.go.txt').read_text())
 # Direct sibling calls need signatures, not sibling bodies. Prepare signatures lazily.
 expressions = (repository / 'internal/lower/expression.go').read_text()
-needle = 'func (l *lowering) callFunction(call *ast.CallExpression, function int) (ir.Expression, error) {'
+needle = 'func (lowering *lowering) callFunction(call *ast.CallExpression, function int) (ir.Expression, error) {'
 assert needle in expressions
-expressions = expressions.replace(needle, needle + '\n if err := l.latentSignature(function); err != nil { return nil, err }')
-needle = 'func (l *lowering) functionValue(node *ast.Node, target int) (ir.Expression, error) {'
+expressions = expressions.replace(needle, needle + '\n if err := lowering.latentSignature(function); err != nil { return nil, err }')
+needle = 'func (lowering *lowering) functionValue(node *ast.Node, target int) (ir.Expression, error) {'
 assert needle in expressions
-expressions = expressions.replace(needle, needle + '\n if err := l.latentSignature(target); err != nil { return nil, err }')
+expressions = expressions.replace(needle, needle + '\n if err := lowering.latentSignature(target); err != nil { return nil, err }')
 overlay('internal/lower/expression.go', expressions)
 
 # A named sort comparator reads the same lazily prepared record as a call or value.
 objects = (repository / 'internal/lower/object.go').read_text()
-sort_header = 'func (l *lowering) arraySort(node *ast.Node, array ir.Expression, element ir.Type) (ir.Expression, bool, error) {'
+sort_header = 'func (lowering *lowering) arraySort(node *ast.Node, array ir.Expression, element ir.Type) (ir.Expression, bool, error) {'
 assert objects.count(sort_header) == 1, 'arraySort signature hook'
 sort_start = objects.index(sort_header)
 sort_end = objects.index('\n}\n', sort_start)
 sort_body = objects[sort_start:sort_end]
-sort_read = '\n\tdeclared := l.result.Functions[function]\n'
+sort_read = '\n\tdeclared := lowering.result.Functions[function]\n'
 assert sort_body.count(sort_read) == 1, 'arraySort named comparator signature read'
-sort_body = sort_body.replace(sort_read, '\n if err := l.latentSignature(function); err != nil { return nil, true, err }' + sort_read, 1)
+sort_body = sort_body.replace(sort_read, '\n if err := lowering.latentSignature(function); err != nil { return nil, true, err }' + sort_read, 1)
 overlay('internal/lower/object.go', objects[:sort_start] + sort_body + objects[sort_end:])
 functions = (repository / 'internal/lower/functions.go').read_text()
-needle = 'l.signed[index] = signed{this: this, defaults: defaults, patterns: patterns}'
+needle = 'lowering.signed[index] = signed{this: this, defaults: defaults, patterns: patterns}'
 assert needle in functions
-functions = functions.replace(needle, needle + '\n if l.latentReady == nil { l.latentReady = map[int]bool{} }; l.latentReady[index] = true')
+functions = functions.replace(needle, needle + '\n if lowering.latentReady == nil { lowering.latentReady = map[int]bool{} }; lowering.latentReady[index] = true')
 # Generic dependency instantiations must also obey body skip policy.
-needle = 'func (l *lowering) lowerFunction(index int, declaration *ast.Node, this int) error {'
-functions = functions.replace(needle, needle + '\n if !latentSpeculativeEnabled() && len(l.latentBodyDiagnostics(declaration.Body())) > 0 { return &LatentDependencySkipped{Where:l.program.Where(declaration)} }')
+needle = 'func (lowering *lowering) lowerFunction(index int, declaration *ast.Node, this int) error {'
+functions = functions.replace(needle, needle + '\n if !latentSpeculativeEnabled() && len(lowering.latentBodyDiagnostics(declaration.Body())) > 0 { return &LatentDependencySkipped{Where:lowering.program.Where(declaration)} }')
 # Record actual body entry within a fully mapped concrete generic call. The
 # ledger is run-owned, so per-statement state rollback cannot erase a witness.
-functions = functions.replace(needle, needle + '\n if latentConcreteCallDepth > 0 && latentInstantiated != nil { latentInstantiated[l.program.Where(declaration)] = true; latentRecordInstantiation(l.program.Where(declaration)) }')
+functions = functions.replace(needle, needle + '\n if latentConcreteCallDepth > 0 && latentInstantiated != nil { latentInstantiated[lowering.program.Where(declaration)] = true; latentRecordInstantiation(lowering.program.Where(declaration)) }')
 overlay('internal/lower/functions.go', functions)
 generic = (repository / 'internal/lower/generic.go').read_text()
-request_entry = 'func (l *lowering) instantiateFunctionSignature(call *ast.Node, declaration *ast.Node, resolved *checker.Signature) (int, error) {'
+request_entry = 'func (lowering *lowering) instantiateFunctionSignature(\n\tcall *ast.Node,\n\tdeclaration *ast.Node,\n\tresolved *checker.Signature,\n) (int, error) {'
 assert generic.count(request_entry) == 1, request_entry
 generic = generic.replace(request_entry, request_entry + '''
- return l.instantiateFunctionWithArguments(call, declaration, resolved, nil)
+ return lowering.instantiateFunctionWithArguments(call, declaration, resolved, nil)
 }
-func (l *lowering) instantiateFunctionWithArguments(call *ast.Node, declaration *ast.Node, resolved *checker.Signature, override map[*checker.Type]*checker.Type) (int, error) {
- l.latentInstantiationRequest(call, declaration)''')
-instance_types = '\tconcreteTypes := l.instanceTypes(declaration, target, resolved)'
+func (lowering *lowering) instantiateFunctionWithArguments(call *ast.Node, declaration *ast.Node, resolved *checker.Signature, override map[*checker.Type]*checker.Type) (int, error) {
+ lowering.latentInstantiationRequest(call, declaration)''')
+instance_types = '\tconcreteTypes := lowering.instanceTypes(declaration, target, resolved)'
 assert generic.count(instance_types) == 1, instance_types
 generic = generic.replace(instance_types, ''' concreteTypes := override
  if concreteTypes == nil {
-  concreteTypes = l.instanceTypes(declaration, target, resolved)
+  concreteTypes = lowering.instanceTypes(declaration, target, resolved)
  }''')
 
-needle = 'if err := l.lowerFunction(index, declaration, -1); err != nil {'
+needle = 'if lowerFunctionError := lowering.lowerFunction(index, declaration, -1); lowerFunctionError != nil {'
 assert generic.count(needle) == 1, 'generic body entry hook'
 generic = generic.replace(needle, '''concreteWitness := len(concreteTypes) == len(declaration.TypeParameters())
 for _, concrete := range concreteTypes { if concrete.Flags() & checker.TypeFlagsTypeParameter != 0 { concreteWitness = false } }
@@ -171,8 +171,8 @@ outerInstantiation := latentConcreteInstantiation
 latentConcreteInstantiation = nil
 if concreteWitness {
  arguments := []*checker.Type{}
- for _, parameter := range declaration.TypeParameters() { arguments = append(arguments, concreteTypes[l.checker.GetTypeAtLocation(parameter.Name())]) }
- latentConcreteInstantiation = &latentRawInstantiation{unit:latentFindingOwner,callSite:l.program.Where(call),checker:l.checker,arguments:arguments}
+ for _, parameter := range declaration.TypeParameters() { arguments = append(arguments, concreteTypes[lowering.checker.GetTypeAtLocation(parameter.Name())]) }
+ latentConcreteInstantiation = &latentRawInstantiation{unit:latentFindingOwner,callSite:lowering.program.Where(call),checker:lowering.checker,arguments:arguments}
 }
 defer func() { latentConcreteInstantiation = outerInstantiation }()
 if concreteWitness { latentConcreteCallDepth++ } else { latentConcreteCallDepth = 0 }
@@ -180,9 +180,9 @@ defer func() { latentConcreteCallDepth = outerConcreteDepth }()
 ''' + needle)
 overlay('internal/lower/generic.go', generic)
 locals_source = (repository / 'internal/lower/locals.go').read_text()
-needle = 'local, isLocal := l.locals[symbol]'
+needle = 'local, isLocal := lowering.locals[symbol]'
 assert locals_source.count(needle) == 1
-locals_source = locals_source.replace(needle, 'if latentFullEnabled() { l.latentLexicalLocal(identifier, symbol) }\n' + needle)
+locals_source = locals_source.replace(needle, 'if latentFullEnabled() { lowering.latentLexicalLocal(identifier, symbol) }\n' + needle)
 overlay('internal/lower/locals.go', locals_source)
 
 hook = (territory / 'lower.go.txt').read_text()
@@ -192,7 +192,7 @@ if (repository / 'internal/lower/enums.go').exists():
     # no entry to walk for reach, so enumObjectBuilt fails closed to built there, as the whole program's
     # own reach would for tsc's 19 debug.ts casts. Before that, no const enum had a binding.
     built = '!ast.HasSyntacticModifier(node, ast.ModifierFlagsConst)'
-    if 'func (l *lowering) enumObjectBuilt(declaration *ast.Node) (bool, error)' in (repository / 'internal/lower/enums.go').read_text():
+    if 'func (lowering *lowering) enumObjectBuilt(declaration *ast.Node) (bool, error)' in (repository / 'internal/lower/enums.go').read_text():
         built = 'func() bool { built, err := l.enumObjectBuilt(node); return err == nil && built }()'
     hook = hook.replace('// LATENT_ENUM_REGISTRATION', """case ast.KindEnumDeclaration:
         if """ + built + """ {
@@ -209,37 +209,37 @@ overlay('stage3/census/latent/replay/worker/main.go', (territory / 'replay/main.
 # Adapt the scratch hook while leaving production source unchanged.
 function_output = pathlib.Path(replace[str(repository / 'internal/lower/functions.go')])
 function_source = function_output.read_text()
-if 'func (l *lowering) signatureReturn(' not in function_source:
-    signature = 'func (l *lowering) signature(index int, declaration *ast.Node, this int) error {'
+if 'func (lowering *lowering) signatureReturn(' not in function_source:
+    signature = 'func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {'
     assert function_source.count(signature) == 1
     function_source = function_source.replace(signature, signature.replace(' signature(', ' latentMainSignatureRaw('))
-    function_source += '\nfunc (l *lowering) signature(index int, declaration *ast.Node, this int) error { return l.signatureReturn(index, declaration, this, nil) }\n'
-    function_source += '\nfunc (l *lowering) signatureReturn(index int, declaration *ast.Node, this int, returns *checker.Type) error { return l.latentMainSignatureRaw(index, declaration, this) }\n'
+    function_source += '\nfunc (lowering *lowering) signature(index int, declaration *ast.Node, this int) error { return lowering.signatureReturn(index, declaration, this, nil) }\n'
+    function_source += '\nfunc (lowering *lowering) signatureReturn(index int, declaration *ast.Node, this int, returns *checker.Type) error { return lowering.latentMainSignatureRaw(index, declaration, this) }\n'
     function_output.write_text(function_source)
 # Speculative wrappers are emitted only into the existing guarded overlay.
 for name, signature, renamed in [
-    ('internal/lower/locals.go', 'func (l *lowering) declareLocal(name *ast.Node) (int, error) {', 'latentDeclareLocalRaw'),
-    ('internal/lower/expression.go', 'func (l *lowering) expression(node *ast.Node) (ir.Expression, error) {', 'latentExpressionRaw'),
-    ('internal/lower/functions.go', 'func (l *lowering) signatureReturn(index int, declaration *ast.Node, this int, returns *checker.Type) error {', 'latentSignatureReturnRaw'),
+    ('internal/lower/locals.go', 'func (lowering *lowering) declareLocal(name *ast.Node) (int, error) {', 'latentDeclareLocalRaw'),
+    ('internal/lower/expression.go', 'func (lowering *lowering) expression(node *ast.Node) (ir.Expression, error) {', 'latentExpressionRaw'),
+    ('internal/lower/functions.go', 'func (lowering *lowering) signatureReturn(index int, declaration *ast.Node, this int, returns *checker.Type) error {', 'latentSignatureReturnRaw'),
 ]:
     output = pathlib.Path(replace[str(repository / name)])
     source = output.read_text()
     assert source.count(signature) == 1, signature
     source = source.replace(signature, signature.replace(' expression(', ' latentExpressionRaw(').replace(' signatureReturn(', ' latentSignatureReturnRaw(').replace(' declareLocal(', ' latentDeclareLocalRaw('))
     if renamed == 'latentDeclareLocalRaw':
-        source += '\nfunc (l *lowering) declareLocal(name *ast.Node) (int,error) { return l.latentSpecDeclareLocal(name) }\n'
+        source += '\nfunc (lowering *lowering) declareLocal(name *ast.Node) (int,error) { return lowering.latentSpecDeclareLocal(name) }\n'
     elif renamed == 'latentExpressionRaw':
-        source += '\nfunc (l *lowering) expression(node *ast.Node) (ir.Expression,error) { return l.latentSpecExpression(node) }\n'
+        source += '\nfunc (lowering *lowering) expression(node *ast.Node) (ir.Expression,error) { return lowering.latentSpecExpression(node) }\n'
     else:
-        source += '\nfunc (l *lowering) signatureReturn(index int, declaration *ast.Node, this int, returns *checker.Type) error { return l.latentSpecSignatureReturn(index,declaration,this,returns) }\n'
+        source += '\nfunc (lowering *lowering) signatureReturn(index int, declaration *ast.Node, this int, returns *checker.Type) error { return lowering.latentSpecSignatureReturn(index,declaration,this,returns) }\n'
     output.write_text(source)
 overlay('internal/lower/latent_piece.go', (territory / 'piece.go.txt').read_text())
 # Unassigned selected-file bodies are never lowered by generic dependency calls.
 output = pathlib.Path(replace[str(repository / 'internal/lower/functions.go')])
 source = output.read_text()
-needle = '\tpending := l.signed[index]'
+needle = '\tpending := lowering.signed[index]'
 assert source.count(needle) == 1
-source = source.replace(needle, '\tif latentPieceSkipBody(declaration) { return nil }\n if latentFindingOwner != l.program.Where(declaration) { if stop := l.latentDeferredStop(declaration); stop != nil { return &latentDeferredFailure{cause: stop} } }\n' + needle)
+source = source.replace(needle, '\tif latentPieceSkipBody(declaration) { return nil }\n if latentFindingOwner != lowering.program.Where(declaration) { if stop := lowering.latentDeferredStop(declaration); stop != nil { return &latentDeferredFailure{cause: stop} } }\n' + needle)
 output.write_text(source)
 overlay('internal/lower/latent_progress.go', (territory / 'progress.go.txt').read_text())
 overlay('internal/lower/latent_speculative.go', (territory / 'speculative.go.txt').read_text())

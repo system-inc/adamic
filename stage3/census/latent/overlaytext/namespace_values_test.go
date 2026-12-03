@@ -18,10 +18,10 @@ func TestLatentNamespaceValueScanEntryMatchesMain(test *testing.T) {
 	anchors := []struct{ path, text string }{
 		{
 			"internal/lower/namespaces.go",
-			"func (l *lowering) namespaceInitialization(modules []*ast.SourceFile) error {\n\tl.noteNamespaceValues(modules)\n",
+			"func (lowering *lowering) namespaceInitialization(modules []*ast.SourceFile) error {\n\tlowering.noteNamespaceValues(modules)\n",
 		},
-		{"internal/lower/namespace_value.go", "func (l *lowering) noteNamespaceValues(modules []*ast.SourceFile) {"},
-		{"internal/lower/namespace_value.go", "return l.namespaceValues[l.symbol(declaration.Name())]"},
+		{"internal/lower/namespace_value.go", "func (lowering *lowering) noteNamespaceValues(modules []*ast.SourceFile) {"},
+		{"internal/lower/namespace_value.go", "return lowering.namespaceValues[lowering.symbol(declaration.Name())]"},
 		{"stage3/census/latent/lower.go.txt", "l := fresh()\n\t\t\t\tl.latentInstallNamespaceValues(&namespaceFacts)"},
 		{
 			"stage3/census/latent/units.go.txt",

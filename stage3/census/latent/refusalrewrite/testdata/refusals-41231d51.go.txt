@@ -42,7 +42,7 @@ var refusedOperators = map[ast.Kind]refusal{
 }
 
 // refuse walks a module for what 0.1 refuses and returns the first, with where it is and the fix.
-func (l *lowering) refuse(module *ast.SourceFile) error {
+func (lowering *lowering) refuse(module *ast.SourceFile) error {
 	// Use the parser's directives, which also recognize the block forms honored by the checker.
 	// Text in a string or a prose comment never enters this list.
 	if len(module.CommentDirectives) > 0 {
@@ -52,14 +52,14 @@ func (l *lowering) refuse(module *ast.SourceFile) error {
 			name = "@ts-expect-error"
 		}
 		line, column := scanner.GetLineAndCharacterOfPosition(module, directive.Loc.Pos())
-		return &Refused{Where: fmt.Sprintf("%s:%d:%d", l.program.FileName(module), line+1, column+1), What: name + " suppression directive", Fix: "remove it and fix the type error"}
+		return &Refused{Where: fmt.Sprintf("%s:%d:%d", lowering.program.FileName(module), line+1, column+1), What: name + " suppression directive", Fix: "remove it and fix the type error"}
 	}
 	// File-level checking pragmas are separate from line-suppression directives. Use every
 	// parsed pragma, including one overridden by a later pragma, rather than just CheckJsDirective.
 	for _, pragma := range module.Pragmas {
 		if pragma.Name == "ts-nocheck" || pragma.Name == "ts-check" {
 			line, column := scanner.GetLineAndCharacterOfPosition(module, pragma.Pos())
-			return &Refused{Where: fmt.Sprintf("%s:%d:%d", l.program.FileName(module), line+1, column+1), What: "@" + pragma.Name + " checking pragma", Fix: "remove it and fix any type errors"}
+			return &Refused{Where: fmt.Sprintf("%s:%d:%d", lowering.program.FileName(module), line+1, column+1), What: "@" + pragma.Name + " checking pragma", Fix: "remove it and fix any type errors"}
 		}
 	}
 	// Validate arguments before visiting their annotations, so a failed contract
@@ -71,7 +71,7 @@ func (l *lowering) refuse(module *ast.SourceFile) error {
 			return true
 		}
 		if node.Kind == ast.KindCallExpression {
-			contractError = l.predicateArguments(node)
+			contractError = lowering.predicateArguments(node)
 		}
 		if contractError == nil {
 			node.ForEachChild(contracts)
@@ -88,49 +88,49 @@ func (l *lowering) refuse(module *ast.SourceFile) error {
 		if found != nil {
 			return true
 		}
-		if err := l.phantomArrayPresenceRefusal(node); err != nil {
+		if err := lowering.phantomArrayPresenceRefusal(node); err != nil {
 			found = err
 			return true
 		}
-		if err := l.phantomArrayRefusal(node); err != nil {
+		if err := lowering.phantomArrayRefusal(node); err != nil {
 			found = err
 			return true
 		}
-		if err := l.phantomRefusal(node); err != nil {
+		if err := lowering.phantomRefusal(node); err != nil {
 			found = err
 			return true
 		}
 		if node.Kind == ast.KindTypePredicate {
-			found = l.predicateRefusal(node)
+			found = lowering.predicateRefusal(node)
 			return found != nil
 		}
-		if err := l.refuseNodeRequire(node); err != nil {
+		if err := lowering.refuseNodeRequire(node); err != nil {
 			found = err
 			return true
 		}
-		if err := l.nodeLibraryRefusal(node); err != nil {
+		if err := lowering.nodeLibraryRefusal(node); err != nil {
 			found = err
 			return true
 		}
-		if refused, isRefused := refusals[node.Kind]; isRefused && !l.nodeProcessEnvironmentDelete(node) {
-			found = &Refused{Where: l.program.Where(node), What: refused.what, Fix: refused.fix}
+		if refused, isRefused := refusals[node.Kind]; isRefused && !lowering.nodeProcessEnvironmentDelete(node) {
+			found = &Refused{Where: lowering.program.Where(node), What: refused.what, Fix: refused.fix}
 			return true
 		}
 		if node.Kind == ast.KindCallExpression {
-			if err := l.predicateArguments(node); err != nil {
+			if err := lowering.predicateArguments(node); err != nil {
 				found = err
 				return true
 			}
 		}
-		if err := l.enumRefusal(node); err != nil {
+		if err := lowering.enumRefusal(node); err != nil {
 			found = err
 			return true
 		}
 		checkedCast := false
 		// A cast on a process path (process.stdout as {...}) is never lowered as a cast: processPath
 		// reads through it, and processValue lowers the complete path or refuses it.
-		if node.Kind == ast.KindAsExpression && l.processPath(node.AsAsExpression().Expression) == "" {
-			proof, err := l.castProof(node)
+		if node.Kind == ast.KindAsExpression && lowering.processPath(node.AsAsExpression().Expression) == "" {
+			proof, err := lowering.castProof(node)
 			if err != nil {
 				found = err
 				return true
@@ -139,7 +139,7 @@ func (l *lowering) refuse(module *ast.SourceFile) error {
 		}
 		if node.Kind == ast.KindBinaryExpression {
 			if refused, isRefused := refusedOperators[node.AsBinaryExpression().OperatorToken.Kind]; isRefused {
-				found = &Refused{Where: l.program.Where(node.AsBinaryExpression().OperatorToken), What: refused.what, Fix: refused.fix}
+				found = &Refused{Where: lowering.program.Where(node.AsBinaryExpression().OperatorToken), What: refused.what, Fix: refused.fix}
 				return true
 			}
 		}
@@ -153,54 +153,54 @@ func (l *lowering) refuse(module *ast.SourceFile) error {
 			generator = node.AsMethodDeclaration().AsteriskToken != nil
 		}
 		if generator {
-			found = &Refused{Where: l.program.Where(node), What: "a generator function", Fix: "use an explicit iterator object; suspended frames need ownership and cancellation rules before generators can be compiled without a collector (docs/user-iterators.md)"}
+			found = &Refused{Where: lowering.program.Where(node), What: "a generator function", Fix: "use an explicit iterator object; suspended frames need ownership and cancellation rules before generators can be compiled without a collector (docs/user-iterators.md)"}
 			return true
 		}
 		if ast.IsFunctionLike(node) && ast.HasSyntacticModifier(node, ast.ModifierFlagsAsync) {
-			found = &Refused{Where: l.program.Where(node), What: "an async function", Fix: "0.1 has no async; it arrives with the concurrency model"}
+			found = &Refused{Where: lowering.program.Where(node), What: "an async function", Fix: "0.1 has no async; it arrives with the concurrency model"}
 			return true
 		}
 		if node.Kind == ast.KindIdentifier && node.Text() == "arguments" {
 			// JavaScript's arguments object, not a variable the program named arguments.
-			if symbol := l.checker.GetSymbolAtLocation(node); symbol != nil && len(symbol.Declarations) == 0 {
-				found = &Refused{Where: l.program.Where(node), What: "arguments", Fix: "name the parameters, or take a rest parameter"}
+			if symbol := lowering.checker.GetSymbolAtLocation(node); symbol != nil && len(symbol.Declarations) == 0 {
+				found = &Refused{Where: lowering.program.Where(node), What: "arguments", Fix: "name the parameters, or take a rest parameter"}
 				return true
 			}
 		}
 		if (node.Kind == ast.KindPropertyAccessExpression || node.Kind == ast.KindElementAccessExpression) && !called(node) {
-			if err := l.nodeBufferUnsupportedUse(node); err != nil {
+			if err := lowering.nodeBufferUnsupportedUse(node); err != nil {
 				found = err
 				return true
 			}
 		}
-		if node.Kind == ast.KindPropertyAccessExpression && !called(node) && !l.libraryNumberBoundMethod(node) && !l.stringMethodObservation(node) && !l.libraryArrayObservedMethod(node) && !l.nodeProcessMethodObservation(node) {
+		if node.Kind == ast.KindPropertyAccessExpression && !called(node) && !lowering.libraryNumberBoundMethod(node) && !lowering.stringMethodObservation(node) && !lowering.libraryArrayObservedMethod(node) && !lowering.nodeProcessMethodObservation(node) {
 			// A method read as a value loses its object: this is undefined when it's called.
 			access := node.AsPropertyAccessExpression()
-			if access.Name().Text() == "isPrototypeOf" && l.libraryMember(node) {
-				found = l.prototypeRead(node, "isPrototypeOf")
+			if access.Name().Text() == "isPrototypeOf" && lowering.libraryMember(node) {
+				found = lowering.prototypeRead(node, "isPrototypeOf")
 				return true
 			}
 			// Math.random has its own refusal, called or not.
-			isRandom := l.isLibraryGlobal(access.Expression, "Math") && access.Name().Text() == "random"
-			if symbol := l.checker.GetSymbolAtLocation(node); symbol != nil && symbol.Flags&ast.SymbolFlagsMethod != 0 && !isRandom {
+			isRandom := lowering.isLibraryGlobal(access.Expression, "Math") && access.Name().Text() == "random"
+			if symbol := lowering.checker.GetSymbolAtLocation(node); symbol != nil && symbol.Flags&ast.SymbolFlagsMethod != 0 && !isRandom {
 				object := "its object"
 				if ast.IsIdentifier(access.Expression) || access.Expression.Kind == ast.KindThisKeyword {
 					object = scannedText(access.Expression)
 				}
 				parameters := "value"
-				if signatures := l.checker.GetSignaturesOfType(l.checker.GetTypeOfSymbol(symbol), checker.SignatureKindCall); len(signatures) > 0 {
+				if signatures := lowering.checker.GetSignaturesOfType(lowering.checker.GetTypeOfSymbol(symbol), checker.SignatureKindCall); len(signatures) > 0 {
 					names := []string{}
 					for _, parameter := range signatures[0].Parameters() {
 						names = append(names, parameter.Name)
 					}
 					parameters = strings.Join(names, ", ")
 				}
-				found = &Refused{Where: l.program.Where(node), What: "a method read as a value (" + symbol.Name + " would lose its object, and this with it)", Fix: "call it in an arrow that keeps the object: (" + parameters + ") => " + object + "." + symbol.Name + "(" + parameters + ") (unbound-method)"}
+				found = &Refused{Where: lowering.program.Where(node), What: "a method read as a value (" + symbol.Name + " would lose its object, and this with it)", Fix: "call it in an arrow that keeps the object: (" + parameters + ") => " + object + "." + symbol.Name + "(" + parameters + ") (unbound-method)"}
 				return true
 			}
 		}
 		if node.Kind == ast.KindClassDeclaration {
-			if err := l.checkOverrides(node, l.checker.GetTypeAtLocation(node.Name())); err != nil {
+			if err := lowering.checkOverrides(node, lowering.checker.GetTypeAtLocation(node.Name())); err != nil {
 				found = err
 				return true
 			}
@@ -208,16 +208,16 @@ func (l *lowering) refuse(module *ast.SourceFile) error {
 		// Prefer the writable-slot explanation when both a mutable view and nominal ancestry fail.
 		// A checked cast relates only members selected by its tag, not excluded source members.
 		if !checkedCast {
-			if err := l.refuseStringWidening(node); err != nil {
+			if err := lowering.refuseStringWidening(node); err != nil {
 				found = err
 				return true
 			}
 		}
-		if err := l.refuseOptionalWidening(node); err != nil {
+		if err := lowering.refuseOptionalWidening(node); err != nil {
 			found = err
 			return true
 		}
-		if err := l.classViewRefusal(node); err != nil {
+		if err := lowering.classViewRefusal(node); err != nil {
 			found = err
 			return true
 		}

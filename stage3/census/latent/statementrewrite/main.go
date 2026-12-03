@@ -70,7 +70,7 @@ func main() {
 	wrapper, parseFileError := parser.ParseFile(
 		fs,
 		"wrapper.go",
-		"package lower\nfunc (l *lowering) statement(node *ast.Node)([]ir.Statement,error){return l.latentStatement(node)}",
+		"package lower\nfunc (lowering *lowering) statement(node *ast.Node)([]ir.Statement,error){return lowering.latentStatement(node)}",
 		0,
 	)
 	if parseFileError != nil {
