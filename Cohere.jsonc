@@ -68,7 +68,7 @@
         },
         {
             "pattern": "stage1/cohere/lint/regex/sites.json",
-            "reason": "Written by stage1/cohere/lint/regex/testdata/generate.py from testdata/inventory.go's census of cohere's regexp sites, and regex_test.go's TestInventoryMatchesPinnedSource reruns the census and compares bytes (Adamic's ruling, Dec 3, #h2c34ad).",
+            "reason": "Written by stage1/cohere/lint/regex's census, testdata/inventory.go run over cohere's lint rules (README.md:58 gives the command), and regex_test.go's TestInventoryMatchesPinnedSource reruns it and compares bytes (Adamic's ruling, Dec 3, #h2c34ad).",
             "kind": "generated",
         },
         {
