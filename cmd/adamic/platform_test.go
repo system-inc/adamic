@@ -31,7 +31,8 @@ func TestPlatformMissingExitReserved(test *testing.T) {
 	for _, ordinaryError := range []error{
 		nil,
 		errors.New("compile failed"),
-		errors.New(missing.Error()),
+		&lookalikeError{text: missing.Error()},
+		fmt.Errorf("load: %w", &lookalikeError{text: missing.Error()}),
 		errors.New("error TS2307"),
 		errors.New("stage 0 can't lower"),
 		&load.CheckError{},
@@ -94,3 +95,11 @@ func TestAppleImportExitsPlatformMissing(test *testing.T) {
 		test.Fatalf("Apple import: exit %d, want 5", code)
 	}
 }
+
+// lookalikeError carries the platform stop's text and none of its type, so an error that only reads like
+// platform.Missing, bare or wrapped, shows the exit is reserved by errors.As and never by the text.
+type lookalikeError struct {
+	text string
+}
+
+func (lookalike *lookalikeError) Error() string { return lookalike.text }
