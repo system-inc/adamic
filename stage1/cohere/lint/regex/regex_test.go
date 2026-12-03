@@ -33,7 +33,8 @@ func run(test *testing.T, cwd, command string, args ...string) []byte {
 		// process's environment.
 		c = toolchain.CommandIn(cwd, command, args...)
 	}
-	var out, err bytes.Buffer
+	var out bytes.Buffer
+	var err bytes.Buffer
 	c.Stdout = &out
 	c.Stderr = &err
 	if runError := c.Run(); runError != nil || err.Len() != 0 {
@@ -42,12 +43,22 @@ func run(test *testing.T, cwd, command string, args ...string) []byte {
 	return out.Bytes()
 }
 
+// absolute is path made absolute against the working directory, failing test when that can't be read.
+func absolute(test *testing.T, path string) string {
+	test.Helper()
+	resolved, absolutePathError := filepath.Abs(path)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	return resolved
+}
+
 // backends are the runner's answers on source Node, emitted JS and sanitized native, the last two built ahead by
 // runnerProduct from the same source tree.
 func backends(test *testing.T, root, product string) [][]byte {
 	test.Helper()
 	entry := filepath.Join(root, "testdata/runner.a")
-	repository, _ := filepath.Abs("../../../..")
+	repository := absolute(test, "../../../..")
 	return [][]byte{run(
 		test,
 		root,
@@ -88,6 +99,12 @@ func writeTranslationMutant(directory string) error {
 	return nil
 }
 
+// runnerProducts are the real runner's product and the mutant's, each looked up once.
+var runnerProducts [2]struct {
+	once      sync.Once
+	directory string
+}
+
 // runnerProduct is testdata/runner.a lowered once to emitted JS (runner.js) and a sanitized native binary (runner),
 // built ahead so the unit only runs them. With mutant, it is built from writeTranslationMutant's tree, which the
 // product also holds (mutant/) for source Node. Its key is the runner's three sources, every file go list says the
@@ -104,12 +121,6 @@ func runnerProduct(test *testing.T, mutant bool) string {
 		test.Fatal("runner product lookup did not complete")
 	}
 	return product.directory
-}
-
-// runnerProducts are the real runner's product and the mutant's, each looked up once.
-var runnerProducts [2]struct {
-	once      sync.Once
-	directory string
 }
 
 func buildRunnerProduct(test *testing.T, mutant bool) string {
@@ -181,22 +192,27 @@ func cohereProgram(test *testing.T, file, output string) string {
 	return oracles.Program(test, file, output)
 }
 
-func firstRow(a, b []byte) int {
+// firstDifference names the first row where a and b differ: the id of the pattern its row number names, or the row
+// itself when it doesn't start with a row number of ids, or that b runs on past a's end.
+func firstDifference(ids []string, a, b []byte) string {
 	left := strings.Split(string(a), "\n")
 	right := strings.Split(string(b), "\n")
 	for index, text := range left {
 		if index >= len(right) || text != right[index] {
-			number, _ := strconv.Atoi(strings.Split(text, ":")[0])
-			return number
+			number, atoiError := strconv.Atoi(strings.Split(text, ":")[0])
+			if atoiError != nil || number < 0 || number >= len(ids) {
+				return "row " + strconv.Quote(text)
+			}
+			return ids[number]
 		}
 	}
-	return 0
+	return "rows past the expected output's end"
 }
 
 func TestFixedPatterns(test *testing.T) {
 	test.Parallel()
-	root, _ := filepath.Abs(".")
-	cohere, _ := filepath.Abs("../../../../cohere")
+	root := absolute(test, ".")
+	cohere := absolute(test, "../../../../cohere")
 	expected := run(
 		test,
 		cohere,
@@ -208,7 +224,10 @@ func TestFixedPatterns(test *testing.T) {
 		ID      string  `json:"id"`
 		Pattern *string `json:"go_pattern"`
 	}
-	data, _ := os.ReadFile("table.json")
+	data, readError := os.ReadFile("table.json")
+	if readError != nil {
+		test.Fatal(readError)
+	}
 	if decodeError := json.Unmarshal(data, &rows); decodeError != nil {
 		test.Fatal(decodeError)
 	}
@@ -220,7 +239,7 @@ func TestFixedPatterns(test *testing.T) {
 	}
 	for backend, actual := range backends(test, root, runnerProduct(test, false)) {
 		if !bytes.Equal(expected, actual) {
-			test.Fatalf("backend %d differs: %s", backend, ids[firstRow(expected, actual)])
+			test.Fatalf("backend %d differs: %s", backend, firstDifference(ids, expected, actual))
 		}
 	}
 	test.Logf(
@@ -237,14 +256,14 @@ func TestFixedPatterns(test *testing.T) {
 		test.Logf(
 			"translation mutant caught by byte comparison on backend %d: %s",
 			backend,
-			ids[firstRow(expected, actual)],
+			firstDifference(ids, expected, actual),
 		)
 	}
 }
 func TestDynamicPatternGap(test *testing.T) {
 	test.Parallel()
-	entry, _ := filepath.Abs("testdata/dynamic_gap.a")
-	repository, _ := filepath.Abs("../../../..")
+	entry := absolute(test, "testdata/dynamic_gap.a")
+	repository := absolute(test, "../../../..")
 	out := run(
 		test,
 		".",
@@ -270,8 +289,8 @@ func TestDynamicPatternGap(test *testing.T) {
 
 func TestOptionDialectGap(test *testing.T) {
 	test.Parallel()
-	root, _ := filepath.Abs(".")
-	cohere, _ := filepath.Abs("../../../../cohere")
+	root := absolute(test, ".")
+	cohere := absolute(test, "../../../../cohere")
 	goAnswer := run(test, cohere, cohereProgram(test, "testdata/option_dialects.go", "regex-option-dialects"))
 	nodeAnswer := run(test, root, "node", filepath.Join(root, "testdata/option_dialects.mjs"))
 	expectedGo := "\\s\tfalse\na$\tfalse\n(?i)todo\ttrue\n\\p{Greek}\ttrue\na\\z\ttrue\n(?P<word>a)\ttrue\n"
@@ -288,7 +307,7 @@ func TestOptionDialectGap(test *testing.T) {
 
 func TestInventoryMatchesPinnedSource(test *testing.T) {
 	test.Parallel()
-	cohere, _ := filepath.Abs("../../../../cohere")
+	cohere := absolute(test, "../../../../cohere")
 	actual := run(
 		test,
 		cohere,

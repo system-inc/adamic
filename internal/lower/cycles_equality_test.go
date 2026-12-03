@@ -666,6 +666,8 @@ func runCycleFinderEqualityShard(test *testing.T, shard uint64) {
 		test.Fatalf("cycle comparison inventory shrank: %d", len(paths))
 	}
 	for _, path := range cycleComparisonShardPaths(paths, shard) {
+		// Not parallel: the shard stops at the first program whose comparison fails, and Run reports that failure
+		// only for a subtest that runs to its end before Run returns.
 		if !test.Run(path, func(test *testing.T) { cycleCompareProgramRecorded(test, path) }) {
 			return
 		}

@@ -389,6 +389,8 @@ func completeSuggestionExecute(
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
+	// Ignored: the command writes through its own descriptor and its bytes are read back by name below, so this
+	// handle, which never writes, loses nothing when its close fails.
 	defer output.Close()
 	command.Stdout = output
 	var stderr bytes.Buffer
@@ -396,7 +398,9 @@ func completeSuggestionExecute(
 	started := time.Now()
 	runError := command.Run()
 	if command.Process != nil {
-		_ = syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+		// Ignored: this sweeps whatever the command left running in its own process group after it exited, and a
+		// group with nothing left in it answers `ESRCH`, which is the outcome the sweep wants.
+		syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
 	}
 	if runError != nil || len(commandDiagnostics(name, stderr.Bytes())) != 0 {
 		test.Fatalf("%s %v: %v\n%s", name, args, runError, &stderr)

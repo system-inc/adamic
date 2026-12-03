@@ -341,8 +341,12 @@ func compilationLowered(test *testing.T, inputs buildcache.Inputs) string {
 		if createError != nil {
 			return createError
 		}
-		defer file.Close()
-		return gob.NewEncoder(file).Encode(value)
+		encodeError := gob.NewEncoder(file).Encode(value)
+		closeError := file.Close()
+		if encodeError != nil {
+			return encodeError
+		}
+		return closeError
 	})
 }
 

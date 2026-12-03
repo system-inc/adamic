@@ -346,6 +346,7 @@ func TestJsxLintTreesShardCoverage(test *testing.T) {
 
 	for _, fault := range []string{"missing", "repeated", "unknown", "shard count"} {
 		test.Run(fault, func(test *testing.T) {
+			test.Parallel()
 			broken := make([][]string, len(shards))
 			for index := range shards {
 				broken[index] = append([]string(nil), shards[index]...)
@@ -497,7 +498,7 @@ var jsxPrepareOnce sync.Once
 
 func jsxSetupInputs() buildcache.Inputs {
 	// The capture's go test and the oracles' go builds run toolchain's go under toolchain.Env, so the key reads go's
-	// settings there (TestJsxSetupKeyNamesTheBuildsCompiler), never the caller's CC, CGO_* or GOFLAGS.
+	// settings there (TestJsxSetupKeyNamesTheBuildsCompiler), never the caller's `CC`, `CGO_*` or `GOFLAGS`.
 	return buildcache.Inputs{
 		Name: "jsx-tree-setup-v1",
 		Files: []string{
@@ -535,6 +536,8 @@ func TestJsxSetupKeyNamesTheBuildsCompiler(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_JSX_SETUP_KEY_CHILD") == "1" {
 		inputs := jsxSetupInputs()
+		// Ignored: the line is all this child is for, and one that doesn't land leaves the parent without a key,
+		// which fails the parent there.
 		fmt.Printf(
 			"jsx-setup-key\t%x\n",
 			sha256.Sum256([]byte(strings.Join(append(inputs.Flags, inputs.Toolchain...), "\x00"))),
@@ -783,8 +786,14 @@ func jsxRunTreeShard(test *testing.T, index int) {
 	}
 	bundle, products := jsxFetchTrees(test)
 	oracle, binary := filepath.Join(products, "parser-oracle"), filepath.Join(products, "native")
-	directory, _ := filepath.Abs(filepath.Join(repository, "stage1/typescript/parser"))
-	runner, _ := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+	directory, directoryError := filepath.Abs(filepath.Join(repository, "stage1/typescript/parser"))
+	if directoryError != nil {
+		test.Fatal(directoryError)
+	}
+	runner, runnerError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+	if runnerError != nil {
+		test.Fatal(runnerError)
+	}
 	cases := bundle.Shards[index]
 	if len(cases) == 0 {
 		return
@@ -872,6 +881,8 @@ func jsxCaseExecute(test *testing.T, callerContext context.Context, directory, n
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
+	// Ignored: the command writes through its own descriptor and its bytes are read back by name below, so this
+	// handle, which never writes, loses nothing when its close fails.
 	defer output.Close()
 	command.Stdout = output
 	var stderr bytes.Buffer
@@ -936,13 +947,20 @@ func jsxCaptureRun(directory string, environment []string, name string, args ...
 	if temporaryFileError != nil {
 		return nil, temporaryFileError
 	}
+	// Ignored: the file is scratch in the shared directory, read back before this returns, so one left behind costs
+	// disk and changes no capture.
 	defer os.Remove(output.Name())
+	// Ignored: the command writes through its own descriptor and its bytes are read back by name below, so this
+	// handle, which never writes, loses nothing when its close fails.
 	defer output.Close()
 	command.Stdout = output
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	if runError := command.Run(); runError != nil || len(commandDiagnostics(name, stderr.Bytes())) != 0 {
-		return nil, fmt.Errorf("%s %v: %v\n%s", name, args, runError, &stderr)
+	if runError := command.Run(); runError != nil {
+		return nil, fmt.Errorf("%s %v: %w\n%s", name, args, runError, &stderr)
+	}
+	if len(commandDiagnostics(name, stderr.Bytes())) != 0 {
+		return nil, fmt.Errorf("%s %v: diagnostics on stderr\n%s", name, args, &stderr)
 	}
 	return os.ReadFile(output.Name())
 }
@@ -972,7 +990,10 @@ func jsxCaptureUpstream(sourceRoot, directory string) ([]string, error) {
 	); writeError != nil {
 		return nil, writeError
 	}
-	overlay, _ := json.Marshal(map[string]any{"Replace": map[string]string{harness: side}})
+	overlay, marshalError := json.Marshal(map[string]any{"Replace": map[string]string{harness: side}})
+	if marshalError != nil {
+		return nil, marshalError
+	}
 	overlayPath := filepath.Join(directory, "overlay.json")
 	if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
 		return nil, writeError
@@ -1022,6 +1043,8 @@ func jsxCaptureUpstream(sourceRoot, directory string) ([]string, error) {
 	// The raw capture is the upstream tests' own record, a file per process named by its pid, its lines in the
 	// order parallel tests wrote them: never a product's bytes, which must be the same build to build (landable-15's
 	// tree, Oct 11: lint-rules-agree-capture held capture-<pid>.jsonl). The rows and cases made from it are sorted.
+	// Ignored: the capture sits in this run's scratch directory under the shared one, and the rows are made from it
+	// before this returns, so one left behind costs disk and changes no row.
 	defer os.RemoveAll(capture)
 	for _, path := range files {
 		data, readError := os.ReadFile(path)

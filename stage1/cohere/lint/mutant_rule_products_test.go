@@ -83,7 +83,10 @@ var mutantRuleProducts sync.Map
 func mutantRuleProduct(test *testing.T, slug string) string {
 	test.Helper()
 	stored, _ := mutantRuleProducts.LoadOrStore(slug, &mutantRuleProductValue{})
-	value := stored.(*mutantRuleProductValue)
+	value, isValue := stored.(*mutantRuleProductValue)
+	if !isValue {
+		test.Fatalf("mutant rule product %s is held as %T, not a product value", slug, stored)
+	}
 	value.once.Do(func() {
 		descriptor := mutantRuleDescriptor(test, slug)
 		change := mutantRuleMutation(test, descriptor)

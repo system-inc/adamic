@@ -217,8 +217,8 @@ func compilerAgreementInputs(test *testing.T, name string, flags []string) build
 		files = append(files, "stage1/cohere/lint/.generated")
 		compilerAgreementFiles = files
 	}
-	flags = append(flags, "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
-	return buildcache.Inputs{Name: name, Files: compilerAgreementFiles, Flags: flags,
+	splitFlags := append(append([]string(nil), flags...), "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
+	return buildcache.Inputs{Name: name, Files: compilerAgreementFiles, Flags: splitFlags,
 		Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang"), buildcache.Tool(
 			"go",
 			"env",
@@ -245,7 +245,10 @@ var compilerAgreementPreparedProducts sync.Map
 func compilerAgreementProduct(test *testing.T, inputs buildcache.Inputs, build func(string) error) string {
 	test.Helper()
 	stored, _ := compilerAgreementPreparedProducts.LoadOrStore(inputs.Name, &compilerAgreementPreparedProduct{})
-	prepared := stored.(*compilerAgreementPreparedProduct)
+	prepared, isPrepared := stored.(*compilerAgreementPreparedProduct)
+	if !isPrepared {
+		test.Fatalf("product %s is held as %T, not a prepared product", inputs.Name, stored)
+	}
 	prepared.once.Do(func() { prepared.path = buildcache.Product(test, inputs, build) })
 	if prepared.path == "" {
 		test.Fatalf("product %s failed preparation", inputs.Name)
@@ -482,7 +485,8 @@ func compilerAgreementUnitRun(test *testing.T, owner, side, unit int) {
 	path := manifest(test, rows)
 	setupStarted := time.Now()
 	_ = lintGoOracleProduct(test)
-	var module, binary string
+	var module string
+	var binary string
 	if side == 1 {
 		module = filepath.Join(compilerAgreementLowered(test), "lint.mjs")
 	}

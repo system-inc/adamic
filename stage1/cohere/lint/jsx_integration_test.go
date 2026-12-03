@@ -2,7 +2,6 @@ package lint
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -11,20 +10,24 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 // jsxSpansOracle builds testdata/jsx_spans.go inside cohere, which says whether a file holds JSX.
 func jsxSpansOracle(test *testing.T) string {
 	test.Helper()
-	root, _ := filepath.Abs(filepath.Join(repository, "cohere"))
-	side, _ := filepath.Abs("testdata/jsx_spans.go")
+	root, rootError := filepath.Abs(filepath.Join(repository, "cohere"))
+	if rootError != nil {
+		test.Fatal(rootError)
+	}
+	side, sideError := filepath.Abs("testdata/jsx_spans.go")
+	if sideError != nil {
+		test.Fatal(sideError)
+	}
 	virtual := filepath.Join(root, "adamic_jsx_spans.go")
-	overlay, _ := json.Marshal(map[string]any{"Replace": map[string]string{virtual: side}})
+	overlay, marshalError := json.Marshal(map[string]any{"Replace": map[string]string{virtual: side}})
+	if marshalError != nil {
+		test.Fatal(marshalError)
+	}
 	directory := test.TempDir()
 	path := filepath.Join(directory, "overlay.json")
 	if writeError := os.WriteFile(path, overlay, 0o644); writeError != nil {
@@ -62,27 +65,6 @@ func jsxSources(test *testing.T) []string {
 		test.Fatalf("captured JSX cases by rule %v, want %v", byRule, want)
 	}
 	return paths
-}
-
-func buildNative(test *testing.T, entry string, sanitize bool) string {
-	test.Helper()
-	program, loadError := load.Load([]string{entry})
-	if loadError != nil {
-		test.Fatal(loadError)
-	}
-	lowered, lowerError := lower.Lower(context.Background(), program)
-	if lowerError != nil {
-		test.Fatal(lowerError)
-	}
-	binary := filepath.Join(test.TempDir(), "native")
-	if buildError := native.Build(
-		native.C(lowered),
-		binary,
-		native_runtime.Options{Sanitize: sanitize},
-	); buildError != nil {
-		test.Fatal(buildError)
-	}
-	return binary
 }
 
 // Not parallel: throughput measurements share CPU capacity and the same source corpus.

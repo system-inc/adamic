@@ -26,7 +26,7 @@ import (
 const testDecorationOptionMutantShards = 2
 
 // The mutant's edit: ESLint escapes a `-` decoration as `\x2d`, so it is one more character to skip; the mutant drops
-// it from the class as the RE2 range reading did, which the `["-", "/"]` row's "-/ TODO" catches.
+// it from the class as the RE2 range reading did, which the `["-", "/"]` row's `-/ TODO` catches.
 const decorationOptionMutantFile = "comments.ts"
 const decorationOptionMutantFrom = "if(foldPoint(member) === foldPoint(point))"
 const decorationOptionMutantTo = "if(member !== 45 && foldPoint(member) === foldPoint(point))"
@@ -104,6 +104,8 @@ func decorationOptionMutantJavaScript(test *testing.T) string {
 		if temporaryDirectoryError != nil {
 			return temporaryDirectoryError
 		}
+		// Ignored: the directory holds only a mutant copy of the port in the system's temporary directory, read
+		// before this returns, so one left behind costs disk and changes no product.
 		defer os.RemoveAll(source)
 		copyPort(test, source, decorationOptionMutantFrom, decorationOptionMutantTo, decorationOptionMutantFile)
 		return emitJavaScriptTo(source, filepath.Join(directory, "lint.mjs"))

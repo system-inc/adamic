@@ -170,6 +170,8 @@ func suggestionAlongsideDeadline(test *testing.T) func() {
 	test.Helper()
 	started := time.Now()
 	timer := time.AfterFunc(90*time.Second, func() {
+		// Ignored: exit status 124 below already says the shard cooked, and a line that doesn't reach stderr loses
+		// only which test it was.
 		fmt.Fprintf(os.Stderr, "P0: %s cooked at 90s\n", test.Name())
 		os.Exit(124)
 	})

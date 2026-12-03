@@ -128,7 +128,8 @@ func TestShardsAgree_Union(test *testing.T) {
 		passes []pass
 	}
 	var owners []owner
-	var everyPass, heavyPasses []pass
+	var everyPass []pass
+	var heavyPasses []pass
 	for _, each := range testShardsAgreePasses {
 		for _, mode := range []string{"Output", "Count"} {
 			everyPass = append(everyPass, pass{"", each.Label, mode})

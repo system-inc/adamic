@@ -164,11 +164,14 @@ func TestProfileCompilation_000(test *testing.T) {
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
+	// Ignored: the command writes through its own descriptor and its bytes are read back by name below, so this
+	// handle, which never writes, loses nothing when its close fails.
 	defer output.Close()
 	stats, temporaryFileError := os.CreateTemp(test.TempDir(), "counted-stats-")
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
+	// Ignored: as output's, the command writes its stderr through its own descriptor and it is read back by name.
 	defer stats.Close()
 	command := compilationCommand(test, filepath.Join(products, "counted"), "--manifest", path, "--count")
 	command.Stdout, command.Stderr = output, stats

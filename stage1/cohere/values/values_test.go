@@ -44,6 +44,142 @@ type run struct {
 	exitCode int
 }
 
+// mutant is one change to one port file.
+type mutant struct {
+	name, file, from, to string
+}
+
+var mutants = []mutant{
+	// upstream's `next` starts undefined, so the first bracket or paren ends at column NaN; starting it
+	// at 0 gives a number there.
+	{
+		name: "next starting at 0, not NaN",
+		file: "tokenize.ts",
+		from: "let next = NaN;",
+		to:   "let next = 0;",
+	},
+	// An operator's sourceIndex is its token's end line, upstream's slip, not its index.
+	{
+		name: "an operator's sourceIndex its index",
+		file: "parser.ts",
+		from: "            ),\n            token.endLine,\n        );",
+		to:   "            ),\n            token.index,\n        );",
+	},
+	// A space before a comma is compared with ',', which no token's kind is; comparing with 'comma'
+	// puts the space after the word before it rather than before the comma.
+	{
+		name: "a space compared with the comma token's kind",
+		file: "parser.ts",
+		from: "nextKind === ',' ||",
+		to:   "nextKind === 'comma' ||",
+	},
+	// A number's unit comes off its first occurrence, not its end: 1e1e is 11e and e, not 1e1 and e.
+	{
+		name: "a number's unit taken off its end",
+		file: "parser.ts",
+		from: "node = newNumber(replaceFirst(value, unit), nodeSource, nodeSourceIndex, unit);",
+		to:   "node = newNumber(value.slice(0, value.length - unit.length), nodeSource, nodeSourceIndex, unit);",
+	},
+	// The driver writes DEL as itself, where Go cohere's side escapes it.
+	{
+		name: "DEL written unescaped",
+		file: "main.ts",
+		from: "if(unit < 0x20 || unit === 0x7f) {",
+		to:   "if(unit < 0x20) {",
+	},
+	// The driver writes U+001F as itself, the last control character, where Go cohere's side escapes it.
+	{
+		name: "U+001F written unescaped",
+		file: "main.ts",
+		from: "if(unit < 0x20 || unit === 0x7f) {",
+		to:   "if(unit < 0x1f || unit === 0x7f) {",
+	},
+	// Reviewer R's round six: a `#` before a 9 tokenized alone, so #999 is `#` and the number 999.
+	{
+		name: "alphaNum's digits stopping at 8",
+		file: "tokenize.ts",
+		from: "return (code >= 0x61 && code <= 0x7a) || (code >= 0x41 && code <= 0x5a) || (code >= 0x30 && code <= 0x39);",
+		to:   "return (code >= 0x61 && code <= 0x7a) || (code >= 0x41 && code <= 0x5a) || (code >= 0x30 && code <= 0x38);",
+	},
+	// Reviewer R's round six: #999 not a color.
+	{
+		name: "isColor's digits stopping at 8",
+		file: "parser.ts",
+		from: "if(!((unit >= 0x30 && unit <= 0x39) || (unit >= 0x61 && unit <= 0x66) || (unit >= 0x41 && unit <= 0x46))) {",
+		to:   "if(!((unit >= 0x30 && unit <= 0x38) || (unit >= 0x61 && unit <= 0x66) || (unit >= 0x41 && unit <= 0x46))) {",
+	},
+	// Reviewer R's round six: #z1 split into `#` and z1.
+	{
+		name: "alphaNum's lowercase stopping at y",
+		file: "tokenize.ts",
+		from: "return (code >= 0x61 && code <= 0x7a) || (code >= 0x41 && code <= 0x5a) || (code >= 0x30 && code <= 0x39);",
+		to:   "return (code >= 0x61 && code <= 0x79) || (code >= 0x41 && code <= 0x5a) || (code >= 0x30 && code <= 0x39);",
+	},
+	// Reviewer R's round six: #Z1 split into `#` and Z1.
+	{
+		name: "alphaNum's uppercase stopping at Y",
+		file: "tokenize.ts",
+		from: "return (code >= 0x61 && code <= 0x7a) || (code >= 0x41 && code <= 0x5a) || (code >= 0x30 && code <= 0x39);",
+		to:   "return (code >= 0x61 && code <= 0x7a) || (code >= 0x41 && code <= 0x59) || (code >= 0x30 && code <= 0x39);",
+	},
+	// Reviewer R's round six: #_a one word, where upstream makes `#` and _a.
+	{
+		name: "alphaNum taking _",
+		file: "tokenize.ts",
+		from: "return (code >= 0x61 && code <= 0x7a) || (code >= 0x41 && code <= 0x5a) || (code >= 0x30 && code <= 0x39);",
+		to:   "return (code >= 0x61 && code <= 0x7a) || (code >= 0x41 && code <= 0x5a) || (code >= 0x30 && code <= 0x39) || code === 0x5f;",
+	},
+	// Reviewer R's round six: a=b two words.
+	{
+		name: "a word ending at =",
+		file: "tokenize.ts",
+		from: "function wordEnd(css: string, index: number): boolean {\n    switch(css.charCodeAt(index)) {\n",
+		to:   "function wordEnd(css: string, index: number): boolean {\n    switch(css.charCodeAt(index)) {\n\t\tcase 0x3d:\n",
+	},
+	// Reviewer R's round six: `CALC(1 -2)` parsed, where upstream refuses it.
+	{
+		name: "the strict calc check ignoring case",
+		file: "parser.ts",
+		from: "this.#current.value === 'calc'",
+		to:   "this.#current.value.toLowerCase() === 'calc'",
+	},
+	// Reviewer R's round six: URL(a b) one word in strict mode, where upstream makes two.
+	{
+		name: "the url argument check ignoring case",
+		file: "parser.ts",
+		from: "            this.#current.value === 'url' &&",
+		to:   "            this.#current.value.toLowerCase() === 'url' &&",
+	},
+	// Reviewer R's round six: Url(//x) in loose mode parsed, where upstream reads // as a comment and refuses it.
+	{
+		name: "the tokenizer's url argument ignoring case",
+		file: "tokenize.ts",
+		from: "previous.value === 'url';",
+		to:   "previous.value.toLowerCase() === 'url';",
+	},
+	// Reviewer R's round six: u+99 split into u+9 and 9.
+	{
+		name: "unicodeRange's digits stopping at 8",
+		file: "tokenize.ts",
+		from: "        (code >= 0x41 && code <= 0x46) ||\n        (code >= 0x30 && code <= 0x39) ||\n        code === 0x3f ||\n        code === minus\n",
+		to:   "        (code >= 0x41 && code <= 0x46) ||\n        (code >= 0x30 && code <= 0x38) ||\n        code === 0x3f ||\n        code === minus\n",
+	},
+	// Reviewer R's round six: -- alone an operator, where upstream makes it a word.
+	{
+		name: "-- a word only before more text",
+		file: "tokenize.ts",
+		from: "if(code === minus && nextChar === minus) {",
+		to:   "if(code === minus && nextChar === minus && pos + 2 < length) {",
+	},
+	// '?' is no longer part of a unicode range.
+	{
+		name: "? not in a unicode range",
+		file: "tokenize.ts",
+		from: "code === 0x3f ||",
+		to:   "",
+	},
+}
+
 // The port parses every value cohere's tests parse, and thousands generated from the pieces CSS values
 // are made of, in both modes, into the trees Go cohere builds, byte for byte, natively, on Node and
 // through the JavaScript backend; and the native port leaks nothing.
@@ -177,140 +313,13 @@ func TestThePortParsesAsGoCohereDoes(test *testing.T) {
 	}
 }
 
-// mutant is one change to one port file.
-type mutant struct {
-	name, file, from, to string
-}
-
-var mutants = []mutant{
-	// upstream's `next` starts undefined, so the first bracket or paren ends at column NaN; starting it
-	// at 0 gives a number there.
-	{
-		name: "next starting at 0, not NaN",
-		file: "tokenize.ts",
-		from: "let next = NaN;",
-		to:   "let next = 0;",
-	},
-	// An operator's sourceIndex is its token's end line, upstream's slip, not its index.
-	{
-		name: "an operator's sourceIndex its index",
-		file: "parser.ts",
-		from: "            ),\n            token.endLine,\n        );",
-		to:   "            ),\n            token.index,\n        );",
-	},
-	// A space before a comma is compared with ',', which no token's kind is; comparing with 'comma'
-	// puts the space after the word before it rather than before the comma.
-	{
-		name: "a space compared with the comma token's kind",
-		file: "parser.ts",
-		from: "nextKind === ',' ||",
-		to:   "nextKind === 'comma' ||",
-	},
-	// A number's unit comes off its first occurrence, not its end: 1e1e is 11e and e, not 1e1 and e.
-	{
-		name: "a number's unit taken off its end",
-		file: "parser.ts",
-		from: "node = newNumber(replaceFirst(value, unit), nodeSource, nodeSourceIndex, unit);",
-		to:   "node = newNumber(value.slice(0, value.length - unit.length), nodeSource, nodeSourceIndex, unit);",
-	},
-	// The driver writes DEL as itself, where Go cohere's side escapes it.
-	{
-		name: "DEL written unescaped",
-		file: "main.ts",
-		from: "if(unit < 0x20 || unit === 0x7f) {",
-		to:   "if(unit < 0x20) {",
-	},
-	// The driver writes U+001F as itself, the last control character, where Go cohere's side escapes it.
-	{
-		name: "U+001F written unescaped",
-		file: "main.ts",
-		from: "if(unit < 0x20 || unit === 0x7f) {",
-		to:   "if(unit < 0x1f || unit === 0x7f) {",
-	},
-	// Reviewer R's round six: a `#` before a 9 tokenized alone, so #999 is `#` and the number 999.
-	{
-		name: "alphaNum's digits stopping at 8",
-		file: "tokenize.ts",
-		from: "return (code >= 0x61 && code <= 0x7a) || (code >= 0x41 && code <= 0x5a) || (code >= 0x30 && code <= 0x39);",
-		to:   "return (code >= 0x61 && code <= 0x7a) || (code >= 0x41 && code <= 0x5a) || (code >= 0x30 && code <= 0x38);",
-	},
-	// Reviewer R's round six: #999 not a color.
-	{
-		name: "isColor's digits stopping at 8",
-		file: "parser.ts",
-		from: "if(!((unit >= 0x30 && unit <= 0x39) || (unit >= 0x61 && unit <= 0x66) || (unit >= 0x41 && unit <= 0x46))) {",
-		to:   "if(!((unit >= 0x30 && unit <= 0x38) || (unit >= 0x61 && unit <= 0x66) || (unit >= 0x41 && unit <= 0x46))) {",
-	},
-	// Reviewer R's round six: #z1 split into `#` and z1.
-	{
-		name: "alphaNum's lowercase stopping at y",
-		file: "tokenize.ts",
-		from: "return (code >= 0x61 && code <= 0x7a) || (code >= 0x41 && code <= 0x5a) || (code >= 0x30 && code <= 0x39);",
-		to:   "return (code >= 0x61 && code <= 0x79) || (code >= 0x41 && code <= 0x5a) || (code >= 0x30 && code <= 0x39);",
-	},
-	// Reviewer R's round six: #Z1 split into `#` and Z1.
-	{
-		name: "alphaNum's uppercase stopping at Y",
-		file: "tokenize.ts",
-		from: "return (code >= 0x61 && code <= 0x7a) || (code >= 0x41 && code <= 0x5a) || (code >= 0x30 && code <= 0x39);",
-		to:   "return (code >= 0x61 && code <= 0x7a) || (code >= 0x41 && code <= 0x59) || (code >= 0x30 && code <= 0x39);",
-	},
-	// Reviewer R's round six: #_a one word, where upstream makes `#` and _a.
-	{
-		name: "alphaNum taking _",
-		file: "tokenize.ts",
-		from: "return (code >= 0x61 && code <= 0x7a) || (code >= 0x41 && code <= 0x5a) || (code >= 0x30 && code <= 0x39);",
-		to:   "return (code >= 0x61 && code <= 0x7a) || (code >= 0x41 && code <= 0x5a) || (code >= 0x30 && code <= 0x39) || code === 0x5f;",
-	},
-	// Reviewer R's round six: a=b two words.
-	{
-		name: "a word ending at =",
-		file: "tokenize.ts",
-		from: "function wordEnd(css: string, index: number): boolean {\n    switch(css.charCodeAt(index)) {\n",
-		to:   "function wordEnd(css: string, index: number): boolean {\n    switch(css.charCodeAt(index)) {\n\t\tcase 0x3d:\n",
-	},
-	// Reviewer R's round six: CALC(1 -2) parsed, where upstream refuses it.
-	{
-		name: "the strict calc check ignoring case",
-		file: "parser.ts",
-		from: "this.#current.value === 'calc'",
-		to:   "this.#current.value.toLowerCase() === 'calc'",
-	},
-	// Reviewer R's round six: URL(a b) one word in strict mode, where upstream makes two.
-	{
-		name: "the url argument check ignoring case",
-		file: "parser.ts",
-		from: "            this.#current.value === 'url' &&",
-		to:   "            this.#current.value.toLowerCase() === 'url' &&",
-	},
-	// Reviewer R's round six: Url(//x) in loose mode parsed, where upstream reads // as a comment and refuses it.
-	{
-		name: "the tokenizer's url argument ignoring case",
-		file: "tokenize.ts",
-		from: "previous.value === 'url';",
-		to:   "previous.value.toLowerCase() === 'url';",
-	},
-	// Reviewer R's round six: u+99 split into u+9 and 9.
-	{
-		name: "unicodeRange's digits stopping at 8",
-		file: "tokenize.ts",
-		from: "        (code >= 0x41 && code <= 0x46) ||\n        (code >= 0x30 && code <= 0x39) ||\n        code === 0x3f ||\n        code === minus\n",
-		to:   "        (code >= 0x41 && code <= 0x46) ||\n        (code >= 0x30 && code <= 0x38) ||\n        code === 0x3f ||\n        code === minus\n",
-	},
-	// Reviewer R's round six: -- alone an operator, where upstream makes it a word.
-	{
-		name: "-- a word only before more text",
-		file: "tokenize.ts",
-		from: "if(code === minus && nextChar === minus) {",
-		to:   "if(code === minus && nextChar === minus && pos + 2 < length) {",
-	},
-	// '?' is no longer part of a unicode range.
-	{
-		name: "? not in a unicode range",
-		file: "tokenize.ts",
-		from: "code === 0x3f ||",
-		to:   "",
-	},
+// portRequest is what cohere's side reads from the file `ADAMIC_PORT_REQUEST` names, testdata/cohere_side_test.go's
+// adamicRequest, its fields in the order the JSON names them.
+type portRequest struct {
+	Answers   string `json:"answers"`
+	Cases     string `json:"cases"`
+	Generated int    `json:"generated"`
+	Seed      int64  `json:"seed"`
 }
 
 // askedCases has cohere's side write every case, and Go cohere's answer to each, returning the cases
@@ -333,7 +342,7 @@ func askedCases(test *testing.T) (string, string) {
 	directory := test.TempDir()
 	casesPath := filepath.Join(directory, "cases.txt")
 	answersPath := filepath.Join(directory, "answers.txt")
-	cohereSide(test, map[string]any{"seed": seed, "generated": generated, "cases": casesPath, "answers": answersPath})
+	cohereSide(test, portRequest{Answers: answersPath, Cases: casesPath, Generated: generated, Seed: seed})
 	answers, readError := os.ReadFile(answersPath)
 	if readError != nil {
 		test.Fatal(readError)
@@ -353,7 +362,7 @@ func askedCases(test *testing.T) (string, string) {
 
 // cohereSide runs testdata/cohere_side_test.go inside cohere's values package, by overlay, with a
 // request.
-func cohereSide(test *testing.T, request map[string]any) {
+func cohereSide(test *testing.T, request portRequest) {
 	test.Helper()
 	directory := test.TempDir()
 	requestPath := filepath.Join(directory, "request.json")
@@ -404,7 +413,8 @@ func firstDifference(got string, want string) string {
 	}
 	gotLines, wantLines := strings.Split(got, "\n"), strings.Split(want, "\n")
 	for index := 0; index < len(gotLines) || index < len(wantLines); index++ {
-		var gotLine, wantLine string
+		var gotLine string
+		var wantLine string
 		if index < len(gotLines) {
 			gotLine = gotLines[index]
 		}
@@ -437,7 +447,7 @@ func bounded(test *testing.T, name string, arguments ...string) *exec.Cmd {
 	test.Helper()
 	// The child guard owns hang detection, including for Go test children.
 	if name == "go" && len(arguments) > 0 && arguments[0] == "test" {
-		arguments = append([]string{"test", "-timeout=0"}, arguments[1:]...)
+		return exec.Command(name, append([]string{"test", "-timeout=0"}, arguments[1:]...)...)
 	}
 	return exec.Command(name, arguments...)
 }
@@ -452,7 +462,8 @@ func execute(test *testing.T, environment []string, name string, arguments ...st
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	runError := childguard.Run(command, childguard.Options{})

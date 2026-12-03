@@ -7,7 +7,6 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
-	"reflect"
 	"runtime"
 	"sort"
 	"strings"
@@ -110,7 +109,7 @@ func TestRefusalRulesReadTheirSlotThroughSlotType(test *testing.T) {
 	reachedFrom := map[string]string{}
 	var queue []string
 	for _, rule := range refusalRules.rules {
-		function := runtime.FuncForPC(reflect.ValueOf(rule.function).Pointer())
+		function := runtime.FuncForPC(rule.function.Pointer())
 		if function == nil {
 			test.Fatalf("refusal rule %s has no function to walk", rule.name)
 		}

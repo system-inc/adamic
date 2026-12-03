@@ -2,18 +2,15 @@ package lint
 
 import (
 	"bytes"
-	"encoding/json"
 	"fmt"
 	"github.com/system-inc/adamic/internal/testguard"
 	"github.com/system-inc/adamic/internal/toolchain"
-	"github.com/system-inc/adamic/stage1/cohere/executable"
 	"github.com/system-inc/adamic/stage1/cohere/lint/registry"
 	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -110,6 +107,8 @@ func execute(test *testing.T, directory, name string, args ...string) execution 
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
+	// Ignored: the command writes through its own descriptor and its bytes are read back by name below, so this
+	// handle, which never writes, loses nothing when its close fails.
 	defer output.Close()
 	command.Stdout = output
 	var stderr bytes.Buffer
@@ -288,7 +287,7 @@ func generated(test *testing.T) []string {
 			rows = append(rows, path+"\t"+options)
 		}
 	}
-	// One source exercising the ten rules that came from the frequency-ranked slice (VOLUME.md), by default
+	// One source exercising the ten rules that came from the frequency-ranked slice (`VOLUME.md`), by default
 	// and under the options each takes.
 	path := filepath.Join(test.TempDir(), "options.ts")
 	if writeError := os.WriteFile(path, []byte(
@@ -395,6 +394,8 @@ func checkRecoveryRefusal(test *testing.T, oracle, binary, directory, row string
 		command.Stderr = &stderr
 		runError := testguard.Run(command, 2*time.Second, testguard.Ceiling)
 		cpuGuard := strings.Contains(fmt.Sprint(runError), "child CPU hang guard exceeded")
+		// Ignored: the command wrote through its own descriptor and nothing reads this handle, so a failed close
+		// changes nothing the test judges.
 		output.Close()
 		if runError == nil || (!cpuGuard && !strings.Contains(stderr.String(), "adamic: panic:")) {
 			test.Fatalf("expected parser refusal from %s, got %v: %s", side.name, runError, stderr.String())
@@ -407,133 +408,6 @@ func checkRecoveryRefusal(test *testing.T, oracle, binary, directory, row string
 			stderr.String(),
 		)
 	}
-}
-
-// Not parallel: the large sanitized corpus runs before timing samples.
-// Largest-first scheduling is deterministic: equal sizes retain manifest order, and equal
-// loads choose the lowest shard index. Original case numbers survive the local manifests.
-func compilerShardAssignments(test *testing.T, rows []string, count int) [][]int {
-	test.Helper()
-	sizes := make([]int64, len(rows))
-	order := make([]int, len(rows))
-	for index, row := range rows {
-		info, statError := os.Stat(row)
-		if statError != nil {
-			test.Fatal(statError)
-		}
-		sizes[index], order[index] = info.Size(), index
-	}
-	sort.SliceStable(order, func(left, right int) bool { return sizes[order[left]] > sizes[order[right]] })
-	assignments := make([][]int, count)
-	loads := make([]int64, count)
-	for _, index := range order {
-		shard := 0
-		for candidate := 1; candidate < count; candidate++ {
-			if loads[candidate] < loads[shard] {
-				shard = candidate
-			}
-		}
-		assignments[shard] = append(assignments[shard], index)
-		loads[shard] += sizes[index]
-	}
-	for shard := range assignments {
-		sort.Ints(assignments[shard])
-		test.Logf("compiler shard %d/%d: %d files, %d bytes", shard, count, len(assignments[shard]), loads[shard])
-		if len(assignments[shard]) == 1 {
-			test.Logf("compiler shard %d/%d only file: %s", shard, count, rows[assignments[shard][0]])
-		}
-	}
-	return assignments
-}
-
-// Both comparison failures and Merge's missing/extra-case failures retain the input path.
-func compilerCasePath(rows []string, message string) string {
-	var index int
-	if _, scanError := fmt.Sscanf(message, "case %d", &index); scanError == nil && index >= 0 && index < len(rows) {
-		return rows[index] + ": " + strings.TrimPrefix(message, fmt.Sprintf("case %d ", index))
-	}
-	return message
-}
-
-// shards.Run accepts an executable, so this adapter supplies Node's fixed arguments too. Each
-// backend still writes to a file, fails on stderr, and has execute's CPU hang guard. Durations belong
-// to individual shards, not the merged run, so a slow shard remains visible on a loaded gate seat.
-func compilerShardLauncher(
-	test *testing.T,
-	command string,
-	arguments []string,
-	rows []string,
-	assignments [][]int,
-) (string, string) {
-	test.Helper()
-	directory := test.TempDir()
-	configuration, encodeError := json.Marshal(struct {
-		Command     string
-		Arguments   []string
-		Directory   string
-		Executable  string
-		Assignments [][]int
-	}{command, arguments, directory, guardExecutable(test), assignments})
-	if encodeError != nil {
-		test.Fatal(encodeError)
-	}
-	for shard, indices := range assignments {
-		local := make([]string, len(indices))
-		for index, original := range indices {
-			local[index] = rows[original]
-		}
-		if writeError := os.WriteFile(
-			filepath.Join(directory, fmt.Sprintf("%d.manifest", shard)),
-			[]byte(strings.Join(local, "\n")+"\n"),
-			0o644,
-		); writeError != nil {
-			test.Fatal(writeError)
-		}
-	}
-	launcher := filepath.Join(directory, "shard.cjs")
-	source := `#!/usr/bin/env node
-const fs = require('node:fs');
-const path = require('node:path');
-const { spawnSync } = require('node:child_process');
-const configuration = ` + string(configuration) + `;
-const args = process.argv.slice(2);
-const shard = args[args.indexOf('--shard') + 1].replace('/', '-');
-const shardIndex = Number(shard.split('-')[0]);
-const indices = configuration.Assignments[shardIndex];
-const backendArgs = ['--manifest', path.join(configuration.Directory, shardIndex + '.manifest')];
-const outputPath = path.join(configuration.Directory, shard + '.stdout');
-const errorPath = path.join(configuration.Directory, shard + '.stderr');
-const output = fs.openSync(outputPath, 'w');
-const errors = fs.openSync(errorPath, 'w');
-const started = process.hrtime.bigint();
-const result = spawnSync(configuration.Executable, ['-test.run=^TestCompilerGuardBackend$', '--', configuration.Command, ...(configuration.Arguments || []), ...backendArgs], {
-  env: {...process.env, ADAMIC_LINT_GUARD_BACKEND: '1'}, stdio: ['ignore', output, errors]
-});
-fs.writeFileSync(path.join(configuration.Directory, shard + '.time'),
-  String(Number(process.hrtime.bigint() - started) / 1e6));
-fs.closeSync(output);
-fs.closeSync(errors);
-const stderr = fs.readFileSync(errorPath);
-if (result.error || result.status !== 0 || stderr.length !== 0) {
-  console.error('shard inputs: ' + fs.readFileSync(path.join(configuration.Directory, shardIndex + '.manifest'), 'utf8'));
-  console.error(result.error || ('exit ' + result.status + ', signal ' + result.signal));
-  process.stderr.write(stderr);
-  process.exitCode = 1;
-} else {
-  // Latin-1 preserves every output byte while only ASCII case headers are rewritten.
-  const local = fs.readFileSync(outputPath).toString('latin1');
-  const merged = local.replace(/^case ([0-9]+)$/gm, (_, number) => {
-    const original = indices[Number(number)];
-    if (original === undefined) throw new Error('unexpected local case ' + number);
-    return 'case ' + original;
-  });
-  process.stdout.write(Buffer.from(merged, 'latin1'));
-}
-`
-	if writeError := executable.Write(launcher, []byte(source)); writeError != nil {
-		test.Fatal(writeError)
-	}
-	return launcher, directory
 }
 
 func mutant(test *testing.T, from, to string, targets ...string) string {
@@ -552,8 +426,9 @@ func copyPortImporting(
 	from, to string,
 	targets ...string,
 ) string {
+	selectedTargets := targets
 	if len(targets) == 0 && from != "" {
-		targets = []string{"lint.ts"}
+		selectedTargets = []string{"lint.ts"}
 	}
 	changed := 0
 	prepareRegistry(test, ".")
@@ -563,7 +438,7 @@ func copyPortImporting(
 			test.Fatal(readError)
 		}
 		source := string(data)
-		selected := len(targets) == 0 || filepath.Clean(file) == filepath.Clean(targets[0])
+		selected := len(selectedTargets) == 0 || filepath.Clean(file) == filepath.Clean(selectedTargets[0])
 		if from != "" && selected && !strings.HasSuffix(file, "mutant.json") && strings.Contains(source, from) {
 			if strings.Count(source, from) != 1 {
 				test.Fatalf("mutant anchor repeated in %s", file)
@@ -616,6 +491,7 @@ func TestLegacyMutants(test *testing.T) {
 	for _, change := range []struct{ name, from, to string }{
 		{"overlap winner misreported", "${winner} overlaps another fix", "${this.selected} overlaps another fix"},
 	} {
+		// Not parallel: shares the CPU with interleaved timing samples, as the test running it does.
 		test.Run(change.name, func(test *testing.T) {
 			directory := mutant(test, change.from, change.to)
 			for _, side := range []struct {
@@ -716,7 +592,10 @@ func TestThroughput(test *testing.T) {
 			break
 		}
 	}
-	loadBefore, _ := os.ReadFile("/proc/loadavg")
+	loadBefore, loadBeforeError := os.ReadFile("/proc/loadavg")
+	if loadBeforeError != nil {
+		test.Fatal(loadBeforeError)
+	}
 	test.Logf(
 		"machine %s; %s; load before %s",
 		strings.TrimSpace(string(machine.output)),
@@ -768,7 +647,10 @@ func TestThroughput(test *testing.T) {
 			count,
 		)
 	}
-	loadAfter, _ := os.ReadFile("/proc/loadavg")
+	loadAfter, loadAfterError := os.ReadFile("/proc/loadavg")
+	if loadAfterError != nil {
+		test.Fatal(loadAfterError)
+	}
 	test.Logf("load after %s", strings.TrimSpace(string(loadAfter)))
 }
 

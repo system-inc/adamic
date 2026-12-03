@@ -30,6 +30,13 @@ var compilerAgreementCheckerSanitizedWrapper = regexp.MustCompile(`(?m)^func ` +
 	compilerAgreementCheckerSanitizedPrefix +
 	`(\w+)\(test \*testing.T\) \{\s*test.Parallel\(\)\s*;?\s*compilerAgreementCheckerSanitized\(test, "([a-z0-9-]+)"\)\s*\}`)
 
+// compilerAgreementCheckerSideParts is how many parts checker/all's sides 2 and 3 run in, two of the 28 groups to a
+// part. Each part pays its own parse of checker.ts and its own live Go answer, so a side takes no more parts than it
+// needs. Run all at once at `GOMAXPROCS=8` on a quiet Pupa (3e5fde87, Oct 22), sides 2 and 3 at fourteen parts took 2.7
+// to 12.7 s, and side 1 at fourteen 5.9 to 26.5 s, its part of groups 12 and 13 the 26.5, so side 1 runs every group
+// as a part, as side 4 does: its 28 parts, run alone, took 5.2 to 15.2 s.
+const compilerAgreementCheckerSideParts = 14
+
 // compilerAgreementSplit names the owner sides heavy enough to split, each into Parts sub-shards
 // (compilerAgreementPart). The first six are side 4 under ASan, their cases dealt by a hash of the case's key and rule,
 // so a case keeps its sub-shard as the corpus grows: their numbered side-4 shards ran 15.2 to 26.5 s at an 8-CPU share
@@ -73,13 +80,6 @@ var compilerAgreementSplit = []struct{ Owner, Side, Parts int }{
 	{1306, 1, 3},
 	{1310, 1, 3},
 }
-
-// compilerAgreementCheckerSideParts is how many parts checker/all's sides 2 and 3 run in, two of the 28 groups to a
-// part. Each part pays its own parse of checker.ts and its own live Go answer, so a side takes no more parts than it
-// needs. Run all at once at GOMAXPROCS=8 on a quiet Pupa (3e5fde87, Oct 22), sides 2 and 3 at fourteen parts took 2.7
-// to 12.7 s, and side 1 at fourteen 5.9 to 26.5 s, its part of groups 12 and 13 the 26.5, so side 1 runs every group
-// as a part, as side 4 does: its 28 parts, run alone, took 5.2 to 15.2 s.
-const compilerAgreementCheckerSideParts = 14
 
 // compilerAgreementMaxParts bounds a split owner's parts, so every sub-unit has its own number past the shards'.
 const compilerAgreementMaxParts = 32
@@ -146,8 +146,14 @@ func compilerAgreementSubShardUnits(source []byte) (map[int]bool, error) {
 	}
 	units := map[int]bool{}
 	for _, wrapper := range wrappers {
-		shard, _ := strconv.Atoi(string(wrapper[1]))
-		part, _ := strconv.Atoi(string(wrapper[2]))
+		shard, shardError := strconv.Atoi(string(wrapper[1]))
+		if shardError != nil {
+			return nil, fmt.Errorf("TestCompilerAndStage1Agree_%s_%s: shard: %w", wrapper[1], wrapper[2], shardError)
+		}
+		part, partError := strconv.Atoi(string(wrapper[2]))
+		if partError != nil {
+			return nil, fmt.Errorf("TestCompilerAndStage1Agree_%s_%s: part: %w", wrapper[1], wrapper[2], partError)
+		}
 		if string(wrapper[1]) != string(wrapper[3]) || string(wrapper[2]) != string(wrapper[4]) {
 			return nil, fmt.Errorf(
 				"TestCompilerAndStage1Agree_%s_%s runs shard %s part %s",
@@ -934,7 +940,8 @@ func TestCompilerAndStage1Agree_CheckerSanitized_vars_on_top(test *testing.T) {
 // pass. Checker/all's groups are left out, as its sub-shards compare a measured group, not a probed case.
 func TestCompilerAndStage1AgreeSubShardPlantedDisagreement(test *testing.T) {
 	test.Parallel()
-	var shards, owners []string
+	var shards []string
+	var owners []string
 	parts := 0
 	for _, split := range compilerAgreementSplit {
 		if split.Owner == compilerAgreementCheckerAllOwner {

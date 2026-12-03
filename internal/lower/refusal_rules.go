@@ -2,6 +2,7 @@ package lower
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 	"sort"
 
@@ -18,7 +19,7 @@ type refusalRule struct {
 	check func(lowering *lowering, node *ast.Node) (prune bool, refusal error)
 	// function is the rule's own function as it registered, so a test can find its source and walk
 	// what it reaches (TestRefusalRulesReadTheirSlotThroughSlotType).
-	function any
+	function reflect.Value
 }
 
 // refusalRegistry holds the rules in ordinal order.
@@ -34,7 +35,7 @@ func (registry *refusalRegistry) register(ordinal int, name string, check func(*
 	registry.insert(refusalRule{
 		ordinal:  ordinal,
 		name:     name,
-		function: check,
+		function: reflect.ValueOf(check),
 		check: func(lowering *lowering, node *ast.Node) (bool, error) {
 			return false, check(lowering, node)
 		},
@@ -47,7 +48,7 @@ func (registry *refusalRegistry) registerPruning(
 	name string,
 	check func(*lowering, *ast.Node) (bool, error),
 ) {
-	registry.insert(refusalRule{ordinal: ordinal, name: name, function: check, check: check})
+	registry.insert(refusalRule{ordinal: ordinal, name: name, function: reflect.ValueOf(check), check: check})
 }
 
 // insert keeps the rules sorted by ordinal, so their order never depends on which file's init ran

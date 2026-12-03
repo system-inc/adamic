@@ -27,7 +27,7 @@ var closedComparatorGaps = []struct{ file, answer string }{
 }
 
 // Gaps compiler/area-next closed: each lowers now, and native (sanitized) and the JavaScript backend
-// print what Node prints. GAPS.md keeps the history. Each gap's sanitized build is a keyed product, built ahead by its
+// print what Node prints. `GAPS.md` keeps the history. Each gap's sanitized build is a keyed product, built ahead by its
 // TestProduct_ClosedComparatorGap test and by nothing else, so this test compiles no C (#mq768wp, Loom's build law):
 // built here, the three builds were 10.0 to 13.6 s each of a unit's 8-CPU share (Home's unit 1 of 4a769ad6's run, Oct
 // 19), and the lowering and both Node runs are about a second.

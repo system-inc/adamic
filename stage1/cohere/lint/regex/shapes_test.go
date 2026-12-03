@@ -182,6 +182,7 @@ func TestShapeFixtureControls(test *testing.T) {
 	}
 	shard := fmt.Sprintf("%d/%d", first, shapeFixtureShards)
 	test.Run("one-character-translation-mutant", func(test *testing.T) {
+		test.Parallel()
 		output, invokeShapesGateError := invokeShapesGate(test, binary, "-mutant", "-shard", shard)
 		if invokeShapesGateError == nil ||
 			!strings.Contains(string(output), rows[0].ID+": source Node fixture mismatch") {
@@ -190,6 +191,7 @@ func TestShapeFixtureControls(test *testing.T) {
 		test.Logf("one-character mutant caught by fixture comparison: %s", rows[0].ID)
 	})
 	test.Run("forced-native-transition", func(test *testing.T) {
+		test.Parallel()
 		// Whether every row awaits the runtime compiler is a whole-table fact, so it is counted over the whole table.
 		census, invokeShapesGateError := invokeShapesGate(test, binary, "-pending")
 		if invokeShapesGateError != nil || !strings.Contains(

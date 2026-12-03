@@ -44,8 +44,11 @@ func grain30Probe(test *testing.T, name string, plant bool) ([]byte, error) {
 
 func grain30IsolationResult(index int, output []byte, grain30ProbeError error) error {
 	row := grain30IsolationCases[index]
-	if grain30ProbeError != nil || !bytes.Contains(output, []byte("--- PASS: "+row.test+" ")) {
-		return fmt.Errorf("isolated %s: %v\n%s", row.test, grain30ProbeError, output)
+	if grain30ProbeError != nil {
+		return fmt.Errorf("isolated %s: %w\n%s", row.test, grain30ProbeError, output)
+	}
+	if !bytes.Contains(output, []byte("--- PASS: "+row.test+" ")) {
+		return fmt.Errorf("isolated %s exited cleanly without passing:\n%s", row.test, output)
 	}
 	if row.product != "" && !productLookedUp(output, regexp.QuoteMeta(row.product)) {
 		return fmt.Errorf("isolated %s never looked up its product %s itself:\n%s", row.test, row.product, output)
@@ -88,14 +91,21 @@ func grain30PlantResult(shard int, output []byte, grain30ProbeError error) error
 		}
 	}
 	if shard == 1 {
-		if grain30ProbeError == nil ||
-			len(failures) != 1 ||
+		if grain30ProbeError == nil {
+			return fmt.Errorf("wrong planted failure: the child passed; failures %v\n%s", failures, output)
+		}
+		if len(failures) != 1 ||
 			!strings.HasPrefix(failures[0], "--- FAIL: "+name+" ") ||
 			!bytes.Contains(output, []byte("planted suggestion disagreement")) {
-			return fmt.Errorf("wrong planted failure: %v; failures %v\n%s", grain30ProbeError, failures, output)
+			return fmt.Errorf("wrong planted failure: %w; failures %v\n%s", grain30ProbeError, failures, output)
 		}
-	} else if grain30ProbeError != nil || len(failures) != 0 || !bytes.Contains(output, []byte("--- PASS: "+name+" ")) {
-		return fmt.Errorf("non-owner %s failed: %v\n%s", name, grain30ProbeError, output)
+		return nil
+	}
+	if grain30ProbeError != nil {
+		return fmt.Errorf("non-owner %s failed: %w\n%s", name, grain30ProbeError, output)
+	}
+	if len(failures) != 0 || !bytes.Contains(output, []byte("--- PASS: "+name+" ")) {
+		return fmt.Errorf("non-owner %s failed: failures %v\n%s", name, failures, output)
 	}
 	return nil
 }

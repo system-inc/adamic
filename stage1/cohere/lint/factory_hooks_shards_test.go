@@ -164,12 +164,13 @@ func factoryHooksPrepare(test *testing.T, mutated bool) (string, string) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	var options map[string]any
+	// Each field stays the descriptor's own JSON, so writing it back changes only the two hooks named here.
+	var options map[string]json.RawMessage
 	if decodeError := json.Unmarshal(data, &options); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	options["prepare"] = "prepare"
-	options["finish"] = "finish"
+	options["prepare"] = json.RawMessage(`"prepare"`)
+	options["finish"] = json.RawMessage(`"finish"`)
 	write := func() {
 		data, encodeError := json.Marshal(options)
 		if encodeError != nil {
@@ -382,6 +383,8 @@ func factoryHooksExecute(test *testing.T, callerContext context.Context, name st
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
+	// Ignored: the command writes through its own descriptor and its bytes are read back by name below, so this
+	// handle, which never writes, loses nothing when its close fails.
 	defer output.Close()
 	command.Stdout = output
 	var stderr bytes.Buffer

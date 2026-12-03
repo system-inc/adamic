@@ -253,6 +253,16 @@ func decodedOptionsPrepare(test *testing.T) *decodedOptionsProducts {
 	return decodedOptionsReady
 }
 
+// Each product here has one owner, the product test that builds it, and every other reader finds it by name, after its
+// owner in cloud/fast-gate/product-order.json. A product two tests each build is settled twice in one tree, under two
+// read sets, and the tree keeps only the newer: the native scanner, built where the decoded-options preparation also
+// ran the Go oracle, voided block 165 that way.
+const (
+	decodedOptionsLoweredOwner       = "stage1/cohere/lint TestProduct_DecodedOptionsLowered"
+	decodedOptionsMutantLoweredOwner = "stage1/cohere/lint TestProduct_DecodedOptionsMutantLowered"
+	decodedOptionsNativeOwner        = "stage1/cohere/lint TestProduct_DecodedOptionsNative"
+)
+
 func decodedOptionsSetupTest(test *testing.T) {
 	test.Helper()
 	started := time.Now()
@@ -295,16 +305,6 @@ func decodedOptionsSetupTest(test *testing.T) {
 	decodedOptionsReady = &ready
 	test.Logf("decoded-options shared preparation: %s; own-work deadline starts afterward", time.Since(started))
 }
-
-// Each product here has one owner, the product test that builds it, and every other reader finds it by name, after its
-// owner in cloud/fast-gate/product-order.json. A product two tests each build is settled twice in one tree, under two
-// read sets, and the tree keeps only the newer: the native scanner, built where the decoded-options preparation also
-// ran the Go oracle, voided block 165 that way.
-const (
-	decodedOptionsLoweredOwner       = "stage1/cohere/lint TestProduct_DecodedOptionsLowered"
-	decodedOptionsMutantLoweredOwner = "stage1/cohere/lint TestProduct_DecodedOptionsMutantLowered"
-	decodedOptionsNativeOwner        = "stage1/cohere/lint TestProduct_DecodedOptionsNative"
-)
 
 // decodedOptionsNativeProduct is the sanitized native scanner, built from the lowered port it finds by name. Its owner,
 // TestProduct_DecodedOptionsNative, builds it and nothing else: no lowering, no oracle run.
@@ -413,6 +413,8 @@ func decodedOptionsExecute(test *testing.T, callerContext context.Context, name 
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
+	// Ignored: the command writes through its own descriptor and its bytes are read back by name below, so this
+	// handle, which never writes, loses nothing when its close fails.
 	defer output.Close()
 	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = output, &stderr

@@ -10,6 +10,10 @@ import (
 // are snapshots, including mutable reads. Conditional operands remain conditional. A generator's body
 // is normalized as an async body is, so every local lives in a frame cell (rule 3: anything live
 // across a yield is a frame local, never a C local).
+//
+// Mutates: program is the lowered program this pass rewrites in place, as every pass after lowering does: its
+// module body moves into an async wrapper function, its suspending bodies are replaced, and its generated types
+// gain the async ones.
 func NormalizeAsync(program *ir.Program) error {
 	if containsAwait(reflect.ValueOf(program.Main)) {
 		index := len(program.Functions)

@@ -522,7 +522,16 @@ func (lowering *lowering) inferTypes(
 	}
 	// A NoInfer<T> stands where its T does (withoutNoInfer): the binders inside a parameter declared
 	// NoInfer<readonly T[][]> are read back through the array as T's would be (#dwr9t5a).
-	declared, instantiated = withoutNoInfer(declared), withoutNoInfer(instantiated)
+	lowering.inferUnwrappedTypes(withoutNoInfer(declared), withoutNoInfer(instantiated), into)
+}
+
+// inferUnwrappedTypes is inferTypes for declared and instantiated with any NoInfer around them already taken off.
+// Mutates: into is inferTypes' map, which this fills where a binder has no entry.
+func (lowering *lowering) inferUnwrappedTypes(
+	declared *checker.Type,
+	instantiated *checker.Type,
+	into map[*checker.Type]*checker.Type,
+) {
 	// Optional implementation parameters and results can wrap the same generic
 	// binder that the resolved overload exposes directly. Infer from the present
 	// member; an absent argument supplies no evidence about that binder.

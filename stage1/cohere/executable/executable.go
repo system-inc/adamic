@@ -9,12 +9,14 @@ import (
 )
 
 // Write excludes forks until the writable descriptor is closed; rename alone preserves its inode.
-// A sibling fork can inherit the descriptor and make exec fail with ETXTBSY (golang/go#22315).
+// A sibling fork can inherit the descriptor and make exec fail with `ETXTBSY` (golang/go#22315).
 // This follows main's 80640d7a executable writer.
 func Write(path string, data []byte) error {
 	var temporary string
 	defer func() {
 		if temporary != "" {
+			// Ignored: after the rename the temporary is gone and there is nothing to remove, and after a failure
+			// a dot-named scratch file left beside path costs disk and is never executed.
 			os.Remove(temporary)
 		}
 	}()
@@ -27,10 +29,12 @@ func Write(path string, data []byte) error {
 		}
 		temporary = file.Name()
 		if _, writeError := file.Write(data); writeError != nil {
+			// Ignored: the failed write is returned, which is the outcome, and the deferred removal discards the file.
 			file.Close()
 			return writeError
 		}
 		if chmodError := file.Chmod(0o755); chmodError != nil {
+			// Ignored: the failed chmod is returned, which is the outcome, and the deferred removal discards the file.
 			file.Close()
 			return chmodError
 		}

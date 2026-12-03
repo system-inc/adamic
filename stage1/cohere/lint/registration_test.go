@@ -19,22 +19,28 @@ import (
 func TestMain(suite *testing.M) {
 	// The committed registry is checked, never rewritten: the tests don't write the tree (#k01pgng).
 	if _, staleError := registry.Stale("."); staleError != nil {
+		// Ignored: the exit status below already fails the run, and a line that doesn't reach stderr loses only why.
 		fmt.Fprintln(os.Stderr, staleError)
 		os.Exit(1)
 	}
 	directory, temporaryDirectoryError := os.MkdirTemp("", "lint-shared-")
 	if temporaryDirectoryError != nil {
+		// Ignored: the exit status below already fails the run, and a line that doesn't reach stderr loses only why.
 		fmt.Fprintln(os.Stderr, temporaryDirectoryError)
 		os.Exit(1)
 	}
 	sharedDirectory = directory
 	if decodedOptionsBeforeTestsError := decodedOptionsBeforeTests(); decodedOptionsBeforeTestsError != nil {
+		// Ignored: the exit status below already fails the run, and a line that doesn't reach stderr loses only why.
 		fmt.Fprintln(os.Stderr, decodedOptionsBeforeTestsError)
+		// Ignored: the directory is this run's scratch in the system's temporary directory, so one left behind
+		// costs disk and fails nothing.
 		os.RemoveAll(directory)
 		os.Exit(1)
 	}
 	code := suite.Run()
 	if removeError := os.RemoveAll(directory); removeError != nil {
+		// Ignored: the tests have run and their status is the exit code; this line only reports scratch left behind.
 		fmt.Fprintln(os.Stderr, removeError)
 	}
 	os.Exit(code)

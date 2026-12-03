@@ -243,9 +243,10 @@ func testShardsAgreeLeafReferences(test *testing.T, leaf testShardsAgreeLeaf) ([
 }
 
 func testShardsAgreeRows(test *testing.T, rows []string) []string {
+	corpus := append([]string(nil), rows...)
 	for _, row := range testShardsAgreeUpstream(test) {
 		if !strings.HasSuffix(row, "\tunsupported-recovery") {
-			rows = append(rows, row)
+			corpus = append(corpus, row)
 		}
 	}
 	// The compiler files are the corpus with large files, where shards differ most in what they hold, so
@@ -265,8 +266,7 @@ func testShardsAgreeRows(test *testing.T, rows []string) []string {
 	if len(matches) == 0 {
 		test.Fatalf("no compiler files under %s", source)
 	}
-	rows = append(rows, matches...)
-	return rows
+	return append(corpus, matches...)
 }
 
 // These products include implementation, runtime, rule and toolchain inputs. No
@@ -791,13 +791,20 @@ func testShardsAgreeRun(directory string, environment []string, name string, arg
 	if temporaryFileError != nil {
 		return nil, temporaryFileError
 	}
+	// Ignored: the file is scratch in the shared directory, read back before this returns, so one left behind costs
+	// disk and changes no answer.
 	defer os.Remove(output.Name())
+	// Ignored: the command writes through its own descriptor and its bytes are read back by name below, so this
+	// handle, which never writes, loses nothing when its close fails.
 	defer output.Close()
 	command.Stdout = output
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	if runError := command.Run(); runError != nil || len(commandDiagnostics(name, stderr.Bytes())) != 0 {
-		return nil, fmt.Errorf("%s %v: %v\n%s", name, args, runError, &stderr)
+	if runError := command.Run(); runError != nil {
+		return nil, fmt.Errorf("%s %v: %w\n%s", name, args, runError, &stderr)
+	}
+	if len(commandDiagnostics(name, stderr.Bytes())) != 0 {
+		return nil, fmt.Errorf("%s %v: diagnostics on stderr\n%s", name, args, &stderr)
 	}
 	return os.ReadFile(output.Name())
 }
@@ -879,10 +886,11 @@ func testShardsAgreeSourceSnapshots(
 		copied[index] = strings.Join(fields, "\t")
 	}
 	return copied, func(output []byte) []byte {
+		restored := output
 		for _, replacement := range replacements {
-			output = bytes.ReplaceAll(output, replacement.from, replacement.to)
+			restored = bytes.ReplaceAll(restored, replacement.from, replacement.to)
 		}
-		return output
+		return restored
 	}
 }
 

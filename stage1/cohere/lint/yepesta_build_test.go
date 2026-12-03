@@ -22,6 +22,9 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
+// jsxTextnodesPackage is this package's path in the repository, where portTree places the copied port.
+const jsxTextnodesPackage = "stage1/cohere/lint"
+
 // Products are built once per content address, across both leaves and processes.
 // Lowering emits C and JS together so native and JS use the same mutated program.
 //
@@ -113,9 +116,6 @@ func jsxTextnodesLoweredRecipe(test *testing.T) (buildcache.Inputs, func(out str
 		return buildcache.RelativeFiles(out)
 	}
 }
-
-// jsxTextnodesPackage is this package's path in the repository, where portTree places the copied port.
-const jsxTextnodesPackage = "stage1/cohere/lint"
 
 // treeImport is a module specifier a TypeScript file imports or re-exports from, on a line of its own.
 var treeImport = regexp.MustCompile(`(?m)^\s*(?:(?:import|export)\b[^;'"]*?\bfrom\s+|import\s+)['"]([^'"]+)['"]`)

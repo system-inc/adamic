@@ -7,6 +7,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"io/fs"
 	"maps"
 	"os"
@@ -50,12 +51,9 @@ func TestCohereMirrors(test *testing.T) {
 	}
 }
 
-func parseGo(path string) (*ast.File, error) {
-	return parser.ParseFile(token.NewFileSet(), path, nil, parser.ParseComments)
-}
-
-// goFiles includes scratch files, generated files and tests, regardless of build tags.
-func goFiles(root string, visit func(string, *ast.File) error) error {
+// goFiles includes scratch files, generated files and tests, regardless of build tags. visit gets each file's
+// declared values with it, so an identifier in the file can be followed to the string it names.
+func goFiles(root string, visit func(string, *ast.File, fileValues) error) error {
 	return filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError
@@ -73,7 +71,8 @@ func goFiles(root string, visit func(string, *ast.File) error) error {
 		if filepath.Ext(path) != ".go" {
 			return nil
 		}
-		file, parseGoError := parseGo(path)
+		fileSet := token.NewFileSet()
+		file, parseGoError := parser.ParseFile(fileSet, path, nil, parser.ParseComments)
 		if parseGoError != nil {
 			return fmt.Errorf("%s: parse Go before checking mirrors: %w", path, parseGoError)
 		}
@@ -81,7 +80,7 @@ func goFiles(root string, visit func(string, *ast.File) error) error {
 		if relativePathError != nil {
 			return relativePathError
 		}
-		return visit(filepath.ToSlash(relative), file)
+		return visit(filepath.ToSlash(relative), file, declaredValues(fileSet, file))
 	})
 }
 
@@ -104,7 +103,7 @@ func cohereIds(root string) (map[string]bool, error) {
 	definitions := map[string]string{}
 	registrations := map[string]bool{}
 	rulesRoot := filepath.Join(root, "cohere/internal/lint/rules")
-	goFilesError := goFiles(rulesRoot, func(path string, file *ast.File) error {
+	goFilesError := goFiles(rulesRoot, func(path string, file *ast.File, values fileValues) error {
 		if strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
@@ -149,7 +148,7 @@ func cohereIds(root string) (map[string]bool, error) {
 						if !ok || key.Name != "Name" {
 							continue
 						}
-						if name, ok := stringValue(pair.Value); ok {
+						if name, ok := stringValue(pair.Value, values); ok {
 							definitions[directory+"/"+value.Names[index].Name] = name
 						}
 					}
@@ -212,29 +211,68 @@ func cohereIds(root string) (map[string]bool, error) {
 	return registered, nil
 }
 
-func stringValue(expression ast.Expr) (string, bool) {
-	return resolvedString(expression, map[*ast.Object]bool{})
+// fileValues is what one file's identifiers name: objects maps each identifier to the object it declares or uses,
+// and initializers maps each object a var or const declaration in the file gives a value to that value.
+type fileValues struct {
+	objects      *types.Info
+	initializers map[types.Object]ast.Expr
+}
+
+// declaredValues type-checks file alone, so an identifier declared in it, at top level or inside a function, resolves
+// to its own declaration under Go's scoping, and one declared in another file of the package or in an import stays
+// unresolved.
+func declaredValues(fileSet *token.FileSet, file *ast.File) fileValues {
+	values := fileValues{
+		objects: &types.Info{
+			Defs: map[*ast.Ident]types.Object{},
+			Uses: map[*ast.Ident]types.Object{},
+		},
+		initializers: map[types.Object]ast.Expr{},
+	}
+	configuration := types.Config{
+		Error: func(error) {
+			// A file checked without its package and imports meets undefined names. Taking each one here, rather
+			// than stopping at the first, keeps the check going, so every identifier the file declares resolves.
+		},
+	}
+	// Ignored: a file checked alone always has an undefined name, which Error above already took, and what this
+	// reads is the identifiers recorded in objects, which the check fills whatever it reports.
+	configuration.Check(file.Name.Name, fileSet, []*ast.File{file}, values.objects)
+	ast.Inspect(file, func(node ast.Node) bool {
+		declaration, ok := node.(*ast.ValueSpec)
+		if !ok {
+			return true
+		}
+		for index, name := range declaration.Names {
+			if object := values.objects.Defs[name]; object != nil && index < len(declaration.Values) {
+				values.initializers[object] = declaration.Values[index]
+			}
+		}
+		return true
+	})
+	return values
+}
+
+func stringValue(expression ast.Expr, values fileValues) (string, bool) {
+	return resolvedString(expression, values, map[types.Object]bool{})
 }
 
 // resolvedString follows an identifier to the value its declaration gives it. visiting is the identifiers already
 // being followed, which a cycle would reach again; each step passes on its own copy, so the caller's stays as it was.
-func resolvedString(expression ast.Expr, visiting map[*ast.Object]bool) (string, bool) {
+func resolvedString(expression ast.Expr, values fileValues, visiting map[types.Object]bool) (string, bool) {
 	switch typed := expression.(type) {
 	case *ast.Ident:
-		if typed.Obj == nil || visiting[typed.Obj] {
+		object := values.objects.ObjectOf(typed)
+		if object == nil || visiting[object] {
 			return "", false
 		}
-		declaration, ok := typed.Obj.Decl.(*ast.ValueSpec)
+		initializer, ok := values.initializers[object]
 		if !ok {
 			return "", false
 		}
 		followed := maps.Clone(visiting)
-		followed[typed.Obj] = true
-		for index, name := range declaration.Names {
-			if name.Name == typed.Name && index < len(declaration.Values) {
-				return resolvedString(declaration.Values[index], followed)
-			}
-		}
+		followed[object] = true
+		return resolvedString(initializer, values, followed)
 	case *ast.BasicLit:
 		if typed.Kind == token.STRING {
 			text, unquoteError := strconv.Unquote(typed.Value)
@@ -242,12 +280,12 @@ func resolvedString(expression ast.Expr, visiting map[*ast.Object]bool) (string,
 		}
 	case *ast.BinaryExpr:
 		if typed.Op == token.ADD {
-			left, lok := resolvedString(typed.X, visiting)
-			right, rok := resolvedString(typed.Y, visiting)
+			left, lok := resolvedString(typed.X, values, visiting)
+			right, rok := resolvedString(typed.Y, values, visiting)
 			return left + right, lok && rok
 		}
 	case *ast.ParenExpr:
-		return resolvedString(typed.X, visiting)
+		return resolvedString(typed.X, values, visiting)
 	}
 	return "", false
 }
@@ -418,7 +456,7 @@ func checkMirrors(root string) ([]string, error) {
 			delete(headers, entry.Path)
 		}
 	}
-	goFilesError := goFiles(root, func(path string, file *ast.File) error {
+	goFilesError := goFiles(root, func(path string, file *ast.File, values fileValues) error {
 		lifted := hasProvenance(file)
 		literals := []string{}
 		// Imports identify dependencies, not diagnostics. Comments likewise do not emit ids.
@@ -444,7 +482,7 @@ func checkMirrors(root string) ([]string, error) {
 				if name == "Rule" || name == "Refused" {
 					ast.Inspect(literal, func(node ast.Node) bool {
 						if expression, ok := node.(ast.Expr); ok {
-							if value, ok := stringValue(expression); ok {
+							if value, ok := stringValue(expression, values); ok {
 								literals = append(literals, value)
 							}
 						}
@@ -462,7 +500,7 @@ func checkMirrors(root string) ([]string, error) {
 				return false
 			}
 			if expression, ok := node.(ast.Expr); ok {
-				if value, ok := stringValue(expression); ok {
+				if value, ok := stringValue(expression, values); ok {
 					literals = append(literals, value)
 				}
 			}

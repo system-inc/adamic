@@ -358,6 +358,8 @@ func yepestaExecute(test *testing.T, directory, name string, args ...string) exe
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
+	// Ignored: the command writes through its own descriptor and its bytes are read back by name below, so this
+	// handle, which never writes, loses nothing when its close fails.
 	defer out.Close()
 	command.Stdout = out
 	var stderr bytes.Buffer

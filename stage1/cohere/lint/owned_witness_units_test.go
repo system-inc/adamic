@@ -145,6 +145,11 @@ func checkOwnedWitnessUnion(cases []ownedWitnessCase, plan [][]ownedWitnessCase)
 	return nil
 }
 
+var ownedWitnessShared struct {
+	sync.Once
+	oracle, binary, module string
+}
+
 // The repository corpus is live; stable path + mode hashing keeps assignments
 // fixed as it grows. ADAMIC_TEST_SHARD=i/n selects shard indices modulo n;
 // unset runs all. Each top-level shard is independently discoverable by go test -list.
@@ -252,11 +257,6 @@ func ownedWitnessUnit(test *testing.T, shard int) {
 	}
 }
 
-var ownedWitnessShared struct {
-	sync.Once
-	oracle, binary, module string
-}
-
 func ownedWitnessSetup(test *testing.T) {
 	test.Helper()
 	ownedWitnessShared.Do(func() {
@@ -284,6 +284,8 @@ func ownedWitnessExecute(test *testing.T, callerContext context.Context, name st
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
+	// Ignored: the command writes through its own descriptor and its bytes are read back by name below, so this
+	// handle, which never writes, loses nothing when its close fails.
 	defer output.Close()
 	command.Stdout = output
 	var stderr bytes.Buffer

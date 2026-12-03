@@ -329,6 +329,8 @@ func compilerAgreementCombinedOutputNative(test *testing.T) string {
 		if temporaryDirectoryError != nil {
 			return temporaryDirectoryError
 		}
+		// Ignored: the directory holds only a mutant copy of the port in the system's temporary directory, read
+		// before this returns, so one left behind costs disk and changes no product.
 		defer os.RemoveAll(source)
 		copyPort(
 			test,
@@ -435,8 +437,14 @@ func TestCompilerAndStage1AgreeCombinedGroupsUnion(test *testing.T) {
 	}
 	seen := map[int]bool{}
 	for _, wrapper := range wrappers {
-		part, _ := strconv.Atoi(string(wrapper[1]))
-		runs, _ := strconv.Atoi(string(wrapper[2]))
+		part, partError := strconv.Atoi(string(wrapper[1]))
+		if partError != nil {
+			test.Fatalf("output witness group %s: %v", wrapper[1], partError)
+		}
+		runs, runsError := strconv.Atoi(string(wrapper[2]))
+		if runsError != nil {
+			test.Fatalf("output witness group %s runs %s: %v", wrapper[1], wrapper[2], runsError)
+		}
 		if part != runs || part >= len(groups) || seen[part] {
 			test.Fatalf("invalid output witness group %s runs %s", wrapper[1], wrapper[2])
 		}

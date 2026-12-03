@@ -1,9 +1,7 @@
 package lint
 
 import (
-	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -12,42 +10,6 @@ import (
 	"github.com/system-inc/adamic/internal/testguard"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
-
-func guardExecutable(test *testing.T) string {
-	test.Helper()
-	path, executableError := os.Executable()
-	if executableError != nil {
-		test.Fatal(executableError)
-	}
-	return path
-}
-
-// The shard adapter delegates its backend to this process so all backends use
-// the same CPU guard and independently diagnosed wall backstop as execute.
-// Not parallel: ADAMIC_LINT_GUARD_BACKEND is unset in the process-wide environment.
-func TestCompilerGuardBackend(test *testing.T) {
-	if os.Getenv("ADAMIC_LINT_GUARD_BACKEND") != "1" {
-		return
-	}
-	index := 0
-	for i, arg := range os.Args {
-		if arg == "--" {
-			index = i + 1
-			break
-		}
-	}
-	if index == 0 || index >= len(os.Args) {
-		os.Exit(125)
-	}
-	os.Unsetenv("ADAMIC_LINT_GUARD_BACKEND")
-	command := exec.Command(os.Args[index], os.Args[index+1:]...)
-	command.Stdout, command.Stderr = os.Stdout, os.Stderr
-	if runError := testguard.Run(command, testguard.Budget, testguard.Ceiling); runError != nil {
-		fmt.Fprintln(os.Stderr, runError)
-		os.Exit(1)
-	}
-	os.Exit(0)
-}
 
 func TestChildCPUHangGuard(test *testing.T) {
 	test.Parallel()

@@ -29,6 +29,9 @@ var compilerAgreementHeapWitnessDefinition = regexp.MustCompile(
 	`(?m)^(static adamic_string \* adamic_function_[A-Za-z0-9_]*bitwiseOperator_[a-f0-9]{32}\([^)]*\) \{)$`,
 )
 
+// Clang's builtins need no header, and the volatile pointer keeps the write past the optimizer.
+const compilerAgreementHeapWitnessPlant = "\n\t{ volatile unsigned char *adamic_witness = (volatile unsigned char *)__builtin_malloc(8); adamic_witness[8] = 1; __builtin_free((void *)adamic_witness); }"
+
 func TestStableCompilerAgreementHeapWitnessReader(test *testing.T) {
 	test.Parallel()
 	program := &ir.Program{Strings: []string{"ok"}, Functions: []ir.Function{
@@ -57,9 +60,6 @@ func TestStableCompilerAgreementHeapWitnessReader(test *testing.T) {
 		test.Fatal("heap witness must be planted once")
 	}
 }
-
-// Clang's builtins need no header, and the volatile pointer keeps the write past the optimizer.
-const compilerAgreementHeapWitnessPlant = "\n\t{ volatile unsigned char *adamic_witness = (volatile unsigned char *)__builtin_malloc(8); adamic_witness[8] = 1; __builtin_free((void *)adamic_witness); }"
 
 func compilerAgreementHeapWitnessNative(test *testing.T) string {
 	test.Helper()

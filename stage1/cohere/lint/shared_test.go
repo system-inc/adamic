@@ -36,11 +36,10 @@ import (
 var sharedDirectory string
 
 type sharedValue struct {
-	once   sync.Once
-	path   string
-	rows   []string
-	report string
-	err    error
+	once sync.Once
+	path string
+	rows []string
+	err  error
 }
 
 var sharedValues sync.Map
@@ -49,7 +48,11 @@ var sharedValues sync.Map
 // sync.Once marks it done with nothing in it, and every later test would read an empty answer.
 func shared(key string, make func(value *sharedValue)) *sharedValue {
 	stored, _ := sharedValues.LoadOrStore(key, &sharedValue{})
-	value := stored.(*sharedValue)
+	value, isValue := stored.(*sharedValue)
+	if !isValue {
+		// Invariant: sharedValues holds only the *sharedValue this function stores in it, under every key.
+		panic(fmt.Sprintf("shared value %s is held as %T", key, stored))
+	}
 	value.once.Do(func() { make(value) })
 	return value
 }
@@ -87,17 +90,20 @@ func run(directory string, environment []string, name string, args ...string) ([
 	if temporaryFileError != nil {
 		return nil, temporaryFileError
 	}
+	// Ignored: the file is scratch in the shared directory, read back before this returns, so one left behind costs
+	// disk and changes no answer.
 	defer os.Remove(output.Name())
+	// Ignored: the command writes through its own descriptor and its bytes are read back by name below, so this
+	// handle, which never writes, loses nothing when its close fails.
 	defer output.Close()
 	command.Stdout = output
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	if runError := testguard.Run(
-		command,
-		testguard.Budget,
-		testguard.Ceiling,
-	); runError != nil || len(commandDiagnostics(name, stderr.Bytes())) != 0 {
-		return nil, fmt.Errorf("%s %v: %v\n%s", name, args, runError, &stderr)
+	if runError := testguard.Run(command, testguard.Budget, testguard.Ceiling); runError != nil {
+		return nil, fmt.Errorf("%s %v: %w\n%s", name, args, runError, &stderr)
+	}
+	if len(commandDiagnostics(name, stderr.Bytes())) != 0 {
+		return nil, fmt.Errorf("%s %v: diagnostics on stderr\n%s", name, args, &stderr)
 	}
 	return os.ReadFile(output.Name())
 }
@@ -206,7 +212,10 @@ func captureUpstream(sourceRoot, directory string) ([]string, error) {
 	); writeError != nil {
 		return nil, writeError
 	}
-	overlay, _ := json.Marshal(map[string]any{"Replace": map[string]string{harness: side}})
+	overlay, marshalError := json.Marshal(map[string]any{"Replace": map[string]string{harness: side}})
+	if marshalError != nil {
+		return nil, marshalError
+	}
 	overlayPath := filepath.Join(directory, "overlay.json")
 	if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
 		return nil, writeError
@@ -256,6 +265,8 @@ func captureUpstream(sourceRoot, directory string) ([]string, error) {
 	// The raw capture is the upstream tests' own record, a file per process named by its pid, its lines in the
 	// order parallel tests wrote them: never a product's bytes, which must be the same build to build (landable-15's
 	// tree, Oct 11: lint-rules-agree-capture held capture-<pid>.jsonl). The rows and cases made from it are sorted.
+	// Ignored: the capture sits in the caller's scratch directory, and the rows are made from it before this returns,
+	// so one left behind costs disk and changes no row.
 	defer os.RemoveAll(capture)
 	for _, path := range files {
 		data, readError := os.ReadFile(path)

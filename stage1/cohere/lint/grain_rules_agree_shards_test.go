@@ -334,7 +334,8 @@ func rulesAgreeSetup(test *testing.T) *rulesAgreeProducts {
 	rulesAgreeSetupOnce.Do(func() {
 		started := time.Now()
 		var corpus *rulesAgreeProducts
-		var binary, lowered string
+		var binary string
+		var lowered string
 		var workers sync.WaitGroup
 		workers.Add(2)
 		go func() {

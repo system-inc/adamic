@@ -311,9 +311,11 @@ func (proof *predicateFlowProof) statement(node *ast.Node, paths []predicateFlow
 		if predicateEffects(node) {
 			// Unknown calls and all writes can invalidate discriminants through an alias. Starting
 			// over also prevents the checker from retaining stale readonly-property facts.
-			for index := range paths {
-				paths[index] = predicateFlowPath{flow: &ast.FlowNode{Flags: ast.FlowFlagsStart}}
+			restarted := make([]predicateFlowPath, len(paths))
+			for index := range restarted {
+				restarted[index] = predicateFlowPath{flow: &ast.FlowNode{Flags: ast.FlowFlagsStart}}
 			}
+			return restarted, nil
 		}
 		return paths, nil
 	default:

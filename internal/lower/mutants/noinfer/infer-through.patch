@@ -1,10 +1,11 @@
 --- a/internal/lower/generic.go
 +++ b/internal/lower/generic.go
-@@ -436,7 +436,6 @@
+@@ -522,7 +522,7 @@
  	}
  	// A NoInfer<T> stands where its T does (withoutNoInfer): the binders inside a parameter declared
  	// NoInfer<readonly T[][]> are read back through the array as T's would be (#dwr9t5a).
--	declared, instantiated = withoutNoInfer(declared), withoutNoInfer(instantiated)
- 	// Optional implementation parameters and results can wrap the same generic
- 	// binder that the resolved overload exposes directly. Infer from the present
- 	// member; an absent argument supplies no evidence about that binder.
+-	lowering.inferUnwrappedTypes(withoutNoInfer(declared), withoutNoInfer(instantiated), into)
++	lowering.inferUnwrappedTypes(declared, instantiated, into)
+ }
+ 
+ // inferUnwrappedTypes is inferTypes for declared and instantiated with any NoInfer around them already taken off.

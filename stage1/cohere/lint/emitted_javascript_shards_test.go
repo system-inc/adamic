@@ -226,7 +226,7 @@ func TestEmittedJavaScriptMismatch_000(test *testing.T) {
 	elapsed := time.Since(started)
 	test.Logf("shard 000: %.3fs cooked=%t", elapsed.Seconds(), elapsed >= 90*time.Second)
 	if elapsed >= 60*time.Second {
-		test.Fatal(fmt.Sprintf("shard exceeds 60s budget: %s", elapsed))
+		test.Fatalf("shard exceeds 60s budget: %s", elapsed)
 	}
 }
 

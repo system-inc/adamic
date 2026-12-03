@@ -257,7 +257,8 @@ func TestDotARenameReadersRegisterPrivately(test *testing.T) {
 	test.Parallel()
 	source := dotARenameSource(test)
 	built := dotARenameFiles(test, dotARenameProductDirectories[0])
-	const registryTypeScript, registryGo = ".generated/registry.ts", ".generated/registry.go"
+	const registryTypeScript = ".generated/registry.ts"
+	const registryGo = ".generated/registry.go"
 	if _, found := built[registryTypeScript]; !found {
 		test.Fatalf("the renamed source was built without %s", registryTypeScript)
 	}

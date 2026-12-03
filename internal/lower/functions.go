@@ -47,8 +47,14 @@ type patterned struct {
 // appends functions, and a pointer into the slice would be left pointing at the old one.
 func (lowering *lowering) lowerFunction(index int, declaration *ast.Node, this int) error {
 	if implementation := lowering.censusImplementation(declaration); implementation != nil {
-		declaration = implementation
+		return lowering.lowerImplementation(index, implementation, this)
 	}
+	return lowering.lowerImplementation(index, declaration, this)
+}
+
+// lowerImplementation is lowerFunction for the declaration that holds the body: the one lowerFunction was given, or
+// the implementation of the overloaded function it names.
+func (lowering *lowering) lowerImplementation(index int, declaration *ast.Node, this int) error {
 	if _, isSigned := lowering.signed[index]; !isSigned {
 		if signatureError := lowering.signature(index, declaration, this); signatureError != nil {
 			return signatureError
@@ -66,8 +72,14 @@ func (lowering *lowering) lowerFunction(index int, declaration *ast.Node, this i
 // its body, so a call to it lowers whether or not its body has been. this is as for lowerFunction.
 func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {
 	if implementation := lowering.censusImplementation(declaration); implementation != nil {
-		declaration = implementation
+		return lowering.implementationSignature(index, implementation, this)
 	}
+	return lowering.implementationSignature(index, declaration, this)
+}
+
+// implementationSignature is signature for the declaration that holds the body: the one signature was given, or the
+// implementation of the overloaded function it names.
+func (lowering *lowering) implementationSignature(index int, declaration *ast.Node, this int) error {
 	// The implementation lowers whatever its overloads' verdicts, which judge each call (#4czdn4q).
 	lowering.censusOverloads(declaration)
 	function := lowering.result.Functions[index]
