@@ -60,7 +60,7 @@ func nativeCType(native ir.NativeType) string {
 	return "id"
 }
 
-// objcCasts and objcCastsEnd bracket the C that calls through objc_msgSend or hands Apple an IMP or a
+// objcCasts and objcCastsEnd bracket the C that calls through objc_msgSend or hands Apple an `IMP` or a
 // block's invoke. Apple's runtime is called by casting objc_msgSend to each message's own type, which
 // -Wcast-function-type-strict refuses everywhere else in a program (Flags): the exception is scoped
 // to the bridge's C, never the program's own.
@@ -302,6 +302,8 @@ func (nativeEmitter *emitter) foreignFunctionCall(
 		nativeEmitter.foreignPrototypes[foreign.Selector] = prototype
 		nativeEmitter.declarations = append(nativeEmitter.declarations, prototype)
 	} else if declared != prototype {
+		// Invariant: a C function's native types come from its one declaration in Apple's binding files,
+		// so every call of it declares the same prototype.
 		panic("native: " + foreign.Selector + " is bound twice with different types: " + declared + " and " + prototype)
 	}
 	call := fmt.Sprintf("%s(%s)", foreign.Selector, strings.Join(natives, ", "))
@@ -574,20 +576,20 @@ func adamicTypeOf(native ir.NativeType) ir.Type {
 // swiftUIShim is swiftui.swift compiled to an object, cached under the user cache directory by the
 // source and swiftc's version, so a build after the first takes no Swift compile.
 func swiftUIShim() (string, error) {
-	source, err := apple.ReadFile("apple/swiftui.swift")
-	if err != nil {
-		return "", fmt.Errorf("native: %w", err)
+	source, readFileError := apple.ReadFile("apple/swiftui.swift")
+	if readFileError != nil {
+		return "", fmt.Errorf("native: %w", readFileError)
 	}
-	version, err := exec.Command("xcrun", "swiftc", "--version").CombinedOutput()
-	if err != nil {
-		if errors.Is(err, exec.ErrNotFound) {
-			return "", &platform.Missing{Platform: "darwin", Requirement: "xcrun: " + err.Error()}
+	version, versionError := exec.Command("xcrun", "swiftc", "--version").CombinedOutput()
+	if versionError != nil {
+		if errors.Is(versionError, exec.ErrNotFound) {
+			return "", &platform.Missing{Platform: "darwin", Requirement: "xcrun: " + versionError.Error()}
 		}
-		return "", fmt.Errorf("native: swiftc --version: %w\n%s", err, version)
+		return "", fmt.Errorf("native: swiftc --version: %w\n%s", versionError, version)
 	}
-	cache, err := os.UserCacheDir()
-	if err != nil {
-		return "", fmt.Errorf("native: cache directory: %w", err)
+	cache, cacheDirectoryError := os.UserCacheDir()
+	if cacheDirectoryError != nil {
+		return "", fmt.Errorf("native: cache directory: %w", cacheDirectoryError)
 	}
 	key := sha256.Sum256(append(append([]byte{}, source...), version...))
 	directory := filepath.Join(cache, "adamic", "swiftui", hex.EncodeToString(key[:]))
@@ -601,10 +603,12 @@ func swiftUIShim() (string, error) {
 	// Each build writes its source and object in a directory of its own beside the final name, then
 	// renames the object in, so a build running at the same time, in this process or another, never
 	// reads a half-written source or links half an object.
-	scratch, err := os.MkdirTemp(directory, "partial-")
-	if err != nil {
-		return "", fmt.Errorf("native: %w", err)
+	scratch, makeScratchError := os.MkdirTemp(directory, "partial-")
+	if makeScratchError != nil {
+		return "", fmt.Errorf("native: %w", makeScratchError)
 	}
+	// Ignored: a scratch directory left behind holds a partial- name no build looks up, so it costs
+	// the cache disk, never a shim: the object is renamed in whole or the failure is already returned.
 	defer os.RemoveAll(scratch)
 	sourcePath := filepath.Join(scratch, "swiftui.swift")
 	if writeError := os.WriteFile(sourcePath, source, 0o644); writeError != nil {
@@ -641,34 +645,36 @@ func swiftUIShim() (string, error) {
 func BuildApple(source string, output string, options native_runtime.Options) error {
 	// Discover the SDK before building runtime objects. Only discovery is a platform
 	// stop; a compiler that runs and rejects its input remains an ordinary failure.
-	sdk, err := exec.Command("xcrun", "--show-sdk-path").Output()
-	if err != nil {
-		if errors.Is(err, exec.ErrNotFound) {
-			return &platform.Missing{Platform: "darwin", Requirement: "xcrun: " + err.Error()}
+	sdk, sdkError := exec.Command("xcrun", "--show-sdk-path").Output()
+	if sdkError != nil {
+		if errors.Is(sdkError, exec.ErrNotFound) {
+			return &platform.Missing{Platform: "darwin", Requirement: "xcrun: " + sdkError.Error()}
 		}
 		var exit *exec.ExitError
-		if errors.As(err, &exit) {
-			return &platform.Missing{Platform: "darwin", Requirement: "native: the SDK's path: " + err.Error()}
+		if errors.As(sdkError, &exit) {
+			return &platform.Missing{Platform: "darwin", Requirement: "native: the SDK's path: " + sdkError.Error()}
 		}
-		return fmt.Errorf("native: the SDK's path: %w", err)
+		return fmt.Errorf("native: the SDK's path: %w", sdkError)
 	}
 
-	directory, err := os.MkdirTemp("", "adamic-apple-")
-	if err != nil {
-		return fmt.Errorf("native: %w", err)
+	directory, makeDirectoryError := os.MkdirTemp("", "adamic-apple-")
+	if makeDirectoryError != nil {
+		return fmt.Errorf("native: %w", makeDirectoryError)
 	}
+	// Ignored: the build's sources left behind cost the system's temporary directory disk, never the
+	// build: clang has already written output or its failure is already returned.
 	defer os.RemoveAll(directory)
-	library, err := native_runtime.RuntimeLibraryForSource("", source, options)
-	if err != nil {
-		return err
+	library, libraryError := native_runtime.RuntimeLibraryForSource("", source, options)
+	if libraryError != nil {
+		return libraryError
 	}
 	units := []string{filepath.Join(directory, "main.c")}
 	if writeError := os.WriteFile(units[0], []byte(source), 0o644); writeError != nil {
 		return fmt.Errorf("native: %w", writeError)
 	}
-	entries, err := apple.ReadDir("apple")
-	if err != nil {
-		return fmt.Errorf("native: %w", err)
+	entries, readDirectoryError := apple.ReadDir("apple")
+	if readDirectoryError != nil {
+		return fmt.Errorf("native: %w", readDirectoryError)
 	}
 	for _, entry := range entries {
 		contents, readFileError := apple.ReadFile("apple/" + entry.Name())

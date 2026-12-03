@@ -1,7 +1,9 @@
 package native
 
 import (
+	"errors"
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -39,10 +41,16 @@ func mapSetRuntimeRun(test *testing.T, mode string) (exit int, stdout, stderr st
 	binary := buildHarnessWithLibrary(test, string(source), flags, compiler, library)
 	command, release := boundedrun.Command(5*time.Second, binary, mode)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0:halt_on_error=1")
-	var output, diagnostics strings.Builder
+	var output strings.Builder
+	var diagnostics strings.Builder
 	command.Stdout, command.Stderr = &output, &diagnostics
-	_ = command.Run()
+	runError := command.Run()
 	release()
+	// A stop is an exit code the caller reads; a harness that never ran or ran out of time is no answer at all.
+	var exitError *exec.ExitError
+	if runError != nil && !errors.As(runError, &exitError) {
+		test.Fatalf("map and set harness %s: %v", mode, runError)
+	}
 	exit = -1
 	if command.ProcessState != nil {
 		exit = command.ProcessState.ExitCode()

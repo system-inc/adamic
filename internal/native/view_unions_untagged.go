@@ -78,7 +78,7 @@ func (nativeEmitter *emitter) staticViewRead(property ir.Property, value string)
 	)
 }
 
-// staticViewNames is adamic_view_static_read's array of quoted field names, NULL when there's none.
+// staticViewNames is adamic_view_static_read's array of quoted field names, `NULL` when there's none.
 func staticViewNames(names []string) string {
 	if len(names) == 0 {
 		return "NULL"
@@ -238,11 +238,6 @@ func (nativeEmitter *emitter) viewUntaggedContracts() (string, int) {
 		nativeEmitter.declarations = append(nativeEmitter.declarations, declarations.String())
 	}
 	return name, len(rows)
-}
-
-// Select field-based membership when no common literal discriminant exists.
-func untaggedObjectUnion(contracts []ir.ViewContract, contract ir.ViewContract) bool {
-	return len(contract.Members) != 0 && !ir.ViewUnionHasDiscriminant(contracts, contract)
 }
 
 func (nativeEmitter *emitter) untaggedCallableUnionExpected(property ir.Property, recorded, fallback string) string {

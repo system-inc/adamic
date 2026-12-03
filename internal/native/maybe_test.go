@@ -51,7 +51,8 @@ func TestMaybeNumbersPackIntoOneDouble(test *testing.T) {
 		present bool
 		bits    uint64
 	}
-	const quiet, reserved = 0x7ff8000000000000, 0x7ff8000000000001
+	const quiet = 0x7ff8000000000000
+	const reserved = 0x7ff8000000000001
 	values := []packing{
 		{false, 0}, {false, math.Float64bits(1.5)},
 		{true, quiet}, {true, 0xfff8000000000000}, {true, reserved}, {true, 0xfff8000000000001},

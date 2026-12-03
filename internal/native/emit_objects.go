@@ -9,6 +9,9 @@ import (
 	"strings"
 )
 
+// cName is a C name alone, which a C expression can repeat without evaluating anything twice.
+var cName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
 // fieldSlot is the adamic_value * of an object's field, for object a C name the statement holds. A
 // field of a class (class is its constructor plus one) is where the class's layout puts it, the
 // layout the constructor's object literal has, for an object of that shape: a compare and a load,
@@ -166,9 +169,6 @@ func (nativeEmitter *emitter) literalShapesHolding(name string) []string {
 	nativeEmitter.uniformShapes[name] = shapes
 	return shapes
 }
-
-// cName is a C name alone, which a C expression can repeat without evaluating anything twice.
-var cName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 // objectLiteral makes an object. Its fields' values are evaluated in order first; making the object
 // itself can't be observed, so it may come after them.

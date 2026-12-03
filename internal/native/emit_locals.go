@@ -23,8 +23,8 @@ var cIdentifier = regexp.MustCompile(`[^A-Za-z0-9_]`)
 // since they may be the same string.
 func (nativeEmitter *emitter) store(local int, value string, owned bool) {
 	if nativeEmitter.program.Locals[local].Borrowed && nativeEmitter.cellSlot(local) == "" {
-		// Storing would release the old value, which is the caller's. Lowering never borrows a
-		// parameter anything assigns, so reaching this is a compiler bug, said out loud.
+		// Invariant: lowering never borrows a parameter anything assigns. Storing would release the
+		// old value, which is the caller's, so reaching this is a compiler bug, said out loud.
 		panic(fmt.Sprintf("native: a store into the borrowed parameter %s", nativeEmitter.program.Locals[local].Name))
 	}
 	name := nativeEmitter.localName(local)
@@ -61,12 +61,13 @@ func (nativeEmitter *emitter) store(local int, value string, owned bool) {
 			}
 			return
 		}
+		stored := value
 		if !owned {
-			value = retained(value)
+			stored = retained(value)
 		}
 		old := nativeEmitter.temporary()
 		nativeEmitter.line("void *%s = %s.reference;", old, slot)
-		nativeEmitter.line("%s.reference = %s;", slot, value)
+		nativeEmitter.line("%s.reference = %s;", slot, stored)
 		if _, framed := nativeEmitter.asyncSlots[local]; framed {
 			nativeEmitter.line("if (%s != NULL) adamic_release(%s);", old, old)
 		} else {
@@ -78,12 +79,13 @@ func (nativeEmitter *emitter) store(local int, value string, owned bool) {
 		nativeEmitter.line("%s = %s;", name, value)
 		return
 	}
+	stored := value
 	if !owned {
-		value = retained(value)
+		stored = retained(value)
 	}
 	old := nativeEmitter.temporary()
 	nativeEmitter.line("%s %s = %s;", cType(nativeEmitter.program.Locals[local].Type), old, name)
-	nativeEmitter.line("%s = %s;", name, value)
+	nativeEmitter.line("%s = %s;", name, stored)
 	nativeEmitter.line("adamic_release(%s);", old)
 }
 
@@ -100,6 +102,8 @@ func (nativeEmitter *emitter) checkReady(node any, local int) {
 // one no caller tests and no try lands, so emitting one is a compiler bug, said out loud.
 func (nativeEmitter *emitter) deadZone(node any, local int, ready string) {
 	if !nativeEmitter.program.DeadZoneMayThrow(node) {
+		// Invariant: each caller tests a node on DeadZoneMayThrow's own condition: a Checked read or write,
+		// or an unhoisted global touched before its declaration.
 		panic(fmt.Sprintf(
 			"native: a temporal-dead-zone test of %s on a node ir.Program's DeadZoneMayThrow doesn't count",
 			nativeEmitter.program.Locals[local].Name,
@@ -109,7 +113,8 @@ func (nativeEmitter *emitter) deadZone(node any, local int, ready string) {
 		nativeEmitter.function != nil &&
 		!nativeEmitter.function.Suspends() &&
 		!nativeEmitter.function.MayThrow {
-		// The throw would leave a function its callers believe can't throw, so none would test it.
+		// Invariant: lowering marks a function that can throw from a dead zone MayThrow, since its
+		// throwsOut counts every DeadZoneMayThrow node. Unmarked, no caller would test the throw.
 		panic(fmt.Sprintf(
 			"native: a temporal-dead-zone throw of %s leaves %s, which lowering didn't mark as one that can throw",
 			nativeEmitter.program.Locals[local].Name,
@@ -244,10 +249,11 @@ func (nativeEmitter *emitter) declareLocal(local int, value string, owned bool) 
 	}
 	name := nativeEmitter.localName(local)
 	if declared.Type.IsReference() {
+		held := value
 		if !owned {
-			value = retained(value)
+			held = retained(value)
 		}
-		nativeEmitter.line("%s %s = %s;", cType(declared.Type), name, value)
+		nativeEmitter.line("%s %s = %s;", cType(declared.Type), name, held)
 		nativeEmitter.hold(name)
 		return
 	}
@@ -274,8 +280,9 @@ func (nativeEmitter *emitter) makeCell(local int, value string, owned bool) {
 		nativeEmitter.store(local, value, owned)
 		return
 	}
+	held := value
 	if declared.Type.IsReference() && !owned {
-		value = retained(value)
+		held = retained(value)
 	}
 	if declared.ProgramRegion {
 		nativeEmitter.line(
@@ -284,13 +291,13 @@ func (nativeEmitter *emitter) makeCell(local int, value string, owned bool) {
 			declared.Type.IsReference(),
 		)
 		nativeEmitter.adoptProgram(cell, "sizeof *"+cell, true)
-		nativeEmitter.line("%s->value.%s = %s;", cell, member(declared.Type), slotted(declared.Type, value))
+		nativeEmitter.line("%s->value.%s = %s;", cell, member(declared.Type), slotted(declared.Type, held))
 	} else {
 		nativeEmitter.line(
 			"adamic_cell *%s = adamic_cell_new((adamic_value){.%s = %s}, %t);",
 			cell,
 			member(declared.Type),
-			slotted(declared.Type, value),
+			slotted(declared.Type, held),
 			declared.Type.IsReference(),
 		)
 	}
@@ -334,7 +341,12 @@ func (nativeEmitter *emitter) cellReference(local int) string {
 
 // allocateEnvironment emits the one IR frame site; slot names borrow its storage.
 func (nativeEmitter *emitter) allocateEnvironment(site *ir.Statement) {
-	cells := (*site).(ir.AllocateEnvironment).Cells
+	allocation, ok := (*site).(ir.AllocateEnvironment)
+	if !ok {
+		// Invariant: functionBody passes only the slots of its body that hold an AllocateEnvironment.
+		panic(fmt.Sprintf("native: an environment allocated at a %T statement", *site))
+	}
+	cells := allocation.Cells
 	if len(cells) == 0 {
 		return
 	}
@@ -395,15 +407,16 @@ func (nativeEmitter *emitter) allocateEnvironment(site *ir.Statement) {
 // The frame owns the current binding; escaped closures own older bindings independently.
 func (nativeEmitter *emitter) replaceIterationCell(local, position int, value string, owned bool) {
 	declared := nativeEmitter.program.Locals[local]
+	held := value
 	if declared.Type.IsReference() && !owned {
-		value = retained(value)
+		held = retained(value)
 	}
 	fresh := nativeEmitter.temporary()
 	nativeEmitter.line(
 		"adamic_cell *%s = adamic_cell_new((adamic_value){.%s = %s}, %t);",
 		fresh,
 		member(declared.Type),
-		slotted(declared.Type, value),
+		slotted(declared.Type, held),
 		declared.Type.IsReference(),
 	)
 	nativeEmitter.line("adamic_release(frame->cells[%d].value.reference);", position)

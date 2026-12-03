@@ -169,6 +169,8 @@ func (nativeEmitter *emitter) lentArgument(call ir.Call, index int) (string, boo
 // chainRoot follows strong field loads only. A weak handle is not an owner of its
 // target, so a weak read deliberately ends the chain. Names conservatively match
 // every holder: the native IR does not retain the checker's related-holder types.
+//
+// Mutates: names collects each field the chain loads, for chainUnchanged to hold against every write.
 func chainRoot(expression ir.Expression, names map[string]bool) (int, bool) {
 	switch expression := expression.(type) {
 	case ir.Property:
@@ -192,8 +194,7 @@ func chainUnchanged(program *ir.Program, body []ir.Statement, names map[string]b
 	seen := map[int]bool{}
 	safe := true
 	var statements func([]ir.Statement)
-	var target func(int)
-	target = func(index int) {
+	target := func(index int) {
 		if safe && !seen[index] {
 			seen[index] = true
 			statements(program.Functions[index].Body)

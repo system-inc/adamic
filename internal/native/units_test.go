@@ -66,7 +66,7 @@ func TestUnitCacheFlagsHoldSanitizer(test *testing.T) {
 	}
 	directory := test.TempDir()
 	cache := filepath.Join(directory, "cache")
-	unit := compilationUnit{"probe.c", `int adamic_probe(int input) { return input + 2147483647; }` + "\n"}
+	unit := compilationUnit{"probe.c", "int adamic_probe(int input) { return input + 2147483647; }\n"}
 	// The unit is its own first line, and nothing else is beside it.
 	compile := func(options native_runtime.Options) string {
 		flags := native_runtime.Flags(options)
@@ -88,15 +88,15 @@ func TestUnitCacheFlagsHoldSanitizer(test *testing.T) {
 	_ = release
 	main := filepath.Join(directory, "main.c")
 	if writeError := os.WriteFile(main, []byte(
-		`int adamic_probe(int); int main(void) { volatile int input = 1; volatile int result = adamic_probe(input); (void)result; return 0; }`+"\n",
+		"int adamic_probe(int); int main(void) { volatile int input = 1; volatile int result = adamic_probe(input); (void)result; return 0; }\n",
 	), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
 	binary := filepath.Join(directory, "probe")
-	args := append(native_runtime.Flags(native_runtime.Options{Sanitize: true}), main, sanitized, "-o", binary)
+	arguments := append(native_runtime.Flags(native_runtime.Options{Sanitize: true}), main, sanitized, "-o", binary)
 	if output, combinedOutputError := toolchain.Command(
 		compiler,
-		args...,
+		arguments...,
 	).CombinedOutput(); combinedOutputError != nil {
 		test.Fatalf("link: %v\n%s", combinedOutputError, output)
 	}
@@ -241,11 +241,12 @@ func TestUnitSystemHeaderProvenance(test *testing.T) {
 // C with clean sanitizer and exit observations; only Node's stdout distinguishes it.
 func TestSplitAttributedBindingsAgreeWithNode(test *testing.T) {
 	test.Parallel()
-	run := func(command string, args ...string) string {
+	// run fails the test that asked, a subtest's own when a subtest runs it.
+	run := func(test *testing.T, command string, arguments ...string) string {
 		test.Helper()
 		timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		osCommand := exec.CommandContext(timeoutContext, command, args...)
+		osCommand := exec.CommandContext(timeoutContext, command, arguments...)
 		var stderr strings.Builder
 		osCommand.Stderr = &stderr
 		output, outputError := osCommand.Output()
@@ -254,7 +255,7 @@ func TestSplitAttributedBindingsAgreeWithNode(test *testing.T) {
 		}
 		return string(output)
 	}
-	expected := run("node", "-e", "const a = 1, b = 2; console.log(10 * a + b)")
+	expected := run(test, "node", "-e", "const a = 1, b = 2; console.log(10 * a + b)")
 	source := `#include "adamic.h"
 #include <stdio.h>
 static const int adamic_a __attribute__((aligned(64))) = 1;
@@ -272,6 +273,7 @@ int main(void) { printf("%d\n", 10 * adamic_a + adamic_b); return 0; }
 	}
 	for _, target := range []string{"native", "wasm32-wasi"} {
 		test.Run(target, func(test *testing.T) {
+			test.Parallel()
 			for _, mutant := range []bool{false, true} {
 				code := joined.String()
 				if target == "native" {
@@ -299,9 +301,9 @@ int main(void) { printf("%d\n", 10 * adamic_a + adamic_b); return 0; }
 				}
 				actual := ""
 				if target == "native" {
-					actual = run(binary)
+					actual = run(test, binary)
 				} else {
-					actual = run("node", "--disable-warning=ExperimentalWarning", "../../oracle/wasi.mjs", binary)
+					actual = run(test, "node", "--disable-warning=ExperimentalWarning", "../../oracle/wasi.mjs", binary)
 				}
 				if !mutant && actual != expected {
 					test.Fatalf("control stdout=%q Node=%q", actual, expected)

@@ -93,10 +93,10 @@ func compileOnlyFlags(flags []string) []string {
 }
 
 // objectPrefixFlags take the link's working directory off the paths its debug map records. On macOS ld records each
-// object it links that carries debug info by path, for a debugger to find its DWARF there (the stabs' N_OSO), an
+// object it links that carries debug info by path, for a debugger to find its `DWARF` there (the stabs' N_OSO), an
 // archive's member by the archive's path, made absolute against the working directory when it isn't: the checker
-// archive's go.o carries Go's DWARF, so checker.a(go.o) would read as the build directory's path, random per build.
-// -oso_prefix takes the working directory back off. An ELF linker copies the DWARF in and records no input's path.
+// archive's go.o carries Go's `DWARF`, so checker.a(go.o) would read as the build directory's path, random per build.
+// -oso_prefix takes the working directory back off. An `ELF` linker copies the `DWARF` in and records no input's path.
 func objectPrefixFlags() []string {
 	if native_runtime.DarwinBuild() {
 		return []string{"-Wl,-oso_prefix,."}
@@ -121,13 +121,14 @@ func Build(source string, output string, options native_runtime.Options) error {
 // (markdownblocks' mutant canary, at -O0): the binary names no build directory, as Build's doesn't.
 func BuildFlags(source string, output string, options native_runtime.Options, flags []string) error {
 	options.ProgramRegion = options.ProgramRegion || os.Getenv("ADAMIC_PROGRAM_REGION") == "1"
+	compilerFlags := flags
 	if options.ProgramRegion && !slices.Contains(flags, "-DADAMIC_PROGRAM_REGION") {
-		flags = append(slices.Clone(flags), "-DADAMIC_PROGRAM_REGION")
+		compilerFlags = append(slices.Clone(flags), "-DADAMIC_PROGRAM_REGION")
 	}
 	if validateBuildError := validateBuild(source, options); validateBuildError != nil {
 		return validateBuildError
 	}
-	return buildOne(source, output, options, flags)
+	return buildOne(source, output, options, compilerFlags)
 }
 
 func buildOne(source string, output string, options native_runtime.Options, flags []string) error {
@@ -153,6 +154,8 @@ func buildOneWithRuntime(
 	if temporaryDirectoryError != nil {
 		return fmt.Errorf("native: %w", temporaryDirectoryError)
 	}
+	// Ignored: a build directory left behind costs the system's temporary directory disk, never the build: the
+	// binary is already at output, or the failure is already returned.
 	defer os.RemoveAll(directory)
 	return linkOne(
 		directory,
@@ -228,9 +231,9 @@ func linkOne(
 	compileFlags = append(compileFlags, programDebugFlags(options)...)
 	// On macOS ld's debug map records every object it links that carries debug info (a sanitized build's do) by its
 	// path, and a compile and link in one call links main.c's object from clang's own temporary file,
-	// <TMPDIR>/main-<random>.o, random per build (Tests, from Compiler, Oct 12: a whole sanitized build's binary named
+	// `$TMPDIR/main-<random>.o`, random per build (Tests, from Compiler, Oct 12: a whole sanitized build's binary named
 	// it). There main.c is compiled to main.o in the build directory first and linked by that name, -oso_prefix taking
-	// the directory off, so the debug map names it main.o alone, as a split build's names its units. An ELF linker
+	// the directory off, so the debug map names it main.o alone, as a split build's names its units. An `ELF` linker
 	// records no input's path, so off macOS the binary is the same bytes either way, and main.c is compiled first there
 	// too, so its compile is a step of its own whose object a cache can hold (#2r9xhqs). The compile is the one call's
 	// compile, and the link is given the same flags, so every semantic one still reaches ThinLTO's code generation
@@ -308,12 +311,12 @@ func linkOne(
 	if holdError := jobserver.Hold(func() error {
 		return native_runtime.Timed(
 			&building,
-			func() (err error) { combined, err = command.CombinedOutput(); return err },
+			func() (outputError error) { combined, outputError = command.CombinedOutput(); return outputError },
 		)
 	}); holdError != nil {
 		return fmt.Errorf("native: clang failed: %w\n%s", holdError, combined)
 	}
-	// Where main.c was compiled first, this call only links; otherwise (a WASI module, or BuildLean off macOS) one
+	// Where main.c was compiled first, this call only links; otherwise (a `WASI` module, or BuildLean off macOS) one
 	// clang call compiles main.c and links it, which the log says as cBuild, so neither its compile nor its link is
 	// taken for the other.
 	kind := "cBuild"
@@ -332,7 +335,7 @@ func compileMain(compile *exec.Cmd, jobserver *native_runtime.Jobserver) (time.D
 	if holdError := jobserver.Hold(func() error {
 		return native_runtime.Timed(
 			&compiling,
-			func() (err error) { combined, err = compile.CombinedOutput(); return err },
+			func() (outputError error) { combined, outputError = compile.CombinedOutput(); return outputError },
 		)
 	}); holdError != nil {
 		return 0, fmt.Errorf("native: clang failed: %w\n%s", holdError, combined)

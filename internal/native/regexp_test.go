@@ -274,12 +274,20 @@ func runRegExpTest262Bucket(test *testing.T, name string) {
 	if openError != nil {
 		test.Fatal(openError)
 	}
-	defer file.Close()
+	defer func() {
+		if closeError := file.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	}()
 	compressed, gzipError := gzip.NewReader(file)
 	if gzipError != nil {
 		test.Fatal(gzipError)
 	}
-	defer compressed.Close()
+	defer func() {
+		if closeError := compressed.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	}()
 	var cases []regexCase
 	if decodeError := json.NewDecoder(compressed).Decode(&cases); decodeError != nil {
 		test.Fatal(decodeError)
@@ -457,12 +465,15 @@ func runRegexCases(test *testing.T, cases []regexCase) {
 }
 func runRegexCasesForTarget(test *testing.T, cases []regexCase, wasmOnly bool) {
 	test.Helper()
-	cases = regexCompatibleCases(test, cases)
-	var source, rows, units, spans strings.Builder
+	compatible := regexCompatibleCases(test, cases)
+	var source strings.Builder
+	var rows strings.Builder
+	var units strings.Builder
+	var spans strings.Builder
 	source.WriteString("#include \"adamic.h\"\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n")
 	programs := map[string]int{}
 	inputOffset, spanOffset := 0, 0
-	for index, regexCase := range cases {
+	for index, regexCase := range compatible {
 		flags := regexCase.Flags
 		if !strings.Contains(flags, "d") {
 			flags += "d"
@@ -476,14 +487,14 @@ func runRegexCasesForTarget(test *testing.T, cases []regexCase, wasmOnly bool) {
 			id = len(programs)
 			programs[key] = id
 			var program *regex.Program
-			var err error
+			var compileError error
 			if regexCase.PatternUnits != nil {
-				program, err = regex.CompileUTF16(regexCase.PatternUnits, flags)
+				program, compileError = regex.CompileUTF16(regexCase.PatternUnits, flags)
 			} else {
-				program, err = regex.Compile(regexCase.Pattern, flags)
+				program, compileError = regex.Compile(regexCase.Pattern, flags)
 			}
-			if err != nil {
-				test.Fatalf("case %d compile: %v", index, err)
+			if compileError != nil {
+				test.Fatalf("case %d compile: %v", index, compileError)
 			}
 			text, nativeDeclarationsError := program.NativeDeclarations(fmt.Sprintf("regex_%d", id))
 			if nativeDeclarationsError != nil {
@@ -604,11 +615,11 @@ int main(int argc,char **argv) {
 		}
 		for _, arguments := range [][]string{nil, {"unlimited"}, {"unlimited", "vm"}} {
 			timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-			args := append(
+			nodeArguments := append(
 				[]string{"--disable-warning=ExperimentalWarning", "../../oracle/wasi.mjs", wasm},
 				arguments...,
 			)
-			output, combinedOutputError := exec.CommandContext(timeoutContext, "node", args...).CombinedOutput()
+			output, combinedOutputError := exec.CommandContext(timeoutContext, "node", nodeArguments...).CombinedOutput()
 			cancel()
 			if combinedOutputError != nil || !bytes.Contains(output, []byte("0 disagreements")) {
 				test.Fatalf("wasm32 regex oracle (%v): %v\n%s", arguments, combinedOutputError, output)

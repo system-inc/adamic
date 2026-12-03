@@ -40,6 +40,7 @@ int main(void) {
 			archive = runtimeSourceMutant(test, compiler, library, flags, "object.c", guard, "")
 		}
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			binary := buildHarnessWithLibrary(test, harness, flags, compiler, archive)
 			stdout, stderr, recordRunError := recordRun(binary)
 			exit, exited := recordRunError.(*exec.ExitError)

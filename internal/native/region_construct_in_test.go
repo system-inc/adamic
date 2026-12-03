@@ -81,7 +81,8 @@ func TestRegionConstructInWalk(test *testing.T) {
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-	var stdout, stderr strings.Builder
+	var stdout strings.Builder
+	var stderr strings.Builder
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := command.Run()
 	if want := "walk live 0\nalone live 0\nheap live 0\n"; runError != nil ||
@@ -154,8 +155,14 @@ console.log('measure ' + String(measure(new Point(3))));
 	for function := range plan.classObjects {
 		constructor = function
 	}
-	declare := program.Functions[constructor].Body[0].(ir.Declare)
-	literal := declare.Value.(ir.ObjectLiteral)
+	declare, isDeclare := program.Functions[constructor].Body[0].(ir.Declare)
+	if !isDeclare {
+		test.Fatalf("the class allocator opens with a %T, not its object's declaration", program.Functions[constructor].Body[0])
+	}
+	literal, isLiteral := declare.Value.(ir.ObjectLiteral)
+	if !isLiteral {
+		test.Fatalf("the class allocator declares a %T, not an object literal", declare.Value)
+	}
 	spare := ir.Field{Name: "spare", Value: ir.NumberConstant{}, Absent: true, Uninitialized: true}
 	literal.Fields = append(literal.Fields, spare)
 	declare.Value = literal

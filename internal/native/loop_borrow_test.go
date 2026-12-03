@@ -62,11 +62,18 @@ func TestLoopBorrowPlan(test *testing.T) {
 					if plan[&list[index]] != expected {
 						test.Errorf("%s: borrowed %t, want %t", function.Name, plan[&list[index]], expected)
 					}
-					if expected && (!program.Locals[loop.Local].Borrowed || !lending[loop.Iterable.(ir.Read).Local]) {
-						test.Errorf("%s: missing binding or lending fact", function.Name)
+					if expected {
+						iterable, isRead := loop.Iterable.(ir.Read)
+						if !isRead {
+							test.Errorf("%s: a borrowed loop over a %T, not a local", function.Name, loop.Iterable)
+						} else if !program.Locals[loop.Local].Borrowed || !lending[iterable.Local] {
+							test.Errorf("%s: missing binding or lending fact", function.Name)
+						}
 					}
 				}
-				walkStatement(statement, func(ir.Expression) {}, statements)
+				walkStatement(statement, func(ir.Expression) {
+					// Only the statement lists matter here: a loop is a statement.
+				}, statements)
 			}
 		}
 		statements(function.Body)
@@ -100,7 +107,9 @@ func TestNbodyBorrowedLoopC(test *testing.T) {
 						test.Errorf("function %d %s still counts binding %s", index, function.Name, name)
 					}
 				}
-				walkStatement(statement, func(ir.Expression) {}, statements)
+				walkStatement(statement, func(ir.Expression) {
+					// Only the statement lists matter here: a loop is a statement.
+				}, statements)
 			}
 		}
 		statements(function.Body)
@@ -261,7 +270,9 @@ func TestLoopCallCoverage(test *testing.T) {
 			for at := range list {
 				loop, ok := list[at].(ir.ForOf)
 				if !ok {
-					walkStatement(list[at], func(ir.Expression) {}, statements)
+					walkStatement(list[at], func(ir.Expression) {
+						// Only the statement lists matter here: a loop is a statement.
+					}, statements)
 					continue
 				}
 				found++
@@ -269,8 +280,13 @@ func TestLoopCallCoverage(test *testing.T) {
 				if borrowed == expected {
 					test.Errorf("%s: borrowed %t, want %t", function.Name, borrowed, !expected)
 				}
-				if !expected && (!program.Locals[loop.Local].Borrowed || !lending[loop.Iterable.(ir.Read).Local]) {
-					test.Errorf("%s: missing binding or lending fact", function.Name)
+				if !expected {
+					iterable, isRead := loop.Iterable.(ir.Read)
+					if !isRead {
+						test.Errorf("%s: a borrowed loop over a %T, not a local", function.Name, loop.Iterable)
+					} else if !program.Locals[loop.Local].Borrowed || !lending[iterable.Local] {
+						test.Errorf("%s: missing binding or lending fact", function.Name)
+					}
 				}
 			}
 		}

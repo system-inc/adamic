@@ -26,8 +26,8 @@ int main(void) {
 `
 
 // fusingProcessor is the -march that gives clang a fused multiply-add on this machine: none needed on
-// arm64, where every processor has one (every Apple silicon Mac); Haswell, the first x86 with FMA, on
-// an x86 that has it. It says why when there's no FMA to test against.
+// arm64, where every processor has one (every Apple silicon Mac); Haswell, the first x86 with `FMA`, on
+// an x86 that has it. It says why when there's no `FMA` to test against.
 func fusingProcessor() (cpu string, why string, ok bool) {
 	switch goruntime.GOARCH {
 	case "arm64":
@@ -62,7 +62,7 @@ func TestArithmeticIsNeverFused(test *testing.T) {
 	test.Parallel()
 	cpu, why, ok := fusingProcessor()
 	if !ok {
-		// Never on arm64, where it matters most: there FMA is always there and this always runs.
+		// Never on arm64, where it matters most: there `FMA` is always there and this always runs.
 		test.Skip(why)
 	}
 	source := filepath.Join(test.TempDir(), "fused.c")

@@ -102,14 +102,14 @@ func gccRuntimeProduct(test *testing.T, name, mutant string) string {
 		if !found {
 			return fmt.Errorf("runtime unit disappeared: %s", name)
 		}
-		args := append(
+		arguments := append(
 			append(slices.Clone(flags), native_runtime.PrefixMaps(directory, "/adamic-runtime")...),
 			"-c",
 			name,
 			"-o",
 			"unit.o",
 		)
-		command, release := boundedrun.Command(45*time.Second, compiler, args...)
+		command, release := boundedrun.Command(45*time.Second, compiler, arguments...)
 		defer release()
 		command.Dir = directory
 		output, combinedOutputError := command.CombinedOutput()
@@ -119,8 +119,11 @@ func gccRuntimeProduct(test *testing.T, name, mutant string) string {
 			}
 		} else {
 			diagnostic := gccMutantDiagnostic(mutant)
-			if combinedOutputError == nil || !strings.Contains(string(output), diagnostic) {
-				return fmt.Errorf("GCC mutant %s survived: %v\n%s", mutant, combinedOutputError, output)
+			if combinedOutputError == nil {
+				return fmt.Errorf("GCC mutant %s survived: it compiled\n%s", mutant, output)
+			}
+			if !strings.Contains(string(output), diagnostic) {
+				return fmt.Errorf("GCC mutant %s survived: %w\n%s", mutant, combinedOutputError, output)
 			}
 		}
 		return os.WriteFile(filepath.Join(directory, "diagnostics"), output, 0o600)
@@ -172,7 +175,7 @@ func gccMutantDiagnostic(mutant string) string {
 	}
 	panic(mutant)
 }
-func checkGCCDiagnosticMutant(test *testing.T, name, mutant string) {
+func checkGccDiagnosticMutant(test *testing.T, name, mutant string) {
 	test.Helper()
 	data, readError := os.ReadFile(filepath.Join(gccRuntimeProduct(test, name, mutant), "diagnostics"))
 	if readError != nil {
@@ -201,23 +204,23 @@ func TestProduct_GCCDiagnosticRecursionMutant(test *testing.T) {
 }
 func TestGCCDiagnosticDTOAMutant(test *testing.T) {
 	test.Parallel()
-	checkGCCDiagnosticMutant(test, "dtoa.c", "DTOA")
+	checkGccDiagnosticMutant(test, "dtoa.c", "DTOA")
 }
 func TestGCCDiagnosticReductionMutant(test *testing.T) {
 	test.Parallel()
-	checkGCCDiagnosticMutant(test, "ieee754.c", "Reduction")
+	checkGccDiagnosticMutant(test, "ieee754.c", "Reduction")
 }
 func TestGCCDiagnosticMapMutant(test *testing.T) {
 	test.Parallel()
-	checkGCCDiagnosticMutant(test, "map.c", "Map")
+	checkGccDiagnosticMutant(test, "map.c", "Map")
 }
 func TestGCCDiagnosticRecursionMutant(test *testing.T) {
 	test.Parallel()
-	checkGCCDiagnosticMutant(test, "ieee754.c", "recursion")
+	checkGccDiagnosticMutant(test, "ieee754.c", "recursion")
 }
 
 // Match the existing portability tests' executable lookup and version query,
-// and require GNU GCC: clang under the gcc name is not this audit.
+// and require `GNU` GCC: clang under the gcc name is not this audit.
 func gccAuditCompiler(test *testing.T) string {
 	test.Helper()
 	if goruntime.GOOS != "linux" {
@@ -237,7 +240,7 @@ func gccAuditCompiler(test *testing.T) string {
 }
 
 // Cover compiler-only regex and checker bridge bodies as well as emitter features.
-// The bridge ABI header is keyed and copied with the runtime, just as BuildTSGo does.
+// The bridge `ABI` header is keyed and copied with the runtime, just as BuildTSGo does.
 func gccAuditRuntimeInputs(
 	options native_runtime.Options,
 ) ([]native_runtime.RuntimeFile, []string, string, string, error) {

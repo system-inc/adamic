@@ -223,6 +223,8 @@ func serviceModules(test *testing.T) string {
 		if temporaryDirectoryError != nil {
 			return temporaryDirectoryError
 		}
+		// Ignored: scratch sits in the system's temporary directory, outside the product, so one left behind costs that
+		// directory disk, never the modules built from it.
 		defer os.RemoveAll(scratch)
 		for _, mutant := range serviceMutants {
 			if strings.Count(string(contents), mutant.before) != 1 {
@@ -310,12 +312,29 @@ func generatedLines(path string) ([]string, error) {
 	return strings.Split(strings.TrimSuffix(string(contents), "\n"), "\n"), nil
 }
 
+// serviceHostReport is the host's closing line: the requests it served, the values a counted run left live, and the
+// range and lines a generating run wrote. A field the host didn't write is nil, which no check reads as a zero.
+type serviceHostReport struct {
+	Requests *float64  `json:"requests"`
+	Live     *float64  `json:"live"`
+	Range    []float64 `json:"range"`
+	Lines    *float64  `json:"lines"`
+}
+
+// reportNumber is a report's number as a failure prints it, or <nil> for one the host didn't write.
+func reportNumber(number *float64) string {
+	if number == nil {
+		return "<nil>"
+	}
+	return fmt.Sprint(*number)
+}
+
 // serviceReportLine is the host's closing line, its report.
-func serviceReportLine(output []byte) (map[string]any, error) {
+func serviceReportLine(output []byte) (serviceHostReport, error) {
 	lines := strings.Split(strings.TrimSpace(string(output)), "\n")
-	var report map[string]any
+	var report serviceHostReport
 	if decodeError := json.Unmarshal([]byte(lines[len(lines)-1]), &report); decodeError != nil {
-		return nil, fmt.Errorf("service report: %v\n%s", decodeError, output)
+		return serviceHostReport{}, fmt.Errorf("service report: %w\n%s", decodeError, output)
 	}
 	return report, nil
 }
@@ -326,11 +345,16 @@ func serviceReport(output []byte, counted bool) error {
 	if serviceReportLineError != nil {
 		return serviceReportLineError
 	}
-	if requests, _ := report["requests"].(float64); requests != serviceRequests {
-		return fmt.Errorf("service served %v requests, want %d\n%s", report["requests"], serviceRequests, output)
+	if report.Requests == nil || *report.Requests != serviceRequests {
+		return fmt.Errorf(
+			"service served %s requests, want %d\n%s",
+			reportNumber(report.Requests),
+			serviceRequests,
+			output,
+		)
 	}
-	if counted && report["live"] != float64(0) {
-		return fmt.Errorf("service left %v values live, want 0\n%s", report["live"], output)
+	if counted && (report.Live == nil || *report.Live != 0) {
+		return fmt.Errorf("service left %s values live, want 0\n%s", reportNumber(report.Live), output)
 	}
 	return nil
 }
@@ -401,15 +425,15 @@ func nativePart(test *testing.T, part int) {
 	if serviceReportLineError != nil {
 		test.Fatal(serviceReportLineError)
 	}
-	generated, _ := report["range"].([]any)
-	if len(generated) != 2 ||
-		generated[0] != float64(span[0]) ||
-		generated[1] != float64(span[1]) ||
-		report["lines"] != float64(span[1]-span[0]) {
+	if len(report.Range) != 2 ||
+		report.Range[0] != float64(span[0]) ||
+		report.Range[1] != float64(span[1]) ||
+		report.Lines == nil ||
+		*report.Lines != float64(span[1]-span[0]) {
 		test.Fatalf(
-			"host generated range %v in %v lines, want [%d %d] in %d\n%s",
-			report["range"],
-			report["lines"],
+			"host generated range %v in %s lines, want [%d %d] in %d\n%s",
+			report.Range,
+			reportNumber(report.Lines),
 			span[0],
 			span[1],
 			span[1]-span[0],

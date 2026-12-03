@@ -9,7 +9,7 @@ import (
 // BuildSplitTSGo is an explicit prototype entrypoint for TSGoC output. BuildTSGo is unchanged;
 // its owner can decide whether to dispatch here when Options.Split is requested.
 func BuildSplitTSGo(source, output, archive string, options native_runtime.Options) error {
-	archive, checkerArchivePathError := checkerArchivePath(archive)
+	archivePath, checkerArchivePathError := checkerArchivePath(archive)
 	if checkerArchivePathError != nil {
 		return checkerArchivePathError
 	}
@@ -17,10 +17,10 @@ func BuildSplitTSGo(source, output, archive string, options native_runtime.Optio
 	if splitTsGoRuntimeError != nil {
 		return splitTsGoRuntimeError
 	}
-	return buildUnitsWithLibrary(source, output, options, library, archive)
+	return buildUnitsWithLibrary(source, output, options, library, archivePath)
 }
 
-// Reuse the existing runtime cache with the checker ABI header in its snapshot, and ADAMIC_TSGO
+// Reuse the existing runtime cache with the checker `ABI` header in its snapshot, and ADAMIC_TSGO
 // plus the program's features in its flags. The ordinary runtime's empty tsgo.c object cannot
 // satisfy these calls, and a runtime built without the features has other layouts than the units.
 func splitTSGoRuntime(source string, options native_runtime.Options) (string, error) {

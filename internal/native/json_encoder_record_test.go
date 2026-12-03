@@ -55,20 +55,21 @@ func jsonEncoderRecordView(test *testing.T, wasm bool) {
 			modes = modes[:2]
 		}
 		for _, mode := range modes {
-			var stdout, stderr string
-			var err error
+			var stdout string
+			var stderr string
+			var runError error
 			if wasm {
-				stdout, stderr, err = recordNodeRun(
+				stdout, stderr, runError = recordNodeRun(
 					"--disable-warning=ExperimentalWarning",
 					"../../oracle/wasi.mjs",
 					binary,
 					mode,
 				)
 			} else {
-				stdout, stderr, err = recordRun(binary, mode)
+				stdout, stderr, runError = recordRun(binary, mode)
 			}
-			if err != nil {
-				test.Fatalf("%s mutant=%v must finish cleanly: %v\n%s", mode, mutant, err, stderr)
+			if runError != nil {
+				test.Fatalf("%s mutant=%v must finish cleanly: %v\n%s", mode, mutant, runError, stderr)
 			}
 			recordCheckCounts(test, stderr)
 			want := recordNode(test, mode)

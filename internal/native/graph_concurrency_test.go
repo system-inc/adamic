@@ -29,10 +29,12 @@ func graphRuntimeGuard(test *testing.T, source, file, old, changed, diagnostic s
 	if cacheDirectoryError != nil {
 		test.Fatal(cacheDirectoryError)
 	}
-	if len(modes) == 0 {
-		modes = []bool{false, true}
+	// No modes given runs both, the control first and then the mutant.
+	runs := modes
+	if len(runs) == 0 {
+		runs = []bool{false, true}
 	}
-	for _, mutant := range modes {
+	for _, mutant := range runs {
 		if mutant {
 			found := false
 			for index := range files {

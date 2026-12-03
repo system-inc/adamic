@@ -12,35 +12,35 @@ func (nativeEmitter *emitter) nodeFSFile(call ir.NodeFSFile) string {
 	if call.Operation == "set_timeout" || call.Operation == "clear_timeout" {
 		return nativeEmitter.nodeTimer(call)
 	}
-	args := make([]string, len(call.Arguments))
+	arguments := make([]string, len(call.Arguments))
 	for index, argument := range call.Arguments {
-		args[index] = nativeEmitter.value(argument)
+		arguments[index] = nativeEmitter.value(argument)
 	}
-	code := fmt.Sprintf("adamic_fs_file_%s(%s)", call.Operation, strings.Join(args, ", "))
+	code := fmt.Sprintf("adamic_fs_file_%s(%s)", call.Operation, strings.Join(arguments, ", "))
 	if call.Operation == "date_iso_string" {
-		code = "adamic_date_to_iso_string(adamic_fs_file_date_time(" + args[0] + "))"
+		code = "adamic_date_to_iso_string(adamic_fs_file_date_time(" + arguments[0] + "))"
 	}
 	if call.Operation == "host_watch_file" {
 		if call.Arguments[2].Type() == ir.MaybeNumber {
-			args[2] = nativeEmitter.snapshot(ir.Number, "adamic_fs_file_watch_interval("+args[2]+")")
+			arguments[2] = nativeEmitter.snapshot(ir.Number, "adamic_fs_file_watch_interval("+arguments[2]+")")
 			// An undefined interval throws before the poller retains its listener.
 			nativeEmitter.checkThrown()
 		}
-		code = "adamic_fs_file_watch(" + strings.Join(args, ", ") + ")"
+		code = "adamic_fs_file_watch(" + strings.Join(arguments, ", ") + ")"
 	}
 	if call.Operation == "host_unwatch_file" {
 		callback := "NULL"
-		if len(args) == 2 {
-			callback = args[1]
+		if len(arguments) == 2 {
+			callback = arguments[1]
 		}
-		code = "adamic_fs_file_unwatch(" + args[0] + ", " + callback + ")"
+		code = "adamic_fs_file_unwatch(" + arguments[0] + ", " + callback + ")"
 	}
 	if call.Operation == "host_join" {
 		array := "NULL"
-		if len(args) != 0 {
-			array = "(adamic_string *const[]){" + strings.Join(args, ", ") + "}"
+		if len(arguments) != 0 {
+			array = "(adamic_string *const[]){" + strings.Join(arguments, ", ") + "}"
 		}
-		code = fmt.Sprintf("adamic_fs_file_host_join(%d, %s)", len(args), array)
+		code = fmt.Sprintf("adamic_fs_file_host_join(%d, %s)", len(arguments), array)
 	}
 	if call.Operation == "host_stdout_columns" {
 		const unavailable = `#ifdef ADAMIC_TARGET_WASI
@@ -55,27 +55,27 @@ func (nativeEmitter *emitter) nodeFSFile(call ir.NodeFSFile) string {
 		code = "adamic_host_stdout_is_tty()"
 	}
 	if call.Operation == "host_stdout_write" {
-		code = "(adamic_write_raw(adamic_stdout, " + args[0] + "), 0.0)"
+		code = "(adamic_write_raw(adamic_stdout, " + arguments[0] + "), 0.0)"
 		// A Uint8Array's bytes go out as they are, never as text (#vndytkn). The array is borrowed for the
 		// call: an owned temporary (a call's result) is the statement's, released after it (own,
 		// emit_ownership.go), and the write copies every byte out before it returns.
 		if call.Arguments[0].Type() == ir.Uint8Array {
-			code = "(adamic_write_bytes(adamic_stdout, " + args[0] + "), 0.0)"
+			code = "(adamic_write_bytes(adamic_stdout, " + arguments[0] + "), 0.0)"
 		}
 	}
 	if call.Operation == "host_env_set" {
-		nativeEmitter.line("adamic_host_environment_set(%s, %s);", args[0], args[1])
-		code = "adamic_retain(" + args[1] + ")"
+		nativeEmitter.line("adamic_host_environment_set(%s, %s);", arguments[0], arguments[1])
+		code = "adamic_retain(" + arguments[1] + ")"
 	}
 	if call.Operation == "host_env_delete" {
-		code = "adamic_host_environment_delete(" + args[0] + ")"
+		code = "adamic_host_environment_delete(" + arguments[0] + ")"
 	}
 	if call.Operation == "host_env" {
-		code = nativeEmitter.nodeEnvironmentRead(args[0])
+		code = nativeEmitter.nodeEnvironmentRead(arguments[0])
 	}
 	if call.Operation == "host_realpath" {
-		code = nativeEmitter.snapshot(ir.String, fmt.Sprintf("adamic_host_realpath(%s)", args[0]))
-		nativeEmitter.line("if (%s == NULL) { adamic_fs_file_realpath_error(%s); }", code, args[0])
+		code = nativeEmitter.snapshot(ir.String, fmt.Sprintf("adamic_host_realpath(%s)", arguments[0]))
+		nativeEmitter.line("if (%s == NULL) { adamic_fs_file_realpath_error(%s); }", code, arguments[0])
 	}
 	result := ""
 	if call.Of.IsReference() {
@@ -95,7 +95,7 @@ func (nativeEmitter *emitter) nodeFSFile(call ir.NodeFSFile) string {
 // timeout fires or is cleared, and its thunk calls the callback with them. clearTimeout hands the
 // runtime a reference as the heap value it is, which the runtime tells a Timeout by its shape. A union
 // is a reference (unknown and NodeJS.Timeout | boolean are), a Timeout in it the object itself. Every
-// other representation, a number, a boolean or a maybe of one, can't hold a Timeout, and goes as NULL.
+// other representation, a number, a boolean or a maybe of one, can't hold a Timeout, and goes as `NULL`.
 func (nativeEmitter *emitter) nodeTimer(call ir.NodeFSFile) string {
 	if include := "#include \"timers.h\""; !slices.Contains(nativeEmitter.declarations, include) {
 		nativeEmitter.declarations = append(nativeEmitter.declarations, include)

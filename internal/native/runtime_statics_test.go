@@ -362,7 +362,9 @@ func TestRuntimeStaticsAreListed(test *testing.T) {
 			occurrences[variable.name]++
 			key := fmt.Sprintf("%s:%s:%d", variable.file, variable.name, occurrences[variable.name])
 			if *listRuntimeStatics {
-				fmt.Printf("%s\t%d\t%s\n", key, variable.line, variable.declaration)
+				if _, printError := fmt.Printf("%s\t%d\t%s\n", key, variable.line, variable.declaration); printError != nil {
+					test.Fatal(printError)
+				}
 				continue
 			}
 			if !strings.Contains(string(table), "`"+key+"`") {

@@ -115,6 +115,7 @@ func TestReadinessSourceModesFinish(test *testing.T) {
 	released := sourceProduct(test, "release", native_runtime.Options{Release: true})
 	for _, mode := range slices.Sorted(maps.Keys(sourceOutputs)) {
 		test.Run(mode, func(test *testing.T) {
+			test.Parallel()
 			run := timerRun(sourceSanitizers, binary, mode)
 			if run.ExitCode != 0 || string(run.Stdout) != sourceOutputs[mode] {
 				test.Fatalf("native: %+v", run)
@@ -286,6 +287,7 @@ func TestSourceMutants(test *testing.T) {
 	test.Parallel()
 	for _, mutant := range sourceMutations {
 		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			failure := sourceFinishes(
 				sourceProduct(test, "mutant-"+mutant.name, native_runtime.Options{Release: true}),
 				mutant.mode,

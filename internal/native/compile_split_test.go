@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -109,8 +110,15 @@ func buildOneCallAndSplitWith(
 		if createDirectoryError := os.Mkdir(directory, 0o755); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
 		}
-		defer os.RemoveAll(directory)
-		defer os.Remove(output)
+		// The next build makes the directory and writes output again, so either left behind fails the test.
+		defer func() {
+			if removeError := os.Remove(output); removeError != nil && !errors.Is(removeError, fs.ErrNotExist) {
+				test.Error(removeError)
+			}
+			if removeError := os.RemoveAll(directory); removeError != nil {
+				test.Error(removeError)
+			}
+		}()
 		linkOneError := linkOne(
 			directory,
 			native_runtime.CompilerName(options),
@@ -218,7 +226,8 @@ var splitCorpusSources = sync.OnceValues(func() ([][2]string, error) {
 	}
 	programs = append(programs, [2]string{"regexp compiler", splitRegexpCompiler})
 	// The corpus is held to what it says it reaches, so a fixture renamed or rewritten can't quietly narrow it.
-	var regexpCompiler, features int
+	var regexpCompiler int
+	var features int
 	for _, program := range programs {
 		if regexpCompilerSource(program[1]) {
 			regexpCompiler++
@@ -306,7 +315,7 @@ func TestACompiledThenLinkedThreadSanitizedProgramIsTheOneCallProgram(test *test
 // function nothing defines, called from one kept as used, so ThinLTO can't drop the call as dead).
 var splitFaults = []struct {
 	name string
-	c    string
+	code string
 }{
 	{"maybe unset", "int adamic_split_unset(int value) { int unset; if (value) { unset = 1; } return unset; }\n"},
 	{"pedantic", "int adamic_split_pedantic[0];\n"},
@@ -319,13 +328,13 @@ var splitFaults = []struct {
 
 // oneCallObject is the object a one-call build compiles main.c to and links, a temporary file of clang's, which a
 // link's error names by its path, or under ThinLTO as the link's output's prefix and the object's name
-// under the temporary directory (<TMPDIR>/program.lto.main-<random>.o, where the split's reads program.lto.main.o).
+// under the temporary directory (`$TMPDIR/program.lto.main-<random>.o`, where the split's reads program.lto.main.o).
 var oneCallObject = regexp.MustCompile(`(?:\S*/)?([^\s/]*)main-[0-9A-Za-z]+\.o\b`)
 
 // A build that fails fails the same way split as in one call: the same error, clang's diagnostics in it, and the same
 // exit code, under -Werror, as plain C and at the link (Compiler's condition 3 on #2r9xhqs: a build that fails in one
 // call and passes split would be a wrong pass). The one place they may differ is the object a link's error names:
-// clang's temporary <TMPDIR>/main-<random>.o in one call, random per build, and main.o split, so that name is read as
+// clang's temporary `$TMPDIR/main-<random>.o` in one call, random per build, and main.o split, so that name is read as
 // main.o in both. Mutant, red: the compile's -Werror left off (the split compile passes what the one call refuses).
 func TestACompiledThenLinkedProgramFailsAsTheOneCallFails(test *testing.T) {
 	test.Parallel()
@@ -334,7 +343,7 @@ func TestACompiledThenLinkedProgramFailsAsTheOneCallFails(test *testing.T) {
 		test.Run(fault.name, func(test *testing.T) {
 			test.Parallel()
 			for _, build := range splitBuilds {
-				oneCall, split := buildOneCallAndSplit(test, source+fault.c, build.options)
+				oneCall, split := buildOneCallAndSplit(test, source+fault.code, build.options)
 				if oneCall.failure == "" || oneCall.exitCode <= 0 {
 					test.Fatalf(
 						"%s: the one call didn't fail with an exit code: %d %q",
@@ -353,7 +362,7 @@ func TestACompiledThenLinkedProgramFailsAsTheOneCallFails(test *testing.T) {
 }
 
 // A checker build (BuildTSGo) compiled to main.o and then linked is the one call's binary too, release, shipped
-// release, Debug and sanitized, linking a checker archive of the ABI's stubs. One top-level test a build kind, as the
+// release, Debug and sanitized, linking a checker archive of the `ABI`'s stubs. One top-level test a build kind, as the
 // program's equality tests are (7d4f816c), so each fits a test's time on a runner: the four built one after another in
 // one test took 43 s on the line (#s3dce49, internal/native#1). Mutant, red: the compile's flags left off the checker's
 // link.
@@ -378,7 +387,7 @@ func TestACompiledThenLinkedSanitizedCheckerIsTheOneCallChecker(test *testing.T)
 }
 
 // compiledThenLinkedCheckerIsTheOneCall builds splitBuilds[index] as a checker, once in one call and once compiled then
-// linked, against its own checker archive of the ABI's stubs, and holds the two to the same binary.
+// linked, against its own checker archive of the `ABI`'s stubs, and holds the two to the same binary.
 func compiledThenLinkedCheckerIsTheOneCall(test *testing.T, index int) {
 	test.Helper()
 	source := "#include \"tsgo_runtime.h\"\n" + splitCorpusSource(test, "arguments_length_extended.a")
@@ -431,7 +440,11 @@ func compiledThenLinkedCheckerIsTheOneCall(test *testing.T, index int) {
 			output,
 			buildTSGo(source, output, filepath.Join(directory, "checker.a"), build.options, oneCall),
 		)
-		os.Remove(output)
+		// The next build is judged by the binary it writes, never by the one before it left behind; a build that
+		// failed left none.
+		if removeError := os.Remove(output); removeError != nil && !errors.Is(removeError, fs.ErrNotExist) {
+			test.Fatal(removeError)
+		}
 	}
 	if built[0].failure != "" {
 		test.Errorf("%s: the one call failed: %s", build.name, built[0].failure)

@@ -247,16 +247,19 @@ func (nativeEmitter *emitter) closeLadder(frame ladderFrame) {
 		}
 		length := strings.IndexByte(text[start+1:], 0)
 		if length < 0 {
+			// Invariant: checkThrown writes each marker whole, a zero byte on either side, and emitted C has no other.
 			panic("native: compiler bug: an unterminated throw marker")
 		}
 		serial, index, throwMarkerError := throwMarker(text[start+1 : start+1+length])
 		if throwMarkerError != nil {
+			// Invariant: checkThrown writes every marker as two decimal integers, serial:index.
 			panic("native: compiler bug: a throw marker that doesn't read: " + throwMarkerError.Error())
 		}
 		if serial != ladder.serial {
 			// An enclosing statement's check: its marker passes through for that statement's own end.
 			// With no enclosing ladder, nothing would ever replace it, so it's a compiler bug.
 			if frame.ladder == nil {
+				// Invariant: a statement's markers reach only its own buffer and those of statements inside it.
 				panic("native: compiler bug: a throw marker of no open statement")
 			}
 			nativeEmitter.out.WriteString(text[:start+length+2])
@@ -264,6 +267,7 @@ func (nativeEmitter *emitter) closeLadder(frame ladderFrame) {
 			continue
 		}
 		if index < 0 || index >= len(ladder.sites) {
+			// Invariant: checkThrown writes a marker's index as the site it just added to its ladder.
 			panic("native: compiler bug: a throw marker of no check in its statement")
 		}
 		nativeEmitter.out.WriteString(text[:start])
@@ -277,6 +281,7 @@ func (nativeEmitter *emitter) closeLadder(frame ladderFrame) {
 // a stray byte or, worse, read past.
 func unmarked(text string) string {
 	if strings.IndexByte(text, 0) >= 0 {
+		// Invariant: closeLadder replaces every marker when its statement closes, and every statement closes.
 		panic("native: compiler bug: a throw marker reached the C")
 	}
 	return text

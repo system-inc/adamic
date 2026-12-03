@@ -54,9 +54,9 @@ func portabilityConstants() string {
 func portabilityHeaders(test *testing.T) string {
 	test.Helper()
 	directory := test.TempDir()
-	entries, err := native_runtime.Sources.ReadDir("c")
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := native_runtime.Sources.ReadDir("c")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	for _, entry := range entries {
 		if !strings.HasSuffix(entry.Name(), ".h") {

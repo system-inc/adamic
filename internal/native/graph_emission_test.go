@@ -48,12 +48,13 @@ func graphCompilerModulesWitness(
 			test.Fatal(writeError)
 		}
 	}
-	run := func(env []string, name string, args ...string) ([]byte, []byte, error) {
+	run := func(env []string, name string, arguments ...string) ([]byte, []byte, error) {
 		timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		command := exec.CommandContext(timeoutContext, name, args...)
+		command := exec.CommandContext(timeoutContext, name, arguments...)
 		command.Env = append(os.Environ(), env...)
-		var out, diagnostic bytes.Buffer
+		var out bytes.Buffer
+		var diagnostic bytes.Buffer
 		command.Stdout = &out
 		command.Stderr = &diagnostic
 		runError := command.Run()

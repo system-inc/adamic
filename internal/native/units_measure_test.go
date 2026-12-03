@@ -36,7 +36,12 @@ func TestMeasureClangUnits(test *testing.T) {
 	if createError != nil {
 		test.Fatal(createError)
 	}
-	defer output.Close()
+	// The timings are written through this file, so one that doesn't close may not hold them all.
+	defer func() {
+		if closeError := output.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	}()
 	encoder := json.NewEncoder(output)
 	metadata := map[string]string{}
 	// The tree's commit: git where it has .git, else the manifest a Loom runner's unpacked source carries.
@@ -63,64 +68,70 @@ func TestMeasureClangUnits(test *testing.T) {
 	metadata["cpu.max"] = strings.TrimSpace(string(cpuMaximum))
 	slow := false
 	run := func(program, loop string, round int, options native_runtime.Options, source string, trace bool) {
-		loadBefore, _ := os.ReadFile("/proc/loadavg")
+		loadBefore, loadBeforeError := os.ReadFile("/proc/loadavg")
+		if loadBeforeError != nil {
+			test.Fatal(loadBeforeError)
+		}
 		started := time.Now()
 		binary := filepath.Join(directory, "program")
 		command := "native.Build"
 		if trace || (program == "cohere-typeaware" && !options.Split) {
 			var library string
-			var err error
+			var libraryError error
 			if program == "cohere-typeaware" {
-				library, err = splitTSGoRuntime(source, options)
+				library, libraryError = splitTSGoRuntime(source, options)
 			} else {
-				library, err = native_runtime.RuntimeLibrary("", options)
+				library, libraryError = native_runtime.RuntimeLibrary("", options)
 			}
-			if err != nil {
-				test.Fatal(err)
+			if libraryError != nil {
+				test.Fatal(libraryError)
 			}
 			filename := filepath.Join(directory, "main.c")
 			if writeError := os.WriteFile(filename, []byte(source), 0o644); writeError != nil {
 				test.Fatal(writeError)
 			}
-			args := native_runtime.SourceFlags(source, options)
+			arguments := native_runtime.SourceFlags(source, options)
 			if trace {
-				args = append(
-					args,
+				arguments = append(
+					arguments,
 					"-ftime-trace="+filepath.Join(directory, program+"-"+loop+".json"),
 					"-ftime-trace-granularity=500",
 				)
 			}
-			args = append(args, "-I", filepath.Dir(library), "-o", binary, filename)
-			args = append(args, native_runtime.RuntimeLinkFlags(library)...)
+			arguments = append(arguments, "-I", filepath.Dir(library), "-o", binary, filename)
+			arguments = append(arguments, native_runtime.RuntimeLinkFlags(library)...)
 			if program == "cohere-typeaware" {
-				args = append(args, filepath.Join(directory, "tsgo.a"), "-lpthread", "-ldl")
+				arguments = append(arguments, filepath.Join(directory, "tsgo.a"), "-lpthread", "-ldl")
 			}
-			args = append(args, "-lm")
-			command = "clang " + strings.Join(args, " ")
+			arguments = append(arguments, "-lm")
+			command = "clang " + strings.Join(arguments, " ")
 			started = time.Now()
 			if data, combinedOutputError := toolchain.Command(
 				"clang",
-				args...,
+				arguments...,
 			).CombinedOutput(); combinedOutputError != nil {
 				test.Fatalf("clang: %v\n%s", combinedOutputError, data)
 			}
 		} else {
-			var err error
+			var buildError error
 			if program == "cohere-typeaware" {
-				err = BuildSplitTSGo(source, binary, filepath.Join(directory, "tsgo.a"), options)
+				buildError = BuildSplitTSGo(source, binary, filepath.Join(directory, "tsgo.a"), options)
 				command = "native.BuildSplitTSGo"
 			} else {
-				err = Build(source, binary, options)
+				buildError = Build(source, binary, options)
 			}
-			if err != nil {
-				test.Fatal(err)
+			if buildError != nil {
+				test.Fatal(buildError)
 			}
 		}
 		elapsed := time.Since(started).Seconds()
 		if elapsed > 300 {
 			slow = true
 		}
-		loadAfter, _ := os.ReadFile("/proc/loadavg")
+		loadAfter, loadAfterError := os.ReadFile("/proc/loadavg")
+		if loadAfterError != nil {
+			test.Fatal(loadAfterError)
+		}
 		row := map[string]any{
 			"program":     program,
 			"loop":        loop,
@@ -193,14 +204,14 @@ func TestMeasureClangUnits(test *testing.T) {
 			{"release", native_runtime.Options{}},
 			{"counted", native_runtime.Options{Count: true}},
 		} {
-			var err error
+			var runtimeError error
 			if program == "cohere-typeaware" {
-				_, err = splitTSGoRuntime(source, mode.options)
+				_, runtimeError = splitTSGoRuntime(source, mode.options)
 			} else {
-				_, err = native_runtime.RuntimeLibrary("", mode.options)
+				_, runtimeError = native_runtime.RuntimeLibrary("", mode.options)
 			}
-			if err != nil {
-				test.Fatal(err)
+			if runtimeError != nil {
+				test.Fatal(runtimeError)
 			}
 			slow = false
 			run(program, mode.name+"-trace", 0, mode.options, source, true)

@@ -17,6 +17,7 @@ func typedArrayKind(kind ir.Type) string {
 	case ir.Float64Array:
 		return "adamic_typed_array_float64"
 	}
+	// Invariant: a TypedArrayNew's Of is one of the four typed array types lowering makes, named above.
 	panic(fmt.Sprintf("native: no typed array kind for %d", kind))
 }
 
@@ -73,5 +74,6 @@ func (nativeEmitter *emitter) typedArrayValue(expression ir.Expression) string {
 			fmt.Sprintf("adamic_typed_array_subarray(%s, %s, %s, %s)", array, start, end, hasEnd),
 		)
 	}
+	// Invariant: evaluate hands this only the five typed array expressions the switch above names.
 	panic(fmt.Sprintf("native: no typed array emission for %T", expression))
 }

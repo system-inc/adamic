@@ -44,13 +44,15 @@ func parallelRun(test *testing.T, binary string, threads string, arguments ...st
 	if strings.HasSuffix(binary, "-tsan") {
 		runs = 3
 	}
-	var firstOut, firstError string
+	var firstOut string
+	var firstError string
 	started := time.Now()
 	for attempt := 0; attempt < runs; attempt++ {
 		timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
 		command := exec.CommandContext(timeoutContext, binary, arguments...)
 		command.Env = parallelEnvironment(threads, true)
-		var stdout, stderr bytes.Buffer
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
 		command.Stdout, command.Stderr = &stdout, &stderr
 		runError := command.Run()
 		cancel()
@@ -72,7 +74,12 @@ func parallelRun(test *testing.T, binary string, threads string, arguments ...st
 			if !strings.HasPrefix(line, "adamic: counts:") {
 				continue
 			}
-			var allocations, frees, retains, releases, peak, regions uint64
+			var allocations uint64
+			var frees uint64
+			var retains uint64
+			var releases uint64
+			var peak uint64
+			var regions uint64
 			parsed, scanError := fmt.Sscanf(
 				line,
 				"adamic: counts: allocations %d frees %d retains %d releases %d peak %d regions %d",
@@ -123,6 +130,7 @@ func TestParallelMemory(test *testing.T) {
 	test.Parallel()
 	for _, build := range parallelBuilds(test) {
 		test.Run(build.name, func(test *testing.T) {
+			test.Parallel()
 			binary := parallelHarness(test, "memory.c", build.options)
 			stdout, _ := parallelRun(test, binary, "4")
 			parallelLeaks(test, binary, build.options, "4")
@@ -144,6 +152,7 @@ func TestParallelSharedCursor(test *testing.T) {
 	test.Parallel()
 	for _, build := range parallelBuilds(test) {
 		test.Run(build.name, func(test *testing.T) {
+			test.Parallel()
 			binary := parallelHarness(test, "shared_cursor.c", build.options)
 			stdout, _ := parallelRun(test, binary, "4")
 			want := "shared cursors clean\n"
@@ -168,6 +177,7 @@ func TestParallelForInKeys(test *testing.T) {
 	test.Parallel()
 	for _, build := range parallelBuilds(test) {
 		test.Run(build.name, func(test *testing.T) {
+			test.Parallel()
 			binary := parallelHarness(test, "for_in_keys.c", build.options)
 			stdout, _ := parallelRun(test, binary, "4")
 			parallelLeaks(test, binary, build.options, "4")
@@ -195,6 +205,7 @@ func TestParallelWorkerPanic(test *testing.T) {
 	test.Parallel()
 	for _, build := range parallelBuilds(test) {
 		test.Run(build.name, func(test *testing.T) {
+			test.Parallel()
 			binary := parallelHarness(test, "map.c", build.options)
 			timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
@@ -430,13 +441,14 @@ func parallelCheckMutant(test *testing.T, name string) {
 			continue
 		}
 		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			if mutant.race && !parallelTSan(test) {
 				test.Skip("TSan is unavailable on this platform; see capability probe")
 			}
 			directory := test.TempDir()
-			files, err := fs.ReadDir(native_runtime.Sources, "c")
-			if err != nil {
-				test.Fatal(err)
+			files, readDirectoryError := fs.ReadDir(native_runtime.Sources, "c")
+			if readDirectoryError != nil {
+				test.Fatal(readDirectoryError)
 			}
 			for _, file := range files {
 				contents, readFileError := fs.ReadFile(native_runtime.Sources, "c/"+file.Name())
@@ -494,11 +506,11 @@ func parallelCheckMutant(test *testing.T, name string) {
 			for attempt := 0; attempt < attempts; attempt++ {
 				timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
 
-				args := []string{}
+				runArguments := []string{}
 				if mutant.mode != "" {
-					args = append(args, mutant.mode)
+					runArguments = append(runArguments, mutant.mode)
 				}
-				command := exec.CommandContext(timeoutContext, binary, args...)
+				command := exec.CommandContext(timeoutContext, binary, runArguments...)
 				command.Env = parallelEnvironment(mutant.threads, false)
 				started := time.Now()
 				output, combinedOutputError := command.CombinedOutput()
@@ -524,7 +536,7 @@ func parallelCheckMutant(test *testing.T, name string) {
 						}
 					}
 				}
-				test.Log(fmt.Sprintf("%s caught: %s (%v)", mutant.name, report, combinedOutputError))
+				test.Logf("%s caught: %s (%v)", mutant.name, report, combinedOutputError)
 			}
 		})
 	}
@@ -534,6 +546,7 @@ func TestParallelLifecycle(test *testing.T) {
 	test.Parallel()
 	for _, build := range parallelBuilds(test) {
 		test.Run(build.name, func(test *testing.T) {
+			test.Parallel()
 			binary := parallelHarness(test, "lifecycle.c", build.options)
 			for _, threads := range []string{"1", "4"} {
 				stdout, _ := parallelRun(test, binary, threads)
@@ -587,8 +600,8 @@ func parallelLeaks(
 	}
 	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	args := append([]string{"--atExit", "--", binary}, arguments...)
-	command := exec.CommandContext(timeoutContext, "leaks", args...)
+	leaksArguments := append([]string{"--atExit", "--", binary}, arguments...)
+	command := exec.CommandContext(timeoutContext, "leaks", leaksArguments...)
 	command.Env = parallelEnvironment(threads, false)
 	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 		test.Fatalf("Darwin leaks, threads=%s: %v\n%s", threads, combinedOutputError, output)
@@ -615,6 +628,8 @@ func parallelTSan(test *testing.T) bool {
 			parallelTSanProbe.reason = temporaryDirectoryError.Error()
 			return
 		}
+		// Ignored: a probe directory left behind costs the temporary directory disk, never the probe's answer,
+		// which is settled by then.
 		defer os.RemoveAll(directory)
 		source := filepath.Join(directory, "probe.c")
 		binary := filepath.Join(directory, "probe")

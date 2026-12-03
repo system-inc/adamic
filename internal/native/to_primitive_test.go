@@ -3,6 +3,7 @@ package native
 import (
 	"bytes"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -29,7 +30,8 @@ var primitiveCases = []string{
 func primitiveRun(binary string, index int, environment ...string) primitiveExecution {
 	command := exec.Command(binary, fmt.Sprint(index))
 	command.Env = append(os.Environ(), environment...)
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := command.Run()
 	code := 0
@@ -71,6 +73,7 @@ func TestOrdinaryToPrimitive(test *testing.T) {
 		test.Logf("clang flags: %s", strings.Join(native_runtime.Flags(options), " "))
 		for index, name := range primitiveCases {
 			test.Run(fmt.Sprintf("slabs-%t/%s", slabs, name), func(test *testing.T) {
+				test.Parallel()
 				want := primitiveOracle(test, index)
 				got := primitiveRun(binary, index, "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
 				if got.ExitCode != 0 || !bytes.Equal(got.Stdout, want) {
@@ -179,6 +182,8 @@ func primitiveMutants(test *testing.T) string {
 		if temporaryDirectoryError != nil {
 			return temporaryDirectoryError
 		}
+		// Ignored: scratch sits in the system's temporary directory, outside the product, so one left behind costs that
+		// directory disk, never the mutants built from it.
 		defer os.RemoveAll(scratch)
 		// compile builds a directory's translation unit from inside it, mapped, so no object names the scratch
 		// directory (native_runtime.CachedRuntime's way).
@@ -292,9 +297,11 @@ func TestProduct_PrimitiveMutants(test *testing.T) {
 func TestOrdinaryToPrimitiveMutants(test *testing.T) {
 	test.Parallel()
 	test.Run("wrong-order", func(test *testing.T) {
+		test.Parallel()
 		binary := primitiveMutant(test, "wrong-order")
 		for index, name := range primitiveCases {
 			test.Run(name, func(test *testing.T) {
+				test.Parallel()
 				got := primitiveRun(binary, index, "ASAN_OPTIONS=detect_leaks=1")
 				if got.ExitCode != 0 || primitiveUnbalanced(got) != "" {
 					test.Fatalf("behavior mutant must finish leak-clean: %+v", got)
@@ -307,6 +314,7 @@ func TestOrdinaryToPrimitiveMutants(test *testing.T) {
 		}
 	})
 	test.Run("missing-TypeError", func(test *testing.T) {
+		test.Parallel()
 		binary := primitiveMutant(test, "missing-TypeError")
 		for _, index := range []int{5, 7, 17} {
 			got := primitiveRun(binary, index, "ASAN_OPTIONS=detect_leaks=1")
@@ -320,6 +328,7 @@ func TestOrdinaryToPrimitiveMutants(test *testing.T) {
 		}
 	})
 	test.Run("leaked-object-result", func(test *testing.T) {
+		test.Parallel()
 		binary := primitiveMutant(test, "leaked-object-result")
 		got := primitiveRun(binary, 5, "ASAN_OPTIONS=detect_leaks=1", "LSAN_OPTIONS=use_stacks=0:use_registers=0")
 		if !bytes.Contains(got.Stderr, []byte("LeakSanitizer: detected memory leaks")) {
@@ -329,7 +338,7 @@ func TestOrdinaryToPrimitiveMutants(test *testing.T) {
 	})
 }
 
-// These two runtime ABI guards have no source-level conversion counterpart.
+// These two runtime `ABI` guards have no source-level conversion counterpart.
 func TestOrdinaryToPrimitiveProtocolGuards(test *testing.T) {
 	test.Parallel()
 	source, readError := os.ReadFile("testdata/to-primitive/runtime.c")
@@ -345,6 +354,7 @@ func TestOrdinaryToPrimitiveProtocolGuards(test *testing.T) {
 		test.Fatal(buildError)
 	}
 	test.Run("terminal-invalid-hint", func(test *testing.T) {
+		test.Parallel()
 		got := primitiveRun(binary, 20)
 		if got.ExitCode != 70 ||
 			!bytes.HasPrefix(got.Stderr, []byte("adamic: panic: compiler bug: invalid primitive hint\n")) {
@@ -358,6 +368,7 @@ func TestOrdinaryToPrimitiveProtocolGuards(test *testing.T) {
 		test.Log("missing invalid-hint guard caught by expected terminal panic")
 	})
 	test.Run("preserve-pending-error", func(test *testing.T) {
+		test.Parallel()
 		const want = "Error: kept\n\nafter catch\n"
 		got := primitiveRun(binary, 21, "ASAN_OPTIONS=detect_leaks=1")
 		if got.ExitCode != 0 || string(got.Stdout) != want || primitiveUnbalanced(got) != "" {
@@ -391,9 +402,12 @@ func primitiveUnbalanced(run primitiveExecution) string {
 	if run.ExitCode != 0 || match == nil {
 		return fmt.Sprintf("unfinished counted witness: %+v", run)
 	}
-	allocations, _ := strconv.ParseUint(string(match[1]), 10, 64)
-	frees, _ := strconv.ParseUint(string(match[2]), 10, 64)
-	regions, _ := strconv.ParseUint(string(match[6]), 10, 64)
+	allocations, allocationsError := strconv.ParseUint(string(match[1]), 10, 64)
+	frees, freesError := strconv.ParseUint(string(match[2]), 10, 64)
+	regions, regionsError := strconv.ParseUint(string(match[6]), 10, 64)
+	if countsError := errors.Join(allocationsError, freesError, regionsError); countsError != nil {
+		return fmt.Sprintf("unreadable counts: %v", countsError)
+	}
 	if allocations != frees+regions {
 		return fmt.Sprintf("heap values leaked: %d", allocations-frees-regions)
 	}

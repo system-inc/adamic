@@ -15,7 +15,7 @@ import (
 
 func parserConstructionProgram(fixture string) *ir.Program {
 	program := &ir.Program{Source: fixture}
-	text := func(value string) ir.Expression {
+	text := func(value string) ir.StringConstant {
 		program.Strings = append(program.Strings, value)
 		return ir.StringConstant{Index: len(program.Strings) - 1}
 	}
@@ -55,7 +55,7 @@ func parserConstructionProgram(fixture string) *ir.Program {
 		print(boolText(ir.HasOwn{Object: node, Key: text("beta")}))
 		schema := &ir.JSONSchema{Kind: "object"}
 		for index, field := range fields {
-			name := text(field.Name).(ir.StringConstant).Index
+			name := text(field.Name).Index
 			schema.Fields = append(
 				schema.Fields,
 				ir.JSONField{Name: name, Slot: index, Schema: &ir.JSONSchema{Kind: "number"}},
@@ -122,7 +122,8 @@ func parserSourceObservation(test *testing.T, fixture string) string {
 	}
 	code := `const fs = require('node:fs'); const {stripTypeScriptTypes}=require('node:module'); eval(stripTypeScriptTypes(fs.readFileSync(process.argv[1],'utf8'),{mode:'transform'}));`
 	command := exec.Command("node", "--disable-warning=ExperimentalWarning", "-e", code, path)
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	if runError := command.Run(); runError != nil || stderr.Len() != 0 {
 		test.Fatalf("source Node: %v\n%s", runError, stderr.String())
@@ -200,7 +201,8 @@ func parserConstructionRun(test *testing.T, fixture string, mutationFile, before
 	}
 	command := exec.Command(binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1")
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	if runError := command.Run(); runError != nil || stderr.Len() != 0 {
 		test.Fatalf("native: %v\n%s", runError, stderr.String())

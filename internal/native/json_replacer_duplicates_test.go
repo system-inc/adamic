@@ -25,27 +25,27 @@ func TestJSONReplacerDuplicatesObjectMutant(test *testing.T) {
 
 func jsonReplacerDedupMutant(test *testing.T, fixture string) {
 	test.Helper()
-	path, err := filepath.Abs("../oracle/testdata/" + fixture + ".a")
-	if err != nil {
-		test.Fatal(err)
+	path, fixturePathError := filepath.Abs("../oracle/testdata/" + fixture + ".a")
+	if fixturePathError != nil {
+		test.Fatal(fixturePathError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.Lower(test.Context(), loaded)
-	if err != nil {
-		test.Fatal(err)
+	program, lowerError := lower.Lower(test.Context(), loaded)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
 	source := C(program)
-	runner, err := filepath.Abs("../../oracle/node.mjs")
-	if err != nil {
-		test.Fatal(err)
+	runner, runnerPathError := filepath.Abs("../../oracle/node.mjs")
+	if runnerPathError != nil {
+		test.Fatal(runnerPathError)
 	}
 	want := jsonReplacerRun(test, "node", "--disable-warning=ExperimentalWarning", runner, path)
-	files, err := native_runtime.ReadRuntime(native_runtime.Sources, "c")
-	if err != nil {
-		test.Fatal(err)
+	files, readRuntimeError := native_runtime.ReadRuntime(native_runtime.Sources, "c")
+	if readRuntimeError != nil {
+		test.Fatal(readRuntimeError)
 	}
 	before := "if (adamic_string_equal(key, w->keys[previous]))"
 	changed := false
@@ -72,28 +72,28 @@ func jsonReplacerDedupMutant(test *testing.T, fixture string) {
 	if !changed {
 		test.Fatal("mutant did not change runtime")
 	}
-	compiler, err := exec.LookPath("clang")
-	if err != nil {
-		test.Fatal(err)
+	compiler, lookPathError := exec.LookPath("clang")
+	if lookPathError != nil {
+		test.Fatal(lookPathError)
 	}
-	version, err := exec.CommandContext(test.Context(), compiler, "--version").CombinedOutput()
-	if err != nil {
-		test.Fatal(err)
+	version, versionError := exec.CommandContext(test.Context(), compiler, "--version").CombinedOutput()
+	if versionError != nil {
+		test.Fatal(versionError)
 	}
-	cache, err := os.UserCacheDir()
-	if err != nil {
-		test.Fatal(err)
+	cache, cacheDirectoryError := os.UserCacheDir()
+	if cacheDirectoryError != nil {
+		test.Fatal(cacheDirectoryError)
 	}
 	flags := native_runtime.SourceFlags(source, native_runtime.Options{Sanitize: true})
-	library, err := native_runtime.CachedRuntime(
+	library, cachedRuntimeError := native_runtime.CachedRuntime(
 		kept,
 		flags,
 		compiler,
 		string(version),
 		filepath.Join(cache, "adamic", "json-replacer-mutants"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if cachedRuntimeError != nil {
+		test.Fatal(cachedRuntimeError)
 	}
 	directory := test.TempDir()
 	main := filepath.Join(directory, "main.c")

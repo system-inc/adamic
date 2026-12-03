@@ -1,6 +1,7 @@
 package native
 
 import (
+	"maps"
 	"reflect"
 
 	"github.com/system-inc/adamic/internal/ir"
@@ -122,8 +123,16 @@ func planRegions(program *ir.Program) *regionPlan {
 				if plan.feedsRegion(statement) {
 					plan.statements[&list[index]] = true
 				}
+			case ir.AllocateEnvironment, ir.Block, ir.Break, ir.Continue, ir.Debugger, ir.ForOf, ir.If,
+				ir.Labeled, ir.Loop, ir.Panic, ir.Return, ir.SetIndex, ir.SetProperty, ir.SourceLine,
+				ir.Switch, ir.Throw, ir.Try:
+				// None gets a region: a region spans a statement that runs straight through and keeps
+				// nothing, and each of these holds a body (walked below), leaves, or writes into storage
+				// that outlives it.
 			}
-			walkStatement(list[index], func(ir.Expression) {}, statements)
+			walkStatement(list[index], func(ir.Expression) {
+				// Only the statement lists matter here, and feedsRegion reads a statement's expressions itself.
+			}, statements)
 		}
 	}
 	for index := range program.Functions {
@@ -184,7 +193,9 @@ func (plan *regionPlan) returnsFresh(program *ir.Program, function int) bool {
 			if returned, ok := statement.(ir.Return); ok && !plan.freshValue(returned.Value) {
 				fresh = false
 			}
-			walkStatement(statement, func(ir.Expression) {}, statements)
+			walkStatement(statement, func(ir.Expression) {
+				// Only the statement lists matter here: a return's value is read above, where it's met.
+			}, statements)
 		}
 	}
 	statements(program.Functions[function].Body)
@@ -285,11 +296,17 @@ func (plan *regionPlan) escaping(body []ir.Statement, parameter int) bool {
 					escaped = true
 				}
 				continue
+			case ir.AllocateEnvironment, ir.Assign, ir.Block, ir.Break, ir.Continue, ir.Debugger, ir.Declare,
+				ir.Evaluate, ir.ForOf, ir.If, ir.Labeled, ir.Loop, ir.Panic, ir.Return, ir.SourceLine,
+				ir.Switch, ir.Throw, ir.Try, ir.WriteLine:
+				// Read below, as every statement but a write into an object or an array is.
 			}
 			// Every expression a statement holds directly is its own: a value derived from the
 			// parameter there is declared, assigned, returned, printed or iterated, and escapes. A
 			// condition is a boolean, which can't be.
-			walkStatement(statement, func(ir.Expression) {}, statements)
+			walkStatement(statement, func(ir.Expression) {
+				// Only the statement lists matter here: eachOperandOfStatement reads the statement's own below.
+			}, statements)
 			eachOperandOfStatement(statement, func(expression ir.Expression) {
 				if derived(expression) {
 					escaped = true
@@ -352,7 +369,7 @@ func eachOperandOfStatement(statement ir.Statement, visit func(ir.Expression)) {
 
 // regionVariants is the versions a function is emitted in: every function on the heap, and a
 // function that returns fresh again in a region. The region version is handed a region that is never
-// NULL, so it knows which of its values are in it, and holds those without counting (regionValue);
+// `NULL`, so it knows which of its values are in it, and holds those without counting (regionValue);
 // the heap version is the function as it was before regions.
 func (nativeEmitter *emitter) regionVariants(function int) []bool {
 	if nativeEmitter.regions.fresh[function] {
@@ -438,7 +455,7 @@ func (plan *regionPlan) callEscapes(call ir.Call, position int) bool {
 }
 
 // regionTarget selects a variant only when there is one proven target and the
-// call uses the direct ABI. Virtual tables contain heap variants, even when all
+// call uses the direct `ABI`. Virtual tables contain heap variants, even when all
 // targets return fresh, so virtual calls stay on the counted heap.
 func (plan *regionPlan) regionTarget(call ir.Call) int {
 	targets := plan.program.CallTargets(call)
@@ -578,33 +595,35 @@ func (plan *regionPlan) environmentCallEscapes(targets ir.FunctionTargets, posit
 // Stores into containers are deliberately escapes even for local containers.
 func (plan *regionPlan) environmentEscapes(cells, aliases map[int]bool, bodies [][]ir.Statement) bool {
 	escaped, changed := false, true
+	// aliased grows from aliases, the caller's seeds, as the proof finds more locals the cells reach.
+	aliased := maps.Clone(aliases)
 	var derived func(ir.Expression) bool
-	derived = func(value ir.Expression) bool {
-		switch value := value.(type) {
+	derived = func(expression ir.Expression) bool {
+		switch expression := expression.(type) {
 		case nil:
 			return false
 		case ir.Read:
-			return aliases[value.Local]
+			return aliased[expression.Local]
 		case ir.ClosureSelf:
 			// A named function expression can return or store its current carrier.
 			// No caller-specific self identity is represented in this proof.
 			return len(cells) != 0
 		case ir.BoundClosure:
-			return derived(ir.MakeClosure{Function: value.Function})
+			return derived(ir.MakeClosure{Function: expression.Function})
 		case ir.MakeClosure:
-			for _, local := range plan.program.Functions[value.Function].Environment {
-				if cells[local] || aliases[local] {
+			for _, local := range plan.program.Functions[expression.Function].Environment {
+				if cells[local] || aliased[local] {
 					return true
 				}
 			}
 			return false
 		case ir.Call:
-			for position, argument := range value.Arguments {
+			for position, argument := range expression.Arguments {
 				// Virtual callees stay outside the call-storage proof even when all known overrides borrow.
-				if derived(argument) && (value.Virtual != 0 ||
-					plan.program.CallExpandsArguments(value) ||
+				if derived(argument) && (expression.Virtual != 0 ||
+					plan.program.CallExpandsArguments(expression) ||
 					plan.environmentCallEscapes(
-						ir.FunctionTargets{Functions: plan.program.CallTargets(value)},
+						ir.FunctionTargets{Functions: plan.program.CallTargets(expression)},
 						position,
 					)) {
 					escaped = true
@@ -614,27 +633,28 @@ func (plan *regionPlan) environmentEscapes(cells, aliases map[int]bool, bodies [
 		case ir.CallClosure:
 			// Visit the callee for evaluation effects without inspecting its target
 			// field. Calling a carrier synchronously does not retain the carrier.
-			eachOperand(value, func(operand ir.Expression) { derived(operand) })
-			targets := plan.program.ClosureTargets(value)
+			eachOperand(expression, func(operand ir.Expression) { derived(operand) })
+			targets := plan.program.ClosureTargets(expression)
 			// An async callee retains self in its frame. Unknown void calls can
 			// also be async: a promise-returning function may be used as void.
-			if derived(value.Closure) && plan.environmentCalleeEscapes(targets, value.Returns) {
+			if derived(expression.Closure) && plan.environmentCalleeEscapes(targets, expression.Returns) {
 				escaped = true
 			}
-			for position, argument := range value.Arguments {
-				if derived(argument) && (len(value.Spread) != 0 || plan.environmentCallEscapes(targets, position)) {
+			for position, argument := range expression.Arguments {
+				if derived(argument) &&
+					(len(expression.Spread) != 0 || plan.environmentCallEscapes(targets, position)) {
 					escaped = true
 				}
 			}
 			return false
 		case ir.ArrayMap, ir.ArrayVisit, ir.ArraySort, ir.ArrayReduce, ir.ArrayFrom, ir.MapForEach:
-			targets := plan.program.ClosureTargets(value)
+			targets := plan.program.ClosureTargets(expression)
 			// These runtime loops borrow the callback for the duration of the
 			// operation. Their implementation never keeps it. Other operands may
 			// be handed to user code or retained by the result, so keep them out.
 			var callback ir.Expression
 			operands := []ir.Expression{}
-			switch call := value.(type) {
+			switch call := expression.(type) {
 			case ir.ArrayMap:
 				callback = call.Callback
 				operands = append(operands, call.Array)
@@ -664,36 +684,36 @@ func (plan *regionPlan) environmentEscapes(cells, aliases map[int]bool, bodies [
 			}
 			return false
 		case ir.Defined:
-			return derived(value.Value)
+			return derived(expression.Value)
 		case ir.Narrow:
-			return derived(value.Value)
+			return derived(expression.Value)
 		case ir.Unwrap:
-			return derived(value.Value)
+			return derived(expression.Value)
 		case ir.Box:
-			return derived(value.Value)
+			return derived(expression.Value)
 		case ir.MaybeOf:
-			return derived(value.Value)
+			return derived(expression.Value)
 		case ir.Conditional:
-			derived(value.Condition)
-			left, right := derived(value.WhenTrue), derived(value.WhenNot)
+			derived(expression.Condition)
+			left, right := derived(expression.WhenTrue), derived(expression.WhenNot)
 			return left || right
 		case ir.Coalesce:
-			derived(value.Panic)
-			left, right := derived(value.Value), derived(value.Fallback)
+			derived(expression.Panic)
+			left, right := derived(expression.Value), derived(expression.Fallback)
 			return left || right
 		}
 		operands := false
-		eachOperand(value, func(operand ir.Expression) {
+		eachOperand(expression, func(operand ir.Expression) {
 			if derived(operand) {
 				operands = true
 			}
 		})
-		if operands && !consumes(value) {
+		if operands && !consumes(expression) {
 			escaped = true
 		}
 		// A consumer returns a primitive independent of its operands. Other
 		// reference results may still carry the taint (property/element reads).
-		return operands && value.Type().IsReference()
+		return operands && expression.Type().IsReference()
 	}
 	var statements func([]ir.Statement)
 	statements = func(body []ir.Statement) {
@@ -706,8 +726,8 @@ func (plan *regionPlan) environmentEscapes(cells, aliases map[int]bool, bodies [
 						plan.program.Locals[statement.Local].Captured {
 						escaped = true
 					}
-					if !aliases[statement.Local] {
-						aliases[statement.Local] = true
+					if !aliased[statement.Local] {
+						aliased[statement.Local] = true
 						changed = true
 					}
 				}
@@ -718,8 +738,8 @@ func (plan *regionPlan) environmentEscapes(cells, aliases map[int]bool, bodies [
 						plan.program.Locals[statement.Local].Captured {
 						escaped = true
 					}
-					if !aliases[statement.Local] {
-						aliases[statement.Local] = true
+					if !aliased[statement.Local] {
+						aliased[statement.Local] = true
 						changed = true
 					}
 				}
@@ -733,7 +753,9 @@ func (plan *regionPlan) environmentEscapes(cells, aliases map[int]bool, bodies [
 					}
 				})
 			}
-			walkStatement(statement, func(ir.Expression) {}, statements)
+			walkStatement(statement, func(ir.Expression) {
+				// Only the statement lists matter here: the cases above read the statement's own expressions.
+			}, statements)
 		}
 	}
 	for changed && !escaped {
@@ -746,7 +768,7 @@ func (plan *regionPlan) environmentEscapes(cells, aliases map[int]bool, bodies [
 }
 
 // Async entry keeps its carrier after the call returns. Unknown calls with a
-// non-void result outside Promise and Union cannot use the async ABI.
+// non-void result outside Promise and Union cannot use the async `ABI`.
 func (plan *regionPlan) environmentCalleeEscapes(targets ir.FunctionTargets, returns ir.Type) bool {
 	if (targets.Unknown || len(targets.Functions) == 0) &&
 		(returns == 0 || returns == ir.Promise || returns == ir.Union) {

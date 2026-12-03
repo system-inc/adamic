@@ -2,6 +2,7 @@ package native
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -116,6 +117,7 @@ func runDebugReviewProducts(test *testing.T, shard, mode int) {
 			continue
 		}
 		test.Run(filepath.Base(path), func(test *testing.T) {
+			test.Parallel()
 			directory := debugReviewProduct(test, path, mode, true)
 			buildcache.RequireArtifacts(test, directory, buildcache.Artifact{Name: "program"})
 		})
@@ -280,7 +282,7 @@ func debugSharingProduct(test *testing.T, build bool) string {
 	return debugProduct(test, debugProductInputs(
 		"debug-runtime-sharing",
 		native_runtime.Options{Debug: true, Release: true},
-	), build, func(directory string) error {
+	), build, func(directory string) (sharingError error) {
 		compiler := buildcache.GoBuildInMutated(
 			test,
 			"",
@@ -290,9 +292,14 @@ func debugSharingProduct(test *testing.T, build bool) string {
 			debugWitnessMutations,
 		)
 		root := directory
-		// The cold-cache witness stays under the unit's handed output, never HOME.
+		// The cold-cache witness stays under the unit's handed output, never `HOME`. It's the witness's scratch,
+		// never the product's, so a cache that won't go fails the build rather than ship in it.
 		cache := filepath.Join(directory, "raw-cache")
-		defer os.RemoveAll(cache)
+		defer func() {
+			if removeError := os.RemoveAll(cache); removeError != nil {
+				sharingError = errors.Join(sharingError, removeError)
+			}
+		}()
 		for _, copy := range []string{"one", "two"} {
 			entry := debugPathFixture(test, filepath.Join(root, copy))
 			timeoutContext, cancel := context.WithTimeout(context.Background(), 5*time.Minute)

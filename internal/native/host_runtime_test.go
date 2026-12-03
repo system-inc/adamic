@@ -30,16 +30,16 @@ func hostBuild(test *testing.T, source, output, directory string, options native
 	if writeError := os.WriteFile(main, []byte(source), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
-	args := append(native_runtime.Flags(options), "-I", filepath.Dir(library), "-o", output, main)
-	args = append(args, native_runtime.RuntimeLinkFlags(library)...)
-	args = append(args, "-lm")
-	if out, combinedOutputError := exec.Command("clang", args...).CombinedOutput(); combinedOutputError != nil {
+	arguments := append(native_runtime.Flags(options), "-I", filepath.Dir(library), "-o", output, main)
+	arguments = append(arguments, native_runtime.RuntimeLinkFlags(library)...)
+	arguments = append(arguments, "-lm")
+	if out, combinedOutputError := exec.Command("clang", arguments...).CombinedOutput(); combinedOutputError != nil {
 		test.Fatalf("clang: %v\n%s", combinedOutputError, out)
 	}
 }
-func hostRun(test *testing.T, env []string, program string, args ...string) leakcheck.Run {
+func hostRun(test *testing.T, env []string, program string, arguments ...string) leakcheck.Run {
 	test.Helper()
-	command := exec.Command(program, args...)
+	command := exec.Command(program, arguments...)
 	command.Env = append(
 		os.Environ(),
 		"ASAN_OPTIONS=detect_leaks=0",
@@ -52,7 +52,8 @@ func hostRun(test *testing.T, env []string, program string, args ...string) leak
 	if filepath.Base(program) != "node" {
 		command.Args[0] = "forged-argv-zero"
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	for _, value := range env {
@@ -168,15 +169,15 @@ func runHostRuntimeContracts(test *testing.T, options native_runtime.Options) {
 	for _, mode := range modes {
 		// Not parallel: modes share filesystem fixtures, including directory mutations.
 		test.Run(fmt.Sprintf("sanitized=%t/%s", options.Sanitize, mode), func(test *testing.T) {
-			args := []string{mode}
+			arguments := []string{mode}
 			if mode == "exit" {
-				args = append(args, "2")
+				arguments = append(arguments, "2")
 			}
 			if mode == "identity" {
-				args = append(args, "--prof", "héllo 🌍", "")
+				arguments = append(arguments, "--prof", "héllo 🌍", "")
 			}
-			truth := hostRun(test, env, "node", append([]string{oracle}, args...)...)
-			got := hostRun(test, env, binary, args...)
+			truth := hostRun(test, env, "node", append([]string{oracle}, arguments...)...)
+			got := hostRun(test, env, binary, arguments...)
 			if got.ExitCode != truth.ExitCode ||
 				!bytes.Equal(got.Stdout, truth.Stdout) ||
 				!bytes.Equal(got.Stderr, truth.Stderr) {
@@ -187,9 +188,9 @@ func runHostRuntimeContracts(test *testing.T, options native_runtime.Options) {
 					C:         source,
 					Sanitized: binary,
 					Counted:   filepath.Join(test.TempDir(), "counted"),
-					Arguments: func() []string { return args },
-					Execute: func(extra []string, name string, args ...string) leakcheck.Run {
-						return hostRun(test, append(env, extra...), name, args...)
+					Arguments: func() []string { return arguments },
+					Execute: func(extra []string, name string, commandArguments ...string) leakcheck.Run {
+						return hostRun(test, append(env, extra...), name, commandArguments...)
 					},
 				})
 				if checkError != nil || report != "" {
@@ -208,13 +209,13 @@ func runHostRuntimeContracts(test *testing.T, options native_runtime.Options) {
 		}
 	}
 	for _, mode := range []string{"output", "exit"} {
-		args := []string{mode}
+		arguments := []string{mode}
 		if mode == "exit" {
-			args = append(args, "2")
+			arguments = append(arguments, "2")
 		}
 		mergedEnvironment := append(append([]string{}, env...), "HOST_MERGE=1")
-		truth := hostRun(test, mergedEnvironment, "node", append([]string{oracle}, args...)...)
-		got := hostRun(test, mergedEnvironment, binary, args...)
+		truth := hostRun(test, mergedEnvironment, "node", append([]string{oracle}, arguments...)...)
+		got := hostRun(test, mergedEnvironment, binary, arguments...)
 		if got.ExitCode != truth.ExitCode || !bytes.Equal(got.Stdout, truth.Stdout) || len(got.Stderr) != 0 {
 			test.Fatalf("merged streams %s: native %+v Node %+v", mode, got, truth)
 		}
@@ -316,15 +317,15 @@ func runHostRuntimeMutant(test *testing.T, index int) {
 	runtime := hostMutant(test, mutation.file, mutation.before, mutation.after)
 	binary := filepath.Join(dir, fmt.Sprintf("mutant-%d", index))
 	hostBuild(test, source, binary, runtime, native_runtime.Options{Sanitize: true})
-	args := []string{mutation.mode}
+	arguments := []string{mutation.mode}
 	if mutation.mode == "exit" {
-		args = append(args, "2")
+		arguments = append(arguments, "2")
 	}
 	if mutation.mode == "identity" {
-		args = append(args, "--prof", "héllo 🌍", "")
+		arguments = append(arguments, "--prof", "héllo 🌍", "")
 	}
-	truth := hostRun(test, env, "node", append([]string{oracle}, args...)...)
-	got := hostRun(test, env, binary, args...)
+	truth := hostRun(test, env, "node", append([]string{oracle}, arguments...)...)
+	got := hostRun(test, env, binary, arguments...)
 	if got.ExitCode != truth.ExitCode || !bytes.Equal(got.Stderr, truth.Stderr) {
 		test.Fatalf("mutant failed outside stdout comparison: %+v, Node %+v", got, truth)
 	}

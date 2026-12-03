@@ -214,7 +214,7 @@ func rawStoreFunctionName(decl *ast.FuncDecl) string {
 }
 
 // rawStoreSlotStore says text stores a reference through a slot: one of rawStorePrefixes, not
-// followed by NULL, since a NULL store holds nothing.
+// followed by `NULL`, since a `NULL` store holds nothing.
 func rawStoreSlotStore(text string) bool {
 	for _, prefix := range rawStorePrefixes {
 		for rest := text; ; {

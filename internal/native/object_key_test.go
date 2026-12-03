@@ -310,9 +310,9 @@ func TestObjectKeyMovesWithEachInput(test *testing.T) {
 			true,
 		},
 	} {
-		// The rows run one at a time: each is a whole build, and seven at once beside the package's other parallel
-		// tests passed a runner's memory share (internal/native#14/33 on Adam, killed past 4.1 GB where it peaked at
-		// 2.5 GB).
+		// Not parallel: the runner's memory. Each row is a whole build, and seven at once beside the package's other
+		// parallel tests passed a runner's memory share (internal/native#14/33 on Adam, killed past 4.1 GB where it
+		// peaked at 2.5 GB).
 		test.Run(row.name, func(test *testing.T) {
 			keyed := objectKeyBuild(
 				test,
@@ -661,7 +661,7 @@ func TestObjectKeyHoldsEveryColumn(test *testing.T) {
 		name    string
 		options native_runtime.Options
 	}{{"release", native_runtime.Options{}}, {"debug", native_runtime.Options{Debug: true}}} {
-		// One build at a time, for MovesWithEachInput's reason.
+		// Not parallel: the runner's memory, for MovesWithEachInput's reason: each subtest is a whole build.
 		test.Run(build.name, func(test *testing.T) {
 			library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(
 				"",
@@ -829,6 +829,7 @@ func TestObjectCacheHitIsTheUncachedBinary(test *testing.T) {
 		{"debug", native_runtime.Options{Debug: true}},
 		{"sanitized", native_runtime.Options{Sanitize: true}},
 	} {
+		// Not parallel: objectCacheBuild names each build's log with test.Setenv.
 		test.Run(build.name, func(test *testing.T) {
 			library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(
 				"",

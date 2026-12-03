@@ -9,7 +9,10 @@ func init() { checkedViewReadAdapter = readUnionViewAt }
 
 // Registration alone is not admission. Each handled read carries a complete
 // contract and runs the selector before returning any payload to its caller.
-func readUnionViewAt(emitter *emitter, property ir.Property, object string) (string, bool) {
+// evaluated is the receiver already evaluated, or empty for property.Object to be evaluated here.
+//
+// Mutates: emitter is the emitter this read writes its C to, whose declarations take the union headers it includes.
+func readUnionViewAt(emitter *emitter, property ir.Property, evaluated string) (string, bool) {
 	id := property.ViewContract
 	if id <= 0 || int(id) > len(emitter.program.ViewContracts) {
 		return "", false
@@ -30,6 +33,7 @@ func readUnionViewAt(emitter *emitter, property ir.Property, object string) (str
 	}
 	emitter.declarations = append(emitter.declarations, "#include \"view_unions_mixed.h\"")
 	emitter.declarations = append(emitter.declarations, "#include \"view_callables_contract.h\"")
+	object := evaluated
 	if object == "" {
 		object = emitter.value(property.Object)
 	}

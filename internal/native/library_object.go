@@ -75,5 +75,6 @@ func (nativeEmitter *emitter) objectCall(call ir.ObjectCall) string {
 		}
 		return nativeEmitter.own(ir.Object, fmt.Sprintf("adamic_retain(%s)", arguments[0]))
 	}
+	// Invariant: lowering makes an ir.ObjectCall only for the Object methods this switch names.
 	panic("native: unknown Object method")
 }

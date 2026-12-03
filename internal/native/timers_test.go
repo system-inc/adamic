@@ -27,16 +27,17 @@ func timerHarness(test *testing.T) string {
 	}
 	return string(source)
 }
-func timerRun(environment []string, name string, args ...string) leakcheck.Run {
-	run, _ := timerRunWithin(15*time.Second, environment, name, args...)
+func timerRun(environment []string, name string, arguments ...string) leakcheck.Run {
+	run, _ := timerRunWithin(15*time.Second, environment, name, arguments...)
 	return run
 }
-func timerRunWithin(limit time.Duration, environment []string, name string, args ...string) (leakcheck.Run, bool) {
+func timerRunWithin(limit time.Duration, environment []string, name string, arguments ...string) (leakcheck.Run, bool) {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
-	command := exec.CommandContext(timeoutContext, name, args...)
+	command := exec.CommandContext(timeoutContext, name, arguments...)
 	command.Env = append(os.Environ(), environment...)
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := command.Run()
 	exit := 0
@@ -64,7 +65,7 @@ func timerNode(test *testing.T, mode string) []byte {
 
 func timerNodeRun(test *testing.T, mode string, formatted bool) leakcheck.Run {
 	test.Helper()
-	args := []string{}
+	nodeArguments := []string{}
 	if formatted {
 		// The unchanged house oracle reports uncaught errors exactly as
 		// adamic_uncaught: one panic line and exit 70 (raw Node exits 1).
@@ -72,12 +73,12 @@ func timerNodeRun(test *testing.T, mode string, formatted bool) leakcheck.Run {
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)
 		}
-		args = append(args, "--import", runtime)
+		nodeArguments = append(nodeArguments, "--import", runtime)
 	}
-	args = append(args, "--input-type=commonjs", "-e",
+	nodeArguments = append(nodeArguments, "--input-type=commonjs", "-e",
 		`require('node:vm').runInThisContext(require('node:fs').readFileSync(process.argv[1], 'utf8'))`,
 		"testdata/timers/oracle.a", mode)
-	return timerRun(nil, "node", args...)
+	return timerRun(nil, "node", nodeArguments...)
 }
 
 const timerPhaseDeadline = 3 * time.Second
@@ -171,6 +172,7 @@ func TestTimersAgainstNode(test *testing.T) {
 		"host",
 	} {
 		test.Run(mode, func(test *testing.T) {
+			test.Parallel()
 			run := timerRun(
 				[]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"},
 				binary,
@@ -232,102 +234,14 @@ func timerBuildBare(code, output string, options native_runtime.Options, library
 	if writeError := os.WriteFile(source, []byte(code), 0o600); writeError != nil {
 		return writeError
 	}
-	args := append(native.LinkFlags(options), "-I", filepath.Dir(library), "-o", output, source)
-	args = append(args, native_runtime.RuntimeLinkFlags(library)...)
-	args = append(args, "-lm")
-	result, combinedOutputError := exec.Command("clang", args...).CombinedOutput()
+	arguments := append(native.LinkFlags(options), "-I", filepath.Dir(library), "-o", output, source)
+	arguments = append(arguments, native_runtime.RuntimeLinkFlags(library)...)
+	arguments = append(arguments, "-lm")
+	result, combinedOutputError := exec.Command("clang", arguments...).CombinedOutput()
 	if combinedOutputError != nil {
 		return fmt.Errorf("mutant must compile: %w\n%s", combinedOutputError, result)
 	}
 	return nil
-}
-
-// timerMutantTwice builds one mutant runtime, then links its sanitized probe into two output directories.
-// RuntimeLibrary already maps the runtime directory; the pin varies the probe's build and output directories.
-func timerMutantTwice(test *testing.T, bare bool) ([]byte, []byte) {
-	test.Helper()
-	mutation := timerMutations[5]
-	if mutation.name != "unref-ignored" {
-		test.Fatalf("timerMutations[5] is %s, want unref-ignored", mutation.name)
-	}
-	options := native_runtime.Options{Sanitize: true, Count: true}
-	runtime := timerMutant(test, mutation.file, mutation.before, mutation.after)
-	library, runtimeLibraryError := native_runtime.RuntimeLibrary(runtime.directory, options)
-	if runtimeLibraryError != nil {
-		test.Fatal(runtimeLibraryError)
-	}
-	build := native.BuildWithRuntime
-	if bare {
-		build = timerBuildBare
-	}
-	code := timerHarness(test)
-	var built [2][]byte
-	for index := range built {
-		output := filepath.Join(test.TempDir(), "probe")
-		if buildError := build(code, output, options, library); buildError != nil {
-			test.Fatal(buildError)
-		}
-		data, readError := os.ReadFile(output)
-		if readError != nil {
-			test.Fatal(readError)
-		}
-		built[index] = data
-	}
-	return built[0], built[1]
-}
-
-func TestTimerMutantProductIsReproducible(test *testing.T) {
-	test.Parallel()
-	first, second := timerMutantTwice(test, false)
-	if !bytes.Equal(first, second) {
-		test.Fatalf(
-			"one mutant built in two directories differs (%d and %d bytes): a path reached the binary",
-			len(first),
-			len(second),
-		)
-	}
-}
-
-func TestTimerMutantProductPinCatchesBareClang(test *testing.T) {
-	test.Parallel()
-	first, second := timerMutantTwice(test, true)
-	if bytes.Equal(first, second) {
-		test.Fatal("the bare-clang build matched across directories, so the reproducibility pin proves nothing")
-	}
-}
-
-func timerMutant(test *testing.T, file, before, after string) timerRuntime {
-	test.Helper()
-	runtime := timerRuntime{test.TempDir()}
-	// Reads: internal/native_runtime/c/*
-	entries, readDirectoryError := os.ReadDir("../native_runtime/c")
-	if readDirectoryError != nil {
-		test.Fatal(readDirectoryError)
-	}
-	found := false
-	for _, entry := range entries {
-		if entry.IsDir() || (filepath.Ext(entry.Name()) != ".h" && filepath.Ext(entry.Name()) != ".c") {
-			continue
-		}
-		data, readError := os.ReadFile(filepath.Join("../native_runtime/c", entry.Name()))
-		if readError != nil {
-			test.Fatal(readError)
-		}
-		if entry.Name() == file {
-			if strings.Count(string(data), before) != 1 {
-				test.Fatalf("mutation must name one site: %s %q", file, before)
-			}
-			data = []byte(strings.Replace(string(data), before, after, 1))
-			found = true
-		}
-		if writeError := os.WriteFile(filepath.Join(runtime.directory, entry.Name()), data, 0o600); writeError != nil {
-			test.Fatal(writeError)
-		}
-	}
-	if !found {
-		test.Fatalf("missing mutation file %s", file)
-	}
-	return runtime
 }
 
 type timerMutation struct{ name, mode, file, before, after, caught string }
@@ -418,10 +332,99 @@ var timerMutations = []timerMutation{
 	},
 }
 
+// timerMutantTwice builds one mutant runtime, then links its sanitized probe into two output directories.
+// RuntimeLibrary already maps the runtime directory; the pin varies the probe's build and output directories.
+func timerMutantTwice(test *testing.T, bare bool) ([]byte, []byte) {
+	test.Helper()
+	mutation := timerMutations[5]
+	if mutation.name != "unref-ignored" {
+		test.Fatalf("timerMutations[5] is %s, want unref-ignored", mutation.name)
+	}
+	options := native_runtime.Options{Sanitize: true, Count: true}
+	runtime := timerMutant(test, mutation.file, mutation.before, mutation.after)
+	library, runtimeLibraryError := native_runtime.RuntimeLibrary(runtime.directory, options)
+	if runtimeLibraryError != nil {
+		test.Fatal(runtimeLibraryError)
+	}
+	build := native.BuildWithRuntime
+	if bare {
+		build = timerBuildBare
+	}
+	code := timerHarness(test)
+	var built [2][]byte
+	for index := range built {
+		output := filepath.Join(test.TempDir(), "probe")
+		if buildError := build(code, output, options, library); buildError != nil {
+			test.Fatal(buildError)
+		}
+		data, readError := os.ReadFile(output)
+		if readError != nil {
+			test.Fatal(readError)
+		}
+		built[index] = data
+	}
+	return built[0], built[1]
+}
+
+func TestTimerMutantProductIsReproducible(test *testing.T) {
+	test.Parallel()
+	first, second := timerMutantTwice(test, false)
+	if !bytes.Equal(first, second) {
+		test.Fatalf(
+			"one mutant built in two directories differs (%d and %d bytes): a path reached the binary",
+			len(first),
+			len(second),
+		)
+	}
+}
+
+func TestTimerMutantProductPinCatchesBareClang(test *testing.T) {
+	test.Parallel()
+	first, second := timerMutantTwice(test, true)
+	if bytes.Equal(first, second) {
+		test.Fatal("the bare-clang build matched across directories, so the reproducibility pin proves nothing")
+	}
+}
+
+func timerMutant(test *testing.T, file, before, after string) timerRuntime {
+	test.Helper()
+	runtime := timerRuntime{test.TempDir()}
+	// Reads: internal/native_runtime/c/*
+	entries, readDirectoryError := os.ReadDir("../native_runtime/c")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
+	}
+	found := false
+	for _, entry := range entries {
+		if entry.IsDir() || (filepath.Ext(entry.Name()) != ".h" && filepath.Ext(entry.Name()) != ".c") {
+			continue
+		}
+		data, readError := os.ReadFile(filepath.Join("../native_runtime/c", entry.Name()))
+		if readError != nil {
+			test.Fatal(readError)
+		}
+		if entry.Name() == file {
+			if strings.Count(string(data), before) != 1 {
+				test.Fatalf("mutation must name one site: %s %q", file, before)
+			}
+			data = []byte(strings.Replace(string(data), before, after, 1))
+			found = true
+		}
+		if writeError := os.WriteFile(filepath.Join(runtime.directory, entry.Name()), data, 0o600); writeError != nil {
+			test.Fatal(writeError)
+		}
+	}
+	if !found {
+		test.Fatalf("missing mutation file %s", file)
+	}
+	return runtime
+}
+
 func TestTimerMutants(test *testing.T) {
 	test.Parallel()
 	for _, mutant := range timerMutations {
 		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			binary := timerProduct(test, "mutant-"+mutant.name, native_runtime.Options{Sanitize: true, Count: true})
 			if mutant.caught == "deadline" {
 				run, expired := timerRunWithin(

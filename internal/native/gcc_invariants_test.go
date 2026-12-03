@@ -43,7 +43,7 @@ int main(int argc,char **argv){
 	// A new collator's compare read as a value (#9tw2b9z): lowering admits it only off the new expression
 	// itself, so anything else reaching adamic_intl_collator_compare is a compiler bug, stopped by name
 	// rather than retaining another shape's slot (Runtime's ruling (b)). The control reads a real
-	// collator's compare, then hands it NULL; the guard-removal mutant dereferences it, UBSan's witness.
+	// collator's compare, then hands it `NULL`; the guard-removal mutant dereferences it, UBSan's witness.
 	"Collator": {
 		"library_intl.c",
 		"if (collator == NULL || collator->shape != &collator_shape || strcmp(collator_names[collator_compare_slot], \"#compare\") != 0) { adamic_invariant(\"compare read off something other than a new collator\"); }",
@@ -144,7 +144,7 @@ func gccInvariantProduct(test *testing.T, kind string) string {
 		return nil
 	})
 }
-func checkGCCInvariant(test *testing.T, kind string, mutant bool) {
+func checkGccInvariant(test *testing.T, kind string, mutant bool) {
 	test.Helper()
 	variant := "control"
 	if mutant {
@@ -191,27 +191,27 @@ func TestProduct_GCCInvariantCollator(test *testing.T) {
 }
 func TestGCCInvariantCollator(test *testing.T) {
 	test.Parallel()
-	checkGCCInvariant(test, "Collator", false)
+	checkGccInvariant(test, "Collator", false)
 }
 func TestGCCInvariantCollatorMutant(test *testing.T) {
 	test.Parallel()
-	checkGCCInvariant(test, "Collator", true)
+	checkGccInvariant(test, "Collator", true)
 }
-func TestGCCInvariantDTOA(test *testing.T) { test.Parallel(); checkGCCInvariant(test, "DTOA", false) }
+func TestGCCInvariantDTOA(test *testing.T) { test.Parallel(); checkGccInvariant(test, "DTOA", false) }
 func TestGCCInvariantReduction(test *testing.T) {
 	test.Parallel()
-	checkGCCInvariant(test, "Reduction", false)
+	checkGccInvariant(test, "Reduction", false)
 }
-func TestGCCInvariantMap(test *testing.T) { test.Parallel(); checkGCCInvariant(test, "Map", false) }
+func TestGCCInvariantMap(test *testing.T) { test.Parallel(); checkGccInvariant(test, "Map", false) }
 func TestGCCInvariantDTOAMutant(test *testing.T) {
 	test.Parallel()
-	checkGCCInvariant(test, "DTOA", true)
+	checkGccInvariant(test, "DTOA", true)
 }
 func TestGCCInvariantReductionMutant(test *testing.T) {
 	test.Parallel()
-	checkGCCInvariant(test, "Reduction", true)
+	checkGccInvariant(test, "Reduction", true)
 }
 func TestGCCInvariantMapMutant(test *testing.T) {
 	test.Parallel()
-	checkGCCInvariant(test, "Map", true)
+	checkGccInvariant(test, "Map", true)
 }

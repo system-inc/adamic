@@ -23,6 +23,7 @@ func TestRetainReleaseInliningBoundary(test *testing.T) {
 		{"thread", native_runtime.Options{ThreadSanitize: true}},
 	} {
 		test.Run(profile.name, func(test *testing.T) {
+			test.Parallel()
 			directory := test.TempDir()
 			files, flags, compiler, _, runtimeInputsError := native_runtime.RuntimeInputs("", profile.options, nil)
 			if runtimeInputsError != nil {

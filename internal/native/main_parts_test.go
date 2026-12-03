@@ -125,7 +125,8 @@ func runMainParts(test *testing.T, source string) mainPartsRun {
 		// A program an uncaught error ends lets nothing go, as any panic; main's leaks are the oracle's.
 		command.Env = append(command.Environ(), "ASAN_OPTIONS=detect_leaks=0")
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := command.Run()
 	var exit *exec.ExitError

@@ -59,7 +59,12 @@ func TestRecordMemberHeapReadsMatchNode(test *testing.T) {
 		if function.Name != "record_declared_member" {
 			continue
 		}
-		if narrow, ok := function.Body[len(function.Body)-1].(ir.Return).Value.(ir.Narrow); ok && narrow.Checked {
+		last := function.Body[len(function.Body)-1]
+		returned, isReturn := last.(ir.Return)
+		if !isReturn {
+			test.Fatalf("record_declared_member ends with a %T, not a return", last)
+		}
+		if narrow, ok := returned.Value.(ir.Narrow); ok && narrow.Checked {
 			arms[narrow.To] = true
 		}
 	}
@@ -183,7 +188,8 @@ func recordMemberHeapRun(test *testing.T, code string) (string, string, int, str
 	}
 	command := exec.Command(binary)
 	command.Env = append(os.Environ(), "UBSAN_OPTIONS=halt_on_error=1")
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := command.Run()
 	exit := 0

@@ -33,7 +33,8 @@ static void item(adamic_array *array,size_t i) {show(array==NULL?NULL:array->ele
 // Native and wasm exercise the public constructor, not the parser test seam.
 func constructorArchiveNode(test *testing.T, options native_runtime.Options, family string) {
 	test.Helper()
-	var builder, js strings.Builder
+	var builder strings.Builder
+	var js strings.Builder
 	if family == "splitSource" {
 		// Split linking needs a cross-unit call, independently of the larger
 		// ownership witness. Its arguments are counted and released by make.

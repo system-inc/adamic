@@ -14,7 +14,7 @@ import (
 // Not parallel: test.Setenv changes the process environment variable WASI_SYSROOT.
 func TestWASIHostTargetRefusals(test *testing.T) {
 	// This is a lexer/public-boundary unit: every Build must refuse before clang.
-	// Isolate it from the SDK version probe, tested separately and by the real WASI gate: a stand-in clang beside the
+	// Isolate it from the SDK version probe, tested separately and by the real `WASI` gate: a stand-in clang beside the
 	// sysroot reports the pinned release's version (native_runtime's wasiClangVersion) and runs nothing else.
 	sdk := test.TempDir()
 	sysroot := filepath.Join(sdk, "share", "wasi-sysroot")
@@ -34,6 +34,8 @@ func TestWASIHostTargetRefusals(test *testing.T) {
 	test.Setenv("WASI_SYSROOT", sysroot)
 	for name, want := range wasiHostRefusals {
 		test.Run(name, func(test *testing.T) {
+			// The parent's `WASI_SYSROOT` stays set until every subtest ends, and each only reads it.
+			test.Parallel()
 			source := "void example(void) { " + name + "(); }"
 			var refused *TargetRefused
 			if validateBuildError := validateBuild(
@@ -43,12 +45,12 @@ func TestWASIHostTargetRefusals(test *testing.T) {
 				test.Fatalf("want %v, got %v", want, validateBuildError)
 			}
 			output := filepath.Join(test.TempDir(), "refused.wasm")
-			for _, err := range []error{
+			for _, buildError := range []error{
 				Build(source, output, native_runtime.Options{Target: "wasm32-wasi"}),
 				BuildFlags(source, output, native_runtime.Options{Target: "wasm32-wasi"}, nil),
 			} {
-				if !errors.As(err, &refused) || *refused != want {
-					test.Fatalf("public build boundary lost refusal: %v", err)
+				if !errors.As(buildError, &refused) || *refused != want {
+					test.Fatalf("public build boundary lost refusal: %v", buildError)
 				}
 			}
 

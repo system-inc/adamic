@@ -68,11 +68,11 @@ func regexpGlobalSymbols(output string, archive bool) (map[string]regexpMemberSy
 	return members, nil
 }
 
-func regexpClosureTool(test testing.TB, tool string, args ...string) string {
+func regexpClosureTool(test testing.TB, tool string, arguments ...string) string {
 	test.Helper()
-	output, outputError := toolchain.Command(tool, args...).Output()
+	output, outputError := toolchain.Command(tool, arguments...).Output()
 	if outputError != nil {
-		test.Fatalf("%s %v: %v", tool, args, outputError)
+		test.Fatalf("%s %v: %v", tool, arguments, outputError)
 	}
 	return strings.TrimSpace(string(output))
 }
@@ -184,7 +184,8 @@ func regexpWitnessClosureInventory(test testing.TB) string {
 				inventory.Sources = append(inventory.Sources, file.Name)
 			}
 		}
-		var omitted, mutated []native_runtime.RuntimeFile
+		var omitted []native_runtime.RuntimeFile
+		var mutated []native_runtime.RuntimeFile
 		for _, file := range files {
 			if strings.HasSuffix(file.Name, ".h") {
 				omitted = append(omitted, file)
@@ -241,16 +242,16 @@ func regexpWitnessClosureInventory(test testing.TB) string {
 		inventory.MutatedWeak = scanArchive(archive)["weak.c"]
 		var librarySymbols []map[string]regexpMemberSymbols
 		for _, path := range libraries {
-			args := []string{"-g", "-P", "--defined-only", path}
+			arguments := []string{"-g", "-P", "--defined-only", path}
 			if strings.HasSuffix(path, ".so.6") || strings.HasSuffix(path, ".so.0") {
-				args = append([]string{"-D"}, args...)
+				arguments = append([]string{"-D"}, arguments...)
 			}
 			// -A gives static archives member labels, unlike dynamic shared libraries.
 			archive := strings.HasSuffix(path, ".a")
 			if archive {
-				args = append([]string{"-A"}, args...)
+				arguments = append([]string{"-A"}, arguments...)
 			}
-			symbols, regexpGlobalSymbolsError := regexpGlobalSymbols(regexpClosureTool(test, "nm", args...), archive)
+			symbols, regexpGlobalSymbolsError := regexpGlobalSymbols(regexpClosureTool(test, "nm", arguments...), archive)
 			if regexpGlobalSymbolsError != nil {
 				return regexpGlobalSymbolsError
 			}
@@ -275,7 +276,7 @@ func regexpWitnessClosureBytes(
 			inventory.External = append(inventory.External, member.Defined...)
 		}
 	}
-	// GNU ld synthesizes these ASan boundaries, rather than runtime C sources.
+	// `GNU` ld synthesizes these ASan boundaries, rather than runtime C sources.
 	inventory.External = append(inventory.External, "__start_asan_globals", "__stop_asan_globals")
 	slices.Sort(inventory.External)
 	inventory.External = slices.Compact(inventory.External)

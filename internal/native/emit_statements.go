@@ -164,6 +164,7 @@ func (nativeEmitter *emitter) statement(statement ir.Statement) {
 				(sum.Operator != ir.Add && sum.Operator != ir.Subtract) ||
 				!isRead ||
 				read.Local != statement.Local {
+				// Invariant: lower/counters.go makes a counter only of a local whose one write is its step.
 				panic(fmt.Sprintf(
 					"native: compiler bug: counter %s written other than by a step",
 					nativeEmitter.program.Locals[statement.Local].Name,
@@ -329,6 +330,7 @@ func (nativeEmitter *emitter) statement(statement ir.Statement) {
 			}
 		}
 		if current == nil {
+			// Invariant: lowering accepts an unlabeled continue only inside a loop of its own function.
 			panic("native: continue outside a loop")
 		}
 		current.continued = true
@@ -340,17 +342,19 @@ func (nativeEmitter *emitter) statement(statement ir.Statement) {
 	case ir.Try:
 		nativeEmitter.tryStatement(statement)
 	default:
-		// Lowering only produces statements this switch knows. Reaching this is a compiler bug.
+		// Invariant: lowering only produces statements this switch knows. Reaching this is a compiler bug.
 		panic(fmt.Sprintf("native: no C for %T", statement))
 	}
 }
 
-// writeProperty writes value into object's field, both already evaluated, as object.name = value does:
-// through a checked view, the write is checked and a scalar going into a union slot is boxed. holds
-// are what a caller's aside owns, let go too if the write throws.
-func (nativeEmitter *emitter) writeProperty(statement ir.SetProperty, object, value string, holds ...string) {
+// writeProperty writes value into receiver's field, both already evaluated, as receiver.name = value
+// does: through a checked view, the write is checked and a scalar going into a union slot is boxed.
+// An array's fields live on its metadata object. holds are what a caller's aside owns, let go too if
+// the write throws.
+func (nativeEmitter *emitter) writeProperty(statement ir.SetProperty, receiver, value string, holds ...string) {
+	object := receiver
 	if statement.Object.Type() == ir.Array {
-		object = nativeEmitter.snapshot(ir.Object, "("+object+")->metadata")
+		object = nativeEmitter.snapshot(ir.Object, "("+receiver+")->metadata")
 	}
 	// The object may be undefined where the checker narrowed it away and a call since put it back
 	// (ir.Defined): JavaScript throws at the write, after the value, and so does this.

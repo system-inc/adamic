@@ -32,7 +32,8 @@ func programCoreRun(environment []string, command string, arguments ...string) l
 	defer cancel()
 	process := exec.CommandContext(timeoutContext, command, arguments...)
 	process.Env = append(os.Environ(), environment...)
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	process.Stdout, process.Stderr = &stdout, &stderr
 	runError := process.Run()
 	exit := 0

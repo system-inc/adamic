@@ -6,13 +6,17 @@ import (
 )
 
 // A structural view observes an honest unset, but a present payload still passes
-// the existing physical-kind check. The cached slot may belong to a static parent.
-func (nativeEmitter *emitter) placeholderViewField(property ir.Property, object string) string {
+// the existing physical-kind check. The cached slot may belong to a static parent. evaluated is the
+// receiver already evaluated, or empty for property.Object to be evaluated here.
+func (nativeEmitter *emitter) placeholderViewField(property ir.Property, evaluated string) string {
 	if property.Of != ir.Union {
+		// Invariant: only a placeholder field's read is Unset, and lowering's typeOfSymbol stores every
+		// placeholder field as a Union (placeholderStorage).
 		panic("compiler bug: placeholder view has untagged storage")
 	}
 	present := property.UnsetType
 	optional, absent := property.Optional, property.Absent
+	object := evaluated
 	if object == "" {
 		object = nativeEmitter.value(property.Object)
 	}
@@ -104,11 +108,4 @@ func (nativeEmitter *emitter) placeholderViewField(property ir.Property, object 
 	}
 	nativeEmitter.hold(result)
 	return result
-}
-
-func zeroPlaceholder(of ir.Type) string {
-	if of.IsMaybe() {
-		return zero(of)
-	}
-	return "NULL"
 }

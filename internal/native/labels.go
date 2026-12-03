@@ -42,6 +42,8 @@ func (nativeEmitter *emitter) labeledJump(name string, continued bool) {
 		label, depth := target.breakLabel, target.depth
 		if continued {
 			if target.iteration == nil {
+				// Invariant: JavaScript lets a labeled continue name only a loop's label, and the loop's
+				// emitter gives that label its iteration through linkLabels.
 				panic("native: labeled continue without an iteration")
 			}
 			target.iteration.continued = true
@@ -54,5 +56,6 @@ func (nativeEmitter *emitter) labeledJump(name string, continued bool) {
 		nativeEmitter.line("goto %s;", label)
 		return
 	}
+	// Invariant: lowering resolves every labeled break and continue to a label that encloses it.
 	panic("native: unknown label " + name)
 }

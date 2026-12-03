@@ -21,12 +21,13 @@ func staticsSteadySource(test *testing.T, file string) string {
 	return string(source)
 }
 
-func staticsSteadyPatch(test *testing.T, source *string, old, changed string) {
+// staticsSteadyPatch is source with old, which it must hold exactly once, changed.
+func staticsSteadyPatch(test *testing.T, source, old, changed string) string {
 	test.Helper()
-	if strings.Count(*source, old) != 1 {
+	if strings.Count(source, old) != 1 {
 		test.Fatalf("missing or ambiguous steady race seam: %q", old)
 	}
-	*source = strings.Replace(*source, old, changed, 1)
+	return strings.Replace(source, old, changed, 1)
 }
 
 func staticsNormalizationRaceLibrary(test *testing.T, kind, old, mutant string, unsafe bool) (string, string) {
@@ -35,13 +36,15 @@ func staticsNormalizationRaceLibrary(test *testing.T, kind, old, mutant string, 
 	changed := source
 	// Gate the real write and every corresponding cache-hit read. Identical inputs
 	// avoid corrupting normalization output before TSan can diagnose the mutant.
-	staticsSteadyPatch(
+	changed = staticsSteadyPatch(
 		test,
-		&changed,
+		changed,
 		"#include \"adamic.h\"",
 		"#include \"adamic.h\"\nextern void adamic_test_normalization_before(void);\nextern void adamic_test_normalization_after(void);",
 	)
-	var declaration, write, hit string
+	var declaration string
+	var write string
+	var hit string
 	switch kind {
 	case "normalization_classes":
 		declaration = "static _Thread_local uint8_t cached_classes[64];"
@@ -58,8 +61,8 @@ func staticsNormalizationRaceLibrary(test *testing.T, kind, old, mutant string, 
 	default:
 		test.Fatalf("unknown normalization gate: %s", kind)
 	}
-	staticsSteadyPatch(test, &changed, declaration, declaration+"\n\tadamic_test_normalization_before();")
-	staticsSteadyPatch(test, &changed, write, write+"\n\tadamic_test_normalization_after();")
+	changed = staticsSteadyPatch(test, changed, declaration, declaration+"\n\tadamic_test_normalization_before();")
+	changed = staticsSteadyPatch(test, changed, write, write+"\n\tadamic_test_normalization_after();")
 	// Keep the read before the release hook, also on the global pair-cache hit.
 	expression := strings.TrimSuffix(strings.TrimPrefix(hit, "return "), ";")
 	resultType := "uint32_t"
@@ -69,14 +72,14 @@ func staticsNormalizationRaceLibrary(test *testing.T, kind, old, mutant string, 
 	if kind == "normalization_mappings" {
 		resultType = "const normalize_mapping *"
 	}
-	staticsSteadyPatch(
+	changed = staticsSteadyPatch(
 		test,
-		&changed,
+		changed,
 		hit,
 		resultType+" result = "+expression+";\n\t\tadamic_test_normalization_after();\n\t\treturn result;",
 	)
 	if unsafe {
-		staticsSteadyPatch(test, &changed, old, mutant)
+		changed = staticsSteadyPatch(test, changed, old, mutant)
 	}
 	return staticsRaceLibrary(test, "normalize.c", source, changed)
 }
@@ -85,16 +88,21 @@ func staticsExitRaceLibrary(test *testing.T, mutant bool) (string, string) {
 	test.Helper()
 	source := staticsSteadySource(test, "adamic.c")
 	changed := source
-	staticsSteadyPatch(
+	changed = staticsSteadyPatch(
 		test,
-		&changed,
+		changed,
 		"static void buffer(const char *bytes, size_t length) {",
 		"extern void adamic_test_exit_writer(void);\n\nstatic void buffer(const char *bytes, size_t length) {",
 	)
-	staticsSteadyPatch(test, &changed, "output_used += length;", "output_used += length;\n\tadamic_test_exit_writer();")
-	staticsSteadyPatch(
+	changed = staticsSteadyPatch(
 		test,
-		&changed,
+		changed,
+		"output_used += length;",
+		"output_used += length;\n\tadamic_test_exit_writer();",
+	)
+	changed = staticsSteadyPatch(
+		test,
+		changed,
 		"static void finish(void) {",
 		"extern void adamic_test_exit_release(void);\n\nstatic void finish(void) {",
 	)
@@ -103,7 +111,7 @@ func staticsExitRaceLibrary(test *testing.T, mutant bool) (string, string) {
 	if mutant {
 		replacement = "flush();\n\tadamic_test_exit_release();\n\tbool failed = broken[adamic_stdout] || broken[adamic_stderr];"
 	}
-	staticsSteadyPatch(test, &changed, seam, replacement)
+	changed = staticsSteadyPatch(test, changed, seam, replacement)
 	return staticsRaceLibrary(test, "adamic.c", source, changed)
 }
 
@@ -113,6 +121,7 @@ func staticsSteadyRun(test *testing.T, binary, kind string, mutant bool) {
 	test.Helper()
 	for _, threads := range []string{"4", "16"} {
 		test.Run("threads_"+threads, func(test *testing.T) {
+			test.Parallel()
 			for attempt := 1; attempt <= 3; attempt++ {
 				timeoutContext, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 				command := exec.CommandContext(timeoutContext, binary)

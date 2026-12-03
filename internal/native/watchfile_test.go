@@ -114,7 +114,8 @@ func watchProviderRun(test *testing.T, name string, arguments ...string) leakche
 		"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1",
 		"UBSAN_OPTIONS=halt_on_error=1",
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	runError := command.Run()

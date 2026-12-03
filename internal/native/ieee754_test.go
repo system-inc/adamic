@@ -405,7 +405,11 @@ func TestIeee754MatchesNodeBitForBit(test *testing.T) {
 // bothNaN says two answers' bits are both a NaN. A program can't see a NaN's payload (0.1 has no typed
 // arrays), so every NaN is the same NaN, whichever bits each side printed.
 func bothNaN(native, oracle string) bool {
-	nativeBits, _ := strconv.ParseUint(native, 16, 64)
-	oracleBits, _ := strconv.ParseUint(oracle, 16, 64)
+	nativeBits, nativeError := strconv.ParseUint(native, 16, 64)
+	oracleBits, oracleError := strconv.ParseUint(oracle, 16, 64)
+	// An answer that isn't a double's bits in hexadecimal is no NaN, so the two compare as the text they are.
+	if nativeError != nil || oracleError != nil {
+		return false
+	}
 	return math.IsNaN(math.Float64frombits(nativeBits)) && math.IsNaN(math.Float64frombits(oracleBits))
 }

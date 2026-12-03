@@ -21,17 +21,19 @@ func asyncBorrowedSlots(program *ir.Program, function int) map[int]bool {
 			if declaration, ok := statement.(ir.Declare); ok {
 				declarations[declaration.Local]++
 				repeated[declaration.Local] = repeated[declaration.Local] || loop
-				switch value := declaration.Value.(type) {
+				switch initializer := declaration.Value.(type) {
 				case ir.Read:
-					aliases[declaration.Local] = source{local: value.Local}
+					aliases[declaration.Local] = source{local: initializer.Local}
 				case ir.Await:
-					if read, ok := value.Value.(ir.Read); ok {
+					if read, ok := initializer.Value.(ir.Read); ok {
 						aliases[declaration.Local] = source{local: read.Local, payload: true}
 					}
 				}
 			}
 			_, isLoop := statement.(ir.Loop)
-			walkStatement(statement, func(ir.Expression) {}, func(inner []ir.Statement) { visit(inner, loop || isLoop) })
+			walkStatement(statement, func(ir.Expression) {
+				// A declaration sits in a statement list, which reaches visit below; an expression alone has none.
+			}, func(inner []ir.Statement) { visit(inner, loop || isLoop) })
 		}
 	}
 	visit(body, false)

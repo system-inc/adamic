@@ -64,7 +64,8 @@ func TestTypedArrayBackingBalances(test *testing.T) {
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-	var stdout, stderr strings.Builder
+	var stdout strings.Builder
+	var stderr strings.Builder
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := command.Run()
 	want := "uint8 held 1000 after 0\nuint16 held 2000 after 0\nint32 held 4000 after 0\nfloat64 held 8000 after 0\nlive 0\n"

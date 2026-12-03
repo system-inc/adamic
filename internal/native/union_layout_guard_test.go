@@ -273,7 +273,7 @@ func TestConvertedUnionCallersAreListed(test *testing.T) {
 			if name, isName := call.Fun.(*ast.Ident); !isName || name.Name != "converted" || len(call.Args) != 3 {
 				return true
 			}
-			if unionLayoutIsIR(call.Args[1], "Union") || unionLayoutIsIR(call.Args[1], "Weak") {
+			if unionLayoutIsIr(call.Args[1], "Union") || unionLayoutIsIr(call.Args[1], "Weak") {
 				spelled++
 				return true
 			}
@@ -469,8 +469,8 @@ func unionLayoutScoped(literal unionLayoutLiteral, call *ast.CallExpr, names []u
 			}
 		case *ast.CaseClause:
 			for _, expression := range ancestor.List {
-				if unionLayoutIsIR(expression, "Union") ||
-					unionLayoutIsIR(expression, "Narrow") ||
+				if unionLayoutIsIr(expression, "Union") ||
+					unionLayoutIsIr(expression, "Narrow") ||
 					unionLayoutTestsUnion(expression) {
 					return true
 				}
@@ -481,7 +481,7 @@ func unionLayoutScoped(literal unionLayoutLiteral, call *ast.CallExpr, names []u
 		return false
 	}
 	for _, argument := range call.Args {
-		if unionLayoutIsIR(argument, "Union") || unionLayoutMentions(argument, literal, names) {
+		if unionLayoutIsIr(argument, "Union") || unionLayoutMentions(argument, literal, names) {
 			return true
 		}
 	}
@@ -594,9 +594,9 @@ func unionLayoutMakesUnion(expression ast.Expr) bool {
 	case *ast.SelectorExpr:
 		return (function.Sel.Name == "own" || function.Sel.Name == "snapshot") &&
 			len(call.Args) != 0 &&
-			unionLayoutIsIR(call.Args[0], "Union")
+			unionLayoutIsIr(call.Args[0], "Union")
 	case *ast.Ident:
-		return function.Name == "converted" && len(call.Args) == 3 && unionLayoutIsIR(call.Args[1], "Union")
+		return function.Name == "converted" && len(call.Args) == 3 && unionLayoutIsIr(call.Args[1], "Union")
 	}
 	return false
 }
@@ -635,7 +635,7 @@ func unionLayoutTestsUnion(expression ast.Expr) bool {
 	ast.Inspect(expression, func(node ast.Node) bool {
 		if binary, isBinary := node.(*ast.BinaryExpr); isBinary &&
 			binary.Op == token.EQL &&
-			(unionLayoutIsIR(binary.X, "Union") || unionLayoutIsIR(binary.Y, "Union")) {
+			(unionLayoutIsIr(binary.X, "Union") || unionLayoutIsIr(binary.Y, "Union")) {
 			found = true
 		}
 		return !found
@@ -646,15 +646,15 @@ func unionLayoutTestsUnion(expression ast.Expr) bool {
 // unionLayoutTakesNarrow says function takes an ir.Narrow, whose Value is a Union by the IR's own word.
 func unionLayoutTakesNarrow(function *ast.FuncDecl) bool {
 	for _, field := range function.Type.Params.List {
-		if unionLayoutIsIR(field.Type, "Narrow") {
+		if unionLayoutIsIr(field.Type, "Narrow") {
 			return true
 		}
 	}
 	return false
 }
 
-// unionLayoutIsIR says expression is ir.name.
-func unionLayoutIsIR(expression ast.Expr, name string) bool {
+// unionLayoutIsIr says expression is ir.name.
+func unionLayoutIsIr(expression ast.Expr, name string) bool {
 	selector, isSelector := expression.(*ast.SelectorExpr)
 	if !isSelector || selector.Sel.Name != name {
 		return false

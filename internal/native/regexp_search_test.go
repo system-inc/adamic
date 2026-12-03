@@ -122,10 +122,11 @@ func runRegexNodeCasesForTarget(test *testing.T, cases []regexCase, wasmOnly boo
 	if combinedOutputError != nil {
 		test.Fatalf("Node: %v %s", combinedOutputError, output)
 	}
-	if decodeError := json.Unmarshal(output, &cases); decodeError != nil {
+	var answered []regexCase
+	if decodeError := json.Unmarshal(output, &answered); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	runRegexCasesForTarget(test, cases, wasmOnly)
+	runRegexCasesForTarget(test, answered, wasmOnly)
 }
 
 // Freeze every benchmark input as a per-case oracle, beyond timing checksums.

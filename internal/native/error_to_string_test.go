@@ -111,6 +111,23 @@ int main(void) {
 	}
 }
 
+// codedErrorTexts is what TestCodedErrorToStringIsNodes's calls print on Node (24.14.1, measured).
+const codedErrorTexts = `[TypeError [ERR_INVALID_ARG_VALUE]: The argument 'path' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b']
+[TypeError [ERR_INVALID_ARG_VALUE]: The argument 'flags' is invalid. Received 'not-a-flag']
+[RangeError [ERR_OUT_OF_RANGE]: The value of "position" is out of range. It must be an integer. Received 1.5]
+[TypeError [ERR_INVALID_ARG_VALUE]: The argument 'buffer' is empty and cannot be written. Received <Buffer >]
+[RangeError: The value of "fd" is out of range. It must be >= 0 && <= 2147483647. Received -1]
+[RangeError [ERR_OUT_OF_RANGE]: The value of "code" is out of range. It must be an integer. Received 1.5]
+[SystemError [ERR_FS_EISDIR]: Path is a directory: rm returned EISDIR (is a directory) .]
+[TypeError [ERR_INVALID_ARG_TYPE]: The "time" argument must be an instance of Date or an Time in seconds. Received type number (Infinity)]
+[TypeError [ERR_INVALID_ARG_VALUE]: The argument 'path' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b']
+[TypeError [ERR_INVALID_ARG_VALUE]: The argument 'prefix' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b']
+[TypeError [ERR_INVALID_ARG_VALUE]: ]
+[ [ERR_INVALID_ARG_VALUE]: The argument 'path' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b']
+[Error: ENOENT: no such file or directory, open '/adamic-coded-host-error-missing/file']
+[Error: ENOENT: no such file or directory, scandir '/adamic-coded-host-error-missing']
+`
+
 // adamic_error_to_string of every Node-coded error a harness reaches, each made by the runtime call a
 // program's host call lowers to, so by the raise site's own shape, held to Node's String(error) of the
 // same call: name [code]: message where Node builds the error with makeNodeErrorWithCode or as a
@@ -193,23 +210,6 @@ int main(void) {
 		}
 	}
 }
-
-// codedErrorTexts is what TestCodedErrorToStringIsNodes's calls print on Node (24.14.1, measured).
-const codedErrorTexts = `[TypeError [ERR_INVALID_ARG_VALUE]: The argument 'path' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b']
-[TypeError [ERR_INVALID_ARG_VALUE]: The argument 'flags' is invalid. Received 'not-a-flag']
-[RangeError [ERR_OUT_OF_RANGE]: The value of "position" is out of range. It must be an integer. Received 1.5]
-[TypeError [ERR_INVALID_ARG_VALUE]: The argument 'buffer' is empty and cannot be written. Received <Buffer >]
-[RangeError: The value of "fd" is out of range. It must be >= 0 && <= 2147483647. Received -1]
-[RangeError [ERR_OUT_OF_RANGE]: The value of "code" is out of range. It must be an integer. Received 1.5]
-[SystemError [ERR_FS_EISDIR]: Path is a directory: rm returned EISDIR (is a directory) .]
-[TypeError [ERR_INVALID_ARG_TYPE]: The "time" argument must be an instance of Date or an Time in seconds. Received type number (Infinity)]
-[TypeError [ERR_INVALID_ARG_VALUE]: The argument 'path' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b']
-[TypeError [ERR_INVALID_ARG_VALUE]: The argument 'prefix' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b']
-[TypeError [ERR_INVALID_ARG_VALUE]: ]
-[ [ERR_INVALID_ARG_VALUE]: The argument 'path' must be a string, Uint8Array, or URL without null bytes. Received 'a\x00b']
-[Error: ENOENT: no such file or directory, open '/adamic-coded-host-error-missing/file']
-[Error: ENOENT: no such file or directory, scandir '/adamic-coded-host-error-missing']
-`
 
 // ERR_STRING_TOO_LONG is a coded error Node prints plain, `Error: Cannot create a string longer than
 // 0x1fffffe8 characters`, so its raise keeps the errno shape. readFileSync of a sparse file exactly that

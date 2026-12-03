@@ -114,7 +114,11 @@ func TestCallTargetsElementBorrowPlan(test *testing.T) {
 	borrows, _ := planElementBorrows(program)
 	borrowed := map[string]bool{}
 	for statement := range borrows {
-		local := program.Locals[(*statement).(ir.Declare).Local]
+		declaration, ok := (*statement).(ir.Declare)
+		if !ok {
+			test.Fatalf("an element borrow planned at a %T, not a declaration", *statement)
+		}
+		local := program.Locals[declaration.Local]
 		borrowed[program.Functions[local.Function].Name] = true
 	}
 	if !borrowed["boundRead"] {

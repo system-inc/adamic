@@ -173,7 +173,8 @@ func TestRegionBlockCache(test *testing.T) {
 	run := func(binary, mode, rounds string) (string, string, int) {
 		command := exec.Command(binary, mode, rounds)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1")
-		var stdout, stderr strings.Builder
+		var stdout strings.Builder
+		var stderr strings.Builder
 		command.Stdout, command.Stderr = &stdout, &stderr
 		runError := command.Run()
 		exit := 0
@@ -185,7 +186,9 @@ func TestRegionBlockCache(test *testing.T) {
 		}
 		return stdout.String(), stderr.String(), exit
 	}
-	number := func(pattern, text string) int {
+	// number reads pattern's number out of text, failing the subtest that asked.
+	number := func(test *testing.T, pattern, text string) int {
+		test.Helper()
 		match := regexp.MustCompile(pattern).FindStringSubmatch(text)
 		if match == nil {
 			test.Fatalf("no %q in %q", pattern, text)
@@ -197,22 +200,25 @@ func TestRegionBlockCache(test *testing.T) {
 		return value
 	}
 	test.Run("reuse", func(test *testing.T) {
+		test.Parallel()
 		few, _, exit := run(counted, "reuse", "10")
 		many, _, exit2 := run(counted, "reuse", "1000")
 		if exit != 0 || exit2 != 0 {
 			test.Fatalf("exit %d and %d", exit, exit2)
 		}
-		if one, two := number(`blocks (\d+)`, few), number(`blocks (\d+)`, many); one != two {
+		if one, two := number(test, `blocks (\d+)`, few), number(test, `blocks (\d+)`, many); one != two {
 			test.Fatalf("malloc gave %d blocks over 10 rounds and %d over 1000: the cache doesn't reuse them", one, two)
 		}
 	})
 	test.Run("cap", func(test *testing.T) {
+		test.Parallel()
 		stdout, stderr, exit := run(counted, "cap", "1")
 		if exit != 0 {
 			test.Fatalf("exit %d: %s%s", exit, stdout, stderr)
 		}
 	})
 	test.Run("threads", func(test *testing.T) {
+		test.Parallel()
 		stdout, stderr, exit := run(counted, "threads", "1")
 		if exit != 0 {
 			test.Fatalf("exit %d: %s%s", exit, stdout, stderr)
@@ -223,6 +229,7 @@ func TestRegionBlockCache(test *testing.T) {
 	// malloc's own bookkeeping: with the cache off, 1 and 4 threads read 320 and 932 KB above
 	// (Codex 6af450b5). Blocks kept in malloc's arena read 50 MB a thread here.
 	test.Run("idle", func(test *testing.T) {
+		test.Parallel()
 		if goruntime.GOOS != "linux" {
 			test.Skip("reads /proc/self/status")
 		}
@@ -231,7 +238,7 @@ func TestRegionBlockCache(test *testing.T) {
 			if exit != 0 {
 				test.Fatalf("%d threads: exit %d: %s%s", threads, exit, stdout, stderr)
 			}
-			if above, limit := number(`above (-?\d+)`, stdout), threads*1024+2048; above > limit {
+			if above, limit := number(test, `above (-?\d+)`, stdout), threads*1024+2048; above > limit {
 				test.Errorf(
 					"%d threads hold %d KB above baseline while idle, want at most %d (the 1 MB cache each, plus 2 MB)",
 					threads,
@@ -248,12 +255,13 @@ func TestRegionBlockCache(test *testing.T) {
 	// its turns stay far under 64 KB. Mutant: the next turn from mapping alone again, and the
 	// sanitized build reads about 1 MB.
 	test.Run("doubling", func(test *testing.T) {
+		test.Parallel()
 		for _, binary := range []string{counted, sanitized} {
 			stdout, stderr, exit := run(binary, "doubling", "1")
 			if exit != 0 {
 				test.Fatalf("%s: exit %d: %s%s", filepath.Base(binary), exit, stdout, stderr)
 			}
-			if capacity := number(`capacity (\d+)`, stdout); capacity > 65536 {
+			if capacity := number(test, `capacity (\d+)`, stdout); capacity > 65536 {
 				test.Errorf(
 					"%s: a region of a few turns holds %d bytes, want at most 65536",
 					filepath.Base(binary),
@@ -265,16 +273,18 @@ func TestRegionBlockCache(test *testing.T) {
 	// Runtime's question on #yecmp1d: each live standard block is a mapping, and Linux caps a process's
 	// mappings (vm.max_map_count, 65,530 on Codex 6af450b5). 100,000 live regions run, since the kernel
 	// merges adjacent anonymous mappings, so the fallback to malloc when a mapping fails has no live road
-	// here: a mutant returning NULL on a failed mapping survives this. It stays as the fail-safe.
+	// here: a mutant returning `NULL` on a failed mapping survives this. It stays as the fail-safe.
 	test.Run("deep", func(test *testing.T) {
+		test.Parallel()
 		stdout, stderr, exit := run(counted, "deep", "100000")
-		if exit != 0 || number(`deep (\d+)`, stdout) != 100000 {
+		if exit != 0 || number(test, `deep (\d+)`, stdout) != 100000 {
 			test.Fatalf("exit %d: %s%s", exit, stdout, stderr)
 		}
 	})
 	test.Run("sanitized", func(test *testing.T) {
+		test.Parallel()
 		stdout, stderr, _ := run(sanitized, "sanitized", "1")
-		if number(`cached (\d+)`, stdout) != 0 {
+		if number(test, `cached (\d+)`, stdout) != 0 {
 			test.Fatalf("the cache kept blocks under AddressSanitizer: %s", stdout)
 		}
 		if !strings.Contains(stderr, "heap-use-after-free") {

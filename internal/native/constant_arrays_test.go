@@ -119,7 +119,8 @@ func runConstantArrays(test *testing.T, code string) (string, string) {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	command := programCommand(timeoutContext, "", binary)
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	if runError := command.Run(); runError != nil || stderr.Len() > 0 {
 		return stdout.String(), fmt.Sprintf("%v: %s", runError, stderr.String())
