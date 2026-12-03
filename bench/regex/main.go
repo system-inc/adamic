@@ -295,8 +295,8 @@ func run(directory string, buildOnly bool) error {
 	if buildOnly {
 		return nil
 	}
-	const header = "pattern,native_seconds_best5,node_seconds_best5,calls,checksum"
-	if _, printError := fmt.Println(header); printError != nil {
+	const reportHeader = "pattern,native_seconds_best5,node_seconds_best5,calls,checksum"
+	if _, printError := fmt.Println(reportHeader); printError != nil {
 		return fmt.Errorf("writing the report header: %w", printError)
 	}
 	for id, probe := range probes {
