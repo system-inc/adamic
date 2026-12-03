@@ -693,6 +693,8 @@ func TestAKeyNamesNoMachine(test *testing.T) {
 		test.Setenv("ADAMIC_TOOLS", "")
 		return portable(root, value)
 	}
+	// Not a machine path: each path is portable's input as Workshop or a runner spells it, under a
+	// home asMachine sets, never read from disk.
 	for _, same := range []struct{ name, workshop, runner string }{
 		{"the checkout's path", "repository=/home/ahra/work/adamic", "repository=/srv/runner/7/adamic"},
 		{
@@ -737,6 +739,8 @@ func TestAKeyNamesNoMachine(test *testing.T) {
 			test.Errorf("%s: %q became %q", kept.name, kept.value, got)
 		}
 	}
+	// Not a machine path: each path is portable's input under a made-up Workshop home, never read from
+	// disk.
 	for _, moved := range []struct{ name, before, after string }{
 		{"a tag", "GOFLAGS=-tags=plain -p=4", "GOFLAGS=-tags=fancy -p=4"},
 		{"-trimpath", "GOFLAGS=-trimpath -p=4", "GOFLAGS=-p=4"},
@@ -753,6 +757,7 @@ func TestAKeyNamesNoMachine(test *testing.T) {
 		}
 	}
 	// A home of / would rewrite every absolute path: it is never a place.
+	// Not a machine path: the path is portable's input under a home of /, never read from disk.
 	if got := asMachine("/", "/home/ahra/work/adamic", "/usr/bin/clang"); got != "/usr/bin/clang" {
 		test.Errorf("with HOME=/ a path became %q", got)
 	}
@@ -773,6 +778,7 @@ func TestAKeyNamesNoMachine(test *testing.T) {
 	}
 	one, two := repository(test), repository(test)
 	// A submodule's .git file names its git directory by absolute path; an unpacked source has none.
+	// Not a machine path: the gitdir is text in a tracked file the key hashes, never followed.
 	write(test, one, "source/.git", "gitdir: /home/ahra/work/adamic/.git/modules/source\n")
 	if workshop, runner := keyAs("/home/ahra", one, 12), keyAs("/home/cloud", two, 3); workshop != runner {
 		test.Fatalf("one tree at %s and %s keyed %s and %s", one, two, workshop, runner)
@@ -956,6 +962,8 @@ func TestAToolsReportIsTheSameThroughEitherLink(test *testing.T) {
 // `GOTOOLCHAIN`, `GOROOT` and `GOTOOLDIR` name the release they select; a location is never valued (#t37sw0f).
 func TestAGoSettingNamesTheReleaseNotThePolicy(test *testing.T) {
 	test.Parallel()
+	// Not a machine path: each path is goSetting's value to name, never read from disk, as a `GOROOT`
+	// or `GOMODCACHE` under a Workshop home is spelled.
 	for _, same := range [][2]string{
 		{goSetting("GOTOOLCHAIN", "auto", "go1.27.1"), goSetting("GOTOOLCHAIN", "local", "go1.27.1")},
 		{

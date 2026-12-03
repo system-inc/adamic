@@ -386,6 +386,8 @@ func TestAReadNoKeyCanNameIsRefused(test *testing.T) {
 			// The nameable build reads nothing beyond source/a.c, which every build here reads.
 		}},
 	} {
+		// Not parallel: newRig changes the working directory (test.Chdir), repositoryRoot and the
+		// build environment, and the row points ADAMIC_BUILD_STORE at its own server through test.Setenv.
 		test.Run(name, func(test *testing.T) {
 			rig := newRig(test)
 			store := &fakeStore{objects: map[string][]byte{}}
@@ -2301,6 +2303,8 @@ func TestATreeThatChangedDuringTheRunRefusesIt(test *testing.T) {
 			},
 		},
 	} {
+		// Not parallel: newRig changes the working directory (test.Chdir), repositoryRoot and the
+		// build environment (ADAMIC_BUILD_TRACE, ADAMIC_BUILD_CACHE_DIR) through test.Setenv.
 		test.Run(name, func(test *testing.T) {
 			rig := newRig(test)
 			if run.before != nil {
@@ -2443,6 +2447,8 @@ func TestWhatABuildReadsOfTheMachineIsKeyed(test *testing.T) {
 // Not parallel: newRig.
 func TestAFileGitStopsComparingIsHashed(test *testing.T) {
 	for _, flag := range []string{"--assume-unchanged", "--skip-worktree"} {
+		// Not parallel: newRig changes the working directory (test.Chdir), repositoryRoot and the
+		// build environment (ADAMIC_BUILD_TRACE, ADAMIC_BUILD_CACHE_DIR) through test.Setenv.
 		test.Run(flag, func(test *testing.T) {
 			rig := newRig(test)
 			set := readSet{Entries: []readEntry{{Kind: "content", Path: "source/a.c"}}}
@@ -5329,6 +5335,8 @@ func TestAHandedBuildsAbsoluteReadUnderItsPathsRefusesIt(test *testing.T) {
 			"by its spelling",
 		},
 	} {
+		// Not parallel: newRig changes the working directory (test.Chdir), repositoryRoot and the
+		// build environment (ADAMIC_BUILD_TRACE, ADAMIC_BUILD_CACHE_DIR) through test.Setenv.
 		test.Run(each.name, func(test *testing.T) {
 			rig := newRig(test)
 			if each.handed {
@@ -5449,6 +5457,8 @@ func TestAPathIsClassedByTheDeepestOfHomeAndTheTemporaryPlaces(test *testing.T) 
 			false,
 		},
 	} {
+		// Not parallel: newRig changes the working directory (test.Chdir) and repositoryRoot, and the
+		// subtest sets `HOME` and `TMPDIR` through test.Setenv for the settle.
 		test.Run(each.name, func(test *testing.T) {
 			rig := newRig(test)
 			// Resolved, as the rig's root is: a read recorded through a link is classed as what it resolves to.

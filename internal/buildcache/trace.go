@@ -31,7 +31,9 @@ func traceDirectory() string {
 
 func mark(event, id string) {
 	if traceDirectory() != "" {
-		_ = syscall.Access(traceMarker+event+"/"+id, 0)
+		// Ignored: the marker is this call, which strace prints beside the thread whatever it returns; no
+		// /adamic-trace exists, so the access failing is the marker working, and Settle reads only the printed line.
+		syscall.Access(traceMarker+event+"/"+id, 0)
 	}
 }
 

@@ -19,6 +19,7 @@ func TestASecondCopyOfAKeyIsComparedWithTheKeptOne(test *testing.T) {
 		{"different", "rebuilt elsewhere", "settle-difference %s product at byte 0\n"},
 		{"alike", "built", ""},
 	} {
+		// Not parallel: each row points ADAMIC_BUILD_LOG at its own log through test.Setenv.
 		test.Run(check.name, func(test *testing.T) {
 			cache := test.TempDir()
 			log := filepath.Join(test.TempDir(), "builds.log")

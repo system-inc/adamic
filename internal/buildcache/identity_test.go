@@ -174,6 +174,8 @@ func TestProductIdentityOfGoBuildProducts(test *testing.T) {
 		// about 442 bytes of the external link's debug info (Oct 9 16:34Z). GoBuild has no callers yet, so no gate
 		// product is affected.
 	} {
+		// Not parallel: cached points ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG, ADAMIC_BUILD_CACHE and
+		// ADAMIC_BUILD_STORE at this subtest through test.Setenv.
 		test.Run(built.output, func(test *testing.T) {
 			// Built for this machine alone (ADAMIC_BUILD_STORE=off), keyed by GoInputs' declared files: a fetched
 			// product's bytes are its manifest's, checked by hash, so the store's half is the Settle tests'.
@@ -317,10 +319,14 @@ func goModule(test *testing.T, files map[string]string) string {
 	return directory
 }
 
+// An inputChange is one step of changeEachInput: the input it changes, the edit it makes to the tree (none when
+// nil), the build's arguments and environment from this step on, and what the product prints after it.
 type inputChange struct {
-	input  string
-	change func()
-	output string
+	input       string
+	change      func()
+	arguments   []string
+	environment []string
+	output      string
 }
 
 // changeEachInput applies each change in turn and requires GoBuild to give, cold through one cache kept across the
@@ -329,7 +335,6 @@ type inputChange struct {
 func changeEachInput(
 	test *testing.T,
 	directory, output, packagePath string,
-	arguments, environment *[]string,
 	steps []inputChange,
 ) {
 	test.Helper()
@@ -341,8 +346,10 @@ func changeEachInput(
 	cache := freshGoCache(test)
 	var previous []byte
 	for _, step := range steps {
-		step.change()
-		fresh, _ := freshGoBuild(test, directory, output, packagePath, cache(), *arguments, *environment...)
+		if step.change != nil {
+			step.change()
+		}
+		fresh, _ := freshGoBuild(test, directory, output, packagePath, cache(), step.arguments, step.environment...)
 		if got := run(test, filepath.Join(test.TempDir(), output), fresh); got != step.output {
 			test.Fatalf(
 				"after changing %s a fresh build printed %q, want %q: the test's own expectation is wrong",
@@ -363,7 +370,7 @@ func changeEachInput(
 			}
 			// Each step changed the tree under this process, which a unit's never does: key it afresh.
 			forgetInputs()
-			binary := GoBuild(test, output, packagePath, *arguments, *environment...)
+			binary := GoBuild(test, output, packagePath, step.arguments, step.environment...)
 			after, readError := os.ReadFile(log)
 			if readError != nil {
 				test.Fatal(readError)
@@ -487,52 +494,51 @@ func main() { fmt.Println(C.GoString(C.greeting()), C.answer(), message, library
 
 // A key that leaves out one of a GoBuild's inputs serves a stale product: each input go build reads from inside the
 // package's own directories is changed in turn, and the product must follow. Drop that input from GoInputs and its
-// step fails, naming it. everyInputSteps is the sequence, in the order its changes apply to everyInputModule.
-//
-// Mutates: arguments the two argument steps set the build's arguments, which changeEachInput reads at each step
-// Mutates: environment the environment step sets the build's environment, which changeEachInput reads at each step
-func everyInputSteps(test *testing.T, directory string, arguments, environment *[]string) []inputChange {
+// step fails, naming it. everyInputSteps is the sequence, in the order its changes apply to everyInputModule. The
+// arguments and environment a step sets hold for every step after it.
+func everyInputSteps(test *testing.T, directory string) []inputChange {
+	// -gcflags changes the code and no file go list reports, so only the key's arguments can tell.
+	codeOnly := []string{"-gcflags=-N -l"}
+	tagged := []string{"-gcflags=-N -l", "-tags=fancy"}
 	return []inputChange{
-		{"nothing (the first build)", func() {
-			// The first build changes nothing: it is the product every later step is held against.
-		}, "hello 42 first 9 plain"},
+		{input: "nothing (the first build)", output: "hello 42 first 9 plain"},
 		{
-			"the package's Go file",
-			replaceIn(test, directory, "app/main.go", "fmt.Println(", `fmt.Println("go",`),
-			"go hello 42 first 9 plain",
+			input:  "the package's Go file",
+			change: replaceIn(test, directory, "app/main.go", "fmt.Println(", `fmt.Println("go",`),
+			output: "go hello 42 first 9 plain",
 		},
 		{
-			"a dependency's Go file",
-			replaceIn(test, directory, "library/library.go", "index < 3", "index < 4"),
-			"go hello 42 first 16 plain",
+			input:  "a dependency's Go file",
+			change: replaceIn(test, directory, "library/library.go", "index < 3", "index < 4"),
+			output: "go hello 42 first 16 plain",
 		},
 		{
-			"the package's header",
-			replaceIn(test, directory, "app/greeting.h", "hello", "howdy"),
-			"go howdy 42 first 16 plain",
-		},
-		{"a C file", replaceIn(test, directory, "app/answer.c", "42", "43"), "go howdy 43 first 16 plain"},
-		{
-			"an embedded file",
-			replaceIn(test, directory, "app/message.txt", "first", "second"),
-			"go howdy 43 second 16 plain",
-		},
-		{"go.mod", replaceIn(test, directory, "go.mod", "go 1.21", "go 1.22"), "go howdy 43 second 6 plain"},
-		// -gcflags changes the code and no file go list reports, so only the key's arguments can tell.
-		{
-			"an argument that changes no file",
-			func() { *arguments = []string{"-gcflags=-N -l"} },
-			"go howdy 43 second 6 plain",
+			input:  "the package's header",
+			change: replaceIn(test, directory, "app/greeting.h", "hello", "howdy"),
+			output: "go howdy 42 first 16 plain",
 		},
 		{
-			"an argument that changes the files",
-			func() { *arguments = []string{"-gcflags=-N -l", "-tags=fancy"} },
-			"go howdy 43 second 6 fancy",
+			input:  "a C file",
+			change: replaceIn(test, directory, "app/answer.c", "42", "43"),
+			output: "go howdy 43 first 16 plain",
 		},
 		{
-			"the environment",
-			func() { *environment = []string{"CGO_CFLAGS=-O2 -g -DANSWER_OFFSET=100"} },
-			"go howdy 143 second 6 fancy",
+			input:  "an embedded file",
+			change: replaceIn(test, directory, "app/message.txt", "first", "second"),
+			output: "go howdy 43 second 16 plain",
+		},
+		{
+			input:  "go.mod",
+			change: replaceIn(test, directory, "go.mod", "go 1.21", "go 1.22"),
+			output: "go howdy 43 second 6 plain",
+		},
+		{input: "an argument that changes no file", arguments: codeOnly, output: "go howdy 43 second 6 plain"},
+		{input: "an argument that changes the files", arguments: tagged, output: "go howdy 43 second 6 fancy"},
+		{
+			input:       "the environment",
+			arguments:   tagged,
+			environment: []string{"CGO_CFLAGS=-O2 -g -DANSWER_OFFSET=100"},
+			output:      "go howdy 143 second 6 fancy",
 		},
 	}
 }
@@ -564,22 +570,24 @@ func TestProductIdentityAfterEveryOtherInputChanges(test *testing.T) {
 func changeEveryInputPart(test *testing.T) {
 	test.Helper()
 	directory := goModule(test, everyInputModule)
-	var arguments []string
-	var environment []string
-	steps := everyInputSteps(test, directory, &arguments, &environment)
+	steps := everyInputSteps(test, directory)
 	first, last := everyInputPart(test, steps, test.Name())
 	part := steps[first : last+1]
 	if first > 0 {
 		for _, step := range steps[:first] {
-			step.change()
+			if step.change != nil {
+				step.change()
+			}
 		}
-		part = append([]inputChange{
-			{"nothing since " + steps[first-1].input + " (this part's first build)", func() {
-				// This part's first build changes nothing: it is the product its first change is held against.
-			}, steps[first-1].output},
-		}, part...)
+		before := steps[first-1]
+		part = append([]inputChange{{
+			input:       "nothing since " + before.input + " (this part's first build)",
+			arguments:   before.arguments,
+			environment: before.environment,
+			output:      before.output,
+		}}, part...)
 	}
-	changeEachInput(test, directory, "app", "./app", &arguments, &environment, part)
+	changeEachInput(test, directory, "app", "./app", part)
 }
 
 // everyInputPart is where in steps the part the test named testName runs starts and ends.
@@ -637,9 +645,7 @@ func TestEveryInputStepRunsInExactlyOnePart(test *testing.T) {
 	for caller := range callers {
 		test.Errorf("%s calls changeEveryInputPart but is no part of everyInputParts", caller)
 	}
-	var arguments []string
-	var environment []string
-	steps := everyInputSteps(test, test.TempDir(), &arguments, &environment)
+	steps := everyInputSteps(test, test.TempDir())
 	next := 0
 	for _, part := range everyInputParts {
 		first, last := everyInputPart(test, steps, part.test)
@@ -673,18 +679,18 @@ func TestProductIdentityAfterAHeaderOutsideThePackageChanges(test *testing.T) {
 		"reached/main.go":          "package main\n\n// #cgo CFLAGS: -I${SRCDIR}/../include\n// #include \"outside.h\"\n// static const char *outside(void) { return OUTSIDE; }\nimport \"C\"\n\nimport \"fmt\"\n\nfunc main() { fmt.Println(\"reached\", C.GoString(C.outside())) }\n",
 		"include/unrelated-note.h": "/* in the directory the key hashes, read by nothing */\n",
 	})
-	var arguments []string
-	var environment []string
-	changeEachInput(test, directory, "reached", "./reached", &arguments, &environment, []inputChange{
-		{"nothing (the first build)", func() {
-			// The first build changes nothing: it is the product the header's change is held against.
-		}, "reached before"},
+	changeEachInput(test, directory, "reached", "./reached", []inputChange{
+		{input: "nothing (the first build)", output: "reached before"},
 		{
-			"a header reached through #cgo CFLAGS: -I",
-			replaceIn(test, directory, "include/outside.h", "before", "after!"),
-			"reached after!",
+			input:  "a header reached through #cgo CFLAGS: -I",
+			change: replaceIn(test, directory, "include/outside.h", "before", "after!"),
+			output: "reached after!",
 		},
-		{"it back", replaceIn(test, directory, "include/outside.h", "after!", "before"), "reached before"},
+		{
+			input:  "it back",
+			change: replaceIn(test, directory, "include/outside.h", "after!", "before"),
+			output: "reached before",
+		},
 	})
 }
 

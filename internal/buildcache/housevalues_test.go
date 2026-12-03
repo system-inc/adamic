@@ -302,6 +302,8 @@ func TestAHandedHouseFileTheCodeUnderTestCouldWriteIsRefused(test *testing.T) {
 			want:  "not an absolute, clean path",
 		},
 	} {
+		// Not parallel: each row hands its stamp through ADAMIC_HOUSE_VALUES (test.Setenv) and sets the
+		// houseOwners package variable.
 		test.Run(testCase.name, func(test *testing.T) {
 			path := handHouse(test, testCase.stamp, testCase.mode)
 			if testCase.hand != nil {
