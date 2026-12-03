@@ -6,6 +6,11 @@
             "reason": "The cohere submodule at its pin: cohere and its typescript-go fork, forked or vendored code adamic doesn't maintain, judged by cohere's own gate in its own repository (Kirk's ruling, Dec 3, #h2c34ad). adamic's go.work uses ./cohere/TypeScript/tsc so stage 0 can read the checker, which put its Go in this run's workspace.",
             "kind": "thirdParty",
         },
+        {
+            "pattern": "bench/game/{binarytrees,fannkuchredux,fasta,knucleotide,mandelbrot,nbody,regexredux,revcomp,spectralnorm,rust-deps}/**",
+            "reason": "The Benchmarks Game's own Go and Rust entries, vendored byte for byte from the game's archive (salsa.debian.org benchmarksgame, commit 40296663, 3-clause license): third-party code adamic doesn't maintain, never edited, which TestVendoredFilesAreTheArchivesBytes holds to the sha256 bench/game/programs.json records for each (Kirk's ruling, Dec 3, #h2c34ad). bench/game's own go.mod, README.md, programs.json and harness are adamic's and stay judged.",
+            "kind": "thirdParty",
+        },
         "internal/load/testdata/0.1/refuse/**",
         "stage1/**/gaps/**",
         "review/**",
