@@ -57,6 +57,16 @@
             "kind": "generated",
         },
         {
+            "pattern": "stage3/verdict/selection.json",
+            "reason": "Written by stage3/verdict's census.py (select, given this path), and test_regeneration.py's test_upstream_regenerates regenerates it and compares bytes (Adamic's ruling, Dec 3, #h2c34ad).",
+            "kind": "generated",
+        },
+        {
+            "pattern": "stage3/drivers/tsc/selection.json",
+            "reason": "Written by stage3/drivers/tsc/corpus.py (selection_manifest), and stage3/verdict/test_regeneration.py's test_acceptance_regenerates regenerates it and compares bytes (Adamic's ruling, Dec 3, #h2c34ad).",
+            "kind": "generated",
+        },
+        {
             "pattern": "**/package-lock.json",
             "reason": "npm writes every package-lock.json and rewrites it in its own layout on each install, so formatted bytes would churn back at the next install, and only npm reads them (Adamic's ruling, Dec 3, #h2c34ad).",
             "kind": "generated",
