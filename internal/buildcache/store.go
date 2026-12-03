@@ -117,10 +117,16 @@ func storeTransport() http.RoundTripper {
 			resolved[host] = strings.Split(addresses, ",")
 		}
 	}
-	transport := http.DefaultTransport.(*http.Transport).Clone()
+	defaultTransport, isTransport := http.DefaultTransport.(*http.Transport)
+	if !isTransport {
+		// Invariant: nothing in adamic replaces net/http's DefaultTransport, which is an *http.Transport.
+		panic(fmt.Sprintf("buildcache: http.DefaultTransport is %T", http.DefaultTransport))
+	}
+	transport := defaultTransport.Clone()
 	var roots *x509.CertPool
-	keying(func() { roots, _ = systemRoots() })
-	if roots != nil {
+	var rootsError error
+	keying(func() { roots, rootsError = systemRoots() })
+	if rootsError == nil && roots != nil {
 		transport.TLSClientConfig = &tls.Config{RootCAs: roots}
 	}
 	if len(resolved) == 0 {
@@ -161,7 +167,12 @@ func download(address string) ([]byte, error) {
 	if getError != nil {
 		return nil, getError
 	}
-	defer response.Body.Close()
+	defer func() {
+		// The body is only read, so a close that fails loses nothing this download returns, and is noted.
+		if closeError := response.Body.Close(); closeError != nil {
+			note("store %s: closing the response: %v", address, closeError)
+		}
+	}()
 	if response.StatusCode == http.StatusNotFound {
 		return nil, errorNotStored
 	}
@@ -184,12 +195,12 @@ func blob(store, sum string) ([]byte, error) {
 }
 
 // poisonedError is a stored product that isn't what its key or hashes say: it fails the caller, never quietly rebuilt.
-type poisonedError struct{ err error }
+type poisonedError struct{ sourceError error }
 
 func (poisonedError poisonedError) Error() string {
-	return "cache poisoning: " + poisonedError.err.Error()
+	return "cache poisoning: " + poisonedError.sourceError.Error()
 }
-func (poisonedError poisonedError) Unwrap() error { return poisonedError.err }
+func (poisonedError poisonedError) Unwrap() error { return poisonedError.sourceError }
 
 func poisoned(sourceError error) error { return poisonedError{sourceError} }
 
@@ -212,17 +223,18 @@ func fetch(key, directory string) error {
 	store := storeAddress()
 	var reference []byte
 	var namespace string
-	err := errorNotStored
+	downloadError := errorNotStored
 	for _, namespace = range readNamespaces() {
-		if reference, err = download(store + "/refs/" + namespace + "/" + key); !errors.Is(err, errorNotStored) {
+		reference, downloadError = download(store + "/refs/" + namespace + "/" + key)
+		if !errors.Is(downloadError, errorNotStored) {
 			break
 		}
 	}
-	if err != nil {
-		if errors.Is(err, errorNotStored) {
+	if downloadError != nil {
+		if errors.Is(downloadError, errorNotStored) {
 			return errorNotStored
 		}
-		return fmt.Errorf("%w: %v", errorNotStored, err)
+		return fmt.Errorf("%w: %w", errorNotStored, downloadError)
 	}
 	// Whatever the ref holds, the manifest is checked against it as a hash, so a ref that isn't one names nothing.
 	sum := strings.TrimSpace(string(reference))
@@ -232,7 +244,7 @@ func fetch(key, directory string) error {
 	}
 	var product manifest
 	if decodeError := json.Unmarshal(content, &product); decodeError != nil {
-		return poisoned(fmt.Errorf("manifest %s: %v", sum, decodeError))
+		return poisoned(fmt.Errorf("manifest %s: %w", sum, decodeError))
 	}
 	if product.Version != 1 || product.Key != key {
 		return poisoned(
@@ -272,7 +284,7 @@ func named(blobError error, what string) error {
 	case errors.Is(blobError, errorNotStored):
 		return poisoned(fmt.Errorf("%s, which the store doesn't hold", what))
 	default:
-		return fmt.Errorf("%w: reading what %s: %v", errorNotStored, what, blobError)
+		return fmt.Errorf("%w: reading what %s: %w", errorNotStored, what, blobError)
 	}
 }
 
@@ -334,6 +346,9 @@ func auditing() bool {
 	return rand.Float64() < rate
 }
 
+// auditLists holds each ADAMIC_BUILD_AUDIT_KEYS file this process read, by its path, as its read.
+var auditLists sync.Map
+
 // auditListed says whether nameKey is one ADAMIC_BUILD_AUDIT_KEYS's file lists, one name key a line: a product a tree
 // built and a check rebuilds on its local hit (#earlycut's sampled key check). Unset lists nothing. A file named that
 // can't be read is the lookup's error, naming it, since a check that audits nothing would read clean (Tests' must). The
@@ -350,12 +365,14 @@ func auditListed(nameKey string) (bool, error) {
 		}
 		return strings.Fields(string(content)), nil
 	}))
-	listed, err := read.(func() ([]string, error))()
-	return slices.Contains(listed, nameKey), err
+	readList, isRead := read.(func() ([]string, error))
+	if !isRead {
+		// Invariant: auditLists holds only the read this function stores.
+		panic(fmt.Sprintf("buildcache: auditLists holds %T for %s", read, path))
+	}
+	listed, readError := readList()
+	return slices.Contains(listed, nameKey), readError
 }
-
-// auditLists holds each ADAMIC_BUILD_AUDIT_KEYS file this process read, by its path, as its read.
-var auditLists sync.Map
 
 // auditHit rebuilds a product found in the cache, directory under key, into a new directory under the process's
 // temporary directory, never beside the product, so a build that bakes in a path its key doesn't name differs too
@@ -368,27 +385,35 @@ func auditHit(key, name, directory string, build func(directory string) error) e
 	if temporaryDirectoryError != nil {
 		return temporaryDirectoryError
 	}
+	// The rebuilt copy is kept only on a mismatch; on a failure it goes, and a copy that won't go joins the failure.
+	failed := func(auditError error) error {
+		if removeError := os.RemoveAll(rebuilt); removeError != nil {
+			return errors.Join(auditError, fmt.Errorf("removing the rebuilt copy %s: %w", rebuilt, removeError))
+		}
+		return auditError
+	}
 	if buildError := build(rebuilt); buildError != nil {
-		os.RemoveAll(rebuilt)
-		return fmt.Errorf("audit of %s (%s): its rebuild failed: %w", key[:12], name, buildError)
+		return failed(fmt.Errorf("audit of %s (%s): its rebuild failed: %w", key[:12], name, buildError))
 	}
 	stored, productDigestError := productDigest(directory)
 	if productDigestError != nil {
-		os.RemoveAll(rebuilt)
-		return productDigestError
+		return failed(productDigestError)
 	}
 	fresh, productDigestError := productDigest(rebuilt)
 	if productDigestError != nil {
-		os.RemoveAll(rebuilt)
-		return productDigestError
+		return failed(productDigestError)
 	}
-	name = strings.ReplaceAll(name, " ", "_")
+	loggedName := strings.ReplaceAll(name, " ", "_")
 	if fresh == stored {
-		os.RemoveAll(rebuilt)
-		note("audit %s %s clean %s", name, key, stored)
+		// The audit is clean either way; a rebuilt copy that won't go is noted on a line of its own, never an audit
+		// line, whose fields Loom reads.
+		if removeError := os.RemoveAll(rebuilt); removeError != nil {
+			note("removing the rebuilt copy %s of a clean audit: %v", rebuilt, removeError)
+		}
+		note("audit %s %s clean %s", loggedName, key, stored)
 		return nil
 	}
-	note("audit %s %s mismatch %s %s %s", name, key, stored, fresh, rebuilt)
+	note("audit %s %s mismatch %s %s %s", loggedName, key, stored, fresh, rebuilt)
 	// Where the two copies first differ, on a line of its own after the mismatch line, whose fields Loom reads and
 	// which stays as it was: a path baked into a binary is found where it lands, in a file and a section, without
 	// unpacking the two copies by hand. A difference that can't be read is said so; the mismatch stands either way.
@@ -396,7 +421,7 @@ func auditHit(key, name, directory string, build func(directory string) error) e
 	if firstDifferenceError != nil {
 		where = "unread: " + firstDifferenceError.Error()
 	}
-	note("audit-difference %s %s %s", name, key, where)
+	note("audit-difference %s %s %s", loggedName, key, where)
 	return nil
 }
 
@@ -406,7 +431,12 @@ func audit(key, name, fetched string, build func(directory string) error) error 
 	if temporaryDirectoryError != nil {
 		return temporaryDirectoryError
 	}
-	defer os.RemoveAll(rebuilt)
+	defer func() {
+		// The comparison is made by then, so a rebuilt copy that won't go changes no verdict, and is noted.
+		if removeError := os.RemoveAll(rebuilt); removeError != nil {
+			note("removing the rebuilt copy %s of an audited fetch: %v", rebuilt, removeError)
+		}
+	}()
 	if buildError := build(rebuilt); buildError != nil {
 		return buildError
 	}
@@ -418,15 +448,21 @@ func audit(key, name, fetched string, build func(directory string) error) error 
 	if describeProductError != nil {
 		return describeProductError
 	}
-	wantJSON, _ := json.Marshal(want.Files)
-	gotJSON, _ := json.Marshal(got.Files)
-	if !bytes.Equal(wantJSON, gotJSON) {
+	wantJson, encodeError := json.Marshal(want.Files)
+	if encodeError != nil {
+		return encodeError
+	}
+	gotJson, encodeError := json.Marshal(got.Files)
+	if encodeError != nil {
+		return encodeError
+	}
+	if !bytes.Equal(wantJson, gotJson) {
 		return poisoned(fmt.Errorf(
 			"the stored product for %s (%s) differs from a rebuild: stored %s, rebuilt %s (or the build isn't reproducible)",
 			key[:12],
 			name,
-			gotJSON,
-			wantJSON,
+			gotJson,
+			wantJson,
 		))
 	}
 	return nil

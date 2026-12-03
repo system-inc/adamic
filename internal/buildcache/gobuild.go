@@ -216,7 +216,10 @@ func GoExports(test testing.TB, packages ...string) string {
 	if inputsError != nil {
 		test.Fatalf("go list -export %s: %v", request.pkg, inputsError)
 	}
-	root, _ := repositoryRoot()
+	root, repositoryRootError := repositoryRoot()
+	if repositoryRootError != nil {
+		test.Fatalf("go list -export %s: %v", request.pkg, repositoryRootError)
+	}
 	return Product(
 		test,
 		inputs,
@@ -239,7 +242,10 @@ func GoDirectExports(test testing.TB, packages ...string) string {
 	if inputsError != nil {
 		test.Fatalf("go list -export %s: %v", request.pkg, inputsError)
 	}
-	root, _ := repositoryRoot()
+	root, repositoryRootError := repositoryRoot()
+	if repositoryRootError != nil {
+		test.Fatalf("go list -export %s: %v", request.pkg, repositoryRootError)
+	}
 	return Product(
 		test,
 		inputs,
@@ -254,7 +260,10 @@ func goProduct(test testing.TB, request goRequest) string {
 	if inputsError != nil {
 		test.Fatalf("go %s %s: %v", request.verb, request.pkg, inputsError)
 	}
-	root, _ := repositoryRoot()
+	root, repositoryRootError := repositoryRoot()
+	if repositoryRootError != nil {
+		test.Fatalf("go %s %s: %v", request.verb, request.pkg, repositoryRootError)
+	}
 	// Lean: go builds from the files its key names, in a process of its own, by a plan made before the window opens.
 	// leanBuildOf, never a lean build made here, so Loom's switch reaches it: a go build settled lean under
 	// ADAMIC_BUILD_LEAN=off is a set no lookup matches, and every test reading it, its own included, refuses it (tree
@@ -314,7 +323,7 @@ func (request goRequest) planned(root string, inputs Inputs) (planParts, error) 
 		}
 		var declared struct{ Replace map[string]string }
 		if decodeError := json.Unmarshal(content, &declared); decodeError != nil {
-			return planParts{}, fmt.Errorf("overlay %s: %v", path, decodeError)
+			return planParts{}, fmt.Errorf("overlay %s: %w", path, decodeError)
 		}
 		parts.replace = declared.Replace
 	}
@@ -355,7 +364,7 @@ func (request goRequest) mutationKeys() []string {
 	return keys
 }
 
-// outsideHeaders begins the flag a key carries for each package that reads a header through '#cgo CFLAGS: -I' outside
+// outsideHeaders begins the flag a key carries for each package that reads a header through `#cgo CFLAGS: -I` outside
 // its own directory, followed by an outsideHeaderPackage as JSON. Go's build cache keys a package by its own
 // directory's files, so after such a header changes, go build alone links the object compiled from the old one
 // (measured Oct 9 by TestProductIdentityAfterAHeaderOutsideThePackageChanges): the key moved, the product didn't.
@@ -387,15 +396,17 @@ func outsideHeaderPlan(root string, inputs Inputs) ([]goplan.Header, error) {
 		}
 		var listed outsideHeaderPackage
 		if decodeError := json.Unmarshal([]byte(encoded), &listed); decodeError != nil {
-			return nil, fmt.Errorf("%s: %v", flag, decodeError)
+			return nil, fmt.Errorf("%s: %w", flag, decodeError)
 		}
 		var digest string
-		var err error
+		var keyError error
 		keying(
-			func() { digest, err = Key(root, Inputs{Name: outsideHeaders + listed.Package, Files: listed.Includes}) },
+			func() {
+				digest, keyError = Key(root, Inputs{Name: outsideHeaders + listed.Package, Files: listed.Includes})
+			},
 		)
-		if err != nil {
-			return nil, err
+		if keyError != nil {
+			return nil, keyError
 		}
 		headers = append(headers, goplan.Header{
 			Target:  filepath.Join(root, filepath.FromSlash(listed.Package), outsideHeaderName),
@@ -431,13 +442,13 @@ func goSettingsKeyed(directory string, environment, names []string) ([]string, m
 	if outputError != nil {
 		var exit *exec.ExitError
 		if errors.As(outputError, &exit) {
-			return nil, nil, fmt.Errorf("go env: %v\n%s", outputError, exit.Stderr)
+			return nil, nil, fmt.Errorf("go env: %w\n%s", outputError, exit.Stderr)
 		}
 		return nil, nil, outputError
 	}
 	values := map[string]string{}
 	if decodeError := json.Unmarshal(output, &values); decodeError != nil {
-		return nil, nil, fmt.Errorf("go env: %v", decodeError)
+		return nil, nil, fmt.Errorf("go env: %w", decodeError)
 	}
 	settings := make([]string, 0, len(asked))
 	for _, name := range asked {
@@ -446,7 +457,7 @@ func goSettingsKeyed(directory string, environment, names []string) ([]string, m
 	return settings, values, nil
 }
 
-// goLocations say where go keeps or fetches things, not what it builds: the release is keyed by GOVERSION, modules by
+// goLocations say where go keeps or fetches things, not what it builds: the release is keyed by `GOVERSION`, modules by
 // go.sum, so two machines with their caches, module downloads and configuration files in different homes build the
 // same bytes.
 var goLocations = []string{
@@ -467,9 +478,9 @@ var goLocations = []string{
 	"GOVCS",
 }
 
-// goSetting is one go env variable as a key names it (#t37sw0f). GOTOOLCHAIN is a policy (auto on the cloud boxes,
-// local elsewhere) and GOROOT and GOTOOLDIR are where a release sits; what changes a product is the release itself, so
-// all three name it. The workspace is goWorkspace's. A location is named as one and never valued. Everything else is
+// goSetting is one go env variable as a key names it (#t37sw0f). `GOTOOLCHAIN` is a policy (auto on the cloud boxes,
+// local elsewhere) and `GOROOT` and `GOTOOLDIR` are where a release sits; what changes a product is the release itself,
+// so all three name it. The workspace is goWorkspace's. A location is named as one and never valued. Everything else is
 // its value, which Key makes portable.
 func goSetting(name, value, release string) string {
 	switch {
@@ -486,7 +497,7 @@ func goSetting(name, value, release string) string {
 }
 
 // goWorkspace keys the workspace a build reads by what it says, never by which file said it (#t37sw0f): none
-// (GOWORK=off and no go.work found are the same build), or the file as go reads it (go work edit -json), with each
+// (`GOWORK=off` and no go.work found are the same build), or the file as go reads it (go work edit -json), with each
 // local path in it (a use, a replacement's directory) resolved against the file's own directory and made portable.
 // So the tree's own go.work, found from two checkouts, and a go.work outside the tree that uses the same directories
 // are one workspace; another go line, toolchain, use or replacement is another.
@@ -509,12 +520,18 @@ func goWorkspace(path string) string {
 	if decodeError := json.Unmarshal(output, &workspace); decodeError != nil {
 		return "GOWORK unreadable: " + decodeError.Error()
 	}
-	root, _ := repositoryRoot()
+	// A workspace's local paths are made portable against the repository, so a repository that can't be found leaves
+	// the workspace unreadable, as a file go can't read does.
+	root, repositoryRootError := repositoryRoot()
+	if repositoryRootError != nil {
+		return "GOWORK unreadable: " + repositoryRootError.Error()
+	}
 	local := func(name string) string {
-		if !filepath.IsAbs(name) {
-			name = filepath.Join(filepath.Dir(path), name)
+		absolute := name
+		if !filepath.IsAbs(absolute) {
+			absolute = filepath.Join(filepath.Dir(path), name)
 		}
-		return portable(root, filepath.Clean(name))
+		return portable(root, filepath.Clean(absolute))
 	}
 	for index := range workspace.Use {
 		workspace.Use[index].DiskPath = local(workspace.Use[index].DiskPath)
@@ -563,6 +580,16 @@ func GoTestInputs(
 	}.inputs()
 }
 
+// computedInputs holds each request this process keyed, by identity, as a keyedRequest.
+var computedInputs sync.Map
+
+// A keyedRequest is one request's key, computed once however many tests ask for it at the same time.
+type keyedRequest struct {
+	once     sync.Once
+	inputs   Inputs
+	keyError error
+}
+
 // inputs is the request's key: from the planner's index when it holds the request (precomputed), else as this process
 // already computed it, else computed here under keying and remembered for the rest of the process, so a unit asking
 // for one product many times keys it once, its parallel tests included: they wait on the first one's go list rather
@@ -580,26 +607,20 @@ func (request goRequest) inputs() (Inputs, error) {
 		return inputs, nil
 	}
 	entry, _ := computedInputs.LoadOrStore(identity, &keyedRequest{})
-	keyed := entry.(*keyedRequest)
+	keyed, isKeyedRequest := entry.(*keyedRequest)
+	if !isKeyedRequest {
+		// Invariant: computedInputs holds only the *keyedRequest this function stores.
+		panic(fmt.Sprintf("buildcache: computedInputs holds %T", entry))
+	}
 	keyed.once.Do(func() {
-		keying(func() { keyed.inputs, keyed.err = request.keyInputs(root, overlay) })
-		if keyed.err != nil {
+		keying(func() { keyed.inputs, keyed.keyError = request.keyInputs(root, overlay) })
+		if keyed.keyError != nil {
 			computedInputs.CompareAndDelete(identity, keyed)
 			return
 		}
 		recordInputs(identity, keyed.inputs)
 	})
-	return keyed.inputs, keyed.err
-}
-
-// computedInputs holds each request this process keyed, by identity, as a keyedRequest.
-var computedInputs sync.Map
-
-// A keyedRequest is one request's key, computed once however many tests ask for it at the same time.
-type keyedRequest struct {
-	once   sync.Once
-	inputs Inputs
-	err    error
+	return keyed.inputs, keyed.keyError
 }
 
 // identity spells the request the same from every checkout of the tree: the verb, module, package and output, each
@@ -656,7 +677,7 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 		if outputError != nil {
 			var exit *exec.ExitError
 			if errors.As(outputError, &exit) {
-				return nil, fmt.Errorf("go %s: %v\n%s", strings.Join(arguments, " "), outputError, exit.Stderr)
+				return nil, fmt.Errorf("go %s: %w\n%s", strings.Join(arguments, " "), outputError, exit.Stderr)
 			}
 			return nil, outputError
 		}
@@ -768,7 +789,7 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 				return Inputs{}, addError
 			}
 		}
-		// A header reached through '#cgo CFLAGS: -I<dir>' is an input too: every file of a directory inside the
+		// A header reached through `#cgo CFLAGS: -I<dir>` is an input too: every file of a directory inside the
 		// repository.
 		for _, flags := range [][]string{listed.CgoCFLAGS, listed.CgoCPPFLAGS, listed.CgoCXXFLAGS} {
 			for index, flag := range flags {
@@ -822,7 +843,7 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 	}
 	// The go env values a build reads beyond its sources (toolchain.GoSettings, each of which toolchain.Env passes),
 	// asked of go under the environment the build gets, so a default counts like a setting, keyed as goSetting says:
-	// GOFLAGS without its -p share (portable), the workspace by content, the release GOTOOLCHAIN selects.
+	// `GOFLAGS` without its -p share (portable), the workspace by content, the release `GOTOOLCHAIN` selects.
 	settings, values, goSettingsError := goSettings(
 		directory,
 		toolchain.Env(request.environment...),
@@ -887,14 +908,22 @@ type indexedInputs struct {
 	Inputs  Inputs `json:"inputs"`
 }
 
+// indexes holds each index precomputed read, by the path ADAMIC_BUILD_INPUTS named.
+var indexes sync.Map
+
 // precomputed is the index ADAMIC_BUILD_INPUTS names, read once per file.
 func precomputed() map[string]Inputs {
 	path := os.Getenv("ADAMIC_BUILD_INPUTS")
 	if path == "" {
 		return nil
 	}
-	if index, ok := indexes.Load(path); ok {
-		return index.(map[string]Inputs)
+	if stored, ok := indexes.Load(path); ok {
+		index, isIndex := stored.(map[string]Inputs)
+		if !isIndex {
+			// Invariant: indexes holds only the map[string]Inputs this function stores.
+			panic(fmt.Sprintf("buildcache: indexes holds %T for %s", stored, path))
+		}
+		return index
 	}
 	index := map[string]Inputs{}
 	content, readError := os.ReadFile(path)
@@ -917,8 +946,6 @@ func precomputed() map[string]Inputs {
 	return index
 }
 
-var indexes sync.Map
-
 func recordInputs(identity string, inputs Inputs) {
 	path := os.Getenv("ADAMIC_BUILD_INPUTS_RECORD")
 	if path == "" {
@@ -933,8 +960,14 @@ func recordInputs(identity string, inputs Inputs) {
 		note("build inputs record %s: %v", path, openError)
 		return
 	}
-	file.Write(append(line, '\n'))
-	file.Close()
+	// A record is a planner's shortcut, never what keys a product, so a line that didn't land costs the planner a go
+	// list and is noted, as a record that couldn't be opened is.
+	if _, writeError := file.Write(append(line, '\n')); writeError != nil {
+		note("build inputs record %s: %v", path, writeError)
+	}
+	if closeError := file.Close(); closeError != nil {
+		note("build inputs record %s: %v", path, closeError)
+	}
 }
 
 // overlayKey is what an -overlay adds to a key: one flag per replaced path (the map, as go reads it, made relative to
@@ -951,25 +984,27 @@ func overlayInputs(root, path string) (overlayKey, error) {
 	if path == "" {
 		return overlayKey{}, nil
 	}
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(root, path)
+	overlayFile := path
+	if !filepath.IsAbs(overlayFile) {
+		overlayFile = filepath.Join(root, path)
 	}
-	content, readError := os.ReadFile(path)
+	content, readError := os.ReadFile(overlayFile)
 	if readError != nil {
-		return overlayKey{}, fmt.Errorf("overlay %s: %v", path, readError)
+		return overlayKey{}, fmt.Errorf("overlay %s: %w", overlayFile, readError)
 	}
 	var declared struct{ Replace map[string]string }
 	if decodeError := json.Unmarshal(content, &declared); decodeError != nil {
-		return overlayKey{}, fmt.Errorf("overlay %s: %v", path, decodeError)
+		return overlayKey{}, fmt.Errorf("overlay %s: %w", overlayFile, decodeError)
 	}
 	relative := func(name string) string {
-		if !filepath.IsAbs(name) {
-			name = filepath.Join(root, name)
+		absolute := name
+		if !filepath.IsAbs(absolute) {
+			absolute = filepath.Join(root, name)
 		}
-		if inside(root, name) {
-			return filepath.ToSlash(mustRelative(root, name))
+		if inside(root, absolute) {
+			return filepath.ToSlash(mustRelative(root, absolute))
 		}
-		return name
+		return absolute
 	}
 	var key overlayKey
 	for original, replacement := range declared.Replace {
@@ -985,13 +1020,13 @@ func overlayInputs(root, path string) (overlayKey, error) {
 		if !inside(root, absolute) {
 			return overlayKey{}, fmt.Errorf(
 				"overlay %s replaces %s with %s, outside the repository, so it can't be keyed",
-				path,
+				overlayFile,
 				original,
 				replacement,
 			)
 		}
 		if _, statError := os.Stat(absolute); statError != nil {
-			return overlayKey{}, fmt.Errorf("overlay %s: %v", path, statError)
+			return overlayKey{}, fmt.Errorf("overlay %s: %w", overlayFile, statError)
 		}
 		key.flags = append(key.flags, "overlay "+relative(original)+" = "+relative(absolute))
 		key.files = append(key.files, relative(absolute))

@@ -43,7 +43,10 @@ func TestAnAuditMismatchNamesTheFileAndSectionABuildDirectoryLandedIn(test *test
 	if _, getError := Get(witness, bakingItsDirectory(test)); getError != nil {
 		test.Fatal(getError)
 	}
-	content, _ := os.ReadFile(log)
+	content, readError := os.ReadFile(log)
+	if readError != nil {
+		test.Fatal(readError)
+	}
 	lines := string(content)
 	test.Logf("census:\n%s", lines)
 	if !regexp.MustCompile(`(?m)^audit witness [0-9a-f]{64} mismatch [0-9a-f]{64} [0-9a-f]{64} \S+$`).MatchString(
@@ -61,10 +64,10 @@ func TestAnAuditMismatchNamesTheFileAndSectionABuildDirectoryLandedIn(test *test
 	}
 }
 
-// bakingItsDirectory writes witness.o in the product's directory: a hand-built ELF object whose .rodata holds the build
-// directory, as a C file compiled where it stands with no prefix map would leave it. No compiler is used. A compiled
-// object's path would need clang, which the census forbids outside internal/native, and native.Build maps the build
-// directory out, so the audit would see no mismatch. The hand-built object is the same on every box.
+// bakingItsDirectory writes witness.o in the product's directory: a hand-built `ELF` object whose .rodata holds the
+// build directory, as a C file compiled where it stands with no prefix map would leave it. No compiler is used. A
+// compiled object's path would need clang, which the census forbids outside internal/native, and native.Build maps the
+// build directory out, so the audit would see no mismatch. The hand-built object is the same on every box.
 func bakingItsDirectory(test *testing.T) func(directory string) error {
 	return func(directory string) error {
 		return os.WriteFile(filepath.Join(directory, "witness.o"), elfHolding(directory), 0o644)
@@ -87,11 +90,11 @@ func elfHolding(text string) []byte {
 	}
 	sectionsOffset := body.Len()
 	type section struct {
-		Name, Type    uint32
-		Flags, Addr   uint64
-		Offset, Size  uint64
-		Link, Info    uint32
-		Align, Entity uint64
+		Name, Type     uint32
+		Flags, Address uint64
+		Offset, Size   uint64
+		Link, Info     uint32
+		Align, Entity  uint64
 	}
 	for _, header := range []section{
 		{},
@@ -105,7 +108,10 @@ func elfHolding(text string) []byte {
 		},
 		{Name: 9, Type: uint32(elf.SHT_STRTAB), Offset: uint64(namesOffset), Size: uint64(len(names)), Align: 1},
 	} {
-		binary.Write(&body, binary.LittleEndian, header)
+		if writeError := binary.Write(&body, binary.LittleEndian, header); writeError != nil {
+			// Invariant: binary.Write takes any fixed-size struct, as section is, and a bytes.Buffer takes every write.
+			panic(writeError)
+		}
 	}
 	content := body.Bytes()
 	copy(content, []byte{0x7f, 'E', 'L', 'F', byte(elf.ELFCLASS64), byte(elf.ELFDATA2LSB), byte(elf.EV_CURRENT)})
@@ -121,7 +127,7 @@ func elfHolding(text string) []byte {
 }
 
 // firstDifference names a file only one copy holds, a differing byte's offset in a file that is no object, and the
-// differing section of a hand-written ELF object, never a header byte the section's length moved; alike copies read
+// differing section of a hand-written `ELF` object, never a header byte the section's length moved; alike copies read
 // as "". Mutants: the section lookup skipped (the offset is named instead); the walk stopping at the first file.
 func TestTheFirstDifferenceIsAFileAndWhereInIt(test *testing.T) {
 	test.Parallel()

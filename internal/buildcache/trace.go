@@ -2,6 +2,7 @@ package buildcache
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -47,6 +48,9 @@ func Tracing() bool {
 	return traceDirectory() != ""
 }
 
+// keyingNow is how many traced keyings this process is running: a test asks it whether a look ran as keying.
+var keyingNow atomic.Int64
+
 // keying runs compute on one thread between a key-begin and a key-end marker; the processes it starts are its own.
 func keying(compute func()) {
 	if traceDirectory() == "" {
@@ -61,9 +65,6 @@ func keying(compute func()) {
 	defer keyingNow.Add(-1)
 	compute()
 }
-
-// keyingNow is how many traced keyings this process is running: a test asks it whether a look ran as keying.
-var keyingNow atomic.Int64
 
 // The make files run what they look up about this machine as keying, and journal a product they read as found, through
 // these hooks (make_relative.go).
@@ -125,7 +126,10 @@ func journal(entry journalEntry) {
 	}
 	journalProcess.Do(func() {
 		own := journalEntry{Event: "process", Process: os.Getpid()}
-		own.Executable, _ = os.Executable()
+		// A process that can't name its executable journals none: Settle reads one only when it is there.
+		if executable, executableError := os.Executable(); executableError == nil {
+			own.Executable = executable
+		}
 		if info, ok := debug.ReadBuildInfo(); ok {
 			own.Package = info.Path
 			for _, setting := range info.Settings {
@@ -151,8 +155,11 @@ func appendJournal(directory string, entry journalEntry) {
 	if openError != nil {
 		return
 	}
-	file.Write(append(line, '\n'))
-	file.Close()
+	_, writeError := file.Write(append(line, '\n'))
+	if lost := errors.Join(writeError, file.Close()); lost != nil {
+		// Settle refuses a build whose entry is lost; the build log says which entry and why.
+		note("trace journal %s lost its %s entry: %v", directory, entry.Event, lost)
+	}
 }
 
 // pendingDirectory holds the products this trace built and hasn't settled yet, by name key: every process under the

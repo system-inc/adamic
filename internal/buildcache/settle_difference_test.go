@@ -46,7 +46,10 @@ func TestASecondCopyOfAKeyIsComparedWithTheKeptOne(test *testing.T) {
 			if _, statError := os.Stat(second); !os.IsNotExist(statError) {
 				test.Errorf("the second copy stayed at %s: %v", second, statError)
 			}
-			lines, _ := os.ReadFile(log)
+			lines, readError := os.ReadFile(log)
+			if readError != nil && !os.IsNotExist(readError) {
+				test.Fatal(readError)
+			}
 			want := check.want
 			if want != "" {
 				want = strings.Replace(want, "%s", key, 1)

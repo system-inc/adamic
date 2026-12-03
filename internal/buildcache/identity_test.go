@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"debug/macho"
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/parser"
 	gotoken "go/token"
 	"io/fs"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -133,11 +135,11 @@ func describeRanges(ranges [][2]int, regions map[string][2]int) string {
 
 // uuidAndSignature is where a Mach-O's LC_UUID bytes and its code signature sit, or nothing for another format.
 func uuidAndSignature(content []byte) map[string][2]int {
+	// A file NewFile reads from memory holds nothing open, so there is nothing to close.
 	file, newFileError := macho.NewFile(bytes.NewReader(content))
 	if newFileError != nil {
 		return nil
 	}
-	defer file.Close()
 	regions := map[string][2]int{}
 	offset := 32
 	if file.Magic == macho.Magic32 {
@@ -159,15 +161,16 @@ func uuidAndSignature(content []byte) map[string][2]int {
 
 // Every GoBuild product, built fresh, built cold through the cache into a store, and fetched warm by another machine
 // from that store, is the same bytes all three ways.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through test.Setenv.
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through
+// test.Setenv.
 func TestProductIdentityOfGoBuildProducts(test *testing.T) {
 	root, repositoryRootError := repositoryRoot()
 	if repositoryRootError != nil {
 		test.Fatal(repositoryRootError)
 	}
-	for _, built := range []struct{ output, pkg string }{
+	for _, built := range []struct{ output, packagePath string }{
 		{"hello", "./internal/buildcache/testdata/hello"},
-		// withc (cgo) comes back with #c91x2tn: on Linux its fresh and cold links differed in the ELF build id and
+		// withc (cgo) comes back with #c91x2tn: on Linux its fresh and cold links differed in the `ELF` build id and
 		// about 442 bytes of the external link's debug info (Oct 9 16:34Z). GoBuild has no callers yet, so no gate
 		// product is affected.
 	} {
@@ -175,10 +178,10 @@ func TestProductIdentityOfGoBuildProducts(test *testing.T) {
 			// Built for this machine alone (ADAMIC_BUILD_STORE=off), keyed by GoInputs' declared files: a fetched
 			// product's bytes are its manifest's, checked by hash, so the store's half is the Settle tests'.
 			cached(test)
-			fresh, freshSeconds := freshGoBuild(test, root, built.output, built.pkg, freshGoCache(test)(), nil)
+			fresh, freshSeconds := freshGoBuild(test, root, built.output, built.packagePath, freshGoCache(test)(), nil)
 
 			started := time.Now()
-			cold, readError := os.ReadFile(GoBuild(test, built.output, built.pkg, nil))
+			cold, readError := os.ReadFile(GoBuild(test, built.output, built.packagePath, nil))
 			if readError != nil {
 				test.Fatal(readError)
 			}
@@ -207,7 +210,14 @@ func resetRepositoryRoot() {
 	forgetInputs()
 	root.once = sync.Once{}
 	root.directory = ""
-	root.err = nil
+	root.findError = nil
+}
+
+// freshTemplate is freshGoCache's template, built once per process in a directory TestMain removes.
+var freshTemplate struct {
+	once       sync.Once
+	directory  string
+	buildError error
 }
 
 // freshGoCache is a Go build cache holding the standard library and runtime/cgo and nothing of the repository under
@@ -217,10 +227,10 @@ func resetRepositoryRoot() {
 func freshGoCache(test *testing.T) func() string {
 	test.Helper()
 	freshTemplate.once.Do(func() {
-		freshTemplate.directory, freshTemplate.err = buildFreshTemplate()
+		freshTemplate.directory, freshTemplate.buildError = buildFreshTemplate()
 	})
-	if freshTemplate.err != nil {
-		test.Fatal(freshTemplate.err)
+	if freshTemplate.buildError != nil {
+		test.Fatal(freshTemplate.buildError)
 	}
 	return func() string {
 		test.Helper()
@@ -230,13 +240,6 @@ func freshGoCache(test *testing.T) func() string {
 		}
 		return directory
 	}
-}
-
-// freshTemplate is freshGoCache's template, built once per process in a directory TestMain removes.
-var freshTemplate struct {
-	once      sync.Once
-	directory string
-	err       error
 }
 
 func buildFreshTemplate() (string, error) {
@@ -263,7 +266,7 @@ func buildFreshTemplate() (string, error) {
 	)
 	command.Env = append(command.Env, "GOCACHE="+template, "GOWORK=off", "GOFLAGS=")
 	if combined, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
-		return directory, fmt.Errorf("the template Go build cache: %v\n%s", combinedOutputError, combined)
+		return directory, fmt.Errorf("the template Go build cache: %w\n%s", combinedOutputError, combined)
 	}
 	return template, nil
 }
@@ -271,18 +274,34 @@ func buildFreshTemplate() (string, error) {
 func TestMain(suite *testing.M) {
 	code := suite.Run()
 	if freshTemplate.directory != "" {
-		// Go writes its cache read-only, so the copy's tree is made writable before it goes.
-		filepath.WalkDir(filepath.Dir(
-			freshTemplate.directory,
-		), func(path string, entry fs.DirEntry, pathError error) error {
-			if pathError == nil {
-				os.Chmod(path, 0o755)
-			}
-			return nil
-		})
-		os.RemoveAll(filepath.Dir(freshTemplate.directory))
+		// A template that won't go changes no test's verdict, so it is named rather than failing the run.
+		if removeError := removeFreshTemplate(); removeError != nil {
+			log.Printf("buildcache: the fresh Go build cache template stays behind: %v", removeError)
+		}
 	}
 	os.Exit(code)
+}
+
+// removeFreshTemplate removes the directory freshTemplate was built in. Go writes its cache read-only, so the tree is
+// made writable before it goes; what couldn't be made writable is named only when the directory stays.
+func removeFreshTemplate() error {
+	directory := filepath.Dir(freshTemplate.directory)
+	var unwritable []error
+	walkError := filepath.WalkDir(directory, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			unwritable = append(unwritable, pathError)
+			return nil
+		}
+		if changeModeError := os.Chmod(path, 0o755); changeModeError != nil {
+			unwritable = append(unwritable, changeModeError)
+		}
+		return nil
+	})
+	removeError := os.RemoveAll(directory)
+	if removeError == nil {
+		return nil
+	}
+	return errors.Join(append(unwritable, walkError, removeError)...)
 }
 
 // A repository of its own for the stale-product tests, keyed and built from the test's working directory.
@@ -338,11 +357,17 @@ func changeEachInput(
 		previous = fresh
 		for _, way := range []string{"cold"} {
 			test.Setenv("ADAMIC_BUILD_CACHE_DIR", cold)
-			before, _ := os.ReadFile(log)
+			before, readError := os.ReadFile(log)
+			if readError != nil {
+				test.Fatal(readError)
+			}
 			// Each step changed the tree under this process, which a unit's never does: key it afresh.
 			forgetInputs()
 			binary := GoBuild(test, output, packagePath, *arguments, *environment...)
-			after, _ := os.ReadFile(log)
+			after, readError := os.ReadFile(log)
+			if readError != nil {
+				test.Fatal(readError)
+			}
 			// The census line this build wrote: 'build <name> <key12> <outcome> <seconds>', after any note about the
 			// store.
 			var outcome []string
@@ -414,12 +439,63 @@ func replaceIn(test *testing.T, directory, name, old, new string) func() {
 	}
 }
 
+// everyInputModule is the repository everyInputSteps changes, one input at a time.
+var everyInputModule = map[string]string{
+	"go.mod":          "module github.com/system-inc/adamic\n\ngo 1.21\n",
+	"app/greeting.h":  "#define GREETING \"hello\"\n",
+	"app/message.txt": "first",
+	"app/plain.go":    "//go:build !fancy\n\npackage main\n\nconst tagged = \"plain\"\n",
+	"app/fancy.go":    "//go:build fancy\n\npackage main\n\nconst tagged = \"fancy\"\n",
+	"app/answer.c":    "#ifndef ANSWER_OFFSET\n#define ANSWER_OFFSET 0\n#endif\nint answer(void) { return 42 + ANSWER_OFFSET; }\n",
+	"library/library.go": `package library
+
+// Sum adds what each closure captured: 0+1+2 when each iteration has its own variable (go 1.22 on), 3+3+3 before.
+func Sum() int {
+	var captured []func() int
+	for index := 0; index < 3; index++ {
+		captured = append(captured, func() int { return index })
+	}
+	total := 0
+	for _, value := range captured {
+		total += value()
+	}
+	return total
+}
+`,
+	"app/main.go": `package main
+
+/*
+#include "greeting.h"
+static const char *greeting(void) { return GREETING; }
+int answer(void);
+*/
+import "C"
+
+import (
+	_ "embed"
+	"fmt"
+
+	"github.com/system-inc/adamic/library"
+)
+
+//go:embed message.txt
+var message string
+
+func main() { fmt.Println(C.GoString(C.greeting()), C.answer(), message, library.Sum(), tagged) }
+`,
+}
+
 // A key that leaves out one of a GoBuild's inputs serves a stale product: each input go build reads from inside the
 // package's own directories is changed in turn, and the product must follow. Drop that input from GoInputs and its
 // step fails, naming it. everyInputSteps is the sequence, in the order its changes apply to everyInputModule.
+//
+// Mutates: arguments the two argument steps set the build's arguments, which changeEachInput reads at each step
+// Mutates: environment the environment step sets the build's environment, which changeEachInput reads at each step
 func everyInputSteps(test *testing.T, directory string, arguments, environment *[]string) []inputChange {
 	return []inputChange{
-		{"nothing (the first build)", func() {}, "hello 42 first 9 plain"},
+		{"nothing (the first build)", func() {
+			// The first build changes nothing: it is the product every later step is held against.
+		}, "hello 42 first 9 plain"},
 		{
 			"the package's Go file",
 			replaceIn(test, directory, "app/main.go", "fmt.Println(", `fmt.Println("go",`),
@@ -469,12 +545,14 @@ var everyInputParts = []struct{ test, first, last string }{
 	{"TestProductIdentityAfterEveryOtherInputChanges", "an embedded file", "the environment"},
 }
 
-// Not parallel: changes the working directory (test.Chdir) and points the build cache and the store at this test through test.Setenv.
+// Not parallel: changes the working directory (test.Chdir) and points the build cache and the store at this test
+// through test.Setenv.
 func TestProductIdentityAfterEveryCompiledFileChanges(test *testing.T) {
 	changeEveryInputPart(test)
 }
 
-// Not parallel: changes the working directory (test.Chdir) and points the build cache and the store at this test through test.Setenv.
+// Not parallel: changes the working directory (test.Chdir) and points the build cache and the store at this test
+// through test.Setenv.
 func TestProductIdentityAfterEveryOtherInputChanges(test *testing.T) {
 	changeEveryInputPart(test)
 }
@@ -486,7 +564,8 @@ func TestProductIdentityAfterEveryOtherInputChanges(test *testing.T) {
 func changeEveryInputPart(test *testing.T) {
 	test.Helper()
 	directory := goModule(test, everyInputModule)
-	var arguments, environment []string
+	var arguments []string
+	var environment []string
 	steps := everyInputSteps(test, directory, &arguments, &environment)
 	first, last := everyInputPart(test, steps, test.Name())
 	part := steps[first : last+1]
@@ -495,28 +574,30 @@ func changeEveryInputPart(test *testing.T) {
 			step.change()
 		}
 		part = append([]inputChange{
-			{"nothing since " + steps[first-1].input + " (this part's first build)", func() {}, steps[first-1].output},
+			{"nothing since " + steps[first-1].input + " (this part's first build)", func() {
+				// This part's first build changes nothing: it is the product its first change is held against.
+			}, steps[first-1].output},
 		}, part...)
 	}
 	changeEachInput(test, directory, "app", "./app", &arguments, &environment, part)
 }
 
-// everyInputPart is where in steps the part a test runs starts and ends.
-func everyInputPart(t *testing.T, steps []inputChange, test string) (int, int) {
-	t.Helper()
+// everyInputPart is where in steps the part the test named testName runs starts and ends.
+func everyInputPart(test *testing.T, steps []inputChange, testName string) (int, int) {
+	test.Helper()
 	at := func(input string) int {
 		index := slices.IndexFunc(steps, func(step inputChange) bool { return step.input == input })
 		if index < 0 {
-			t.Fatalf("no step changes %q", input)
+			test.Fatalf("no step changes %q", input)
 		}
 		return index
 	}
 	for _, part := range everyInputParts {
-		if part.test == test {
+		if part.test == testName {
 			return at(part.first), at(part.last)
 		}
 	}
-	t.Fatalf("no part of everyInputParts is %s's", test)
+	test.Fatalf("no part of everyInputParts is %s's", testName)
 	return 0, 0
 }
 
@@ -556,7 +637,8 @@ func TestEveryInputStepRunsInExactlyOnePart(test *testing.T) {
 	for caller := range callers {
 		test.Errorf("%s calls changeEveryInputPart but is no part of everyInputParts", caller)
 	}
-	var arguments, environment []string
+	var arguments []string
+	var environment []string
 	steps := everyInputSteps(test, test.TempDir(), &arguments, &environment)
 	next := 0
 	for _, part := range everyInputParts {
@@ -578,57 +660,12 @@ func TestEveryInputStepRunsInExactlyOnePart(test *testing.T) {
 	}
 }
 
-// everyInputModule is the repository everyInputSteps changes, one input at a time.
-var everyInputModule = map[string]string{
-	"go.mod":          "module github.com/system-inc/adamic\n\ngo 1.21\n",
-	"app/greeting.h":  "#define GREETING \"hello\"\n",
-	"app/message.txt": "first",
-	"app/plain.go":    "//go:build !fancy\n\npackage main\n\nconst tagged = \"plain\"\n",
-	"app/fancy.go":    "//go:build fancy\n\npackage main\n\nconst tagged = \"fancy\"\n",
-	"app/answer.c":    "#ifndef ANSWER_OFFSET\n#define ANSWER_OFFSET 0\n#endif\nint answer(void) { return 42 + ANSWER_OFFSET; }\n",
-	"library/library.go": `package library
-
-// Sum adds what each closure captured: 0+1+2 when each iteration has its own variable (go 1.22 on), 3+3+3 before.
-func Sum() int {
-	var captured []func() int
-	for index := 0; index < 3; index++ {
-		captured = append(captured, func() int { return index })
-	}
-	total := 0
-	for _, value := range captured {
-		total += value()
-	}
-	return total
-}
-`,
-	"app/main.go": `package main
-
-/*
-#include "greeting.h"
-static const char *greeting(void) { return GREETING; }
-int answer(void);
-*/
-import "C"
-
-import (
-	_ "embed"
-	"fmt"
-
-	"github.com/system-inc/adamic/library"
-)
-
-//go:embed message.txt
-var message string
-
-func main() { fmt.Println(C.GoString(C.greeting()), C.answer(), message, library.Sum(), tagged) }
-`,
-}
-
-// GoBuild keys a header reached through '#cgo CFLAGS: -I' outside the package's directory, so the product must follow
+// GoBuild keys a header reached through `#cgo CFLAGS: -I` outside the package's directory, so the product must follow
 // it too. Go's own build cache doesn't see such a header (its action ID hashes the package's directory, not the
 // headers the C compiler opens elsewhere), so go build alone, run again after the header changes, links the object
 // built from the old one.
-// Not parallel: changes the working directory (test.Chdir) and points the build cache and the store at this test through test.Setenv.
+// Not parallel: changes the working directory (test.Chdir) and points the build cache and the store at this test
+// through test.Setenv.
 func TestProductIdentityAfterAHeaderOutsideThePackageChanges(test *testing.T) {
 	directory := goModule(test, map[string]string{
 		"go.mod":                   "module github.com/system-inc/adamic\n\ngo 1.22\n",
@@ -636,9 +673,12 @@ func TestProductIdentityAfterAHeaderOutsideThePackageChanges(test *testing.T) {
 		"reached/main.go":          "package main\n\n// #cgo CFLAGS: -I${SRCDIR}/../include\n// #include \"outside.h\"\n// static const char *outside(void) { return OUTSIDE; }\nimport \"C\"\n\nimport \"fmt\"\n\nfunc main() { fmt.Println(\"reached\", C.GoString(C.outside())) }\n",
 		"include/unrelated-note.h": "/* in the directory the key hashes, read by nothing */\n",
 	})
-	var arguments, environment []string
+	var arguments []string
+	var environment []string
 	changeEachInput(test, directory, "reached", "./reached", &arguments, &environment, []inputChange{
-		{"nothing (the first build)", func() {}, "reached before"},
+		{"nothing (the first build)", func() {
+			// The first build changes nothing: it is the product the header's change is held against.
+		}, "reached before"},
 		{
 			"a header reached through #cgo CFLAGS: -I",
 			replaceIn(test, directory, "include/outside.h", "before", "after!"),

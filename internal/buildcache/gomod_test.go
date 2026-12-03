@@ -147,8 +147,13 @@ func TestGoModReplacementsAreGosForEveryTrackedGoMod(test *testing.T) {
 		test.Fatalf("the tree's own go.mod isn't among the %d found: %q", len(found), found)
 	}
 	for _, name := range found {
-		relative, _ := filepath.Rel(root, name)
+		relative, relativePathError := filepath.Rel(root, name)
+		if relativePathError != nil {
+			test.Fatal(relativePathError)
+		}
 		test.Run(relative, func(test *testing.T) {
+			// Each go.mod is only read, by this subtest and by go mod edit -json, so the subtests run side by side.
+			test.Parallel()
 			content, readError := os.ReadFile(name)
 			if readError != nil {
 				test.Fatal(readError)
@@ -182,7 +187,11 @@ func TestTheWorkspaceSumsAreWholeSoGoWritesNoneBesideTheWork(test *testing.T) {
 	if createDirectoryError := os.Mkdir(work, 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
-	test.Cleanup(func() { os.Chmod(work, 0o755) })
+	test.Cleanup(func() {
+		if changeModeError := os.Chmod(work, 0o755); changeModeError != nil {
+			test.Error(changeModeError)
+		}
+	})
 	run := func(arguments ...string) []byte {
 		test.Helper()
 		command := toolchain.CommandIn(root, "go", arguments...)

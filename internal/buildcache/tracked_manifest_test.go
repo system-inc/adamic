@@ -120,7 +120,11 @@ func TestAnUnpackedSourceValuesACleanFileByItsManifest(test *testing.T) {
 		if changeModeError := os.Chmod(unreadable, 0); changeModeError != nil {
 			test.Fatal(changeModeError)
 		}
-		test.Cleanup(func() { os.Chmod(unreadable, 0o644) })
+		test.Cleanup(func() {
+			if changeModeError := os.Chmod(unreadable, 0o644); changeModeError != nil {
+				test.Error(changeModeError)
+			}
+		})
 		if _, readError := os.ReadFile(unreadable); readError == nil {
 			test.Skip("this user reads a file with no permissions, so a file valued unread can't be told from one read")
 		}
@@ -230,7 +234,8 @@ func TestAnUnpackedSourcesManifestIsReadAsKeying(test *testing.T) {
 	root := unpacked(test, nil)
 	listing := "100644 blob " + blobID([]byte(declaredTree["flags.txt"]), 40) + "\tflags.txt\x00"
 	write(test, root, ".tracked/files", listing)
-	var looks, unkeyed []string
+	var looks []string
+	var unkeyed []string
 	savedStat, savedOpen := statManifest, openManifest
 	statManifest = func(name string) (os.FileInfo, error) {
 		looks = append(looks, name)

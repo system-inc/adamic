@@ -40,9 +40,9 @@ func write(test *testing.T, root, name, content string) {
 
 // writeExecutable writes a program this process will run. On Linux a process forked by a parallel test holds every
 // descriptor open at its fork until it execs, so the program's own write descriptor can still be open in such a child
-// when this process execs the program, and exec fails with ETXTBSY (go.dev/issue/22315; TestRequireArtifacts,
+// when this process execs the program, and exec fails with `ETXTBSY` (go.dev/issue/22315; TestRequireArtifacts,
 // #gh8v02z). Holding syscall.ForkLock for reading while the file is open keeps every fork out of that window. Running
-// the program again on ETXTBSY would only hide the race.
+// the program again on `ETXTBSY` would only hide the race.
 func writeExecutable(test *testing.T, path, content string) {
 	test.Helper()
 	if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
@@ -264,7 +264,11 @@ func TestADeclaredCleanFileIsValuedUnread(test *testing.T) {
 	if changeModeError := os.Chmod(unreadable, 0); changeModeError != nil {
 		test.Fatal(changeModeError)
 	}
-	test.Cleanup(func() { os.Chmod(unreadable, 0o644) })
+	test.Cleanup(func() {
+		if changeModeError := os.Chmod(unreadable, 0o644); changeModeError != nil {
+			test.Error(changeModeError)
+		}
+	})
 	if _, readError := os.ReadFile(unreadable); readError == nil {
 		test.Skip("this user reads a file with no permissions, so a file valued unread can't be told from one read")
 	}
@@ -403,7 +407,10 @@ func TestABuildRunsOncePerKey(test *testing.T) {
 	); readError != nil || string(content) != "built" {
 		test.Fatalf("the product reads %q, %v", content, readError)
 	}
-	lines, _ := os.ReadFile(log)
+	lines, readError := os.ReadFile(log)
+	if readError != nil {
+		test.Fatal(readError)
+	}
 	if got := strings.Fields(
 		strings.ReplaceAll(string(lines), "\n", " "),
 	); len(got) != 10 || got[3] != "miss" || got[8] != "hit" || got[1] != "buildcache_test" {
@@ -416,13 +423,19 @@ func TestAFailedBuildLeavesNothing(test *testing.T) {
 	cache, _ := cached(test)
 	failure := errors.New("clang failed")
 	if _, getError := Get(thisPackage, func(directory string) error {
-		os.WriteFile(filepath.Join(directory, "half"), nil, 0o644)
+		if writeError := os.WriteFile(filepath.Join(directory, "half"), nil, 0o644); writeError != nil {
+			test.Error(writeError)
+		}
 		return failure
 	}); !errors.Is(getError, failure) {
 		test.Fatalf("the build's error was lost: %v", getError)
 	}
 	for _, directory := range []string{cache, filepath.Join(cache, "local")} {
-		entries, _ := os.ReadDir(directory)
+		// A failed build may never have made local/, which holds nothing then.
+		entries, readDirectoryError := os.ReadDir(directory)
+		if readDirectoryError != nil && !errors.Is(readDirectoryError, fs.ErrNotExist) {
+			test.Fatal(readDirectoryError)
+		}
 		for _, entry := range entries {
 			if entry.IsDir() && entry.Name() != "local" {
 				test.Fatalf("a failed build left %s in %s", entry.Name(), directory)
@@ -483,13 +496,20 @@ func TestReadModeNamesAMissingProductAndNeverBuilds(test *testing.T) {
 			test.Fatalf("the error doesn't name %q: %v", want, readingError)
 		}
 	}
-	entries, _ := os.ReadDir(rig.cache)
+	entries, readDirectoryError := os.ReadDir(rig.cache)
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
+	}
 	for _, entry := range entries {
 		if strings.Contains(entry.Name(), missing[:12]) {
 			test.Fatalf("read mode left %s in the cache for the missing product", entry.Name())
 		}
 	}
-	if lines, _ := os.ReadFile(log); !strings.Contains(string(lines), " missing ") {
+	lines, readError := os.ReadFile(log)
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	if !strings.Contains(string(lines), " missing ") {
 		test.Fatalf("the census has no missing line: %q", lines)
 	}
 }
@@ -933,7 +953,7 @@ func TestAToolsReportIsTheSameThroughEitherLink(test *testing.T) {
 	}
 }
 
-// GOTOOLCHAIN, GOROOT and GOTOOLDIR name the release they select; a location is never valued (#t37sw0f).
+// `GOTOOLCHAIN`, `GOROOT` and `GOTOOLDIR` name the release they select; a location is never valued (#t37sw0f).
 func TestAGoSettingNamesTheReleaseNotThePolicy(test *testing.T) {
 	test.Parallel()
 	for _, same := range [][2]string{
@@ -1022,7 +1042,8 @@ func TestAClangConfigIsKeyedByWhatItHoldsNotWhereItSits(test *testing.T) {
 		writeExecutable(
 			test,
 			clang,
-			"#!/bin/sh\necho 'clang version 20.1.8'\necho 'Target: aarch64-unknown-linux-gnu'\necho 'Configuration file: "+
+			"#!/bin/sh\necho 'clang version 20.1.8'\necho 'Target: aarch64-unknown-linux-gnu'\n"+
+				"echo 'Configuration file: "+
 				filepath.Join(configs, "aarch64-linux-gnu.cfg")+
 				"'\n",
 		)

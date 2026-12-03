@@ -61,8 +61,11 @@ func newRig(test *testing.T) *rig {
 	gitIn(test, root, "add", ".")
 	gitIn(test, root, "commit", "-q", "-m", "tree")
 	inRepository(test, root)
-	cache, _ := cached(test)
-	cache, _ = filepath.EvalSymlinks(cache)
+	given, _ := cached(test)
+	cache, resolveCacheError := filepath.EvalSymlinks(given)
+	if resolveCacheError != nil {
+		test.Fatal(resolveCacheError)
+	}
 	test.Setenv("ADAMIC_BUILD_CACHE_DIR", cache)
 	trace := filepath.Join(test.TempDir(), fmt.Sprintf("trace-%s", strings.ReplaceAll(test.Name(), "/", "-")))
 	if createDirectoryError := os.MkdirAll(trace, 0o755); createDirectoryError != nil {
@@ -91,7 +94,11 @@ func linkDeclaredTools(test *testing.T, bin string) {
 		return
 	}
 	for _, directory := range []string{filepath.Join(declared, "bin"), filepath.Join(declared, "go", "bin")} {
-		entries, _ := os.ReadDir(directory)
+		// A tools directory without one of these holds nothing there to link.
+		entries, readDirectoryError := os.ReadDir(directory)
+		if readDirectoryError != nil && !errors.Is(readDirectoryError, os.ErrNotExist) {
+			test.Fatal(readDirectoryError)
+		}
 		for _, entry := range entries {
 			link := filepath.Join(bin, entry.Name())
 			if _, statError := os.Lstat(link); statError == nil {
@@ -288,8 +295,10 @@ func TestATracedBuildIsKeyedByWhatItRead(test *testing.T) {
 	if readingError != nil || product != filepath.Join(rig.cache, file.Sets[0].Key) {
 		test.Fatalf("a runner found %q, %v; want %s", product, readingError, file.Sets[0].Key)
 	}
-	if content, _ := os.ReadFile(filepath.Join(product, "product")); string(content) != "built" {
-		test.Fatalf("the product reads %q", content)
+	if content, readError := os.ReadFile(
+		filepath.Join(product, "product"),
+	); readError != nil || string(content) != "built" {
+		test.Fatalf("the product reads %q, %v", content, readError)
 	}
 	// Outside the read set: a tracked file nobody read, one the build listed but never opened, an untracked file where
 	// the build looked and missed. Each is a hit.
@@ -344,7 +353,10 @@ func TestATracedBuildIsKeyedByWhatItRead(test *testing.T) {
 // only nameable reads is settled and recorded, so the refusal is what stops it. Neither writes to the store.
 // Not parallel: newRig.
 func TestAReadNoKeyCanNameIsRefused(test *testing.T) {
-	home, _ := os.UserHomeDir()
+	home, homeDirectoryError := os.UserHomeDir()
+	if homeDirectoryError != nil {
+		test.Fatal(homeDirectoryError)
+	}
 	elsewhere := filepath.Join(home, ".adamic-not-keyable")
 	for name, plant := range map[string]struct {
 		reason string
@@ -370,7 +382,9 @@ func TestAReadNoKeyCanNameIsRefused(test *testing.T) {
 			"local product",
 			func(rig *rig) { rig.open(rig.pid, filepath.Join(rig.cache, "local", strings.Repeat("cd", 32), "x")) },
 		},
-		"nothing": {"", func(rig *rig) {}},
+		"nothing": {"", func(rig *rig) {
+			// The nameable build reads nothing beyond source/a.c, which every build here reads.
+		}},
 	} {
 		test.Run(name, func(test *testing.T) {
 			rig := newRig(test)
@@ -386,10 +400,11 @@ func TestAReadNoKeyCanNameIsRefused(test *testing.T) {
 			})
 			settlement := rig.settle(test)
 			if plant.reason == "" {
-				if file, _ := loadReads(
-					rig.cache,
-					build.NameKey,
-				); len(settlement.Settled) != 1 || len(file.Sets) != 1 || len(store.writes) != 0 {
+				file, loadReadsError := loadReads(rig.cache, build.NameKey)
+				if loadReadsError != nil {
+					test.Fatal(loadReadsError)
+				}
+				if len(settlement.Settled) != 1 || len(file.Sets) != 1 || len(store.writes) != 0 {
 					test.Fatalf(
 						"a nameable build: settled %q, refused %q, read sets %+v, wrote %q",
 						settlement.Settled,
@@ -416,10 +431,17 @@ func TestAReadNoKeyCanNameIsRefused(test *testing.T) {
 			if _, statError := os.Stat(pending); statError == nil {
 				test.Fatal("a refused product stayed in the cache")
 			}
-			if file, _ := loadReads(rig.cache, build.NameKey); len(file.Sets) != 0 {
+			file, loadReadsError := loadReads(rig.cache, build.NameKey)
+			if loadReadsError != nil {
+				test.Fatal(loadReadsError)
+			}
+			if len(file.Sets) != 0 {
 				test.Fatalf("a refused build recorded a read set: %+v", file.Sets)
 			}
-			entries, _ := os.ReadDir(rig.cache)
+			entries, readDirectoryError := os.ReadDir(rig.cache)
+			if readDirectoryError != nil {
+				test.Fatal(readDirectoryError)
+			}
 			for _, entry := range entries {
 				if isKey(entry.Name()) {
 					test.Fatalf("a refused build placed %s", entry.Name())
@@ -492,10 +514,17 @@ func TestTheFileSystemsCaseProbeIsKeyedNotRefused(test *testing.T) {
 			settlement.Refused,
 		)
 	}
-	if file, _ := loadReads(rig.cache, build.NameKey); len(file.Sets) != 1 ||
-		!slices.Contains(sortedEntries(file.Sets[0].Entries), readEntry{Kind: "absolute", Path: elsewhere}) ||
-		slices.ContainsFunc(file.Sets[0].Entries, func(entry readEntry) bool { return entry.Kind == "filesystem" }) {
-		test.Fatalf("a path in another case that nothing ran isn't the path it names: %+v", file.Sets)
+	elsewhereFile, loadReadsError := loadReads(rig.cache, build.NameKey)
+	if loadReadsError != nil {
+		test.Fatal(loadReadsError)
+	}
+	if len(elsewhereFile.Sets) != 1 ||
+		!slices.Contains(sortedEntries(elsewhereFile.Sets[0].Entries), readEntry{Kind: "absolute", Path: elsewhere}) ||
+		slices.ContainsFunc(
+			elsewhereFile.Sets[0].Entries,
+			func(entry readEntry) bool { return entry.Kind == "filesystem" },
+		) {
+		test.Fatalf("a path in another case that nothing ran isn't the path it names: %+v", elsewhereFile.Sets)
 	}
 
 	// The value is the file system's own answer: a file made here, asked for in the other case.
@@ -520,15 +549,15 @@ func TestTheFileSystemsCaseProbeIsKeyedNotRefused(test *testing.T) {
 	}
 }
 
-// Every go command reads and counts into Go's telemetry in the home directory as it runs, and GOENV=off doesn't stop it
-// (Workshop, Oct 10: every product was refused for ~/.config/go/telemetry/local/weekends). It is go's bookkeeping, as
-// its build cache is: no entry, never a refusal. Content elsewhere in the home directory is still refused. Mutants: the
-// telemetry directory not classed; the walk down to it not classed (its lookups keyed as home entries).
+// Every go command reads and counts into Go's telemetry in the home directory as it runs, and `GOENV=off` doesn't stop
+// it (Workshop, Oct 10: every product was refused for ~/.config/go/telemetry/local/weekends). It is go's bookkeeping,
+// as its build cache is: no entry, never a refusal. Content elsewhere in the home directory is still refused. Mutants:
+// the telemetry directory not classed; the walk down to it not classed (its lookups keyed as home entries).
 // Not parallel: newRig.
 func TestGosTelemetryIsGosOwnBookkeeping(test *testing.T) {
-	configuration, err := os.UserConfigDir()
-	if err != nil {
-		test.Skip("no configuration directory here:", err)
+	configuration, configurationDirectoryError := os.UserConfigDir()
+	if configurationDirectoryError != nil {
+		test.Skip("no configuration directory here:", configurationDirectoryError)
 	}
 	telemetry := filepath.Join(configuration, "go", "telemetry")
 	rig := newRig(test)
@@ -657,9 +686,9 @@ func TestWhatABuildOnlyLooksForOrRunsThroughALinkIsKeyed(test *testing.T) {
 // Mutants: the runtime cache not classed; the walk down to it not classed.
 // Not parallel: newRig.
 func TestTheNativeRuntimeCacheIsAddressedByWhatItsCompileRead(test *testing.T) {
-	user, err := os.UserCacheDir()
-	if err != nil {
-		test.Skip("no user cache directory here:", err)
+	user, cacheDirectoryError := os.UserCacheDir()
+	if cacheDirectoryError != nil {
+		test.Skip("no user cache directory here:", cacheDirectoryError)
 	}
 	runtimes := filepath.Join(user, "adamic", "runtime")
 	runtime := filepath.Join(runtimes, strings.Repeat("ab", 32))
@@ -773,7 +802,10 @@ func TestReadsAreTheBuildsOrTheKeys(test *testing.T) {
 	if len(settlement.Settled) != 1 {
 		test.Fatalf("settled %q, refused %q", settlement.Settled, settlement.Refused)
 	}
-	file, _ := loadReads(rig.cache, build.NameKey)
+	file, loadReadsError := loadReads(rig.cache, build.NameKey)
+	if loadReadsError != nil {
+		test.Fatal(loadReadsError)
+	}
 	var paths []string
 	for _, entry := range file.Sets[0].Entries {
 		paths = append(paths, entry.Path)
@@ -818,7 +850,10 @@ func TestAProductReadingAnotherIsKeyedByItsKey(test *testing.T) {
 	if settlement := rig.settle(test); len(settlement.Settled) != 2 {
 		test.Fatalf("settled %q, refused %q", settlement.Settled, settlement.Refused)
 	}
-	file, _ := loadReads(rig.cache, built["port"].NameKey)
+	file, loadReadsError := loadReads(rig.cache, built["port"].NameKey)
+	if loadReadsError != nil {
+		test.Fatal(loadReadsError)
+	}
 	if !slices.ContainsFunc(
 		file.Sets[0].Entries,
 		func(entry readEntry) bool { return entry.Kind == "product" && entry.Path == built["header"].NameKey },
@@ -891,11 +926,11 @@ func TestAnUntracedMachineBuildsOnlyForItself(test *testing.T) {
 // listing, a dependency by the files compiled into the binary and never its test files (#c2chyab), its module's
 // go.mod and go.sum; a binary that names no package can't be keyed. Mutant: every package's test files taken.
 // Not parallel: go list runs in the repository.
-func TestTheRecipeIsTheBinarysLinkedPackages(t *testing.T) {
-	root := repositoryRootForTest(t)
+func TestTheRecipeIsTheBinarysLinkedPackages(test *testing.T) {
+	root := repositoryRootForTest(test)
 	found := recipeOf(root, journalEntry{Package: "github.com/system-inc/adamic/internal/buildcache.test"})
 	if found.reason != "" {
-		t.Fatal(found.reason)
+		test.Fatal(found.reason)
 	}
 	for _, want := range []readEntry{
 		{Kind: "content", Path: "internal/buildcache/reads.go"},
@@ -905,28 +940,28 @@ func TestTheRecipeIsTheBinarysLinkedPackages(t *testing.T) {
 		{Kind: "content", Path: "internal/toolchain/toolchain.go"},
 	} {
 		if !slices.Contains(found.entries, want) {
-			t.Errorf("the recipe lacks %+v", want)
+			test.Errorf("the recipe lacks %+v", want)
 		}
 	}
-	if test := (readEntry{
+	if testFile := (readEntry{
 		Kind: "content",
 		Path: "internal/toolchain/toolchain_test.go",
-	}); slices.Contains(found.entries, test) {
-		t.Errorf("the recipe holds a dependency's test file, %s, which the binary never compiled", test.Path)
+	}); slices.Contains(found.entries, testFile) {
+		test.Errorf("the recipe holds a dependency's test file, %s, which the binary never compiled", testFile.Path)
 	}
 	for _, unknown := range []string{"", "command-line-arguments"} {
 		if refused := recipeOf(root, journalEntry{Package: unknown}); refused.reason == "" {
-			t.Errorf("a binary built from %q has a recipe", unknown)
+			test.Errorf("a binary built from %q has a recipe", unknown)
 		}
 	}
 }
 
 // The recipe is the same wherever Go's build cache sits (#pqq9z5q): go list -test names the test main it generated by
 // its absolute place in that cache, which is go's, made from the test files the recipe keys, never a tree path. Joined
-// to the package's directory it was one (internal/buildcache/<GOCACHE>/…-d, valued absent), so every product a
+// to the package's directory it was one (`internal/buildcache/<GOCACHE>/…-d`, valued absent), so every product a
 // builder settled keyed its Go cache's location: 1,271 of 1,271 in Server's comparison against Workshop. Mutant: the
 // absolute name joined to the package's directory again.
-// Not parallel: go list runs in the repository, under GOCACHE set through test.Setenv.
+// Not parallel: go list runs in the repository, under `GOCACHE` set through test.Setenv.
 func TestTheRecipeIsTheSameWhereverGosBuildCacheSits(test *testing.T) {
 	root := repositoryRootForTest(test)
 	var recipes [][]readEntry
@@ -987,8 +1022,12 @@ func (rig *rig) entries(test *testing.T, nameKey string) []string {
 // Not parallel: newRig.
 func TestAReadThroughASymbolicLinkKeysTheLinkAndItsTarget(test *testing.T) {
 	rig := newRig(test)
-	os.Symlink("source/a.c", filepath.Join(rig.root, "alias.c"))
-	os.Symlink("source", filepath.Join(rig.root, "lib"))
+	if symlinkError := os.Symlink("source/a.c", filepath.Join(rig.root, "alias.c")); symlinkError != nil {
+		test.Fatal(symlinkError)
+	}
+	if symlinkError := os.Symlink("source", filepath.Join(rig.root, "lib")); symlinkError != nil {
+		test.Fatal(symlinkError)
+	}
 	gitIn(test, rig.root, "add", "alias.c", "lib")
 	gitIn(test, rig.root, "commit", "-q", "-m", "links")
 	forgetTracked()
@@ -1025,8 +1064,12 @@ func TestAReadThroughASymbolicLinkKeysTheLinkAndItsTarget(test *testing.T) {
 			test.Fatalf("the read set %q lacks %q", got, want)
 		}
 	}
-	if value, _ := treeEntryValue(rig.root, rig.cache, readEntry{Kind: "link", Path: "lib"}); value != "link source" {
-		test.Fatalf("a symbolic link to a directory values %q", value)
+	if value, treeEntryValueError := treeEntryValue(
+		rig.root,
+		rig.cache,
+		readEntry{Kind: "link", Path: "lib"},
+	); treeEntryValueError != nil || value != "link source" {
+		test.Fatalf("a symbolic link to a directory values %q, %v", value, treeEntryValueError)
 	}
 	write(test, rig.root, "source/a.c", "int a2;\n")
 	if _, readingError := reading(
@@ -1036,8 +1079,12 @@ func TestAReadThroughASymbolicLinkKeysTheLinkAndItsTarget(test *testing.T) {
 		test.Fatalf("a changed link target read as %v", readingError)
 	}
 	gitIn(test, rig.root, "checkout", "-q", "--", "source/a.c")
-	os.Remove(filepath.Join(rig.root, "alias.c"))
-	os.Symlink("source/b.c", filepath.Join(rig.root, "alias.c"))
+	if removeError := os.Remove(filepath.Join(rig.root, "alias.c")); removeError != nil {
+		test.Fatal(removeError)
+	}
+	if symlinkError := os.Symlink("source/b.c", filepath.Join(rig.root, "alias.c")); symlinkError != nil {
+		test.Fatal(symlinkError)
+	}
 	if _, readingError := reading(
 		test,
 		port,
@@ -1049,14 +1096,19 @@ func TestAReadThroughASymbolicLinkKeysTheLinkAndItsTarget(test *testing.T) {
 	rig.retrace(test, "outward")
 	outside := filepath.Join(test.TempDir(), "elsewhere.h")
 	write(test, filepath.Dir(outside), "elsewhere.h", "#define Y 1\n")
-	os.Symlink(outside, filepath.Join(rig.root, "outward.h"))
+	if symlinkError := os.Symlink(outside, filepath.Join(rig.root, "outward.h")); symlinkError != nil {
+		test.Fatal(symlinkError)
+	}
 	gitIn(test, rig.root, "add", "outward.h")
 	gitIn(test, rig.root, "commit", "-q", "-m", "outward")
 	forgetTracked()
 	other := Inputs{Name: "outward"}
 	Product(test, other, building("built"))
 	build = rig.built(test)["outward"]
-	resolvedOutside, _ := filepath.EvalSymlinks(outside)
+	resolvedOutside, resolveSymlinksError := filepath.EvalSymlinks(outside)
+	if resolveSymlinksError != nil {
+		test.Fatal(resolveSymlinksError)
+	}
 	rig.window(build.Build, func() {
 		rig.add(rig.pid, `openat(AT_FDCWD, %q, O_RDONLY) = 3<%s>`, rig.path("outward.h"), resolvedOutside)
 	})
@@ -1076,7 +1128,9 @@ func TestAnExecOfATrackedLinkKeysTheProgramItRuns(test *testing.T) {
 	rig := newRig(test)
 	write(test, rig.root, "tools/run.sh", "#!/bin/sh\necho one\n")
 	write(test, rig.root, "tools/other.sh", "#!/bin/sh\necho other\n")
-	os.Symlink("run.sh", filepath.Join(rig.root, "tools", "link-to-run"))
+	if symlinkError := os.Symlink("run.sh", filepath.Join(rig.root, "tools", "link-to-run")); symlinkError != nil {
+		test.Fatal(symlinkError)
+	}
 	gitIn(test, rig.root, "add", "tools")
 	gitIn(test, rig.root, "commit", "-q", "-m", "a linked tool")
 	forgetTracked()
@@ -1102,8 +1156,12 @@ func TestAnExecOfATrackedLinkKeysTheProgramItRuns(test *testing.T) {
 		test.Fatalf("an edited program behind the link read as %v", readingError)
 	}
 	gitIn(test, rig.root, "checkout", "-q", "--", "tools/run.sh")
-	os.Remove(filepath.Join(rig.root, "tools", "link-to-run"))
-	os.Symlink("other.sh", filepath.Join(rig.root, "tools", "link-to-run"))
+	if removeError := os.Remove(filepath.Join(rig.root, "tools", "link-to-run")); removeError != nil {
+		test.Fatal(removeError)
+	}
+	if symlinkError := os.Symlink("other.sh", filepath.Join(rig.root, "tools", "link-to-run")); symlinkError != nil {
+		test.Fatal(symlinkError)
+	}
 	if _, readingError := reading(
 		test,
 		port,
@@ -1225,8 +1283,10 @@ func TestAReadThatDependsOnAnotherRebuildsTracedAndKeepsBothSets(test *testing.T
 	if readingError != nil || second == first {
 		test.Fatalf("after the traced rebuild: %q, %v (the first was %q)", second, readingError, first)
 	}
-	if content, _ := os.ReadFile(filepath.Join(second, "product")); string(content) != "built from b.c" {
-		test.Fatalf("the rebuilt product reads %q", content)
+	if content, readError := os.ReadFile(
+		filepath.Join(second, "product"),
+	); readError != nil || string(content) != "built from b.c" {
+		test.Fatalf("the rebuilt product reads %q, %v", content, readError)
 	}
 	write(test, rig.root, "selector.txt", "a\n")
 	if found, readingError := reading(test, port); readingError != nil || found != first {
@@ -1237,12 +1297,15 @@ func TestAReadThatDependsOnAnotherRebuildsTracedAndKeepsBothSets(test *testing.T
 // What the build's own processes wrote before reading it is output, not input: it never joins the read set, in the
 // home directory or in temp. A temp file another process wrote, outside the build's, is refused.
 // Not parallel: newRig.
-func TestWhatTheBuildMadeIsNeverRead(t *testing.T) {
-	rig := newRig(t)
-	home, _ := os.UserHomeDir()
+func TestWhatTheBuildMadeIsNeverRead(test *testing.T) {
+	rig := newRig(test)
+	home, homeDirectoryError := os.UserHomeDir()
+	if homeDirectoryError != nil {
+		test.Fatal(homeDirectoryError)
+	}
 	made := filepath.Join(home, ".adamic-made-by-the-build", "out.o")
-	Product(t, port, building("built"))
-	build := rig.built(t)["port"]
+	Product(test, port, building("built"))
+	build := rig.built(test)["port"]
 	tool, sibling := rig.pid+1, rig.pid+2
 	rig.add(rig.pid, `mkdirat(AT_FDCWD, "/tmp/adamic-test-dir", 0700) = 0`)
 	rig.add(rig.pid, `clone(child_stack=NULL, flags=SIGCHLD) = %d`, sibling)
@@ -1255,33 +1318,33 @@ func TestWhatTheBuildMadeIsNeverRead(t *testing.T) {
 		rig.open(rig.pid, made)
 		rig.open(rig.pid, "source/a.c")
 	})
-	if settlement := rig.settle(t); len(settlement.Settled) != 1 {
-		t.Fatalf("settled %q, refused %q", settlement.Settled, settlement.Refused)
+	if settlement := rig.settle(test); len(settlement.Settled) != 1 {
+		test.Fatalf("settled %q, refused %q", settlement.Settled, settlement.Refused)
 	}
 	if got, want := rig.entries(
-		t,
+		test,
 		build.NameKey,
 	), []string{"settings binary", "content go.mod", "content source/a.c"}; !slices.Equal(got, want) {
-		t.Fatalf("the read set is %q, want %q", got, want)
+		test.Fatalf("the read set is %q, want %q", got, want)
 	}
-	rig.retrace(t, "sibling")
+	rig.retrace(test, "sibling")
 	rig.lines = nil
 	other := Inputs{Name: "sibling's"}
-	Product(t, other, building("built"))
-	build = rig.built(t)["sibling's"]
+	Product(test, other, building("built"))
+	build = rig.built(test)["sibling's"]
 	// go test (the root) starts two test binaries; the one building reads what the other wrote.
-	test := rig.pid + 3
+	testBinary := rig.pid + 3
 	rig.add(rig.pid, `clone(child_stack=NULL, flags=SIGCHLD) = %d`, sibling)
 	rig.write(sibling, "/tmp/adamic-test-sibling/out")
 	rig.add(sibling, "+++ exited with 0 +++")
-	rig.add(rig.pid, `clone(child_stack=NULL, flags=SIGCHLD) = %d`, test)
-	rig.marker(test, "build-begin", build.Build)
-	rig.open(test, "/tmp/adamic-test-sibling/out")
-	rig.marker(test, "build-end", build.Build)
+	rig.add(rig.pid, `clone(child_stack=NULL, flags=SIGCHLD) = %d`, testBinary)
+	rig.marker(testBinary, "build-begin", build.Build)
+	rig.open(testBinary, "/tmp/adamic-test-sibling/out")
+	rig.marker(testBinary, "build-end", build.Build)
 	if settlement := rig.settle(
-		t,
+		test,
 	); len(settlement.Refused) != 1 || !strings.Contains(settlement.Refused[0], "temp not made by this run") {
-		t.Fatalf("a temp file a sibling made: settled %q, refused %q", settlement.Settled, settlement.Refused)
+		test.Fatalf("a temp file a sibling made: settled %q, refused %q", settlement.Settled, settlement.Refused)
 	}
 }
 
@@ -1318,23 +1381,34 @@ func TestSettlementsOfOneProductKeepEveryRead(test *testing.T) {
 			_, _, _, recordUnionError := recordUnion(rig.root, rig.cache, nameKey, "port", readSet{
 				Entries: []readEntry{{Kind: "content", Path: name}},
 			}, func(key string) string {
-				os.MkdirAll(filepath.Join(rig.cache, key), 0o755)
+				if createDirectoryError := os.MkdirAll(
+					filepath.Join(rig.cache, key),
+					0o755,
+				); createDirectoryError != nil {
+					test.Error(createDirectoryError)
+				}
 				return filepath.Join(rig.cache, key)
 			})
 			done <- recordUnionError
 		}()
 	}
 	for range names {
-		if err := <-done; err != nil {
-			test.Fatal(err)
+		if recordUnionError := <-done; recordUnionError != nil {
+			test.Fatal(recordUnionError)
 		}
 	}
-	file, _ := loadReads(rig.cache, nameKey)
+	file, loadReadsError := loadReads(rig.cache, nameKey)
+	if loadReadsError != nil {
+		test.Fatal(loadReadsError)
+	}
 	if len(file.Sets) != 1 || len(file.Sets[0].Entries) != len(names) {
 		test.Fatalf("after %d settlements on one tree: %+v", len(names), file.Sets)
 	}
 	for _, name := range names[:4] {
-		before, _ := os.ReadFile(filepath.Join(rig.root, name))
+		before, readError := os.ReadFile(filepath.Join(rig.root, name))
+		if readError != nil {
+			test.Fatal(readError)
+		}
 		write(test, rig.root, name, "changed\n")
 		if _, readingError := reading(
 			test,
@@ -1359,7 +1433,10 @@ func TestAFileIsValuedByItsGitObject(test *testing.T) {
 	nameKey := NameKey(rig.root, port)
 	// Old enough to be clean by git's racy margin and ours.
 	for _, name := range []string{"source/a.c", "go.mod"} {
-		os.Chtimes(filepath.Join(rig.root, name), time.Now().Add(-time.Hour), time.Now().Add(-time.Hour))
+		old := time.Now().Add(-time.Hour)
+		if changeTimesError := os.Chtimes(filepath.Join(rig.root, name), old, old); changeTimesError != nil {
+			test.Fatal(changeTimesError)
+		}
 	}
 	gitIn(test, rig.root, "update-index", "--refresh", "-q")
 	forgetTracked()
@@ -1373,7 +1450,10 @@ func TestAFileIsValuedByItsGitObject(test *testing.T) {
 	}
 	unpacked := test.TempDir()
 	for _, name := range []string{"source/a.c", "source/b.c", "go.mod"} {
-		content, _ := os.ReadFile(filepath.Join(rig.root, name))
+		content, readError := os.ReadFile(filepath.Join(rig.root, name))
+		if readError != nil {
+			test.Fatal(readError)
+		}
 		write(test, unpacked, name, string(content))
 	}
 	if inSource, evaluateError := evaluate(
@@ -1391,8 +1471,15 @@ func TestAFileIsValuedByItsGitObject(test *testing.T) {
 	// whole.
 	write(test, rig.root, "source/a.c", "int a2;\n")
 	forgetHeldForLife()
-	if after, _ := evaluate(rig.root, rig.cache, nameKey, set, 0, nil); after.key == inCheckout.key {
-		test.Fatal("a file changed after git was asked kept its old id")
+	if after, evaluateError := evaluate(
+		rig.root,
+		rig.cache,
+		nameKey,
+		set,
+		0,
+		nil,
+	); evaluateError != nil || after.key == inCheckout.key {
+		test.Fatalf("a file changed after git was asked kept its old id (%v)", evaluateError)
 	}
 }
 
@@ -1521,7 +1608,12 @@ func TestASetThatWouldReadItselfBackIsRefused(test *testing.T) {
 			_, evaluated, _, recordUnionError := recordUnion(rig.root, rig.cache, nativeTrue, "native-true", set, func(
 				key string,
 			) string {
-				os.MkdirAll(filepath.Join(rig.cache, key), 0o755)
+				if createDirectoryError := os.MkdirAll(
+					filepath.Join(rig.cache, key),
+					0o755,
+				); createDirectoryError != nil {
+					test.Error(createDirectoryError)
+				}
 				return filepath.Join(rig.cache, key)
 			})
 			if recordUnionError == nil || !strings.Contains(recordUnionError.Error(), "cycle") {
@@ -1533,7 +1625,10 @@ func TestASetThatWouldReadItselfBackIsRefused(test *testing.T) {
 					recordUnionError,
 				)
 			}
-			after, _ := loadReads(rig.cache, nativeTrue)
+			after, loadReadsError := loadReads(rig.cache, nativeTrue)
+			if loadReadsError != nil {
+				test.Fatal(loadReadsError)
+			}
 			if len(after.Sets) != len(before.Sets) || after.Sets[0].Key != before.Sets[0].Key {
 				test.Fatalf(
 					"older upstream %v: a refused set changed native-true's file: %d sets, newest %s",
@@ -1607,17 +1702,22 @@ func TestTwoProductsRecordedAtOnceMakeNoRing(test *testing.T) {
 			_, _, _, refusals[index] = recordUnion(rig.root, rig.cache, pair[0], pair[0][60:], set, func(
 				key string,
 			) string {
-				os.MkdirAll(filepath.Join(rig.cache, key), 0o755)
+				if createDirectoryError := os.MkdirAll(
+					filepath.Join(rig.cache, key),
+					0o755,
+				); createDirectoryError != nil {
+					test.Error(createDirectoryError)
+				}
 				return filepath.Join(rig.cache, key)
 			})
 		})
 	}
 	recorders.Wait()
 	refused := 0
-	for _, err := range refusals {
-		if err != nil {
-			if !strings.Contains(err.Error(), "reads it back through recorded sets") {
-				test.Fatalf("a recorder failed otherwise than refused: %v", err)
+	for _, refusal := range refusals {
+		if refusal != nil {
+			if !strings.Contains(refusal.Error(), "reads it back through recorded sets") {
+				test.Fatalf("a recorder failed otherwise than refused: %v", refusal)
 			}
 			refused++
 		}
@@ -1687,7 +1787,9 @@ func TestAReachThroughAFileThatWontReadIsRefused(test *testing.T) {
 			Entries: sortedEntries([]readEntry{{Kind: "content", Path: "go.mod"}, {Kind: "product", Path: upstream}}),
 		}
 		_, _, _, recordUnionError := recordUnion(rig.root, rig.cache, reader, "reader", set, func(key string) string {
-			os.MkdirAll(filepath.Join(rig.cache, key), 0o755)
+			if createDirectoryError := os.MkdirAll(filepath.Join(rig.cache, key), 0o755); createDirectoryError != nil {
+				test.Error(createDirectoryError)
+			}
 			return filepath.Join(rig.cache, key)
 		})
 		refused := recordUnionError != nil &&
@@ -1697,7 +1799,11 @@ func TestAReachThroughAFileThatWontReadIsRefused(test *testing.T) {
 			!testCase.refused && recordUnionError != nil && strings.Contains(recordUnionError.Error(), "cycle") {
 			test.Errorf("%s: %v, want refused as a reach back %v", testCase.name, recordUnionError, testCase.refused)
 		}
-		if file, _ := loadReads(rig.cache, reader); testCase.refused && len(file.Sets) != 0 {
+		file, loadReadsError := loadReads(rig.cache, reader)
+		if loadReadsError != nil {
+			test.Errorf("%s: reader's read sets: %v", testCase.name, loadReadsError)
+		}
+		if testCase.refused && len(file.Sets) != 0 {
 			test.Errorf("%s: a refused set was recorded: %+v", testCase.name, file.Sets)
 		}
 	}
@@ -1756,7 +1862,9 @@ func TestAnUpstreamChangedUnderTheValuationIsRefused(test *testing.T) {
 	_, evaluated, _, recordUnionError := recordUnion(rig.root, rig.cache, reader, "reader", set, func(
 		key string,
 	) string {
-		os.MkdirAll(filepath.Join(rig.cache, key), 0o755)
+		if createDirectoryError := os.MkdirAll(filepath.Join(rig.cache, key), 0o755); createDirectoryError != nil {
+			test.Error(createDirectoryError)
+		}
 		return filepath.Join(rig.cache, key)
 	})
 	if recordUnionError == nil || !strings.Contains(recordUnionError.Error(), "cycle") {
@@ -1766,10 +1874,11 @@ func TestAnUpstreamChangedUnderTheValuationIsRefused(test *testing.T) {
 			recordUnionError,
 		)
 	}
-	if after, _ := loadReads(
-		rig.cache,
-		reader,
-	); len(after.Sets) != len(before.Sets) || after.Sets[0].Key != before.Sets[0].Key {
+	after, loadReadsError := loadReads(rig.cache, reader)
+	if loadReadsError != nil {
+		test.Fatal(loadReadsError)
+	}
+	if len(after.Sets) != len(before.Sets) || after.Sets[0].Key != before.Sets[0].Key {
 		test.Fatalf("a refused set changed reader's file: %d sets, newest %s", len(after.Sets), after.Sets[0].Key)
 	}
 }
@@ -2053,8 +2162,9 @@ func orderNames(order []string) string {
 
 // A product many others read is valued once per pass: 12 layers of 3 products, each reading the 3 below, is 3^12
 // evaluations without a memo (Home's dry run, Oct 11: nine traces settled for over two hours, ten deep) and 36 with
-// one. Two products reading each other fail at once, named as a cycle. Mutants: productFor without its memo (the graph
-// runs past its deadline); the cycle never marked (it runs to depth 16 down every branch).
+// one. Two products reading each other fail at once, named as a cycle. The lookups are counted, never timed, so the
+// check holds on a box of any speed. Mutants: productFor without its memo (the graph's lookups run past 36); the cycle
+// never marked (it runs to depth 16 down every branch).
 // Not parallel: newRig.
 func TestAProductIsValuedOncePerPass(test *testing.T) {
 	rig := newRig(test)
@@ -2091,13 +2201,13 @@ func TestAProductIsValuedOncePerPass(test *testing.T) {
 			}
 		}
 	}
-	started := time.Now()
+	lookedUp := productsLookedUp.Load()
 	top, productForError := productFor(rig.root, rig.cache, nameKeyOf(11, 0), 0, nil)
 	if productForError != nil || top.directory == "" {
 		test.Fatalf("the top of the graph: %+v, %v", top, productForError)
 	}
-	if took := time.Since(started); took > 5*time.Second {
-		test.Fatalf("valuing 36 products took %v", took)
+	if lookups := productsLookedUp.Load() - lookedUp; lookups > 36 {
+		test.Fatalf("valuing 36 products looked them up %d times", lookups)
 	}
 	cycle := func(from, to string) {
 		test.Helper()
@@ -2120,23 +2230,23 @@ func TestAProductIsValuedOncePerPass(test *testing.T) {
 // A write into the tree by any process of the run (go generate before go test, a test rewriting a golden file)
 // refuses every build: what they read isn't the tree that would be keyed (review 1).
 // Not parallel: newRig.
-func TestATreeWriteAnywhereInTheRunRefusesIt(t *testing.T) {
-	rig := newRig(t)
-	Product(t, port, building("built from generated"))
-	build := rig.built(t)["port"]
-	shell, generate, test := rig.pid, rig.pid+1, rig.pid+2
+func TestATreeWriteAnywhereInTheRunRefusesIt(test *testing.T) {
+	rig := newRig(test)
+	Product(test, port, building("built from generated"))
+	build := rig.built(test)["port"]
+	shell, generate, testBinary := rig.pid, rig.pid+1, rig.pid+2
 	rig.add(shell, `clone(child_stack=NULL, flags=SIGCHLD) = %d`, generate)
 	rig.open(generate, "include/x.h")
 	rig.write(generate, "source/a.c")
 	rig.add(generate, "+++ exited with 0 +++")
-	rig.add(shell, `clone(child_stack=NULL, flags=SIGCHLD) = %d`, test)
-	rig.marker(test, "build-begin", build.Build)
-	rig.open(test, "source/a.c")
-	rig.marker(test, "build-end", build.Build)
+	rig.add(shell, `clone(child_stack=NULL, flags=SIGCHLD) = %d`, testBinary)
+	rig.marker(testBinary, "build-begin", build.Build)
+	rig.open(testBinary, "source/a.c")
+	rig.marker(testBinary, "build-end", build.Build)
 	if settlement := rig.settle(
-		t,
+		test,
 	); len(settlement.Refused) != 1 || !strings.Contains(settlement.Refused[0], "tree write: source/a.c") {
-		t.Fatalf("settled %q, refused %q", settlement.Settled, settlement.Refused)
+		test.Fatalf("settled %q, refused %q", settlement.Settled, settlement.Refused)
 	}
 }
 
@@ -2235,7 +2345,9 @@ func TestWhatABuildReadsOfTheMachineIsKeyed(test *testing.T) {
 		write(test, filepath.Dir(path), filepath.Base(path), content)
 	}
 	write(test, system, "lib/gcc/crtbegin.o", "an object no package owns")
-	os.Symlink(ld, filepath.Join(system, "cc"))
+	if symlinkError := os.Symlink(ld, filepath.Join(system, "cc")); symlinkError != nil {
+		test.Fatal(symlinkError)
+	}
 	sums := func(path string) string {
 		return fmt.Sprintf("%x  %s\n", md5.Sum([]byte(installed[path])), strings.TrimPrefix(path, "/"))
 	}
@@ -2248,7 +2360,8 @@ func TestWhatABuildReadsOfTheMachineIsKeyed(test *testing.T) {
 			test,
 			dpkg,
 			"status",
-			"Package: binutils\nArchitecture: amd64\nVersion: 2.42-4\n\nPackage: libc6-dev\nArchitecture: amd64\nVersion: "+
+			"Package: binutils\nArchitecture: amd64\nVersion: 2.42-4\n\n"+
+				"Package: libc6-dev\nArchitecture: amd64\nVersion: "+
 				libc+
 				"\n",
 		)
@@ -2335,24 +2448,43 @@ func TestAFileGitStopsComparingIsHashed(test *testing.T) {
 			set := readSet{Entries: []readEntry{{Kind: "content", Path: "source/a.c"}}}
 			nameKey := NameKey(rig.root, port)
 			old := time.Now().Add(-time.Hour)
-			os.Chtimes(filepath.Join(rig.root, "source/a.c"), old, old)
+			if changeTimesError := os.Chtimes(
+				filepath.Join(rig.root, "source/a.c"),
+				old,
+				old,
+			); changeTimesError != nil {
+				test.Fatal(changeTimesError)
+			}
 			gitIn(test, rig.root, "update-index", "--refresh", "-q")
 			forgetTracked()
-			before, _ := evaluate(rig.root, rig.cache, nameKey, set, 0, nil)
+			before, evaluateError := evaluate(rig.root, rig.cache, nameKey, set, 0, nil)
+			if evaluateError != nil {
+				test.Fatal(evaluateError)
+			}
 			gitIn(test, rig.root, "update-index", flag, "source/a.c")
 			write(test, rig.root, "source/a.c", "int Z;\n")
-			os.Chtimes(filepath.Join(rig.root, "source/a.c"), old, old)
+			if changeTimesError := os.Chtimes(
+				filepath.Join(rig.root, "source/a.c"),
+				old,
+				old,
+			); changeTimesError != nil {
+				test.Fatal(changeTimesError)
+			}
 			forgetTracked()
 			// Valued by a new process, as after the edit above: the rig's trace makes this one hold what it valued.
 			forgetHeldForLife()
-			if after, _ := evaluate(rig.root, rig.cache, nameKey, set, 0, nil); after.key == before.key {
+			after, evaluateError := evaluate(rig.root, rig.cache, nameKey, set, 0, nil)
+			if evaluateError != nil {
+				test.Fatal(evaluateError)
+			}
+			if after.key == before.key {
 				test.Fatalf("source/a.c edited under %s kept its key", flag)
 			}
 		})
 	}
 }
 
-// The binary's build settings (tags, ldflags, -race, GOEXPERIMENT) are in the recipe: a binary built otherwise finds
+// The binary's build settings (tags, ldflags, -race, `GOEXPERIMENT`) are in the recipe: a binary built otherwise finds
 // none of the products this one built (review 5).
 // Not parallel: newRig, and it sets the settings the key is valued with.
 func TestTheBinarysBuildSettingsKeyItsProducts(test *testing.T) {
@@ -2396,13 +2528,18 @@ func TestAMachineFilesHashIsKeptAcrossProcesses(test *testing.T) {
 	path := filepath.Join(test.TempDir(), "crtbegin.o")
 	write(test, filepath.Dir(path), "crtbegin.o", "an object")
 	first := systemValue(path)
-	entries, _ := os.ReadDir(filepath.Join(rig.cache, "machine"))
+	entries, readDirectoryError := os.ReadDir(filepath.Join(rig.cache, "machine"))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
+	}
 	if len(entries) != 1 {
 		test.Fatalf("the machine cache holds %d entries", len(entries))
 	}
 	// Another process: nothing in memory; what the cache holds is what it reads.
 	kept := filepath.Join(rig.cache, "machine", entries[0].Name())
-	os.WriteFile(kept, []byte("kept-by-an-earlier-process"), 0o644)
+	if writeError := os.WriteFile(kept, []byte("kept-by-an-earlier-process"), 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
 	systemContents.Range(func(key, _ any) bool { systemContents.Delete(key); return true })
 	if got := systemValue(path); got != "file false kept-by-an-earlier-process" {
 		test.Fatalf("another process valued it %q, after %q", got, first)
@@ -2672,7 +2809,8 @@ func TestTrackedLooksForGitAsKeying(test *testing.T) {
 	gitIn(test, rig.root, "add", ".")
 	gitIn(test, rig.root, "commit", "-q", "-m", "deeper")
 	forgetTracked()
-	var looks, unkeyed []string
+	var looks []string
+	var unkeyed []string
 	original := statGit
 	statGit = func(name string) (os.FileInfo, error) {
 		looks = append(looks, name)
@@ -2823,7 +2961,8 @@ func TestTheDeclaredDriftIsTheScansAtAnySize(test *testing.T) {
 		{[]string{"internal/x/"}, []string{"internal/x", "internal/x/y.go", "internal/xy/z.go"}},
 		{[]string{"go.mod", "go.sum"}, []string{"go.mod"}},
 	}
-	var declared, reads []string
+	var declared []string
+	var reads []string
 	for index := range 300 {
 		declared = append(declared, fmt.Sprintf("d%d/f%d.go", index%17, index), fmt.Sprintf("d%d/", index%23))
 		reads = append(
@@ -2859,24 +2998,26 @@ func TestTheDeclaredDriftIsTheScansAtAnySize(test *testing.T) {
 // sample cut before sorting.
 func TestTheDriftSamplesTheSameTwentyPathsInAnyOrder(test *testing.T) {
 	test.Parallel()
-	var declared, reads []string
+	var declared []string
+	var reads []string
 	for index := range 50 {
 		declared = append(declared, fmt.Sprintf("declared/%02d.go", index))
 		reads = append(reads, fmt.Sprintf("undeclared/%02d.go", index))
 	}
-	var wantUndeclared, wantUnread []string
+	var wantUndeclared []string
+	var wantUnread []string
 	for index := range 20 {
 		wantUndeclared = append(wantUndeclared, fmt.Sprintf("undeclared/%02d.go", index))
 		wantUnread = append(wantUnread, fmt.Sprintf("declared/%02d.go", index))
 	}
 	for permutation := range 8 {
 		shuffled := func(paths []string) []string {
-			paths = slices.Clone(paths)
+			reordered := slices.Clone(paths)
 			rand.New(rand.NewPCG(uint64(permutation), 1)).Shuffle(
-				len(paths),
-				func(i, j int) { paths[i], paths[j] = paths[j], paths[i] },
+				len(reordered),
+				func(left, right int) { reordered[left], reordered[right] = reordered[right], reordered[left] },
 			)
-			return paths
+			return reordered
 		}
 		got := declaredDrift(shuffled(declared), shuffled(reads))
 		if got.Undeclared != 50 ||
@@ -2978,7 +3119,10 @@ func TestAReaderOutlivesItsInputsKeyMoving(test *testing.T) {
 		if createDirectoryError := os.MkdirAll(moved, 0o755); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
 		}
-		content, _ := os.ReadFile(filepath.Join(before, "product"))
+		content, readError := os.ReadFile(filepath.Join(before, "product"))
+		if readError != nil {
+			test.Fatal(readError)
+		}
 		write(test, moved, "product", string(content))
 		return moved
 	})
@@ -3080,7 +3224,8 @@ func TestTheReportNamesWhatTheRunFound(test *testing.T) {
 	Product(test, port, building("port"))
 	rig.window(rig.built(test)["port"].Build, func() { rig.open(rig.pid, "source/a.c") })
 	reports := rig.settle(test).Reports
-	var found, settled []Report
+	var found []Report
+	var settled []Report
 	for _, report := range reports {
 		switch report.Outcome {
 		case ReportFound:
@@ -3292,15 +3437,18 @@ func TestAMissCountsEveryDifferingEntryByKind(test *testing.T) {
 	}
 	values[3] = "recorded"
 	got := changed(set, evaluation{key: "k", values: values})
-	want := "20 of 21 entries it read differ from its newest traced build (by kind: content 1, product 1, system 18): " +
+	want := "20 of 21 entries it read differ from its newest traced build " +
+		"(by kind: content 1, product 1, system 18): " +
 		"system /usr/include/h00.h, system /usr/include/h01.h, system /usr/include/h02.h, system /usr/include/h04.h, " +
-		"system /usr/include/h05.h, system /usr/include/h06.h, system /usr/include/h07.h, system /usr/include/h08.h, and 12 more"
+		"system /usr/include/h05.h, system /usr/include/h06.h, system /usr/include/h07.h, system /usr/include/h08.h, " +
+		"and 12 more"
 	if got != want {
 		test.Fatalf("the miss reads\n%s\nwant\n%s", got, want)
 	}
 	// Eight or fewer are all named, with their counts still ahead of them.
 	got = changed(readSet{Entries: set.Entries[14:17]}, evaluation{key: "k", values: values[14:17]})
-	if want := "3 of 3 entries it read differ from its newest traced build (by kind: content 1, system 2): system /usr/include/h14.h, content source/a.c, system /usr/include/h16.h"; got != want {
+	if want := "3 of 3 entries it read differ from its newest traced build (by kind: content 1, system 2): " +
+		"system /usr/include/h14.h, content source/a.c, system /usr/include/h16.h"; got != want {
 		test.Fatalf("the miss reads\n%s\nwant\n%s", got, want)
 	}
 }
@@ -3650,15 +3798,15 @@ func TestADependencysSubdirectoryMovesNoKey(test *testing.T) {
 	}
 }
 
-// A linked cgo package whose include path reaches into its own directory (#cgo CFLAGS: -I${SRCDIR}/sub) keeps its whole
-// listing, so a header added under sub/ moves the key of a binary linking it: a header the include path reaches there
-// can change what compiles, and the narrowed listing names no subdirectory. A package whose include path reaches only
-// outside its directory stays narrowed. Every include-path option counts, not only -I: s's -isystem ${SRCDIR}/sub, the
-// option and its path in two words, keeps s whole too. It needs go list to report the cgo flags, which it does only
-// with cgo on, and skips, saying so, where no C compiler leaves cgo off. Mutants, each caught: the cgo include
-// exception dropped from recipeEntries (c narrowed); any -I flag taken as reaching into the package (o kept whole); a
-// flag read only as "-I" with its path in the next word (c narrowed); only -I read (s narrowed); CgoCFLAGS left
-// undecoded (c narrowed).
+// A linked cgo package whose include path reaches into its own directory (`#cgo CFLAGS: -I${SRCDIR}/sub`) keeps its
+// whole listing, so a header added under sub/ moves the key of a binary linking it: a header the include path reaches
+// there can change what compiles, and the narrowed listing names no subdirectory. A package whose include path reaches
+// only outside its directory stays narrowed. Every include-path option counts, not only -I: s's
+// `-isystem ${SRCDIR}/sub`, the option and its path in two words, keeps s whole too. It needs go list to report the cgo
+// flags, which it does only with cgo on, and skips, saying so, where no C compiler leaves cgo off. Mutants, each
+// caught: the cgo include exception dropped from recipeEntries (c narrowed); any -I flag taken as reaching into the
+// package (o kept whole); a flag read only as "-I" with its path in the next word (c narrowed); only -I read (s
+// narrowed); CgoCFLAGS left undecoded (c narrowed).
 // Not parallel: listedRecipe.
 func TestACgoDependencysIncludedSubdirectoryMovesItsKey(test *testing.T) {
 	files := map[string]string{
@@ -3901,7 +4049,7 @@ func handedBuildsIn(test *testing.T, root string) []string {
 		set  *token.FileSet
 	}
 	packages := map[string][]parsed{}
-	filepath.WalkDir(root, func(name string, entry os.DirEntry, pathError error) error {
+	walkError := filepath.WalkDir(root, func(name string, entry os.DirEntry, pathError error) error {
 		if pathError != nil {
 			return nil
 		}
@@ -3925,6 +4073,9 @@ func handedBuildsIn(test *testing.T, root string) []string {
 		packages[filepath.Dir(name)] = append(packages[filepath.Dir(name)], parsed{name, file, set})
 		return nil
 	})
+	if walkError != nil {
+		test.Fatal(walkError)
+	}
 	var findings []string
 	for _, files := range packages {
 		functions := map[string]bool{}
@@ -3936,7 +4087,10 @@ func handedBuildsIn(test *testing.T, root string) []string {
 			}
 		}
 		for _, each := range files {
-			relative, _ := filepath.Rel(root, each.name)
+			relative, relativePathError := filepath.Rel(root, each.name)
+			if relativePathError != nil {
+				test.Fatal(relativePathError)
+			}
 			ast.Inspect(each.file, func(node ast.Node) bool {
 				call, ok := node.(*ast.CallExpr)
 				if !ok {
@@ -3974,7 +4128,7 @@ func leanCallersIn(test *testing.T, root string) []string {
 	test.Helper()
 	const importPath = "github.com/system-inc/adamic/internal/buildcache"
 	found := map[string]bool{}
-	filepath.WalkDir(root, func(name string, entry os.DirEntry, pathError error) error {
+	walkError := filepath.WalkDir(root, func(name string, entry os.DirEntry, pathError error) error {
 		if pathError != nil {
 			return nil
 		}
@@ -4028,9 +4182,15 @@ func leanCallersIn(test *testing.T, root string) []string {
 		})
 		return nil
 	})
+	if walkError != nil {
+		test.Fatal(walkError)
+	}
 	var callers []string
 	for directory := range found {
-		relative, _ := filepath.Rel(root, directory)
+		relative, relativePathError := filepath.Rel(root, directory)
+		if relativePathError != nil {
+			test.Fatal(relativePathError)
+		}
 		callers = append(callers, filepath.ToSlash(relative))
 	}
 	sort.Strings(callers)
@@ -4200,7 +4360,11 @@ func TestALeanBuildsDeclaredPathItCantReadWholeRefusesIt(test *testing.T) {
 		if changeModeError := os.Chmod(directory, 0); changeModeError != nil {
 			test.Fatal(changeModeError)
 		}
-		test.Cleanup(func() { os.Chmod(directory, 0o755) })
+		test.Cleanup(func() {
+			if changeModeError := os.Chmod(directory, 0o755); changeModeError != nil {
+				test.Error(changeModeError)
+			}
+		})
 	}
 	withFiles := func(files ...string) Inputs {
 		inputs := port
@@ -4777,7 +4941,10 @@ func TestAListedProductIsRebuiltAndComparedOnItsLocalHit(test *testing.T) {
 				test.Errorf("rebuilt at %s, beside the product, not under the process's temporary directory", directory)
 			}
 		}
-		lines, _ := os.ReadFile(log)
+		lines, readError := os.ReadFile(log)
+		if readError != nil {
+			test.Fatal(readError)
+		}
 		return string(lines)
 	}
 	if lines := look(
@@ -5039,10 +5206,16 @@ func TestAReadThroughALinkThenDotDotIsKeyedWhereTheKernelLands(test *testing.T) 
 	write(test, inputs, "nested/inside.txt", "inside\n")
 	write(test, inputs, "nested/deeper/leaf.txt", "leaf\n")
 	write(test, inputs, "plain.txt", "plain\n")
-	os.Symlink("inside.txt", filepath.Join(inputs, "nested/link-inside"))
-	os.Symlink("nested/deeper", filepath.Join(inputs, "link-deep"))
-	os.Symlink("nested", filepath.Join(inputs, "link-directory"))
-	os.Symlink("absent", filepath.Join(inputs, "dangling"))
+	for link, target := range map[string]string{
+		"nested/link-inside": "inside.txt",
+		"link-deep":          "nested/deeper",
+		"link-directory":     "nested",
+		"dangling":           "absent",
+	} {
+		if symlinkError := os.Symlink(target, filepath.Join(inputs, link)); symlinkError != nil {
+			test.Fatal(symlinkError)
+		}
+	}
 	gitIn(test, rig.root, "add", "inputs")
 	gitIn(test, rig.root, "commit", "-q", "-m", "inputs")
 	forgetTracked()
@@ -5186,11 +5359,11 @@ func TestAHandedBuildsAbsoluteReadUnderItsPathsRefusesIt(test *testing.T) {
 // Loom's ruling): a sealed image's home is /tmp/home, under a temporary place, and a keeper box's job tmpdir is
 // ~/.cache/loom-keeper-tmp, a temporary place under home. With home under the test's temporary directory, a content
 // read in home refuses naming home, a handed build's lookup under a handed path in home refuses by its spelling, and a
-// lean build's lookup in home is kept as a home entry. With TMPDIR under home, a content read in it refuses as temp the
-// run didn't make, a lean build's lookup in it keeps no home entry, and a content read beside it in home refuses naming
-// home. Mutants that each fail it: the temporary places matched first, first match wins (home under a temporary
+// lean build's lookup in home is kept as a home entry. With `TMPDIR` under home, a content read in it refuses as temp
+// the run didn't make, a lean build's lookup in it keeps no home entry, and a content read beside it in home refuses
+// naming home. Mutants that each fail it: the temporary places matched first, first match wins (home under a temporary
 // place); home matched first (the temporary place under home).
-// Not parallel: newRig, and it sets HOME and TMPDIR.
+// Not parallel: newRig, and it sets `HOME` and `TMPDIR`.
 func TestAPathIsClassedByTheDeepestOfHomeAndTheTemporaryPlaces(test *testing.T) {
 	keeper := filepath.Join(".cache", "loom-keeper-tmp")
 	// port built whole, lean, and lean handed a path in home.
@@ -5205,8 +5378,8 @@ func TestAPathIsClassedByTheDeepestOfHomeAndTheTemporaryPlaces(test *testing.T) 
 	}
 	for _, each := range []struct {
 		name string
-		// temporary is TMPDIR, relative to home, or "" to leave TMPDIR as the run has it; path is the read, relative to
-		// home too.
+		// temporary is `TMPDIR`, relative to home, or "" to leave `TMPDIR` as the run has it; path is the read,
+		// relative to home too.
 		temporary, path string
 		build           func(test *testing.T, home string)
 		read            func(rig *rig, pid int, path string)
@@ -5470,6 +5643,8 @@ func TestAHandedBuildRefusesAReadKeyedBySpellingUnderItsPathsHoweverItsSpelled(t
 		},
 	} {
 		test.Run(each.name, func(test *testing.T) {
+			// Each row only reads the roots the parent made, so the rows run side by side.
+			test.Parallel()
 			entry := journalEntry{Handed: handedRoots(each.handed), Temporary: each.temporary}
 			why := refusedHandedRead(entry, readSet{Entries: []readEntry{each.read}}, home)
 			if refused := why != ""; refused != each.refused {
@@ -5501,8 +5676,7 @@ func TestAReaderStillFindsTheUpstreamBuildItRead(test *testing.T) {
 			Entries: entries,
 		}, func(key string) string {
 			directory := filepath.Join(rig.cache, key)
-			os.MkdirAll(directory, 0o755)
-			os.WriteFile(filepath.Join(directory, "out"), []byte(content), 0o644)
+			write(test, directory, "out", content)
 			return directory
 		})
 		if recordUnionError != nil {
@@ -5566,8 +5740,7 @@ func TestAReRecordInTheTreeKeepsTheSetAReaderNames(test *testing.T) {
 			Entries: entries,
 		}, func(key string) string {
 			directory := filepath.Join(rig.cache, key)
-			os.MkdirAll(directory, 0o755)
-			os.WriteFile(filepath.Join(directory, "out"), []byte(content), 0o644)
+			write(test, directory, "out", content)
 			return directory
 		})
 		if recordUnionError != nil {
@@ -5644,8 +5817,7 @@ func TestAReaderIsNeverValuedThroughASetTheLookupRefuses(test *testing.T) {
 			key string,
 		) string {
 			directory := filepath.Join(rig.cache, key)
-			os.MkdirAll(directory, 0o755)
-			os.WriteFile(filepath.Join(directory, "out"), []byte(content), 0o644)
+			write(test, directory, "out", content)
 			return directory
 		})
 		if recordUnionError != nil {
@@ -5716,8 +5888,7 @@ func TestAnOlderSetIsTakenAtTheKeyItEvaluatesToHere(test *testing.T) {
 			Entries: entries,
 		}, func(key string) string {
 			directory := filepath.Join(rig.cache, key)
-			os.MkdirAll(directory, 0o755)
-			os.WriteFile(filepath.Join(directory, "out"), []byte(content), 0o644)
+			write(test, directory, "out", content)
 			return directory
 		})
 		if recordUnionError != nil {
@@ -5792,8 +5963,7 @@ func pinnedChain(test *testing.T, rig *rig, depth int) (string, string) {
 			Entries: entries,
 		}, func(key string) string {
 			directory := filepath.Join(rig.cache, key)
-			os.MkdirAll(directory, 0o755)
-			os.WriteFile(filepath.Join(directory, "out"), []byte(content), 0o644)
+			write(test, directory, "out", content)
 			return directory
 		})
 		if recordUnionError != nil {

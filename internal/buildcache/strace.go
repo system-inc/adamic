@@ -13,7 +13,10 @@ func isDigit(character byte) bool {
 
 // isWord is \w: an ASCII letter, a digit or an underscore.
 func isWord(character byte) bool {
-	return isDigit(character) || 'a' <= character && character <= 'z' || 'A' <= character && character <= 'Z' || character == '_'
+	return isDigit(character) ||
+		'a' <= character && character <= 'z' ||
+		'A' <= character && character <= 'Z' ||
+		character == '_'
 }
 
 // isSpace is \s: a space, tab, newline, form feed or carriage return.
@@ -101,7 +104,13 @@ func parseCall(rest string) (straceCall, bool) {
 			continue
 		}
 		if value, opened, errno, ok := callResult(body[end+1:]); ok {
-			return straceCall{call: rest[:name], arguments: body[:end], value: value, opened: opened, errno: errno}, true
+			return straceCall{
+				call:      rest[:name],
+				arguments: body[:end],
+				value:     value,
+				opened:    opened,
+				errno:     errno,
+			}, true
 		}
 	}
 	return straceCall{}, false
@@ -113,35 +122,40 @@ func callResult(text string) (value, opened, errno string, ok bool) {
 	if spaces == 0 || spaces == len(text) || text[spaces] != '=' {
 		return "", "", "", false
 	}
-	text = text[spaces+1:]
-	if spaces = leading(text, isSpace); spaces == 0 {
+	rest := text[spaces+1:]
+	if spaces = leading(rest, isSpace); spaces == 0 {
 		return "", "", "", false
 	}
-	text = text[spaces:]
-	if strings.HasPrefix(text, "?") {
-		value, text = "?", text[1:]
+	rest = rest[spaces:]
+	if strings.HasPrefix(rest, "?") {
+		value, rest = "?", rest[1:]
 	} else {
 		sign := 0
-		if strings.HasPrefix(text, "-") {
+		if strings.HasPrefix(rest, "-") {
 			sign = 1
 		}
-		digits := leading(text[sign:], isDigit)
+		digits := leading(rest[sign:], isDigit)
 		if digits == 0 {
 			return "", "", "", false
 		}
-		value, text = text[:sign+digits], text[sign+digits:]
+		value, rest = rest[:sign+digits], rest[sign+digits:]
 	}
-	if strings.HasPrefix(text, "<") {
-		if close := strings.IndexByte(text[1:], '>'); close >= 0 {
-			opened, text = text[1:1+close], text[2+close:]
+	if strings.HasPrefix(rest, "<") {
+		if close := strings.IndexByte(rest[1:], '>'); close >= 0 {
+			opened, rest = rest[1:1+close], rest[2+close:]
 		}
 	}
-	if spaces = leading(text, isSpace); spaces > 0 && spaces+1 < len(text) && text[spaces] == 'E' {
-		if letters := leading(text[spaces+1:], func(character byte) bool { return isDigit(character) || 'A' <= character && character <= 'Z' }); letters > 0 {
-			errno = text[spaces : spaces+1+letters]
+	if spaces = leading(rest, isSpace); spaces > 0 && spaces+1 < len(rest) && rest[spaces] == 'E' {
+		if letters := leading(rest[spaces+1:], isErrnoCharacter); letters > 0 {
+			errno = rest[spaces : spaces+1+letters]
 		}
 	}
 	return value, opened, errno, true
+}
+
+// isErrnoCharacter is [A-Z0-9]: a character of an errno's name after its E.
+func isErrnoCharacter(character byte) bool {
+	return isDigit(character) || 'A' <= character && character <= 'Z'
 }
 
 // directoryArgument is `^(AT_FDCWD|-?\d+)(?:<([^>]*)>)?,\s*`: an at-call's directory argument, the path its descriptor
@@ -172,7 +186,8 @@ func directoryArgument(arguments string) (decoded string, length int, ok bool) {
 	return decoded, length + leading(arguments[length:], isSpace), true
 }
 
-// quotedArgument is `^"((?:[^"\\]|\\.)*)"`: a quoted argument's text, still escaped, and how long it is with its quotes.
+// quotedArgument is `^"((?:[^"\\]|\\.)*)"`: a quoted argument's text, still escaped, and how long it is with its
+// quotes.
 func quotedArgument(text string) (string, int, bool) {
 	if !strings.HasPrefix(text, `"`) {
 		return "", 0, false
@@ -201,10 +216,10 @@ func descriptorPath(text string) (string, bool) {
 	if digits == 0 || !strings.HasPrefix(text[sign+digits:], "<") {
 		return "", false
 	}
-	text = text[sign+digits+1:]
-	close := strings.IndexByte(text, '>')
+	decoded := text[sign+digits+1:]
+	close := strings.IndexByte(decoded, '>')
 	if close < 0 {
 		return "", false
 	}
-	return text[:close], true
+	return decoded[:close], true
 }

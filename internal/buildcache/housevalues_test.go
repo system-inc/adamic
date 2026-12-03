@@ -83,7 +83,11 @@ func unwritable(test *testing.T, directory string) {
 	if changeModeError := os.Chmod(directory, 0o555); changeModeError != nil {
 		test.Fatal(changeModeError)
 	}
-	test.Cleanup(func() { os.Chmod(directory, 0o755) })
+	test.Cleanup(func() {
+		if changeModeError := os.Chmod(directory, 0o755); changeModeError != nil {
+			test.Error(changeModeError)
+		}
+	})
 }
 
 // countPackageOpens counts every open of dpkg's database from here on, and those outside keying.
@@ -206,7 +210,9 @@ func TestAHandedHouseFileTheCodeUnderTestCouldWriteIsRefused(test *testing.T) {
 				if os.Getuid() == 0 {
 					test.Skip("run as root, every directory is writable")
 				}
-				os.Chmod(filepath.Dir(path), 0o755)
+				if changeModeError := os.Chmod(filepath.Dir(path), 0o755); changeModeError != nil {
+					test.Fatal(changeModeError)
+				}
 				return path
 			},
 		},
@@ -218,7 +224,9 @@ func TestAHandedHouseFileTheCodeUnderTestCouldWriteIsRefused(test *testing.T) {
 			hand: func(test *testing.T, path string) string {
 				forged := houseCopy(test, good+" ", 0o444)
 				named := filepath.Join(filepath.Dir(forged), filepath.Base(path))
-				os.Chmod(filepath.Dir(forged), 0o755)
+				if changeModeError := os.Chmod(filepath.Dir(forged), 0o755); changeModeError != nil {
+					test.Fatal(changeModeError)
+				}
 				if renameError := os.Rename(forged, named); renameError != nil {
 					test.Fatal(renameError)
 				}
@@ -235,7 +243,9 @@ func TestAHandedHouseFileTheCodeUnderTestCouldWriteIsRefused(test *testing.T) {
 			want:  "not the sha256 its name carries",
 			hand: func(test *testing.T, path string) string {
 				named := filepath.Join(filepath.Dir(path), "house-system.json")
-				os.Chmod(filepath.Dir(path), 0o755)
+				if changeModeError := os.Chmod(filepath.Dir(path), 0o755); changeModeError != nil {
+					test.Fatal(changeModeError)
+				}
 				if renameError := os.Rename(path, named); renameError != nil {
 					test.Fatal(renameError)
 				}
@@ -252,9 +262,16 @@ func TestAHandedHouseFileTheCodeUnderTestCouldWriteIsRefused(test *testing.T) {
 			want:  "not a regular file",
 			hand: func(test *testing.T, path string) string {
 				directory := test.TempDir()
-				os.Chmod(directory, 0o555)
+				if changeModeError := os.Chmod(directory, 0o555); changeModeError != nil {
+					test.Fatal(changeModeError)
+				}
 				test.Setenv(houseValuesVariable, directory)
-				test.Cleanup(func() { os.Chmod(directory, 0o755); handedHouses.Delete(directory) })
+				test.Cleanup(func() {
+					handedHouses.Delete(directory)
+					if changeModeError := os.Chmod(directory, 0o755); changeModeError != nil {
+						test.Error(changeModeError)
+					}
+				})
 				return directory
 			},
 		},

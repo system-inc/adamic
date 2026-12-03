@@ -1,6 +1,7 @@
 package buildcache
 
 import (
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -107,14 +108,17 @@ func copyExecutable(test *testing.T, from, to string) {
 	if openError != nil {
 		test.Fatal(openError)
 	}
-	defer source.Close()
+	defer func() {
+		if closeError := source.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	}()
 	destination, openError := os.OpenFile(to, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o755)
 	if openError != nil {
 		test.Fatal(openError)
 	}
 	if _, copyError := io.Copy(destination, source); copyError != nil {
-		destination.Close()
-		test.Fatal(copyError)
+		test.Fatal(errors.Join(copyError, destination.Close()))
 	}
 	if closeError := destination.Close(); closeError != nil {
 		test.Fatal(closeError)

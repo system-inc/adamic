@@ -34,16 +34,56 @@ import (
 // name key back to wherever the reader's cache holds that product (productDirectory). Loom's runner unpacks each
 // product with its <key>.inputs and <name key>.reads (#0gcg7vf's shape B), so that lookup needs no network.
 
+// productDirectories maps each product directory this process holds (every one get returned, a build's scratch
+// directory while it builds, one productDirectory found) to its name key, and productKeys each name key to the latest
+// such directory. Only located and forgotten change them, so productGeneration moves with every change.
+var productDirectories, productKeys sync.Map
+
+// productGeneration counts the changes to productDirectories, so relativePlaces knows its places are still whole.
+var productGeneration atomic.Int64
+
+// The machinery's part in Relative, Absolute and Resolved comes in through the hooks below, each set in an init of the
+// file that owns it. Alone, each is a plain default, so nothing in this file keys, traces, finds or stores a product.
+
+// asKeying runs work as keying: the machinery sets it (trace.go's init) so a trace never records where this machine
+// keeps things; alone it just runs work.
+var asKeying = func(work func()) { work() }
+
+// productDirectoryOf is where the product named nameKey is on this machine: the machinery sets it (relative.go's init)
+// to productDirectory, which looks it up by read sets and journals what it finds; alone it is <cache>/<name key>, as a
+// settled key names itself, or the name as it is when this machine has no build cache, so the read fails naming it.
+var productDirectoryOf = func(nameKey string) string {
+	cache, cacheError := cacheLocation()
+	if cacheError != nil {
+		return "<build cache>/" + nameKey
+	}
+	return filepath.Join(cache, nameKey)
+}
+
+// isProductDirectory says whether directory is a product: the machinery sets it (relative.go's init) to isProduct,
+// which knows the cache's layout and a trace's pending directory; alone it is a directory this process holds.
+var isProductDirectory = func(directory string) bool {
+	_, ok := productDirectories.Load(directory)
+	return ok
+}
+
+// foundProduct records that reading directory is reading the product named nameKey: the machinery sets it (trace.go's
+// init) to journal a found entry; alone it records nothing.
+var foundProduct = func(nameKey, directory string) {
+	// Alone, no trace is listening, so there is nothing to journal.
+}
+
 // Relative rewrites this machine's paths in value to the roots a reader supplies: the repository becomes <repository>,
 // a product directory <build cache>/<name key> (every product this process got, an uncached build's temporary
 // directory too, and a product's own directory while it builds), the build cache <build cache>, and a directory an
 // ADAMIC_ variable locates <ADAMIC_NAME>. A path
 // outside them all stays as it is, and relocatable refuses a product that holds one of this machine's.
 func Relative(value string) string {
+	relative := value
 	for _, place := range relativePlaces() {
-		value = replacePath(value, place.path, place.name)
+		relative = replacePath(relative, place.path, place.name)
 	}
-	return value
+	return relative
 }
 
 // madePlaces is what Relative's places were made from, the product directories this process held (productGeneration)
@@ -77,7 +117,13 @@ func relativePlaces() []place {
 	}
 	asKeying(func() {
 		productDirectories.Range(func(directory, key any) bool {
-			add(directory.(string), "<build cache>/"+key.(string))
+			path, isPath := directory.(string)
+			nameKey, isNameKey := key.(string)
+			if !isPath || !isNameKey {
+				// Invariant: located stores a directory's path under its name key, both strings.
+				panic(fmt.Sprintf("buildcache: productDirectories holds %T under %T", key, directory))
+			}
+			add(path, "<build cache>/"+nameKey)
 			return true
 		})
 		cache, cacheError := cacheLocation()
@@ -101,40 +147,43 @@ func relativePlaces() []place {
 	return found
 }
 
+var productName = regexp.MustCompile(`<build cache>/[0-9a-f]{64}`)
+var locationName = regexp.MustCompile(`<ADAMIC_[A-Z0-9_]+>`)
+
+// cachePath is <build cache> and the path after it, by replacePath's path bytes.
+var cachePath = regexp.MustCompile(`<build cache>((?:/[A-Za-z0-9._+@~-]+)*)`)
+
 // Absolute is Relative read back on this machine: <build cache>/<name key> is that product's directory here
 // (productDirectory), <build cache> the build cache, <repository> the repository, and <ADAMIC_NAME> where this
 // machine's ADAMIC_NAME locates it (left as it is when unset, so the read fails naming it). While this process writes
 // to an output directory of its own (location.OutputDirectoryVariable), a path under <build cache> is read under the
 // first root that holds it (cachedPath).
 func Absolute(value string) string {
-	cache, _ := cacheLocation()
-	value = productName.ReplaceAllStringFunc(value, func(name string) string {
+	cache, cacheError := cacheLocation()
+	absolute := productName.ReplaceAllStringFunc(value, func(name string) string {
 		return productDirectoryOf(strings.TrimPrefix(name, "<build cache>/"))
 	})
-	if roots, rootsError := location.Roots(); rootsError == nil && len(roots) > 1 {
-		value = cachePath.ReplaceAllStringFunc(value, func(name string) string {
+	// With no build cache on this machine (a sandbox that names none), <build cache> is left as it is, so the read
+	// fails naming it, as an unset ADAMIC_ variable's name does.
+	switch roots, rootsError := location.Roots(); {
+	case cacheError == nil && rootsError == nil && len(roots) > 1:
+		absolute = cachePath.ReplaceAllStringFunc(absolute, func(name string) string {
 			return cachedPath(roots, cache, strings.TrimPrefix(name, "<build cache>"))
 		})
-	} else {
-		value = strings.ReplaceAll(value, "<build cache>", cache)
+	case cacheError == nil:
+		absolute = strings.ReplaceAll(absolute, "<build cache>", cache)
 	}
 	if root, repositoryRootError := repositoryRoot(); repositoryRootError == nil {
-		value = strings.ReplaceAll(value, "<repository>", root)
+		absolute = strings.ReplaceAll(absolute, "<repository>", root)
 	}
 	here := locations()
-	return locationName.ReplaceAllStringFunc(value, func(name string) string {
+	return locationName.ReplaceAllStringFunc(absolute, func(name string) string {
 		if directory, ok := here[strings.Trim(name, "<>")]; ok {
 			return directory
 		}
 		return name
 	})
 }
-
-var productName = regexp.MustCompile(`<build cache>/[0-9a-f]{64}`)
-var locationName = regexp.MustCompile(`<ADAMIC_[A-Z0-9_]+>`)
-
-// cachePath is <build cache> and the path after it, by replacePath's path bytes.
-var cachePath = regexp.MustCompile(`<build cache>((?:/[A-Za-z0-9._+@~-]+)*)`)
 
 // cachedPath is rest, a path under <build cache> ("" for the cache itself), under the first of roots that holds it, the
 // output directory before the build cache, so a reader finds what this process wrote and what Loom copied into the
@@ -155,6 +204,17 @@ func cachedPath(roots []string, cache, rest string) string {
 	})
 	return found
 }
+
+// madeLocations is the environment locations were looked for in, and what they found. Nothing writes found once made.
+type madeLocations struct {
+	environment string
+	found       map[string]string
+}
+
+var locationsMade atomic.Pointer[madeLocations]
+
+// statLocation is os.Stat, for locations: a test asks whether it ran as keying.
+var statLocation = os.Stat
 
 // locations are the directories this machine's ADAMIC_ variables name (ADAMIC_TYPESCRIPT_SOURCE, a library's npm
 // install), by variable, absolute. The build cache's own variable is <build cache>, and so is the output directory's
@@ -187,51 +247,6 @@ func locations() map[string]string {
 	return found
 }
 
-// madeLocations is the environment locations were looked for in, and what they found. Nothing writes found once made.
-type madeLocations struct {
-	environment string
-	found       map[string]string
-}
-
-var locationsMade atomic.Pointer[madeLocations]
-
-// statLocation is os.Stat, for locations: a test asks whether it ran as keying.
-var statLocation = os.Stat
-
-// productDirectories maps each product directory this process holds (every one get returned, a build's scratch
-// directory while it builds, one productDirectory found) to its name key, and productKeys each name key to the latest
-// such directory. Only located and forgotten change them, so productGeneration moves with every change.
-var productDirectories, productKeys sync.Map
-
-// productGeneration counts the changes to productDirectories, so relativePlaces knows its places are still whole.
-var productGeneration atomic.Int64
-
-// The machinery's part in Relative, Absolute and Resolved comes in through the hooks below, each set in an init of the
-// file that owns it. Alone, each is a plain default, so nothing in this file keys, traces, finds or stores a product.
-
-// asKeying runs work as keying: the machinery sets it (trace.go's init) so a trace never records where this machine
-// keeps things; alone it just runs work.
-var asKeying = func(work func()) { work() }
-
-// productDirectoryOf is where the product named nameKey is on this machine: the machinery sets it (relative.go's init)
-// to productDirectory, which looks it up by read sets and journals what it finds; alone it is <cache>/<name key>, as a
-// settled key names itself.
-var productDirectoryOf = func(nameKey string) string {
-	cache, _ := cacheLocation()
-	return filepath.Join(cache, nameKey)
-}
-
-// isProductDirectory says whether directory is a product: the machinery sets it (relative.go's init) to isProduct,
-// which knows the cache's layout and a trace's pending directory; alone it is a directory this process holds.
-var isProductDirectory = func(directory string) bool {
-	_, ok := productDirectories.Load(directory)
-	return ok
-}
-
-// foundProduct records that reading directory is reading the product named nameKey: the machinery sets it (trace.go's
-// init) to journal a found entry; alone it records nothing.
-var foundProduct = func(nameKey, directory string) {}
-
 // textFiles calls each with every text file under directory: a regular file holding no zero byte in its first 8000
 // (a binary's paths are debug information no test reads, and native prefix maps are their own work), outside a macOS
 // .dSYM bundle.
@@ -256,8 +271,9 @@ func readFiles(directory string, data bool, each func(file string, content []byt
 		if pathError != nil {
 			return pathError
 		}
+		named := file
 		if relative, relativePathError := filepath.Rel(root, file); relativePathError == nil {
-			file = filepath.Join(directory, relative)
+			named = filepath.Join(directory, relative)
 		}
 		if entry.IsDir() {
 			if strings.HasSuffix(entry.Name(), ".dSYM") {
@@ -268,19 +284,19 @@ func readFiles(directory string, data bool, each func(file string, content []byt
 		if !entry.Type().IsRegular() {
 			return nil
 		}
-		content, readError := os.ReadFile(file)
+		content, readError := os.ReadFile(named)
 		if readError != nil {
 			return readError
 		}
 		if bytes.IndexByte(content[:min(len(content), 8000)], 0) >= 0 &&
-			!(data && slices.Contains(dataFormats, filepath.Ext(file))) {
+			!(data && slices.Contains(dataFormats, filepath.Ext(named))) {
 			return nil
 		}
 		info, infoError := entry.Info()
 		if infoError != nil {
 			return infoError
 		}
-		return each(file, content, info.Mode())
+		return each(named, content, info.Mode())
 	})
 }
 
@@ -309,7 +325,12 @@ var resolvedDirectories, resolvedCopies sync.Map
 // isn't a product (a package's own, which a caller may pass alike) is read as it is, and nothing is written beside it.
 func Resolved(directory string) (string, error) {
 	if found, ok := resolvedDirectories.Load(directory); ok {
-		return found.(string), nil
+		place, isPlace := found.(string)
+		if !isPlace {
+			// Invariant: resolvedDirectories holds only the paths Resolved stores.
+			panic(fmt.Sprintf("buildcache: resolvedDirectories holds %T for %s", found, directory))
+		}
+		return place, nil
 	}
 	if !isProductDirectory(directory) {
 		resolvedDirectories.Store(directory, directory)
@@ -357,11 +378,20 @@ func Resolved(directory string) (string, error) {
 		if openError != nil {
 			return "", openError
 		}
-		defer lock.Close()
 		if flockError := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); flockError != nil {
+			if closeError := lock.Close(); closeError != nil {
+				return "", errors.Join(flockError, closeError)
+			}
 			return "", flockError
 		}
-		defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
+		defer func() {
+			// The copy is whole or absent by the time the lock is let go, so a lock that won't let go changes nothing
+			// this call returns. Closing the file lets go of the lock too, and both failures are noted.
+			unlockError := syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
+			if releaseError := errors.Join(unlockError, lock.Close()); releaseError != nil {
+				note("resolved copy %s: letting go of its lock: %v", lock.Name(), releaseError)
+			}
+		}()
 		if existing, found := existingPlace(beside); found {
 			place = existing
 		} else if resolveError := resolve(directory, place); resolveError != nil {
@@ -373,7 +403,12 @@ func Resolved(directory string) (string, error) {
 	// base.
 	nameKey := filepath.Base(directory)
 	if held, ok := productDirectories.Load(directory); ok {
-		nameKey = held.(string)
+		heldNameKey, isNameKey := held.(string)
+		if !isNameKey {
+			// Invariant: located stores a directory's name key, a string.
+			panic(fmt.Sprintf("buildcache: productDirectories holds %T for %s", held, directory))
+		}
+		nameKey = heldNameKey
 		foundProduct(nameKey, place)
 	}
 	resolvedCopies.Store(place, nameKey)
@@ -384,15 +419,15 @@ func Resolved(directory string) (string, error) {
 // resolve copies directory to place whole, each text file through Absolute, by way of a scratch directory renamed into
 // place, so a copy on disk is always complete.
 func resolve(directory, place string) error {
-	root, err := ProductRoot(directory)
-	if err != nil {
-		return err
+	root, productRootError := ProductRoot(directory)
+	if productRootError != nil {
+		return productRootError
 	}
-	scratch, err := os.MkdirTemp(filepath.Dir(place), ".resolving-")
-	if err != nil {
-		return err
+	scratch, temporaryDirectoryError := os.MkdirTemp(filepath.Dir(place), ".resolving-")
+	if temporaryDirectoryError != nil {
+		return temporaryDirectoryError
 	}
-	err = filepath.WalkDir(root, func(file string, entry fs.DirEntry, pathError error) error {
+	copyError := filepath.WalkDir(root, func(file string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError
 		}
@@ -421,16 +456,21 @@ func resolve(directory, place string) error {
 		}
 		return os.WriteFile(target, content, info.Mode().Perm())
 	})
-	if err == nil {
-		err = os.Rename(scratch, place)
+	if copyError == nil {
+		copyError = os.Rename(scratch, place)
 	}
-	if err != nil {
-		os.RemoveAll(scratch)
+	if copyError != nil {
+		if removeError := os.RemoveAll(scratch); removeError != nil {
+			return errors.Join(copyError, fmt.Errorf("removing the unfinished copy %s: %w", scratch, removeError))
+		}
 	}
-	return err
+	return copyError
 }
 
 type place struct{ path, name string }
+
+// resolutions counts the paths this process has resolved: a test asks it.
+var resolutions atomic.Int64
 
 func resolved(path string) string {
 	resolutions.Add(1)
@@ -440,29 +480,27 @@ func resolved(path string) string {
 	return ""
 }
 
-// resolutions counts the paths this process has resolved: a test asks it.
-var resolutions atomic.Int64
-
 // replacePath replaces path with name where it stands as a whole path: not inside a longer name (/work/adamic in
 // /work/adamic-bench stays) and not as the tail of another path (/root in /chroot stays).
 func replacePath(value, path, name string) string {
 	var built strings.Builder
+	rest := value
 	for {
-		index := strings.Index(value, path)
+		index := strings.Index(rest, path)
 		if index < 0 {
-			built.WriteString(value)
+			built.WriteString(rest)
 			return built.String()
 		}
 		end := index + len(path)
-		before := index == 0 || !pathByte(value[index-1]) && value[index-1] != '/'
-		after := end == len(value) || value[end] == '/' || !pathByte(value[end])
-		built.WriteString(value[:index])
+		before := index == 0 || !pathByte(rest[index-1]) && rest[index-1] != '/'
+		after := end == len(rest) || rest[end] == '/' || !pathByte(rest[end])
+		built.WriteString(rest[:index])
 		if before && after {
 			built.WriteString(name)
 		} else {
 			built.WriteString(path)
 		}
-		value = value[end:]
+		rest = rest[end:]
 	}
 }
 
@@ -499,7 +537,7 @@ func existingPlace(path string) (string, bool) {
 var root struct {
 	once      sync.Once
 	directory string
-	err       error
+	findError error
 }
 
 // repositoryRoot is the nearest directory above the working directory holding this module's go.mod.
@@ -507,7 +545,7 @@ func repositoryRoot() (string, error) {
 	root.once.Do(func() {
 		directory, workingDirectoryError := os.Getwd()
 		if workingDirectoryError != nil {
-			root.err = workingDirectoryError
+			root.findError = workingDirectoryError
 			return
 		}
 		for {
@@ -518,13 +556,13 @@ func repositoryRoot() (string, error) {
 			}
 			parent := filepath.Dir(directory)
 			if parent == directory {
-				root.err = errors.New("buildcache: no adamic go.mod above the working directory")
+				root.findError = errors.New("buildcache: no adamic go.mod above the working directory")
 				return
 			}
 			directory = parent
 		}
 	})
-	return root.directory, root.err
+	return root.directory, root.findError
 }
 
 // ProductRoot is where a walk over a product directory starts: what directory resolves to when it is a link, and every

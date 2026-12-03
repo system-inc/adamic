@@ -27,7 +27,11 @@ func TestTheKernelAnswersWhatThisProcessMayWrite(test *testing.T) {
 	if changeModeError := os.Chmod(closed, 0o555); changeModeError != nil {
 		test.Fatal(changeModeError)
 	}
-	test.Cleanup(func() { os.Chmod(closed, 0o755) })
+	test.Cleanup(func() {
+		if changeModeError := os.Chmod(closed, 0o755); changeModeError != nil {
+			test.Error(changeModeError)
+		}
+	})
 	for _, each := range []struct {
 		name, path string
 		writable   bool

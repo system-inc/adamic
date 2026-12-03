@@ -8,6 +8,24 @@ import (
 	"sync"
 )
 
+// A Finding is one name key's answer: found, with the key its read sets give on this tree and the product's name, or
+// missing, with why. It is cmd/find's JSON line.
+type Finding struct {
+	NameKey string `json:"nameKey"`
+	Outcome string `json:"outcome"`
+	Key     string `json:"key,omitempty"`
+	Name    string `json:"name,omitempty"`
+	Why     string `json:"why,omitempty"`
+}
+
+// A Finding's Outcome.
+const (
+	FindingFound   = "found"
+	FindingMissing = "missing"
+)
+
+var nameKeyPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
 // Find is get's lookup without its build, for many name keys in one process (#sbxeb0b, cmd/find): Loom's tree builder
 // asks it once for every product a test made last time and skips the tests whose products are all found. A product test
 // is a process of its own, so each one valued its read sets afresh, every file, listing, tool report and product read
@@ -57,7 +75,13 @@ func Find(nameKeys []string) ([]Finding, error) {
 		case failed[index] != nil:
 			finding.Why = failed[index].Error()
 		case looked[index].directory != "":
-			file, _ := loadReads(cache, nameKey)
+			// The look read this file a moment ago; one that can't be read again now is missing, why its error, as
+			// an unreadable read set file is to the look itself.
+			file, loadReadsError := loadReads(cache, nameKey)
+			if loadReadsError != nil {
+				finding.Why = loadReadsError.Error()
+				continue
+			}
 			finding.Outcome, finding.Key, finding.Name = FindingFound, looked[index].key, file.Name
 			rerecord(cache, nameKey, file.Name, looked[index].refound)
 		case len(looked[index].keys) > 0 && storeAddress() != "":
@@ -76,24 +100,6 @@ func Find(nameKeys []string) ([]Finding, error) {
 	}
 	return findings, nil
 }
-
-// A Finding is one name key's answer: found, with the key its read sets give on this tree and the product's name, or
-// missing, with why. It is cmd/find's JSON line.
-type Finding struct {
-	NameKey string `json:"nameKey"`
-	Outcome string `json:"outcome"`
-	Key     string `json:"key,omitempty"`
-	Name    string `json:"name,omitempty"`
-	Why     string `json:"why,omitempty"`
-}
-
-// A Finding's Outcome.
-const (
-	FindingFound   = "found"
-	FindingMissing = "missing"
-)
-
-var nameKeyPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // lookAll looks every name key up in one pass: a product read by many is valued once, and each tree entry once while
 // settledTree holds them.

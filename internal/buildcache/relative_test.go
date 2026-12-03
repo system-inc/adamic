@@ -1,6 +1,7 @@
 package buildcache
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -9,7 +10,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 )
 
 // A product built here that names this machine fails its build, naming the file and the place (#tqrqx60); one that
@@ -95,12 +95,14 @@ func TestAProductNamingItsMachineFailsItsBuild(test *testing.T) {
 	}
 	// A product built for this machine alone lands under local/, so nothing a build made may stay anywhere in the
 	// cache.
-	filepath.WalkDir(cache, func(path string, entry fs.DirEntry, pathError error) error {
+	if walkError := filepath.WalkDir(cache, func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError == nil && entry.IsDir() && path != cache && entry.Name() != "local" {
 			test.Fatalf("a refused product left %s in the cache", path)
 		}
 		return nil
-	})
+	}); walkError != nil {
+		test.Fatal(walkError)
+	}
 
 	// The same names, written relative to the roots a reader supplies, build; Absolute reads each back here.
 	other := filepath.Join(cache, strings.Repeat("ab", 32), "main.ts")
@@ -148,7 +150,11 @@ func TestAProductNamingItsMachineFailsItsBuild(test *testing.T) {
 	); resolvedError != nil || directory != filepath.Join(root, "internal/buildcache") {
 		test.Fatalf("this package resolved to %s, %v", directory, resolvedError)
 	}
-	if copies, _ := filepath.Glob(filepath.Join(root, "internal", ".buildcache.resolved-*")); len(copies) != 0 {
+	copies, globError := filepath.Glob(filepath.Join(root, "internal", ".buildcache.resolved-*"))
+	if globError != nil {
+		test.Fatal(globError)
+	}
+	if len(copies) != 0 {
 		test.Fatalf("a copy was written beside a package: %v", copies)
 	}
 
@@ -262,9 +268,11 @@ func TestAProductReadsTheSameUnderAnotherPath(test *testing.T) {
 		test.Fatalf("reading at %s: %v\n%s", moved, childError, output)
 	}
 	// Three misses, all at Workshop: the product, the inner one it names and the one keyed by its resolved copy.
-	if log, _ := os.ReadFile(
-		filepath.Join(movedCache, "builds.log"),
-	); !strings.Contains(string(log), " hit ") || strings.Count(string(log), " miss ") != 3 {
+	log, readError := os.ReadFile(filepath.Join(movedCache, "builds.log"))
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	if !strings.Contains(string(log), " hit ") || strings.Count(string(log), " miss ") != 3 {
 		test.Fatalf("the runner rebuilt instead of hitting Workshop's product:\n%s", log)
 	}
 
@@ -375,7 +383,10 @@ func TestRelocationChild(test *testing.T) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	fmt.Printf("read %s", answer)
+	// The parent reads these lines from this process's output, so a line that can't be written fails the child.
+	if _, printError := fmt.Printf("read %s", answer); printError != nil {
+		test.Fatal(printError)
+	}
 	stored, readError := os.ReadFile(filepath.Join(product, "port/main.ts"))
 	if readError != nil {
 		test.Fatal(readError)
@@ -393,7 +404,9 @@ func TestRelocationChild(test *testing.T) {
 		!strings.Contains(string(stored), "'<repository>/data/answer.txt'") {
 		test.Fatalf("the product's port reads %q, resolved here %q in %s, want %q", stored, port, resolved, want)
 	}
-	fmt.Println("port resolved")
+	if _, printError := fmt.Println("port resolved"); printError != nil {
+		test.Fatal(printError)
+	}
 	name, readError := os.ReadFile(filepath.Join(product, "inner.name"))
 	if readError != nil {
 		test.Fatal(readError)
@@ -401,7 +414,9 @@ func TestRelocationChild(test *testing.T) {
 	if content, readError := os.ReadFile(Absolute(string(name))); readError != nil || string(content) != "inner" {
 		test.Fatalf("the inner product named %q read as %q, %v", name, content, readError)
 	}
-	fmt.Println("inner read")
+	if _, printError := fmt.Println("inner read"); printError != nil {
+		test.Fatal(printError)
+	}
 	// A product keyed by a file of the resolved copy, as estree's misc port is keyed by its main.ts: the copy's name
 	// holds a hash of this machine's roots, and the key names the product's file instead, so the runner hits Workshop's
 	// (#sgemgmn).
@@ -418,7 +433,9 @@ func TestRelocationChild(test *testing.T) {
 		}
 		return os.WriteFile(filepath.Join(directory, "built"), []byte("built\n"), 0o644)
 	})
-	fmt.Println("dependent found")
+	if _, printError := fmt.Println("dependent found"); printError != nil {
+		test.Fatal(printError)
+	}
 }
 
 // A key names a product by its name key wherever this process holds it (#sgemgmn, in walk-5b's one naming model): in
@@ -465,9 +482,16 @@ func TestAKeyNamesAProductByItsKeyWhereverItIs(test *testing.T) {
 func forgetHeld(test *testing.T) {
 	test.Helper()
 	clear := func() {
-		productDirectories.Range(
-			func(directory, nameKey any) bool { forgotten(nameKey.(string), directory.(string)); return true },
-		)
+		productDirectories.Range(func(directory, nameKey any) bool {
+			path, isPath := directory.(string)
+			key, isKey := nameKey.(string)
+			if !isPath || !isKey {
+				test.Errorf("productDirectories holds %T under %T, not a name key under a path", nameKey, directory)
+				return true
+			}
+			forgotten(key, path)
+			return true
+		})
 		productKeys.Range(func(key, _ any) bool { productKeys.Delete(key); return true })
 		resolvedDirectories.Range(func(key, _ any) bool { resolvedDirectories.Delete(key); return true })
 	}
@@ -530,8 +554,10 @@ func TestANameKeyReadsBackWhereverItsProductLives(test *testing.T) {
 	if got := Absolute(own); got != filepath.Join(settled, "product") {
 		test.Fatalf("settled, the name read back as %s, want %s", got, filepath.Join(settled, "product"))
 	}
-	if content, _ := os.ReadFile(filepath.Join(settled, "product")); string(content) != own {
-		test.Fatalf("the settled product holds %q, want its own name %q, never its key", content, own)
+	if content, readError := os.ReadFile(
+		filepath.Join(settled, "product"),
+	); readError != nil || string(content) != own {
+		test.Fatalf("the settled product holds %q, %v, want its own name %q, never its key", content, readError, own)
 	}
 
 	// A read changed: no set values to a cached product, so the name finds nothing rather than a stale product.
@@ -590,8 +616,12 @@ func TestATracedProductNamingItsMachineIsRefused(test *testing.T) {
 	if getError == nil || !strings.Contains(getError.Error(), "holds a path of the machine that built it") {
 		test.Fatalf("a traced product naming the repository built: %v", getError)
 	}
-	// filled leaves only its lock file: no product directory, no scratch one.
-	entries, _ := os.ReadDir(pendingDirectory(rig.cache))
+	// filled leaves only its lock file: no product directory, no scratch one, and a pending directory never made holds
+	// nothing.
+	entries, readDirectoryError := os.ReadDir(pendingDirectory(rig.cache))
+	if readDirectoryError != nil && !errors.Is(readDirectoryError, fs.ErrNotExist) {
+		test.Fatal(readDirectoryError)
+	}
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".lock") {
 			test.Fatalf("a refused traced product left %s pending", entry.Name())
@@ -606,7 +636,8 @@ func TestATracedProductNamingItsMachineIsRefused(test *testing.T) {
 // machine's (#arw7837: json's pinned corpus carries the repository's reports, which name /tmp/adamic-gate/... runs), so
 // it builds. The same path from an untracked file, or from a tracked file the product doesn't declare, is refused, as
 // is a path an input names only a prefix of or a longer path under, and a build cache path whatever an input says.
-// Not parallel: inRepository changes the working directory and repositoryRoot; cached and test.Setenv set the environment.
+// Not parallel: inRepository changes the working directory and repositoryRoot; cached and test.Setenv set the
+// environment.
 func TestAPathADeclaredInputCarriesPasses(test *testing.T) {
 	root, resolveSymlinksError := filepath.EvalSymlinks(test.TempDir())
 	if resolveSymlinksError != nil {
@@ -666,9 +697,10 @@ func TestAPathADeclaredInputCarriesPasses(test *testing.T) {
 
 // Vouching is a lookup once the declared files are read: json's pinned corpus product, 819 declared tracked files and
 // a token for every report path it carries, ran past go test's 10 minutes on landable-14b's tree (Oct 11) scanning
-// every file for every token. Here 800 files and 8,000 tokens build with no token scanned for. Mutant: every token
-// scanned for.
-// Not parallel: inRepository changes the working directory and repositoryRoot; cached and test.Setenv set the environment.
+// every file for every token. Here 800 files and 8,000 tokens build with no token scanned for, which vouchingScans
+// counts, so the check holds on a box of any speed. Mutant: every token scanned for.
+// Not parallel: inRepository changes the working directory and repositoryRoot; cached and test.Setenv set the
+// environment.
 func TestVouchingIsALookupAtTheCorpusSize(test *testing.T) {
 	root, resolveSymlinksError := filepath.EvalSymlinks(test.TempDir())
 	if resolveSymlinksError != nil {
@@ -703,7 +735,6 @@ func TestVouchingIsALookupAtTheCorpusSize(test *testing.T) {
 	cached(test)
 	forgetTracked()
 	scans := vouchingScans.Load()
-	started := time.Now()
 	_, getError := Get(Inputs{Name: "vouched at size", Files: []string{"reports"}}, func(directory string) error {
 		return os.WriteFile(filepath.Join(directory, "corpus"), []byte(carried.String()), 0o644)
 	})
@@ -712,9 +743,6 @@ func TestVouchingIsALookupAtTheCorpusSize(test *testing.T) {
 	}
 	if scanned := vouchingScans.Load() - scans; scanned != 0 {
 		test.Fatalf("%d lookups of 8,000 tokens scanned every declared file", scanned)
-	}
-	if took := time.Since(started); took > 30*time.Second {
-		test.Fatalf("8,000 tokens against 800 declared files took %v", took)
 	}
 }
 

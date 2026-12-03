@@ -42,14 +42,14 @@ func PinnedGit(root string, inputs Inputs, commit string, stdin []byte, argument
 		)
 	}
 	var output []byte
-	var err error
+	var gitError error
 	pinnedKeying(func() {
 		command := toolchain.GitCommandIn(
 			root,
 			append([]string{"-c", "protocol.allow=never", "-c", "core.quotePath=true"}, arguments...)...,
 		)
 		if command.Err != nil {
-			err = command.Err
+			gitError = command.Err
 			return
 		}
 		command.Env = append(
@@ -68,17 +68,17 @@ func PinnedGit(root string, inputs Inputs, commit string, stdin []byte, argument
 		command.Stdin = bytes.NewReader(stdin)
 		var stderr bytes.Buffer
 		command.Stderr = &stderr
-		if output, err = command.Output(); err != nil {
-			err = fmt.Errorf(
+		if output, gitError = command.Output(); gitError != nil {
+			gitError = fmt.Errorf(
 				"pinned git %s for %s: %w: %s",
 				strings.Join(arguments, " "),
 				inputs.Name,
-				err,
+				gitError,
 				strings.TrimSpace(stderr.String()),
 			)
 		}
 	})
-	return output, err
+	return output, gitError
 }
 
 // A PinnedFile is one blob of a pinned commit's tree: its path in the tree and its bytes.
@@ -121,7 +121,7 @@ func PinnedFiles(root string, inputs Inputs, pin, corpus string, keep func(path 
 	var names []string
 	blobs := map[string]string{}
 	for _, entry := range strings.Split(string(tree), "\x00") {
-		// <mode> <type> <object>TAB<path>
+		// <mode> <type> <object>, a tab, then <path>
 		header, name, found := strings.Cut(entry, "\t")
 		fields := strings.Fields(header)
 		if found && len(fields) == 3 && fields[1] == "blob" && keep(name) {

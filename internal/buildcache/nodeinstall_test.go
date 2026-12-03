@@ -52,12 +52,21 @@ func TestANodeInstallIsValuedByWhatIsThere(test *testing.T) {
 		},
 		{
 			"the executable bit",
-			func(directory string) { os.Chmod(filepath.Join(directory, "node_modules/a/cli.js"), 0o644) },
+			func(directory string) {
+				cli := filepath.Join(directory, "node_modules/a/cli.js")
+				if changeModeError := os.Chmod(cli, 0o644); changeModeError != nil {
+					test.Fatal(changeModeError)
+				}
+			},
 		},
 		{"a link's target", func(directory string) {
 			link := filepath.Join(directory, "node_modules/.bin/a")
-			os.Remove(link)
-			os.Symlink("../a/index.js", link)
+			if removeError := os.Remove(link); removeError != nil {
+				test.Fatal(removeError)
+			}
+			if symlinkError := os.Symlink("../a/index.js", link); symlinkError != nil {
+				test.Fatal(symlinkError)
+			}
 		}},
 		{
 			"a file no lockfile names",
@@ -156,7 +165,9 @@ func TestAReadThroughALinkInAnInstalledNodeModulesKeysAsItsInstall(test *testing
 		test.Fatalf("an unchanged install: %v", readingError)
 	}
 	link := filepath.Join(rig.root, "web/node_modules/.bin/a")
-	os.Remove(link)
+	if removeError := os.Remove(link); removeError != nil {
+		test.Fatal(removeError)
+	}
 	if symlinkError := os.Symlink("../a/index.js", link); symlinkError != nil {
 		test.Fatal(symlinkError)
 	}

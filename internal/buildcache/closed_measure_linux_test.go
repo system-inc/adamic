@@ -13,32 +13,51 @@ import (
 // and every writable answer is asked and then set aside, so the walk visits everything. Skipped unless
 // ADAMIC_MEASURE_CLOSURE_WALK names the tree to walk: from the repository's root,
 //
-//	ADAMIC_MEASURE_CLOSURE_WALK=$PWD go test -tags closurewalk -run '^TestMeasureTheClosureWalk$' -v ./internal/buildcache
+//	ADAMIC_MEASURE_CLOSURE_WALK=$PWD go test -tags closurewalk \
+//		-run '^TestMeasureTheClosureWalk$' -v ./internal/buildcache
 //
 // The tree comes from the variable, not from walking up to go.mod, so the test reaches outside its package only when
 // asked to (repowalk). It builds only under the closurewalk tag, as a measurement, never a pin, so the lane's skip
-// census never meets its skip (internal/lower's loose_slots_census_test.go is the same).
-func TestMeasureTheClosureWalk(t *testing.T) {
-	t.Parallel()
+// census never meets its skip (internal/lower's loose_slots_census_test.go is the same). A walk that stops early
+// measures part of the tree, so the proof's error fails the measure, and the kernel's refusals to answer are counted.
+func TestMeasureTheClosureWalk(test *testing.T) {
+	test.Parallel()
 	root := os.Getenv("ADAMIC_MEASURE_CLOSURE_WALK")
 	if root == "" {
-		t.Skip("ADAMIC_MEASURE_CLOSURE_WALK names no tree to walk")
+		test.Skip("ADAMIC_MEASURE_CLOSURE_WALK names no tree to walk")
 	}
-	visited, asked := 0, 0
+	visited, asked, unanswered := 0, 0, 0
 	reads := closureReads{
 		// 4294967294 is -2 as a uid: one no file has.
-		status: statusForTest(noCapabilities, noCapabilities, "4294967294\t4294967294\t4294967294\t4294967294", oneUser),
+		status: statusForTest(
+			noCapabilities,
+			noCapabilities,
+			"4294967294\t4294967294\t4294967294\t4294967294",
+			oneUser,
+		),
 		owner: func(path string) (int, error) {
 			visited++
 			return ownerOf(path)
 		},
 		writable: func(path string) (bool, error) {
 			asked++
-			writableByThisProcess(path)
+			if _, writableError := writableByThisProcess(path); writableError != nil {
+				unanswered++
+			}
 			return false, nil
 		},
 	}
 	started := time.Now()
-	_, err := noWriteProof(root, reads)
-	t.Logf("walked %s: %d entries visited, %d asked whether writable, in %s (err %v)", root, visited, asked, time.Since(started), err)
+	_, noWriteProofError := noWriteProof(root, reads)
+	test.Logf(
+		"walked %s: %d entries visited, %d asked whether writable (%d unanswered), in %s",
+		root,
+		visited,
+		asked,
+		unanswered,
+		time.Since(started),
+	)
+	if noWriteProofError != nil {
+		test.Errorf("the walk stopped early, so it measured part of the tree: %v", noWriteProofError)
+	}
 }

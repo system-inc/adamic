@@ -10,10 +10,11 @@ import (
 )
 
 // ldCacheBytes is a loader's cache in glibc's format, each entry flags, soname and path: flags are x86-64's 0x303 when
-// the first field is empty, an arm64 guest's 0xa03 for "aarch64", and 0x3 (an ELF libc6 library of no 64-bit kind)
+// the first field is empty, an arm64 guest's 0xa03 for "aarch64", and 0x3 (an `ELF` libc6 library of no 64-bit kind)
 // otherwise.
 func ldCacheBytes(entries [][3]string) []byte {
-	const header, entrySize = 48, 24
+	const header = 48
+	const entrySize = 24
 	strings := []byte{}
 	offsets := make([][2]uint32, len(entries))
 	base := header + len(entries)*entrySize

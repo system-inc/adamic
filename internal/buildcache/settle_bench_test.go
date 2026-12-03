@@ -80,7 +80,8 @@ func syntheticTrace(root string, lines int) string {
 // Settle reads the trace on one thread while the run goes on (#vt46geg step 3: about 96% of a core per traced test on
 // Home's dry run), so its cost per line is the cost of tracing.
 func BenchmarkTraceRead(benchmark *testing.B) {
-	root := "/home/ahra/levers/adamic"
+	// A checkout's path as the trace spells it, never read: the trace is made here and read from memory.
+	root := "/work/ahra/levers/adamic"
 	trace := syntheticTrace(root, 200_000)
 	lines := strings.Count(trace, "\n")
 	benchmark.SetBytes(int64(len(trace)))

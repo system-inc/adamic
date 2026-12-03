@@ -2,6 +2,8 @@ package buildcache
 
 import (
 	"crypto/x509"
+	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -17,19 +19,28 @@ import (
 // Not parallel: test.Setenv.
 func TestAStoreHostResolvedByTheCallerIsNeverLookedUp(test *testing.T) {
 	served := httptest.NewServer(
-		http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) { io.WriteString(writer, "held") }),
+		http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+			if _, writeError := io.WriteString(writer, "held"); writeError != nil {
+				test.Error(writeError)
+			}
+		}),
 	)
 	defer served.Close()
-	_, port, _ := net.SplitHostPort(strings.TrimPrefix(served.URL, "http://"))
+	_, port, splitHostPortError := net.SplitHostPort(strings.TrimPrefix(served.URL, "http://"))
+	if splitHostPortError != nil {
+		test.Fatal(splitHostPortError)
+	}
 	address := "http://store.invalid:" + port + "/blobs/x"
 	get := func() (string, error) {
 		response, getError := (&http.Client{Transport: storeTransport()}).Get(address)
 		if getError != nil {
 			return "", getError
 		}
-		defer response.Body.Close()
+		if response.StatusCode != http.StatusOK {
+			return "", errors.Join(fmt.Errorf("%s answered %s", address, response.Status), response.Body.Close())
+		}
 		body, readError := io.ReadAll(response.Body)
-		return string(body), readError
+		return string(body), errors.Join(readError, response.Body.Close())
 	}
 	test.Setenv(storeResolved, "")
 	if _, getError := get(); getError == nil {
@@ -59,7 +70,11 @@ func TestTheStoresCertificateRootsAreLoadedAsKeying(test *testing.T) {
 		keyingWhenLoaded = keyingNow.Load()
 		return pool, nil
 	}
-	transport := storeTransport().(*http.Transport)
+	made := storeTransport()
+	transport, isTransport := made.(*http.Transport)
+	if !isTransport {
+		test.Fatalf("storeTransport made a %T, want an *http.Transport", made)
+	}
 	if keyingWhenLoaded < 1 {
 		test.Fatalf("the roots were loaded with %d keyings running", keyingWhenLoaded)
 	}
