@@ -50,8 +50,8 @@ const (
 	preludeNodeFile    = "internal/load/prelude_node.d.ts"
 )
 
-// The two files this writes, relative to the repository's root, and the way from the Node project's directory back to the
-// root, which the Node project's own paths start with.
+// The two files this writes, relative to the repository's root, and the way from the Node project's directory back to
+// the root, which the Node project's own paths start with.
 const (
 	rootFile   = "tsconfig.json"
 	nodeFile   = "internal/load/projects/node/tsconfig.json"
@@ -111,9 +111,12 @@ func options() compilerOptions {
 func sources(repository string) ([]string, error) {
 	found := []string{}
 	for _, include := range includes {
-		err := filepath.WalkDir(filepath.Join(repository, include), func(path string, entry fs.DirEntry, err error) error {
-			if err != nil {
-				return err
+		walkError := filepath.WalkDir(filepath.Join(
+			repository,
+			include,
+		), func(path string, entry fs.DirEntry, pathError error) error {
+			if pathError != nil {
+				return pathError
 			}
 			if entry.IsDir() {
 				if entry.Name() == "node_modules" {
@@ -125,15 +128,15 @@ func sources(repository string) ([]string, error) {
 			if !strings.HasSuffix(name, ".a") && (!strings.HasSuffix(name, ".ts") || strings.HasSuffix(name, ".d.ts")) {
 				return nil
 			}
-			relative, err := filepath.Rel(repository, path)
-			if err != nil {
-				return err
+			relative, relativePathError := filepath.Rel(repository, path)
+			if relativePathError != nil {
+				return relativePathError
 			}
 			found = append(found, filepath.ToSlash(relative))
 			return nil
 		})
-		if err != nil {
-			return nil, err
+		if walkError != nil {
+			return nil, walkError
 		}
 	}
 	slices.Sort(found)
@@ -152,13 +155,13 @@ type placement struct {
 // place asks load.UsesNodeModules of load.Unchecked for each source alone, its imports and the prelude, as Load asks
 // it of the program it builds first.
 func place(repository string) (placement, error) {
-	all, err := sources(repository)
-	if err != nil {
-		return placement{}, err
+	all, sourcesError := sources(repository)
+	if sourcesError != nil {
+		return placement{}, sourcesError
 	}
-	absolute, err := filepath.Abs(repository)
-	if err != nil {
-		return placement{}, err
+	absolute, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		return placement{}, absolutePathError
 	}
 	node := make([]bool, len(all))
 	failures := make([]error, len(all))
@@ -167,9 +170,11 @@ func place(repository string) (placement, error) {
 	for range runtime.GOMAXPROCS(0) {
 		workers.Go(func() {
 			for index := range next {
-				program, err := load.Unchecked([]string{filepath.Join(absolute, filepath.FromSlash(all[index]))})
-				if err != nil {
-					failures[index] = fmt.Errorf("%s: %w", all[index], err)
+				program, uncheckedError := load.Unchecked(
+					[]string{filepath.Join(absolute, filepath.FromSlash(all[index]))},
+				)
+				if uncheckedError != nil {
+					failures[index] = fmt.Errorf("%s: %w", all[index], uncheckedError)
 					continue
 				}
 				node[index] = load.UsesNodeModules(program)
@@ -218,8 +223,8 @@ func render(nodeSources []string) (map[string][]byte, error) {
 		encoder := json.NewEncoder(&buffer)
 		encoder.SetEscapeHTML(false)
 		encoder.SetIndent("", "\t")
-		if err := encoder.Encode(value); err != nil {
-			return nil, err
+		if encodeError := encoder.Encode(value); encodeError != nil {
+			return nil, encodeError
 		}
 		rendered[name] = buffer.Bytes()
 	}
@@ -227,27 +232,27 @@ func render(nodeSources []string) (map[string][]byte, error) {
 }
 
 func main() {
-	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "projects:", err)
+	if runError := run(); runError != nil {
+		fmt.Fprintln(os.Stderr, "projects:", runError)
 		os.Exit(1)
 	}
 }
 
 func run() error {
-	placed, err := place(".")
-	if err != nil {
-		return err
+	placed, placeError := place(".")
+	if placeError != nil {
+		return placeError
 	}
-	rendered, err := render(placed.node)
-	if err != nil {
-		return err
+	rendered, renderError := render(placed.node)
+	if renderError != nil {
+		return renderError
 	}
-	if err := os.MkdirAll(filepath.Dir(nodeFile), 0o755); err != nil {
-		return err
+	if createDirectoryError := os.MkdirAll(filepath.Dir(nodeFile), 0o755); createDirectoryError != nil {
+		return createDirectoryError
 	}
 	for _, name := range []string{rootFile, nodeFile} {
-		if err := os.WriteFile(name, rendered[name], 0o644); err != nil {
-			return err
+		if writeError := os.WriteFile(name, rendered[name], 0o644); writeError != nil {
+			return writeError
 		}
 	}
 	for _, refusal := range placed.refused {

@@ -217,15 +217,15 @@ func TestNarrowedArmPropertyRead(test *testing.T) {
 			}
 			switch row.want {
 			case "NotYet":
-				_, err := lowerSourceAs(test, row.source, ".ts")
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
 				var notYet *NotYet
-				if !errors.As(err, &notYet) || !strings.Contains(err.Error(), stop) {
-					test.Fatalf("want a not yet with %q, got %v", stop, err)
+				if !errors.As(lowerSourceAsError, &notYet) || !strings.Contains(lowerSourceAsError.Error(), stop) {
+					test.Fatalf("want a not yet with %q, got %v", stop, lowerSourceAsError)
 				}
 			case "ViewCopy":
-				_, err := lowerSourceAs(test, row.source, ".ts")
-				if err == nil || !strings.Contains(err.Error(), viewCopy) {
-					test.Fatalf("want a not yet with %q, got %v", viewCopy, err)
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
+				if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), viewCopy) {
+					test.Fatalf("want a not yet with %q, got %v", viewCopy, lowerSourceAsError)
 				}
 			case "STOP", "AGREE":
 				nativeClass, javascriptClass, observed := narrowedArmViewClasses(test, row.source)
@@ -258,10 +258,10 @@ func TestNarrowedArmPropertyRead(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, row.source, ".a")
+			_, lowerSourceAsError := lowerSourceAs(test, row.source, ".a")
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), refusedInA) {
-				test.Fatalf("want a refusal ending %q, got %v", refusedInA, err)
+			if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), refusedInA) {
+				test.Fatalf("want a refusal ending %q, got %v", refusedInA, lowerSourceAsError)
 			}
 		})
 	}
@@ -273,9 +273,9 @@ func TestNarrowedArmPropertyRead(test *testing.T) {
 func narrowedArmViewedAt(test *testing.T, source string) []string {
 	test.Helper()
 	path := writeAgreementSource(test, "main.ts", source)
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	_, _ = Lower(context.Background(), loaded) // The rows judge the lowering's answer themselves.
 	narrowedArmViewSites.mutex.Lock()
@@ -289,9 +289,9 @@ func narrowedArmViewedAt(test *testing.T, source string) []string {
 // each run against Node's as the swing's rows do (enumTagSwingClass), with what each printed for a failure's words.
 func narrowedArmViewClasses(test *testing.T, source string) (nativeClass, javascriptClass, observed string) {
 	test.Helper()
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatalf("want the checked view to lower it, got %v", err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("want the checked view to lower it, got %v", lowerSourceAsError)
 	}
 	node := runAgreementNode(test, writeAgreementSource(test, "main.ts", source))
 	nativeCode, nativeStdout, nativeStderr := brandedNative(test, program)
@@ -343,9 +343,9 @@ function keep(m: M): void { m.n = a; }
 				"function show(m: M): string { if (m.n.kind === K.A) { " +
 				side.call +
 				"(m); return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n"
-			program, err := lowerSourceAs(test, source, ".ts")
-			if err != nil {
-				test.Fatalf("want the swing's checked view to lower it, got %v", err)
+			program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatalf("want the swing's checked view to lower it, got %v", lowerSourceAsError)
 			}
 			node := runAgreementNode(test, writeAgreementSource(test, "main.ts", source))
 			nativeCode, nativeStdout, nativeStderr := brandedNative(test, program)

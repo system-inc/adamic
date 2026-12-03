@@ -54,9 +54,9 @@ func TestFunctionConstructorLexicalCacheAgrees(test *testing.T) {
 func TestFunctionConstructorLexicalCacheCapturesOnlyCache(test *testing.T) {
 	test.Parallel()
 	src := functionConstructorLexicalCacheProgram(lexicalConstructorType, "", "", "objectAllocator")
-	program, err := lowerSourceAs(test, src, ".ts")
-	if err != nil {
-		test.Fatal(err)
+	program, lowerSourceAsError := lowerSourceAs(test, src, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	for _, function := range program.Functions {
 		if function.Name != "class_constructor_cache" {
@@ -85,10 +85,10 @@ func TestFunctionConstructorLexicalCacheLocalReceiverStops(test *testing.T) {
 		"    const allocator = objectAllocator;\n",
 		"allocator",
 	)
-	_, err := lowerSourceAs(test, src, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, src, ".ts")
 	const words = "needing additional captures"
-	if err == nil || !strings.Contains(err.Error(), words) {
-		test.Fatalf("want a stop holding %q, got %v", words, err)
+	if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), words) {
+		test.Fatalf("want a stop holding %q, got %v", words, lowerSourceAsError)
 	}
 }
 
@@ -112,13 +112,13 @@ func TestFunctionConstructorLexicalCacheDeadZone(test *testing.T) {
 			node.stderr,
 		)
 	}
-	program, err := lowerSourceAs(test, src, ".ts")
-	if err != nil {
-		test.Fatalf("early call stopped during lowering: %v", err)
+	program, lowerSourceAsError := lowerSourceAs(test, src, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("early call stopped during lowering: %v", lowerSourceAsError)
 	}
 	generated := filepath.Join(test.TempDir(), "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	backend := runAgreementNode(test, generated)
 	if backend.code != 70 || len(backend.stdout) != 0 || !strings.Contains(string(backend.stderr), referenceError) {
@@ -156,10 +156,10 @@ makeA(7);
 makeB(9);
 crossed(11);
 `
-	_, err := lowerSourceAs(test, src, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, src, ".ts")
 	const words = "whose constructor value's reach isn't known"
-	if err == nil || !strings.Contains(err.Error(), words) {
-		test.Fatalf("want a stop holding %q, got %v", words, err)
+	if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), words) {
+		test.Fatalf("want a stop holding %q, got %v", words, lowerSourceAsError)
 	}
 }
 

@@ -24,9 +24,9 @@ import (
 func TestNarrowedRecordReadUnderOptional(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/narrowed_record_optional"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	stops, controls := 0, 0
 	for _, entry := range entries {
@@ -41,25 +41,25 @@ func TestNarrowedRecordReadUnderOptional(test *testing.T) {
 		}
 		test.Run(entry.Name(), func(test *testing.T) {
 			test.Parallel()
-			absolute, err := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
-			if err != nil {
-				test.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 || !strings.HasSuffix(string(truth.stdout), "\n") {
 				test.Fatalf("source Node: exit %d stdout %q stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, absolute)
+			program, loweredError := lowered(test, absolute)
 			if stop {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) ||
-					!strings.Contains(err.Error(), "a record's value narrowed present and read under ?.") {
-					test.Fatalf("want the narrowed record read under ?. NotYet, got %v", err)
+				if !errors.As(loweredError, &notYet) ||
+					!strings.Contains(loweredError.Error(), "a record's value narrowed present and read under ?.") {
+					test.Fatalf("want the narrowed record read under ?. NotYet, got %v", loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			sanitized, _ := natively(test, program)
 			for _, backend := range []struct {

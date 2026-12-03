@@ -102,12 +102,12 @@ for (let sample = 0; sample < 100000; sample++) {
 process.stdout.write(chunk);
 `
 	binary := filepath.Join(test.TempDir(), "harness")
-	if err := Build(
+	if buildError := Build(
 		strings.Replace(harness, "ALPHABET", alphabet, 1),
 		binary,
 		native_runtime.Options{Sanitize: true},
-	); err != nil {
-		test.Fatal(err)
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	compareStreams(
 		test,

@@ -14,15 +14,15 @@ func TestWeakFieldUnionMembership(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"members", "mismatch", "decoder"} {
 		test.Run(name, func(test *testing.T) {
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/weak_field_union_membership", name+".ts"),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			if weakFieldReads(program) != 1 {
 				test.Fatal("expected one weak_field_read")
@@ -71,9 +71,9 @@ func TestWeakFieldUnionMembership(test *testing.T) {
 				test.Fatalf("replaced %d fixed receivers", replaced)
 			}
 
-			source, err := os.ReadFile(path)
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile(path)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			lines := strings.Split(string(source), "\n")
 			for index, line := range lines {
@@ -82,8 +82,8 @@ func TestWeakFieldUnionMembership(test *testing.T) {
 				}
 			}
 			recordPath := filepath.Join(test.TempDir(), name+".ts")
-			if err := os.WriteFile(recordPath, []byte(strings.Join(lines, "\n")), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(recordPath, []byte(strings.Join(lines, "\n")), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 			truth := onNode(test, recordPath)
 			test.Logf("Node record receiver: %s", weakReadShown(truth))

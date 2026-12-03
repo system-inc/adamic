@@ -12,9 +12,9 @@ import (
 // landedBackendDivergences is the oracle's own list, the file the command reads by default, as landed.
 func landedBackendDivergences(test *testing.T) []byte {
 	test.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "..", "internal/oracle/testdata/backend_divergences.json"))
-	if err != nil {
-		test.Fatal(err)
+	data, readError := os.ReadFile(filepath.Join("..", "..", "internal/oracle/testdata/backend_divergences.json"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return data
 }
@@ -40,8 +40,8 @@ var requireMissing = struct {
 func rewriteLandedBackendDivergences(test *testing.T, fixture string, change func(*ruledBackendDivergence)) []byte {
 	test.Helper()
 	var list ruledBackendDivergenceList
-	if err := json.Unmarshal(landedBackendDivergences(test), &list); err != nil {
-		test.Fatal(err)
+	if decodeError := json.Unmarshal(landedBackendDivergences(test), &list); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	changed := false
 	for index := range list.Divergences {
@@ -53,9 +53,9 @@ func rewriteLandedBackendDivergences(test *testing.T, fixture string, change fun
 	if !changed {
 		test.Fatalf("the landed list has no row at %s", fixture)
 	}
-	data, err := json.Marshal(list)
-	if err != nil {
-		test.Fatal(err)
+	data, encodeError := json.Marshal(list)
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	return data
 }
@@ -72,22 +72,22 @@ func backendDivergenceCommand(
 	test.Helper()
 	dir, _, base, head := commandFixture(test)
 	outputs := test.TempDir()
-	runs, err := json.Marshal(map[string]observation{"node": node, "javascript": javascript})
-	if err != nil {
-		test.Fatal(err)
+	runs, encodeError := json.Marshal(map[string]observation{"node": node, "javascript": javascript})
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	runsPath := filepath.Join(outputs, "runs.json")
-	runsName, err := json.Marshal(runsPath)
-	if err != nil {
-		test.Fatal(err)
+	runsName, encodeError := json.Marshal(runsPath)
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	for file, data := range map[string]string{
 		"runs.json":     string(runs),
 		"native.stdout": native.Stdout,
 		"native.stderr": native.Stderr,
 	} {
-		if err := os.WriteFile(filepath.Join(outputs, file), []byte(data), 0600); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(outputs, file), []byte(data), 0600); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	nativeBinary := filepath.Join(outputs, "native")
@@ -112,28 +112,31 @@ func backendDivergenceCommand(
 			",'utf8'));const run=readFileSync(process.argv[2],'utf8').includes('BACKEND')?runs.javascript:runs.node;process.stdout.write(run.stdout);process.stderr.write(run.stderr);process.exitCode=run.exit;\n",
 		"internal/oracle/testdata/backend_divergences.json": string(divergences),
 	} {
-		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, file)), 0755); err != nil {
-			test.Fatal(err)
+		if createDirectoryError := os.MkdirAll(
+			filepath.Dir(filepath.Join(dir, file)),
+			0755,
+		); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(filepath.Join(dir, file), []byte(data), 0644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(dir, file), []byte(data), 0644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	if _, err := git(
+	if _, gitError := git(
 		dir,
 		"add",
 		path,
 		"oracle/node.mjs",
 		"internal/oracle/testdata/backend_divergences.json",
-	); err != nil {
-		test.Fatal(err)
+	); gitError != nil {
+		test.Fatal(gitError)
 	}
-	if _, err := git(dir, "commit", "-qm", "ruled backend divergence input"); err != nil {
-		test.Fatal(err)
+	if _, gitError := git(dir, "commit", "-qm", "ruled backend divergence input"); gitError != nil {
+		test.Fatal(gitError)
 	}
-	sha, err := git(dir, "rev-parse", "HEAD")
-	if err != nil {
-		test.Fatal(err)
+	sha, gitError := git(dir, "rev-parse", "HEAD")
+	if gitError != nil {
+		test.Fatal(gitError)
 	}
 	o := invokeCommand(
 		test,
@@ -154,9 +157,9 @@ func backendDivergenceCommand(
 }
 func mustJSON(test *testing.T, value any) []byte {
 	test.Helper()
-	data, err := json.Marshal(value)
-	if err != nil {
-		test.Fatal(err)
+	data, encodeError := json.Marshal(value)
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	return data
 }
@@ -283,8 +286,8 @@ func TestBackendDivergenceCommandRefusals(test *testing.T) {
 func TestBackendDivergenceExactRun(test *testing.T) {
 	test.Parallel()
 	var list ruledBackendDivergenceList
-	if err := json.Unmarshal(landedBackendDivergences(test), &list); err != nil {
-		test.Fatal(err)
+	if decodeError := json.Unmarshal(landedBackendDivergences(test), &list); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	ruled := requireMissing
 	if !acceptsRuledBackendDivergence(ruled.path, "", list, ruled.node, ruled.backend, ruled.backend) {
@@ -324,11 +327,11 @@ func TestBackendDivergenceExactRun(test *testing.T) {
 // The list as landed reads: every row names its fixture once, a ruling naming its task, and its reason.
 func TestBackendDivergenceListReads(test *testing.T) {
 	test.Parallel()
-	list, err := readRuledBackendDivergences(
+	list, readRuledBackendDivergencesError := readRuledBackendDivergences(
 		filepath.Join("..", "..", "internal/oracle/testdata/backend_divergences.json"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if readRuledBackendDivergencesError != nil {
+		test.Fatal(readRuledBackendDivergencesError)
 	}
 	if len(list.Divergences) == 0 {
 		test.Fatal("the landed list holds no rows")
@@ -342,8 +345,8 @@ func TestBackendDivergenceRulingMetadata(test *testing.T) {
 	path := filepath.Join(test.TempDir(), "divergences.json")
 	write := func(list ruledBackendDivergenceList) {
 		test.Helper()
-		if err := os.WriteFile(path, mustJSON(test, list), 0600); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(path, mustJSON(test, list), 0600); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	row := ruledBackendDivergence{
@@ -357,8 +360,10 @@ func TestBackendDivergenceRulingMetadata(test *testing.T) {
 	}
 	header := "Adding a row is a ruling routed to @system_adamic"
 	write(ruledBackendDivergenceList{Comment: header, Divergences: []ruledBackendDivergence{row}})
-	if _, err := readRuledBackendDivergences(path); err != nil {
-		test.Fatal("ruled row refused:", err)
+	if _, readRuledBackendDivergencesError := readRuledBackendDivergences(
+		path,
+	); readRuledBackendDivergencesError != nil {
+		test.Fatal("ruled row refused:", readRuledBackendDivergencesError)
 	}
 	for name, change := range map[string]func(*ruledBackendDivergenceList){
 		"no ruling":          func(l *ruledBackendDivergenceList) { l.Divergences[0].Ruling = "" },
@@ -379,7 +384,9 @@ func TestBackendDivergenceRulingMetadata(test *testing.T) {
 		changed := ruledBackendDivergenceList{Comment: header, Divergences: []ruledBackendDivergence{row}}
 		change(&changed)
 		write(changed)
-		if _, err := readRuledBackendDivergences(path); err == nil {
+		if _, readRuledBackendDivergencesError := readRuledBackendDivergences(
+			path,
+		); readRuledBackendDivergencesError == nil {
 			test.Errorf("%s accepted", name)
 		}
 	}

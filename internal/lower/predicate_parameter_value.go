@@ -37,15 +37,24 @@ func (l *lowering) predicateParameterArgument(argument *ast.Node) *ast.Node {
 		return nil
 	}
 	parameter := symbol.Declarations[0]
-	if parameter.Kind != ast.KindParameter || parameter.AsParameterDeclaration().QuestionToken != nil || parameter.AsParameterDeclaration().DotDotDotToken != nil || parameter.Initializer() != nil {
+	if parameter.Kind != ast.KindParameter ||
+		parameter.AsParameterDeclaration().QuestionToken != nil ||
+		parameter.AsParameterDeclaration().DotDotDotToken != nil ||
+		parameter.Initializer() != nil {
 		return nil
 	}
 	written := parameter.Type()
-	if written == nil || written.Kind != ast.KindFunctionType || written.Type() == nil || written.Type().Kind != ast.KindTypePredicate {
+	if written == nil ||
+		written.Kind != ast.KindFunctionType ||
+		written.Type() == nil ||
+		written.Type().Kind != ast.KindTypePredicate {
 		return nil
 	}
 	claim := written.Type().AsTypePredicateNode()
-	if claim.AssertsModifier != nil || claim.Type == nil || claim.ParameterName == nil || claim.ParameterName.Kind != ast.KindIdentifier {
+	if claim.AssertsModifier != nil ||
+		claim.Type == nil ||
+		claim.ParameterName == nil ||
+		claim.ParameterName.Kind != ast.KindIdentifier {
 		return nil
 	}
 	return parameter
@@ -58,7 +67,8 @@ func (l *lowering) predicateParameterArgument(argument *ast.Node) *ast.Node {
 // keeps its refusal (Lower's must, predicates_function_type.go).
 func (l *lowering) checkedPredicateParameterSite(contract, parameter *ast.Node) bool {
 	file := ast.GetSourceFileOfNode(contract)
-	return (!load.IsLibrary(file) && !load.IsPrelude(file) || libraryFilterContract(contract)) && l.checkedFunctionTypeClaim(parameter.Type().Type())
+	return (!load.IsLibrary(file) && !load.IsPrelude(file) || libraryFilterContract(contract)) &&
+		l.checkedFunctionTypeClaim(parameter.Type().Type())
 }
 
 // libraryFilterContract is whether contract is the claim on the predicate parameter of lib's Array or
@@ -78,11 +88,16 @@ func libraryFilterContract(contract *ast.Node) bool {
 		return false
 	}
 	method := parameter.Parent
-	if method == nil || method.Kind != ast.KindMethodSignature || method.Name() == nil || method.Name().Text() != "filter" {
+	if method == nil ||
+		method.Kind != ast.KindMethodSignature ||
+		method.Name() == nil ||
+		method.Name().Text() != "filter" {
 		return false
 	}
 	declaration := method.Parent
-	if declaration == nil || declaration.Kind != ast.KindInterfaceDeclaration || !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
+	if declaration == nil ||
+		declaration.Kind != ast.KindInterfaceDeclaration ||
+		!load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 		return false
 	}
 	name := declaration.Name().Text()
@@ -118,7 +133,9 @@ func (l *lowering) checkedPredicateParameterPassed(node *ast.Node) bool {
 		return false
 	}
 	contract := predicateContract(signature.Parameters()[index])
-	return contract != nil && !l.checkedFunctionTypeClaim(contract) && l.checkedPredicateParameterSite(contract, parameter)
+	return contract != nil &&
+		!l.checkedFunctionTypeClaim(contract) &&
+		l.checkedPredicateParameterSite(contract, parameter)
 }
 
 // checkedPredicateParameterValue is value, node's read, as the argument it's passed as: the checked
@@ -149,11 +166,20 @@ func (l *lowering) checkedPredicateParameterValue(node *ast.Node, value ir.Expre
 		return nil, l.notYet(node, "a checked predicate on a missing argument")
 	}
 	maker := len(l.result.Functions)
-	l.result.Functions = append(l.result.Functions, ir.Function{Name: "checked_predicate_parameter_factory", Returns: ir.Closure})
+	l.result.Functions = append(
+		l.result.Functions,
+		ir.Function{Name: "checked_predicate_parameter_factory", Returns: ir.Closure},
+	)
 	wrapper := len(l.result.Functions)
-	l.result.Functions = append(l.result.Functions, ir.Function{Name: "checked_predicate_parameter", Closure: true, Returns: ir.Boolean})
+	l.result.Functions = append(
+		l.result.Functions,
+		ir.Function{Name: "checked_predicate_parameter", Closure: true, Returns: ir.Boolean},
+	)
 	captured := len(l.result.Locals)
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: "checked_predicate", Type: ir.Closure, Function: maker, Captured: true})
+	l.result.Locals = append(
+		l.result.Locals,
+		ir.Local{Name: "checked_predicate", Type: ir.Closure, Function: maker, Captured: true},
+	)
 	l.noteLocal(captured, proven, node)
 	function := l.result.Functions[wrapper]
 	function.Source.Role = "checked_predicate_parameter"
@@ -165,36 +191,71 @@ func (l *lowering) checkedPredicateParameterValue(node *ast.Node, value ir.Expre
 	}
 	arguments := []ir.Expression{}
 	for _, parameter := range parameters {
-		if len(parameter.Declarations) > 0 && parameter.Declarations[0].Kind == ast.KindParameter && parameter.Declarations[0].AsParameterDeclaration().DotDotDotToken != nil {
-			return nil, l.notYet(node, "a predicate parameter passed as a checked closure whose function type takes a rest")
+		if len(parameter.Declarations) > 0 &&
+			parameter.Declarations[0].Kind == ast.KindParameter &&
+			parameter.Declarations[0].AsParameterDeclaration().DotDotDotToken != nil {
+			return nil, l.notYet(
+				node,
+				"a predicate parameter passed as a checked closure whose function type takes a rest",
+			)
 		}
 		of, known := l.bindParameterType(parameter)
 		if !known {
-			return nil, l.notYet(node, "a predicate parameter passed as a checked closure taking a parameter without a value representation")
+			return nil, l.notYet(
+				node,
+				"a predicate parameter passed as a checked closure taking a parameter without a value representation",
+			)
 		}
 		taken := local("argument", of)
 		function.Parameters = append(function.Parameters, taken)
 		arguments = append(arguments, ir.Read{Local: taken, Of: of})
 	}
-	call := ir.CallClosure{Closure: ir.Read{Local: captured, Of: ir.Closure}, Arguments: arguments, FunctionType: int(proven.Id()), Returns: ir.Boolean}
+	call := ir.CallClosure{
+		Closure:      ir.Read{Local: captured, Of: ir.Closure},
+		Arguments:    arguments,
+		FunctionType: int(proven.Id()),
+		Returns:      ir.Boolean,
+	}
 	source := l.checker.GetTypeOfSymbol(parameters[index])
 	where := l.program.Where(node)
 	sourceName, targetName := l.checker.TypeToString(source), l.checker.TypeToString(claim.Type())
-	body, err := l.checkedPredicateValueBody(node, node, call, arguments[index], source, claim.Type(), false, local, func(branch string) string {
-		return fmt.Sprintf("predicate parameter %s passed at %s, %s branch: source %s, target %s", node.Text(), where, branch, sourceName, targetName)
-	})
-	if err != nil {
-		return nil, err
+	body, checkedPredicateValueBodyError := l.checkedPredicateValueBody(
+		node,
+		node,
+		call,
+		arguments[index],
+		source,
+		claim.Type(),
+		false,
+		local,
+		func(
+			branch string,
+		) string {
+			return fmt.Sprintf(
+				"predicate parameter %s passed at %s, %s branch: source %s, target %s",
+				node.Text(),
+				where,
+				branch,
+				sourceName,
+				targetName,
+			)
+		},
+	)
+	if checkedPredicateValueBodyError != nil {
+		return nil, checkedPredicateValueBodyError
 	}
 	function.Body = body
 	l.result.Functions[wrapper] = function
 	l.closureRecords = append(l.closureRecords, closureRecord{proven: proven, function: wrapper, node: node})
 	if l.instance != nil {
-		l.instance.templates = append(l.instance.templates, template{closure: wrapper, proven: l.checker.GetTypeAtLocation(node), isClosure: true})
+		l.instance.templates = append(
+			l.instance.templates,
+			template{closure: wrapper, proven: l.checker.GetTypeAtLocation(node), isClosure: true},
+		)
 	}
-	made, err := l.programAllocation(node, ir.MakeClosure{Function: wrapper})
-	if err != nil {
-		return nil, err
+	made, programAllocationError := l.programAllocation(node, ir.MakeClosure{Function: wrapper})
+	if programAllocationError != nil {
+		return nil, programAllocationError
 	}
 	l.result.Functions[maker].Parameters = []int{captured}
 	l.result.Functions[maker].Body = []ir.Statement{ir.Return{Value: made}}
@@ -230,9 +291,15 @@ func (l *lowering) checkCheckedPredicateParameters(modules []*ast.SourceFile) er
 	})
 	if len(unbuilt) > 0 {
 		first := slices.MinFunc(unbuilt, func(a, b *ast.Node) int {
-			return cmp.Or(strings.Compare(string(ast.GetSourceFileOfNode(a).FileName()), string(ast.GetSourceFileOfNode(b).FileName())), cmp.Compare(a.Pos(), b.Pos()))
+			return cmp.Or(strings.Compare(
+				string(ast.GetSourceFileOfNode(a).FileName()),
+				string(ast.GetSourceFileOfNode(b).FileName()),
+			), cmp.Compare(a.Pos(), b.Pos()))
 		})
-		return l.notYet(first, "a predicate parameter admitted for its checked closure that lowering passed another way")
+		return l.notYet(
+			first,
+			"a predicate parameter admitted for its checked closure that lowering passed another way",
+		)
 	}
 	for _, record := range l.closureRecords {
 		if l.firstLinkSkips(record.node) {
@@ -247,8 +314,13 @@ func (l *lowering) checkCheckedPredicateParameters(modules []*ast.SourceFile) er
 			if call, ok := node.(ir.CallClosure); ok {
 				for _, target := range l.result.FunctionTypeTargets[call.FunctionType] {
 					candidate := l.result.Functions[target]
-					if candidate.ReadsArguments || candidate.RestElement != 0 || declaresBeyond(candidate, len(call.Arguments)) {
-						found = l.notYet(record.node, "a predicate parameter passed as a checked closure, which may call a function that observes its argument count, collects rest arguments or declares more parameters than its type names")
+					if candidate.ReadsArguments ||
+						candidate.RestElement != 0 ||
+						declaresBeyond(candidate, len(call.Arguments)) {
+						found = l.notYet(
+							record.node,
+							"a predicate parameter passed as a checked closure, which may call a function that observes its argument count, collects rest arguments or declares more parameters than its type names",
+						)
 					}
 				}
 			}

@@ -83,19 +83,20 @@ func TestPromiseIntoVoidIsRefused(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, fails+probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, fails+probe.source, extension)
 				if probe.line == "" {
 					var refused *Refused
-					if errors.As(err, &refused) && strings.Contains(refused.What, "unawaited async task") {
-						test.Fatalf("want no promise-into-void refusal, got %v", err)
+					if errors.As(lowerSourceAsError, &refused) &&
+						strings.Contains(refused.What, "unawaited async task") {
+						test.Fatalf("want no promise-into-void refusal, got %v", lowerSourceAsError)
 					}
 					return
 				}
 				var refused *Refused
-				if !errors.As(err, &refused) ||
+				if !errors.As(lowerSourceAsError, &refused) ||
 					!strings.HasPrefix(refused.What, "an unawaited async task: a ") ||
 					!strings.Contains(refused.Where, probe.line) {
-					test.Fatalf("want the promise-into-void refusal at line %s, got %v", probe.line, err)
+					test.Fatalf("want the promise-into-void refusal at line %s, got %v", probe.line, lowerSourceAsError)
 				}
 			})
 		}
@@ -113,10 +114,11 @@ func TestPromiseIntoVoidRefusesTimerCallbacks(test *testing.T) {
 	} {
 		test.Run(source, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, "import 'node:timers';\n"+source)
+			_, lowerSourceError := lowerSource(test, "import 'node:timers';\n"+source)
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.HasPrefix(refused.What, "an unawaited async task: a ") {
-				test.Fatalf("want the promise-into-void refusal, got %v", err)
+			if !errors.As(lowerSourceError, &refused) ||
+				!strings.HasPrefix(refused.What, "an unawaited async task: a ") {
+				test.Fatalf("want the promise-into-void refusal, got %v", lowerSourceError)
 			}
 		})
 	}

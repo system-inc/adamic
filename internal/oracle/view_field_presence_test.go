@@ -88,15 +88,15 @@ func TestViewFieldPresenceKeepsTheViewsRead(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), probe.name+".ts")
-			if err := os.WriteFile(path, []byte(probe.source), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(probe.source), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 			if node := onNode(test, path); node.exitCode != 0 || string(node.stdout) != probe.node {
 				test.Fatalf("source on Node must run on: exit %d, stdout %q", node.exitCode, node.stdout)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("lowering: %v; the view's read lowers today", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("lowering: %v; the view's read lowers today", loweredError)
 			}
 			native, _ := natively(test, program)
 			javaScript := onJavaScriptBackend(test, program)
@@ -175,14 +175,17 @@ func TestViewFieldPresenceKeepsItsCompileStops(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), probe.name+".ts")
-			if err := os.WriteFile(path, []byte(probe.source), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(probe.source), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 			if node := onNode(test, path); node.exitCode != 0 || string(node.stdout) != probe.node {
 				test.Fatalf("source on Node: exit %d, stdout %q, want %q", node.exitCode, node.stdout, probe.node)
 			}
-			if _, err := lowered(test, path); err == nil || !strings.Contains(err.Error(), probe.stop) {
-				test.Fatalf("want today's stop %q, got %v", probe.stop, err)
+			if _, loweredError := lowered(
+				test,
+				path,
+			); loweredError == nil || !strings.Contains(loweredError.Error(), probe.stop) {
+				test.Fatalf("want today's stop %q, got %v", probe.stop, loweredError)
 			}
 		})
 	}

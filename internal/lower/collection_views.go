@@ -44,7 +44,9 @@ func (l *lowering) collectionViewType(proven *checker.Type) bool {
 	if proven == nil || proven.Flags()&checker.TypeFlagsObject == 0 {
 		return false
 	}
-	if len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) != 0 || len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0 || len(l.checker.GetIndexInfosOfType(proven)) != 0 {
+	if len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) != 0 ||
+		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0 ||
+		len(l.checker.GetIndexInfosOfType(proven)) != 0 {
 		return false
 	}
 	members := l.checker.GetPropertiesOfType(proven)
@@ -98,10 +100,15 @@ func (l *lowering) collectionViewFits(node *ast.Node, contextual *checker.Type) 
 	}
 	collection := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(node)))
 	for _, member := range l.checker.GetPropertiesOfType(l.concrete(contextual)) {
-		unjudged := "a Map or a Set handed where a collection view's " + member.Name + " is held, which isn't judged yet (#8vcnjma)"
+		unjudged := "a Map or a Set handed where a collection view's " +
+			member.Name +
+			" is held, which isn't judged yet (#8vcnjma)"
 		// An optional member is judged as the method it is where it's there, which on a Map or a Set
 		// it always is.
-		signatures := l.checker.GetSignaturesOfType(l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(member)), checker.SignatureKindCall)
+		signatures := l.checker.GetSignaturesOfType(
+			l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(member)),
+			checker.SignatureKindCall,
+		)
 		var stops []string
 		switch member.Name {
 		case "size":
@@ -114,7 +121,10 @@ func (l *lowering) collectionViewFits(node *ast.Node, contextual *checker.Type) 
 			if len(signatures) != 1 || len(signatures[0].Parameters()) == 0 {
 				return unjudged
 			}
-			stops = append(stops, l.containerWhereOtherGoes(l.checker.GetTypeOfSymbol(signatures[0].Parameters()[0]), key, false))
+			stops = append(
+				stops,
+				l.containerWhereOtherGoes(l.checker.GetTypeOfSymbol(signatures[0].Parameters()[0]), key, false),
+			)
 		case "keys":
 			if len(signatures) != 1 {
 				return unjudged
@@ -128,7 +138,10 @@ func (l *lowering) collectionViewFits(node *ast.Node, contextual *checker.Type) 
 			if len(signatures) != 1 || len(signatures[0].Parameters()) == 0 {
 				return unjudged
 			}
-			callbacks := l.checker.GetSignaturesOfType(l.checker.GetTypeOfSymbol(signatures[0].Parameters()[0]), checker.SignatureKindCall)
+			callbacks := l.checker.GetSignaturesOfType(
+				l.checker.GetTypeOfSymbol(signatures[0].Parameters()[0]),
+				checker.SignatureKindCall,
+			)
 			if len(callbacks) != 1 {
 				return unjudged
 			}
@@ -137,7 +150,10 @@ func (l *lowering) collectionViewFits(node *ast.Node, contextual *checker.Type) 
 				if index >= len(taken) {
 					return unjudged
 				}
-				stops = append(stops, l.containerWhereOtherGoes(taken[index], l.checker.GetTypeOfSymbol(parameter), false))
+				stops = append(
+					stops,
+					l.containerWhereOtherGoes(taken[index], l.checker.GetTypeOfSymbol(parameter), false),
+				)
 			}
 		default:
 			return unjudged
@@ -180,7 +196,9 @@ type collectionViewForEachSite struct {
 func (l *lowering) noteCollectionViewForEach(node *ast.Node) {
 	call := node.AsCallExpression()
 	callee := ast.SkipOuterExpressions(call.Expression, ast.OEKParentheses|ast.OEKAssertions)
-	if call.QuestionDotToken != nil || callee.Kind != ast.KindPropertyAccessExpression || callee.Name().Text() != "forEach" {
+	if call.QuestionDotToken != nil ||
+		callee.Kind != ast.KindPropertyAccessExpression ||
+		callee.Name().Text() != "forEach" {
 		return
 	}
 	receiver := callee.AsPropertyAccessExpression().Expression
@@ -188,21 +206,29 @@ func (l *lowering) noteCollectionViewForEach(node *ast.Node) {
 		return
 	}
 	symbol := l.symbol(receiver)
-	if symbol == nil || len(symbol.Declarations) != 1 || symbol.Declarations[0].Kind != ast.KindParameter || !l.collectionViewType(l.checker.GetTypeAtLocation(symbol.Declarations[0].Name())) {
+	if symbol == nil ||
+		len(symbol.Declarations) != 1 ||
+		symbol.Declarations[0].Kind != ast.KindParameter ||
+		!l.collectionViewType(l.checker.GetTypeAtLocation(symbol.Declarations[0].Name())) {
 		return
 	}
 	site := collectionViewForEach{parameter: receiver.Text()}
 	arguments := call.Arguments.Nodes
 	if len(arguments) != 1 {
 		site.stop = "forEach through a collection view with other than one callback (#8vcnjma)"
-	} else if signatures := l.checker.GetSignaturesOfType(l.checker.GetTypeAtLocation(arguments[0]), checker.SignatureKindCall); len(signatures) != 1 {
+	} else if signatures := l.checker.GetSignaturesOfType(
+		l.checker.GetTypeAtLocation(arguments[0]),
+		checker.SignatureKindCall,
+	); len(signatures) != 1 {
 		site.stop = "forEach through a collection view with an overloaded callback (#8vcnjma)"
 	} else {
 		site.callbackType = int(l.concrete(l.checker.GetTypeAtLocation(arguments[0])).Id())
 		if result := l.checker.GetReturnTypeOfSignature(signatures[0]); result.Flags()&checker.TypeFlagsVoid == 0 {
 			returns, known := l.representation(result)
 			if !known || slotless(returns) {
-				site.stop = "forEach through a collection view with a callback returning " + l.checker.TypeToString(result) + " (#8vcnjma)"
+				site.stop = "forEach through a collection view with a callback returning " +
+					l.checker.TypeToString(result) +
+					" (#8vcnjma)"
 			}
 			site.returns = returns
 		}
@@ -318,13 +344,17 @@ func (l *lowering) checkCollectionViews() error {
 	})
 	// Every view is proven before any is rewritten, so each proof reads the program as lowered.
 	for _, key := range order {
-		if err := l.proveCollectionView(views[key], graph, &origins); err != nil {
-			return err
+		if proveCollectionViewError := l.proveCollectionView(
+			views[key],
+			graph,
+			&origins,
+		); proveCollectionViewError != nil {
+			return proveCollectionViewError
 		}
 	}
 	for _, key := range order {
-		if err := l.rewriteCollectionView(views[key]); err != nil {
-			return err
+		if rewriteCollectionViewError := l.rewriteCollectionView(views[key]); rewriteCollectionViewError != nil {
+			return rewriteCollectionViewError
 		}
 	}
 	return nil
@@ -337,7 +367,11 @@ func (l *lowering) viewArgument(of ir.IterableOf) bool {
 
 // proveCollectionView holds one collection view to the call rules and its origins to the proof, and
 // says what its members become.
-func (l *lowering) proveCollectionView(view *collectionView, graph *allocationFlowGraph, origins *[]iterableOrigin) error {
+func (l *lowering) proveCollectionView(
+	view *collectionView,
+	graph *allocationFlowGraph,
+	origins *[]iterableOrigin,
+) error {
 	argument := view.arguments[0]
 	callee := l.result.Functions[view.function]
 	name := l.result.Locals[view.parameter].Name
@@ -349,7 +383,10 @@ func (l *lowering) proveCollectionView(view *collectionView, graph *allocationFl
 	case l.result.Locals[view.parameter].Captured:
 		return l.iterableArgumentNotYet(argument, "passed into the parameter "+name+", which a closure captures")
 	case l.result.Locals[view.parameter].Type != ir.Object:
-		return l.iterableArgumentNotYet(argument, "passed into the parameter "+name+", a collection view held other than as an object")
+		return l.iterableArgumentNotYet(
+			argument,
+			"passed into the parameter "+name+", a collection view held other than as an object",
+		)
 	}
 	// Every field that names the parameter counts, as generatorParameter counts them, but for the
 	// receiver of a member's call, whose arguments are counted as any other expression is, and size.
@@ -376,7 +413,9 @@ func (l *lowering) proveCollectionView(view *collectionView, graph *allocationFl
 		walk(function.Body, count)
 	}
 	if uses.reads != 0 || uses.writes != 0 || uses.named != 0 {
-		return l.iterableArgumentNotYet(argument, "passed into the parameter "+name+", which its function uses other than by size, has, keys, forEach and clear")
+		return l.iterableArgumentNotYet(argument, "passed into the parameter "+
+			name+
+			", which its function uses other than by size, has, keys, forEach and clear")
 	}
 	reaches := graph.ReachingAllocations(ir.Read{Local: view.parameter, Of: ir.Object})
 	unproven := slices.Clone(reaches.Reasons)
@@ -408,13 +447,26 @@ func (l *lowering) proveCollectionView(view *collectionView, graph *allocationFl
 	}
 	switch {
 	case reaches.Unknown || len(unproven) != 0:
-		return l.iterableArgumentNotYet(argument, "passed into the parameter "+name+", a collection view whose other origins its proof can't name ("+strings.Join(unproven, "; ")+")")
+		return l.iterableArgumentNotYet(argument, "passed into the parameter "+
+			name+
+			", a collection view whose other origins its proof can't name ("+
+			strings.Join(unproven, "; ")+
+			")")
 	case first:
-		return fmt.Errorf("lower: compiler bug: the collection view %s at %s has no origin", name, l.program.Where(argument.node))
+		return fmt.Errorf(
+			"lower: compiler bug: the collection view %s at %s has no origin",
+			name,
+			l.program.Where(argument.node),
+		)
 	case sets && maps && (methods["keys"] || methods["forEach"]):
-		return l.notYet(argument.node, "a Set and a Map both passed into the parameter "+name+", whose keys() and forEach make what a Set's and a Map's make differently, where the runtime holds both alike (#8vcnjma)")
+		return l.notYet(argument.node, "a Set and a Map both passed into the parameter "+
+			name+
+			", whose keys() and forEach make what a Set's and a Map's make differently, where the runtime holds both alike (#8vcnjma)")
 	case keys || (values && methods["forEach"]):
-		return l.iterableArgumentNotYet(argument, "passed into the parameter "+name+", a collection view whose origins hold their keys or values differently")
+		return l.iterableArgumentNotYet(
+			argument,
+			"passed into the parameter "+name+", a collection view whose origins hold their keys or values differently",
+		)
 	}
 	view.set = sets
 	return nil
@@ -432,14 +484,20 @@ func (l *lowering) rewriteCollectionView(view *collectionView) error {
 			forEaches = append(forEaches, at)
 		}
 	}
-	slices.SortFunc(forEaches, func(left, right collectionViewForEachSite) int { return left.node.Pos() - right.node.Pos() })
+	slices.SortFunc(
+		forEaches,
+		func(left, right collectionViewForEachSite) int { return left.node.Pos() - right.node.Pos() },
+	)
 	// The IR keeps no node to match a call to its record by, only the walk's order, so a function's
 	// forEach calls through one view must all take callbacks alike: then no order hands a call another's
 	// callback type or result, and any other function stops here, never a guess.
 	for _, at := range forEaches[min(1, len(forEaches)):] {
 		first, other := l.collectionViewForEaches[forEaches[0]], l.collectionViewForEaches[at]
 		if other.callbackType != first.callbackType || other.returns != first.returns {
-			return l.notYet(at.node, "forEach through a collection view called with callbacks of different types (#8vcnjma)")
+			return l.notYet(
+				at.node,
+				"forEach through a collection view called with callbacks of different types (#8vcnjma)",
+			)
 		}
 	}
 	read := ir.Read{Local: view.parameter, Of: ir.Object}
@@ -474,7 +532,13 @@ func (l *lowering) rewriteCollectionView(view *collectionView) error {
 				stop("whose keys() is called with arguments")
 				return node
 			}
-			return ir.CollectionIterator{Collection: collection, Part: "keys", Key: view.key, Value: view.value, Set: view.set}
+			return ir.CollectionIterator{
+				Collection: collection,
+				Part:       "keys",
+				Key:        view.key,
+				Value:      view.value,
+				Set:        view.set,
+			}
 		case "clear":
 			if len(call.Arguments) != 0 {
 				stop("whose clear() is called with arguments")
@@ -483,7 +547,10 @@ func (l *lowering) rewriteCollectionView(view *collectionView) error {
 			return ir.MapClear{Map: collection}
 		}
 		if next >= len(forEaches) {
-			failed = fmt.Errorf("lower: compiler bug: the collection view %s calls forEach more often than its lowering recorded", name)
+			failed = fmt.Errorf(
+				"lower: compiler bug: the collection view %s calls forEach more often than its lowering recorded",
+				name,
+			)
 			return node
 		}
 		site := l.collectionViewForEaches[forEaches[next]]
@@ -496,17 +563,37 @@ func (l *lowering) rewriteCollectionView(view *collectionView) error {
 			stop("whose forEach is handed other than one function")
 			return node
 		}
-		return ir.MapForEach{Map: collection, Callback: call.Arguments[0], Key: view.key, Value: view.value, Set: view.set, Returns: site.returns, CallbackType: site.callbackType}
+		return ir.MapForEach{
+			Map:          collection,
+			Callback:     call.Arguments[0],
+			Key:          view.key,
+			Value:        view.value,
+			Set:          view.set,
+			Returns:      site.returns,
+			CallbackType: site.callbackType,
+		}
 	}
 	body := rewriteShapeStatements(callee.Body, rewrite)
 	if failed != nil {
 		return failed
 	}
 	if next != len(forEaches) {
-		return fmt.Errorf("lower: compiler bug: the collection view %s calls forEach %d times where its lowering recorded %d", name, next, len(forEaches))
+		return fmt.Errorf(
+			"lower: compiler bug: the collection view %s calls forEach %d times where its lowering recorded %d",
+			name,
+			next,
+			len(forEaches),
+		)
 	}
-	message := "compiler bug: the collection view " + name + " at " + l.program.Where(view.arguments[0].node) + " holds a value that is no Map or Set"
-	guard := ir.If{Condition: ir.Unary{Operator: ir.Not, Operand: ir.IsMapOrSet{Value: read}}, Then: []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}}}}
+	message := "compiler bug: the collection view " +
+		name +
+		" at " +
+		l.program.Where(view.arguments[0].node) +
+		" holds a value that is no Map or Set"
+	guard := ir.If{
+		Condition: ir.Unary{Operator: ir.Not, Operand: ir.IsMapOrSet{Value: read}},
+		Then:      []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}}},
+	}
 	l.result.Functions[view.function].Body = append([]ir.Statement{guard}, body...)
 	return nil
 }

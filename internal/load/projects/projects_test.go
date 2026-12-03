@@ -29,18 +29,18 @@ const repository = "../../.."
 // one source deleted from the Node project's files and the root's exclude, and this fails naming it.
 func TestTheRootProjectsAreLoadsOwn(test *testing.T) {
 	test.Parallel()
-	placed, err := place(repository)
-	if err != nil {
-		test.Fatal(err)
+	placed, placeError := place(repository)
+	if placeError != nil {
+		test.Fatal(placeError)
 	}
-	rendered, err := render(placed.node)
-	if err != nil {
-		test.Fatal(err)
+	rendered, renderError := render(placed.node)
+	if renderError != nil {
+		test.Fatal(renderError)
 	}
 	for _, name := range []string{rootFile, nodeFile} {
-		committed, err := os.ReadFile(filepath.Join(repository, name))
-		if err != nil {
-			test.Fatal(err)
+		committed, readError := os.ReadFile(filepath.Join(repository, name))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if !bytes.Equal(committed, rendered[name]) {
 			// A head cut before another head added, moved or re-imported a source lands here through no fault of
@@ -80,13 +80,13 @@ func linesOnlyIn(one, other []byte) []string {
 func committedProjects(test *testing.T) (project, project) {
 	test.Helper()
 	read := func(name string) project {
-		data, err := os.ReadFile(filepath.Join(repository, name))
-		if err != nil {
-			test.Fatal(err)
+		data, readError := os.ReadFile(filepath.Join(repository, name))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		var read project
-		if err := json.Unmarshal(data, &read); err != nil {
-			test.Fatalf("%s: %v", name, err)
+		if decodeError := json.Unmarshal(data, &read); decodeError != nil {
+			test.Fatalf("%s: %v", name, decodeError)
 		}
 		return read
 	}
@@ -107,9 +107,9 @@ func committedProjects(test *testing.T) (project, project) {
 // one Node source dropped from the root's exclude, and this fails naming it as in both.
 func TestEachSourceHasOneProject(test *testing.T) {
 	test.Parallel()
-	all, err := sources(repository)
-	if err != nil {
-		test.Fatal(err)
+	all, sourcesError := sources(repository)
+	if sourcesError != nil {
+		test.Fatal(sourcesError)
 	}
 	root, nodeProject := committedProjects(test)
 	inNode := map[string]bool{}
@@ -161,9 +161,9 @@ type expectedDiagnostic struct {
 // count job, never this test. Mutant: a Node project row's file moved to the root's project, and this fails naming it.
 func TestTheExpectedDiagnosticsNameTheProjects(test *testing.T) {
 	test.Parallel()
-	data, err := os.ReadFile("expected_diagnostics.json")
-	if err != nil {
-		test.Fatal(err)
+	data, readError := os.ReadFile("expected_diagnostics.json")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var expected struct {
 		About       string               `json:"about"`
@@ -171,8 +171,8 @@ func TestTheExpectedDiagnosticsNameTheProjects(test *testing.T) {
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&expected); err != nil {
-		test.Fatal(err)
+	if decodeError := decoder.Decode(&expected); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	_, nodeProject := committedProjects(test)
 	code := regexp.MustCompile(`^TS[0-9]+$`)
@@ -180,8 +180,8 @@ func TestTheExpectedDiagnosticsNameTheProjects(test *testing.T) {
 	for _, row := range expected.Diagnostics {
 		key := row.Project + " " + row.File + " " + row.Code
 		keys = append(keys, key)
-		if _, err := os.Stat(filepath.Join(repository, filepath.FromSlash(row.File))); err != nil {
-			test.Errorf("%s: %v", key, err)
+		if _, statError := os.Stat(filepath.Join(repository, filepath.FromSlash(row.File))); statError != nil {
+			test.Errorf("%s: %v", key, statError)
 		}
 		if !code.MatchString(row.Code) || row.Count < 1 || row.Cause == "" {
 			test.Errorf("%s: want a TS code, a count of at least 1 and a cause, got %+v", key, row)

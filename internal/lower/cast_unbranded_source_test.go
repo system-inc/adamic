@@ -42,8 +42,8 @@ func TestUnbrandedCastSourceLowers(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			if _, err := lowerSourceAs(test, probe.source, ".ts"); err != nil {
-				test.Fatal(err)
+			if _, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts"); lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 		})
 	}
@@ -75,18 +75,18 @@ func TestUnbrandedCastSourceKeepsWhatsWritten(test *testing.T) {
 			if strings.HasPrefix(probe.name, "in .a") {
 				extension = ".a"
 			}
-			_, err := lowerSourceAs(test, probe.source, extension)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 			var refused *Refused
 			var notYet *NotYet
 			switch {
-			case err == nil:
+			case lowerSourceAsError == nil:
 				test.Fatal("lowered: this cast must stay stopped")
-			case !errors.As(err, &refused) && !errors.As(err, &notYet):
-				test.Fatalf("want a stop, got %v", err)
-			case probe.want != "" && !strings.Contains(err.Error(), probe.want):
-				test.Fatalf("want words holding %q, got %v", probe.want, err)
-			case probe.notWant != "" && strings.Contains(err.Error(), probe.notWant):
-				test.Fatalf("words name the unbranded source %q: %v", probe.notWant, err)
+			case !errors.As(lowerSourceAsError, &refused) && !errors.As(lowerSourceAsError, &notYet):
+				test.Fatalf("want a stop, got %v", lowerSourceAsError)
+			case probe.want != "" && !strings.Contains(lowerSourceAsError.Error(), probe.want):
+				test.Fatalf("want words holding %q, got %v", probe.want, lowerSourceAsError)
+			case probe.notWant != "" && strings.Contains(lowerSourceAsError.Error(), probe.notWant):
+				test.Fatalf("words name the unbranded source %q: %v", probe.notWant, lowerSourceAsError)
 			}
 		})
 	}

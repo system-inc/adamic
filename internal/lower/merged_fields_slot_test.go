@@ -16,13 +16,13 @@ func TestMergedFieldUnknownSlot(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, prefix+probe.access, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, prefix+probe.access, ".ts")
 			var stop *NotYet
-			if !errors.As(err, &stop) || !strings.Contains(
+			if !errors.As(lowerSourceAsError, &stop) || !strings.Contains(
 				stop.What,
 				"accessing f from the interface merge of class Merged without a known slot representation",
 			) {
-				test.Fatalf("want the merged slot diagnostic, got %v", err)
+				test.Fatalf("want the merged slot diagnostic, got %v", lowerSourceAsError)
 			}
 		})
 	}

@@ -102,9 +102,9 @@ func TestNodeProcessStdoutHandleOtherMembers(test *testing.T) {
 	for _, each := range stdoutHandleOtherMembers {
 		test.Run(each.file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, stdoutHandleOtherMemberPath(each.file)))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, stdoutHandleOtherMemberPath(each.file)))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			runner := filepath.Join(repository, "oracle/node.mjs")
 			for _, destination := range []string{"pipe", "tty"} {
@@ -120,8 +120,8 @@ func TestNodeProcessStdoutHandleOtherMembers(test *testing.T) {
 				// The descriptor number depends on the terminal and open descriptors;
 				// the pin requires the numeric value Node supplies, never undefined.
 				if destination == "tty" && each.node == "1\n" {
-					fd, err := strconv.Atoi(strings.TrimSuffix(string(truth.stdout), "\n"))
-					if err != nil || fd < 0 {
+					fd, parseError := strconv.Atoi(strings.TrimSuffix(string(truth.stdout), "\n"))
+					if parseError != nil || fd < 0 {
 						test.Fatalf("terminal descriptor: %+v", truth)
 					}
 					want = string(truth.stdout)
@@ -130,15 +130,15 @@ func TestNodeProcessStdoutHandleOtherMembers(test *testing.T) {
 					test.Fatalf("Node %s: %s: %+v", destination, difference, truth)
 				}
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if each.diagnostic != "" {
-				if err == nil || err.Error() != path+":"+each.diagnostic {
-					test.Fatalf("want exact stop %q, got %v", each.diagnostic, err)
+				if loweredError == nil || loweredError.Error() != path+":"+each.diagnostic {
+					test.Fatalf("want exact stop %q, got %v", each.diagnostic, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			want := run{exitCode: 70, stderr: []byte(
 				"adamic: panic: this runtime value's properties aren't read by a run-time key yet (reading 'fd')\n",
@@ -148,8 +148,8 @@ func TestNodeProcessStdoutHandleOtherMembers(test *testing.T) {
 				test.Fatalf("native pipe: %s: %+v", difference, got)
 			}
 			script := filepath.Join(test.TempDir(), "program.mjs")
-			if err := os.WriteFile(script, []byte(javascript.JavaScript(program)), 0600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(script, []byte(javascript.JavaScript(program)), 0600); writeError != nil {
+				test.Fatal(writeError)
 			}
 			for _, destination := range []string{"pipe", "tty"} {
 				for _, backend := range []struct {

@@ -67,8 +67,8 @@ func TestPromiseIsNotYetWhereAnObjectIsHeld(test *testing.T) {
 				promiseViewLowerings <- struct{}{}
 				defer func() { <-promiseViewLowerings }()
 				path := filepath.Join(test.TempDir(), probe.name+extension)
-				if err := os.WriteFile(path, []byte(probe.source), 0o644); err != nil {
-					test.Fatal(err)
+				if writeError := os.WriteFile(path, []byte(probe.source), 0o644); writeError != nil {
+					test.Fatal(writeError)
 				}
 				truth := onNode(test, path)
 				if disagreement(run{stdout: []byte(probe.node)}, truth) != "" {
@@ -79,11 +79,11 @@ func TestPromiseIsNotYetWhereAnObjectIsHeld(test *testing.T) {
 						truth.stderr,
 					)
 				}
-				_, err := lowered(test, path)
+				_, loweredError := lowered(test, path)
 				var notYet *lower.NotYet
 				want := path + probe.where + ": stage 0 can't lower " + stop + " yet"
-				if !errors.As(err, &notYet) || err.Error() != want {
-					test.Fatalf("want NotYet %q, got %v", want, err)
+				if !errors.As(loweredError, &notYet) || loweredError.Error() != want {
+					test.Fatalf("want NotYet %q, got %v", want, loweredError)
 				}
 			})
 		}
@@ -107,8 +107,8 @@ func TestPromiseIsNotYetWhereAnObjectIsHeld(test *testing.T) {
 				promiseViewLowerings <- struct{}{}
 				defer func() { <-promiseViewLowerings }()
 				path := filepath.Join(test.TempDir(), control.name+extension)
-				if err := os.WriteFile(path, []byte(control.source), 0o644); err != nil {
-					test.Fatal(err)
+				if writeError := os.WriteFile(path, []byte(control.source), 0o644); writeError != nil {
+					test.Fatal(writeError)
 				}
 				truth := onNode(test, path)
 				if disagreement(run{stdout: []byte(control.node)}, truth) != "" {
@@ -119,9 +119,9 @@ func TestPromiseIsNotYetWhereAnObjectIsHeld(test *testing.T) {
 						truth.stderr,
 					)
 				}
-				program, err := lowered(test, path)
-				if err != nil {
-					test.Fatalf("want it lowered, got %v", err)
+				program, loweredError := lowered(test, path)
+				if loweredError != nil {
+					test.Fatalf("want it lowered, got %v", loweredError)
 				}
 				sanitized, _ := nativelyUncached(test, program)
 				for backend, got := range map[string]run{
@@ -174,16 +174,20 @@ func TestPromiseIsNotYetWhereAnObjectIsHeld(test *testing.T) {
 				promiseViewLowerings <- struct{}{}
 				defer func() { <-promiseViewLowerings }()
 				path := filepath.Join(test.TempDir(), neighbour.name+extension)
-				if err := os.WriteFile(path, []byte(neighbour.source), 0o644); err != nil {
-					test.Fatal(err)
+				if writeError := os.WriteFile(path, []byte(neighbour.source), 0o644); writeError != nil {
+					test.Fatal(writeError)
 				}
-				_, err := lowered(test, path)
-				if err == nil ||
-					strings.Contains(err.Error(), stop) ||
-					!strings.Contains(err.Error(), neighbour.words) {
-					test.Fatalf("want it stopped in its own words, %q, as on main, got %v", neighbour.words, err)
+				_, loweredError := lowered(test, path)
+				if loweredError == nil ||
+					strings.Contains(loweredError.Error(), stop) ||
+					!strings.Contains(loweredError.Error(), neighbour.words) {
+					test.Fatalf(
+						"want it stopped in its own words, %q, as on main, got %v",
+						neighbour.words,
+						loweredError,
+					)
 				}
-				test.Logf("%s stops as on main: %v", neighbour.name+extension, err)
+				test.Logf("%s stops as on main: %v", neighbour.name+extension, loweredError)
 			})
 		}
 	}

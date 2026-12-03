@@ -56,11 +56,11 @@ func TestFunctionConstructorGenericGetterDirectNewStops(test *testing.T) {
 		"createBaseTokenNode(kind: Kind): Tok<Kind.A>",
 		1,
 	)
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	const words = "a new through a generic construct signature"
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(err.Error(), words) {
-		test.Fatalf("want a NotYet holding %q, got %v", words, err)
+	if !errors.As(lowerSourceAsError, &notYet) || !strings.Contains(lowerSourceAsError.Error(), words) {
+		test.Fatalf("want a NotYet holding %q, got %v", words, lowerSourceAsError)
 	}
 }
 
@@ -77,8 +77,8 @@ func TestFunctionConstructorGenericGetterLieStopsAtTheRead(test *testing.T) {
 
 	program := lowerAgreementEntry(test, path)
 	generated := filepath.Join(test.TempDir(), "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	backend := runAgreementNode(test, generated)
 	if backend.code != 70 || len(backend.stdout) != 0 || !strings.HasPrefix(string(backend.stderr), "adamic: panic: ") {
@@ -101,13 +101,13 @@ func TestFunctionConstructorGenericGetterGenericFunctionStops(test *testing.T) {
 	test.Parallel()
 	source := strings.Replace(functionConstructorGenericGetterProgram, "TokenObject(this: Tok<Kind>, kind: Kind",
 		"TokenObject<K extends Kind>(this: Tok<K>, kind: K", 1)
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	const words = "a cast the runtime can't check"
 	var refused *Refused
-	if !errors.As(err, &refused) ||
+	if !errors.As(lowerSourceAsError, &refused) ||
 		!strings.HasPrefix(refused.What, words) ||
 		!strings.Contains(refused.What, "to any, where any has no type to check") ||
 		!strings.HasSuffix(refused.Where, "main.ts:9:65") {
-		test.Fatalf("want a Refused holding %q at the getter cast on line 9, got %v", words, err)
+		test.Fatalf("want a Refused holding %q at the getter cast on line 9, got %v", words, lowerSourceAsError)
 	}
 }

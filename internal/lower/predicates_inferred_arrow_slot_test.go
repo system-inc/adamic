@@ -101,11 +101,11 @@ use([three]);`, "finished\n", "isA"},
 			path := writeAgreementSource(test, "main.ts", probe.source)
 			if probe.name == "findAncestor" {
 				path = filepath.Join(test.TempDir(), "src", "compiler", "utilitiesPublic.ts")
-				if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
-					test.Fatal(err)
+				if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0700); createDirectoryError != nil {
+					test.Fatal(createDirectoryError)
 				}
-				if err := os.WriteFile(path, []byte(probe.source), 0600); err != nil {
-					test.Fatal(err)
+				if writeError := os.WriteFile(path, []byte(probe.source), 0600); writeError != nil {
+					test.Fatal(writeError)
 				}
 			}
 			want := runAgreementNode(test, path)
@@ -138,19 +138,23 @@ use([three]);`, "finished\n", "isA"},
 				want = *checkedFailure
 			}
 			binary := filepath.Join(test.TempDir(), "native")
-			if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-				test.Fatal(err)
+			if buildError := native.Build(
+				native.C(program),
+				binary,
+				native_runtime.Options{Sanitize: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
 			command := exec.Command(binary)
 			command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
 			var stderr strings.Builder
 			command.Stderr = &stderr
-			stdout, err := command.Output()
+			stdout, outputError := command.Output()
 			code := 0
-			if err != nil {
-				exit, ok := err.(*exec.ExitError)
+			if outputError != nil {
+				exit, ok := outputError.(*exec.ExitError)
 				if !ok {
-					test.Fatal(err)
+					test.Fatal(outputError)
 				}
 				code = exit.ExitCode()
 			}
@@ -219,9 +223,9 @@ function use(ns: Input[]): void { const found = ns.find(x => isA(x.parent) || is
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			path := writeAgreementSource(test, "main.ts", probe.source)
-			program, err := load.Load([]string{path})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			file := program.Files()[0]
 			c, release := program.Checker(context.Background(), file)
@@ -243,7 +247,7 @@ function use(ns: Input[]): void { const found = ns.find(x => isA(x.parent) || is
 			if seen != 1 {
 				test.Fatalf("want one arrow, got %d", seen)
 			}
-			if _, err := Lower(context.Background(), program); err == nil {
+			if _, lowerError := Lower(context.Background(), program); lowerError == nil {
 				test.Fatal("lowered a refused callback")
 			}
 		})

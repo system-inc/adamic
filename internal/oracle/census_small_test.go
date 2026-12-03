@@ -41,11 +41,11 @@ func TestCensusSmallStoppedSourceOnNode(test *testing.T) {
 	} {
 		test.Run(probe.file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/census_small_stopped", probe.file),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			result := onNode(test, path)
 			if result.exitCode != 0 || string(result.stdout) != probe.stdout || len(result.stderr) != 0 {
@@ -59,16 +59,18 @@ func TestCensusSmallStoppedSourceOnNode(test *testing.T) {
 func TestCensusSmallDynamicReceiverRefusalPin(test *testing.T) {
 	test.Parallel()
 	path := "internal/oracle/testdata/census_small_stopped/census_small_optional_stopped.a"
-	absolute, err := filepath.Abs(filepath.Join(repository, path))
-	if err != nil {
-		test.Fatal(err)
+	absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	_, err = lowered(test, absolute)
+	_, loweredError := lowered(test, absolute)
 	const reason = "a function expression with a this parameter (dynamic receivers are not implemented)"
 	const location = "census_small_optional_stopped.a:11:"
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(err.Error(), reason) || !strings.Contains(notYet.Where, location) {
-		test.Fatalf("want located refusal %q at %s: %v", reason, location, err)
+	if !errors.As(loweredError, &notYet) ||
+		!strings.Contains(loweredError.Error(), reason) ||
+		!strings.Contains(notYet.Where, location) {
+		test.Fatalf("want located refusal %q at %s: %v", reason, location, loweredError)
 	}
-	test.Logf("%v", err)
+	test.Logf("%v", loweredError)
 }

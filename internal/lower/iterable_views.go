@@ -76,9 +76,13 @@ type iterableOrigin struct {
 // viewLoop notes, once forOf has lowered a view's loop, the function it is in and the local that
 // holds its iterator, which the loop's block declares first (libraryForOfIterator), so that
 // checkIterableViews can rewrite a loop a generator feeds into its dispatch.
-func (l *lowering) viewLoop(view int, statements []ir.Statement, err error) ([]ir.Statement, error) {
-	if err != nil {
-		return nil, err
+func (l *lowering) viewLoop(
+	view int,
+	statements []ir.Statement,
+	libraryForOfIteratorError error,
+) ([]ir.Statement, error) {
+	if libraryForOfIteratorError != nil {
+		return nil, libraryForOfIteratorError
 	}
 	l.iterableViews[view].function = l.functionIndex
 	l.iterableViews[view].holder = -1
@@ -97,8 +101,9 @@ func (l *lowering) viewLoop(view int, statements []ir.Statement, err error) ([]i
 // library's Iterable<T> or IterableIterator<T> (or either `| undefined`, narrowed), held as an object,
 // that names a parameter (Adamic's (a) on #qk8rztp S2c-2). A detached next (`const n = x.next`,
 // `x.next.call`, a passed `x.next`) is no call of it, so the library-member guard still refuses it;
-// a call with an argument is one, which callClosure stops not yet; and that the parameter is the function's own and its every origin a
-// collection's iterator or a generator's call is proven after lowering (handNextView, checkIterableViews).
+// a call with an argument is one, which callClosure stops not yet; and that the parameter is the function's own and its
+// every origin a collection's iterator or a generator's call is proven after lowering (handNextView,
+// checkIterableViews).
 func (l *lowering) handDrivenNext(node *ast.Node) bool {
 	call := node.AsCallExpression()
 	if call.QuestionDotToken != nil || call.Expression.Kind != ast.KindPropertyAccessExpression {
@@ -106,7 +111,10 @@ func (l *lowering) handDrivenNext(node *ast.Node) bool {
 	}
 	callee := call.Expression
 	access := callee.AsPropertyAccessExpression()
-	if access.QuestionDotToken != nil || callee.Flags&ast.NodeFlagsOptionalChain != 0 || callee.Name().Text() != "next" || !ast.IsIdentifier(access.Expression) {
+	if access.QuestionDotToken != nil ||
+		callee.Flags&ast.NodeFlagsOptionalChain != 0 ||
+		callee.Name().Text() != "next" ||
+		!ast.IsIdentifier(access.Expression) {
 		return false
 	}
 	if !l.inheritedLibraryMember(callee) {
@@ -145,7 +153,14 @@ func (l *lowering) handNextView(node *ast.Node, closure ir.Expression) error {
 		return l.prototypeRead(callee, "next")
 	}
 	held, _ := l.iterableViewElement(callee.AsPropertyAccessExpression().Expression)
-	l.iterableViews = append(l.iterableViews, iterableView{where: node, iterated: property.Object, held: held, function: l.functionIndex, holder: -1, hand: true})
+	l.iterableViews = append(l.iterableViews, iterableView{
+		where:    node,
+		iterated: property.Object,
+		held:     held,
+		function: l.functionIndex,
+		holder:   -1,
+		hand:     true,
+	})
 	return nil
 }
 
@@ -181,7 +196,11 @@ func (l *lowering) generatorOrigin(of ir.IterableOf) iterableOrigin {
 	if argument.pair {
 		held.pair, held.key, held.value = true, argument.key, argument.value
 	}
-	return iterableOrigin{name: "a generator from " + l.result.Functions[generator].Name + "()", generator: generator + 1, held: held}
+	return iterableOrigin{
+		name:      "a generator from " + l.result.Functions[generator].Name + "()",
+		generator: generator + 1,
+		held:      held,
+	}
 }
 
 // iterableViewElement says whether a for-of's iterated value is typed the library's Iterable<T> or
@@ -266,16 +285,19 @@ func (l *lowering) checkIterableViews() error {
 			continue
 		}
 		if read, isRead := iterableViewRead(view.iterated); isRead && !view.hand && hands[read.Local] {
-			return l.notYet(view.where, "a for-of beside a hand-driven next() over the same parameter (#qk8rztp S2c-2a)")
+			return l.notYet(
+				view.where,
+				"a for-of beside a hand-driven next() over the same parameter (#qk8rztp S2c-2a)",
+			)
 		}
 	}
-	if err := l.checkGeneratorArguments(); err != nil {
-		return err
+	if checkGeneratorArgumentsError := l.checkGeneratorArguments(); checkGeneratorArgumentsError != nil {
+		return checkGeneratorArgumentsError
 	}
 	// A collection view's keys() becomes a collection's iterator before any view below is proven, so a
 	// for-of over it, forEachKey's, sees the iterator it is (#8vcnjma).
-	if err := l.checkCollectionViews(); err != nil {
-		return err
+	if checkCollectionViewsError := l.checkCollectionViews(); checkCollectionViewsError != nil {
+		return checkCollectionViewsError
 	}
 	var origins []iterableOrigin
 	numbered := map[iterableOrigin]int{}
@@ -348,42 +370,55 @@ func (l *lowering) checkIterableViews() error {
 		// S3c-2). A hand view keeps its one function (handView).
 		var functions []int
 		if !view.hand && len(generators) != 0 {
-			var err error
-			if functions, err = l.generatorFunctions(view, generators); err != nil {
-				return err
+			var generatorFunctionsError error
+			if functions, generatorFunctionsError = l.generatorFunctions(
+				view,
+				generators,
+			); generatorFunctionsError != nil {
+				return generatorFunctionsError
 			}
 		}
 		if len(differently) != 0 {
-			return l.notYet(view.where, "a view over an iterable whose origins yield values held differently ("+strings.Join(differently, "; ")+", read as "+iterableHeldName(view.held)+")")
+			return l.notYet(view.where, "a view over an iterable whose origins yield values held differently ("+
+				strings.Join(differently, "; ")+
+				", read as "+
+				iterableHeldName(view.held)+
+				")")
 		}
 		var builtin builtinDispatch
 		if len(builtins) != 0 {
 			// generatorParameter has stopped a built-in handed to a parameter stepped by hand already;
 			// this says so again where the view is, should a road ever reach one some other way.
 			if view.hand {
-				return l.notYet(view.where, "a hand-driven next() through a view a Map, a Set or an array feeds (#8vcnjma)")
+				return l.notYet(
+					view.where,
+					"a hand-driven next() through a view a Map, a Set or an array feeds (#8vcnjma)",
+				)
 			}
-			var err error
-			if builtin, err = l.builtinDispatchOf(view, builtins); err != nil {
-				return err
+			var builtinDispatchOfError error
+			if builtin, builtinDispatchOfError = l.builtinDispatchOf(view, builtins); builtinDispatchOfError != nil {
+				return builtinDispatchOfError
 			}
 		}
 		if view.hand && len(generators) != 0 {
 			read, isRead := iterableViewRead(view.iterated)
 			if !isRead {
-				return fmt.Errorf("lower: compiler bug: the hand-driven next() at %s steps no parameter's read", l.program.Where(view.where))
+				return fmt.Errorf(
+					"lower: compiler bug: the hand-driven next() at %s steps no parameter's read",
+					l.program.Where(view.where),
+				)
 			}
 			if !handed[read.Local] {
 				handed[read.Local] = true
-				if err := l.handView(view, read.Local, generators, collections); err != nil {
-					return err
+				if handViewError := l.handView(view, read.Local, generators, collections); handViewError != nil {
+					return handViewError
 				}
 			}
 			continue
 		}
 		if len(generators) != 0 || len(builtins) != 0 {
-			if err := l.generatorView(index, functions, builtin); err != nil {
-				return err
+			if generatorViewError := l.generatorView(index, functions, builtin); generatorViewError != nil {
+				return generatorViewError
 			}
 		}
 	}
@@ -508,13 +543,19 @@ func (l *lowering) generatorParameter(call ir.Expression, position int, of ir.It
 		}
 	}
 	if index, isView := views[parameter]; !hand && (!isView || l.iterableViews[index].function != target) {
-		return l.iterableArgumentNotYet(argument, "passed into the parameter "+name+", whose one use isn't a for-of over it")
+		return l.iterableArgumentNotYet(
+			argument,
+			"passed into the parameter "+name+", whose one use isn't a for-of over it",
+		)
 	}
 	switch {
 	case hand && argument.builtin != 0:
 		// A hand-driven next() steps a generator or a collection's iterator (ir.IteratorNext), never
 		// a Map, a Set or an array itself (#8vcnjma).
-		return l.iterableArgumentNotYet(argument, "passed into the parameter "+name+", which its function steps by hand with next()")
+		return l.iterableArgumentNotYet(
+			argument,
+			"passed into the parameter "+name+", which its function steps by hand with next()",
+		)
 	case callee.Suspends():
 		return l.iterableArgumentNotYet(argument, "passed into a function that suspends")
 	case callee.ReadsArguments || callee.ArgumentsCount != 0:
@@ -522,7 +563,10 @@ func (l *lowering) generatorParameter(call ir.Expression, position int, of ir.It
 	case l.result.Locals[parameter].Captured:
 		return l.iterableArgumentNotYet(argument, "passed into the parameter "+name+", which a closure captures")
 	case argument.nullable && l.result.Locals[parameter].Type != ir.Object:
-		return l.iterableArgumentNotYet(argument, "passed into the parameter "+name+", which may be undefined and is held as a union")
+		return l.iterableArgumentNotYet(
+			argument,
+			"passed into the parameter "+name+", which may be undefined and is held as a union",
+		)
 	}
 	// Every field that names a local counts, not only Read and Assign: a for-of head, a pattern's
 	// binding and a catch write one too (Lower's must), and anything else that names it is a use. An
@@ -545,16 +589,29 @@ func (l *lowering) generatorParameter(call ir.Expression, position int, of ir.It
 		walk(function.Body, count)
 	}
 	if uses.writes != 0 {
-		return l.iterableArgumentNotYet(argument, "passed into the parameter "+name+", which the function writes (an assignment, a for-of head, a pattern or a catch)")
+		return l.iterableArgumentNotYet(argument, "passed into the parameter "+
+			name+
+			", which the function writes (an assignment, a for-of head, a pattern or a catch)")
 	}
 	if uses.named != 0 {
-		return l.iterableArgumentNotYet(argument, "passed into the parameter "+name+", which the lowered function names other than by a read")
+		return l.iterableArgumentNotYet(
+			argument,
+			"passed into the parameter "+name+", which the lowered function names other than by a read",
+		)
 	}
 	if hand && uses.reads != 0 {
-		return l.iterableArgumentNotYet(argument, fmt.Sprintf("passed into the parameter %s, read %d times where its no-argument nexts and undefined tests are its only uses", name, uses.reads))
+		return l.iterableArgumentNotYet(argument, fmt.Sprintf(
+			"passed into the parameter %s, read %d times where its no-argument nexts and undefined tests are its only uses",
+			name,
+			uses.reads,
+		))
 	}
 	if !hand && uses.reads != 1 {
-		return l.iterableArgumentNotYet(argument, fmt.Sprintf("passed into the parameter %s, read %d times where one for-of over it is its only use", name, uses.reads))
+		return l.iterableArgumentNotYet(argument, fmt.Sprintf(
+			"passed into the parameter %s, read %d times where one for-of over it is its only use",
+			name,
+			uses.reads,
+		))
 	}
 	return nil
 }
@@ -640,13 +697,15 @@ func handNextHolds(of ir.Type) bool {
 // S2c-2a's CallClosure, so its emitted code doesn't move, and a set the proof can't close stopped
 // before it.
 func (l *lowering) handView(view iterableView, parameter int, generators []iterableOrigin, collections bool) error {
-	function, err := l.oneGeneratorFunction(view, generators)
-	if err != nil {
-		return err
+	function, oneGeneratorFunctionError := l.oneGeneratorFunction(view, generators)
+	if oneGeneratorFunctionError != nil {
+		return oneGeneratorFunctionError
 	}
 	yields := l.result.Functions[function].Yields
 	if !handNextHolds(yields) {
-		return l.notYet(view.where, "a hand-driven next() through a view a generator feeds whose yields, held as "+iterableTypeName(yields)+", no step's result holds yet (#qk8rztp S2c-2b)")
+		return l.notYet(view.where, "a hand-driven next() through a view a generator feeds whose yields, held as "+
+			iterableTypeName(yields)+
+			", no step's result holds yet (#qk8rztp S2c-2b)")
 	}
 	site := l.program.Where(view.where)
 	rewritten := 0
@@ -677,9 +736,15 @@ func (l *lowering) generatorView(index int, functions []int, builtin builtinDisp
 	view := l.iterableViews[index]
 	switch {
 	case view.holder < 0 || view.function < 0:
-		return fmt.Errorf("lower: compiler bug: the iterable view at %s has no loop to dispatch", l.program.Where(view.where))
+		return fmt.Errorf(
+			"lower: compiler bug: the iterable view at %s has no loop to dispatch",
+			l.program.Where(view.where),
+		)
 	case len(functions) == 0 && !builtin.arrays && !builtin.collections:
-		return fmt.Errorf("lower: compiler bug: the iterable view at %s has generators feeding it and no function of theirs", l.program.Where(view.where))
+		return fmt.Errorf(
+			"lower: compiler bug: the iterable view at %s has generators feeding it and no function of theirs",
+			l.program.Where(view.where),
+		)
 	}
 	return l.dispatchView(view, functions, builtin)
 }
@@ -698,7 +763,11 @@ func (l *lowering) generatorFunctions(view iterableView, generators []iterableOr
 	yields := l.result.Functions[functions[0]].Yields
 	for _, function := range functions[1:] {
 		if other := l.result.Functions[function].Yields; other != yields {
-			return nil, l.notYet(view.where, "a view that generators of more than one function feed, yielding "+iterableTypeName(yields)+" and "+iterableTypeName(other)+" (#qk8rztp S3c-2)")
+			return nil, l.notYet(view.where, "a view that generators of more than one function feed, yielding "+
+				iterableTypeName(yields)+
+				" and "+
+				iterableTypeName(other)+
+				" (#qk8rztp S3c-2)")
 		}
 	}
 	return functions, nil
@@ -711,7 +780,10 @@ func (l *lowering) generatorFunctions(view iterableView, generators []iterableOr
 func (l *lowering) oneGeneratorFunction(view iterableView, generators []iterableOrigin) (int, error) {
 	for _, other := range generators[1:] {
 		if other.generator != generators[0].generator {
-			return 0, l.notYet(view.where, "a view that generators of more than one function feed (a step names the one function whose throws it may leave) (#qk8rztp S2c-1)")
+			return 0, l.notYet(
+				view.where,
+				"a view that generators of more than one function feed (a step names the one function whose throws it may leave) (#qk8rztp S2c-1)",
+			)
 		}
 	}
 	return generators[0].generator - 1, nil
@@ -752,7 +824,9 @@ func (l *lowering) dispatchView(view iterableView, functions []int, builtin buil
 	if builtin.arrays {
 		index = l.libraryLocal(view.function, "index", ir.Number)
 	}
-	message := "compiler bug: the iterable view at " + l.program.Where(view.where) + " holds a value no arm of its dispatch steps"
+	message := "compiler bug: the iterable view at " +
+		l.program.Where(view.where) +
+		" holds a value no arm of its dispatch steps"
 	rewritten := false
 	rewrite := func(node any) any {
 		block, isBlock := node.(ir.Block)
@@ -769,18 +843,31 @@ func (l *lowering) dispatchView(view iterableView, functions []int, builtin buil
 		if !isStep || !isItem {
 			return node
 		}
-		collectionArm, value := libraryIteratorStep(held, ir.Read{Local: libraryStep.Local, Of: ir.Object}, l.result.Locals[item.Local].Type)
+		collectionArm, value := libraryIteratorStep(
+			held,
+			ir.Read{Local: libraryStep.Local, Of: ir.Object},
+			l.result.Locals[item.Local].Type,
+		)
 		collectionArm = append(collectionArm, ir.Assign{Local: item.Local, Value: value})
 		// The arms, the loud default first and each one before it wrapped around it.
 		dispatch := []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}}}
 		if builtin.arrays {
-			dispatch = []ir.Statement{ir.If{Condition: ir.ArrayIsArray{Value: ir.Box{Value: held}}, Then: builtinArrayArm(held, index, item.Local, l.result.Locals[item.Local].Type), Else: dispatch}}
+			dispatch = []ir.Statement{ir.If{
+				Condition: ir.ArrayIsArray{Value: ir.Box{Value: held}},
+				Then:      builtinArrayArm(held, index, item.Local, l.result.Locals[item.Local].Type),
+				Else:      dispatch,
+			}}
 		}
-		dispatch = []ir.Statement{ir.If{Condition: ir.IsCollectionIterator{Value: held}, Then: collectionArm, Else: dispatch}}
+		dispatch = []ir.Statement{
+			ir.If{Condition: ir.IsCollectionIterator{Value: held}, Then: collectionArm, Else: dispatch},
+		}
 		if len(functions) != 0 {
 			generatorArm := []ir.Statement{
 				// The step is tested for a throw before done is read, as forOfGenerator's is.
-				ir.Declare{Local: step.Local, Value: ir.GeneratorNext{Generator: held, Functions: functions, Of: yields}},
+				ir.Declare{
+					Local: step.Local,
+					Value: ir.GeneratorNext{Generator: held, Functions: functions, Of: yields},
+				},
 				ir.If{Condition: ir.GeneratorDone{Generator: held}, Then: []ir.Statement{ir.Break{}}},
 				ir.Assign{Local: item.Local, Value: step},
 			}
@@ -812,7 +899,10 @@ func (l *lowering) dispatchView(view iterableView, functions []int, builtin buil
 	}
 	l.result.Functions[view.function].Body = rewriteShapeStatements(l.result.Functions[view.function].Body, rewrite)
 	if !rewritten {
-		return fmt.Errorf("lower: compiler bug: the iterable view at %s has no loop to dispatch", l.program.Where(view.where))
+		return fmt.Errorf(
+			"lower: compiler bug: the iterable view at %s has no loop to dispatch",
+			l.program.Where(view.where),
+		)
 	}
 	return nil
 }

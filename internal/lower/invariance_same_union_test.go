@@ -97,18 +97,21 @@ console.log(use(starts()));
 					}
 				}
 			} else {
-				_, err := lowerSourceAs(test, row.source, ".ts")
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
 				var stop *NotYet
-				if !errors.As(err, &stop) || stop.What != row.ts || !strings.HasSuffix(stop.Where, "main.ts:10:6") {
-					test.Fatalf("got %v, want %q at main.ts:10:6", err, row.ts)
+				if !errors.As(lowerSourceAsError, &stop) ||
+					stop.What != row.ts ||
+					!strings.HasSuffix(stop.Where, "main.ts:10:6") {
+					test.Fatalf("got %v, want %q at main.ts:10:6", lowerSourceAsError, row.ts)
 				}
 			}
-			_, err := lowerSourceAs(test, row.source, ".a")
+			_, lowerSourceAsError := lowerSourceAs(test, row.source, ".a")
 			var refused *Refused
 			if want := "main.a" +
 				row.where +
-				refusal; !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-				test.Fatalf("got %v, want a refusal ending %q", err, want)
+				refusal; !errors.As(lowerSourceAsError, &refused) ||
+				!strings.HasSuffix(lowerSourceAsError.Error(), want) {
+				test.Fatalf("got %v, want a refusal ending %q", lowerSourceAsError, want)
 			}
 		})
 	}
@@ -147,10 +150,10 @@ function hold(flow: Flow): Other | undefined { return flow; }
 			if !slices.Equal(flow.Types(), other.Types()) {
 				test.Fatal("the two unions must hold the same arms")
 			}
-			_, err := lowerSourceAs(test, source, extension)
+			_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 			var refusal *Refused
-			if !errors.As(err, &refusal) || !strings.Contains(refusal.What, "which can write") {
-				test.Fatalf("got %v, want the mutable view refusal", err)
+			if !errors.As(lowerSourceAsError, &refusal) || !strings.Contains(refusal.What, "which can write") {
+				test.Fatalf("got %v, want the mutable view refusal", lowerSourceAsError)
 			}
 		})
 	}
@@ -185,10 +188,10 @@ console.log(String(hold({ antecedents: [] })));
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(road+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 				var refusal *Refused
-				if !errors.As(err, &refusal) || !strings.Contains(refusal.What, "which can write") {
-					test.Fatalf("%s: got %v, want the mutable element refusal", road, err)
+				if !errors.As(lowerSourceAsError, &refusal) || !strings.Contains(refusal.What, "which can write") {
+					test.Fatalf("%s: got %v, want the mutable element refusal", road, lowerSourceAsError)
 				}
 			})
 		}
@@ -197,9 +200,9 @@ console.log(String(hold({ antecedents: [] })));
 
 func sameUnionTypes(test *testing.T, source, extension string) (*lowering, map[string]*checker.Type) {
 	test.Helper()
-	program, err := load.Load([]string{writeAgreementSource(test, "main"+extension, source)})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main"+extension, source)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
@@ -306,10 +309,12 @@ function hold(value: SOURCE): number { return take(value); }
 					strings.NewReplacer("TARGET", pin.target, "SOURCE", pin.source).Replace(take)
 				want := "a value of type " + pin.source + " seen as " + pin.view + why
 				where := "main" + extension + pin.location
-				_, err := lowerSourceAs(test, source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 				var refusal *Refused
-				if !errors.As(err, &refusal) || refusal.What != want || !strings.HasSuffix(refusal.Where, where) {
-					test.Fatalf("got %v, want %q at %s", err, want, where)
+				if !errors.As(lowerSourceAsError, &refusal) ||
+					refusal.What != want ||
+					!strings.HasSuffix(refusal.Where, where) {
+					test.Fatalf("got %v, want %q at %s", lowerSourceAsError, want, where)
 				}
 			})
 		}
@@ -328,12 +333,12 @@ type Added = Flow[];
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension[1:], func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, source, extension)
+			_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 			var refusal *Refused
-			if !errors.As(err, &refusal) ||
+			if !errors.As(lowerSourceAsError, &refusal) ||
 				refusal.What != want ||
 				!strings.HasSuffix(refusal.Where, "main"+extension+":8:52") {
-				test.Fatalf("got %v, want %q on line 8", err, want)
+				test.Fatalf("got %v, want %q on line 8", lowerSourceAsError, want)
 			}
 			// Condition 2 already refuses ArrayLike's length. Ask condition 3
 			// independently so the pin detects a missing runtime proof.
@@ -362,12 +367,12 @@ type TaggedSourceArm = TagArm;
 			if l.arrayExcludedArm(types["TaggedSourceArm"]) {
 				test.Fatal("TagArm unexpectedly excludes arrays")
 			}
-			_, err := lowerSourceAs(test, source, extension)
+			_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 			var refusal *Refused
-			if !errors.As(err, &refusal) ||
+			if !errors.As(lowerSourceAsError, &refusal) ||
 				refusal.What != want ||
 				!strings.HasSuffix(refusal.Where, "main"+extension+":9:52") {
-				test.Fatalf("got %v, want %q at main%s:9:52", err, want, extension)
+				test.Fatalf("got %v, want %q at main%s:9:52", lowerSourceAsError, want, extension)
 			}
 		})
 	}
@@ -393,14 +398,14 @@ function hold(value: FlowA): number { return take(value); }
 			if !slices.Equal(flowA.Types(), flowB.Types()) {
 				test.Fatal("FlowA and FlowB must hold the same arms")
 			}
-			_, err := lowerSourceAs(test, source, extension)
+			_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 			var refusal *Refused
 			where := "main" + extension + ":8:51"
-			if !errors.As(err, &refusal) ||
+			if !errors.As(lowerSourceAsError, &refusal) ||
 				!strings.HasPrefix(refusal.What, prefix) ||
 				!strings.HasSuffix(refusal.What, suffix) ||
 				!strings.HasSuffix(refusal.Where, where) {
-				test.Fatalf("got %v, want %q…%q at %s", err, prefix, suffix, where)
+				test.Fatalf("got %v, want %q…%q at %s", lowerSourceAsError, prefix, suffix, where)
 			}
 		})
 	}

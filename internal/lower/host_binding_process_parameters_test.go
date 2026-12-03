@@ -39,31 +39,35 @@ func TestHostBindingProcessParameterMutationRoadsStop(test *testing.T) {
 					"core.ts": core,
 					"main.ts": "import 'node:process';\nimport { run } from './core.ts';\nrun();\n",
 				} {
-					if err := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); err != nil {
-						test.Fatal(err)
+					if writeError := os.WriteFile(
+						filepath.Join(directory, name),
+						[]byte(source),
+						0o644,
+					); writeError != nil {
+						test.Fatal(writeError)
 					}
 				}
-				program, err := load.Load([]string{filepath.Join(directory, "main.ts")})
-				if err != nil {
+				program, loadError := load.Load([]string{filepath.Join(directory, "main.ts")})
+				if loadError != nil {
 					if parameter.name != "unknown" ||
-						!strings.Contains(err.Error(), "error TS2769:") ||
+						!strings.Contains(loadError.Error(), "error TS2769:") ||
 						(!strings.HasPrefix(operation, "Reflect.set") &&
 							!strings.HasPrefix(operation, "Object.assign")) {
-						test.Fatalf("unexpected Load stop: %v", err)
+						test.Fatalf("unexpected Load stop: %v", loadError)
 					}
-					test.Logf("Load: %v", err)
+					test.Logf("Load: %v", loadError)
 					return
 				}
-				_, err = Lower(test.Context(), program)
+				_, lowerError := Lower(test.Context(), program)
 				var notYet *NotYet
 				var refused *Refused
-				if !errors.As(err, &notYet) && !errors.As(err, &refused) {
+				if !errors.As(lowerError, &notYet) && !errors.As(lowerError, &refused) {
 					test.Fatalf(
 						"mutation road did not stop; compare its run with Node before changing lowering: %v",
-						err,
+						lowerError,
 					)
 				}
-				test.Log(err)
+				test.Log(lowerError)
 			})
 		}
 	}

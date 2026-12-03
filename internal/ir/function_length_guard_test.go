@@ -19,9 +19,9 @@ func TestEverySwitchOverLengthNamesFunctionLength(test *testing.T) {
 	root := ".."
 	files := token.NewFileSet()
 	switches := 0
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		if entry.IsDir() {
 			if entry.Name() == "testdata" {
@@ -32,9 +32,9 @@ func TestEverySwitchOverLengthNamesFunctionLength(test *testing.T) {
 		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		file, err := parser.ParseFile(files, path, nil, 0)
-		if err != nil {
-			return err
+		file, parseFileError := parser.ParseFile(files, path, nil, 0)
+		if parseFileError != nil {
+			return parseFileError
 		}
 		ast.Inspect(file, func(node ast.Node) bool {
 			var body *ast.BlockStmt
@@ -70,8 +70,8 @@ func TestEverySwitchOverLengthNamesFunctionLength(test *testing.T) {
 		})
 		return nil
 	})
-	if err != nil {
-		test.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	// At least the emitters, freshness analysis, and explicit read proofs.
 	if switches < 8 {

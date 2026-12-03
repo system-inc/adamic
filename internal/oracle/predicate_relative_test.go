@@ -179,39 +179,39 @@ func TestPredicateRelativeTarget(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/predicate_relative", probe.name),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			if source, lie := predicateRelativeLies[probe.name]; lie {
 				path = filepath.Join(test.TempDir(), probe.name)
-				if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-					test.Fatal(err)
+				if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+					test.Fatal(writeError)
 				}
 			}
 			node := onNode(test, path)
 			if difference := disagreement(run{stdout: []byte(probe.node)}, node); difference != "" {
 				test.Fatal("Node: " + difference)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			switch probe.outcome {
 			case pending:
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || !strings.Contains(err.Error(), probe.stop) {
-					test.Fatalf("want a not yet with %q, got %v", probe.stop, err)
+				if !errors.As(loweredError, &notYet) || !strings.Contains(loweredError.Error(), probe.stop) {
+					test.Fatalf("want a not yet with %q, got %v", probe.stop, loweredError)
 				}
 				return
 			case refused:
 				var refusal *lower.Refused
-				if !errors.As(err, &refusal) || !strings.Contains(err.Error(), probe.stop) {
-					test.Fatalf("want a refusal with %q, got %v", probe.stop, err)
+				if !errors.As(loweredError, &refusal) || !strings.Contains(loweredError.Error(), probe.stop) {
+					test.Fatalf("want a refusal with %q, got %v", probe.stop, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			sanitized, binary := nativelyUncached(test, program)
 			for index, got := range []run{

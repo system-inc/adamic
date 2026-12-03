@@ -138,10 +138,14 @@ function isTarget(value: Wide): value is Target { return value.kind !== 99; }
 function show(value: Wide): void { if (isTarget(value)) console.log(String(value.index)); }
 show({kind: 1});
 `
-			_, err := lowerTypeScriptAssertionSource(test, source)
+			_, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(test, source)
 			var pending *NotYet
-			if !errors.As(err, &pending) || pending.What != "checked predicate overload target Target" {
-				test.Fatalf("want existing checked predicate overload target Target stop, got %v", err)
+			if !errors.As(lowerTypeScriptAssertionSourceError, &pending) ||
+				pending.What != "checked predicate overload target Target" {
+				test.Fatalf(
+					"want existing checked predicate overload target Target stop, got %v",
+					lowerTypeScriptAssertionSourceError,
+				)
 			}
 		})
 	}
@@ -163,10 +167,11 @@ func TestCheckedPredicateKindSetFalse(test *testing.T) {
 	test.Run("overlap", func(test *testing.T) {
 		source := strings.Replace(predicateKindSetFalse, "kind: 3", "kind: 1", 1) +
 			`show({ kind: 1, marked: false, name: "other" });`
-		_, err := lowerTypeScriptAssertionSource(test, source)
+		_, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(test, source)
 		var pending *NotYet
-		if !errors.As(err, &pending) || pending.What != "checked predicate membership over an open tag domain" {
-			test.Fatalf("want the open tag domain stop, got %v", err)
+		if !errors.As(lowerTypeScriptAssertionSourceError, &pending) ||
+			pending.What != "checked predicate membership over an open tag domain" {
+			test.Fatalf("want the open tag domain stop, got %v", lowerTypeScriptAssertionSourceError)
 		}
 	})
 

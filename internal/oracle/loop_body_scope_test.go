@@ -44,9 +44,9 @@ var packedSlotBySlot = regexp.MustCompile(`\}\[[0-9]+\]\.(reference|number|boole
 func TestLoopBodyScope(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/loop_body_scope"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -60,17 +60,17 @@ func TestLoopBodyScope(test *testing.T) {
 			if !slices.Contains(loopBodyScopePrograms, name) {
 				test.Fatalf("%s isn't one of loopBodyScopePrograms", entry.Name())
 			}
-			absolute, err := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
-			if err != nil {
-				test.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
 				test.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
 			}
-			program, err := lowered(test, absolute)
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			program, loweredError := lowered(test, absolute)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			if !packedSlotBySlot.MatchString(native.C(program)) {
 				test.Fatalf("no rest is packed slot by slot in %s's C", entry.Name())

@@ -54,17 +54,17 @@ func TestLongUnicodeLiteralByteCoverage(test *testing.T) {
 
 func portabilityFixture(test *testing.T) (*ir.Program, string) {
 	test.Helper()
-	file, err := filepath.Abs("../oracle/testdata/long_unicode_literals.a")
-	if err != nil {
-		test.Fatal(err)
+	file, absolutePathError := filepath.Abs("../oracle/testdata/long_unicode_literals.a")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	loaded, err := load.Load([]string{file})
-	if err != nil {
-		test.Fatal(err)
+	loaded, loadError := load.Load([]string{file})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.Lower(test.Context(), loaded)
-	if err != nil {
-		test.Fatal(err)
+	program, lowerError := lower.Lower(test.Context(), loaded)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
 	return program, file
 }
@@ -79,8 +79,8 @@ func longUnicodePortability(test *testing.T, compiler string) {
 	want := portabilityRun(test, "node", "--disable-warning=ExperimentalWarning", runner, file)
 	directory := test.TempDir()
 	generated := filepath.Join(directory, "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	if got := portabilityRun(
 		test,
@@ -147,8 +147,8 @@ func longUnicodePortability(test *testing.T, compiler string) {
 		test.Fatal(err)
 	}
 	main := filepath.Join(directory, "main.c")
-	if err := os.WriteFile(main, []byte(source), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(main, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	binary := filepath.Join(directory, "native")
 	arguments := append(append([]string{}, flags...), "-no-pie", "-I", filepath.Dir(library), main, "-o", binary)
@@ -175,8 +175,8 @@ func portabilityRun(test *testing.T, name string, arguments ...string) []byte {
 	)
 	var stdout, stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
-	if err := command.Run(); err != nil || stderr.Len() != 0 {
-		test.Fatalf("%s: %v\n%s", name, err, stderr.String())
+	if runError := command.Run(); runError != nil || stderr.Len() != 0 {
+		test.Fatalf("%s: %v\n%s", name, runError, stderr.String())
 	}
 	return stdout.Bytes()
 }

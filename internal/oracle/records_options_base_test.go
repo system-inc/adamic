@@ -18,9 +18,11 @@ import (
 // optionsBasePath is a fixture of records_options_base, absolute, as a stop's Where names it.
 func optionsBasePath(test *testing.T, name string) string {
 	test.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/records_options_base", name))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/records_options_base", name),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }
@@ -49,9 +51,9 @@ func TestOptionsBaseReadsAgreeWithNode(test *testing.T) {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
 			path := optionsBasePath(test, name)
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("a record seen as OptionsBase in .ts must lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("a record seen as OptionsBase in .ts must lower: %v", loweredError)
 			}
 			node := onNode(test, path)
 			if node.exitCode != 0 || string(node.stdout) != printed {
@@ -100,16 +102,16 @@ func TestOptionsBaseWrittenReadsStop(test *testing.T) {
 			if node.exitCode != 0 || string(node.stdout) != written+"yes\n" {
 				test.Fatalf("Node: %s", optionsBaseShown(node))
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if stop.notYet != "" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || notYet.What != stop.notYet || notYet.Where != path+stop.at {
-					test.Fatalf("want NotYet %q at %s, got %v", stop.notYet, stop.at, err)
+				if !errors.As(loweredError, &notYet) || notYet.What != stop.notYet || notYet.Where != path+stop.at {
+					test.Fatalf("want NotYet %q at %s, got %v", stop.notYet, stop.at, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("must lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("must lower: %v", loweredError)
 			}
 			native, _ := natively(test, program)
 			want := run{
@@ -143,11 +145,11 @@ func TestOptionsBaseWrittenReadsStop(test *testing.T) {
 func TestOptionsBaseBackCastStops(test *testing.T) {
 	test.Parallel()
 	path := optionsBasePath(test, "back_cast.ts")
-	_, err := lowered(test, path)
+	_, loweredError := lowered(test, path)
 	const want = "a cast from OptionsBase to CompilerOptions whose only failure is an optional field the source lacks, which no relation view checks: strict"
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) || notYet.What != want || notYet.Where != path+":22:17" {
-		test.Fatalf("want NotYet %q at :22:17, got %v", want, err)
+	if !errors.As(loweredError, &notYet) || notYet.What != want || notYet.Where != path+":22:17" {
+		test.Fatalf("want NotYet %q at :22:17, got %v", want, loweredError)
 	}
 }
 
@@ -159,11 +161,11 @@ func TestOptionsBaseBackCastStops(test *testing.T) {
 func TestOptionsBaseRepresentationMismatchStops(test *testing.T) {
 	test.Parallel()
 	path := optionsBasePath(test, "representation.ts")
-	_, err := lowered(test, path)
+	_, loweredError := lowered(test, path)
 	const want = "a (options: Options) => string seen as (options: { [option: string]: string; }) => string (fixed objects and records have different storage; copy explicitly)"
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) || notYet.What != want || notYet.Where != path+":8:7" {
-		test.Fatalf("want NotYet %q at :8:7, got %v", want, err)
+	if !errors.As(loweredError, &notYet) || notYet.What != want || notYet.Where != path+":8:7" {
+		test.Fatalf("want NotYet %q at :8:7, got %v", want, loweredError)
 	}
 }
 
@@ -172,11 +174,11 @@ func TestOptionsBaseRepresentationMismatchStops(test *testing.T) {
 func TestOptionsBaseUncheckedFieldStops(test *testing.T) {
 	test.Parallel()
 	path := optionsBasePath(test, "unchecked_union.ts")
-	_, err := lowered(test, path)
+	_, loweredError := lowered(test, path)
 	const want = "a Options seen as OptionsBase (fixed objects and records have different storage; copy explicitly)"
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) || notYet.What != want || notYet.Where != path+":19:22" {
-		test.Fatalf("want NotYet %q at :19:22, got %v", want, err)
+	if !errors.As(loweredError, &notYet) || notYet.What != want || notYet.Where != path+":19:22" {
+		test.Fatalf("want NotYet %q at :19:22, got %v", want, loweredError)
 	}
 }
 
@@ -207,9 +209,12 @@ func TestOptionsBaseObjectFieldsDropped(test *testing.T) {
 			if node.exitCode != 0 || string(node.stdout) != printed {
 				test.Fatalf("Node: %s", optionsBaseShown(node))
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("a dictionary or fixed-object member dropped by OptionsBase in .ts must lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf(
+					"a dictionary or fixed-object member dropped by OptionsBase in .ts must lower: %v",
+					loweredError,
+				)
 			}
 			native, sanitized := natively(test, program)
 			for backend, got := range map[string]run{
@@ -258,9 +263,9 @@ func TestOptionsBaseObjectFieldLiesStop(test *testing.T) {
 			if node.exitCode != 0 || string(node.stdout) != stop.node {
 				test.Fatalf("Node: %s", optionsBaseShown(node))
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("must lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("must lower: %v", loweredError)
 			}
 			native, _ := natively(test, program)
 			want := run{stdout: []byte(stop.stdout), stderr: []byte(stop.stderr), exitCode: 70}
@@ -294,9 +299,9 @@ func TestOptionsBaseComputedEntryDictionaryStops(test *testing.T) {
 	if node.exitCode != 0 || string(node.stdout) != "before\nundefined\n" {
 		test.Fatalf("Node: %s", optionsBaseShown(node))
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatalf("must lower, as on main: %v", err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("must lower, as on main: %v", loweredError)
 	}
 	native, _ := natively(test, program)
 	want := run{stdout: []byte("before\n"), stderr: []byte(
@@ -326,9 +331,9 @@ func TestOptionsBaseArrayFieldDropped(test *testing.T) {
 			if node.exitCode != 0 || string(node.stdout) != printed {
 				test.Fatalf("Node: %s", optionsBaseShown(node))
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("an array member dropped by OptionsBase in .ts must lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("an array member dropped by OptionsBase in .ts must lower: %v", loweredError)
 			}
 			native, sanitized := natively(test, program)
 			for backend, got := range map[string]run{
@@ -381,18 +386,18 @@ func TestOptionsBaseArrayFieldLiesStop(test *testing.T) {
 			if node.exitCode != 0 || string(node.stdout) != stop.node {
 				test.Fatalf("Node: %s", optionsBaseShown(node))
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if stop.notYet != "" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) ||
+				if !errors.As(loweredError, &notYet) ||
 					notYet.What != stop.notYet ||
 					stop.at != "" && notYet.Where != path+stop.at {
-					test.Fatalf("want NotYet %q at %s, got %v", stop.notYet, stop.at, err)
+					test.Fatalf("want NotYet %q at %s, got %v", stop.notYet, stop.at, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("must lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("must lower: %v", loweredError)
 			}
 			native, _ := natively(test, program)
 			want := run{stdout: []byte(stop.stdout), stderr: []byte(stop.stderr), exitCode: 70}
@@ -462,28 +467,28 @@ func TestOptionsBaseArrayMemberRoadsStop(test *testing.T) {
 			if node.exitCode != 0 || string(node.stdout) != printed {
 				test.Fatalf("Node: %s", optionsBaseShown(node))
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			switch {
 			case stop.notYet != "":
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) ||
+				if !errors.As(loweredError, &notYet) ||
 					notYet.What != stop.notYet ||
 					stop.at != "" && notYet.Where != path+stop.at {
-					test.Fatalf("want NotYet %q at %s, got %v", stop.notYet, stop.at, err)
+					test.Fatalf("want NotYet %q at %s, got %v", stop.notYet, stop.at, loweredError)
 				}
 				return
 			case stop.refused != "":
 				var refused *lower.Refused
-				if !errors.As(err, &refused) || !strings.HasPrefix(
-					err.Error(),
+				if !errors.As(loweredError, &refused) || !strings.HasPrefix(
+					loweredError.Error(),
 					path+stop.at+": Adamic 0.1 refuses a cast the runtime can't check: ",
-				) || !strings.Contains(err.Error(), stop.refused) {
-					test.Fatalf("want refused %q at %s, got %v", stop.refused, stop.at, err)
+				) || !strings.Contains(loweredError.Error(), stop.refused) {
+					test.Fatalf("want refused %q at %s, got %v", stop.refused, stop.at, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("must lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("must lower: %v", loweredError)
 			}
 			native, _ := natively(test, program)
 			want := run{stdout: []byte("before\n"), stderr: []byte(stop.stderr), exitCode: 70}
@@ -525,10 +530,10 @@ func TestOptionsBaseParameterViewStops(test *testing.T) {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
 			path := optionsBasePath(test, name)
-			_, err := lowered(test, path)
+			_, loweredError := lowered(test, path)
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) || notYet.What != stop.what || notYet.Where != path+stop.at {
-				test.Fatalf("want NotYet %q at %s, got %v", stop.what, stop.at, err)
+			if !errors.As(loweredError, &notYet) || notYet.What != stop.what || notYet.Where != path+stop.at {
+				test.Fatalf("want NotYet %q at %s, got %v", stop.what, stop.at, loweredError)
 			}
 		})
 	}
@@ -541,9 +546,9 @@ func TestOptionsBaseParameterViewStops(test *testing.T) {
 func TestOptionsBaseLiteralMethodStopsAtRead(test *testing.T) {
 	test.Parallel()
 	path := optionsBasePath(test, "method_parameter.ts")
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatalf("must lower, as on main: %v", err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("must lower, as on main: %v", loweredError)
 	}
 	node := onNode(test, path)
 	if node.exitCode != 0 || string(node.stdout) != "on\n" {
@@ -572,10 +577,10 @@ func TestOptionsBaseRefusedInAdamic(test *testing.T) {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
 			path := optionsBasePath(test, name)
-			_, err := lowered(test, path)
+			_, loweredError := lowered(test, path)
 			var refused *lower.Refused
-			if !errors.As(err, &refused) || err.Error() != path+want {
-				test.Fatalf("want the view refused, %q, got %v", want, err)
+			if !errors.As(loweredError, &refused) || loweredError.Error() != path+want {
+				test.Fatalf("want the view refused, %q, got %v", want, loweredError)
 			}
 		})
 	}
@@ -618,16 +623,16 @@ func TestOptionsBaseAddedNames(test *testing.T) {
 			if node.exitCode != 0 || string(node.stdout) != view.node {
 				test.Fatalf("Node: %s", optionsBaseShown(node))
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if view.notYet != "" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.What, view.notYet) {
-					test.Fatalf("want NotYet ending %q, got %v", view.notYet, err)
+				if !errors.As(loweredError, &notYet) || !strings.HasSuffix(notYet.What, view.notYet) {
+					test.Fatalf("want NotYet ending %q, got %v", view.notYet, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("a record seen as a view adding checked names in .ts must lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("a record seen as a view adding checked names in .ts must lower: %v", loweredError)
 			}
 			native, sanitized := natively(test, program)
 			want := node

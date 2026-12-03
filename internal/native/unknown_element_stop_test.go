@@ -15,9 +15,9 @@ import (
 // #v6st7tf).
 func TestUnknownElementStopWordsAreIRs(test *testing.T) {
 	test.Parallel()
-	source, err := native_runtime.Sources.ReadFile("c/view_unions_untagged.c")
-	if err != nil {
-		test.Fatal(err)
+	source, readFileError := native_runtime.Sources.ReadFile("c/view_unions_untagged.c")
+	if readFileError != nil {
+		test.Fatal(readFileError)
 	}
 	if want := `"` + ir.UnknownElementRepresentationStop + `"`; !strings.Contains(string(source), want) {
 		test.Fatalf("view_unions_untagged.c doesn't spell the unknown[] element backstop as %s", want)

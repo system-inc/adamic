@@ -28,9 +28,9 @@ func TestGraphRecordFormsMeetARule(test *testing.T) {
 	covered := map[string]string{
 		"RecordLiteral": "planned (graphFlowRules), a graph member by its selected record type or site, and noteRecordSlot's stop for a record type graphTypes didn't select (#a9e21hc, #1vb0x5s)",
 	}
-	paths, err := filepath.Glob("../ir/*.go")
-	if err != nil {
-		test.Fatal(err)
+	paths, globError := filepath.Glob("../ir/*.go")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	files := token.NewFileSet()
 	var makers []string
@@ -39,9 +39,9 @@ func TestGraphRecordFormsMeetARule(test *testing.T) {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(files, path, nil, 0)
-		if err != nil {
-			test.Fatal(err)
+		file, parseFileError := parser.ParseFile(files, path, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		for _, declaration := range file.Decls {
 			function, ok := declaration.(*ast.FuncDecl)
@@ -84,9 +84,9 @@ func TestGraphRecordFormsMeetARule(test *testing.T) {
 	}
 	// The older form is a flag on ObjectLiteral, not a type of its own: its arm in graphAdoptionBoundary
 	// stays, read from the source so the arm can't go quietly.
-	source, err := parser.ParseFile(files, "graph_types.go", nil, 0)
-	if err != nil {
-		test.Fatal(err)
+	source, parseFileError := parser.ParseFile(files, "graph_types.go", nil, 0)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
 	flagged := false
 	ast.Inspect(source, func(node ast.Node) bool {
@@ -184,14 +184,14 @@ var recordWriterCalls = []string{
 // record.c.
 func recordWriterFindings(writers map[string]recordWriter) ([]string, error) {
 	var findings []string
-	flowSource, err := os.ReadFile("graph_flow.go")
-	if err != nil {
-		return nil, err
+	flowSource, readError := os.ReadFile("graph_flow.go")
+	if readError != nil {
+		return nil, readError
 	}
 	flowFiles := token.NewFileSet()
-	flow, err := parser.ParseFile(flowFiles, "graph_flow.go", flowSource, 0)
-	if err != nil {
-		return nil, err
+	flow, parseFileError := parser.ParseFile(flowFiles, "graph_flow.go", flowSource, 0)
+	if parseFileError != nil {
+		return nil, parseFileError
 	}
 	cases := map[string]bool{}
 	ast.Inspect(flow, func(node ast.Node) bool {
@@ -217,9 +217,9 @@ func recordWriterFindings(writers map[string]recordWriter) ([]string, error) {
 	if len(cases) == 0 {
 		return nil, fmt.Errorf("found no case of graphFlows in graph_flow.go")
 	}
-	sources, err := filepath.Glob(filepath.Join("..", "native", "*.go"))
-	if err != nil {
-		return nil, err
+	sources, globError := filepath.Glob(filepath.Join("..", "native", "*.go"))
+	if globError != nil {
+		return nil, globError
 	}
 	found := map[string]bool{}
 	read := 0
@@ -228,14 +228,14 @@ func recordWriterFindings(writers map[string]recordWriter) ([]string, error) {
 			continue
 		}
 		read++
-		source, err := os.ReadFile(path)
-		if err != nil {
-			return nil, err
+		source, readError := os.ReadFile(path)
+		if readError != nil {
+			return nil, readError
 		}
 		files := token.NewFileSet()
-		file, err := parser.ParseFile(files, path, source, 0)
-		if err != nil {
-			return nil, err
+		file, parseFileError := parser.ParseFile(files, path, source, 0)
+		if parseFileError != nil {
+			return nil, parseFileError
 		}
 		for _, declaration := range file.Decls {
 			function, isFunction := declaration.(*ast.FuncDecl)
@@ -296,9 +296,9 @@ func recordWriterFindings(writers map[string]recordWriter) ([]string, error) {
 			)
 		}
 	}
-	runtime, err := filepath.Glob(filepath.Join("..", "native_runtime", "c", "*.c"))
-	if err != nil {
-		return nil, err
+	runtime, globError := filepath.Glob(filepath.Join("..", "native_runtime", "c", "*.c"))
+	if globError != nil {
+		return nil, globError
 	}
 	if len(runtime) == 0 {
 		return nil, fmt.Errorf("read no runtime source")
@@ -307,9 +307,9 @@ func recordWriterFindings(writers map[string]recordWriter) ([]string, error) {
 		if filepath.Base(path) == "record.c" {
 			continue
 		}
-		source, err := os.ReadFile(path)
-		if err != nil {
-			return nil, err
+		source, readError := os.ReadFile(path)
+		if readError != nil {
+			return nil, readError
 		}
 		for _, call := range recordWriterCalls {
 			if strings.Contains(string(source), call) {
@@ -330,9 +330,9 @@ func recordWriterFindings(writers map[string]recordWriter) ([]string, error) {
 // it's classed. Its mutant, a writer left unclassed, goes red here too.
 func TestGraphRecordWritersAreClassed(test *testing.T) {
 	test.Parallel()
-	findings, err := recordWriterFindings(recordWriters)
-	if err != nil {
-		test.Fatal(err)
+	findings, recordWriterFindingsError := recordWriterFindings(recordWriters)
+	if recordWriterFindingsError != nil {
+		test.Fatal(recordWriterFindingsError)
 	}
 	for _, finding := range findings {
 		test.Error(finding)
@@ -340,9 +340,9 @@ func TestGraphRecordWritersAreClassed(test *testing.T) {
 	// The mutant: recordCoalesce left out, as a new writer would be.
 	unclassed := maps.Clone(recordWriters)
 	delete(unclassed, "recordCoalesce")
-	findings, err = recordWriterFindings(unclassed)
-	if err != nil {
-		test.Fatal(err)
+	findings, recordWriterFindingsError = recordWriterFindings(unclassed)
+	if recordWriterFindingsError != nil {
+		test.Fatal(recordWriterFindingsError)
 	}
 	named := false
 	for _, finding := range findings {
@@ -359,7 +359,7 @@ func TestGraphRecordWritersAreClassed(test *testing.T) {
 // its literal is made counted, wherever it's held.
 func TestGraphLooseRecordsAreNeverSelected(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSource(test, `type Node = { name: string; next: Node[] };
+	program, lowerSourceError := lowerSource(test, `type Node = { name: string; next: Node[] };
 const a: Node = { name: 'a' + '', next: [] };
 const b: Node = { name: 'b' + '', next: [a] };
 a.next.push(b);
@@ -367,8 +367,8 @@ const loose: Record<string, unknown> = { k: a };
 const objects: Record<string, object> = { k: b };
 console.log(String(Object.keys(loose).length + Object.keys(objects).length));
 `)
-	if err != nil {
-		test.Fatal(err)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	if len(program.GraphTypes) == 0 {
 		test.Fatal("no graph types: the program's cycle no longer seeds a graph region")

@@ -84,13 +84,13 @@ func TestFunctionConstructorWindowAttacks(test *testing.T) {
 	} {
 		test.Run(attack.name, func(test *testing.T) {
 			test.Parallel()
-			if _, err := lowerSourceAs(test, attack.source, ".ts"); err != nil {
+			if _, lowerSourceAsError := lowerSourceAs(test, attack.source, ".ts"); lowerSourceAsError != nil {
 				var notYet *NotYet
 				var refused *Refused
-				if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-					test.Fatalf("want a NotYet or a Refused, or agreement with Node; got %v", err)
+				if !errors.As(lowerSourceAsError, &notYet) && !errors.As(lowerSourceAsError, &refused) {
+					test.Fatalf("want a NotYet or a Refused, or agreement with Node; got %v", lowerSourceAsError)
 				}
-				test.Logf("stops: %v", err)
+				test.Logf("stops: %v", lowerSourceAsError)
 				return
 			}
 			program := lowersAndAgreesWithNodeAs(test, attack.source, ".ts")
@@ -216,9 +216,12 @@ func TestFunctionConstructorReorderedWindowConstructs(test *testing.T) {
 		"console.log(String(JSON.stringify(made)));\n" +
 		"console.log(String('checker' in made) + ' ' + String('id' in made));\n" +
 		"console.log(String(made.checker));\n"
-	keyed, err := lowerKeyed(test, writeAgreementSource(test, "main.ts", typeConstructorProgram(constructor, "", tail)))
-	if err != nil {
-		test.Fatalf("the honest constructor must lower: %v", err)
+	keyed, lowerKeyedError := lowerKeyed(
+		test,
+		writeAgreementSource(test, "main.ts", typeConstructorProgram(constructor, "", tail)),
+	)
+	if lowerKeyedError != nil {
+		test.Fatalf("the honest constructor must lower: %v", lowerKeyedError)
 	}
 	built := keyed.lowering
 	if built.functionConstructorScan == nil ||
@@ -266,8 +269,8 @@ func TestFunctionConstructorReorderedWindowConstructs(test *testing.T) {
 		)
 	}
 	body[writes[0]], body[writes[1]] = body[writes[1]], body[writes[0]]
-	if err := built.layFunctionConstructorWindows(); err != nil {
-		test.Fatalf("laying the reordered window: %v", err)
+	if layFunctionConstructorWindowsError := built.layFunctionConstructorWindows(); layFunctionConstructorWindowsError != nil {
+		test.Fatalf("laying the reordered window: %v", layFunctionConstructorWindowsError)
 	}
 	for _, field := range allocated().Fields {
 		if !field.Absent || !field.Uninitialized {

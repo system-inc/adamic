@@ -30,9 +30,9 @@ func TestDropsNullishCastLowersAsPresenceCheck(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(test, probe.source, ".ts")
-			if err != nil {
-				test.Fatal(err)
+			program, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			checks := 0
 			for _, function := range program.Functions {
@@ -109,17 +109,20 @@ func TestDropsNullishCastOutsideItsShapeStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, probe.extension)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, probe.extension)
 			var refused *Refused
 			var notYet *NotYet
 			switch {
-			case err == nil:
+			case lowerSourceAsError == nil:
 				test.Fatalf("lowered, want a stop saying %q", probe.words)
 			case probe.extension == ".a" &&
-				!errors.As(err, &refused), probe.extension == ".ts" && !errors.As(err, &notYet):
-				test.Fatalf("got %T: %v", err, err)
-			case !strings.Contains(err.Error(), probe.words):
-				test.Fatalf("want %q in the stop, got %v", probe.words, err)
+				!errors.As(
+					lowerSourceAsError,
+					&refused,
+				), probe.extension == ".ts" && !errors.As(lowerSourceAsError, &notYet):
+				test.Fatalf("got %T: %v", lowerSourceAsError, lowerSourceAsError)
+			case !strings.Contains(lowerSourceAsError.Error(), probe.words):
+				test.Fatalf("want %q in the stop, got %v", probe.words, lowerSourceAsError)
 			}
 		})
 	}

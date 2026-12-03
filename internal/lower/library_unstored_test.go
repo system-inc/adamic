@@ -52,17 +52,17 @@ func TestLibraryUnstoredMemberViewIsNotYet(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				want := "stage 0 can't lower a view naming " +
 					probe.member +
 					", which lib declares on Error but the runtime's Error doesn't hold (leave " +
 					probe.member +
 					" out of the view's type) yet"
 				var pending *NotYet
-				if !errors.As(err, &pending) ||
-					!strings.HasSuffix(err.Error(), want) ||
-					!strings.Contains(err.Error(), "main"+extension+probe.line) {
-					test.Fatalf("want NotYet %q at %s, got %v", want, probe.line, err)
+				if !errors.As(lowerSourceAsError, &pending) ||
+					!strings.HasSuffix(lowerSourceAsError.Error(), want) ||
+					!strings.Contains(lowerSourceAsError.Error(), "main"+extension+probe.line) {
+					test.Fatalf("want NotYet %q at %s, got %v", want, probe.line, lowerSourceAsError)
 				}
 			})
 		}
@@ -120,13 +120,13 @@ func TestLibraryMethodViewIsNotYet(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				want := "stage 0 can't lower a view naming " + probe.member + ", which lib declares on " + probe.owner
 				var pending *NotYet
-				if !errors.As(err, &pending) ||
-					!strings.Contains(err.Error(), want) ||
-					!strings.Contains(err.Error(), "main"+extension+probe.line) {
-					test.Fatalf("want NotYet %q at %s, got %v", want, probe.line, err)
+				if !errors.As(lowerSourceAsError, &pending) ||
+					!strings.Contains(lowerSourceAsError.Error(), want) ||
+					!strings.Contains(lowerSourceAsError.Error(), "main"+extension+probe.line) {
+					test.Fatalf("want NotYet %q at %s, got %v", want, probe.line, lowerSourceAsError)
 				}
 			})
 		}
@@ -176,17 +176,17 @@ func TestLibraryOwnViewsLower(test *testing.T) {
 			test.Parallel()
 			// A matchAll iterator, not a Set: a container going where a plain object type is held is
 			// shape_fit.go's stop (methodViewOwnedElsewhere), so a Set here would test that rule's words.
-			_, err := lowerSourceAs(
+			_, lowerSourceAsError := lowerSourceAs(
 				test,
 				"const made = \"ab\".matchAll(/a/g);\nconst seen: { [Symbol.iterator](): Iterator<RegExpMatchArray> } = made;\nconsole.log(seen[Symbol.iterator]().next().done ? \"done\" : \"value\");\n",
 				extension,
 			)
 			const want = "stage 0 can't lower a view naming [Symbol.iterator], which lib declares on "
 			var pending *NotYet
-			if !errors.As(err, &pending) ||
-				!strings.Contains(err.Error(), want) ||
-				!strings.Contains(err.Error(), "main"+extension+":2:") {
-				test.Fatalf("want NotYet %q at :2:, got %v", want, err)
+			if !errors.As(lowerSourceAsError, &pending) ||
+				!strings.Contains(lowerSourceAsError.Error(), want) ||
+				!strings.Contains(lowerSourceAsError.Error(), "main"+extension+":2:") {
+				test.Fatalf("want NotYet %q at :2:, got %v", want, lowerSourceAsError)
 			}
 		})
 	}

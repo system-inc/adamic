@@ -63,10 +63,10 @@ func TestFunctionConstructorBareCacheRawNewStops(test *testing.T) {
 	src := functionConstructorBareCacheProgram(
 		"function rawNew(): Nd { return new NodeConstructor(1, 2, 3); }\nrawNew();\n",
 	)
-	_, err := lowerSourceAs(test, src, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, src, ".ts")
 	const words = "whose constructor value's reach isn't known"
-	if err == nil || !strings.Contains(err.Error(), words) {
-		test.Fatalf("want a stop holding %q, got %v", words, err)
+	if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), words) {
+		test.Fatalf("want a stop holding %q, got %v", words, lowerSourceAsError)
 	}
 }
 
@@ -77,10 +77,10 @@ func TestFunctionConstructorBareCacheNonGetterWriteStops(test *testing.T) {
 	src := functionConstructorBareCacheProgram(
 		"const other = objectAllocator.getNodeConstructor();\nNodeConstructor = other;\n",
 	)
-	_, err := lowerSourceAs(test, src, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, src, ".ts")
 	const words = "a cast the runtime can't check"
-	if err == nil || !strings.Contains(err.Error(), words) {
-		test.Fatalf("want a stop holding %q, got %v", words, err)
+	if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), words) {
+		test.Fatalf("want a stop holding %q, got %v", words, lowerSourceAsError)
 	}
 }
 
@@ -106,8 +106,8 @@ func TestFunctionConstructorBareCacheDeadZone(test *testing.T) {
 
 	program := lowerAgreementEntry(test, path)
 	generated := filepath.Join(test.TempDir(), "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	backend := runAgreementNode(test, generated)
 	if backend.code != 70 || len(backend.stdout) != 0 || !strings.Contains(string(backend.stderr), words) {

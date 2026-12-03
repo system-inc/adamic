@@ -31,7 +31,8 @@ func (l *lowering) functionBind(node *ast.Node) (ir.Expression, bool, error) {
 	if _, builtin := l.libraryMethod(target, map[*ast.Symbol]bool{}); builtin {
 		return nil, false, nil
 	}
-	if (node.Flags&ast.NodeFlagsOptionalChain != 0 || access.QuestionDotToken != nil) && target.Kind != ast.KindPropertyAccessExpression {
+	if (node.Flags&ast.NodeFlagsOptionalChain != 0 || access.QuestionDotToken != nil) &&
+		target.Kind != ast.KindPropertyAccessExpression {
 		return nil, true, l.notYet(node, "bind through an optional chain")
 	}
 	proven := l.concrete(l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(target)))
@@ -44,8 +45,8 @@ func (l *lowering) functionBind(node *ast.Node) (ir.Expression, bool, error) {
 	}
 	method := false
 	if target.Kind == ast.KindPropertyAccessExpression {
-		if err := l.bindReceiverRule(node); err != nil {
-			return nil, true, err
+		if bindReceiverRuleError := l.bindReceiverRule(node); bindReceiverRuleError != nil {
+			return nil, true, bindReceiverRuleError
 		}
 		receiver := ast.SkipParentheses(target.AsPropertyAccessExpression().Expression)
 		argument := ast.SkipParentheses(call.Arguments.Nodes[0])
@@ -66,22 +67,22 @@ func (l *lowering) functionBind(node *ast.Node) (ir.Expression, bool, error) {
 		}
 	}
 	var value ir.Expression
-	var err error
+	var expressionError error
 	if method {
 		value = ir.Undefined{Of: ir.Closure}
 	} else {
-		value, err = l.expression(target)
+		value, expressionError = l.expression(target)
 	}
-	if err != nil {
-		return nil, true, err
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	values := []ir.Expression{value}
 	types := []*checker.Type{proven}
 	nodes := []*ast.Node{target}
 	for index, written := range call.Arguments.Nodes {
-		argument, err := l.expression(written)
-		if err != nil {
-			return nil, true, err
+		argument, expressionError := l.expression(written)
+		if expressionError != nil {
+			return nil, true, expressionError
 		}
 		if index > 0 && index-1 < len(parameters) {
 			if of, known := l.bindParameterType(parameters[index-1]); known {
@@ -99,13 +100,34 @@ func (l *lowering) functionBind(node *ast.Node) (ir.Expression, bool, error) {
 	if method {
 		boundName = target.Name().Text()
 	}
-	maker, _, err := l.boundFactory(node, node, values, types, nodes, parameters, proven, l.concrete(l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(node))), boundName)
-	if err != nil {
-		return nil, true, err
+	maker, _, boundFactoryError := l.boundFactory(
+		node,
+		node,
+		values,
+		types,
+		nodes,
+		parameters,
+		proven,
+		l.concrete(l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(node))),
+		boundName,
+	)
+	if boundFactoryError != nil {
+		return nil, true, boundFactoryError
 	}
 	if method {
-		l.wholeObjectCopies = append(l.wholeObjectCopies, wholeObjectCopy{node: target, source: values[1], copied: l.checker.GetTypeAtLocation(target.AsPropertyAccessExpression().Expression), reader: "bind lookup"})
-		return ir.BoundMethod{Object: values[1], Name: target.Name().Text(), Optional: access.QuestionDotToken != nil, Fixed: values[2:], Factory: maker}, true, nil
+		l.wholeObjectCopies = append(l.wholeObjectCopies, wholeObjectCopy{
+			node:   target,
+			source: values[1],
+			copied: l.checker.GetTypeAtLocation(target.AsPropertyAccessExpression().Expression),
+			reader: "bind lookup",
+		})
+		return ir.BoundMethod{
+			Object:   values[1],
+			Name:     target.Name().Text(),
+			Optional: access.QuestionDotToken != nil,
+			Fixed:    values[2:],
+			Factory:  maker,
+		}, true, nil
 	}
 	if access.QuestionDotToken != nil {
 		function := -1
@@ -113,12 +135,20 @@ func (l *lowering) functionBind(node *ast.Node) (ir.Expression, bool, error) {
 			function = l.functionIndex
 		}
 		local := len(l.result.Locals)
-		l.result.Locals = append(l.result.Locals, ir.Local{Name: "optional_bind_target", Type: value.Type(), Function: function, ExpressionAssigned: true})
+		l.result.Locals = append(
+			l.result.Locals,
+			ir.Local{Name: "optional_bind_target", Type: value.Type(), Function: function, ExpressionAssigned: true},
+		)
 		read := ir.Read{Local: local, Of: value.Type()}
 		values[0] = read
 		return ir.Effects{Body: []ir.Statement{ir.Declare{Local: local, Value: value}}, Result: ir.Conditional{
-			Condition: ir.Unary{Operator: ir.Not, Operand: ir.Binary{Operator: ir.Or, Left: ir.IsUndefined{Value: read}, Right: ir.IsNull{Value: read}}},
-			WhenTrue:  ir.Call{Function: maker, Arguments: values, Returns: ir.Closure}, WhenNot: ir.Undefined{Of: ir.Closure}, Of: ir.Closure,
+			Condition: ir.Unary{
+				Operator: ir.Not,
+				Operand:  ir.Binary{Operator: ir.Or, Left: ir.IsUndefined{Value: read}, Right: ir.IsNull{Value: read}},
+			},
+			WhenTrue: ir.Call{Function: maker, Arguments: values, Returns: ir.Closure},
+			WhenNot:  ir.Undefined{Of: ir.Closure},
+			Of:       ir.Closure,
 		}}, true, nil
 	}
 	return ir.Call{Function: maker, Arguments: values, Returns: ir.Closure}, true, nil
@@ -131,7 +161,15 @@ func (l *lowering) functionBind(node *ast.Node) (ir.Expression, bool, error) {
 // site the node the bound closure is allocated as. boundName names a class method bound through its
 // receiver, or is empty. It gives the factory, whose call with values makes the bound closure, and the
 // wrapper's result. A .call of a host member value lowers through it too (hostMemberValueCallThrough).
-func (l *lowering) boundFactory(node, site *ast.Node, values []ir.Expression, types []*checker.Type, nodes []*ast.Node, parameters []*ast.Symbol, proven, bound *checker.Type, boundName string) (int, ir.Type, error) {
+func (l *lowering) boundFactory(
+	node, site *ast.Node,
+	values []ir.Expression,
+	types []*checker.Type,
+	nodes []*ast.Node,
+	parameters []*ast.Symbol,
+	proven, bound *checker.Type,
+	boundName string,
+) (int, ir.Type, error) {
 	maker := len(l.result.Functions)
 	l.result.Functions = append(l.result.Functions, ir.Function{Name: "bind_factory", Returns: ir.Closure})
 	wrapper := len(l.result.Functions)
@@ -140,7 +178,10 @@ func (l *lowering) boundFactory(node, site *ast.Node, values []ir.Expression, ty
 	reads := []ir.Expression{}
 	for index, value := range values {
 		local := len(l.result.Locals)
-		l.result.Locals = append(l.result.Locals, ir.Local{Name: "bound_value", Type: value.Type(), Function: maker, Captured: true})
+		l.result.Locals = append(
+			l.result.Locals,
+			ir.Local{Name: "bound_value", Type: value.Type(), Function: maker, Captured: true},
+		)
 		l.noteLocal(local, types[index], nodes[index])
 		environment = append(environment, local)
 		reads = append(reads, ir.Read{Local: local, Of: value.Type()})
@@ -176,7 +217,14 @@ func (l *lowering) boundFactory(node, site *ast.Node, values []ir.Expression, ty
 			return 0, 0, l.notYet(node, "a bound function result without a value representation")
 		}
 	}
-	invoke := ir.CallClosure{Bound: true, BoundName: boundName, Closure: reads[0], Arguments: arguments, FunctionType: int(proven.Id()), Returns: function.Returns}
+	invoke := ir.CallClosure{
+		Bound:        true,
+		BoundName:    boundName,
+		Closure:      reads[0],
+		Arguments:    arguments,
+		FunctionType: int(proven.Id()),
+		Returns:      function.Returns,
+	}
 	if function.Returns == 0 {
 		function.Body = []ir.Statement{ir.Evaluate{Value: invoke}, ir.Return{}}
 	} else {
@@ -184,9 +232,12 @@ func (l *lowering) boundFactory(node, site *ast.Node, values []ir.Expression, ty
 	}
 	l.result.Functions[wrapper] = function
 	l.closureRecords = append(l.closureRecords, closureRecord{proven: bound, function: wrapper, node: node})
-	made, err := l.programAllocation(site, l.graphAllocation(ir.BoundClosure{Function: wrapper, Fixed: len(values) - 2}, site))
-	if err != nil {
-		return 0, 0, err
+	made, programAllocationError := l.programAllocation(
+		site,
+		l.graphAllocation(ir.BoundClosure{Function: wrapper, Fixed: len(values) - 2}, site),
+	)
+	if programAllocationError != nil {
+		return 0, 0, programAllocationError
 	}
 	l.result.Functions[maker].Parameters = environment
 	l.result.Functions[maker].Body = []ir.Statement{ir.Return{Value: made}}
@@ -205,7 +256,9 @@ func (l *lowering) boundSource(node *ast.Node, seen map[*ast.Symbol]bool) bool {
 	}
 	if node.Kind == ast.KindCallExpression {
 		callee := ast.SkipParentheses(node.AsCallExpression().Expression)
-		return callee.Kind == ast.KindPropertyAccessExpression && callee.Name().Text() == "bind" && l.libraryMember(callee)
+		return callee.Kind == ast.KindPropertyAccessExpression &&
+			callee.Name().Text() == "bind" &&
+			l.libraryMember(callee)
 	}
 	if !ast.IsIdentifier(node) {
 		return false
@@ -216,7 +269,8 @@ func (l *lowering) boundSource(node *ast.Node, seen map[*ast.Symbol]bool) bool {
 	}
 	seen[symbol] = true
 	for _, declaration := range symbol.Declarations {
-		if declaration.Kind == ast.KindVariableDeclaration && l.boundSource(declaration.AsVariableDeclaration().Initializer, seen) {
+		if declaration.Kind == ast.KindVariableDeclaration &&
+			l.boundSource(declaration.AsVariableDeclaration().Initializer, seen) {
 			return true
 		}
 	}
@@ -225,11 +279,12 @@ func (l *lowering) boundSource(node *ast.Node, seen map[*ast.Symbol]bool) bool {
 
 func (l *lowering) boundObservation(node *ast.Node) error {
 	if node.Kind == ast.KindCallExpression {
-		if l.boundKeyedLength(node) && l.boundLengthMethodEntry(node.AsCallExpression().Arguments.Nodes[0], map[*ast.Symbol]bool{}) {
+		if l.boundKeyedLength(node) &&
+			l.boundLengthMethodEntry(node.AsCallExpression().Arguments.Nodes[0], map[*ast.Symbol]bool{}) {
 			return l.notYet(node, "a bound function's length (bound length metadata)")
 		}
-		if err := l.bindReceiverRule(node); err != nil {
-			return err
+		if bindReceiverRuleError := l.bindReceiverRule(node); bindReceiverRuleError != nil {
+			return bindReceiverRuleError
 		}
 	}
 	if node.Kind == ast.KindPropertyAccessExpression {
@@ -330,7 +385,9 @@ func (l *lowering) boundKeyedLength(node *ast.Node) bool {
 		return false
 	}
 	key := ast.SkipParentheses(call.Arguments.Nodes[1])
-	if key.Kind != ast.KindStringLiteral || key.Text() != "length" || !l.boundSource(call.Arguments.Nodes[0], map[*ast.Symbol]bool{}) {
+	if key.Kind != ast.KindStringLiteral ||
+		key.Text() != "length" ||
+		!l.boundSource(call.Arguments.Nodes[0], map[*ast.Symbol]bool{}) {
 		return false
 	}
 	signature := l.checker.GetResolvedSignature(node)
@@ -352,11 +409,15 @@ func (l *lowering) boundKeyedLength(node *ast.Node) bool {
 		}
 		invoke := read.AsCallExpression()
 		callee := ast.SkipParentheses(invoke.Expression)
-		if callee.Kind != ast.KindPropertyAccessExpression || callee.Name().Text() != "get" || !l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Reflect") || len(invoke.Arguments.Nodes) != 3 {
+		if callee.Kind != ast.KindPropertyAccessExpression ||
+			callee.Name().Text() != "get" ||
+			!l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Reflect") ||
+			len(invoke.Arguments.Nodes) != 3 {
 			return false
 		}
 		arguments := invoke.Arguments.Nodes
-		if l.symbol(ast.SkipParentheses(arguments[1])) != keySymbol || l.symbol(ast.SkipParentheses(arguments[2])) != valueSymbol {
+		if l.symbol(ast.SkipParentheses(arguments[1])) != keySymbol ||
+			l.symbol(ast.SkipParentheses(arguments[2])) != valueSymbol {
 			return false
 		}
 		wrapped := ast.SkipParentheses(arguments[0])
@@ -364,7 +425,9 @@ func (l *lowering) boundKeyedLength(node *ast.Node) bool {
 			return false
 		}
 		wrapper := wrapped.AsCallExpression()
-		return l.isLibraryGlobal(wrapper.Expression, "Object") && len(wrapper.Arguments.Nodes) == 1 && l.symbol(ast.SkipParentheses(wrapper.Arguments.Nodes[0])) == valueSymbol
+		return l.isLibraryGlobal(wrapper.Expression, "Object") &&
+			len(wrapper.Arguments.Nodes) == 1 &&
+			l.symbol(ast.SkipParentheses(wrapper.Arguments.Nodes[0])) == valueSymbol
 	}
 	found := false
 	var visit ast.Visitor
@@ -492,7 +555,10 @@ func (l *lowering) checkBoundArguments() error {
 				}
 				for _, target := range candidates {
 					if candidate := l.result.Functions[target]; candidate.ReadsArguments || candidate.RestElement != 0 {
-						found = l.notYet(record.node, "bind of a function that observes its argument count or collects rest arguments")
+						found = l.notYet(
+							record.node,
+							"bind of a function that observes its argument count or collects rest arguments",
+						)
 					}
 				}
 				if found != nil {
@@ -504,7 +570,10 @@ func (l *lowering) checkBoundArguments() error {
 				// () => number elsewhere, which stopped function_bind.a's honest absentProperty.f?.bind.
 				// A method bind keeps every method of the name.
 				counted := append([]int{}, methods...)
-				if slices.ContainsFunc(typed, func(target int) bool { return declaresBeyond(l.result.Functions[target], len(call.Arguments)) }) {
+				if slices.ContainsFunc(
+					typed,
+					func(target int) bool { return declaresBeyond(l.result.Functions[target], len(call.Arguments)) },
+				) {
 					if reach == nil {
 						reach = l.boundValueReach()
 					}
@@ -531,7 +600,10 @@ func (l *lowering) checkBoundArguments() error {
 				}
 				for _, target := range counted {
 					if candidate := l.result.Functions[target]; declaresBeyond(candidate, len(call.Arguments)) {
-						found = l.notYet(record.node, "bind of a function that declares "+parameterCount(declaredParameters(candidate))+" where the type it's bound as names "+strconv.Itoa(len(call.Arguments)))
+						found = l.notYet(record.node, "bind of a function that declares "+
+							parameterCount(declaredParameters(candidate))+
+							" where the type it's bound as names "+
+							strconv.Itoa(len(call.Arguments)))
 						break
 					}
 				}
@@ -565,7 +637,9 @@ func (l *lowering) bindOwnPlainProperty(receiver *ast.Node) bool {
 			return false
 		}
 		declaration := symbol.Declarations[0]
-		if declaration.Kind != ast.KindVariableDeclaration || declaration.Parent == nil || declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
+		if declaration.Kind != ast.KindVariableDeclaration ||
+			declaration.Parent == nil ||
+			declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
 			return false
 		}
 		receiver = declaration.AsVariableDeclaration().Initializer
@@ -626,7 +700,11 @@ func (l *lowering) bindReceiverRule(node *ast.Node) error {
 		return nil
 	}
 	if !l.stableBindReceiver(receiver) {
-		return l.notYet(node, "method bind whose receiver "+sourceExpression(receiver)+" isn't a const or a parameter the function never assigns ("+l.bindReceiverKind(receiver)+")")
+		return l.notYet(node, "method bind whose receiver "+
+			sourceExpression(receiver)+
+			" isn't a const or a parameter the function never assigns ("+
+			l.bindReceiverKind(receiver)+
+			")")
 	}
 	if target.AsPropertyAccessExpression().QuestionDotToken != nil || call.QuestionDotToken != nil {
 		return l.notYet(node, "bind outside the direct method optional-chain head")
@@ -660,7 +738,9 @@ func (l *lowering) stableBindReceiver(node *ast.Node) bool {
 	if declaration.Kind == ast.KindParameter {
 		return !l.assignedSymbol(symbol)
 	}
-	return declaration.Kind == ast.KindVariableDeclaration && declaration.Parent != nil && declaration.Parent.Flags&ast.NodeFlagsConst != 0
+	return declaration.Kind == ast.KindVariableDeclaration &&
+		declaration.Parent != nil &&
+		declaration.Parent.Flags&ast.NodeFlagsConst != 0
 }
 
 // bindReceiverKind says what a receiver stableBindReceiver turns down is, for its stop's words: the old
@@ -690,7 +770,11 @@ func (l *lowering) directBindMethodRead(node *ast.Node) bool {
 		return false
 	}
 	parent := node.Parent
-	if parent == nil || parent.Kind != ast.KindPropertyAccessExpression || parent.Name().Text() != "bind" || !called(parent) || !l.libraryMember(parent) {
+	if parent == nil ||
+		parent.Kind != ast.KindPropertyAccessExpression ||
+		parent.Name().Text() != "bind" ||
+		!called(parent) ||
+		!l.libraryMember(parent) {
 		return false
 	}
 	receiver := ast.SkipParentheses(node.AsPropertyAccessExpression().Expression)
@@ -702,7 +786,11 @@ func (l *lowering) directBindMethodRead(node *ast.Node) bool {
 		return false
 	}
 	argument := ast.SkipParentheses(outer.AsCallExpression().Arguments.Nodes[0])
-	return ast.IsIdentifier(receiver) && ast.IsIdentifier(argument) && l.symbol(receiver) == l.symbol(argument) && l.stableBindReceiver(receiver) && l.bindReceiverRule(outer) == nil
+	return ast.IsIdentifier(receiver) &&
+		ast.IsIdentifier(argument) &&
+		l.symbol(receiver) == l.symbol(argument) &&
+		l.stableBindReceiver(receiver) &&
+		l.bindReceiverRule(outer) == nil
 }
 
 // The links of ordinary and bound closures are the cells their environment owns.

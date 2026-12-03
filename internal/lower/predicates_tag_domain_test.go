@@ -30,16 +30,19 @@ func TestTagOnlyPredicateOverAnOpenSupertypeIsRefusedInA(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			source := tagDomainTypes + probe.source + tagDomainUse
-			_, err := lowerSourceAs(test, source, ".a")
-			if err == nil ||
-				!strings.Contains(err.Error(), "rulings.md:142") ||
-				!strings.Contains(err.Error(), "over Base") ||
-				!strings.Contains(err.Error(), "take a closed union of the members as the parameter in place of Base") {
-				test.Fatalf(".a: want the predicate refused under rulings.md:142 over Base, got %v", err)
+			_, lowerSourceAsError := lowerSourceAs(test, source, ".a")
+			if lowerSourceAsError == nil ||
+				!strings.Contains(lowerSourceAsError.Error(), "rulings.md:142") ||
+				!strings.Contains(lowerSourceAsError.Error(), "over Base") ||
+				!strings.Contains(
+					lowerSourceAsError.Error(),
+					"take a closed union of the members as the parameter in place of Base",
+				) {
+				test.Fatalf(".a: want the predicate refused under rulings.md:142 over Base, got %v", lowerSourceAsError)
 			}
-			program, err := lowerSourceAs(test, source, ".ts")
-			if err != nil {
-				test.Fatalf(".ts: want the checked predicate lowered, got %v", err)
+			program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatalf(".ts: want the checked predicate lowered, got %v", lowerSourceAsError)
 			}
 			if code, _, stderr := brandedNative(
 				test,
@@ -97,14 +100,14 @@ func TestTagOnlyPredicateOverAConstructionClosedSupertype(test *testing.T) {
 	})
 	test.Run("an Expression built at K.B", func(test *testing.T) {
 		test.Parallel()
-		_, err := lowerSourceAs(test, types+
+		_, lowerSourceAsError := lowerSourceAs(test, types+
 			exact+
 			use+
 			"const lie: Expression = { kind: K.B, brand: undefined, enabled: true };\nconsole.log(show(lie));\n", ".a")
-		if err == nil ||
-			!strings.Contains(err.Error(), "rulings.md:142") ||
-			!strings.Contains(err.Error(), "over Expression") {
-			test.Fatalf("want the predicate refused under rulings.md:142 over Expression, got %v", err)
+		if lowerSourceAsError == nil ||
+			!strings.Contains(lowerSourceAsError.Error(), "rulings.md:142") ||
+			!strings.Contains(lowerSourceAsError.Error(), "over Expression") {
+			test.Fatalf("want the predicate refused under rulings.md:142 over Expression, got %v", lowerSourceAsError)
 		}
 	})
 }
@@ -116,14 +119,14 @@ func TestTagOnlyPredicateOverAConstructionClosedSupertype(test *testing.T) {
 func TestTagOnlyPredicateOverAOneMemberEnumTagIsRefusedInA(test *testing.T) {
 	test.Parallel()
 	const source = "enum One { X = 2 }\nenum Two { Y = 3 }\ninterface Other { readonly kind: One | Two }\ninterface OtherB extends Other { readonly kind: One.X; readonly b: number }\nfunction isB(n: Other): n is OtherB { return n.kind === One.X; }\nconst o: Other = { kind: One.X };\nif (isB(o)) { console.log(String(o.b + 1)); } else { console.log('not'); }\n"
-	if _, err := lowerSourceAs(test, source, ".a"); err == nil ||
-		!strings.Contains(err.Error(), "rulings.md:142") ||
-		!strings.Contains(err.Error(), "over Other, whose kind can hold any number") {
-		test.Fatalf(".a: want the predicate refused under rulings.md:142 over Other, got %v", err)
+	if _, lowerSourceAsError := lowerSourceAs(test, source, ".a"); lowerSourceAsError == nil ||
+		!strings.Contains(lowerSourceAsError.Error(), "rulings.md:142") ||
+		!strings.Contains(lowerSourceAsError.Error(), "over Other, whose kind can hold any number") {
+		test.Fatalf(".a: want the predicate refused under rulings.md:142 over Other, got %v", lowerSourceAsError)
 	}
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatalf(".ts: want the checked predicate lowered, got %v", err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf(".ts: want the checked predicate lowered, got %v", lowerSourceAsError)
 	}
 	if code, _, stderr := brandedNative(test, program); code != 70 || !strings.Contains(stderr, "is not initialized") {
 		test.Fatalf(".ts native: exit %d, stderr %q; want the checked read's stop, exit 70", code, stderr)

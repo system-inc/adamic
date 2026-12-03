@@ -67,7 +67,8 @@ func (l *lowering) overloadArrayShapeOf(implementation *ast.Node) (overloadArray
 
 	// The fresh array: a const, so nothing rebinds it, and an empty literal, so it starts holding nothing.
 	name, last := l.overloadFreshLocal(statements, func(initializer *ast.Node) bool {
-		return initializer.Kind == ast.KindArrayLiteralExpression && len(initializer.AsArrayLiteralExpression().Elements.Nodes) == 0
+		return initializer.Kind == ast.KindArrayLiteralExpression &&
+			len(initializer.AsArrayLiteralExpression().Elements.Nodes) == 0
 	})
 	if name == nil {
 		return shape, false
@@ -81,11 +82,16 @@ func (l *lowering) overloadArrayShapeOf(implementation *ast.Node) (overloadArray
 	}
 	iteration := loop.AsForInOrOfStatement()
 	shape.iterable = l.overloadParameterIndex(parameters, iteration.Expression)
-	if iteration.AwaitModifier != nil || shape.iterable < 0 || iteration.Initializer == nil || iteration.Initializer.Kind != ast.KindVariableDeclarationList {
+	if iteration.AwaitModifier != nil ||
+		shape.iterable < 0 ||
+		iteration.Initializer == nil ||
+		iteration.Initializer.Kind != ast.KindVariableDeclarationList {
 		return shape, false
 	}
 	bindings := iteration.Initializer.AsVariableDeclarationList().Declarations.Nodes
-	if iteration.Initializer.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst || len(bindings) != 1 || !ast.IsIdentifier(bindings[0].Name()) {
+	if iteration.Initializer.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst ||
+		len(bindings) != 1 ||
+		!ast.IsIdentifier(bindings[0].Name()) {
 		return shape, false
 	}
 	shape.element = l.symbol(bindings[0].Name())
@@ -118,7 +124,10 @@ func (l *lowering) overloadArrayShapeOf(implementation *ast.Node) (overloadArray
 		}
 		conditional := argument.AsConditionalExpression()
 		mapper := l.overloadParameterIndex(parameters, conditional.Condition)
-		if mapper < 0 || mapper == shape.iterable || shape.mapper >= 0 && mapper != shape.mapper || !element(conditional.WhenFalse) {
+		if mapper < 0 ||
+			mapper == shape.iterable ||
+			shape.mapper >= 0 && mapper != shape.mapper ||
+			!element(conditional.WhenFalse) {
 			return shape, false
 		}
 		if l.overloadParameterCall(parameters, conditional.WhenTrue, element) != mapper {
@@ -135,7 +144,11 @@ func (l *lowering) overloadArrayShapeOf(implementation *ast.Node) (overloadArray
 // runs that body to its result: not async, whose result is a promise, and not a generator, whose result is
 // an iterator.
 func overloadCertificateFunction(implementation *ast.Node) bool {
-	return implementation != nil && implementation.Kind == ast.KindFunctionDeclaration && implementation.Body() != nil && !ast.HasSyntacticModifier(implementation, ast.ModifierFlagsAsync) && !generatorDeclaration(implementation)
+	return implementation != nil &&
+		implementation.Kind == ast.KindFunctionDeclaration &&
+		implementation.Body() != nil &&
+		!ast.HasSyntacticModifier(implementation, ast.ModifierFlagsAsync) &&
+		!generatorDeclaration(implementation)
 }
 
 // overloadParameterIndex is the index in parameters of the one node names, past parentheses, or -1 when
@@ -161,7 +174,10 @@ func (l *lowering) overloadParameterCall(parameters []*ast.Node, node *ast.Node,
 		return -1
 	}
 	call := node.AsCallExpression()
-	if call.QuestionDotToken != nil || call.TypeArguments != nil || len(call.Arguments.Nodes) != 1 || !argument(call.Arguments.Nodes[0]) {
+	if call.QuestionDotToken != nil ||
+		call.TypeArguments != nil ||
+		len(call.Arguments.Nodes) != 1 ||
+		!argument(call.Arguments.Nodes[0]) {
 		return -1
 	}
 	return l.overloadParameterIndex(parameters, call.Expression)
@@ -175,7 +191,9 @@ func overloadConstDeclaration(statement *ast.Node) *ast.Node {
 	}
 	list := statement.AsVariableStatement().DeclarationList
 	declarations := list.AsVariableDeclarationList().Declarations.Nodes
-	if list.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst || len(declarations) != 1 || !ast.IsIdentifier(declarations[0].Name()) {
+	if list.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst ||
+		len(declarations) != 1 ||
+		!ast.IsIdentifier(declarations[0].Name()) {
 		return nil
 	}
 	return declarations[0]
@@ -184,7 +202,10 @@ func overloadConstDeclaration(statement *ast.Node) *ast.Node {
 // overloadFreshLocal reads a certified body's frame, at least three statements: the first a const
 // declaring one name, whose initializer fresh accepts, and the last a bare return of that name. It answers
 // the declared name and the return, or nils when statements aren't that frame.
-func (l *lowering) overloadFreshLocal(statements []*ast.Node, fresh func(initializer *ast.Node) bool) (name, last *ast.Node) {
+func (l *lowering) overloadFreshLocal(
+	statements []*ast.Node,
+	fresh func(initializer *ast.Node) bool,
+) (name, last *ast.Node) {
 	if len(statements) < 3 {
 		return nil, nil
 	}
@@ -223,7 +244,12 @@ func overloadOnlyLoop(statements []*ast.Node, kind ast.Kind) *ast.Node {
 // arity arguments: an expression statement whose call has no ?. and whose callee is a property access on
 // local's name. It answers the receiver and the arguments, or a nil receiver when statement is anything
 // else.
-func (l *lowering) overloadMutatorCall(statement *ast.Node, local *ast.Symbol, owner, method string, arity int) (*ast.Node, []*ast.Node) {
+func (l *lowering) overloadMutatorCall(
+	statement *ast.Node,
+	local *ast.Symbol,
+	owner, method string,
+	arity int,
+) (*ast.Node, []*ast.Node) {
 	if statement.Kind != ast.KindExpressionStatement {
 		return nil, nil
 	}
@@ -233,11 +259,16 @@ func (l *lowering) overloadMutatorCall(statement *ast.Node, local *ast.Symbol, o
 	}
 	invocation := call.AsCallExpression()
 	callee := ast.SkipParentheses(invocation.Expression)
-	if invocation.QuestionDotToken != nil || callee.Kind != ast.KindPropertyAccessExpression || len(invocation.Arguments.Nodes) != arity {
+	if invocation.QuestionDotToken != nil ||
+		callee.Kind != ast.KindPropertyAccessExpression ||
+		len(invocation.Arguments.Nodes) != arity {
 		return nil, nil
 	}
 	receiver := ast.SkipParentheses(callee.AsPropertyAccessExpression().Expression)
-	if callee.AsPropertyAccessExpression().QuestionDotToken != nil || !ast.IsIdentifier(receiver) || l.symbol(receiver) != local || !l.overloadIntrinsicMethod(callee, owner, method) {
+	if callee.AsPropertyAccessExpression().QuestionDotToken != nil ||
+		!ast.IsIdentifier(receiver) ||
+		l.symbol(receiver) != local ||
+		!l.overloadIntrinsicMethod(callee, owner, method) {
 		return nil, nil
 	}
 	return receiver, invocation.Arguments.Nodes
@@ -247,7 +278,11 @@ func (l *lowering) overloadMutatorCall(statement *ast.Node, local *ast.Symbol, o
 // written only through uses, the receivers of the library's own mutator the certificate judged: every
 // reference to it is one of uses or the return, no closure captures it, nothing in implementation's body
 // writes one of its parameters, and no return but last leaves.
-func (l *lowering) overloadLocalConfined(implementation, name, last *ast.Node, local *ast.Symbol, uses map[*ast.Node]bool) bool {
+func (l *lowering) overloadLocalConfined(
+	implementation, name, last *ast.Node,
+	local *ast.Symbol,
+	uses map[*ast.Node]bool,
+) bool {
 	parameters := implementation.Parameters()
 	returned := ast.SkipParentheses(last.AsReturnStatement().Expression)
 	type reference struct {
@@ -312,7 +347,9 @@ func overloadArrayWritten(reference *ast.Node) bool {
 	for parent != nil && parent.Kind == ast.KindParenthesizedExpression {
 		child, parent = parent, parent.Parent
 	}
-	if parent == nil || parent.Kind != ast.KindPropertyAccessExpression && parent.Kind != ast.KindElementAccessExpression || parent.Expression() != child {
+	if parent == nil ||
+		parent.Kind != ast.KindPropertyAccessExpression && parent.Kind != ast.KindElementAccessExpression ||
+		parent.Expression() != child {
 		return false
 	}
 	return ast.IsAssignmentTarget(parent)
@@ -336,11 +373,17 @@ func (l *lowering) overloadIntrinsicMethod(callee *ast.Node, owner, method strin
 			return false
 		}
 		for _, declaration := range root.Declarations {
-			if declaration.Kind != ast.KindMethodSignature || !ast.IsIdentifier(declaration.Name()) || declaration.Name().Text() != method || !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
+			if declaration.Kind != ast.KindMethodSignature ||
+				!ast.IsIdentifier(declaration.Name()) ||
+				declaration.Name().Text() != method ||
+				!load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 				return false
 			}
 			parent := declaration.Parent
-			if parent == nil || parent.Kind != ast.KindInterfaceDeclaration || parent.Name() == nil || parent.Name().Text() != owner {
+			if parent == nil ||
+				parent.Kind != ast.KindInterfaceDeclaration ||
+				parent.Name() == nil ||
+				parent.Name().Text() != owner {
 				return false
 			}
 		}
@@ -414,7 +457,10 @@ func (l *lowering) overloadCallableResult(callable *checker.Type) (*checker.Type
 // certificate's acceptance (census_small.go). Only a body with certificate A's, B's or D's shape is asked,
 // so every other set's census runs where it always did.
 func (l *lowering) overloadCertified(overload *ast.Node) (bool, error) {
-	if overload == nil || overload.Kind != ast.KindFunctionDeclaration || overload.Body() != nil || overload.Name() == nil {
+	if overload == nil ||
+		overload.Kind != ast.KindFunctionDeclaration ||
+		overload.Body() != nil ||
+		overload.Name() == nil {
 		return false, nil
 	}
 	if certified, judged := l.overloadCertificates[overload]; judged {
@@ -429,8 +475,8 @@ func (l *lowering) overloadCertified(overload *ast.Node) (bool, error) {
 			// Its own verdict, never its set's: an unserved sibling stops only the calls that resolve to it
 			// (#4czdn4q). overloadCertificateCall asks overloadCallVerdict first, so a call reaching here with
 			// this overload unserved has already stopped there.
-			if err := l.overloadVerdict(overload); err != nil {
-				return false, err
+			if overloadVerdictError := l.overloadVerdict(overload); overloadVerdictError != nil {
+				return false, overloadVerdictError
 			}
 			certified = l.overloadCertificates[overload]
 		}
@@ -476,12 +522,14 @@ func (l *lowering) overloadCertificateEntry(node *ast.Node, overload *ast.Node) 
 // enters it other than directly (overloadCertificateEntry), or enters it directly and is stopped there: a
 // certificate's call whose instance stores its result otherwise than the call reads it
 // (overloadCertificateStorage), a node-test call overloadNodeTestCall refuses, or a guarded-array call
-// whose premises overloadGuardedArrayCall finds unkept. An array or Map result can't be checked at the call, and the node-test
-// proof's premise is the caller's arguments, so a non-direct entry is NotYet, naming why. Before any of
+// whose premises overloadGuardedArrayCall finds unkept. An array or Map result can't be checked at the call, and the
+// node-test proof's premise is the caller's arguments, so a non-direct entry is NotYet, naming why. Before any of
 // that, the call is judged by its overload's census verdict, or its set's (overloadCallVerdict). Each road
 // a call enters lowering by asks it beside noteOverloadCall, before the callee or an argument is lowered.
 func (l *lowering) overloadCertificateCall(node *ast.Node) error {
-	if node.Kind != ast.KindCallExpression && node.Kind != ast.KindNewExpression && node.Kind != ast.KindTaggedTemplateExpression {
+	if node.Kind != ast.KindCallExpression &&
+		node.Kind != ast.KindNewExpression &&
+		node.Kind != ast.KindTaggedTemplateExpression {
 		return nil
 	}
 	resolved := l.checker.GetResolvedSignature(node)
@@ -489,20 +537,20 @@ func (l *lowering) overloadCertificateCall(node *ast.Node) error {
 		return nil
 	}
 	overload := resolved.Declaration()
-	if err := l.overloadCallVerdict(node, overload); err != nil {
-		return err
+	if overloadCallVerdictError := l.overloadCallVerdict(node, overload); overloadCallVerdictError != nil {
+		return overloadCallVerdictError
 	}
-	certified, err := l.overloadCertified(overload)
-	if err != nil {
-		return err
+	certified, overloadCertifiedError := l.overloadCertified(overload)
+	if overloadCertifiedError != nil {
+		return overloadCertifiedError
 	}
-	tested, err := l.overloadNodeTestCertified(overload)
-	if err != nil {
-		return err
+	tested, overloadNodeTestCertifiedError := l.overloadNodeTestCertified(overload)
+	if overloadNodeTestCertifiedError != nil {
+		return overloadNodeTestCertifiedError
 	}
-	guarded, err := l.overloadGuardedArrayCertified(overload)
-	if err != nil {
-		return err
+	guarded, overloadGuardedArrayCertifiedError := l.overloadGuardedArrayCertified(overload)
+	if overloadGuardedArrayCertifiedError != nil {
+		return overloadGuardedArrayCertifiedError
 	}
 	if !certified && !tested && !guarded {
 		return nil
@@ -517,8 +565,12 @@ func (l *lowering) overloadCertificateCall(node *ast.Node) error {
 		if guarded {
 			// The guarded-array certificate's premises first, then its NodeArray's storage, which
 			// overloadCertificateSameHeld reads through the NodeArray's own layout.
-			if err := l.overloadGuardedArrayCall(node, overload, resolved); err != nil {
-				return err
+			if overloadGuardedArrayCallError := l.overloadGuardedArrayCall(
+				node,
+				overload,
+				resolved,
+			); overloadGuardedArrayCallError != nil {
+				return overloadGuardedArrayCallError
 			}
 		}
 		return l.overloadCertificateStorage(node, overload, resolved)
@@ -531,7 +583,10 @@ func (l *lowering) overloadCertificateCall(node *ast.Node) error {
 		form = "a tagged template"
 	case overloadCertificateSpread(node):
 		form = "a spread argument"
-	case ast.SkipParentheses(node.AsCallExpression().Expression).Kind == ast.KindBinaryExpression && ast.SkipParentheses(node.AsCallExpression().Expression).AsBinaryExpression().OperatorToken.Kind == ast.KindCommaToken:
+	case ast.SkipParentheses(node.AsCallExpression().Expression).Kind == ast.KindBinaryExpression &&
+		ast.SkipParentheses(
+			node.AsCallExpression().Expression,
+		).AsBinaryExpression().OperatorToken.Kind == ast.KindCommaToken:
 		form = "a comma expression callee"
 	}
 	return l.notYet(node, "an overload certified by its body, entered other than by a direct call: "+form)
@@ -549,9 +604,9 @@ func (l *lowering) overloadCertificateCall(node *ast.Node) error {
 // misses this gate, or a caller that drops its stop and lowers the call another way, can't lower a call
 // to an unserved overload silently.
 func (l *lowering) overloadCallVerdict(node, overload *ast.Node) error {
-	judged, err := l.overloadCallJudgment(node, overload)
-	if err != nil || !judged {
-		return err
+	judged, overloadCallJudgmentError := l.overloadCallJudgment(node, overload)
+	if overloadCallJudgmentError != nil || !judged {
+		return overloadCallJudgmentError
 	}
 	if l.overloadVerdictCalls == nil {
 		l.overloadVerdictCalls = map[*ast.Node]bool{}
@@ -602,10 +657,15 @@ func (l *lowering) checkOverloadVerdictCalls(modules []*ast.SourceFile) error {
 		if l.firstLinkSkips(node) {
 			return false
 		}
-		if node.Kind == ast.KindCallExpression || node.Kind == ast.KindNewExpression || node.Kind == ast.KindTaggedTemplateExpression {
+		if node.Kind == ast.KindCallExpression ||
+			node.Kind == ast.KindNewExpression ||
+			node.Kind == ast.KindTaggedTemplateExpression {
 			if resolved := l.checker.GetResolvedSignature(node); resolved != nil && !l.overloadVerdictCalls[node] {
-				if judged, err := l.overloadCallJudgment(node, resolved.Declaration()); judged && err != nil && !l.overloadVerdictUninstantiated(node) {
-					stop = err
+				if judged, overloadCallJudgmentError := l.overloadCallJudgment(
+					node,
+					resolved.Declaration(),
+				); judged && overloadCallJudgmentError != nil && !l.overloadVerdictUninstantiated(node) {
+					stop = overloadCallJudgmentError
 					return true
 				}
 			}
@@ -626,7 +686,9 @@ func (l *lowering) checkOverloadVerdictCalls(modules []*ast.SourceFile) error {
 // such key was never lowered, so nothing in it was built.
 func (l *lowering) overloadVerdictUninstantiated(node *ast.Node) bool {
 	for enclosing := node.Parent; enclosing != nil; enclosing = enclosing.Parent {
-		if enclosing.Kind != ast.KindFunctionDeclaration || enclosing.Body() == nil || len(enclosing.TypeParameters()) == 0 {
+		if enclosing.Kind != ast.KindFunctionDeclaration ||
+			enclosing.Body() == nil ||
+			len(enclosing.TypeParameters()) == 0 {
 			continue
 		}
 		where := l.program.Where(enclosing)
@@ -665,7 +727,10 @@ func (l *lowering) overloadCertificateStorage(node, overload *ast.Node, resolved
 	}
 	read := l.concrete(l.checker.GetReturnTypeOfSignature(resolved))
 	if !l.overloadCertificateSameStorage(stored, read) {
-		return l.notYet(node, "a certified overload whose implementation stores "+l.checker.TypeToString(stored)+" where the call reads "+l.checker.TypeToString(read))
+		return l.notYet(node, "a certified overload whose implementation stores "+
+			l.checker.TypeToString(stored)+
+			" where the call reads "+
+			l.checker.TypeToString(read))
 	}
 	return nil
 }
@@ -675,8 +740,8 @@ func (l *lowering) overloadCertificateStorage(node, overload *ast.Node, resolved
 // hold a checker type by: kept for the result, an array's element and a Map's value, representation for a
 // Map's key and a Set's element, as mapTypes and the array roads read them. The same at the top and, through
 // an array, Map or Set, the same all the way down. A NodeArray is read through its own layout
-// (nodeArrayLayoutOf), never isArrayType, which never takes one. Never checker identity or assignability, since two types
-// tsc calls one can lower differently, a branded arm or a literal widened in one place (Compiler's
+// (nodeArrayLayoutOf), never isArrayType, which never takes one. Never checker identity or assignability, since two
+// types tsc calls one can lower differently, a branded arm or a literal widened in one place (Compiler's
 // condition on #5fws6q8). Any other type with type arguments, a tuple among them, isn't read: false.
 func (l *lowering) overloadCertificateSameStorage(stored, read *checker.Type) bool {
 	return l.overloadCertificateSameHeld(stored, read, false)
@@ -713,7 +778,10 @@ func (l *lowering) overloadCertificateSameHeld(stored, read *checker.Type, keyed
 	storedLayout, storedElement, storedNodeArray := l.nodeArrayLayoutOf(stored)
 	readLayout, readElement, readNodeArray := l.nodeArrayLayoutOf(read)
 	if storedNodeArray || readNodeArray {
-		return storedNodeArray && readNodeArray && slices.Equal(storedLayout.Fields, readLayout.Fields) && l.overloadCertificateSameHeld(storedElement, readElement, false)
+		return storedNodeArray &&
+			readNodeArray &&
+			slices.Equal(storedLayout.Fields, readLayout.Fields) &&
+			l.overloadCertificateSameHeld(storedElement, readElement, false)
 	}
 	storedArguments, readArguments := l.typeArguments(stored), l.typeArguments(read)
 	if len(storedArguments) == 0 && len(readArguments) == 0 {

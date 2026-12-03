@@ -47,69 +47,69 @@ type astStream struct {
 // are walked because their locations affect the next declaration's file delta.
 func readAST(input io.Reader, visit func(*node) error) error {
 	s := &astStream{decoder: json.NewDecoder(input)}
-	if err := s.expect('{'); err != nil {
-		return err
+	if expectError := s.expect('{'); expectError != nil {
+		return expectError
 	}
 	kind := ""
 	for s.decoder.More() {
-		token, err := s.decoder.Token()
-		if err != nil {
-			return err
+		token, tokenError := s.decoder.Token()
+		if tokenError != nil {
+			return tokenError
 		}
 		key := token.(string)
 		switch key {
 		case "loc":
-			if _, err := s.readLocation(); err != nil {
-				return err
+			if _, readLocationError := s.readLocation(); readLocationError != nil {
+				return readLocationError
 			}
 		case "range":
-			if err := s.readRange(&node{}); err != nil {
-				return err
+			if readRangeError := s.readRange(&node{}); readRangeError != nil {
+				return readRangeError
 			}
 		case "kind":
-			if err := s.decoder.Decode(&kind); err != nil {
-				return err
+			if decodeError := s.decoder.Decode(&kind); decodeError != nil {
+				return decodeError
 			}
 		case "inner":
 			if kind != "TranslationUnitDecl" {
 				return fmt.Errorf("expected TranslationUnitDecl, got %q", kind)
 			}
-			if err := s.expect('['); err != nil {
-				return err
+			if expectError := s.expect('['); expectError != nil {
+				return expectError
 			}
 			for s.decoder.More() {
-				n, err := s.readNode()
-				if err != nil {
-					return err
+				n, readNodeError := s.readNode()
+				if readNodeError != nil {
+					return readNodeError
 				}
-				if err := visit(n); err != nil {
-					return err
+				if visitError := visit(n); visitError != nil {
+					return visitError
 				}
 			}
-			if err := s.expect(']'); err != nil {
-				return err
+			if expectError := s.expect(']'); expectError != nil {
+				return expectError
 			}
 		default:
-			if err := s.discard(); err != nil {
-				return err
+			if discardError := s.discard(); discardError != nil {
+				return discardError
 			}
 		}
 	}
-	if err := s.expect('}'); err != nil {
-		return err
+	if expectError := s.expect('}'); expectError != nil {
+		return expectError
 	}
 	if kind != "TranslationUnitDecl" {
 		return fmt.Errorf("expected translation unit")
 	}
-	if _, err := s.decoder.Token(); err != io.EOF {
-		return fmt.Errorf("trailing JSON: %v", err)
+	if _, tokenError := s.decoder.Token(); tokenError != io.EOF {
+		return fmt.Errorf("trailing JSON: %v", tokenError)
 	}
 	return nil
 }
 func (s *astStream) expect(want rune) error {
-	token, err := s.decoder.Token()
-	if err != nil {
-		return err
+	token, tokenError := s.decoder.Token()
+	if tokenError != nil {
+		return tokenError
 	}
 	if token != json.Delim(want) {
 		return fmt.Errorf("JSON: expected %c, got %v", want, token)
@@ -117,86 +117,86 @@ func (s *astStream) expect(want rune) error {
 	return nil
 }
 func (s *astStream) discard() error {
-	token, err := s.decoder.Token()
-	if err != nil {
-		return err
+	token, tokenError := s.decoder.Token()
+	if tokenError != nil {
+		return tokenError
 	}
 	if delimiter, ok := token.(json.Delim); ok {
 		for s.decoder.More() {
 			if delimiter == '{' {
-				key, err := s.decoder.Token()
-				if err != nil {
-					return err
+				key, tokenError := s.decoder.Token()
+				if tokenError != nil {
+					return tokenError
 				}
 				if key == "loc" {
-					if _, err := s.readLocation(); err != nil {
-						return err
+					if _, readLocationError := s.readLocation(); readLocationError != nil {
+						return readLocationError
 					}
 					continue
 				}
 				if key == "range" {
-					if err := s.readRange(&node{}); err != nil {
-						return err
+					if readRangeError := s.readRange(&node{}); readRangeError != nil {
+						return readRangeError
 					}
 					continue
 				}
 			}
-			if err := s.discard(); err != nil {
-				return err
+			if discardError := s.discard(); discardError != nil {
+				return discardError
 			}
 		}
-		_, err = s.decoder.Token()
+		_, tokenError = s.decoder.Token()
 	}
-	return err
+	return tokenError
 }
 func (s *astStream) readLocation() (location, error) {
 	result := location{File: s.file}
-	if err := s.expect('{'); err != nil {
-		return result, err
+	if expectError := s.expect('{'); expectError != nil {
+		return result, expectError
 	}
 	for s.decoder.More() {
-		token, err := s.decoder.Token()
-		if err != nil {
-			return result, err
+		token, tokenError := s.decoder.Token()
+		if tokenError != nil {
+			return result, tokenError
 		}
 		switch token.(string) {
 		case "file":
-			if err := s.decoder.Decode(&s.file); err != nil {
-				return result, err
+			if decodeError := s.decoder.Decode(&s.file); decodeError != nil {
+				return result, decodeError
 			}
 			result.File = s.file
 		case "offset":
-			if err := s.decoder.Decode(&result.Offset); err != nil {
-				return result, err
+			if decodeError := s.decoder.Decode(&result.Offset); decodeError != nil {
+				return result, decodeError
 			}
 			result.Valid = true
 		case "tokLen":
-			if err := s.decoder.Decode(&result.Length); err != nil {
-				return result, err
+			if decodeError := s.decoder.Decode(&result.Length); decodeError != nil {
+				return result, decodeError
 			}
 		case "spellingLoc":
-			if _, err := s.readLocation(); err != nil {
-				return result, err
+			if _, readLocationError := s.readLocation(); readLocationError != nil {
+				return result, readLocationError
 			}
 		case "expansionLoc":
-			expansion, err := s.readLocation()
-			if err != nil {
-				return result, err
+			expansion, readLocationError := s.readLocation()
+			if readLocationError != nil {
+				return result, readLocationError
 			}
 			result = expansion
 		// includedFrom is the including file, not the location's own file. It
 		// neither consumes nor supplies clang's source-location filename delta.
 		default:
-			if err := s.discard(); err != nil {
-				return result, err
+			if discardError := s.discard(); discardError != nil {
+				return result, discardError
 			}
 		}
 	}
 	return result, s.expect('}')
 }
 func (s *astStream) readRange(n *node) error {
-	if err := s.expect('{'); err != nil {
-		return err
+	if expectError := s.expect('{'); expectError != nil {
+		return expectError
 	}
 	for s.decoder.More() {
 		token, err := s.decoder.Token()
@@ -219,8 +219,8 @@ func (s *astStream) readRange(n *node) error {
 }
 func (s *astStream) readNode() (*node, error) {
 	n := &node{}
-	if err := s.expect('{'); err != nil {
-		return nil, err
+	if expectError := s.expect('{'); expectError != nil {
+		return nil, expectError
 	}
 	for s.decoder.More() {
 		token, err := s.decoder.Token()
@@ -306,8 +306,8 @@ func (s *astStream) readNode() (*node, error) {
 			return nil, err
 		}
 	}
-	if err := s.expect('}'); err != nil {
-		return nil, err
+	if expectError := s.expect('}'); expectError != nil {
+		return nil, expectError
 	}
 	return n, nil
 }

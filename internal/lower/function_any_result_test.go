@@ -38,11 +38,11 @@ func TestFunctionAnyResultIsRefused(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, row.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
 			var refused *Refused
 			var notYet *NotYet
 			switch {
-			case errors.As(err, &refused):
+			case errors.As(lowerSourceAsError, &refused):
 				if !row.refused ||
 					!strings.HasSuffix(refused.Where, row.at) ||
 					!strings.HasPrefix(refused.What, "a value of type any") {
@@ -54,7 +54,7 @@ func TestFunctionAnyResultIsRefused(test *testing.T) {
 						row.at,
 					)
 				}
-			case errors.As(err, &notYet):
+			case errors.As(lowerSourceAsError, &notYet):
 				if row.refused || !strings.HasSuffix(notYet.Where, row.at) {
 					test.Fatalf(
 						"NotYet at %s: %q, want refused=%v at %s",
@@ -65,7 +65,7 @@ func TestFunctionAnyResultIsRefused(test *testing.T) {
 					)
 				}
 			default:
-				test.Fatalf("lowered with %v, want a stop at %s", err, row.at)
+				test.Fatalf("lowered with %v, want a stop at %s", lowerSourceAsError, row.at)
 			}
 		})
 	}

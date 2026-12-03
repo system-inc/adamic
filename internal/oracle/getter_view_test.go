@@ -12,13 +12,13 @@ import (
 // instead of running it.
 func TestGetterReadThroughView(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/getter_view/factory.a"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/getter_view/factory.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatalf("a getter-backed member read through a view must lower: %v", err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("a getter-backed member read through a view must lower: %v", loweredError)
 	}
 	node := onNode(test, path)
 	if node.exitCode != 0 || string(node.stdout) != "12\n13\nfactory\n" {

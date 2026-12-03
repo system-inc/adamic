@@ -16,9 +16,9 @@ import (
 // at run time where the copy serves, so the flag is held here (spread_prototype.mutants.md's M2).
 func TestSpreadWritesPassedGetterRoutesOnlyThatLiteral(test *testing.T) {
 	test.Parallel()
-	writtenAfter, err := os.ReadFile("../oracle/testdata/spread_prototype/written_after.ts")
-	if err != nil {
-		test.Fatal(err)
+	writtenAfter, readError := os.ReadFile("../oracle/testdata/spread_prototype/written_after.ts")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	for _, probe := range []struct {
 		name, source string
@@ -42,9 +42,9 @@ console.log(value.label);
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(test, probe.source, ".ts")
-			if err != nil {
-				test.Fatal(err)
+			program, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			var spreads []ir.ObjectLiteral
 			check := func(node any) bool {

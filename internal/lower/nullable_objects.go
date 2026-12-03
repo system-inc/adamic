@@ -76,7 +76,11 @@ func (l *lowering) checkedNullableObject(node *ast.Node, read ir.Expression) ir.
 	held := b.read(b.parameters[0])
 	null := ir.Expression(ir.IsNull{Value: held})
 	matches := ir.Expression(ir.Binary{Operator: ir.And,
-		Left:  ir.Binary{Operator: ir.Equal, Left: ir.TypeOf{Value: held}, Right: ir.StringConstant{Index: l.constant("object")}},
+		Left: ir.Binary{
+			Operator: ir.Equal,
+			Left:     ir.TypeOf{Value: held},
+			Right:    ir.StringConstant{Index: l.constant("object")},
+		},
 		Right: ir.Unary{Operator: ir.Not, Operand: null}})
 	if l.includesNull(observed) {
 		matches = ir.Binary{Operator: ir.Or, Left: matches, Right: null}
@@ -85,7 +89,10 @@ func (l *lowering) checkedNullableObject(node *ast.Node, read ir.Expression) ir.
 		matches = ir.Binary{Operator: ir.Or, Left: matches, Right: ir.IsUndefined{Value: held}}
 	}
 	message := "union member where the checker narrowed it away: a call since the narrowing put it back"
-	b.body = append(b.body, ir.If{Condition: ir.Unary{Operator: ir.Not, Operand: matches}, Then: []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}}}})
+	b.body = append(b.body, ir.If{
+		Condition: ir.Unary{Operator: ir.Not, Operand: matches},
+		Then:      []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}}},
+	})
 	result := ir.Expression(ir.Narrow{Value: held, To: ir.Object})
 	if l.includesNull(observed) {
 		result = ir.Conditional{Condition: null, WhenTrue: ir.Null{Of: ir.Object}, WhenNot: result, Of: ir.Object}
@@ -124,7 +131,12 @@ func (l *lowering) nullableObjectBoundary(node *ast.Node, value ir.Expression) i
 func (l *lowering) boxNullableReference(value ir.Expression) ir.Expression {
 	b := l.libraryArrayBuilder([]ir.Expression{value})
 	held := b.read(b.parameters[0])
-	return b.finish("nullable_object_to_union", ir.Conditional{Condition: ir.IsNull{Value: held}, WhenTrue: ir.Box{Value: ir.Null{}}, WhenNot: ir.Box{Value: held}, Of: ir.Union})
+	return b.finish("nullable_object_to_union", ir.Conditional{
+		Condition: ir.IsNull{Value: held},
+		WhenTrue:  ir.Box{Value: ir.Null{}},
+		WhenNot:   ir.Box{Value: held},
+		Of:        ir.Union,
+	})
 }
 
 // Optional access skips both nullish tags; only an actual object reaches the read.
@@ -132,7 +144,12 @@ func (l *lowering) optionalNullableObject(read ir.Expression) ir.Expression {
 	b := l.libraryArrayBuilder([]ir.Expression{read})
 	held := b.read(b.parameters[0])
 	absent := ir.Binary{Operator: ir.Or, Left: ir.IsNull{Value: held}, Right: ir.IsUndefined{Value: held}}
-	return b.finish("optional_nullable_object", ir.Conditional{Condition: absent, WhenTrue: ir.Undefined{Of: ir.Object}, WhenNot: ir.Narrow{Value: held, To: ir.Object}, Of: ir.Object})
+	return b.finish("optional_nullable_object", ir.Conditional{
+		Condition: absent,
+		WhenTrue:  ir.Undefined{Of: ir.Object},
+		WhenNot:   ir.Narrow{Value: held, To: ir.Object},
+		Of:        ir.Object,
+	})
 }
 
 // optionalDynamicProperty is a ?. read by run-time key (dynamicProperty) of a receiver held as a union, one
@@ -141,23 +158,29 @@ func (l *lowering) optionalNullableObject(read ir.Expression) ir.Expression {
 // a TypeError on JavaScript), where Node gives undefined (#0q0cv0m). So the receiver is read once, and only
 // one that is neither null nor undefined reaches the key read.
 func (l *lowering) optionalDynamicProperty(node *ast.Node, receiver ir.Expression, name string) (ir.Expression, error) {
-	of, err := l.typeOf(node)
-	if err != nil {
-		return nil, err
+	of, typeOfError := l.typeOf(node)
+	if typeOfError != nil {
+		return nil, typeOfError
 	}
 	// The read's own type holds the undefined a missing receiver gives: a maybe, or a reference other than a
 	// weak handle, whose undefined is the target's and not its own.
 	if !of.IsMaybe() && (!of.IsReference() || of == ir.Weak) {
-		return nil, l.notYet(node, "?. to a run-time key read of a "+typeName(of)+", which has no undefined for a missing receiver")
+		return nil, l.notYet(
+			node,
+			"?. to a run-time key read of a "+typeName(of)+", which has no undefined for a missing receiver",
+		)
 	}
 	b := l.libraryArrayBuilder([]ir.Expression{receiver})
 	held := b.read(b.parameters[0])
-	read, err := l.dynamicProperty(node, held, name)
-	if err != nil {
-		return nil, err
+	read, dynamicPropertyError := l.dynamicProperty(node, held, name)
+	if dynamicPropertyError != nil {
+		return nil, dynamicPropertyError
 	}
 	missing := ir.Binary{Operator: ir.Or, Left: ir.IsNull{Value: held}, Right: ir.IsUndefined{Value: held}}
-	return b.finish("optional_dynamic_property", ir.Conditional{Condition: missing, WhenTrue: fit(ir.Undefined{}, of), WhenNot: read, Of: of}), nil
+	return b.finish(
+		"optional_dynamic_property",
+		ir.Conditional{Condition: missing, WhenTrue: fit(ir.Undefined{}, of), WhenNot: read, Of: of},
+	), nil
 }
 
 // A value boundary can normalize a pointer. Shared fields, elements and callable
@@ -183,13 +206,16 @@ func (l *lowering) nullableObjectSharedView(from, to *checker.Type, visited map[
 	b := l.checker.GetSignaturesOfType(to, checker.SignatureKindCall)
 	if len(a) > 0 && len(b) > 0 {
 		for i, parameter := range a[0].Parameters() {
-			if i < len(b[0].Parameters()) && shared(l.checker.GetTypeOfSymbol(parameter), l.checker.GetTypeOfSymbol(b[0].Parameters()[i])) {
+			if i < len(b[0].Parameters()) &&
+				shared(l.checker.GetTypeOfSymbol(parameter), l.checker.GetTypeOfSymbol(b[0].Parameters()[i])) {
 				return true
 			}
 		}
 		return shared(l.checker.GetReturnTypeOfSignature(a[0]), l.checker.GetReturnTypeOfSignature(b[0]))
 	}
-	if l.isArrayType(from) || checker.IsTupleType(from) || l.isLibraryType(from, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
+	if l.isArrayType(from) ||
+		checker.IsTupleType(from) ||
+		l.isLibraryType(from, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
 		a, b := l.typeArguments(from), l.typeArguments(to)
 		for i := range a {
 			if i < len(b) && shared(a[i], b[i]) {
@@ -202,7 +228,10 @@ func (l *lowering) nullableObjectSharedView(from, to *checker.Type, visited map[
 		if field.Flags&ast.SymbolFlagsMethod != 0 {
 			continue
 		}
-		if previous := l.checker.GetPropertyOfType(from, field.Name); previous != nil && shared(l.checker.GetTypeOfSymbol(previous), l.checker.GetTypeOfSymbol(field)) {
+		if previous := l.checker.GetPropertyOfType(
+			from,
+			field.Name,
+		); previous != nil && shared(l.checker.GetTypeOfSymbol(previous), l.checker.GetTypeOfSymbol(field)) {
 			return true
 		}
 	}
@@ -225,10 +254,13 @@ func freshNullableObjectStorage(node *ast.Node) bool {
 func (l *lowering) nullableObjectViewHazard(node *ast.Node, contextual *checker.Type) bool {
 	// RegExp replacement adapts the closure's actual signature instead of sharing
 	// lib.d.ts's callable ABI, including its declared return conversion.
-	if l.regexReplacementArgument(node) || l.nullableObjectAdaptedMapCallback(node, contextual) || l.nullableObjectAdaptedSearchCallback(node, contextual) {
+	if l.regexReplacementArgument(node) ||
+		l.nullableObjectAdaptedMapCallback(node, contextual) ||
+		l.nullableObjectAdaptedSearchCallback(node, contextual) {
 		return false
 	}
-	return !freshNullableObjectStorage(node) && l.nullableObjectSharedView(l.checker.GetTypeAtLocation(node), contextual, map[[2]*checker.Type]bool{})
+	return !freshNullableObjectStorage(node) &&
+		l.nullableObjectSharedView(l.checker.GetTypeAtLocation(node), contextual, map[[2]*checker.Type]bool{})
 }
 
 // These existing typeof paths retain the lookup slot's presence until it is
@@ -268,14 +300,21 @@ func (l *lowering) nullableObjectAdaptedMapCallback(node *ast.Node, contextual *
 	if len(actual) != 1 || len(expected) != 1 || len(actual[0].Parameters()) > len(expected[0].Parameters()) {
 		return false
 	}
-	if l.concrete(l.checker.GetReturnTypeOfSignature(actual[0])) != l.concrete(l.checker.GetReturnTypeOfSignature(expected[0])) {
+	if l.concrete(
+		l.checker.GetReturnTypeOfSignature(actual[0]),
+	) != l.concrete(l.checker.GetReturnTypeOfSignature(expected[0])) {
 		return false
 	}
 	for index, parameter := range actual[0].Parameters() {
-		if len(parameter.Declarations) > 0 && parameter.Declarations[0].Kind == ast.KindParameter && parameter.Declarations[0].AsParameterDeclaration().DotDotDotToken != nil {
+		if len(parameter.Declarations) > 0 &&
+			parameter.Declarations[0].Kind == ast.KindParameter &&
+			parameter.Declarations[0].AsParameterDeclaration().DotDotDotToken != nil {
 			return false
 		}
-		if !l.nullableObjectCallbackStorageMatches(l.checker.GetTypeOfSymbol(parameter), l.checker.GetTypeOfSymbol(expected[0].Parameters()[index])) {
+		if !l.nullableObjectCallbackStorageMatches(
+			l.checker.GetTypeOfSymbol(parameter),
+			l.checker.GetTypeOfSymbol(expected[0].Parameters()[index]),
+		) {
 			return false
 		}
 	}
@@ -318,10 +357,15 @@ func (l *lowering) nullableObjectAdaptedSearchCallback(node *ast.Node, contextua
 		return false
 	}
 	for index, parameter := range actual[0].Parameters() {
-		if len(parameter.Declarations) > 0 && parameter.Declarations[0].Kind == ast.KindParameter && parameter.Declarations[0].AsParameterDeclaration().DotDotDotToken != nil {
+		if len(parameter.Declarations) > 0 &&
+			parameter.Declarations[0].Kind == ast.KindParameter &&
+			parameter.Declarations[0].AsParameterDeclaration().DotDotDotToken != nil {
 			return false
 		}
-		if index > 0 && !l.nullableObjectCallbackStorageMatches(l.checker.GetTypeOfSymbol(parameter), l.checker.GetTypeOfSymbol(expected[0].Parameters()[index])) {
+		if index > 0 && !l.nullableObjectCallbackStorageMatches(
+			l.checker.GetTypeOfSymbol(parameter),
+			l.checker.GetTypeOfSymbol(expected[0].Parameters()[index]),
+		) {
 			return false
 		}
 	}

@@ -17,9 +17,9 @@ const inspectorDoomedPrelude = "import 'node:process';\nconst inspector: typeof 
 
 func inspectorDoomedAnalysis(test *testing.T, source string) (*lowering, *ast.SourceFile) {
 	test.Helper()
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	checked, release := program.Checker(test.Context(), program.Files()[0])
 	test.Cleanup(release)
@@ -75,10 +75,10 @@ func TestInspectorLetReceiverStaysRefused(test *testing.T) {
 	if root, _ := l.inspectorDoomedUse(inspectorDoomedNode(test, file, "post", false)); root != nil {
 		test.Fatal("let receiver must not be doomed")
 	}
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var stop *NotYet
-	if !errors.As(err, &stop) || !strings.Contains(stop.What, "node:inspector.") {
-		test.Fatalf("let receiver must stay refused: %v", err)
+	if !errors.As(lowerSourceAsError, &stop) || !strings.Contains(stop.What, "node:inspector.") {
+		test.Fatalf("let receiver must stay refused: %v", lowerSourceAsError)
 	}
 }
 func TestInspectorNonDoomedMergedMemberStaysNotYet(test *testing.T) {
@@ -87,74 +87,74 @@ func TestInspectorNonDoomedMergedMemberStaysNotYet(test *testing.T) {
 		test,
 		"import type {Session} from 'node:inspector'; function use(session:Session):void{session.post('Profiler.enable');}",
 	)
-	err := l.mergedFieldRead(inspectorDoomedNode(test, file, "post", false))
+	mergedFieldReadError := l.mergedFieldRead(inspectorDoomedNode(test, file, "post", false))
 	var stop *NotYet
-	if !errors.As(err, &stop) || stop.What != "node:inspector.Session.post" {
-		test.Fatalf("non-doomed Session.post must keep rule 800 NotYet, got %v", err)
+	if !errors.As(mergedFieldReadError, &stop) || stop.What != "node:inspector.Session.post" {
+		test.Fatalf("non-doomed Session.post must keep rule 800 NotYet, got %v", mergedFieldReadError)
 	}
 }
 func TestInspectorImportedReceiverStaysRefused(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(
+	_, lowerSourceAsError := lowerSourceAs(
 		test,
 		"import * as inspector from 'node:inspector';const session=new inspector.Session();session.post('Profiler.enable');",
 		".ts",
 	)
 	var stop *NotYet
-	if !errors.As(err, &stop) || stop.What != "node:inspector.Session.post" {
-		test.Fatalf("imported inspector must stay refused: %v", err)
+	if !errors.As(lowerSourceAsError, &stop) || stop.What != "node:inspector.Session.post" {
+		test.Fatalf("imported inspector must stay refused: %v", lowerSourceAsError)
 	}
 }
 func TestInspectorFilesystemRequireStaysRefused(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(
+	_, lowerSourceAsError := lowerSourceAs(
 		test,
 		"import 'node:process'; const fs:typeof import('fs')=require('fs');fs.readFileSync('x');",
 		".ts",
 	)
 	var stop *NotYet
-	if !errors.As(err, &stop) || !strings.Contains(stop.What, "node:module.require") {
-		test.Fatalf("fs require must stay refused: %v", err)
+	if !errors.As(lowerSourceAsError, &stop) || !strings.Contains(stop.What, "node:module.require") {
+		test.Fatalf("fs require must stay refused: %v", lowerSourceAsError)
 	}
 }
 func TestInspectorLetSessionStaysRefused(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, inspectorDoomedPrelude+
+	_, lowerSourceAsError := lowerSourceAs(test, inspectorDoomedPrelude+
 		"let activeSession: import('inspector').Session = session; const s=activeSession;s.disconnect();", ".ts")
 	var stop *NotYet
-	if !errors.As(err, &stop) || stop.What != "node:inspector.Session.disconnect" {
-		test.Fatalf("let-derived session must stay refused: %v", err)
+	if !errors.As(lowerSourceAsError, &stop) || stop.What != "node:inspector.Session.disconnect" {
+		test.Fatalf("let-derived session must stay refused: %v", lowerSourceAsError)
 	}
 }
 func TestInspectorDoomedEscapedReadRefused(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"d1.ts", "d1-control.ts"} {
 		test.Run(name, func(test *testing.T) {
-			source, err := os.ReadFile(filepath.Join("testdata/inspector_doomed", name))
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile(filepath.Join("testdata/inspector_doomed", name))
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			_, err = lowerSourceAs(test, string(source), ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, string(source), ".ts")
 			var stop *NotYet
-			if !errors.As(err, &stop) || stop.What != "reading session" {
-				test.Fatalf("%s must stop at the ordinary read: want reading session, got %v", name, err)
+			if !errors.As(lowerSourceAsError, &stop) || stop.What != "reading session" {
+				test.Fatalf("%s must stop at the ordinary read: want reading session, got %v", name, lowerSourceAsError)
 			}
 		})
 	}
 }
 func TestInspectorDoomedHoistedReadKeepsDeadZone(test *testing.T) {
 	test.Parallel()
-	source, err := os.ReadFile("testdata/inspector_doomed/hoisted.ts")
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile("testdata/inspector_doomed/hoisted.ts")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	program, err := lowerSourceAs(test, string(source), ".ts")
-	if err != nil {
+	program, lowerSourceAsError := lowerSourceAs(test, string(source), ".ts")
+	if lowerSourceAsError != nil {
 		var stop *NotYet
-		if errors.As(err, &stop) && stop.What == "reading session" {
+		if errors.As(lowerSourceAsError, &stop) && stop.What == "reading session" {
 			return
 		}
-		test.Fatal(err)
+		test.Fatal(lowerSourceAsError)
 	}
 	checked := false
 	scan := func(node any) bool {
@@ -175,17 +175,22 @@ func TestInspectorDoomedHoistedReadKeepsDeadZone(test *testing.T) {
 func TestInspectorDoomedMemberValueHasPanic(test *testing.T) {
 	test.Parallel()
 	l, file := inspectorDoomedAnalysis(test, inspectorDoomedPrelude+"const post=session.post;")
-	if err := l.declareModule(file.Statements.Nodes); err != nil {
-		test.Fatal(err)
+	if declareModuleError := l.declareModule(file.Statements.Nodes); declareModuleError != nil {
+		test.Fatal(declareModuleError)
 	}
 	member := inspectorDoomedNode(test, file, "post", false)
-	if err := l.mergedFieldRead(member); err != nil {
-		test.Fatal(err)
+	if mergedFieldReadError := l.mergedFieldRead(member); mergedFieldReadError != nil {
+		test.Fatal(mergedFieldReadError)
 	}
-	value, handled, err := l.inspectorDoomedValue(member)
+	value, handled, inspectorDoomedValueError := l.inspectorDoomedValue(member)
 	effects, ok := value.(ir.Effects)
-	if err != nil || !handled || !ok || len(effects.Body) != 2 {
-		test.Fatalf("doomed member value lost its read-then-Panic: %#v %v %v", value, handled, err)
+	if inspectorDoomedValueError != nil || !handled || !ok || len(effects.Body) != 2 {
+		test.Fatalf(
+			"doomed member value lost its read-then-Panic: %#v %v %v",
+			value,
+			handled,
+			inspectorDoomedValueError,
+		)
 	}
 	if _, ok := effects.Body[0].(ir.Evaluate); !ok {
 		test.Fatal("ordinary read must precede Panic")
@@ -199,13 +204,13 @@ func TestInspectorDoomedMemberValueHasPanic(test *testing.T) {
 		test.Fatalf("trap text: got %q want %q", got, want)
 	}
 	l.result.Main = []ir.Statement{ir.Evaluate{Value: value}}
-	if err := l.checkInspectorDoomedContracts(); err != nil {
-		test.Fatal(err)
+	if checkInspectorDoomedContractsError := l.checkInspectorDoomedContracts(); checkInspectorDoomedContractsError != nil {
+		test.Fatal(checkInspectorDoomedContractsError)
 	}
 	l.result.Main = nil
-	if err := l.checkInspectorDoomedContracts(); err == nil ||
-		!strings.Contains(err.Error(), "compiler bug: skipped inspector contract") {
-		test.Fatalf("lost trap must fail closed: %v", err)
+	if checkInspectorDoomedContractsError := l.checkInspectorDoomedContracts(); checkInspectorDoomedContractsError == nil ||
+		!strings.Contains(checkInspectorDoomedContractsError.Error(), "compiler bug: skipped inspector contract") {
+		test.Fatalf("lost trap must fail closed: %v", checkInspectorDoomedContractsError)
 	}
 }
 func TestInspectorDoomedMemberFormsNeverCall(test *testing.T) {
@@ -216,12 +221,12 @@ func TestInspectorDoomedMemberFormsNeverCall(test *testing.T) {
 		"function accept(callback:(name:string)=>void):void{} accept(session.post);",
 	} {
 		test.Run(form, func(test *testing.T) {
-			program, err := lowerSourceAs(test, inspectorDoomedPrelude+form, ".ts")
-			if err != nil {
+			program, lowerSourceAsError := lowerSourceAs(test, inspectorDoomedPrelude+form, ".ts")
+			if lowerSourceAsError != nil {
 				var stop *NotYet
 				var refused *Refused
-				if !errors.As(err, &stop) && !errors.As(err, &refused) {
-					test.Fatal(err)
+				if !errors.As(lowerSourceAsError, &stop) && !errors.As(lowerSourceAsError, &refused) {
+					test.Fatal(lowerSourceAsError)
 				}
 				return
 			}
@@ -249,9 +254,9 @@ func TestInspectorDoomedEnableMeterSites(test *testing.T) {
 	test.Parallel()
 	prefix := "import 'node:process';\nfunction scope():void {\n let activeSession: import('inspector').Session | 'stopping' | undefined;\n let profilePath='';\n"
 	source := prefix + strings.Repeat("\n", 1644-strings.Count(prefix, "\n")) + inspectorEnableCPUProfiler + "}\n"
-	program, err := load.Load([]string{writeAgreementSource(test, "sys.ts", source)})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "sys.ts", source)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	checked, release := program.Checker(test.Context(), program.Files()[0])
 	l := &lowering{program: program, checker: checked, result: &ir.Program{}}
@@ -267,8 +272,8 @@ func TestInspectorDoomedEnableMeterSites(test *testing.T) {
 			if root, _ := l.inspectorDoomedUse(node); root == nil {
 				test.Errorf("not doomed: %s %s", site, name)
 			}
-			if err := l.nodeLibraryRefusal(node); err != nil {
-				test.Errorf("meter site stays refused: %v", err)
+			if nodeLibraryRefusalError := l.nodeLibraryRefusal(node); nodeLibraryRefusalError != nil {
+				test.Errorf("meter site stays refused: %v", nodeLibraryRefusalError)
 			}
 		}
 		return node.ForEachChild(visit)
@@ -297,13 +302,13 @@ func TestInspectorDoomedEnableMeterSites(test *testing.T) {
 	if !slices.Equal(got, want) {
 		test.Fatalf("11 exact doomed meter sites: got %v want %v", got, want)
 	}
-	_, err = Lower(test.Context(), program)
-	if err != nil {
+	_, lowerError := Lower(test.Context(), program)
+	if lowerError != nil {
 		var stop *NotYet
-		if !errors.As(err, &stop) || !strings.Contains(stop.Where, "sys.ts:1646:") {
-			test.Fatalf("full enable shape must stop only at captured-let guard: %v", err)
+		if !errors.As(lowerError, &stop) || !strings.Contains(stop.Where, "sys.ts:1646:") {
+			test.Fatalf("full enable shape must stop only at captured-let guard: %v", lowerError)
 		}
-		test.Log(fmt.Sprintf("full guard: %v", err))
+		test.Log(fmt.Sprintf("full guard: %v", lowerError))
 	}
 	isolated := strings.Replace(
 		source,
@@ -323,8 +328,8 @@ func TestInspectorDoomedEnableMeterSites(test *testing.T) {
 		"                    // isolated from the captured let",
 		1,
 	)
-	if _, err := lowerSourceAs(test, isolated, ".ts"); err != nil {
-		test.Fatalf("all 11 isolated sites must lower: %v", err)
+	if _, lowerSourceAsError := lowerSourceAs(test, isolated, ".ts"); lowerSourceAsError != nil {
+		test.Fatalf("all 11 isolated sites must lower: %v", lowerSourceAsError)
 	}
 }
 
@@ -336,8 +341,8 @@ func TestInspectorDoomedDormantGenericsHaveNoObligation(test *testing.T) {
 		"module member": "import 'node:process'; const inspector: typeof import('inspector')=require('inspector'); function unused<T>(value:T):T { const ctor=inspector.Session; return value; }",
 	} {
 		test.Run(name, func(test *testing.T) {
-			if _, err := lowerSourceAs(test, source, ".ts"); err != nil {
-				test.Fatalf("an uninstantiated generic must not acquire a built-use obligation: %v", err)
+			if _, lowerSourceAsError := lowerSourceAs(test, source, ".ts"); lowerSourceAsError != nil {
+				test.Fatalf("an uninstantiated generic must not acquire a built-use obligation: %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -348,18 +353,18 @@ func TestInspectorDoomedBuiltNodesMatchCover(test *testing.T) {
 	l, file := inspectorDoomedAnalysis(test, inspectorDoomedPrelude+"session.post('Profiler.enable');")
 	member := inspectorDoomedNode(test, file, "post", false)
 	for _, node := range []*ast.Node{member, member.Name()} {
-		if err := l.nodeLibraryRefusal(node); err != nil {
-			test.Fatal(err)
+		if nodeLibraryRefusalError := l.nodeLibraryRefusal(node); nodeLibraryRefusalError != nil {
+			test.Fatal(nodeLibraryRefusalError)
 		}
 	}
-	if err := l.mergedFieldRead(member); err != nil {
-		test.Fatal(err)
+	if mergedFieldReadError := l.mergedFieldRead(member); mergedFieldReadError != nil {
+		test.Fatal(mergedFieldReadError)
 	}
 	if len(l.inspectorSkippedContracts) != 0 {
 		test.Fatal("the refusal scan recorded an expression not yet built")
 	}
-	if err := l.declareModule(file.Statements.Nodes); err != nil {
-		test.Fatal(err)
+	if declareModuleError := l.declareModule(file.Statements.Nodes); declareModuleError != nil {
+		test.Fatal(declareModuleError)
 	}
 	l.inspectorRecordBuiltUse(member.Name())
 	l.inspectorRecordBuiltUse(member)
@@ -370,17 +375,17 @@ func TestInspectorDoomedBuiltNodesMatchCover(test *testing.T) {
 	if call.Kind != ast.KindCallExpression {
 		test.Fatal("expected the call above the member")
 	}
-	value, handled, err := l.inspectorDoomedValue(call)
-	if err != nil || !handled {
-		test.Fatalf("call trap: %v %v", handled, err)
+	value, handled, inspectorDoomedValueError := l.inspectorDoomedValue(call)
+	if inspectorDoomedValueError != nil || !handled {
+		test.Fatalf("call trap: %v %v", handled, inspectorDoomedValueError)
 	}
 	if l.inspectorSkippedContracts[member] == 0 ||
 		l.inspectorSkippedContracts[call] != l.inspectorSkippedContracts[member] {
 		test.Fatal("the outer call's cover walk missed its recorded callee property")
 	}
 	l.result.Main = []ir.Statement{ir.Evaluate{Value: value}}
-	if err := l.checkInspectorDoomedContracts(); err != nil {
-		test.Fatal(err)
+	if checkInspectorDoomedContractsError := l.checkInspectorDoomedContracts(); checkInspectorDoomedContractsError != nil {
+		test.Fatal(checkInspectorDoomedContractsError)
 	}
 }
 
@@ -390,29 +395,32 @@ func TestInspectorDoomedDirectMemberRequiresPanic(test *testing.T) {
 		test,
 		"import 'node:process'; const inspector: typeof import('inspector')=require('inspector'); const ctor=inspector.Session;",
 	)
-	if err := l.declareModule(file.Statements.Nodes); err != nil {
-		test.Fatal(err)
+	if declareModuleError := l.declareModule(file.Statements.Nodes); declareModuleError != nil {
+		test.Fatal(declareModuleError)
 	}
 	member := inspectorDoomedNode(test, file, "Session", false)
-	value, err := l.property(member) // Deliberately bypass value's terminal trap.
-	if err != nil {
-		test.Fatalf("direct member road: %v", err)
+	value, propertyError := l.property(member) // Deliberately bypass value's terminal trap.
+	if propertyError != nil {
+		test.Fatalf("direct member road: %v", propertyError)
 	}
 	l.result.Main = []ir.Statement{ir.Evaluate{Value: value}}
-	if err := l.checkInspectorDoomedContracts(); err == nil ||
-		!strings.Contains(err.Error(), "skipped inspector contract without its doomed-use Panic") {
-		test.Fatalf("an ordinary member road escaped the guard: %v", err)
+	if checkInspectorDoomedContractsError := l.checkInspectorDoomedContracts(); checkInspectorDoomedContractsError == nil ||
+		!strings.Contains(
+			checkInspectorDoomedContractsError.Error(),
+			"skipped inspector contract without its doomed-use Panic",
+		) {
+		test.Fatalf("an ordinary member road escaped the guard: %v", checkInspectorDoomedContractsError)
 	}
 }
 
 func TestInspectorDoomedValueHookRequired(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(
+	_, lowerSourceAsError := lowerSourceAs(
 		test,
 		"import 'node:process'; const inspector: typeof import('inspector')=require('inspector'); const ctor=inspector.Session;",
 		".ts",
 	)
-	if err != nil {
-		test.Fatalf("value-road lowering: %v", err)
+	if lowerSourceAsError != nil {
+		test.Fatalf("value-road lowering: %v", lowerSourceAsError)
 	}
 }

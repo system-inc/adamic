@@ -36,8 +36,8 @@ func TestHandDrivenNextLowers(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			if _, err := lowerSource(test, probe.source); err != nil {
-				test.Fatalf("want it lowered, got %v", err)
+			if _, lowerSourceError := lowerSource(test, probe.source); lowerSourceError != nil {
+				test.Fatalf("want it lowered, got %v", lowerSourceError)
 			}
 		})
 	}
@@ -80,10 +80,10 @@ func TestHandDrivenNextStopsOnEveryOtherRoad(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
+			_, lowerSourceError := lowerSource(test, probe.source)
 			var gap *NotYet
-			if !errors.As(err, &gap) || !strings.Contains(gap.What, probe.reason) {
-				test.Fatalf("got %v, want a NotYet saying %q", err, probe.reason)
+			if !errors.As(lowerSourceError, &gap) || !strings.Contains(gap.What, probe.reason) {
+				test.Fatalf("got %v, want a NotYet saying %q", lowerSourceError, probe.reason)
 			}
 		})
 	}
@@ -93,11 +93,11 @@ func TestHandDrivenNextStopsOnEveryOtherRoad(test *testing.T) {
 			"function both(numbers: IterableIterator<number>): number { let sum = 0; const first = numbers.next(); if (!first.done) { sum += first.value; } for (const value of numbers) { sum += value; } return sum; }\nconsole.log(String(both(sizes.values())));"
 		test.Run("a for-of beside a next in "+extension, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, mixed, extension)
+			_, lowerSourceAsError := lowerSourceAs(test, mixed, extension)
 			var gap *NotYet
-			if !errors.As(err, &gap) ||
+			if !errors.As(lowerSourceAsError, &gap) ||
 				!strings.Contains(gap.What, "a for-of beside a hand-driven next() over the same parameter") {
-				test.Fatalf("got %v, want a NotYet saying a for-of beside a hand-driven next()", err)
+				test.Fatalf("got %v, want a NotYet saying a for-of beside a hand-driven next()", lowerSourceAsError)
 			}
 		})
 	}
@@ -111,10 +111,10 @@ func TestHandDrivenNextStopsOnEveryOtherRoad(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
+			_, lowerSourceError := lowerSource(test, probe.source)
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.Contains(err.Error(), probe.reason) {
-				test.Fatalf("got %v, want a refusal saying %q", err, probe.reason)
+			if !errors.As(lowerSourceError, &refused) || !strings.Contains(lowerSourceError.Error(), probe.reason) {
+				test.Fatalf("got %v, want a refusal saying %q", lowerSourceError, probe.reason)
 			}
 		})
 	}
@@ -128,9 +128,9 @@ func TestHandDrivenNextStopsOnEveryOtherRoad(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
-			if err == nil || !strings.Contains(err.Error(), "any") {
-				test.Fatalf("got %v, want it stopped as a value of type any", err)
+			_, lowerSourceError := lowerSource(test, probe.source)
+			if lowerSourceError == nil || !strings.Contains(lowerSourceError.Error(), "any") {
+				test.Fatalf("got %v, want it stopped as a value of type any", lowerSourceError)
 			}
 		})
 	}
@@ -197,9 +197,9 @@ func TestHandDrivenNextOverAGeneratorLowers(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSource(test, probe.source)
-			if err != nil {
-				test.Fatalf("want it lowered, got %v", err)
+			program, lowerSourceError := lowerSource(test, probe.source)
+			if lowerSourceError != nil {
+				test.Fatalf("want it lowered, got %v", lowerSourceError)
 			}
 			nexts := iteratorNexts(program)
 			if len(nexts) != probe.nexts {
@@ -228,13 +228,13 @@ func TestHandDrivenNextOverAGeneratorLowers(test *testing.T) {
 func TestHandDrivenNextNoGeneratorFeedsKeepsItsCall(test *testing.T) {
 	test.Parallel()
 	// Reads: internal/oracle/testdata/iterable_views/hand_next.a
-	source, err := os.ReadFile("../oracle/testdata/iterable_views/hand_next.a")
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile("../oracle/testdata/iterable_views/hand_next.a")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	program, err := lowerSource(test, string(source))
-	if err != nil {
-		test.Fatal(err)
+	program, lowerSourceError := lowerSource(test, string(source))
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	if nexts := iteratorNexts(program); len(nexts) != 0 {
 		test.Fatalf("hand_next.a holds %d IteratorNexts, where no generator feeds any of its parameters", len(nexts))
@@ -293,10 +293,10 @@ func TestHandDrivenNextOverAGeneratorStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
+			_, lowerSourceError := lowerSource(test, probe.source)
 			var gap *NotYet
-			if !errors.As(err, &gap) || !strings.Contains(gap.What, probe.reason) {
-				test.Fatalf("got %v, want a NotYet saying %q", err, probe.reason)
+			if !errors.As(lowerSourceError, &gap) || !strings.Contains(gap.What, probe.reason) {
+				test.Fatalf("got %v, want a NotYet saying %q", lowerSourceError, probe.reason)
 			}
 		})
 	}
@@ -304,7 +304,7 @@ func TestHandDrivenNextOverAGeneratorStops(test *testing.T) {
 		test.Parallel()
 		source := handCounted +
 			"interface Holder { readonly it: IterableIterator<number> | undefined }\nfunction first(holder: Holder): number { if (holder.it === undefined) { return -1; } const status = holder.it.next(); return status.done ? -2 : status.value; }\nconsole.log(String(first({ it: counted(3) })));"
-		if _, err := lowerSource(test, source); err == nil {
+		if _, lowerSourceError := lowerSource(test, source); lowerSourceError == nil {
 			test.Fatal("holder.it's next() lowered, where its receiver is no parameter's own read")
 		}
 	})

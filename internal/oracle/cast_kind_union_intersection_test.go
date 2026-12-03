@@ -40,16 +40,16 @@ func TestKindUnionCastIntersectionMemberAgreesWithNode(test *testing.T) {
 		path := filepath.Join(test.TempDir(), "honest.ts")
 		source := kindUnionIntersectionTypes +
 			"const call: CallExpression = { kind: 1, expression: id, arguments: [joined] };\nconsole.log(required(call));\nconsole.log(required(access));\n"
-		if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 		node := onNode(test, path)
 		if node.exitCode != 0 || string(node.stdout) != "fs\njoin\n" {
 			test.Fatalf("Node: exit %d stdout %q stderr %q", node.exitCode, node.stdout, node.stderr)
 		}
-		program, err := lowered(test, path)
-		if err != nil {
-			test.Fatalf("want the kind union with an intersection member lowered, got %v", err)
+		program, loweredError := lowered(test, path)
+		if loweredError != nil {
+			test.Fatalf("want the kind union with an intersection member lowered, got %v", loweredError)
 		}
 		native, _ := natively(test, program)
 		for backend, result := range map[string]run{
@@ -74,15 +74,15 @@ func TestKindUnionCastIntersectionMemberAgreesWithNode(test *testing.T) {
 		path := filepath.Join(test.TempDir(), "lie.ts")
 		source := kindUnionIntersectionTypes +
 			"const call: CallExpression = { kind: 1, expression: access, arguments: [] };\nconsole.log('casting');\nconsole.log(String(required(call)));\n"
-		if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 		if truth := onNode(test, path); disagreement(run{stdout: []byte("casting\nundefined\n")}, truth) != "" {
 			test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 		}
-		program, err := lowered(test, path)
-		if err != nil {
-			test.Fatalf("want the kind union with an intersection member lowered, got %v", err)
+		program, loweredError := lowered(test, path)
+		if loweredError != nil {
+			test.Fatalf("want the kind union with an intersection member lowered, got %v", loweredError)
 		}
 		stopsAtFieldRead(
 			test,

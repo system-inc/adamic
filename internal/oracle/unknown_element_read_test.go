@@ -31,9 +31,9 @@ func TestUnknownElementRead(test *testing.T) {
 					fixture.stdout,
 				)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			native, leaked, comparable := nativelyCheckingLeaks(test, program, true)
 			if leaked != "" || !comparable {
@@ -118,22 +118,22 @@ func TestUnknownElementReadKeptStops(test *testing.T) {
 					fixture.stdout,
 				)
 			}
-			_, err := lowered(test, path)
+			_, loweredError := lowered(test, path)
 			if fixture.name == "writable-alias" {
 				var refused *lower.Refused
-				if !errors.As(err, &refused) ||
+				if !errors.As(loweredError, &refused) ||
 					!strings.Contains(refused.Error(), "adamic/invariant-mutable") ||
 					!strings.Contains(refused.What, fixture.stop) ||
 					!strings.Contains(refused.Where, fixture.name+".ts"+fixture.where) {
-					test.Fatalf("want invariant-mutable refusal containing %q, got %v", fixture.stop, err)
+					test.Fatalf("want invariant-mutable refusal containing %q, got %v", fixture.stop, loweredError)
 				}
 				return
 			}
 			var pending *lower.NotYet
-			if !errors.As(err, &pending) ||
+			if !errors.As(loweredError, &pending) ||
 				!strings.Contains(pending.What, fixture.stop) ||
 				!strings.Contains(pending.Where, fixture.name+".ts"+fixture.where) {
-				test.Fatalf("want NotYet %q at %s, got %v", fixture.stop, fixture.where, err)
+				test.Fatalf("want NotYet %q at %s, got %v", fixture.stop, fixture.where, loweredError)
 			}
 		})
 	}
@@ -141,9 +141,9 @@ func TestUnknownElementReadKeptStops(test *testing.T) {
 
 func unknownElementReadPath(test *testing.T, name string) string {
 	test.Helper()
-	path, err := filepath.Abs(filepath.Join("testdata", "unknown_element_read", name+".ts"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join("testdata", "unknown_element_read", name+".ts"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }

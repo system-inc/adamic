@@ -65,14 +65,14 @@ func TestCountTypeTargetsLowerAsBefore(test *testing.T) {
 		{"budget", countTypeBudgetSource(80)},
 	} {
 		file := writeAgreementSource(test, "main.ts", row.source)
-		loaded, err := load.Load([]string{file})
-		if err != nil {
-			test.Fatalf("%s: Load: %v", row.name, err)
+		loaded, loadError := load.Load([]string{file})
+		if loadError != nil {
+			test.Fatalf("%s: Load: %v", row.name, loadError)
 		}
-		program, err := Lower(context.Background(), loaded)
+		program, lowerError := Lower(context.Background(), loaded)
 		var lowered strings.Builder
-		if err != nil {
-			fmt.Fprintf(&lowered, "stop %T: %s\n", err, err)
+		if lowerError != nil {
+			fmt.Fprintf(&lowered, "stop %T: %s\n", lowerError, lowerError)
 		} else {
 			lowered.WriteString(native.C(program) + "\n" + javascript.JavaScript(program) + "\n")
 			for _, id := range slices.Sorted(maps.Keys(program.FunctionTypeTargets)) {
@@ -86,7 +86,7 @@ func TestCountTypeTargetsLowerAsBefore(test *testing.T) {
 			strings.ReplaceAll(lowered.String(), filepath.Dir(file)+string(filepath.Separator), ""),
 		)
 	}
-	if err := os.WriteFile(path, []byte(dump.String()), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(dump.String()), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 }

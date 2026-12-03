@@ -18,11 +18,19 @@ import (
 func (l *lowering) typeOf(node *ast.Node) (ir.Type, error) {
 	if ast.IsDeclarationName(node) && l.placeholderOrigin(node) != "" {
 		if declared, _ := l.representation(l.checker.GetTypeOfSymbol(l.symbol(node))); declared == ir.Weak {
-			return 0, l.notYet(node, "a placeholder slot holding Weak; its target-read semantics need a separate checked boundary")
+			return 0, l.notYet(
+				node,
+				"a placeholder slot holding Weak; its target-read semantics need a separate checked boundary",
+			)
 		}
-		if stored, known := l.representation(l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(l.symbol(node)))); known {
+		if stored, known := l.representation(
+			l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(l.symbol(node))),
+		); known {
 			if stored == ir.Weak {
-				return 0, l.notYet(node, "a placeholder slot holding Weak; its target-read semantics need a separate checked boundary")
+				return 0, l.notYet(
+					node,
+					"a placeholder slot holding Weak; its target-read semantics need a separate checked boundary",
+				)
 			}
 			return placeholderStorage(stored), nil
 		}
@@ -46,14 +54,16 @@ func (l *lowering) typeOf(node *ast.Node) (ir.Type, error) {
 			return valueType, nil
 		}
 	}
-	if node.Kind == ast.KindPropertyAccessExpression && l.checker.GetTypeAtLocation(node).Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull) != 0 {
+	if node.Kind == ast.KindPropertyAccessExpression &&
+		l.checker.GetTypeAtLocation(node).Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull) != 0 {
 		// A field narrowed to a nullish value still occupies its declared slot, which may
 		// hold a packed optional scalar or a tagged reference. Read that representation.
 		if field := l.checker.GetSymbolAtLocation(node.Name()); field != nil {
 			return l.typeOfSymbol(node, field)
 		}
 	}
-	if l.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsUndefined != 0 && (node.Kind == ast.KindVoidExpression || voidInitializer(node)) {
+	if l.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsUndefined != 0 &&
+		(node.Kind == ast.KindVoidExpression || voidInitializer(node)) {
 		return ir.Object, nil
 	}
 	proven := l.checker.GetTypeAtLocation(node)
@@ -103,13 +113,19 @@ func (l *lowering) representationReason(proven *checker.Type) (ir.Type, bool, st
 		// A Buffer is a Uint8Array natively, as on Node; typedArrayKind stays Buffer-blind (typed_arrays.go).
 		return ir.Uint8Array, true, ""
 	}
-	if flags&checker.TypeFlagsObject != 0 && (l.enumerationRecordStorageType(proven) || l.enumerationReadonlyType(proven)) {
+	if flags&checker.TypeFlagsObject != 0 &&
+		(l.enumerationRecordStorageType(proven) || l.enumerationReadonlyType(proven)) {
 		return ir.Object, true, ""
 	}
 	if l.finitePartialRecordElement(proven) != nil {
 		return ir.Record, true, ""
 	}
-	if flags&checker.TypeFlagsObject != 0 && enumObjectSymbol(proven) == nil && len(l.checker.GetIndexInfosOfType(proven)) > 0 && !l.isArrayType(proven) && !checker.IsTupleType(proven) && !l.isLibraryType(proven, "RegExpExecArray", "RegExpMatchArray", "RegExpIndicesArray") {
+	if flags&checker.TypeFlagsObject != 0 &&
+		enumObjectSymbol(proven) == nil &&
+		len(l.checker.GetIndexInfosOfType(proven)) > 0 &&
+		!l.isArrayType(proven) &&
+		!checker.IsTupleType(proven) &&
+		!l.isLibraryType(proven, "RegExpExecArray", "RegExpMatchArray", "RegExpIndicesArray") {
 		if l.recordElement(proven) != nil {
 			return ir.Record, true, ""
 		}
@@ -160,7 +176,9 @@ func (l *lowering) representationReason(proven *checker.Type) (ir.Type, bool, st
 		return ir.String, true, ""
 	case flags&checker.TypeFlagsBooleanLike != 0:
 		return ir.Boolean, true, ""
-	case flags&checker.TypeFlagsObject != 0 && (l.isArrayType(proven) || l.pickedArray(proven) != nil || l.isLibraryType(proven, "RegExpExecArray", "RegExpMatchArray", "RegExpIndicesArray")):
+	case flags&checker.TypeFlagsObject != 0 && (l.isArrayType(proven) ||
+		l.pickedArray(proven) != nil ||
+		l.isLibraryType(proven, "RegExpExecArray", "RegExpMatchArray", "RegExpIndicesArray")):
 		return ir.Array, true, ""
 	case flags&checker.TypeFlagsObject != 0 && l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet"):
 		// A Set is held as a Map whose values aren't used (set.go).
@@ -170,7 +188,11 @@ func (l *lowering) representationReason(proven *checker.Type) (ir.Type, bool, st
 	case flags&checker.TypeFlagsObject != 0 && l.isLibraryType(proven, "WeakMap", "WeakSet"):
 		// Its own type, never a Map's, so no Map road reaches one (library_weak_collections.go).
 		return ir.WeakCollection, true, ""
-	case flags&checker.TypeFlagsObject != 0 && !isClassInstance(proven) && (l.checker.IsTypeAssignableTo(l.checker.GetNumberType(), proven) || l.checker.IsTypeAssignableTo(l.checker.GetStringType(), proven) || l.checker.IsTypeAssignableTo(l.checker.GetBooleanType(), proven)):
+	case flags&checker.TypeFlagsObject != 0 &&
+		!isClassInstance(proven) &&
+		(l.checker.IsTypeAssignableTo(l.checker.GetNumberType(), proven) ||
+			l.checker.IsTypeAssignableTo(l.checker.GetStringType(), proven) ||
+			l.checker.IsTypeAssignableTo(l.checker.GetBooleanType(), proven)):
 		// Structural types such as {} admit primitives. Their slots must preserve
 		// the runtime brand with the same boxes used for scalar/reference unions.
 		return ir.Union, true, ""
@@ -180,7 +202,8 @@ func (l *lowering) representationReason(proven *checker.Type) (ir.Type, bool, st
 		// (range_types.go, #hae423v). checkRangeUnionReads reads the IR only once a type was.
 		l.rangeUnionsHeld = true
 		return ir.Union, true, ""
-	case flags&checker.TypeFlagsObject != 0 && len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) == 0:
+	case flags&checker.TypeFlagsObject != 0 &&
+		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) == 0:
 		return ir.Object, true, ""
 	case flags&checker.TypeFlagsObject != 0:
 		// An object with call signatures is a function, held as a closure.
@@ -196,7 +219,10 @@ func (l *lowering) representationReason(proven *checker.Type) (ir.Type, bool, st
 				}
 				of, known, reason := l.representationReason(member)
 				if !known {
-					return 0, false, "a union whose member " + l.checker.TypeToString(member) + " has no representation: " + reason
+					return 0, false, "a union whose member " +
+						l.checker.TypeToString(member) +
+						" has no representation: " +
+						reason
 				}
 				// A dictionary is boxed too: a bare record pointer has no null of its own.
 				boxed = boxed || !of.IsReference() || of == ir.String || of == ir.Union || of == ir.Record
@@ -220,7 +246,10 @@ func (l *lowering) representationReason(proven *checker.Type) (ir.Type, bool, st
 			}
 			memberType, isKnown, reason := l.representationReason(member)
 			if !isKnown {
-				return 0, false, "a union whose member " + l.checker.TypeToString(member) + " has no representation: " + reason
+				return 0, false, "a union whose member " +
+					l.checker.TypeToString(member) +
+					" has no representation: " +
+					reason
 			}
 			if shared != 0 && memberType != shared {
 				mixed = true
@@ -294,7 +323,9 @@ func (l *lowering) scalarUndefinedRepresentationReason(proven *checker.Type) str
 // tsc's SortedReadonlyArray<T> is a ReadonlyArray wherever lowering asks.
 func (l *lowering) isLibraryType(proven *checker.Type, names ...string) bool {
 	symbol := l.unbranded(proven).Symbol()
-	if symbol == nil || len(symbol.Declarations) == 0 || !load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0])) {
+	if symbol == nil ||
+		len(symbol.Declarations) == 0 ||
+		!load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0])) {
 		return false
 	}
 	for _, name := range names {
@@ -348,7 +379,8 @@ func (l *lowering) includesNull(proven *checker.Type) bool {
 // again on #smqr4vn).
 func (l *lowering) mayHoldNull(proven *checker.Type) bool {
 	concrete := l.concrete(proven)
-	return l.includesNull(concrete) || concrete.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsAny|checker.TypeFlagsInstantiable) != 0
+	return l.includesNull(concrete) ||
+		concrete.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsAny|checker.TypeFlagsInstantiable) != 0
 }
 
 // expression lowers a value. What's kept weakly (a Weak<Target> variable, field, element or map value)
@@ -356,8 +388,8 @@ func (l *lowering) mayHoldNull(proven *checker.Type) bool {
 func (l *lowering) expression(node *ast.Node) (ir.Expression, error) {
 	if l.firstLinkTraps {
 		// A trapped unit's code never lowers (first_link_units.go).
-		if err := l.firstLinkInside(node); err != nil {
-			return nil, err
+		if firstLinkInsideError := l.firstLinkInside(node); firstLinkInsideError != nil {
+			return nil, firstLinkInsideError
 		}
 	}
 	// An allocator getter's admitted cast is its function constructor's identity object, before any slot
@@ -367,8 +399,8 @@ func (l *lowering) expression(node *ast.Node) (ir.Expression, error) {
 			return l.functionConstructorIdentity(constructor)
 		}
 	}
-	if err := l.neverExpression(node); err != nil {
-		return nil, err
+	if neverExpressionError := l.neverExpression(node); neverExpressionError != nil {
+		return nil, neverExpressionError
 	}
 	l.inspectorRecordBuiltUse(node)
 	if binding := &l.optionalReceiverBinding; binding.receiver == node && binding.call == l.optionalReceiverCall {
@@ -378,66 +410,77 @@ func (l *lowering) expression(node *ast.Node) (ir.Expression, error) {
 	if read, bound := l.optionalChainReceiver(node); bound {
 		return read, nil
 	}
-	if err := l.nodeHostCallbackArgument(node); err != nil {
-		return nil, err
+	if nodeHostCallbackArgumentError := l.nodeHostCallbackArgument(node); nodeHostCallbackArgumentError != nil {
+		return nil, nodeHostCallbackArgumentError
 	}
-	if err := l.weakArrayCallback(node); err != nil {
-		return nil, err
+	if weakArrayCallbackError := l.weakArrayCallback(node); weakArrayCallbackError != nil {
+		return nil, weakArrayCallbackError
 	}
-	if err := l.libraryIteratorUnsupportedUse(node); err != nil {
-		return nil, err
+	if libraryIteratorUnsupportedUseError := l.libraryIteratorUnsupportedUse(
+		node,
+	); libraryIteratorUnsupportedUseError != nil {
+		return nil, libraryIteratorUnsupportedUseError
 	}
-	if err := l.nodeBufferUnsupportedUse(node); err != nil {
-		return nil, err
+	if nodeBufferUnsupportedUseError := l.nodeBufferUnsupportedUse(node); nodeBufferUnsupportedUseError != nil {
+		return nil, nodeBufferUnsupportedUseError
 	}
-	if err := l.regexUnsupportedUse(node); err != nil {
-		return nil, err
+	if regexUnsupportedUseError := l.regexUnsupportedUse(node); regexUnsupportedUseError != nil {
+		return nil, regexUnsupportedUseError
 	}
 	l.noteOverloadCall(node)
-	if err := l.overloadCertificateCall(node); err != nil {
-		return nil, err
+	if overloadCertificateCallError := l.overloadCertificateCall(node); overloadCertificateCallError != nil {
+		return nil, overloadCertificateCallError
 	}
-	value, err := l.value(node)
+	value, valueError := l.value(node)
 	l.recordRegExpServedRead(node, value)
-	if err == nil {
+	if valueError == nil {
 		value = l.graphAllocation(value, node)
 		l.noteLooseInit(node)
-		if err := l.noteViewArrayStorage(node, value); err != nil {
-			return nil, err
+		if noteViewArrayStorageError := l.noteViewArrayStorage(node, value); noteViewArrayStorageError != nil {
+			return nil, noteViewArrayStorageError
 		}
 	}
-	if err == nil {
+	if valueError == nil {
 		if l.nullableBareLookup(node, value) && !nullableObjectLookupTypeOf(node, value) {
 			return nil, l.notYet(node, "a nullable object lookup without separate null/undefined tags")
 		}
 		if contextual := l.slotType(node); contextual != nil {
-			if err := l.valueSlotTags(node, contextual); err != nil {
-				return nil, err
+			if valueSlotTagsError := l.valueSlotTags(node, contextual); valueSlotTagsError != nil {
+				return nil, valueSlotTagsError
 			}
 		}
 	}
-	if err == nil && value.Type() != ir.Weak && l.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsUndefined != 0 {
+	if valueError == nil &&
+		value.Type() != ir.Weak &&
+		l.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsUndefined != 0 {
 		if _, constant := value.(ir.Undefined); !constant {
 			if contextual := l.slotType(node); contextual != nil {
-				if to, known := l.representation(contextual); known && to != value.Type() && to != ir.Union && (to.IsMaybe() || to.IsReference()) {
+				if to, known := l.representation(
+					contextual,
+				); known && to != value.Type() && to != ir.Union && (to.IsMaybe() || to.IsReference()) {
 					// Keep the read or call's effects when converting its only possible value.
 					value = ir.Narrow{Value: ir.Box{Value: value}, To: to}
 				}
 			}
 		}
 	}
-	if literal := ast.SkipParentheses(node).Kind; err == nil && value.Type().IsReference() && literal != ast.KindArrayLiteralExpression && literal != ast.KindObjectLiteralExpression {
+	if literal := ast.SkipParentheses(node).Kind; valueError == nil &&
+		value.Type().IsReference() &&
+		literal != ast.KindArrayLiteralExpression &&
+		literal != ast.KindObjectLiteralExpression {
 		if contextual := l.slotType(node); contextual != nil {
-			if err := l.valueSlotKeeps(node, contextual); err != nil {
-				return nil, err
+			if valueSlotKeepsError := l.valueSlotKeeps(node, contextual); valueSlotKeepsError != nil {
+				return nil, valueSlotKeepsError
 			}
 		}
 	}
 	// A generic body names its parameter's constraint, not what the call infers, so an argument is
 	// judged against the parameter as declared too, a literal made right there included (#8k12t4s).
-	if err == nil && value.Type().IsReference() {
+	if valueError == nil && value.Type().IsReference() {
 		if declared := l.nodeHostDeclaredArgument(node); declared != nil {
-			if own := l.checker.GetTypeAtLocation(node); !l.nodeBufferType(l.present(own), "Buffer") && !l.nodeBufferType(l.present(own), "Hash") {
+			if own := l.checker.GetTypeAtLocation(
+				node,
+			); !l.nodeBufferType(l.present(own), "Buffer") && !l.nodeBufferType(l.present(own), "Hash") {
 				if reached := l.nodeHostViewAt(own, declared); reached != "" {
 					return nil, l.nodeHostViewRefusal(node, own, declared, reached)
 				}
@@ -447,14 +490,16 @@ func (l *lowering) expression(node *ast.Node) (ir.Expression, error) {
 	// A Map, a Set or an array handed straight into a program function's Iterable<T> parameter goes in
 	// through IterableOf (#8vcnjma), so the slot isn't judged as a structural type at the top, as a
 	// library call's own argument's isn't; what it steps is judged instead (iterableBuiltinFits).
-	handed := err == nil && l.iterableBuiltin(ast.SkipParentheses(node), value)
+	handed := valueError == nil && l.iterableBuiltin(ast.SkipParentheses(node), value)
 	// So does a Map or a Set handed straight into a parameter declared as a collection view (#8vcnjma,
 	// collection_views.go), judged member by member instead (collectionViewFits).
-	handedView := err == nil && !handed && l.collectionViewArgument(ast.SkipParentheses(node), value)
+	handedView := valueError == nil && !handed && l.collectionViewArgument(ast.SkipParentheses(node), value)
 	// Anything the check above doesn't see (a tuple inside a literal, or a union around it) is still
 	// not yet: wherever a tuple flows into an array slot, at any depth.
-	if skipped := ast.SkipParentheses(node); err == nil && skipped.Kind != ast.KindSpreadElement {
-		if contextual := l.slotType(skipped); contextual != nil && l.tupleWhereArrayGoes(l.checker.GetTypeAtLocation(skipped), contextual, 0) {
+	if skipped := ast.SkipParentheses(node); valueError == nil && skipped.Kind != ast.KindSpreadElement {
+		if contextual := l.slotType(
+			skipped,
+		); contextual != nil && l.tupleWhereArrayGoes(l.checker.GetTypeAtLocation(skipped), contextual, 0) {
 			return nil, l.notYet(skipped, "a tuple where an array goes (as "+l.checker.TypeToString(contextual)+")")
 		}
 		// So is a value held other than as a map where a map is held, literals included: a literal is
@@ -468,7 +513,11 @@ func (l *lowering) expression(node *ast.Node) (ir.Expression, error) {
 				if stop := l.collectionViewFits(skipped, contextual); stop != "" {
 					return nil, l.notYet(skipped, stop)
 				}
-			} else if stop := l.containerWhereOtherGoes(l.arrayArmOperandType(skipped), contextual, l.libraryCallArgument(skipped) || handed); stop != "" {
+			} else if stop := l.containerWhereOtherGoes(
+				l.arrayArmOperandType(skipped),
+				contextual,
+				l.libraryCallArgument(skipped) || handed,
+			); stop != "" {
 				return nil, l.notYet(skipped, stop)
 			}
 			if handed {
@@ -493,20 +542,25 @@ func (l *lowering) expression(node *ast.Node) (ir.Expression, error) {
 			}
 		}
 	}
-	if err != nil || value.Type() != ir.Weak {
-		if err == nil {
+	if valueError != nil || value.Type() != ir.Weak {
+		if valueError == nil {
 			value = l.nullableObjectBoundary(node, value)
 		}
 		// Wrapped once, where the argument itself is lowered: a parenthesized argument's inner
 		// expression is lowered first, and its parent is the parentheses.
-		if err == nil && (handed || handedView) && node.Parent != nil && node.Parent.Kind == ast.KindCallExpression {
+		if valueError == nil &&
+			(handed || handedView) &&
+			node.Parent != nil &&
+			node.Parent.Kind == ast.KindCallExpression {
 			return l.iterableOfBuiltin(ast.SkipParentheses(node), value, handedView)
 		}
-		return value, err
+		return value, valueError
 	}
 	read := l.checker.GetTypeAtLocation(node)
 	to, present := ir.Object, false
-	if target, isKnown := l.representation(read); isKnown && target != ir.Weak && read.Flags()&checker.TypeFlagsUndefined == 0 {
+	if target, isKnown := l.representation(
+		read,
+	); isKnown && target != ir.Weak && read.Flags()&checker.TypeFlagsUndefined == 0 {
 		// The checker narrowed it to present (Target & WeakBrand).
 		to, present = target, true
 	} else if read.Flags()&checker.TypeFlagsUnion != 0 {
@@ -556,7 +610,13 @@ type keepingPair struct {
 	singleCallable bool
 }
 
-func (l *lowering) sameKeepingWalkMode(from, to *checker.Type, visited map[[2]*checker.Type]bool, weakOnly bool, nesting *keepingNesting, insideSlot, singleCallable bool) bool {
+func (l *lowering) sameKeepingWalkMode(
+	from, to *checker.Type,
+	visited map[[2]*checker.Type]bool,
+	weakOnly bool,
+	nesting *keepingNesting,
+	insideSlot, singleCallable bool,
+) bool {
 	if from == to {
 		return true
 	}
@@ -587,7 +647,8 @@ func (l *lowering) sameKeepingWalkMode(from, to *checker.Type, visited map[[2]*c
 	// Callable slot comparisons apply to the one-callable-member case below.
 	if fromCount > 1 || toCount > 1 {
 		if toCount <= 1 && l.present(to) == nil {
-			// An unreadable side answers same until #77r8j7m: the flat inversion stopped brands, generics and never (measured Nov 16).
+			// An unreadable side answers same until #77r8j7m: the flat inversion stopped brands, generics and never
+			// (measured Nov 16).
 			return true
 		}
 		// A value written into a Weak slot may create a Weak. Below that value's
@@ -617,7 +678,8 @@ func (l *lowering) sameKeepingWalkMode(from, to *checker.Type, visited map[[2]*c
 				}
 			}
 		}
-		// Visited is fresh per ordinary union block; nesting is shared across modes so the bound holds through callable fields.
+		// Visited is fresh per ordinary union block; nesting is shared across modes so the bound holds through callable
+		// fields.
 		if !weakOnly {
 			visited = map[[2]*checker.Type]bool{}
 			if nesting == nil {
@@ -655,8 +717,8 @@ func (l *lowering) sameKeepingWalkMode(from, to *checker.Type, visited map[[2]*c
 		return true
 	}
 	from, to = l.present(from), l.present(to)
-	// An unreadable side answers same until #77r8j7m: the flat inversion stopped brands, generics and never (measured Nov 16).
-	// Coinductive same: any false on the cycle fails the whole walk; see TestUnionKeepingRepeatingLapFinishes.
+	// An unreadable side answers same until #77r8j7m: the flat inversion stopped brands, generics and never (measured
+	// Nov 16). Coinductive same: any false on the cycle fails the whole walk; see TestUnionKeepingRepeatingLapFinishes.
 	if from == nil || to == nil || from == to || visited[[2]*checker.Type{from, to}] {
 		return true
 	}
@@ -676,7 +738,8 @@ func (l *lowering) sameKeepingWalkMode(from, to *checker.Type, visited map[[2]*c
 	same := func(inside, viewed *checker.Type) bool {
 		fromKept, _ := l.kept(inside)
 		toKept, _ := l.kept(viewed)
-		return (fromKept == ir.Weak) == (toKept == ir.Weak) && l.sameKeepingWalkMode(inside, viewed, visited, false, nesting, true, false)
+		return (fromKept == ir.Weak) == (toKept == ir.Weak) &&
+			l.sameKeepingWalkMode(inside, viewed, visited, false, nesting, true, false)
 	}
 	// Checked before the switch, so the property loop below still runs for these pairs.
 	if !l.sameLibraryTargetArguments(from, to, same) {
@@ -694,7 +757,10 @@ func (l *lowering) sameKeepingWalkMode(from, to *checker.Type, visited map[[2]*c
 			toParameters = nil
 		}
 		for index := 0; index < len(fromParameters) && index < len(toParameters); index++ {
-			if !sameCallable(l.checker.GetTypeOfSymbol(fromParameters[index]), l.checker.GetTypeOfSymbol(toParameters[index])) {
+			if !sameCallable(
+				l.checker.GetTypeOfSymbol(fromParameters[index]),
+				l.checker.GetTypeOfSymbol(toParameters[index]),
+			) {
 				return false
 			}
 		}
@@ -707,8 +773,15 @@ func (l *lowering) sameKeepingWalkMode(from, to *checker.Type, visited map[[2]*c
 		if _, _, _, differs := l.restCollectedOtherwise(fromSignatures[0], toSignatures[0], sameCallable); differs {
 			return false
 		}
-		return sameCallable(l.checker.GetReturnTypeOfSignature(fromSignatures[0]), l.checker.GetReturnTypeOfSignature(toSignatures[0]))
-	case from.ObjectFlags()&checker.ObjectFlagsReference != 0 && to.ObjectFlags()&checker.ObjectFlagsReference != 0 && (l.isArrayType(from) || checker.IsTupleType(from) || l.isLibraryType(from, "Map", "ReadonlyMap", "Set", "ReadonlySet")):
+		return sameCallable(
+			l.checker.GetReturnTypeOfSignature(fromSignatures[0]),
+			l.checker.GetReturnTypeOfSignature(toSignatures[0]),
+		)
+	case from.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		to.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		(l.isArrayType(from) ||
+			checker.IsTupleType(from) ||
+			l.isLibraryType(from, "Map", "ReadonlyMap", "Set", "ReadonlySet")):
 		fromArguments, toArguments := l.typeArguments(from), l.typeArguments(to)
 		for index := 0; index < len(fromArguments) && index < len(toArguments); index++ {
 			if !same(fromArguments[index], toArguments[index]) {
@@ -718,12 +791,16 @@ func (l *lowering) sameKeepingWalkMode(from, to *checker.Type, visited map[[2]*c
 	default:
 		for _, viewed := range l.checker.GetPropertiesOfType(to) {
 			if viewed.Flags&ast.SymbolFlagsMethod != 0 {
-				if inside := l.checker.GetPropertyOfType(from, viewed.Name); inside != nil && !l.sameWeakMethodSlots(l.checker.GetTypeOfSymbol(inside), l.checker.GetTypeOfSymbol(viewed)) {
+				if inside := l.checker.GetPropertyOfType(from, viewed.Name); inside != nil &&
+					!l.sameWeakMethodSlots(l.checker.GetTypeOfSymbol(inside), l.checker.GetTypeOfSymbol(viewed)) {
 					return false
 				}
 				continue
 			}
-			if inside := l.checker.GetPropertyOfType(from, viewed.Name); inside != nil && !same(l.checker.GetTypeOfSymbol(inside), l.checker.GetTypeOfSymbol(viewed)) {
+			if inside := l.checker.GetPropertyOfType(
+				from,
+				viewed.Name,
+			); inside != nil && !same(l.checker.GetTypeOfSymbol(inside), l.checker.GetTypeOfSymbol(viewed)) {
 				return false
 			}
 		}
@@ -731,11 +808,18 @@ func (l *lowering) sameKeepingWalkMode(from, to *checker.Type, visited map[[2]*c
 	return true
 }
 
-// sameKeepingStorage compares stored slots, including source methods facing view properties; only view methods stay skipped.
-func (l *lowering) sameKeepingStorage(from, to *checker.Type, visited map[[2]*checker.Type]bool, nesting *keepingNesting, singleCallable bool) bool {
+// sameKeepingStorage compares stored slots, including source methods facing view properties; only view methods stay
+// skipped.
+func (l *lowering) sameKeepingStorage(
+	from, to *checker.Type,
+	visited map[[2]*checker.Type]bool,
+	nesting *keepingNesting,
+	singleCallable bool,
+) bool {
 	// A pair already open on this path answers same for now: the walk is a conjunction, so any
 	// difference on the cycle fails the whole walk, and this provisional same is never the answer
-	// reported (TestUnionKeepingRepeatingLapFinishes). Without it, a repeating lap's types never grow, so the nesting bound never stops it.
+	// reported (TestUnionKeepingRepeatingLapFinishes). Without it, a repeating lap's types never grow, so the nesting
+	// bound never stops it.
 	pair := keepingPair{from: from, to: to, singleCallable: singleCallable}
 	if nesting.open[pair] {
 		return true
@@ -749,7 +833,8 @@ func (l *lowering) sameKeepingStorage(from, to *checker.Type, visited map[[2]*ch
 	// member as a non-twin (Uint8Array beside Box, or beside Uint16Array), so a kind check stops
 	// legitimate writes (TestNarrowedUnionTypedArrayTag's write, measured Nov 16). Their twin rule is
 	// its own task (#r496zrk, row 14); ordinary mode keeps its top-level checks.
-	// Closure slots have no type descriptor, so callable twins must agree on parameter and result representation (#svbn0aj, a1).
+	// Closure slots have no type descriptor, so callable twins must agree on parameter and result representation
+	// (#svbn0aj, a1).
 	sameCallablePair := func(inside, viewed *checker.Type) bool {
 		if !l.keepingCallable(inside) || !l.keepingCallable(viewed) {
 			// One callable side skips only signatures: storage falls through to its index/property comparison below.
@@ -780,14 +865,20 @@ func (l *lowering) sameKeepingStorage(from, to *checker.Type, visited map[[2]*ch
 		}
 		// The callee never reads view parameters past its own; restCollectedOtherwise judges a rest.
 		for index := 0; index < len(fromParameters) && index < len(toParameters); index++ {
-			if !sameCallable(l.checker.GetTypeOfSymbol(fromParameters[index]), l.checker.GetTypeOfSymbol(toParameters[index])) {
+			if !sameCallable(
+				l.checker.GetTypeOfSymbol(fromParameters[index]),
+				l.checker.GetTypeOfSymbol(toParameters[index]),
+			) {
 				return false
 			}
 		}
 		if _, _, _, differs := l.restCollectedOtherwise(fromSignatures[0], toSignatures[0], sameCallable); differs {
 			return false
 		}
-		return sameCallable(l.checker.GetReturnTypeOfSignature(fromSignatures[0]), l.checker.GetReturnTypeOfSignature(toSignatures[0]))
+		return sameCallable(
+			l.checker.GetReturnTypeOfSignature(fromSignatures[0]),
+			l.checker.GetReturnTypeOfSignature(toSignatures[0]),
+		)
 	}
 	// Every storage frame enters the bound first, callable ones included: a function member whose
 	// parameter holds its own union comes back here through callableKeeping's ordinary walk, whose
@@ -822,9 +913,16 @@ func (l *lowering) sameKeepingStorage(from, to *checker.Type, visited map[[2]*ch
 		}
 		fromWeak, fromKnown := l.keepsWeak(inside)
 		toWeak, toKnown := l.keepsWeak(viewed)
-		return fromKnown && toKnown && fromWeak == toWeak && l.sameKeepingWalkMode(inside, viewed, visited, true, nesting, true, false)
+		return fromKnown &&
+			toKnown &&
+			fromWeak == toWeak &&
+			l.sameKeepingWalkMode(inside, viewed, visited, true, nesting, true, false)
 	}
-	if from.ObjectFlags()&checker.ObjectFlagsReference != 0 && to.ObjectFlags()&checker.ObjectFlagsReference != 0 && (l.isArrayType(from) || checker.IsTupleType(from) || l.isLibraryType(from, "Map", "ReadonlyMap", "Set", "ReadonlySet")) {
+	if from.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		to.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		(l.isArrayType(from) ||
+			checker.IsTupleType(from) ||
+			l.isLibraryType(from, "Map", "ReadonlyMap", "Set", "ReadonlySet")) {
 		fromArguments, toArguments := l.typeArguments(from), l.typeArguments(to)
 		if checker.IsTupleType(from) && l.isArrayType(to) && len(toArguments) == 1 {
 			for _, element := range fromArguments {
@@ -833,7 +931,8 @@ func (l *lowering) sameKeepingStorage(from, to *checker.Type, visited map[[2]*ch
 				}
 			}
 		} else {
-			// Unequal tuple lengths are non-twins in all pairs; fixed longer views are unassignable, and optional extra elements rest on row 13's missing-property rule.
+			// Unequal tuple lengths are non-twins in all pairs; fixed longer views are unassignable, and optional extra
+			// elements rest on row 13's missing-property rule.
 			for index := 0; index < len(fromArguments) && index < len(toArguments); index++ {
 				if !same(fromArguments[index], toArguments[index]) {
 					return false
@@ -896,11 +995,19 @@ func (l *lowering) sameKeepingStorage(from, to *checker.Type, visited map[[2]*ch
 // if that refusal lifts. Promise seen as PromiseLike is two targets and isn't judged here: t1 and t7 keep the
 // member-typed-any stop on then, pinned by TestUnionKeepingPromiseLikeMemberAnyStop. Arrays, tuples,
 // Map and Set are left to the walks' own reference comparisons. same is the calling walk's comparison.
-func (l *lowering) sameLibraryTargetArguments(from, to *checker.Type, same func(inside, viewed *checker.Type) bool) bool {
-	if from.ObjectFlags()&checker.ObjectFlagsReference == 0 || to.ObjectFlags()&checker.ObjectFlagsReference == 0 || from.Target() == nil || from.Target() != to.Target() {
+func (l *lowering) sameLibraryTargetArguments(
+	from, to *checker.Type,
+	same func(inside, viewed *checker.Type) bool,
+) bool {
+	if from.ObjectFlags()&checker.ObjectFlagsReference == 0 ||
+		to.ObjectFlags()&checker.ObjectFlagsReference == 0 ||
+		from.Target() == nil ||
+		from.Target() != to.Target() {
 		return true
 	}
-	if l.isArrayType(from) || checker.IsTupleType(from) || l.isLibraryType(from, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
+	if l.isArrayType(from) ||
+		checker.IsTupleType(from) ||
+		l.isLibraryType(from, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
 		return true
 	}
 	symbol := from.Target().Symbol()
@@ -923,26 +1030,37 @@ func (l *lowering) sameLibraryTargetArguments(from, to *checker.Type, same func(
 
 func (l *lowering) keepingCallable(proven *checker.Type) bool {
 	proven = l.present(proven)
-	return proven != nil && (len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) > 0 || len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) > 0)
+	return proven != nil && (len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) > 0 ||
+		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) > 0)
 }
 
 // callableKeeping is the slot comparison shared by the callable walk and its rest diagnostic.
-func (l *lowering) callableKeeping(inside, viewed *checker.Type, signature *checker.Signature, visited map[[2]*checker.Type]bool, nesting *keepingNesting) bool {
+func (l *lowering) callableKeeping(
+	inside, viewed *checker.Type,
+	signature *checker.Signature,
+	visited map[[2]*checker.Type]bool,
+	nesting *keepingNesting,
+) bool {
 	fromKept, _ := l.kept(inside)
 	toKept, _ := l.kept(viewed)
 	// A closure's slots have no dynamic type descriptor. Boxed unions and unboxed scalars
 	// need an adapter; references share the union pointer ABI. Intrinsic callback adapters
 	// instead call the source signature, not the library's wider view.
-	if declaration := signature.Declaration(); declaration == nil || !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
+	if declaration := signature.Declaration(); declaration == nil ||
+		!load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 		if fromKept == ir.Union && !toKept.IsReference() || toKept == ir.Union && !fromKept.IsReference() {
 			return false
 		}
 	}
-	return (fromKept == ir.Weak) == (toKept == ir.Weak) && l.sameKeepingWalkMode(inside, viewed, visited, false, nesting, true, false)
+	return (fromKept == ir.Weak) == (toKept == ir.Weak) &&
+		l.sameKeepingWalkMode(inside, viewed, visited, false, nesting, true, false)
 }
 
 // restCollectedOtherwise keeps the rest loop's bounds and comparisons in one place.
-func (l *lowering) restCollectedOtherwise(from, to *checker.Signature, sameCallable func(*checker.Type, *checker.Type) bool) (element, parameter *checker.Type, position int, ok bool) {
+func (l *lowering) restCollectedOtherwise(
+	from, to *checker.Signature,
+	sameCallable func(*checker.Type, *checker.Type) bool,
+) (element, parameter *checker.Type, position int, ok bool) {
 	fromParameters, toParameters := from.Parameters(), to.Parameters()
 	if len(toParameters) == 0 || !from.HasRestParameter() || l.censusNeverRestSignature(to) {
 		return nil, nil, 0, false
@@ -968,7 +1086,9 @@ func (l *lowering) restCollectedOtherwise(from, to *checker.Signature, sameCalla
 
 // restElementHeldOtherwise names only a top-level rest mismatch. A nested rest keeps
 // the existing wording, and overloaded callable views are not described by one signature.
-func (l *lowering) restElementHeldOtherwise(from, to *checker.Type) (element, parameter *checker.Type, position int, ok bool) {
+func (l *lowering) restElementHeldOtherwise(
+	from, to *checker.Type,
+) (element, parameter *checker.Type, position int, ok bool) {
 	from, to = l.present(from), l.present(to)
 	if from == nil || to == nil {
 		return nil, nil, 0, false
@@ -1001,7 +1121,8 @@ func (l *lowering) callableBoxedSplit(from, to *checker.Type) (slot string, own,
 	if len(fromSignatures) != 1 || len(toSignatures) != 1 {
 		return "", nil, nil, false
 	}
-	if declaration := toSignatures[0].Declaration(); declaration != nil && load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
+	if declaration := toSignatures[0].Declaration(); declaration != nil &&
+		load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 		return "", nil, nil, false
 	}
 	split := func(inside, viewed *checker.Type) bool {
@@ -1014,11 +1135,15 @@ func (l *lowering) callableBoxedSplit(from, to *checker.Type) (slot string, own,
 		toParameters = nil
 	}
 	for index := 0; index < len(fromParameters) && index < len(toParameters); index++ {
-		if inside, seen := l.checker.GetTypeOfSymbol(fromParameters[index]), l.checker.GetTypeOfSymbol(toParameters[index]); split(inside, seen) {
+		if inside, seen := l.checker.GetTypeOfSymbol(
+			fromParameters[index],
+		), l.checker.GetTypeOfSymbol(toParameters[index]); split(inside, seen) {
 			return "parameter " + toParameters[index].Name, inside, seen, true
 		}
 	}
-	if inside, seen := l.checker.GetReturnTypeOfSignature(fromSignatures[0]), l.checker.GetReturnTypeOfSignature(toSignatures[0]); split(inside, seen) {
+	if inside, seen := l.checker.GetReturnTypeOfSignature(
+		fromSignatures[0],
+	), l.checker.GetReturnTypeOfSignature(toSignatures[0]); split(inside, seen) {
 		return "result", inside, seen, true
 	}
 	return "", nil, nil, false
@@ -1053,14 +1178,20 @@ func (l *lowering) restHiddenByView(from, to *checker.Signature, viewed *checker
 	// program closure whose rest is a tuple stays judged: copyRest would still collect the extra raw.
 	if declaration := from.Declaration(); declaration != nil && load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 		if parameters := from.Parameters(); len(parameters) > 0 {
-			if rest := l.checker.GetTypeOfSymbol(parameters[len(parameters)-1]); checker.IsTupleType(rest) && checker.TupleType_combinedFlags(rest.TargetTupleType())&checker.ElementFlagsVariable == 0 {
+			if rest := l.checker.GetTypeOfSymbol(parameters[len(parameters)-1]); checker.IsTupleType(rest) &&
+				checker.TupleType_combinedFlags(rest.TargetTupleType())&checker.ElementFlagsVariable == 0 {
 				return false
 			}
 		}
 	}
-	if declaration := from.Declaration(); declaration != nil && declaration.Name() != nil && load.IsNodeLibrary(ast.GetSourceFileOfNode(declaration)) {
+	if declaration := from.Declaration(); declaration != nil &&
+		declaration.Name() != nil &&
+		load.IsNodeLibrary(ast.GetSourceFileOfNode(declaration)) {
 		// By the declaration's own name: setTimeout's symbol also holds its __promisify__ namespace.
-		name := map[string]string{"setTimeout": nodeSetTimeoutName, "clearTimeout": nodeClearTimeoutName}[declaration.Name().Text()]
+		name := map[string]string{
+			"setTimeout":   nodeSetTimeoutName,
+			"clearTimeout": nodeClearTimeoutName,
+		}[declaration.Name().Text()]
 		if name != "" && l.nodeTimerView(viewed, name) {
 			return false
 		}
@@ -1109,7 +1240,9 @@ func (l *lowering) restAdapterCallback(node *ast.Node) bool {
 		return false
 	}
 	signature := l.checker.GetResolvedSignature(call)
-	return l.isArrayType(l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(callee.AsPropertyAccessExpression().Expression))) && signature != nil && librarySignature(signature)
+	return l.isArrayType(
+		l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(callee.AsPropertyAccessExpression().Expression)),
+	) && signature != nil && librarySignature(signature)
 }
 
 // restHiddenPair is a pair restHiddenWithin has judged, at its polarity.
@@ -1143,7 +1276,8 @@ func (l *lowering) restHiddenWithin(from, to *checker.Type, flipped bool, visite
 			if member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull) != 0 {
 				continue
 			}
-			if side == from && l.restHiddenWithin(member, to, flipped, visited) || side == to && l.restHiddenWithin(from, member, flipped, visited) {
+			if side == from && l.restHiddenWithin(member, to, flipped, visited) ||
+				side == to && l.restHiddenWithin(from, member, flipped, visited) {
 				return true
 			}
 		}
@@ -1162,21 +1296,36 @@ func (l *lowering) restHiddenWithin(from, to *checker.Type, flipped bool, visite
 	case len(fromSignatures) > 0 && len(toSignatures) > 0:
 		for _, source := range fromSignatures {
 			for _, view := range toSignatures {
-				if flipped && l.restHiddenByView(view, source, from) || !flipped && l.restHiddenByView(source, view, to) {
+				if flipped && l.restHiddenByView(view, source, from) ||
+					!flipped && l.restHiddenByView(source, view, to) {
 					return true
 				}
 				sourceParameters, viewParameters := source.Parameters(), view.Parameters()
 				for index := 0; index < len(sourceParameters) && index < len(viewParameters); index++ {
-					if l.restHiddenWithin(l.checker.GetTypeOfSymbol(sourceParameters[index]), l.checker.GetTypeOfSymbol(viewParameters[index]), !flipped, visited) {
+					if l.restHiddenWithin(
+						l.checker.GetTypeOfSymbol(sourceParameters[index]),
+						l.checker.GetTypeOfSymbol(viewParameters[index]),
+						!flipped,
+						visited,
+					) {
 						return true
 					}
 				}
-				if l.restHiddenWithin(l.checker.GetReturnTypeOfSignature(source), l.checker.GetReturnTypeOfSignature(view), flipped, visited) {
+				if l.restHiddenWithin(
+					l.checker.GetReturnTypeOfSignature(source),
+					l.checker.GetReturnTypeOfSignature(view),
+					flipped,
+					visited,
+				) {
 					return true
 				}
 			}
 		}
-	case from.ObjectFlags()&checker.ObjectFlagsReference != 0 && to.ObjectFlags()&checker.ObjectFlagsReference != 0 && (l.isArrayType(from) || checker.IsTupleType(from) || l.isLibraryType(from, "Map", "ReadonlyMap", "Set", "ReadonlySet")):
+	case from.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		to.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		(l.isArrayType(from) ||
+			checker.IsTupleType(from) ||
+			l.isLibraryType(from, "Map", "ReadonlyMap", "Set", "ReadonlySet")):
 		fromArguments, toArguments := l.typeArguments(from), l.typeArguments(to)
 		for index := 0; index < len(fromArguments) && index < len(toArguments); index++ {
 			if l.restHiddenWithin(fromArguments[index], toArguments[index], flipped, visited) {
@@ -1192,7 +1341,12 @@ func (l *lowering) restHiddenWithin(from, to *checker.Type, flipped bool, visite
 				// function value is never let through this way, whatever types it was seen through.
 				continue
 			}
-			if l.restHiddenWithin(l.checker.GetTypeOfSymbol(inside), l.checker.GetTypeOfSymbol(viewed), flipped, visited) {
+			if l.restHiddenWithin(
+				l.checker.GetTypeOfSymbol(inside),
+				l.checker.GetTypeOfSymbol(viewed),
+				flipped,
+				visited,
+			) {
 				return true
 			}
 		}
@@ -1217,7 +1371,11 @@ func libraryDeclaredMethod(property *ast.Symbol) bool {
 // tupleSeenAsArray finds, in a value of type from seen as type to, the first tuple seen as an array:
 // at the top, or as an element, field, map key or value, parameter or result, all the way down as
 // sameKeeping walks. It returns the tuple's type and the array's, or nils.
-func (l *lowering) tupleSeenAsArray(from *checker.Type, to *checker.Type, visited map[[2]*checker.Type]bool) (*checker.Type, *checker.Type) {
+func (l *lowering) tupleSeenAsArray(
+	from *checker.Type,
+	to *checker.Type,
+	visited map[[2]*checker.Type]bool,
+) (*checker.Type, *checker.Type) {
 	from, to = l.present(from), l.present(to)
 	if from == nil || to == nil || from == to || visited[[2]*checker.Type{from, to}] {
 		return nil, nil
@@ -1236,12 +1394,24 @@ func (l *lowering) tupleSeenAsArray(from *checker.Type, to *checker.Type, visite
 			toParameters = nil
 		}
 		for index := 0; index < len(fromParameters) && index < len(toParameters); index++ {
-			if tuple, array := l.tupleSeenAsArray(l.checker.GetTypeOfSymbol(toParameters[index]), l.checker.GetTypeOfSymbol(fromParameters[index]), visited); tuple != nil {
+			if tuple, array := l.tupleSeenAsArray(
+				l.checker.GetTypeOfSymbol(toParameters[index]),
+				l.checker.GetTypeOfSymbol(fromParameters[index]),
+				visited,
+			); tuple != nil {
 				return tuple, array
 			}
 		}
-		return l.tupleSeenAsArray(l.checker.GetReturnTypeOfSignature(fromSignatures[0]), l.checker.GetReturnTypeOfSignature(toSignatures[0]), visited)
-	case from.ObjectFlags()&checker.ObjectFlagsReference != 0 && to.ObjectFlags()&checker.ObjectFlagsReference != 0 && (l.isArrayType(from) || checker.IsTupleType(from) || l.isLibraryType(from, "Map", "ReadonlyMap", "Set", "ReadonlySet")):
+		return l.tupleSeenAsArray(
+			l.checker.GetReturnTypeOfSignature(fromSignatures[0]),
+			l.checker.GetReturnTypeOfSignature(toSignatures[0]),
+			visited,
+		)
+	case from.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		to.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		(l.isArrayType(from) ||
+			checker.IsTupleType(from) ||
+			l.isLibraryType(from, "Map", "ReadonlyMap", "Set", "ReadonlySet")):
 		fromArguments, toArguments := l.typeArguments(from), l.typeArguments(to)
 		if checker.IsTupleType(from) && l.isArrayType(to) {
 			return from, to
@@ -1257,7 +1427,11 @@ func (l *lowering) tupleSeenAsArray(from *checker.Type, to *checker.Type, visite
 				continue
 			}
 			if inside := l.checker.GetPropertyOfType(from, viewed.Name); inside != nil {
-				if tuple, array := l.tupleSeenAsArray(l.checker.GetTypeOfSymbol(inside), l.checker.GetTypeOfSymbol(viewed), visited); tuple != nil {
+				if tuple, array := l.tupleSeenAsArray(
+					l.checker.GetTypeOfSymbol(inside),
+					l.checker.GetTypeOfSymbol(viewed),
+					visited,
+				); tuple != nil {
 					return tuple, array
 				}
 			}
@@ -1351,7 +1525,10 @@ func (l *lowering) weakTarget(proven *checker.Type) *checker.Type {
 	var target *checker.Type
 	branded := false
 	for _, member := range proven.Types() {
-		if symbol := member.Symbol(); symbol != nil && symbol.Name == "WeakBrand" && len(symbol.Declarations) > 0 && load.IsPrelude(ast.GetSourceFileOfNode(symbol.Declarations[0])) {
+		if symbol := member.Symbol(); symbol != nil &&
+			symbol.Name == "WeakBrand" &&
+			len(symbol.Declarations) > 0 &&
+			load.IsPrelude(ast.GetSourceFileOfNode(symbol.Declarations[0])) {
 			branded = true
 		} else if target == nil {
 			target = member
@@ -1368,49 +1545,49 @@ func (l *lowering) weakTarget(proven *checker.Type) *checker.Type {
 // value lowers a value, as expression does, but leaves a Weak as it's kept.
 func (l *lowering) value(node *ast.Node) (ir.Expression, error) {
 	l.inspectorRecordBuiltUse(node)
-	if value, handled, err := l.inspectorDoomedValue(node); handled {
-		return value, err
+	if value, handled, inspectorDoomedValueError := l.inspectorDoomedValue(node); handled {
+		return value, inspectorDoomedValueError
 	}
 	if identity := l.enumNeverIdentity(node, map[*ast.Node]bool{}); identity != nil {
-		if err := l.enumNeverReadGap(node); err != nil {
-			return nil, err
+		if enumNeverReadGapError := l.enumNeverReadGap(node); enumNeverReadGapError != nil {
+			return nil, enumNeverReadGapError
 		}
-		value, err := l.enumNeverValue(node)
-		if err != nil {
-			return nil, err
+		value, enumNeverValueError := l.enumNeverValue(node)
+		if enumNeverValueError != nil {
+			return nil, enumNeverValueError
 		}
 		return l.enumNeverCheck(node, value, identity), nil
 	}
-	making, err := l.neverRead(node)
-	if err != nil {
-		return nil, err
+	making, neverReadError := l.neverRead(node)
+	if neverReadError != nil {
+		return nil, neverReadError
 	}
 	if making != nil {
-		evaluated, err := l.neverReadEvaluated(node)
-		if err != nil {
-			return nil, err
+		evaluated, neverReadEvaluatedError := l.neverReadEvaluated(node)
+		if neverReadEvaluatedError != nil {
+			return nil, neverReadEvaluatedError
 		}
 		return l.neverReadTrap(node, evaluated, making), nil
 	}
-	value, err := l.enumNeverValue(node)
-	if err != nil {
-		return nil, err
+	value, enumNeverValueError := l.enumNeverValue(node)
+	if enumNeverValueError != nil {
+		return nil, enumNeverValueError
 	}
 	// A relation rule 3300 let cross as a checked view (rulings.md:72) is viewed here, every time node is
 	// lowered, where a cast's structural view sits relative to programAllocation and graphAllocation.
-	value, err = l.relationViewValue(node, value)
-	if err != nil {
-		return nil, err
+	value, relationViewValueError := l.relationViewValue(node, value)
+	if relationViewValueError != nil {
+		return nil, relationViewValueError
 	}
 	return l.programAllocation(node, value)
 }
 
 func (l *lowering) enumNeverValue(node *ast.Node) (ir.Expression, error) {
-	if value, known, err := l.processValue(node); known {
-		return value, err
+	if value, known, processValueError := l.processValue(node); known {
+		return value, processValueError
 	}
-	if value, known, err := l.nodeFSDirectoryValue(node); known {
-		return value, err
+	if value, known, nodeFsDirectoryValueError := l.nodeFSDirectoryValue(node); known {
+		return value, nodeFsDirectoryValueError
 	}
 	node = ast.SkipParentheses(node)
 	// An optional chain longer than one step runs its steps under one guard (optional_chain.go), which
@@ -1426,41 +1603,41 @@ func (l *lowering) enumNeverValue(node *ast.Node) (ir.Expression, error) {
 func (l *lowering) unparenthesizedValue(node *ast.Node) (ir.Expression, error) {
 	// Ruling 17's admitted dispatch: fn's presence tests and calls read the kind its declaration held, and never fn,
 	// which holds no value (dispatch_lower.go).
-	if value, handled, err := l.dispatchValue(node); handled {
-		return value, err
+	if value, handled, dispatchValueError := l.dispatchValue(node); handled {
+		return value, dispatchValueError
 	}
-	if value, handled, err := l.functionObservation(node); handled {
-		return value, err
+	if value, handled, functionObservationError := l.functionObservation(node); handled {
+		return value, functionObservationError
 	}
-	if value, handled, err := l.mergedComputedRead(node); handled {
-		return value, err
+	if value, handled, mergedComputedReadError := l.mergedComputedRead(node); handled {
+		return value, mergedComputedReadError
 	}
-	if member, handled, err := l.phantomMember(node); handled {
-		return member, err
+	if member, handled, phantomMemberError := l.phantomMember(node); handled {
+		return member, phantomMemberError
 	}
-	if value, handled, err := l.typedArrayExpression(node); handled {
-		return value, err
+	if value, handled, typedArrayExpressionError := l.typedArrayExpression(node); handled {
+		return value, typedArrayExpressionError
 	}
-	if value, known, err := l.nodeRealpathValue(node); known {
-		return value, err
+	if value, known, nodeRealpathValueError := l.nodeRealpathValue(node); known {
+		return value, nodeRealpathValueError
 	}
-	if value, known, err := l.nodeTimerValue(node); known {
-		return value, err
+	if value, known, nodeTimerValueError := l.nodeTimerValue(node); known {
+		return value, nodeTimerValueError
 	}
-	if value, known, err := l.namespaceExpression(node); known {
-		return value, err
+	if value, known, namespaceExpressionError := l.namespaceExpression(node); known {
+		return value, namespaceExpressionError
 	}
-	if value, known, err := l.libraryMethodValue(node); known {
-		return value, err
+	if value, known, libraryMethodValueError := l.libraryMethodValue(node); known {
+		return value, libraryMethodValueError
 	}
 	if l.isArgumentsLength(node) {
 		return l.readArgumentsCount(), nil
 	}
-	if value, known, err := l.enumExpression(node); known {
-		return value, err
+	if value, known, enumExpressionError := l.enumExpression(node); known {
+		return value, enumExpressionError
 	}
-	if value, handled, err := l.recordExpression(node); handled {
-		return value, err
+	if value, handled, recordExpressionError := l.recordExpression(node); handled {
+		return value, recordExpressionError
 	}
 	if observed, known := l.libraryArrayObservation(node); known {
 		return observed, nil
@@ -1491,16 +1668,20 @@ func (l *lowering) unparenthesizedValue(node *ast.Node) (ir.Expression, error) {
 		if row, _ := l.hostBindingOf(node); row != nil {
 			// hostBindingRefusal admits only a typeof or a read its guard proves dead, and neither reaches here;
 			// a Provided row's read is processValue's, through its model (nodeProcessPath).
-			return nil, errors.New("lower: compiler bug: " + l.program.Where(node) + ": a read of the host binding " + row.Name + " reached lowering")
+			return nil, errors.New("lower: compiler bug: " +
+				l.program.Where(node) +
+				": a read of the host binding " +
+				row.Name +
+				" reached lowering")
 		}
-		if value, known, err := l.libraryGlobalValue(node); known {
-			return value, err
+		if value, known, libraryGlobalValueError := l.libraryGlobalValue(node); known {
+			return value, libraryGlobalValueError
 		}
 		if value, handled := l.staticClassRead(node); handled {
 			return value, nil
 		}
-		if value, handled, err := l.nestedReference(node); handled {
-			return value, err
+		if value, handled, nestedReferenceError := l.nestedReference(node); handled {
+			return value, nestedReferenceError
 		}
 		local, isLocal := l.local(node)
 		if !isLocal && node.Text() == "undefined" {
@@ -1517,14 +1698,17 @@ func (l *lowering) unparenthesizedValue(node *ast.Node) (ir.Expression, error) {
 			// identifier reads as values, so every value read of such a function comes here, and its
 			// direct calls never do. A marker is the set as a value, so an overload set with an unserved
 			// overload stops here in its whole set's words (#4czdn4q).
-			if err := l.callbackOverloadSetStop(node, l.symbol(node)); err != nil {
-				return nil, err
+			if callbackOverloadSetStopError := l.callbackOverloadSetStop(
+				node,
+				l.symbol(node),
+			); callbackOverloadSetStopError != nil {
+				return nil, callbackOverloadSetStopError
 			}
 			return l.neverRestMarker(node, l.symbol(node)), nil
 		}
 		if function, isFunction := l.functions[l.symbol(node)]; !isLocal && isFunction {
-			if err := l.signatureTrap(node, l.symbol(node)); err != nil {
-				return nil, err
+			if signatureTrapError := l.signatureTrap(node, l.symbol(node)); signatureTrapError != nil {
+				return nil, signatureTrapError
 			}
 			return l.functionValue(node, function)
 		}
@@ -1536,25 +1720,32 @@ func (l *lowering) unparenthesizedValue(node *ast.Node) (ir.Expression, error) {
 			return l.genericFunctionValue(node, declaration)
 		}
 		if !isLocal && l.isLibraryGlobal(node, "String") {
-			return nil, l.notYet(node, "reading String as a first-class constructor (its any-typed call signature, construction and static members need an intrinsic value representation)")
+			return nil, l.notYet(
+				node,
+				"reading String as a first-class constructor (its any-typed call signature, construction and static members need an intrinsic value representation)",
+			)
 		}
 		if !isLocal {
 			return nil, l.notYet(node, "reading "+node.Text())
 		}
-		read, err := l.localRead(node, local)
-		if err != nil {
-			return nil, err
+		read, localReadError := l.localRead(node, local)
+		if localReadError != nil {
+			return nil, localReadError
 		}
 		// A predicate parameter passed where the program takes a narrowing predicate is passed as its
 		// checked closure (predicate_parameter_value.go, #jqf1drp).
 		return l.checkedPredicateParameterValue(node, read)
 	case ast.KindVoidExpression:
-		operand, err := l.discardedValue(node.AsVoidExpression().Expression)
-		if err != nil {
-			return nil, err
+		operand, discardedValueError := l.discardedValue(node.AsVoidExpression().Expression)
+		if discardedValueError != nil {
+			return nil, discardedValueError
 		}
 		if operand.Type() == ir.Promise {
-			return nil, &Refused{Where: l.program.Where(node), What: "an unawaited async task through the void operator", Fix: "await the call or keep its Promise"}
+			return nil, &Refused{
+				Where: l.program.Where(node),
+				What:  "an unawaited async task through the void operator",
+				Fix:   "await the call or keep its Promise",
+			}
 		}
 		return ir.Void{Value: operand}, nil
 	case ast.KindPrefixUnaryExpression:
@@ -1562,8 +1753,8 @@ func (l *lowering) unparenthesizedValue(node *ast.Node) (ir.Expression, error) {
 	case ast.KindPostfixUnaryExpression:
 		return l.postfix(node)
 	case ast.KindTypeOfExpression:
-		if value, handled, err := l.hostBindingTypeOf(node); handled {
-			return value, err
+		if value, handled, hostBindingTypeOfError := l.hostBindingTypeOf(node); handled {
+			return value, hostBindingTypeOfError
 		}
 		if l.isLibraryGlobal(node.AsTypeOfExpression().Expression, "Number") {
 			return ir.StringConstant{Index: l.constant("function")}, nil
@@ -1571,12 +1762,12 @@ func (l *lowering) unparenthesizedValue(node *ast.Node) (ir.Expression, error) {
 		if value, intrinsic := l.stringTypeOf(node); intrinsic {
 			return value, nil
 		}
-		if value, handled, err := l.methodPresenceTypeOf(node); handled {
-			return value, err
+		if value, handled, methodPresenceTypeOfError := l.methodPresenceTypeOf(node); handled {
+			return value, methodPresenceTypeOfError
 		}
-		operand, err := l.expression(node.AsTypeOfExpression().Expression)
-		if err != nil {
-			return nil, err
+		operand, expressionError := l.expression(node.AsTypeOfExpression().Expression)
+		if expressionError != nil {
+			return nil, expressionError
 		}
 		written := node.AsTypeOfExpression().Expression
 		null := l.typeOfNull(written)
@@ -1594,7 +1785,8 @@ func (l *lowering) unparenthesizedValue(node *ast.Node) (ir.Expression, error) {
 		return ir.TypeOf{Value: operand, Null: null}, nil
 	case ast.KindBinaryExpression:
 		binary := node.AsBinaryExpression()
-		if _, compound := compoundAssignments[binary.OperatorToken.Kind]; compound || binary.OperatorToken.Kind == ast.KindEqualsToken {
+		if _, compound := compoundAssignments[binary.OperatorToken.Kind]; compound ||
+			binary.OperatorToken.Kind == ast.KindEqualsToken {
 			return l.assignmentValue(node)
 		}
 		if binary.OperatorToken.Kind == ast.KindCommaToken {
@@ -1610,7 +1802,8 @@ func (l *lowering) unparenthesizedValue(node *ast.Node) (ir.Expression, error) {
 			return l.coalesce(node)
 		}
 		// All arrays are truthy, including []; only undefined takes this fallback.
-		if binary.OperatorToken.Kind == ast.KindBarBarToken && l.arrayOrUndefined(l.checker.GetTypeAtLocation(binary.Left)) {
+		if binary.OperatorToken.Kind == ast.KindBarBarToken &&
+			l.arrayOrUndefined(l.checker.GetTypeAtLocation(binary.Left)) {
 			return l.coalesce(node)
 		}
 		if binary.OperatorToken.Kind == ast.KindInstanceOfKeyword {
@@ -1619,30 +1812,33 @@ func (l *lowering) unparenthesizedValue(node *ast.Node) (ir.Expression, error) {
 			}
 			return l.classInstanceOf(node)
 		}
-		if value, handled, err := l.hostBindingAnd(node); handled {
-			return value, err
+		if value, handled, hostBindingAndError := l.hostBindingAnd(node); handled {
+			return value, hostBindingAndError
 		}
-		if value, handled, err := l.methodPresenceAndRight(node); handled {
-			return value, err
+		if value, handled, methodPresenceAndRightError := l.methodPresenceAndRight(node); handled {
+			return value, methodPresenceAndRightError
 		}
-		if value, handled, err := l.methodPresenceAnd(node); handled {
-			return value, err
+		if value, handled, methodPresenceAndError := l.methodPresenceAnd(node); handled {
+			return value, methodPresenceAndError
 		}
-		if value, handled, err := l.viewFieldDefined(node); handled {
-			return value, err
+		if value, handled, viewFieldDefinedError := l.viewFieldDefined(node); handled {
+			return value, viewFieldDefinedError
 		}
 		// A flow-narrowed never expression still reads its declared boolean slots.
 		// Only a live result needs a placeholder for a non-returning arm.
-		if (binary.OperatorToken.Kind == ast.KindBarBarToken || binary.OperatorToken.Kind == ast.KindAmpersandAmpersandToken) && l.isNever(binary.Right) && !l.isNever(node) {
+		if (binary.OperatorToken.Kind == ast.KindBarBarToken ||
+			binary.OperatorToken.Kind == ast.KindAmpersandAmpersandToken) &&
+			l.isNever(binary.Right) &&
+			!l.isNever(node) {
 			return l.logicalNever(node)
 		}
-		left, err := l.expression(binary.Left)
-		if err != nil {
-			return nil, err
+		left, expressionError := l.expression(binary.Left)
+		if expressionError != nil {
+			return nil, expressionError
 		}
-		right, err := l.expression(binary.Right)
-		if err != nil {
-			return nil, err
+		right, expressionError := l.expression(binary.Right)
+		if expressionError != nil {
+			return nil, expressionError
 		}
 		if binary.OperatorToken.Kind == ast.KindPlusToken {
 			left, right = l.spelled(binary.Left, left), l.spelled(binary.Right, right)
@@ -1666,16 +1862,18 @@ func (l *lowering) unparenthesizedValue(node *ast.Node) (ir.Expression, error) {
 		if l.isLibraryGlobal(node.AsNewExpression().Expression, "Promise") {
 			return nil, l.notYet(node, "Promise executors and pending-I/O cancellation")
 		}
-		if err := l.genericFunctionIdentityNew(node); err != nil {
-			return nil, err
+		if genericFunctionIdentityNewError := l.genericFunctionIdentityNew(
+			node,
+		); genericFunctionIdentityNewError != nil {
+			return nil, genericFunctionIdentityNewError
 		}
 		return l.newExpression(node)
 	case ast.KindThisKeyword:
 		if l.this < 0 {
 			return nil, l.notYet(node, "this outside a method")
 		}
-		if err := l.useOfThis(node); err != nil {
-			return nil, err
+		if useOfThisError := l.useOfThis(node); useOfThisError != nil {
+			return nil, useOfThisError
 		}
 		l.touch(l.this)
 		return ir.Read{Local: l.this, Of: ir.Object}, nil
@@ -1687,8 +1885,12 @@ func (l *lowering) unparenthesizedValue(node *ast.Node) (ir.Expression, error) {
 		return l.cast(node)
 	case ast.KindSatisfiesExpression:
 		satisfies := node.AsSatisfiesExpression()
-		if err := l.provenRelation(node, satisfies.Expression, l.checker.GetTypeAtLocation(satisfies.Type)); err != nil {
-			return nil, err
+		if provenRelationError := l.provenRelation(
+			node,
+			satisfies.Expression,
+			l.checker.GetTypeAtLocation(satisfies.Type),
+		); provenRelationError != nil {
+			return nil, provenRelationError
 		}
 		return l.expression(satisfies.Expression)
 	case ast.KindFunctionExpression:
@@ -1697,42 +1899,44 @@ func (l *lowering) unparenthesizedValue(node *ast.Node) (ir.Expression, error) {
 		// A yield's result is what next(x) sends in, which isn't built (#qk8rztp S5).
 		return nil, l.generatorNotYet(node, "using a yield's result as a value")
 	case ast.KindCallExpression:
-		if value, handled, err := l.functionBind(node); handled {
-			return value, err
+		if value, handled, functionBindError := l.functionBind(node); handled {
+			return value, functionBindError
 		}
-		if value, handled, err := l.hostMemberValueCallThrough(node); handled {
-			if err == nil && value.Type() == 0 {
+		if value, handled, hostMemberValueCallThroughError := l.hostMemberValueCallThrough(node); handled {
+			if hostMemberValueCallThroughError == nil && value.Type() == 0 {
 				return ir.Effects{Body: []ir.Statement{ir.Evaluate{Value: value}}, Result: ir.Undefined{}}, nil
 			}
-			return value, err
+			return value, hostMemberValueCallThroughError
 		}
-		if value, handled, err := l.promiseValue(node); handled {
-			return value, err
+		if value, handled, promiseValueError := l.promiseValue(node); handled {
+			return value, promiseValueError
 		}
-		if err := l.genericFunctionIdentityCall(node); err != nil {
-			return nil, err
+		if genericFunctionIdentityCallError := l.genericFunctionIdentityCall(
+			node,
+		); genericFunctionIdentityCallError != nil {
+			return nil, genericFunctionIdentityCallError
 		}
-		if value, known, err := l.optionalIntrinsic(node); known {
-			return value, err
+		if value, known, optionalIntrinsicError := l.optionalIntrinsic(node); known {
+			return value, optionalIntrinsicError
 		}
-		if optional, handled, err := l.optionalMethodCall(node); handled {
-			if err != nil {
-				return nil, err
+		if optional, handled, optionalMethodCallError := l.optionalMethodCall(node); handled {
+			if optionalMethodCallError != nil {
+				return nil, optionalMethodCallError
 			}
 			return optional.value(), nil
 		}
-		if err := l.optionalCall(node); err != nil {
-			return nil, err
+		if optionalCallError := l.optionalCall(node); optionalCallError != nil {
+			return nil, optionalCallError
 		}
-		if lowered, isBuiltin, err := l.builtin(node); isBuiltin {
-			if err == nil && lowered.Type() == 0 {
+		if lowered, isBuiltin, builtinError := l.builtin(node); isBuiltin {
+			if builtinError == nil && lowered.Type() == 0 {
 				return ir.Effects{Body: []ir.Statement{ir.Evaluate{Value: lowered}}, Result: ir.Undefined{}}, nil
 			}
-			return lowered, err
+			return lowered, builtinError
 		}
-		call, err := l.callOrMethod(node)
-		if err != nil {
-			return nil, err
+		call, callOrMethodError := l.callOrMethod(node)
+		if callOrMethodError != nil {
+			return nil, callOrMethodError
 		}
 		if call.Type() == 0 {
 			return ir.Effects{Body: []ir.Statement{ir.Evaluate{Value: call}}, Result: ir.Undefined{}}, nil
@@ -1784,7 +1988,9 @@ func fit(value ir.Expression, to ir.Type) ir.Expression {
 func (l *lowering) numericLiteral(node *ast.Node) (ir.Expression, error) {
 	literal := l.checker.GetTypeAtLocation(node)
 	if literal.Flags()&checker.TypeFlagsNumberLiteral == 0 {
-		return nil, errors.New("lower: " + l.program.Where(node) + ": the checker gave a numeric literal a type that isn't a number literal")
+		return nil, errors.New("lower: " +
+			l.program.Where(node) +
+			": the checker gave a numeric literal a type that isn't a number literal")
 	}
 	value := reflect.ValueOf(literal.AsLiteralType().Value())
 	if value.Kind() != reflect.Float64 {
@@ -1798,10 +2004,12 @@ func (l *lowering) prefix(node *ast.Node) (ir.Expression, error) {
 	if prefix.Operator == ast.KindPlusPlusToken || prefix.Operator == ast.KindMinusMinusToken {
 		return l.updateValue(node, prefix.Operand, "prefix")
 	}
-	if prefix.Operator == ast.KindPlusToken || prefix.Operator == ast.KindMinusToken || prefix.Operator == ast.KindTildeToken {
-		operand, err := l.libraryNumber(prefix.Operand)
-		if err != nil {
-			return nil, err
+	if prefix.Operator == ast.KindPlusToken ||
+		prefix.Operator == ast.KindMinusToken ||
+		prefix.Operator == ast.KindTildeToken {
+		operand, libraryNumberError := l.libraryNumber(prefix.Operand)
+		if libraryNumberError != nil {
+			return nil, libraryNumberError
 		}
 		operator := ir.Plus
 		if prefix.Operator == ast.KindMinusToken {
@@ -1813,13 +2021,13 @@ func (l *lowering) prefix(node *ast.Node) (ir.Expression, error) {
 		return ir.Unary{Operator: operator, Operand: operand}, nil
 	}
 	if prefix.Operator == ast.KindExclamationToken {
-		if negated, handled, err := l.methodPresenceNot(prefix.Operand); handled {
-			return negated, err
+		if negated, handled, methodPresenceNotError := l.methodPresenceNot(prefix.Operand); handled {
+			return negated, methodPresenceNotError
 		}
 	}
-	operand, err := l.expression(prefix.Operand)
-	if err != nil {
-		return nil, err
+	operand, expressionError := l.expression(prefix.Operand)
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	if prefix.Operator == ast.KindExclamationToken {
 		return ir.Unary{Operator: ir.Not, Operand: censusCondition(operand)}, nil
@@ -1854,13 +2062,21 @@ var comparisons = map[ast.Kind]ir.Operator{
 }
 
 // combine lowers a binary operator on two lowered operands.
-func (l *lowering) combine(node *ast.Node, operator ast.Kind, left ir.Expression, right ir.Expression) (ir.Expression, error) {
-	if (operator == ast.KindEqualsEqualsToken || operator == ast.KindExclamationEqualsToken) && l.placeholderNullishTest(node) {
+func (l *lowering) combine(
+	node *ast.Node,
+	operator ast.Kind,
+	left ir.Expression,
+	right ir.Expression,
+) (ir.Expression, error) {
+	if (operator == ast.KindEqualsEqualsToken || operator == ast.KindExclamationEqualsToken) &&
+		l.placeholderNullishTest(node) {
 		value := left
 		if _, isNull := left.(ir.Null); isNull {
 			value = right
 		}
-		test := ir.Expression(ir.Binary{Operator: ir.Or, Left: ir.IsNull{Value: value}, Right: ir.IsUndefined{Value: value}})
+		test := ir.Expression(
+			ir.Binary{Operator: ir.Or, Left: ir.IsNull{Value: value}, Right: ir.IsUndefined{Value: value}},
+		)
 		if _, simple := value.(ir.Read); !simple {
 			// Hold effectful receivers once before testing both nullish tags.
 			b := l.libraryArrayBuilder([]ir.Expression{value})
@@ -1880,7 +2096,10 @@ func (l *lowering) combine(node *ast.Node, operator ast.Kind, left ir.Expression
 	if operator == ast.KindPlusToken && (left.Type() == ir.String || right.Type() == ir.String) {
 		left, right = l.concatenated(left), l.concatenated(right)
 		if node.Kind == ast.KindBinaryExpression && node.AsBinaryExpression().OperatorToken.Kind == ast.KindPlusToken {
-			left, right = l.addedUnion(node.AsBinaryExpression().Left, left), l.addedUnion(node.AsBinaryExpression().Right, right)
+			left, right = l.addedUnion(
+				node.AsBinaryExpression().Left,
+				left,
+			), l.addedUnion(node.AsBinaryExpression().Right, right)
 		}
 	}
 	if operator == ast.KindPlusToken && both(ir.String) {
@@ -1911,7 +2130,10 @@ func (l *lowering) combine(node *ast.Node, operator ast.Kind, left ir.Expression
 			if leftNull {
 				operand = node.AsBinaryExpression().Right
 			}
-			test := ir.Expression(ir.IsNull{Value: value, AlwaysFalse: value.Type() != ir.Union && !l.includesNull(l.checker.GetTypeAtLocation(operand))})
+			test := ir.Expression(ir.IsNull{
+				Value:       value,
+				AlwaysFalse: value.Type() != ir.Union && !l.includesNull(l.checker.GetTypeAtLocation(operand)),
+			})
 			if operator == ast.KindExclamationEqualsEqualsToken {
 				test = ir.Unary{Operator: ir.Not, Operand: test}
 			}
@@ -1947,7 +2169,8 @@ func (l *lowering) combine(node *ast.Node, operator ast.Kind, left ir.Expression
 			return test, nil
 		}
 	}
-	if (operator == ast.KindEqualsEqualsEqualsToken || operator == ast.KindExclamationEqualsEqualsToken) && left.Type() != right.Type() {
+	if (operator == ast.KindEqualsEqualsEqualsToken || operator == ast.KindExclamationEqualsEqualsToken) &&
+		left.Type() != right.Type() {
 		// A pair against what it holds, or against another pair: each made a pair, and compared as one.
 		if pair := left.Type(); pair.IsMaybe() && right.Type() == pair.Present() {
 			right = fit(right, pair)
@@ -1958,9 +2181,16 @@ func (l *lowering) combine(node *ast.Node, operator ast.Kind, left ir.Expression
 			left, right = fit(left, ir.Union), fit(right, ir.Union)
 		}
 	}
-	if (operator == ast.KindEqualsEqualsEqualsToken || operator == ast.KindExclamationEqualsEqualsToken) && left.Type() == right.Type() {
-		if (l.functionIdentityType(l.checker.GetTypeAtLocation(node.AsBinaryExpression().Left)) || l.functionIdentityType(l.checker.GetTypeAtLocation(node.AsBinaryExpression().Right))) && l.hasGenericFunctionValues() {
-			return nil, l.notYet(node, "function identity comparison in a program with specialized generic function values")
+	if (operator == ast.KindEqualsEqualsEqualsToken || operator == ast.KindExclamationEqualsEqualsToken) &&
+		left.Type() == right.Type() {
+		if (l.functionIdentityType(l.checker.GetTypeAtLocation(node.AsBinaryExpression().Left)) ||
+			l.functionIdentityType(
+				l.checker.GetTypeAtLocation(node.AsBinaryExpression().Right),
+			)) && l.hasGenericFunctionValues() {
+			return nil, l.notYet(
+				node,
+				"function identity comparison in a program with specialized generic function values",
+			)
 		}
 		lowered := ir.Equal
 		if operator == ast.KindExclamationEqualsEqualsToken {
@@ -1973,11 +2203,17 @@ func (l *lowering) combine(node *ast.Node, operator ast.Kind, left ir.Expression
 	}
 	if operator == ast.KindAmpersandAmpersandToken || operator == ast.KindBarBarToken {
 		if !both(ir.Boolean) {
-			of, err := l.typeOf(node)
-			if err != nil {
-				return nil, err
+			of, typeOfError := l.typeOf(node)
+			if typeOfError != nil {
+				return nil, typeOfError
 			}
-			if from := left.Type(); from.IsReference() && from != ir.String && from != ir.Union && from != ir.Weak && of != from && of != ir.Union && !of.IsMaybe() {
+			if from := left.Type(); from.IsReference() &&
+				from != ir.String &&
+				from != ir.Union &&
+				from != ir.Weak &&
+				of != from &&
+				of != ir.Union &&
+				!of.IsMaybe() {
 				// An object, array, Map or record is falsy only when it's missing, and a bare pointer to
 				// one is never null (one | null is boxed as a union). So left && x is x where the left
 				// is present and undefined where it isn't, which a reference result holds as its null
@@ -1987,30 +2223,60 @@ func (l *lowering) combine(node *ast.Node, operator ast.Kind, left ir.Expression
 				// read as 0 or false. || would keep the left itself, which the result can't hold.
 				leftNode := node.AsBinaryExpression().Left
 				if operator == ast.KindAmpersandAmpersandToken && of.IsReference() && of != ir.Weak {
-					return ir.Conditional{Condition: ir.Truthy{Value: left}, WhenTrue: fit(right, of), WhenNot: ir.Undefined{Of: of}, Of: of}, nil
+					return ir.Conditional{
+						Condition: ir.Truthy{Value: left},
+						WhenTrue:  fit(right, of),
+						WhenNot:   ir.Undefined{Of: of},
+						Of:        of,
+					}, nil
 				}
-				if operator == ast.KindAmpersandAmpersandToken && (of == ir.Number || of == ir.Boolean) && !l.mayBeUndefined(leftNode) && !l.includesNull(l.checker.GetTypeAtLocation(leftNode)) {
+				if operator == ast.KindAmpersandAmpersandToken &&
+					(of == ir.Number || of == ir.Boolean) &&
+					!l.mayBeUndefined(leftNode) &&
+					!l.includesNull(l.checker.GetTypeAtLocation(leftNode)) {
 					var unreachable ir.Expression = ir.NumberConstant{}
 					if of == ir.Boolean {
 						unreachable = ir.BooleanConstant{}
 					}
-					stop := ir.Panic{Message: ir.StringConstant{Index: l.constant("compiler bug: a left of && proven present was missing")}}
-					return ir.Conditional{Condition: ir.Truthy{Value: left}, WhenTrue: fit(right, of), WhenNot: ir.Effects{Body: []ir.Statement{stop}, Result: unreachable}, Of: of}, nil
+					stop := ir.Panic{Message: ir.StringConstant{
+						Index: l.constant("compiler bug: a left of && proven present was missing"),
+					}}
+					return ir.Conditional{
+						Condition: ir.Truthy{Value: left},
+						WhenTrue:  fit(right, of),
+						WhenNot:   ir.Effects{Body: []ir.Statement{stop}, Result: unreachable},
+						Of:        of,
+					}, nil
 				}
-				return nil, l.notYet(node, "a logical "+typeName(from)+" operand converted to "+typeName(of)+" without a proven result representation")
+				return nil, l.notYet(node, "a logical "+
+					typeName(from)+
+					" operand converted to "+
+					typeName(of)+
+					" without a proven result representation")
 			}
 			if left.Type() == ir.String && of != ir.String && of != ir.Union {
 				// A falsy string is "" (or undefined), which only a string or a union result can hold.
 				// The checker types string && x as x alone where a brand hides the string's falsy part
 				// (tsc's __String), so Node's "" would reach a slot that can't say it.
-				return nil, l.notYet(node, "a logical string operand converted to "+typeName(of)+", whose falsy \"\" the result can't hold")
+				return nil, l.notYet(
+					node,
+					"a logical string operand converted to "+typeName(of)+", whose falsy \"\" the result can't hold",
+				)
 			}
 			if operator == ast.KindAmpersandAmpersandToken && of == ir.Union {
-				if missing, err := l.logicalNullLeft(node.AsBinaryExpression().Left, left); missing != nil || err != nil {
-					if err != nil {
-						return nil, err
+				if missing, logicalNullLeftError := l.logicalNullLeft(
+					node.AsBinaryExpression().Left,
+					left,
+				); missing != nil || logicalNullLeftError != nil {
+					if logicalNullLeftError != nil {
+						return nil, logicalNullLeftError
 					}
-					return ir.Conditional{Condition: ir.Truthy{Value: left}, WhenTrue: fit(right, of), WhenNot: missing, Of: of}, nil
+					return ir.Conditional{
+						Condition: ir.Truthy{Value: left},
+						WhenTrue:  fit(right, of),
+						WhenNot:   missing,
+						Of:        of,
+					}, nil
 				}
 			}
 			fitted := fit(right, of)
@@ -2021,7 +2287,10 @@ func (l *lowering) combine(node *ast.Node, operator ast.Kind, left ir.Expression
 				// as it is (native's logicalValue), so any result it isn't held as would be C that clang
 				// refuses or, worse, one it converts silently: each stops here, named, before C. The left
 				// goes through the emitter's converted, which panics on a pair it has no rule for.
-				return nil, l.notYet(node, "a logical operand held as "+typeName(fitted.Type())+" where its result is held as "+typeName(of))
+				return nil, l.notYet(
+					node,
+					"a logical operand held as "+typeName(fitted.Type())+" where its result is held as "+typeName(of),
+				)
 			}
 			return ir.Logical{Left: left, Right: fitted, Of: of, KeepTruthy: operator == ast.KindBarBarToken}, nil
 		}
@@ -2076,8 +2345,12 @@ func (l *lowering) addedUnion(operand *ast.Node, value ir.Expression) ir.Express
 	if l.writable(observed) || l.dynamicScalarProperty(operand) {
 		return ir.UnionToString{Value: value}
 	}
-	nullish := l.includesUndefined(observed) || l.includesNull(observed) || l.typeOfNull(operand) || observed.Flags()&checker.TypeFlagsVoid != 0
-	if (dynamicObjectType(observed) || !nullish && l.addedObjectsConvert(observed, map[*checker.Type]bool{})) && l.programClassesConvert() {
+	nullish := l.includesUndefined(observed) ||
+		l.includesNull(observed) ||
+		l.typeOfNull(operand) ||
+		observed.Flags()&checker.TypeFlagsVoid != 0
+	if (dynamicObjectType(observed) || !nullish && l.addedObjectsConvert(observed, map[*checker.Type]bool{})) &&
+		l.programClassesConvert() {
 		return l.toDefaultHint(value)
 	}
 	return value
@@ -2125,7 +2398,8 @@ func (l *lowering) programClassesConvert() bool {
 	visit = func(node *ast.Node) bool {
 		if node.Kind == ast.KindObjectLiteralExpression {
 			for _, property := range node.AsObjectLiteralExpression().Properties.Nodes {
-				if (property.Kind == ast.KindGetAccessor || property.Kind == ast.KindSetAccessor) && !converts(property) {
+				if (property.Kind == ast.KindGetAccessor || property.Kind == ast.KindSetAccessor) &&
+					!converts(property) {
 					return true
 				}
 			}
@@ -2137,7 +2411,9 @@ func (l *lowering) programClassesConvert() bool {
 				}
 				if member.Kind == ast.KindConstructor {
 					for _, parameter := range member.Parameters() {
-						if ast.IsParameterPropertyDeclaration(parameter, member) && ast.IsIdentifier(parameter.Name()) && (parameter.Name().Text() == "toString" || parameter.Name().Text() == "valueOf") {
+						if ast.IsParameterPropertyDeclaration(parameter, member) &&
+							ast.IsIdentifier(parameter.Name()) &&
+							(parameter.Name().Text() == "toString" || parameter.Name().Text() == "valueOf") {
 							return true
 						}
 					}
@@ -2185,7 +2461,8 @@ func (l *lowering) addedObjectsConvert(proven *checker.Type, visited map[*checke
 	if l.isArrayType(proven) {
 		return l.concrete(l.elementTypeOfArray(proven)).Flags() == checker.TypeFlagsString
 	}
-	if len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) > 0 || len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) > 0 {
+	if len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) > 0 ||
+		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) > 0 {
 		return false
 	}
 	symbol := l.unbranded(proven).Symbol()
@@ -2206,7 +2483,8 @@ func (l *lowering) addedObjectsConvert(proven *checker.Type, visited map[*checke
 // spelled is a string as + and a template write it: one that may be missing (a null reference) is
 // written "undefined", as JavaScript writes it.
 func (l *lowering) spelled(node *ast.Node, value ir.Expression) ir.Expression {
-	if value.Type() != ir.String || !(l.includesUndefined(l.checker.GetTypeAtLocation(node)) || l.narrowedAway(ast.SkipParentheses(node))) {
+	if value.Type() != ir.String ||
+		!(l.includesUndefined(l.checker.GetTypeAtLocation(node)) || l.narrowedAway(ast.SkipParentheses(node))) {
 		return value
 	}
 	return ir.Coalesce{Value: value, Fallback: ir.StringConstant{Index: l.constant("undefined")}, Of: ir.String}
@@ -2220,9 +2498,9 @@ func (l *lowering) template(node *ast.Node) (ir.Expression, error) {
 		parts = append(parts, ir.StringConstant{Index: l.constant(head)})
 	}
 	for _, span := range template.TemplateSpans.Nodes {
-		value, err := l.expression(span.AsTemplateSpan().Expression)
-		if err != nil {
-			return nil, err
+		value, expressionError := l.expression(span.AsTemplateSpan().Expression)
+		if expressionError != nil {
+			return nil, expressionError
 		}
 		switch value.Type() {
 		case ir.Number:
@@ -2240,7 +2518,10 @@ func (l *lowering) template(node *ast.Node) (ir.Expression, error) {
 				// As String's: only an unknown or an object (stringConversion).
 				value = l.toStringHint(value)
 			default:
-				return nil, l.notYet(span, "a template interpolating a union with an object, an array, a map or a function in it")
+				return nil, l.notYet(
+					span,
+					"a template interpolating a union with an object, an array, a map or a function in it",
+				)
 			}
 		case ir.String:
 			value = l.spelled(span.AsTemplateSpan().Expression, value)
@@ -2249,13 +2530,20 @@ func (l *lowering) template(node *ast.Node) (ir.Expression, error) {
 			spelling := ""
 			if flags == checker.TypeFlagsNull {
 				spelling = "null"
-			} else if flags&(checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0 && flags & ^(checker.TypeFlagsUndefined|checker.TypeFlagsVoid) == 0 {
+			} else if flags&(checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0 &&
+				flags & ^(checker.TypeFlagsUndefined|checker.TypeFlagsVoid) == 0 {
 				spelling = "undefined"
 			}
 			if spelling == "" {
-				return nil, l.notYet(span, "a template interpolating an object, an array, a map, a function or undefined")
+				return nil, l.notYet(
+					span,
+					"a template interpolating an object, an array, a map, a function or undefined",
+				)
 			}
-			value = ir.Effects{Body: []ir.Statement{ir.Evaluate{Value: value}}, Result: ir.StringConstant{Index: l.constant(spelling)}}
+			value = ir.Effects{
+				Body:   []ir.Statement{ir.Evaluate{Value: value}},
+				Result: ir.StringConstant{Index: l.constant(spelling)},
+			}
 		}
 		parts = append(parts, value)
 		if literal := span.AsTemplateSpan().Literal.Text(); literal != "" {
@@ -2270,9 +2558,9 @@ func (l *lowering) conditional(node *ast.Node) (ir.Expression, error) {
 		return l.expression(branch)
 	}
 	conditional := node.AsConditionalExpression()
-	condition, err := l.condition(conditional.Condition)
-	if err != nil {
-		return nil, err
+	condition, conditionError := l.condition(conditional.Condition)
+	if conditionError != nil {
+		return nil, conditionError
 	}
 	if symbol := l.hostBindingGuard(conditional.Condition); symbol != nil {
 		return l.hostBindingConditional(node, condition, symbol)
@@ -2280,13 +2568,13 @@ func (l *lowering) conditional(node *ast.Node) (ir.Expression, error) {
 	if l.isNever(conditional.WhenTrue) || l.isNever(conditional.WhenFalse) {
 		return l.conditionalNever(node, condition)
 	}
-	whenTrue, err := l.expression(conditional.WhenTrue)
-	if err != nil {
-		return nil, err
+	whenTrue, expressionError := l.expression(conditional.WhenTrue)
+	if expressionError != nil {
+		return nil, expressionError
 	}
-	whenNot, err := l.expression(conditional.WhenFalse)
-	if err != nil {
-		return nil, err
+	whenNot, expressionError := l.expression(conditional.WhenFalse)
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	if whenTrue.Type() != whenNot.Type() && (l.acceptsUndefined(node) || l.placeholderAllowsUnset(node)) {
 		// A stale narrowing in either branch may still hold undefined. Keep that representation
@@ -2300,7 +2588,9 @@ func (l *lowering) conditional(node *ast.Node) (ir.Expression, error) {
 	if whenTrue.Type() != whenNot.Type() {
 		// flag ? 1 : undefined is number | undefined, and flag ? 1 : 'one' a union: each branch made
 		// one.
-		if of, err := l.typeOf(node); err == nil && (of.IsMaybe() || of == ir.Union || of.IsReference()) {
+		if of, typeOfError := l.typeOf(
+			node,
+		); typeOfError == nil && (of.IsMaybe() || of == ir.Union || of.IsReference()) {
 			whenTrue, whenNot = fit(whenTrue, of), fit(whenNot, of)
 		}
 	}
@@ -2315,8 +2605,12 @@ func (l *lowering) conditional(node *ast.Node) (ir.Expression, error) {
 		}
 		// flag ? {} : undefined in a record slot builds its literal as the record (recordLiteralElement),
 		// where the checker's own type for the whole is {} | undefined: the record is what it holds.
-		builtAsRecord := ast.SkipParentheses(presentNode).Kind == ast.KindObjectLiteralExpression && l.recordLiteralElement(ast.SkipParentheses(presentNode)) != nil
-		if of, err := l.typeOf(node); err == nil && trueUndefined != notUndefined && present.Type().IsReference() && (of == present.Type() || builtAsRecord) {
+		builtAsRecord := ast.SkipParentheses(presentNode).Kind == ast.KindObjectLiteralExpression &&
+			l.recordLiteralElement(ast.SkipParentheses(presentNode)) != nil
+		if of, typeOfError := l.typeOf(node); typeOfError == nil &&
+			trueUndefined != notUndefined &&
+			present.Type().IsReference() &&
+			(of == present.Type() || builtAsRecord) {
 			if builtAsRecord {
 				of = present.Type()
 			}
@@ -2389,8 +2683,8 @@ func boxedSlot(valueType ir.Type) bool {
 func (l *lowering) call(node *ast.Node) (ir.Expression, error) {
 	l.inspectorRecordBuiltUse(node)
 	l.noteOverloadCall(node)
-	if err := l.overloadCertificateCall(node); err != nil {
-		return nil, err
+	if overloadCertificateCallError := l.overloadCertificateCall(node); overloadCertificateCallError != nil {
+		return nil, overloadCertificateCallError
 	}
 	call := node.AsCallExpression()
 	callee := ast.SkipParentheses(call.Expression)
@@ -2401,7 +2695,10 @@ func (l *lowering) call(node *ast.Node) (ir.Expression, error) {
 		if l.iterableArgument(node) {
 			return l.iterableOfGenerator(node, function)
 		}
-		return nil, l.generatorNotYet(node, "whose generator is used other than by a for-of over its call or a call as a statement")
+		return nil, l.generatorNotYet(
+			node,
+			"whose generator is used other than by a for-of over its call or a call as a statement",
+		)
 	}
 	if generatorInPlace(callee) {
 		// A generator written in place and called (#qk8rztp S3b): its for-of and its call as a
@@ -2411,18 +2708,18 @@ func (l *lowering) call(node *ast.Node) (ir.Expression, error) {
 		if !l.iterableArgument(node) {
 			return nil, l.inPlaceNotYet(node)
 		}
-		function, err := l.inPlaceGenerator(callee)
-		if err != nil {
-			return nil, err
+		function, inPlaceGeneratorError := l.inPlaceGenerator(callee)
+		if inPlaceGeneratorError != nil {
+			return nil, inPlaceGeneratorError
 		}
 		return l.iterableOfGenerator(node, function)
 	}
 	if direct := l.nestedSibling(callee); direct >= 0 {
 		arguments := []ir.Expression{}
 		for _, argument := range call.Arguments.Nodes {
-			value, err := l.expression(argument)
-			if err != nil {
-				return nil, err
+			value, expressionError := l.expression(argument)
+			if expressionError != nil {
+				return nil, expressionError
 			}
 			position := len(arguments)
 			if position < len(l.result.Functions[direct].Parameters) {
@@ -2438,13 +2735,18 @@ func (l *lowering) call(node *ast.Node) (ir.Expression, error) {
 		}
 		// A nested overload set is called through its closure, so a narrow overload's result is checked
 		// here, as a direct call's is in censusOverloadResult.
-		return l.overloadResultCheck(node, ir.CallClosure{Closure: carrier, Direct: direct + 1, Arguments: arguments, Returns: l.result.Functions[direct].Returns})
+		return l.overloadResultCheck(node, ir.CallClosure{
+			Closure:   carrier,
+			Direct:    direct + 1,
+			Arguments: arguments,
+			Returns:   l.result.Functions[direct].Returns,
+		})
 	}
 	qualified := l.namespaceMember(callee)
 	if declaration, isGeneric := l.generics[l.symbol(callee)]; (ast.IsIdentifier(callee) || qualified) && isGeneric {
-		instance, err := l.instantiateFunction(node, declaration)
-		if err != nil {
-			return nil, err
+		instance, instantiateFunctionError := l.instantiateFunction(node, declaration)
+		if instantiateFunctionError != nil {
+			return nil, instantiateFunctionError
 		}
 		if l.result.Functions[instance].Generator {
 			// A generic generator's instance, called anywhere but by a consumer, stops as a
@@ -2453,31 +2755,38 @@ func (l *lowering) call(node *ast.Node) (ir.Expression, error) {
 			if l.iterableArgument(node) {
 				return l.iterableOfGenerator(node, instance)
 			}
-			return nil, l.generatorNotYet(node, "whose generator is used other than by a for-of over its call or a call as a statement")
+			return nil, l.generatorNotYet(
+				node,
+				"whose generator is used other than by a for-of over its call or a call as a statement",
+			)
 		}
 		if l.result.Functions[instance].Closure {
 			arguments := []ir.Expression{}
 			for position, argument := range call.Arguments.Nodes {
-				value, err := l.expression(argument)
-				if err != nil {
-					return nil, err
+				value, expressionError := l.expression(argument)
+				if expressionError != nil {
+					return nil, expressionError
 				}
 				if position < len(l.result.Functions[instance].Parameters) {
 					value = fit(value, l.result.Locals[l.result.Functions[instance].Parameters[position]].Type)
 				}
 				arguments = append(arguments, value)
 			}
-			value, err := l.overloadResultCheck(node, ir.CallClosure{Closure: ir.MakeClosure{Function: instance}, Arguments: arguments, Returns: l.result.Functions[instance].Returns})
-			if err != nil {
-				return nil, err
+			value, overloadResultCheckError := l.overloadResultCheck(node, ir.CallClosure{
+				Closure:   ir.MakeClosure{Function: instance},
+				Arguments: arguments,
+				Returns:   l.result.Functions[instance].Returns,
+			})
+			if overloadResultCheckError != nil {
+				return nil, overloadResultCheckError
 			}
 			return l.namespaceReadyCall(callee, value), nil
 		}
-		value, err := l.callFunction(call, instance)
-		if err == nil {
+		value, callFunctionError := l.callFunction(call, instance)
+		if callFunctionError == nil {
 			value = l.namespaceReadyCall(callee, value)
 		}
-		return value, err
+		return value, callFunctionError
 	}
 	function, isFunction := l.functions[l.symbol(callee)]
 	if (!ast.IsIdentifier(callee) && !qualified) || !isFunction {
@@ -2486,8 +2795,8 @@ func (l *lowering) call(node *ast.Node) (ir.Expression, error) {
 		}
 		return nil, l.notYet(node, "a call to "+describe(callee))
 	}
-	if err := l.signatureTrap(node, l.symbol(callee)); err != nil {
-		return nil, err
+	if signatureTrapError := l.signatureTrap(node, l.symbol(callee)); signatureTrapError != nil {
+		return nil, signatureTrapError
 	}
 	if l.result.Functions[function].Generator {
 		// The two consumers that keep a generator to themselves lower its call before this, and one
@@ -2496,82 +2805,101 @@ func (l *lowering) call(node *ast.Node) (ir.Expression, error) {
 		if l.iterableArgument(node) {
 			return l.iterableOfGenerator(node, function)
 		}
-		return nil, l.generatorNotYet(node, "whose generator is used other than by a for-of over its call or a call as a statement")
+		return nil, l.generatorNotYet(
+			node,
+			"whose generator is used other than by a for-of over its call or a call as a statement",
+		)
 	}
-	value, err := l.callFunction(call, function)
-	if err == nil {
+	value, callFunctionError := l.callFunction(call, function)
+	if callFunctionError == nil {
 		value = l.namespaceReadyCall(callee, value)
 	}
-	return value, err
+	return value, callFunctionError
 }
 
 // callFunction lowers a call's arguments, in order, and the call to function.
 func (l *lowering) callFunction(call *ast.CallExpression, function int) (ir.Expression, error) {
 	l.noteOverloadCall(call.AsNode())
-	if err := l.overloadCertificateCall(call.AsNode()); err != nil {
-		return nil, err
+	if overloadCertificateCallError := l.overloadCertificateCall(call.AsNode()); overloadCertificateCallError != nil {
+		return nil, overloadCertificateCallError
 	}
-	if err := l.checkNeverArguments(call, function); err != nil {
-		return nil, err
+	if checkNeverArgumentsError := l.checkNeverArguments(call, function); checkNeverArgumentsError != nil {
+		return nil, checkNeverArgumentsError
 	}
-	arguments, spread, err := l.callArgumentsFor(call.Arguments.Nodes, call, function)
-	if err != nil {
-		return nil, err
+	arguments, spread, callArgumentsForError := l.callArgumentsFor(call.Arguments.Nodes, call, function)
+	if callArgumentsForError != nil {
+		return nil, callArgumentsForError
 	}
 	l.fitCallArguments(function, arguments, spread)
 	slots, rest := l.functionSlots(function)
-	if err := l.spreadPackFit(call.Arguments.Nodes, arguments, spread, 0, slots, rest); err != nil {
-		return nil, err
+	if spreadPackFitError := l.spreadPackFit(
+		call.Arguments.Nodes,
+		arguments,
+		spread,
+		0,
+		slots,
+		rest,
+	); spreadPackFitError != nil {
+		return nil, spreadPackFitError
 	}
-	return l.censusOverloadResult(call, ir.Call{Function: function, Arguments: arguments, Spread: spread, Returns: l.result.Functions[function].Returns})
+	return l.censusOverloadResult(call, ir.Call{
+		Function:  function,
+		Arguments: arguments,
+		Spread:    spread,
+		Returns:   l.result.Functions[function].Returns,
+	})
 }
 
 // coalesce lowers value ?? fallback, and value ?? panic('why'), evaluating the right side only when
 // the left is missing.
 func (l *lowering) coalesce(node *ast.Node) (ir.Expression, error) {
 	binary := node.AsBinaryExpression()
-	value, err := l.expression(binary.Left)
-	if err != nil {
-		return nil, err
+	value, expressionError := l.expression(binary.Left)
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	// What ?? makes is the checker's: the left side's present members and the right side's, which
 	// may be held differently (text ?? count is string | number, a Union).
-	of, err := l.typeOf(node)
-	if err != nil && l.placeholderReadOrigin(ast.SkipParentheses(binary.Left)) != "" {
-		declared, known := l.representation(l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(l.symbol(ast.SkipParentheses(binary.Left)))))
+	of, typeOfError := l.typeOf(node)
+	if typeOfError != nil && l.placeholderReadOrigin(ast.SkipParentheses(binary.Left)) != "" {
+		declared, known := l.representation(
+			l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(l.symbol(ast.SkipParentheses(binary.Left)))),
+		)
 		fallback, fallbackKnown := l.representation(l.checker.GetTypeAtLocation(binary.Right))
 		if known && fallbackKnown {
-			of, err = declared, nil
+			of, typeOfError = declared, nil
 			if declared != fallback {
 				of = ir.Union
 			}
 		}
 	}
-	if err != nil {
-		return nil, err
+	if typeOfError != nil {
+		return nil, typeOfError
 	}
 	if present := value.Type(); !present.IsMaybe() && !present.IsReference() {
 		// A value that can't be missing: ?? never runs its right side.
 		return fit(value, of), nil
 	}
 	right := ast.SkipParentheses(binary.Right)
-	if right.Kind == ast.KindCallExpression && l.isPreludeFunction(right.AsCallExpression().Expression, "panic") && len(right.AsCallExpression().Arguments.Nodes) == 1 {
-		message, err := l.expression(right.AsCallExpression().Arguments.Nodes[0])
-		if err != nil {
-			return nil, err
+	if right.Kind == ast.KindCallExpression &&
+		l.isPreludeFunction(right.AsCallExpression().Expression, "panic") &&
+		len(right.AsCallExpression().Arguments.Nodes) == 1 {
+		message, expressionError := l.expression(right.AsCallExpression().Arguments.Nodes[0])
+		if expressionError != nil {
+			return nil, expressionError
 		}
 		return ir.Coalesce{Value: value, Panic: message, Of: of}, nil
 	}
 	if l.isNever(binary.Right) {
-		fallback, err := l.neverValue(binary.Right, of)
-		if err != nil {
-			return nil, err
+		fallback, neverValueError := l.neverValue(binary.Right, of)
+		if neverValueError != nil {
+			return nil, neverValueError
 		}
 		return ir.Coalesce{Value: value, Fallback: fallback, Of: of}, nil
 	}
-	fallback, err := l.expression(binary.Right)
-	if err != nil {
-		return nil, err
+	fallback, expressionError := l.expression(binary.Right)
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	fallback = fit(fallback, of)
 	if _, isUndefined := fallback.(ir.Undefined); fallback.Type() != of && !(isUndefined && of.IsReference()) {
@@ -2584,15 +2912,21 @@ func (l *lowering) coalesce(node *ast.Node) (ir.Expression, error) {
 func (l *lowering) closure(node *ast.Node) (ir.Expression, error) {
 	index := len(l.result.Functions)
 	l.result.Functions = append(l.result.Functions, ir.Function{Name: "closure", Closure: true})
-	l.closureRecords = append(l.closureRecords, closureRecord{proven: l.concrete(l.checker.GetTypeAtLocation(node)), function: index, node: node})
+	l.closureRecords = append(
+		l.closureRecords,
+		closureRecord{proven: l.concrete(l.checker.GetTypeAtLocation(node)), function: index, node: node},
+	)
 	if l.instance != nil {
-		l.instance.templates = append(l.instance.templates, template{closure: index, proven: l.checker.GetTypeAtLocation(node), isClosure: true})
+		l.instance.templates = append(
+			l.instance.templates,
+			template{closure: index, proven: l.checker.GetTypeAtLocation(node), isClosure: true},
+		)
 	}
 	l.closures = append(l.closures, index)
-	err := l.lowerFunction(index, node, -1)
+	lowerFunctionError := l.lowerFunction(index, node, -1)
 	l.closures = l.closures[:len(l.closures)-1]
-	if err != nil {
-		return nil, err
+	if lowerFunctionError != nil {
+		return nil, lowerFunctionError
 	}
 	return ir.MakeClosure{Function: index}, nil
 }
@@ -2606,11 +2940,13 @@ func (l *lowering) overloadSetValueStop(node *ast.Node, symbol *ast.Symbol) erro
 	if symbol == nil {
 		return nil
 	}
-	if err := l.callbackOverloadSetStop(node, symbol); err != nil {
-		return err
+	if callbackOverloadSetStopError := l.callbackOverloadSetStop(node, symbol); callbackOverloadSetStopError != nil {
+		return callbackOverloadSetStopError
 	}
 	for _, declaration := range symbol.Declarations {
-		if declaration.Kind == ast.KindFunctionDeclaration && declaration.Body() == nil && l.censusImplementation(declaration) != nil {
+		if declaration.Kind == ast.KindFunctionDeclaration &&
+			declaration.Body() == nil &&
+			l.censusImplementation(declaration) != nil {
 			return l.notYet(node, "an overloaded function as a value")
 		}
 	}
@@ -2629,8 +2965,8 @@ func (l *lowering) functionValue(node *ast.Node, target int) (ir.Expression, err
 		}
 		symbol = l.checker.GetExportSymbolOfSymbol(symbol)
 	}
-	if err := l.overloadSetValueStop(node, symbol); err != nil {
-		return nil, err
+	if overloadSetValueStopError := l.overloadSetValueStop(node, symbol); overloadSetValueStopError != nil {
+		return nil, overloadSetValueStopError
 	}
 	if l.result.Functions[target].Generator {
 		return nil, l.generatorNotYet(node, "used as a value")
@@ -2640,7 +2976,10 @@ func (l *lowering) functionValue(node *ast.Node, target int) (ir.Expression, err
 	}
 	for _, parameter := range symbol.Declarations[0].Parameters() {
 		if parameter.Name().Text() == "this" {
-			return nil, l.notYet(parameter, "a function with a this parameter used as a value; pass the receiver explicitly or use an arrow")
+			return nil, l.notYet(
+				parameter,
+				"a function with a this parameter used as a value; pass the receiver explicitly or use an arrow",
+			)
 		}
 	}
 	callee := l.result.Functions[target]
@@ -2648,7 +2987,15 @@ func (l *lowering) functionValue(node *ast.Node, target int) (ir.Expression, err
 		return nil, l.notYet(node, "a function value returning "+typeName(callee.Returns))
 	}
 	index := len(l.result.Functions)
-	forwarder := ir.Function{SourceLength: callee.SourceLength, Name: callee.Name + "_value", Source: callee.Source, Closure: true, Returns: callee.Returns, RestElement: callee.RestElement, ForwardsArguments: target + 1}
+	forwarder := ir.Function{
+		SourceLength:      callee.SourceLength,
+		Name:              callee.Name + "_value",
+		Source:            callee.Source,
+		Closure:           true,
+		Returns:           callee.Returns,
+		RestElement:       callee.RestElement,
+		ForwardsArguments: target + 1,
+	}
 	forwarder.Source.Role = "value_adapter"
 	forwarder.Source.Declaration = append(append([]string{}, callee.Source.Declaration...), "value_adapter")
 	arguments := []ir.Expression{}
@@ -2662,7 +3009,13 @@ func (l *lowering) functionValue(node *ast.Node, target int) (ir.Expression, err
 		forwarder.Parameters = append(forwarder.Parameters, local)
 		arguments = append(arguments, ir.Read{Local: local, Of: declared.Type})
 	}
-	call := ir.Call{Function: target, Arguments: arguments, Returns: callee.Returns, ForwardCount: true, RestPacked: true}
+	call := ir.Call{
+		Function:     target,
+		Arguments:    arguments,
+		Returns:      callee.Returns,
+		ForwardCount: true,
+		RestPacked:   true,
+	}
 	if callee.Returns == 0 {
 		forwarder.Body = []ir.Statement{ir.Evaluate{Value: call}}
 	} else {
@@ -2670,18 +3023,24 @@ func (l *lowering) functionValue(node *ast.Node, target int) (ir.Expression, err
 	}
 	l.result.Functions = append(l.result.Functions, forwarder)
 	// A checked predicate's value checks its own claim at every call through it (#vdt9f1q).
-	checked, isChecked, err := l.checkedPredicateForwarder(node, symbol, index, call)
-	if err != nil {
-		return nil, err
+	checked, isChecked, checkedPredicateForwarderError := l.checkedPredicateForwarder(node, symbol, index, call)
+	if checkedPredicateForwarderError != nil {
+		return nil, checkedPredicateForwarderError
 	}
 	if isChecked {
 		l.result.Functions[index].Body = checked
 	}
-	l.closureRecords = append(l.closureRecords, closureRecord{proven: l.concrete(l.checker.GetTypeAtLocation(node)), function: index, node: node})
+	l.closureRecords = append(
+		l.closureRecords,
+		closureRecord{proven: l.concrete(l.checker.GetTypeAtLocation(node)), function: index, node: node},
+	)
 	// One function value for the function, made before anything runs and held by a global of its
 	// own, so reading the function twice gives the same value, === as JavaScript's.
 	held := len(l.result.Locals)
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: "value_adapter", Source: forwarder.Source, Type: ir.Closure, Global: true, Function: -1})
+	l.result.Locals = append(
+		l.result.Locals,
+		ir.Local{Name: "value_adapter", Source: forwarder.Source, Type: ir.Closure, Global: true, Function: -1},
+	)
 	l.forwarderValues = append(l.forwarderValues, ir.Declare{Local: held, Value: ir.MakeClosure{Function: index}})
 	if l.forwarders == nil {
 		l.forwarders = map[int]int{}
@@ -2706,8 +3065,12 @@ func (l *lowering) optionalCall(call *ast.Node) error {
 		return nil
 	}
 	callee := ast.SkipParentheses(call.AsCallExpression().Expression)
-	if callee.Kind == ast.KindPropertyAccessExpression && callee.AsPropertyAccessExpression().QuestionDotToken != nil && call.AsCallExpression().QuestionDotToken == nil {
-		if method := l.checker.GetSymbolAtLocation(callee); method != nil && len(method.Declarations) > 0 && !load.IsLibrary(ast.GetSourceFileOfNode(method.Declarations[0])) {
+	if callee.Kind == ast.KindPropertyAccessExpression &&
+		callee.AsPropertyAccessExpression().QuestionDotToken != nil &&
+		call.AsCallExpression().QuestionDotToken == nil {
+		if method := l.checker.GetSymbolAtLocation(callee); method != nil &&
+			len(method.Declarations) > 0 &&
+			!load.IsLibrary(ast.GetSourceFileOfNode(method.Declarations[0])) {
 			return l.optionalHostCall(call, method)
 		}
 	}
@@ -2718,11 +3081,14 @@ func (l *lowering) optionalCall(call *ast.Node) error {
 func (l *lowering) callClosure(node *ast.Node) (ir.Expression, error) {
 	l.inspectorRecordBuiltUse(node)
 	l.noteOverloadCall(node)
-	if err := l.overloadCertificateCall(node); err != nil {
-		return nil, err
+	if overloadCertificateCallError := l.overloadCertificateCall(node); overloadCertificateCallError != nil {
+		return nil, overloadCertificateCallError
 	}
 	// In a guarded optional chain the callee is read where its object is there (optional_chain.go).
-	signatures := l.checker.GetSignaturesOfType(l.optionalChainOperandType(node.AsCallExpression().Expression), checker.SignatureKindCall)
+	signatures := l.checker.GetSignaturesOfType(
+		l.optionalChainOperandType(node.AsCallExpression().Expression),
+		checker.SignatureKindCall,
+	)
 	if len(signatures) == 1 && l.censusNeverRestSignature(signatures[0]) {
 		// never[] admits a zero-argument call in TypeScript. The erased slot does
 		// not retain a source signature to prove its required arguments or ABI.
@@ -2744,18 +3110,21 @@ func (l *lowering) callClosure(node *ast.Node) (ir.Expression, error) {
 	// callee alone passes nestedReference's value stop.
 	enclosingCallee := l.nestedCallee
 	l.nestedCallee = ast.SkipOuterExpressions(node.AsCallExpression().Expression, ast.OEKParentheses)
-	closure, err := l.expression(node.AsCallExpression().Expression)
+	closure, expressionError := l.expression(node.AsCallExpression().Expression)
 	l.nestedCallee = enclosingCallee
 	l.handNext = nil
-	if err != nil {
-		return nil, err
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	if hand {
-		if err := l.handNextView(node, closure); err != nil {
-			return nil, err
+		if handNextViewError := l.handNextView(node, closure); handNextViewError != nil {
+			return nil, handNextViewError
 		}
 	}
-	ownField := ast.SkipOuterExpressions(node.AsCallExpression().Expression, ast.OEKParentheses|ast.OEKAssertions).Kind == ast.KindPropertyAccessExpression
+	ownField := ast.SkipOuterExpressions(
+		node.AsCallExpression().Expression,
+		ast.OEKParentheses|ast.OEKAssertions,
+	).Kind == ast.KindPropertyAccessExpression
 	switch callee := closure.(type) {
 	case ir.Property:
 		// object.name(...) through an interface: the object may be a class's, whose methods aren't
@@ -2763,10 +3132,16 @@ func (l *lowering) callClosure(node *ast.Node) (ir.Expression, error) {
 		callee.Method = true
 		closure = callee
 		member := ast.SkipParentheses(node.AsCallExpression().Expression)
-		if ownField && !callee.Optional && member.Kind == ast.KindPropertyAccessExpression && l.requiredStructuralMethod(member) {
+		if ownField &&
+			!callee.Optional &&
+			member.Kind == ast.KindPropertyAccessExpression &&
+			l.requiredStructuralMethod(member) {
 			// The base name keeps the build path out of emitted products, as Program.Source does.
 			// Files with the same base name, such as compiler/utilities.ts and services/utilities.ts, read alike.
-			closure = ir.Defined{Value: callee, Message: filepath.Base(l.program.Where(member)) + ": method " + callee.Name + " is absent"}
+			closure = ir.Defined{
+				Value:   callee,
+				Message: filepath.Base(l.program.Where(member)) + ": method " + callee.Name + " is absent",
+			}
 		}
 	case ir.Defined:
 		// The same call where the checker narrowed undefined out of an optional field, if (o.m) o.m():
@@ -2788,26 +3163,34 @@ func (l *lowering) callClosure(node *ast.Node) (ir.Expression, error) {
 		// and its check stays the assertion's own, its words and its panic, made on what the lookup
 		// finds (ir.MethodCallee). A ?? panic(...) and an assertion around anything else keep the
 		// plain road.
-		if property, isProperty := callee.Value.(ir.Property); isProperty && callee.Panic != nil && callee.Fallback == nil && !property.Optional && ownField {
+		if property, isProperty := callee.Value.(ir.Property); isProperty &&
+			callee.Panic != nil &&
+			callee.Fallback == nil &&
+			!property.Optional &&
+			ownField {
 			property.Method = true
 			callee.Value = property
 			closure = callee
 		}
 	}
-	arguments, spread, err := l.callArguments(node.AsCallExpression().Arguments.Nodes)
-	if err != nil {
-		return nil, err
+	arguments, spread, callArgumentsError := l.callArguments(node.AsCallExpression().Arguments.Nodes)
+	if callArgumentsError != nil {
+		return nil, callArgumentsError
 	}
 	// The native emitter packs a bare field's call through a checked callable view by the view's
 	// signature, which has no spread; a narrowed one keeps the plain road's packing (callThrough).
 	if property, ok := closure.(ir.Property); ok && property.ViewContract > 0 && len(spread) != 0 {
 		contract := l.result.ViewContracts[property.ViewContract-1]
-		if contract.Of == ir.Closure && contract.Unsupported == "" && (contract.Kind == ir.ViewUnion || contract.Kind == ir.ViewCallable) {
+		if contract.Of == ir.Closure &&
+			contract.Unsupported == "" &&
+			(contract.Kind == ir.ViewUnion || contract.Kind == ir.ViewCallable) {
 			return nil, l.notYet(node, "spread arguments through a checked callable view")
 		}
 	}
 	var returns ir.Type
-	if result := l.concrete(l.optionalChainResult(node)); result.Flags()&(checker.TypeFlagsVoid|checker.TypeFlagsNever) == 0 {
+	if result := l.concrete(
+		l.optionalChainResult(node),
+	); result.Flags()&(checker.TypeFlagsVoid|checker.TypeFlagsNever) == 0 {
 		var isKnown bool
 		if returns, isKnown = l.representation(result); !isKnown {
 			return nil, l.notYet(node, "a call returning "+l.checker.TypeToString(result))
@@ -2815,7 +3198,10 @@ func (l *lowering) callClosure(node *ast.Node) (ir.Expression, error) {
 	}
 	// Each argument is made what the function value takes: a number or undefined where it takes
 	// number | undefined is packed as one.
-	if signatures := l.checker.GetSignaturesOfType(l.optionalChainOperandType(node.AsCallExpression().Expression), checker.SignatureKindCall); len(signatures) == 1 {
+	if signatures := l.checker.GetSignaturesOfType(
+		l.optionalChainOperandType(node.AsCallExpression().Expression),
+		checker.SignatureKindCall,
+	); len(signatures) == 1 {
 		parameters := signatures[0].Parameters()
 		position := 0
 		expanded := false
@@ -2828,12 +3214,15 @@ func (l *lowering) callClosure(node *ast.Node) (ir.Expression, error) {
 				break
 			}
 			parameter := parameters[min(position, len(parameters)-1)]
-			rest := len(parameter.Declarations) > 0 && parameter.Declarations[0].Kind == ast.KindParameter && parameter.Declarations[0].AsParameterDeclaration().DotDotDotToken != nil
+			rest := len(parameter.Declarations) > 0 &&
+				parameter.Declarations[0].Kind == ast.KindParameter &&
+				parameter.Declarations[0].AsParameterDeclaration().DotDotDotToken != nil
 			proven := l.checker.GetTypeOfSymbol(parameter)
 			if rest {
 				// Only a reference has type arguments to read. The checker dereferences nil for a rest
 				// parameter typed as anything else, a union of tuples or a type parameter (#egxccg8).
-				if proven.Flags()&checker.TypeFlagsObject == 0 || proven.ObjectFlags()&checker.ObjectFlagsReference == 0 {
+				if proven.Flags()&checker.TypeFlagsObject == 0 ||
+					proven.ObjectFlags()&checker.ObjectFlagsReference == 0 {
 					return nil, l.notYet(node, "a call through a function value whose rest parameter isn't an array")
 				}
 				elements := l.checker.GetTypeArguments(proven)
@@ -2847,7 +3236,10 @@ func (l *lowering) callClosure(node *ast.Node) (ir.Expression, error) {
 			if takes, known := l.representation(proven); known {
 				// The checker describes a defaulted parameter by its present type,
 				// but its incoming slot must preserve undefined until the body runs.
-				if !rest && len(parameter.Declarations) > 0 && parameter.Declarations[0].Kind == ast.KindParameter && parameter.Declarations[0].AsParameterDeclaration().Initializer != nil {
+				if !rest &&
+					len(parameter.Declarations) > 0 &&
+					parameter.Declarations[0].Kind == ast.KindParameter &&
+					parameter.Declarations[0].AsParameterDeclaration().Initializer != nil {
 					takes = ir.Maybe(takes)
 				}
 				arguments[index] = fit(arguments[index], takes)
@@ -2859,16 +3251,26 @@ func (l *lowering) callClosure(node *ast.Node) (ir.Expression, error) {
 	// signature its fixed arguments are fitted by; with more than one there's no single slot to fit
 	// to, and it stops (#p9zm9q5).
 	if len(spread) != 0 {
-		signatures := l.checker.GetSignaturesOfType(l.optionalChainOperandType(node.AsCallExpression().Expression), checker.SignatureKindCall)
+		signatures := l.checker.GetSignaturesOfType(
+			l.optionalChainOperandType(node.AsCallExpression().Expression),
+			checker.SignatureKindCall,
+		)
 		if len(signatures) != 1 {
 			return nil, l.notYet(node, "a call with a spread through a function value with more than one signature")
 		}
-		slots, rest, err := l.signatureSlots(node, signatures[0])
-		if err != nil {
-			return nil, err
+		slots, rest, signatureSlotsError := l.signatureSlots(node, signatures[0])
+		if signatureSlotsError != nil {
+			return nil, signatureSlotsError
 		}
-		if err := l.spreadPackFit(node.AsCallExpression().Arguments.Nodes, arguments, spread, 0, slots, rest); err != nil {
-			return nil, err
+		if spreadPackFitError := l.spreadPackFit(
+			node.AsCallExpression().Arguments.Nodes,
+			arguments,
+			spread,
+			0,
+			slots,
+			rest,
+		); spreadPackFitError != nil {
+			return nil, spreadPackFitError
 		}
 	}
 	for _, argument := range arguments {
@@ -2879,22 +3281,32 @@ func (l *lowering) callClosure(node *ast.Node) (ir.Expression, error) {
 	if censusCallableSlotless(returns) {
 		return nil, l.notYet(node, "a function value returning "+typeName(returns))
 	}
-	call := ir.CallClosure{Closure: closure, Arguments: arguments, Spread: spread, FunctionType: int(l.concrete(l.optionalChainOperandType(node.AsCallExpression().Expression)).Id()), Returns: returns, ArgumentTypeIDs: l.argumentTypeIDs(node.AsCallExpression().Arguments.Nodes)}
+	call := ir.CallClosure{
+		Closure:         closure,
+		Arguments:       arguments,
+		Spread:          spread,
+		FunctionType:    int(l.concrete(l.optionalChainOperandType(node.AsCallExpression().Expression)).Id()),
+		Returns:         returns,
+		ArgumentTypeIDs: l.argumentTypeIDs(node.AsCallExpression().Arguments.Nodes),
+	}
 	if len(spread) != 0 {
 		// Read last, from the arguments as they're packed (spreadPackFit's conversions among them), and
 		// one list for both readers: checkClosureSpreadLayouts judges it and the emitter copies by it.
 		call.Packs = l.spreadPacks(node.AsCallExpression().Arguments.Nodes, arguments, spread)
 	}
 	// A call through a checked function-type claim checks it (predicates_function_type.go).
-	value, err := l.checkedFunctionTypeCall(node, closure, call)
-	if err != nil {
-		return nil, err
+	value, checkedFunctionTypeCallError := l.checkedFunctionTypeCall(node, closure, call)
+	if checkedFunctionTypeCallError != nil {
+		return nil, checkedFunctionTypeCallError
 	}
 	// Its layout packs for every target its function type admits, known once findCycles has filled
 	// FunctionTypeTargets, so the spread is judged against those too then (checkClosureSpreadLayouts,
 	// #wzr4atz).
 	if len(spread) != 0 {
-		l.closureSpreadSites = append(l.closureSpreadSites, closureSpreadSite{nodes: node.AsCallExpression().Arguments.Nodes, call: call})
+		l.closureSpreadSites = append(
+			l.closureSpreadSites,
+			closureSpreadSite{nodes: node.AsCallExpression().Arguments.Nodes, call: call},
+		)
 	}
 	// A nested overload set that captures is called through its closure value, so a narrow overload's
 	// result is checked here too.
@@ -2911,8 +3323,8 @@ func argumentSlotless(valueType ir.Type) bool { return valueType == ir.Union }
 // isn't lowered against, a computed-key record write under a declared property, runs both against that
 // slot too (namedWriteStop, #b6m00y7), so one list of these checks serves both.
 func (l *lowering) valueSlotStops(node *ast.Node, slot *checker.Type, reference bool) error {
-	if err := l.valueSlotTags(node, slot); err != nil {
-		return err
+	if valueSlotTagsError := l.valueSlotTags(node, slot); valueSlotTagsError != nil {
+		return valueSlotTagsError
 	}
 	if reference {
 		return l.valueSlotKeeps(node, slot)
@@ -2923,10 +3335,13 @@ func (l *lowering) valueSlotStops(node *ast.Node, slot *checker.Type, reference 
 // valueSlotTags is a value's null and undefined tags against the slot's, and an unknown view.
 func (l *lowering) valueSlotTags(node *ast.Node, slot *checker.Type) error {
 	if l.nullableObjectViewHazard(node, slot) {
-		return l.notYet(node, "sharing nullable object storage with different null/undefined tags; copy values into tagged storage")
+		return l.notYet(
+			node,
+			"sharing nullable object storage with different null/undefined tags; copy values into tagged storage",
+		)
 	}
-	if err := l.unknownElementView(node, slot); err != nil {
-		return err
+	if unknownElementViewError := l.unknownElementView(node, slot); unknownElementViewError != nil {
+		return unknownElementViewError
 	}
 	return l.unknownView(node, l.checker.GetTypeAtLocation(node), slot)
 }
@@ -2935,7 +3350,9 @@ func (l *lowering) valueSlotTags(node *ast.Node, slot *checker.Type) error {
 // another type, a host object's view (#8k12t4s), a weak or strong keep, a typed array's buffer and a
 // tuple seen as an array. A literal is made as its slot, so it's never judged here.
 func (l *lowering) valueSlotKeeps(node *ast.Node, slot *checker.Type) error {
-	if literal := ast.SkipParentheses(node).Kind; literal == ast.KindArrayLiteralExpression || literal == ast.KindObjectLiteralExpression {
+	if literal := ast.SkipParentheses(
+		node,
+	).Kind; literal == ast.KindArrayLiteralExpression || literal == ast.KindObjectLiteralExpression {
 		return nil
 	}
 	// The checker lets { v: Box } be seen as { v: Weak<Box> } and back, an array of Box as one of
@@ -2944,12 +3361,16 @@ func (l *lowering) valueSlotKeeps(node *ast.Node, slot *checker.Type) error {
 	// as an object, so it can't be seen as an array either, here or anywhere inside. A literal is
 	// made as the type it's written into, so it never differs.
 	// A Buffer goes into a union slot only as nodeBufferSlotView says.
-	if own := l.checker.GetTypeAtLocation(node); !l.nodeBufferSlotView(own, slot) && !l.nodeBufferReadArgument(node) && !l.nodeFSFileBufferArgument(node) {
+	if own := l.checker.GetTypeAtLocation(
+		node,
+	); !l.nodeBufferSlotView(own, slot) && !l.nodeBufferReadArgument(node) && !l.nodeFSFileBufferArgument(node) {
 		return l.notYet(node, "Buffer or Hash viewed as another object type (native host internal slots)")
 	}
 	// Any other host object may be seen through a type only as far as its registration names
 	// the members that type reaches (#8k12t4s); Buffer and Hash are refused whole above.
-	if own := l.checker.GetTypeAtLocation(node); !l.nodeBufferType(l.present(own), "Buffer") && !l.nodeBufferType(l.present(own), "Hash") {
+	if own := l.checker.GetTypeAtLocation(
+		node,
+	); !l.nodeBufferType(l.present(own), "Buffer") && !l.nodeBufferType(l.present(own), "Hash") {
 		if reached := l.nodeHostViewAt(own, slot); reached != "" {
 			return l.nodeHostViewRefusal(node, own, slot, reached)
 		}
@@ -2969,7 +3390,10 @@ func (l *lowering) valueSlotKeeps(node *ast.Node, slot *checker.Type) error {
 		keeps = l.sameKeepingWalk
 	}
 	l.keptBufferUnionView = false
-	if own := l.contextualGenericType(node, l.checker.GetTypeAtLocation(node)); !l.typedArraySetArgument(node) && !l.nodeBufferReadArgument(node) && !l.nodeFSFileBufferArgument(node) && !keeps(own, slot, map[[2]*checker.Type]bool{}) {
+	if own := l.contextualGenericType(node, l.checker.GetTypeAtLocation(node)); !l.typedArraySetArgument(node) &&
+		!l.nodeBufferReadArgument(node) &&
+		!l.nodeFSFileBufferArgument(node) &&
+		!keeps(own, slot, map[[2]*checker.Type]bool{}) {
 		if l.keptBufferUnionView {
 			return l.notYet(node, "Buffer or Hash viewed as another object type (native host internal slots)")
 		}
@@ -2977,7 +3401,10 @@ func (l *lowering) valueSlotKeeps(node *ast.Node, slot *checker.Type) error {
 			return l.notYet(node, "a typed array seen through a structural view that loses its buffer representation")
 		}
 		if !l.restAdapterCallback(node) && l.restHiddenWithin(own, slot, false, map[restHiddenPair]bool{}) {
-			return l.notYet(node, "a rest function seen through a view that hides its rest isn't built yet: a "+l.checker.TypeToString(own)+" seen as a "+l.checker.TypeToString(slot))
+			return l.notYet(node, "a rest function seen through a view that hides its rest isn't built yet: a "+
+				l.checker.TypeToString(own)+
+				" seen as a "+
+				l.checker.TypeToString(slot))
 		}
 		if element, parameter, position, differs := l.restElementHeldOtherwise(own, slot); differs {
 			elementName := l.checker.TypeToString(element)
@@ -2990,14 +3417,46 @@ func (l *lowering) valueSlotKeeps(node *ast.Node, slot *checker.Type) error {
 				viewParameters := viewSignature.Parameters()
 				restName = viewParameters[len(viewParameters)-1].Name
 			}
-			return l.notYet(node, "a "+l.checker.TypeToString(own)+" seen as a "+l.checker.TypeToString(slot)+", whose rest's element "+elementName+" is held otherwise than the "+l.checker.TypeToString(parameter)+" the view hands it at parameter "+strconv.Itoa(position+1)+" (give the view's rest that element, ..."+restName+": "+l.checker.TypeToString(restType)+", or declare the function's parameters one by one)")
+			return l.notYet(node, "a "+
+				l.checker.TypeToString(own)+
+				" seen as a "+
+				l.checker.TypeToString(slot)+
+				", whose rest's element "+
+				elementName+
+				" is held otherwise than the "+
+				l.checker.TypeToString(parameter)+
+				" the view hands it at parameter "+
+				strconv.Itoa(position+1)+
+				" (give the view's rest that element, ..."+
+				restName+
+				": "+
+				l.checker.TypeToString(restType)+
+				", or declare the function's parameters one by one)")
 		}
 		if where, inside, viewed, split := l.callableBoxedSplit(own, slot); split {
-			return l.notYet(node, "a "+l.checker.TypeToString(own)+" seen as a "+l.checker.TypeToString(slot)+", whose "+where+" is "+l.boxedOrNot(inside)+" in one and "+l.boxedOrNot(viewed)+" in the other (a callable's boxed and unboxed representations differ, and the adapter between them isn't built)")
+			return l.notYet(node, "a "+
+				l.checker.TypeToString(own)+
+				" seen as a "+
+				l.checker.TypeToString(slot)+
+				", whose "+
+				where+
+				" is "+
+				l.boxedOrNot(inside)+
+				" in one and "+
+				l.boxedOrNot(viewed)+
+				" in the other (a callable's boxed and unboxed representations differ, and the adapter between them isn't built)")
 		}
-		return l.notYet(node, "a "+l.checker.TypeToString(own)+" seen as a "+l.checker.TypeToString(slot)+" (one keeps something weakly that the other keeps strongly)")
+		return l.notYet(node, "a "+
+			l.checker.TypeToString(own)+
+			" seen as a "+
+			l.checker.TypeToString(slot)+
+			" (one keeps something weakly that the other keeps strongly)")
 	} else if tuple, array := l.tupleSeenAsArray(own, slot, map[[2]*checker.Type]bool{}); tuple != nil {
-		return l.notYet(node, "a "+l.checker.TypeToString(tuple)+" seen as a "+l.checker.TypeToString(array)+" (a tuple is held as an object, not an array, so far; write it as an array where it's made, or copy it into one: [pair[0], pair[1]])")
+		return l.notYet(node, "a "+
+			l.checker.TypeToString(tuple)+
+			" seen as a "+
+			l.checker.TypeToString(array)+
+			" (a tuple is held as an object, not an array, so far; write it as an array where it's made, or copy it into one: [pair[0], pair[1]])")
 	}
 	return nil
 }

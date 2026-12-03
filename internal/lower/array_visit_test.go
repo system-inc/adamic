@@ -60,9 +60,9 @@ func arrayVisitLowered(test *testing.T, call, source string) (visit ir.ArrayVisi
 			test.Fatalf("%s panicked: %v", call, recovered)
 		}
 	}()
-	program, err := lowerSource(test, source)
-	if err != nil {
-		test.Fatalf("%s: %v", call, err)
+	program, lowerSourceError := lowerSource(test, source)
+	if lowerSourceError != nil {
+		test.Fatalf("%s: %v", call, lowerSourceError)
 	}
 	visits := 0
 	for _, function := range program.Functions {

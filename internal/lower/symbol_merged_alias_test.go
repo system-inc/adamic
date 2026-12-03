@@ -53,12 +53,12 @@ func checkSymbolAliasConstructor(test *testing.T, interfaceName, functionName, c
 	source = strings.Replace(source, "NodeObject as any", cast, 1)
 	source = strings.NewReplacer("Nd", interfaceName, "NodeObject", functionName).Replace(source)
 	path := writeAgreementSource(test, "main.ts", source)
-	if err := os.WriteFile(
+	if writeError := os.WriteFile(
 		filepath.Join(filepath.Dir(path), "types.ts"),
 		[]byte("export interface "+interfaceName+members),
 		0o644,
-	); err != nil {
-		test.Fatal(err)
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
 	program := agreeEntry(test, path, nil, 0, nil, nil)
 	const want = "7 -1 -1\n9\n"
@@ -72,12 +72,12 @@ func checkSymbolAliasConstructor(test *testing.T, interfaceName, functionName, c
 func TestSymbolMergedAliasValueImport(test *testing.T) {
 	test.Parallel()
 	path := writeAgreementSource(test, "main.ts", "import { make } from './lib.ts';\nconsole.log(String(make(1)));\n")
-	if err := os.WriteFile(
+	if writeError := os.WriteFile(
 		filepath.Join(filepath.Dir(path), "lib.ts"),
 		[]byte("export function make(value: number): number { return value + 1; }\n"),
 		0o644,
-	); err != nil {
-		test.Fatal(err)
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
 	program := agreeEntry(test, path, nil, 0, nil, nil)
 	const want = "2\n"
@@ -115,12 +115,12 @@ function measure<T extends string>(tag: T): number {
 console.log(enumerate());
 console.log(String(measure("box")));
 `
-			_, err := lowerModules(test, map[string]string{"types.ts": types.String(), "main.ts": main})
+			_, lowerModulesError := lowerModules(test, map[string]string{"types.ts": types.String(), "main.ts": main})
 			var refused *Refused
-			if !errors.As(err, &refused) || refused.What+"; "+refused.Fix != enumerationReachRefusal {
-				test.Fatalf("want %q, got %v", enumerationReachRefusal, err)
+			if !errors.As(lowerModulesError, &refused) || refused.What+"; "+refused.Fix != enumerationReachRefusal {
+				test.Fatalf("want %q, got %v", enumerationReachRefusal, lowerModulesError)
 			}
-			test.Log(err)
+			test.Log(lowerModulesError)
 		})
 	}
 }

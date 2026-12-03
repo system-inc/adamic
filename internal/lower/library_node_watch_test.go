@@ -46,9 +46,9 @@ func watchOperations(program *ir.Program) map[string]int {
 
 func TestNodeWatchTscShape(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSource(test, watchTscSource)
-	if err != nil {
-		test.Fatal(err)
+	program, lowerSourceError := lowerSource(test, watchTscSource)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	if !program.HasPromises() {
 		test.Fatal("fs.watch must run the loop without an explicit Promise")
@@ -60,14 +60,14 @@ func TestNodeWatchTscShape(test *testing.T) {
 
 func TestNodeWatchDirectForms(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSource(test, `import { watch } from 'node:fs';
+	program, lowerSourceError := lowerSource(test, `import { watch } from 'node:fs';
 const watcher = watch('.', {persistent: false}, (eventType, filename) => { console.log(eventType + (filename ?? 'none')); });
 const same = watcher.on('error', () => { console.log('error'); });
 console.log(same === watcher ? 'same' : 'other');
 watcher.close();
 watcher.close();`)
-	if err != nil {
-		test.Fatal(err)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	if operations := watchOperations(program); operations["host_watch"] != 1 || operations["host_watch_on"] != 1 {
 		test.Fatal(operations)
@@ -130,10 +130,10 @@ const watcher = fs.watch('.', {persistent: true}, listener);
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
-			_, err := lowerSource(test, prefix+probe.code)
+			_, lowerSourceError := lowerSource(test, prefix+probe.code)
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || notYet.What != probe.want {
-				test.Fatalf("want exact NotYet %q, got %v", probe.want, err)
+			if !errors.As(lowerSourceError, &notYet) || notYet.What != probe.want {
+				test.Fatalf("want exact NotYet %q, got %v", probe.want, lowerSourceError)
 			}
 		})
 	}
@@ -141,13 +141,13 @@ const watcher = fs.watch('.', {persistent: true}, listener);
 
 func TestNodeWatchUsesLibrarySymbols(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSource(test, `function watch(text: string): string { return text; }
+	program, lowerSourceError := lowerSource(test, `function watch(text: string): string { return text; }
 interface Closer { close(): void; on(eventName: string, listener: () => void): void; }
 const closer: Closer = { close: () => { console.log('closed'); }, on: (_eventName, listener) => { listener(); } };
 closer.on('error', () => { console.log(watch('own')); });
 closer.close();`)
-	if err != nil {
-		test.Fatal(err)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	if operations := watchOperations(program); len(operations) != 0 {
 		test.Fatal(operations)
@@ -170,10 +170,10 @@ func TestNodeWatchInheritedOnStaysNotYet(test *testing.T) {
 	test.Parallel()
 	for _, probe := range inheritedOnSources {
 		test.Run(probe.name, func(test *testing.T) {
-			_, err := lowerSource(test, probe.code)
+			_, lowerSourceError := lowerSource(test, probe.code)
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, probe.want) {
-				test.Fatalf("want a NotYet naming %q, got %v", probe.want, err)
+			if !errors.As(lowerSourceError, &notYet) || !strings.Contains(notYet.What, probe.want) {
+				test.Fatalf("want a NotYet naming %q, got %v", probe.want, lowerSourceError)
 			}
 		})
 	}
@@ -192,19 +192,22 @@ func TestNodeWatchInheritedOnMutant(test *testing.T) {
 	implementedNodeMembers[inherited] = true
 	defer delete(implementedNodeMembers, inherited)
 	for _, probe := range inheritedOnSources {
-		_, err := lowerSource(test, probe.code)
+		_, lowerSourceError := lowerSource(test, probe.code)
 		if probe.name == "view" {
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(
+			if !errors.As(lowerSourceError, &notYet) || !strings.Contains(
 				notYet.What,
 				"names node:events.InternalEventEmitter.on, a host method its runtime shape doesn't hold",
 			) {
-				test.Fatalf("view: under the mutant the view must stop at the host method rule, got %v", err)
+				test.Fatalf(
+					"view: under the mutant the view must stop at the host method rule, got %v",
+					lowerSourceError,
+				)
 			}
 			continue
 		}
-		if err != nil {
-			test.Fatalf("%s: the mutant must let the second host type lower: %v", probe.name, err)
+		if lowerSourceError != nil {
+			test.Fatalf("%s: the mutant must let the second host type lower: %v", probe.name, lowerSourceError)
 		}
 	}
 	test.Log("TestNodeWatchInheritedOnStaysNotYet goes red with the inherited declaration registered")
@@ -241,11 +244,12 @@ const watcher = fs.watch('.', {persistent: true}, listener);
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
-			_, err := lowerSource(test, prefix+probe.code)
+			_, lowerSourceError := lowerSource(test, prefix+probe.code)
 			var refused *Refused
 			var notYet *NotYet
-			if !errors.As(err, &refused) && !errors.As(err, &notYet) || !strings.Contains(err.Error(), probe.at) {
-				test.Fatalf("want a stop at the listener (%s), got %v", probe.at, err)
+			if !errors.As(lowerSourceError, &refused) && !errors.As(lowerSourceError, &notYet) ||
+				!strings.Contains(lowerSourceError.Error(), probe.at) {
+				test.Fatalf("want a stop at the listener (%s), got %v", probe.at, lowerSourceError)
 			}
 		})
 	}

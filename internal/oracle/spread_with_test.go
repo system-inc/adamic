@@ -79,9 +79,9 @@ func TestSpreadWithAgrees(test *testing.T) {
 	for _, pin := range spreadWithAgreeing {
 		test.Run(pin.path, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata", pin.path))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata", pin.path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if truth.exitCode != 0 || string(truth.stdout) != pin.want {
@@ -93,9 +93,9 @@ func TestSpreadWithAgrees(test *testing.T) {
 					truth.stderr,
 				)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			code := native.C(program)
 			if !strings.Contains(code, "adamic_object_spread_with(") {
@@ -124,8 +124,8 @@ func TestSpreadWithAgrees(test *testing.T) {
 			})
 			test.Run("counted", func(test *testing.T) {
 				binary := filepath.Join(test.TempDir(), "counted")
-				if err := native.Build(code, binary, native_runtime.Options{Count: true}); err != nil {
-					test.Fatal(err)
+				if buildError := native.Build(code, binary, native_runtime.Options{Count: true}); buildError != nil {
+					test.Fatal(buildError)
 				}
 				got := execute(test, binary)
 				if report := leakcheck.Unbalanced(leakRun(got)); report != "" {
@@ -217,20 +217,20 @@ func TestSpreadWithStops(test *testing.T) {
 	} {
 		test.Run(pin.file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata", pin.file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata", pin.file))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if disagreement(run{stdout: []byte(pin.node)}, truth) != "" {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			want, err := spreadOverwriteLocation(path, pin.at)
-			if err != nil {
-				test.Fatal(err)
+			want, spreadOverwriteLocationError := spreadOverwriteLocation(path, pin.at)
+			if spreadOverwriteLocationError != nil {
+				test.Fatal(spreadOverwriteLocationError)
 			}
-			program, err := lowered(test, path)
-			if err == nil {
+			program, loweredError := lowered(test, path)
+			if loweredError == nil {
 				native, _ := natively(test, program)
 				test.Fatalf(
 					"lowered; want a stop at %s saying %q. Sanitized native: exit %d, stdout %q, stderr %q",
@@ -243,19 +243,21 @@ func TestSpreadWithStops(test *testing.T) {
 			}
 			if pin.refused {
 				var refused *lower.Refused
-				if !errors.As(err, &refused) || refused.Where != want || !strings.Contains(err.Error(), pin.words) {
-					test.Fatalf("got %v; want a refusal saying %q at %s", err, pin.words, want)
+				if !errors.As(loweredError, &refused) ||
+					refused.Where != want ||
+					!strings.Contains(loweredError.Error(), pin.words) {
+					test.Fatalf("got %v; want a refusal saying %q at %s", loweredError, pin.words, want)
 				}
 				return
 			}
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) {
-				test.Fatalf("want a NotYet, got %v", err)
+			if !errors.As(loweredError, &notYet) {
+				test.Fatalf("want a NotYet, got %v", loweredError)
 			}
 			if notYet.Where != want ||
-				!strings.Contains(err.Error(), pin.words) ||
+				!strings.Contains(loweredError.Error(), pin.words) ||
 				pin.ends && !strings.HasSuffix(notYet.What, pin.words) {
-				test.Fatalf("got %q at %s; want %q at %s", err.Error(), notYet.Where, pin.words, want)
+				test.Fatalf("got %q at %s; want %q at %s", loweredError.Error(), notYet.Where, pin.words, want)
 			}
 		})
 	}
@@ -277,17 +279,19 @@ func TestSpreadWithSourceBackstop(test *testing.T) {
 	} {
 		test.Run(pin.file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/spread_with", pin.file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/spread_with", pin.file),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if truth.exitCode != 0 || string(truth.stdout) != pin.before+pin.node {
 				test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			sanitized, _ := natively(test, program)
 			stop := "adamic: panic: " + ir.SpreadWithSourceStop + "\n"
@@ -330,16 +334,18 @@ func TestSpreadWithGetterReads(test *testing.T) {
 	} {
 		test.Run(pin.file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/spread_with", pin.file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/spread_with", pin.file),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if disagreement(run{stdout: []byte("number\nundefined undefined\n")}, truth) != "" {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
-			if err == nil {
+			program, loweredError := lowered(test, path)
+			if loweredError == nil {
 				native, _ := natively(test, program)
 				test.Fatalf(
 					"lowered; want a stop saying %q. Sanitized native: exit %d, stdout %q, stderr %q",
@@ -350,8 +356,8 @@ func TestSpreadWithGetterReads(test *testing.T) {
 				)
 			}
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(err.Error(), pin.stop) {
-				test.Fatalf("want a NotYet saying %q, got %v", pin.stop, err)
+			if !errors.As(loweredError, &notYet) || !strings.Contains(loweredError.Error(), pin.stop) {
+				test.Fatalf("want a NotYet saying %q, got %v", pin.stop, loweredError)
 			}
 		})
 	}
@@ -364,13 +370,13 @@ func TestSpreadWithLeavesNeighbors(test *testing.T) {
 	for _, file := range []string{"spread_overwrite/neighbors.ts", "spread_overwrite/string_source.ts"} {
 		test.Run(file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata", file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata", file))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			if strings.Contains(native.C(program), "adamic_object_spread_with(") {
 				test.Error("a neighbor calls adamic_object_spread_with")

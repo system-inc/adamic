@@ -72,9 +72,9 @@ func timerSourceRun(test *testing.T, path, node string, want run) {
 	if truth := onNode(test, path); disagreement(run{stdout: []byte(node)}, truth) != "" {
 		test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatalf("the program must lower: %v", err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("the program must lower: %v", loweredError)
 	}
 	native, _ := natively(test, program)
 	for name, got := range map[string]run{
@@ -90,9 +90,9 @@ func timerSourceRun(test *testing.T, path, node string, want run) {
 
 func timerSourcePath(test *testing.T, name string) string {
 	test.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/timers_source", name))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/timers_source", name))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }

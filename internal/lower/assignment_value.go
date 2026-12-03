@@ -12,28 +12,37 @@ func (l *lowering) assignmentValue(node *ast.Node) (ir.Expression, error) {
 		return nil, l.notYet(node, "using the result of a placeholder reset")
 	}
 	target := ast.SkipParentheses(node.AsBinaryExpression().Left)
-	if target.Kind == ast.KindPropertyAccessExpression && node.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken && !l.namespaceMember(target) {
+	if target.Kind == ast.KindPropertyAccessExpression &&
+		node.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken &&
+		!l.namespaceMember(target) {
 		return l.memberAssignmentValue(node, target)
 	}
 	if !ast.IsIdentifier(target) {
 		return nil, l.notYet(target, "an assignment value to a member")
 	}
-	body, err := l.assignment(node)
-	if err != nil {
-		return nil, err
+	body, assignmentError := l.assignment(node)
+	if assignmentError != nil {
+		return nil, assignmentError
 	}
 	local, known := l.local(target)
 	if !known {
 		return nil, l.notYet(target, "an assignment value to this binding")
 	}
 	l.result.Locals[local].ExpressionAssigned = true
-	result, err := l.typeOf(node)
-	if err != nil {
-		return nil, err
+	result, typeOfError := l.typeOf(node)
+	if typeOfError != nil {
+		return nil, typeOfError
 	}
 	var value ir.Expression = ir.Read{Local: local, Of: l.result.Locals[local].Type, Checked: l.checked(local)}
 	if origin := l.result.Locals[local].Placeholder; origin != "" && !l.placeholderAllowsUnset(node) {
-		value = ir.PlaceholderUse{Value: value, Origin: origin, Use: "assignment result", Path: sourceExpression(node), Where: l.program.Where(node), Of: result}
+		value = ir.PlaceholderUse{
+			Value:  value,
+			Origin: origin,
+			Use:    "assignment result",
+			Path:   sourceExpression(node),
+			Where:  l.program.Where(node),
+			Of:     result,
+		}
 	}
 	if value.Type() == ir.Union && result != ir.Union {
 		value = ir.Narrow{Value: value, To: result}
@@ -55,9 +64,9 @@ func (l *lowering) assignmentValue(node *ast.Node) (ir.Expression, error) {
 // result reads the value's local back: the value is evaluated once, and a store is never read back, since
 // a getter may not give it.
 func (l *lowering) memberAssignmentValue(node, target *ast.Node) (ir.Expression, error) {
-	body, err := l.assignment(node)
-	if err != nil {
-		return nil, err
+	body, assignmentError := l.assignment(node)
+	if assignmentError != nil {
+		return nil, assignmentError
 	}
 	if len(body) == 0 {
 		return nil, l.notYet(target, "an assignment value to a member with no field store")
@@ -72,15 +81,27 @@ func (l *lowering) memberAssignmentValue(node, target *ast.Node) (ir.Expression,
 		// gives back.
 		return nil, l.notYet(target, "an assignment value to a member that isn't a plain field store")
 	}
-	result, err := l.typeOf(node)
-	if err != nil {
-		return nil, err
+	result, typeOfError := l.typeOf(node)
+	if typeOfError != nil {
+		return nil, typeOfError
 	}
 	receiver := len(l.result.Locals)
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: "assigned_receiver", Type: store.Object.Type(), Function: l.functionIndex, ExpressionAssigned: true})
+	l.result.Locals = append(l.result.Locals, ir.Local{
+		Name:               "assigned_receiver",
+		Type:               store.Object.Type(),
+		Function:           l.functionIndex,
+		ExpressionAssigned: true,
+	})
 	held := len(l.result.Locals)
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: "assigned", Type: store.Value.Type(), Function: l.functionIndex, ExpressionAssigned: true})
-	statements := append(append([]ir.Statement{}, body[:len(body)-1]...), ir.Declare{Local: receiver, Value: store.Object}, ir.Declare{Local: held, Value: store.Value})
+	l.result.Locals = append(
+		l.result.Locals,
+		ir.Local{Name: "assigned", Type: store.Value.Type(), Function: l.functionIndex, ExpressionAssigned: true},
+	)
+	statements := append(
+		append([]ir.Statement{}, body[:len(body)-1]...),
+		ir.Declare{Local: receiver, Value: store.Object},
+		ir.Declare{Local: held, Value: store.Value},
+	)
 	store.Object = ir.Read{Local: receiver, Of: l.result.Locals[receiver].Type}
 	store.Value = ir.Read{Local: held, Of: l.result.Locals[held].Type}
 	statements = append(statements, store)

@@ -62,18 +62,18 @@ func TestAsyncStringLengthConsumption(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
+			_, lowerSourceError := lowerSource(test, probe.source)
 			if probe.want == "" {
-				if err != nil {
-					test.Fatalf("must lower: %v", err)
+				if lowerSourceError != nil {
+					test.Fatalf("must lower: %v", lowerSourceError)
 				}
 				return
 			}
 			var notYet *NotYet
-			if !errors.As(err, &notYet) ||
+			if !errors.As(lowerSourceError, &notYet) ||
 				notYet.What != probe.want ||
 				!strings.HasSuffix(notYet.Where, "/"+probe.where) {
-				test.Fatalf("want NotYet %q at %s, got %v", probe.want, probe.where, err)
+				test.Fatalf("want NotYet %q at %s, got %v", probe.want, probe.where, lowerSourceError)
 			}
 		})
 	}
@@ -221,20 +221,20 @@ func TestAsyncStringLengthProbes(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
+			_, lowerSourceError := lowerSource(test, probe.source)
 			var notYet *NotYet
 			want := probe.want
 			switch want {
 			case "":
 				want = stringLengthConsumption
 			case lowers:
-				if err != nil {
-					test.Fatalf("must lower: %v", err)
+				if lowerSourceError != nil {
+					test.Fatalf("must lower: %v", lowerSourceError)
 				}
 				return
 			}
-			if !errors.As(err, &notYet) || notYet.What != want {
-				test.Fatalf("want NotYet %q, got %v", want, err)
+			if !errors.As(lowerSourceError, &notYet) || notYet.What != want {
+				test.Fatalf("want NotYet %q, got %v", want, lowerSourceError)
 			}
 		})
 	}

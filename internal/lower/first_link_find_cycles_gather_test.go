@@ -23,9 +23,9 @@ const cyclesGatherJSON = "JSON.stringify a value that can reach Link, a graph ty
 // checked, and counts findCycles' runs while it does. A caller sets the count, so it isn't parallel.
 func cyclesGatherLower(test *testing.T, source string) (*ir.Program, int64) {
 	test.Helper()
-	loaded, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
@@ -33,7 +33,7 @@ func cyclesGatherLower(test *testing.T, source string) (*ir.Program, int64) {
 	var runs atomic.Int64
 	findCyclesRuns.Store(&runs)
 	defer findCyclesRuns.Store(nil)
-	built, err := lowerWithElementKey(
+	built, lowerWithElementKeyError := lowerWithElementKey(
 		&viewElementKey{},
 		loaded,
 		check,
@@ -45,8 +45,8 @@ func cyclesGatherLower(test *testing.T, source string) (*ir.Program, int64) {
 		true,
 		nil,
 	)
-	if err != nil {
-		test.Fatal(err)
+	if lowerWithElementKeyError != nil {
+		test.Fatal(lowerWithElementKeyError)
 	}
 	return built.result, runs.Load()
 }
@@ -141,9 +141,13 @@ func TestFirstLinkFindCyclesRunAgainStartsAfresh(test *testing.T) {
 			rows,
 		)
 	}
-	stubbed, err := lowerFirstLinkTS(test, cyclesGatherPartial("Math.random()", " + String(Math.random())"), true)
-	if err != nil {
-		test.Fatal(err)
+	stubbed, lowerFirstLinkTsError := lowerFirstLinkTS(
+		test,
+		cyclesGatherPartial("Math.random()", " + String(Math.random())"),
+		true,
+	)
+	if lowerFirstLinkTsError != nil {
+		test.Fatal(lowerFirstLinkTsError)
 	}
 	if all := firstLinkLocalSites(stubbed); len(all) != 2 ||
 		all[0].Unit != "main.ts trapped" ||
@@ -205,14 +209,18 @@ func cyclesGatherSites(program *ir.Program) string {
 // what lowering makes of these programs to its bytes before the change (TestFindCyclesLowerAsBefore).
 func TestFindCyclesStopsAtTheFirstOutsideAFirstLink(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, cyclesGatherArms(), ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, cyclesGatherArms(), ".ts")
 	var gathered *firstLinkFindings
 	var refused *Refused
-	if errors.As(err, &gathered) ||
-		!errors.As(err, &refused) ||
+	if errors.As(lowerSourceAsError, &gathered) ||
+		!errors.As(lowerSourceAsError, &refused) ||
 		refused.What != cyclesGatherForwarded ||
 		!strings.Contains(refused.Where, "main.ts:15:") {
-		test.Fatalf("want the one Refused at make0's callback (main.ts:15:) in its words, got %T %v", err, err)
+		test.Fatalf(
+			"want the one Refused at make0's callback (main.ts:15:) in its words, got %T %v",
+			lowerSourceAsError,
+			lowerSourceAsError,
+		)
 	}
 }
 
@@ -234,8 +242,8 @@ const cyclesGatherTrapped = "function trapped(): number {\n    return Math.rando
 // Mutant (first-link-find-cycles-gather.mutants.md, D): the pass-over dropped, and the Echo comes back.
 func TestFirstLinkJSONReadOfATrappedUnitIsPassedOver(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLinkTS(test, cyclesGatherShow(" + String(Math.random())"), true)
-	firstLinkEchoRows(test, program, err, [][2]string{{"main.ts show", "Body"}})
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, cyclesGatherShow(" + String(Math.random())"), true)
+	firstLinkEchoRows(test, program, lowerFirstLinkTsError, [][2]string{{"main.ts show", "Body"}})
 }
 
 // A live JSON.stringify still stops findCycles, beside a unit that traps first, so the pass-over is for a trapped
@@ -243,8 +251,17 @@ func TestFirstLinkJSONReadOfATrappedUnitIsPassedOver(test *testing.T) {
 // mutant D reds the pin above (J-hd4epzy).
 func TestFirstLinkLiveJSONReadIsStillJudged(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLinkTS(test, cyclesGatherTrapped+cyclesGatherShow(" + String(trapped())"), true)
-	firstLinkEchoRows(test, program, err, [][2]string{{"main.ts trapped", "Body"}, {"main.ts show", "findCycles"}})
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(
+		test,
+		cyclesGatherTrapped+cyclesGatherShow(" + String(trapped())"),
+		true,
+	)
+	firstLinkEchoRows(
+		test,
+		program,
+		lowerFirstLinkTsError,
+		[][2]string{{"main.ts trapped", "Body"}, {"main.ts show", "findCycles"}},
+	)
 }
 
 // cyclesGatherAsyncFrame is async_test.go's frame capture cycle: read captures text, and the closure make
@@ -267,10 +284,10 @@ const cyclesGatherAsyncReturn = "    return (n: number) => `${read()}:${n}`;\n"
 // live twin's run again meets read again, a Gap.
 func TestFirstLinkAsyncFrameCaptureOfATrappedUnitIsPassedOver(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLink(test, cyclesGatherAsyncFrame(
+	program, lowerFirstLinkError := lowerFirstLink(test, cyclesGatherAsyncFrame(
 		"    const result = (n: number) => `${read()}:${n}`;\n    console.log(String(Math.random()));\n    return result;\n",
 	)+"const escaped = await make(`seed${3}`);\nconsole.log(escaped(7));\n", true)
-	firstLinkEchoRows(test, program, err, [][2]string{{"main.a make", "Body"}})
+	firstLinkEchoRows(test, program, lowerFirstLinkError, [][2]string{{"main.a make", "Body"}})
 }
 
 // A live async frame's capture cycle still stops findCycles, beside a unit that traps first, and the run again
@@ -279,10 +296,15 @@ func TestFirstLinkAsyncFrameCaptureOfATrappedUnitIsPassedOver(test *testing.T) {
 // Gap that abandons findCycles' judgment.
 func TestFirstLinkLiveAsyncFrameCaptureIsStillJudged(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLink(test, cyclesGatherAsyncFrame(cyclesGatherAsyncReturn)+
+	program, lowerFirstLinkError := lowerFirstLink(test, cyclesGatherAsyncFrame(cyclesGatherAsyncReturn)+
 		cyclesGatherTrapped+
 		"const escaped = await make(`seed${3}`);\nconsole.log(`${escaped(7)} ${trapped()}`);\n", true)
-	firstLinkEchoRows(test, program, err, [][2]string{{"main.a trapped", "Body"}, {"main.a make", "findCycles"}})
+	firstLinkEchoRows(
+		test,
+		program,
+		lowerFirstLinkError,
+		[][2]string{{"main.a trapped", "Body"}, {"main.a make", "findCycles"}},
+	)
 	if rows := firstLinkLocalSites(
 		program,
 	); len(rows) == 2 && !strings.HasPrefix(rows[1].Reason, "async frame capture cycle") {
@@ -306,8 +328,12 @@ func cyclesGatherUntaggedView(before, tail string) string {
 // live twin's run again meets the view again, a Gap.
 func TestFirstLinkViewOfATrappedUnitIsPassedOver(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLinkTS(test, cyclesGatherUntaggedView(" console.log(String(Math.random()));", ""), true)
-	firstLinkEchoRows(test, program, err, [][2]string{{"main.ts f", "Body"}})
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(
+		test,
+		cyclesGatherUntaggedView(" console.log(String(Math.random()));", ""),
+		true,
+	)
+	firstLinkEchoRows(test, program, lowerFirstLinkTsError, [][2]string{{"main.ts f", "Body"}})
 }
 
 // A live view the finder doesn't relate still stops findCycles, beside a unit that traps first, and the run again
@@ -316,12 +342,17 @@ func TestFirstLinkViewOfATrappedUnitIsPassedOver(test *testing.T) {
 // again, a Gap that abandons findCycles' judgment.
 func TestFirstLinkLiveViewIsStillJudged(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLinkTS(
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(
 		test,
 		cyclesGatherTrapped+cyclesGatherUntaggedView("", " + String(trapped())"),
 		true,
 	)
-	firstLinkEchoRows(test, program, err, [][2]string{{"main.ts trapped", "Body"}, {"main.ts f", "findCycles"}})
+	firstLinkEchoRows(
+		test,
+		program,
+		lowerFirstLinkTsError,
+		[][2]string{{"main.ts trapped", "Body"}, {"main.ts f", "findCycles"}},
+	)
 	if rows := firstLinkLocalSites(
 		program,
 	); len(rows) == 2 && !strings.Contains(rows[1].Reason, "through an arm no test tells (B as A)") {

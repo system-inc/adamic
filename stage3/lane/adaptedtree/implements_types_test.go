@@ -27,9 +27,9 @@ func TestTwoImplementsTagsKeepBothInTheDeclaration(test *testing.T) {
 		)
 		var stderr bytes.Buffer
 		command.Stderr = &stderr
-		output, err := command.Output()
-		if err != nil {
-			test.Fatalf("declaration from %s: %v\n%s", compiler, err, stderr.Bytes())
+		output, outputError := command.Output()
+		if outputError != nil {
+			test.Fatalf("declaration from %s: %v\n%s", compiler, outputError, stderr.Bytes())
 		}
 		return output
 	}

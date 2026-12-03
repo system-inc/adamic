@@ -170,14 +170,14 @@ int main(int argc,char **argv){adamic_start(argc,argv);
 
 func runtimeDepthBuild(test *testing.T, source string, options native_runtime.Options) string {
 	test.Helper()
-	headers, err := filepath.Abs("../native_runtime/c")
-	if err != nil {
-		test.Fatal(err)
+	headers, absolutePathError := filepath.Abs("../native_runtime/c")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	flags := append(native_runtime.Flags(options), "-DADAMIC_REGEXP_RUNTIME_COMPILER=1", "-I", headers)
 	binaryPath := filepath.Join(test.TempDir(), "depth")
-	if err := BuildFlags(source, binaryPath, options, flags); err != nil {
-		test.Fatal(err)
+	if buildFlagsError := BuildFlags(source, binaryPath, options, flags); buildFlagsError != nil {
+		test.Fatal(buildFlagsError)
 	}
 	return binaryPath
 }
@@ -191,12 +191,12 @@ func runtimeDepthRun(binaryPath string, depth int) ([]byte, error) {
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
 	var stdout, stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
-	if err := command.Run(); err != nil {
+	if runError := command.Run(); runError != nil {
 		lines := strings.SplitN(stderr.String(), "\n", 16)
 		if len(lines) > 15 {
 			lines = lines[:15]
 		}
-		return nil, fmt.Errorf("%v\n%s", err, strings.Join(lines, "\n"))
+		return nil, fmt.Errorf("%v\n%s", runError, strings.Join(lines, "\n"))
 	}
 	return stdout.Bytes(), nil
 }
@@ -204,16 +204,16 @@ func runtimeDepthRun(binaryPath string, depth int) ([]byte, error) {
 // Go's status 0 and program for the shape at the depth.
 func runtimeDepthWant(test *testing.T, shape runtimeDepthShape, depth int) []byte {
 	test.Helper()
-	compiled, err := reference.Compile(shape.pattern(depth), shape.flags)
-	if err != nil {
-		test.Fatalf("Go's compiler refuses the %d-deep %s pattern: %v", depth, shape.name, err)
+	compiled, compileError := reference.Compile(shape.pattern(depth), shape.flags)
+	if compileError != nil {
+		test.Fatalf("Go's compiler refuses the %d-deep %s pattern: %v", depth, shape.name, compileError)
 	}
-	if err := compiled.NativeCompatibility(); err != nil {
-		test.Fatalf("Go's V8 check refuses the %d-deep %s pattern: %v", depth, shape.name, err)
+	if nativeCompatibilityError := compiled.NativeCompatibility(); nativeCompatibilityError != nil {
+		test.Fatalf("Go's V8 check refuses the %d-deep %s pattern: %v", depth, shape.name, nativeCompatibilityError)
 	}
-	wire, err := compiled.NativeBytecodeSnapshot()
-	if err != nil {
-		test.Fatalf("Go's snapshot: %v", err)
+	wire, nativeBytecodeSnapshotError := compiled.NativeBytecodeSnapshot()
+	if nativeBytecodeSnapshotError != nil {
+		test.Fatalf("Go's snapshot: %v", nativeBytecodeSnapshotError)
 	}
 	return append(binary.LittleEndian.AppendUint64(nil, 0), wire...)
 }
@@ -250,9 +250,9 @@ catch(e){console.log('THROW '+e.name+': '+e.message);}`,
 	)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	output, err := exec.CommandContext(ctx, "node", "-e", script).CombinedOutput()
-	if err != nil {
-		test.Fatalf("Node: %v %s", err, output)
+	output, combinedOutputError := exec.CommandContext(ctx, "node", "-e", script).CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("Node: %v %s", combinedOutputError, output)
 	}
 	return string(output)
 }
@@ -269,9 +269,9 @@ func runtimeCompilerDepth(test *testing.T, shape runtimeDepthShape, binaryPath s
 	test.Helper()
 	want := runtimeDepthWant(test, shape, depth)
 	node := runtimeDepthNode(test, shape, depth)
-	got, err := runtimeDepthRun(binaryPath, depth)
-	if err != nil {
-		test.Fatalf("the %d-deep %s pattern: %v", depth, shape.name, err)
+	got, runtimeDepthRunError := runtimeDepthRun(binaryPath, depth)
+	if runtimeDepthRunError != nil {
+		test.Fatalf("the %d-deep %s pattern: %v", depth, shape.name, runtimeDepthRunError)
 	}
 	runtimeDepthSameBytecode(test, shape, depth, want, got)
 	match := string(got[len(want):])
@@ -343,14 +343,14 @@ func TestRegExpRuntimeV8CheckStack(test *testing.T) {
 				binaryPath := runtimeDepthBuild(test, runtimeDepthV8StackProgram(shape), build.options)
 				held := shape.held[build.name]
 				want := runtimeDepthWant(test, shape, held)
-				got, err := runtimeDepthRun(binaryPath, held)
-				if err != nil {
+				got, runtimeDepthRunError := runtimeDepthRun(binaryPath, held)
+				if runtimeDepthRunError != nil {
 					test.Fatalf(
 						"the %d-deep %s pattern with the V8 check on a %d KiB stack: %v",
 						held,
 						shape.name,
 						runtimeDepthCheckStack>>10,
-						err,
+						runtimeDepthRunError,
 					)
 				}
 				runtimeDepthSameBytecode(test, shape, held, want, got)

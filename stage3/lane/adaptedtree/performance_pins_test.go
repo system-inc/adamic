@@ -16,9 +16,9 @@ func TestPerformanceCoreYewmv46PinsEqualAdaptedProductBytes(test *testing.T) {
 	test.Parallel()
 	product := Product(test)
 	test.Logf("adapted product: %s", product)
-	source, err := os.ReadFile(filepath.Join(product, "tree", "src/compiler/performanceCore.ts"))
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile(filepath.Join(product, "tree", "src/compiler/performanceCore.ts"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	lines := bytes.SplitAfter(source, []byte("\n"))
 	pins := []struct {
@@ -37,11 +37,11 @@ func TestPerformanceCoreYewmv46PinsEqualAdaptedProductBytes(test *testing.T) {
 			actual := bytes.Join(lines[pin.first-1:pin.last], nil)
 			// Reads: internal/lower/testdata/host_binding/performance_core_adapted.txt
 			// Reads: internal/lower/testdata/host_binding/performance_core_timing_facade.txt
-			expected, err := os.ReadFile(
+			expected, readError := os.ReadFile(
 				filepath.Join(repositoryFromLane, "internal/lower/testdata/host_binding", pin.file),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			if bytes.Equal(actual, expected) {
 				return

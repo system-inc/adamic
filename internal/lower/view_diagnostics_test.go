@@ -15,15 +15,15 @@ import (
 func viewDiagnosticLocation(test *testing.T, name, refusal, location string) {
 	test.Helper()
 	path := filepath.Join("testdata", "view_diagnostics", "oct9_views_"+name+".a")
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	_, err = Lower(context.Background(), program)
-	if err == nil ||
-		!strings.Contains(err.Error(), refusal) ||
-		!strings.Contains(err.Error(), "oct9_views_"+name+".a:"+location+":") {
-		test.Fatalf("want %q with source location %s, got %v", refusal, location, err)
+	_, lowerError := Lower(context.Background(), program)
+	if lowerError == nil ||
+		!strings.Contains(lowerError.Error(), refusal) ||
+		!strings.Contains(lowerError.Error(), "oct9_views_"+name+".a:"+location+":") {
+		test.Fatalf("want %q with source location %s, got %v", refusal, location, lowerError)
 	}
 }
 
@@ -37,19 +37,19 @@ func TestViewDiagnosticP17(test *testing.T) {
 // stays a checked view, so the read it was written about is reached as .a reached it before #m8dvvmf.
 func viewDiagnosticTwinLocation(test *testing.T, name, refusal, location string) {
 	test.Helper()
-	source, err := os.ReadFile(filepath.Join("testdata", "view_diagnostics", "oct9_views_"+name+".a"))
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile(filepath.Join("testdata", "view_diagnostics", "oct9_views_"+name+".a"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	program, err := load.Load([]string{writeAgreementSource(test, "oct9_views_"+name+".ts", string(source))})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "oct9_views_"+name+".ts", string(source))})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	_, err = Lower(context.Background(), program)
-	if err == nil ||
-		!strings.Contains(err.Error(), refusal) ||
-		!strings.Contains(err.Error(), "oct9_views_"+name+".ts:"+location+":") {
-		test.Fatalf("twin: want %q with source location %s, got %v", refusal, location, err)
+	_, lowerError := Lower(context.Background(), program)
+	if lowerError == nil ||
+		!strings.Contains(lowerError.Error(), refusal) ||
+		!strings.Contains(lowerError.Error(), "oct9_views_"+name+".ts:"+location+":") {
+		test.Fatalf("twin: want %q with source location %s, got %v", refusal, location, lowerError)
 	}
 }
 
@@ -114,19 +114,19 @@ console.log(String(show(s)));
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			path := writeAgreementSource(test, probe.name, probe.source)
-			program, err := load.Load([]string{path})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
-			_, err = Lower(context.Background(), program)
+			_, lowerError := Lower(context.Background(), program)
 			var refused *Refused
 			var notYet *NotYet
-			rightKind := errors.As(err, &notYet)
+			rightKind := errors.As(lowerError, &notYet)
 			if probe.wantRefused {
-				rightKind = errors.As(err, &refused)
+				rightKind = errors.As(lowerError, &refused)
 			}
-			if !rightKind || err.Error() != filepath.Dir(path)+string(filepath.Separator)+probe.want {
-				test.Fatalf("want %q, got %v", probe.want, err)
+			if !rightKind || lowerError.Error() != filepath.Dir(path)+string(filepath.Separator)+probe.want {
+				test.Fatalf("want %q, got %v", probe.want, lowerError)
 			}
 		})
 	}
@@ -150,17 +150,17 @@ func TestViewDiagnosticAnyField(test *testing.T) {
 		Main:              []ir.Statement{ir.Evaluate{Value: read}},
 	}
 	l := &lowering{result: program}
-	err := l.judgeCheckedViewReads(nil)
+	judgeCheckedViewReadsError := l.judgeCheckedViewReads(nil)
 	const want = "any.ts:1:1: Adamic 0.1 refuses checked view read of field value with unsupported any contract; prove or implement the any contract before reading this field"
 	var refused *Refused
-	if !errors.As(err, &refused) || err.Error() != want {
-		test.Fatalf("want %q, got %v", want, err)
+	if !errors.As(judgeCheckedViewReadsError, &refused) || judgeCheckedViewReadsError.Error() != want {
+		test.Fatalf("want %q, got %v", want, judgeCheckedViewReadsError)
 	}
 }
 
 func TestViewDiagnosticScalarTwin(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSourceAs(test, `enum K { A = 1, D = 4 }
+	program, lowerSourceAsError := lowerSourceAs(test, `enum K { A = 1, D = 4 }
 interface Named { readonly name: string }
 interface A { readonly kind: K.A; readonly name: string }
 interface D { readonly kind: K.D; readonly d: number }
@@ -169,8 +169,8 @@ function show(x: A | D): string { return (x as Named).name; }
 const s: D = new Shown();
 console.log(show(s));
 `, ".ts")
-	if err != nil {
-		test.Fatal(err)
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	if len(program.ViewOrigins) == 0 {
 		test.Fatal("expected the scalar twin to lower through a checked view")
@@ -202,16 +202,16 @@ console.log(String(viewed.value.thing.n));
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			path := writeAgreementSource(test, probe.name, probe.source)
-			program, err := load.Load([]string{path})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
-			_, err = Lower(context.Background(), program)
+			_, lowerError := Lower(context.Background(), program)
 			want := filepath.Dir(path) + string(filepath.Separator) + probe.name + ":" + probe.at +
 				": stage 0 can't lower a class instance field thing of class Thing read through a checked view, which needs a check of the value's class at the read yet"
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || err.Error() != want {
-				test.Fatalf("want %q, got %v", want, err)
+			if !errors.As(lowerError, &notYet) || lowerError.Error() != want {
+				test.Fatalf("want %q, got %v", want, lowerError)
 			}
 		})
 	}
@@ -235,10 +235,10 @@ func TestViewDiagnosticClassInstanceReceiverKeepsRefusal(test *testing.T) {
 		Main:              []ir.Statement{ir.Evaluate{Value: read}},
 	}
 	l := &lowering{result: program}
-	err := l.judgeCheckedViewReads(nil)
+	judgeCheckedViewReadsError := l.judgeCheckedViewReads(nil)
 	const want = "receiver.ts:1:1: Adamic 0.1 refuses checked view read of field value with unsupported nominal class contract; prove or implement the nominal class contract before reading this field"
 	var refused *Refused
-	if !errors.As(err, &refused) || err.Error() != want {
-		test.Fatalf("want %q, got %v", want, err)
+	if !errors.As(judgeCheckedViewReadsError, &refused) || judgeCheckedViewReadsError.Error() != want {
+		test.Fatalf("want %q, got %v", want, judgeCheckedViewReadsError)
 	}
 }

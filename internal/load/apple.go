@@ -37,7 +37,11 @@ const appleDirectory = "/adamic-apple"
 var appleBindings embed.FS
 
 // generatedFrameworks are the frameworks generated from the SDK, by their import path's segment.
-var generatedFrameworks = map[string]string{"appkit": "AppKit", "coregraphics": "CoreGraphics", "foundation": "Foundation"}
+var generatedFrameworks = map[string]string{
+	"appkit":       "AppKit",
+	"coregraphics": "CoreGraphics",
+	"foundation":   "Foundation",
+}
 
 // AppleBindingsVariable names a directory of generated binding files to read instead of the
 // cache, for a test's generated fixtures or a machine with no SDK.
@@ -72,14 +76,14 @@ var appleLeaves struct {
 // answers for the SDK the program is compiled against.
 func AppleLeaves() (map[string]bool, error) {
 	appleLeaves.once.Do(func() {
-		directory, err := appleBindingsDirectory()
-		if err != nil {
-			appleLeaves.err = err
+		directory, appleBindingsDirectoryError := appleBindingsDirectory()
+		if appleBindingsDirectoryError != nil {
+			appleLeaves.err = appleBindingsDirectoryError
 			return
 		}
-		text, err := os.ReadFile(filepath.Join(directory, generate.LeavesFile))
-		if err != nil {
-			appleLeaves.err = fmt.Errorf("the leaf table beside Apple's bindings: %w", err)
+		text, readError := os.ReadFile(filepath.Join(directory, generate.LeavesFile))
+		if readError != nil {
+			appleLeaves.err = fmt.Errorf("the leaf table beside Apple's bindings: %w", readError)
 			return
 		}
 		appleLeaves.classes = map[string]bool{}
@@ -103,14 +107,14 @@ var appleHolds struct {
 // "object" or "block" (internal/apple/generate, leaves.go).
 func AppleHolds() (map[string][]string, error) {
 	appleHolds.once.Do(func() {
-		directory, err := appleBindingsDirectory()
-		if err != nil {
-			appleHolds.err = err
+		directory, appleBindingsDirectoryError := appleBindingsDirectory()
+		if appleBindingsDirectoryError != nil {
+			appleHolds.err = appleBindingsDirectoryError
 			return
 		}
-		text, err := os.ReadFile(filepath.Join(directory, generate.HoldsFile))
-		if err != nil {
-			appleHolds.err = fmt.Errorf("what Apple's classes hold, beside the bindings: %w", err)
+		text, readError := os.ReadFile(filepath.Join(directory, generate.HoldsFile))
+		if readError != nil {
+			appleHolds.err = fmt.Errorf("what Apple's classes hold, beside the bindings: %w", readError)
 			return
 		}
 		appleHolds.classes = map[string][]string{}
@@ -134,7 +138,10 @@ func AppleHolds() (map[string][]string, error) {
 // run would trust.
 func cachedAppleBindings() (string, error) {
 	if runtime.GOOS != "darwin" {
-		return "", &platform.Missing{Platform: "darwin", Requirement: fmt.Sprintf("Apple's frameworks are generated from Xcode's SDK, which only a Mac has; set %s to a directory of generated bindings", AppleBindingsVariable)}
+		return "", &platform.Missing{Platform: "darwin", Requirement: fmt.Sprintf(
+			"Apple's frameworks are generated from Xcode's SDK, which only a Mac has; set %s to a directory of generated bindings",
+			AppleBindingsVariable,
+		)}
 	}
 	build, err := generate.SDKBuild("macosx")
 	if err != nil {
@@ -145,11 +152,11 @@ func cachedAppleBindings() (string, error) {
 		return "", err
 	}
 	directory := filepath.Join(caches, "adamic", "apple", "macosx-"+build+"-"+generate.Version())
-	if _, err := os.Stat(directory); err == nil {
+	if _, statError := os.Stat(directory); statError == nil {
 		return directory, nil
 	}
-	if err := os.MkdirAll(filepath.Dir(directory), 0o755); err != nil {
-		return "", err
+	if createDirectoryError := os.MkdirAll(filepath.Dir(directory), 0o755); createDirectoryError != nil {
+		return "", createDirectoryError
 	}
 	partial, err := os.MkdirTemp(filepath.Dir(directory), filepath.Base(directory)+".partial-")
 	if err != nil {
@@ -165,18 +172,18 @@ func cachedAppleBindings() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("generating Apple's bindings: %w", err)
 	}
-	if err := output.Write(partial); err != nil {
-		return "", err
+	if writeError := output.Write(partial); writeError != nil {
+		return "", writeError
 	}
-	if err := generate.CheckSDK(context.Background(), "macosx", partial); err != nil {
-		return "", err
+	if checkSdkError := generate.CheckSDK(context.Background(), "macosx", partial); checkSdkError != nil {
+		return "", checkSdkError
 	}
-	if err := os.Rename(partial, directory); err != nil {
+	if renameError := os.Rename(partial, directory); renameError != nil {
 		// Another compile finished first; its directory is the same bytes.
 		if _, statError := os.Stat(directory); statError == nil {
 			return directory, nil
 		}
-		return "", err
+		return "", renameError
 	}
 	return directory, nil
 }
@@ -189,7 +196,7 @@ func appleBinding(module string) (map[string]string, error) {
 	relative := strings.TrimPrefix(module, "apple/")
 	framework, _, _ := strings.Cut(relative, "/")
 	_, generated := generatedFrameworks[framework]
-	if embedded, err := appleBindings.ReadFile(module + ".d.ts"); err == nil {
+	if embedded, readFileError := appleBindings.ReadFile(module + ".d.ts"); readFileError == nil {
 		if !generated {
 			files[appleDirectory+"/"+relative+".d.ts"] = string(embedded)
 			return files, nil
@@ -199,11 +206,13 @@ func appleBinding(module string) (map[string]string, error) {
 	if !generated && os.Getenv("ADAMIC_APPLE_BINDINGS") == "" {
 		return files, nil
 	}
-	directory, err := appleBindingsDirectory()
-	if err != nil {
-		return files, err
+	directory, appleBindingsDirectoryError := appleBindingsDirectory()
+	if appleBindingsDirectoryError != nil {
+		return files, appleBindingsDirectoryError
 	}
-	if binding, err := os.ReadFile(filepath.Join(directory, filepath.FromSlash(relative)+".d.ts")); err == nil {
+	if binding, readError := os.ReadFile(
+		filepath.Join(directory, filepath.FromSlash(relative)+".d.ts"),
+	); readError == nil {
 		files[appleDirectory+"/"+relative+".d.ts"] = string(binding)
 	}
 	return files, nil
@@ -222,7 +231,11 @@ var relativeImport = regexp.MustCompile(`(?:from|import)\s*['"](\.{1,2}/[^'"]+)[
 // each other. It adds each one to overlay, which is how the source file system serves it. A module
 // with no binding file is left out, and the checker says it can't find it; bindings that can't be
 // generated are an error.
-func appleRoots(source *sourceFS, roots []tspath.RootedFilePath, overlay map[tspath.RootedFilePath]string) ([]tspath.RootedFilePath, error) {
+func appleRoots(
+	source *sourceFS,
+	roots []tspath.RootedFilePath,
+	overlay map[tspath.RootedFilePath]string,
+) ([]tspath.RootedFilePath, error) {
 	added := []tspath.RootedFilePath{}
 	seen := map[string]bool{}
 	var failure error
@@ -234,9 +247,9 @@ func appleRoots(source *sourceFS, roots []tspath.RootedFilePath, overlay map[tsp
 				continue
 			}
 			seen[match[1]] = true
-			files, err := appleBinding(match[1])
-			if err != nil && failure == nil {
-				failure = err
+			files, appleBindingError := appleBinding(match[1])
+			if appleBindingError != nil && failure == nil {
+				failure = appleBindingError
 			}
 			for _, bindingPath := range sortedPaths(files) {
 				root := tspath.RootedFilePathFromAbsolute(bindingPath)
@@ -246,7 +259,7 @@ func appleRoots(source *sourceFS, roots []tspath.RootedFilePath, overlay map[tsp
 			}
 			// An apple/ module written in Adamic is found by the resolver, but the binding files it
 			// imports (apple/swiftui/views imports apple/swiftui/native) are roots like any others.
-			if implementation, err := appleBindings.ReadFile(match[1] + ".a"); err == nil {
+			if implementation, readFileError := appleBindings.ReadFile(match[1] + ".a"); readFileError == nil {
 				visit(appleImplementations+strings.TrimPrefix(match[1], "apple/")+".ts", string(implementation))
 			}
 		}
@@ -299,8 +312,8 @@ func (s *appleFS) implementation(path string) (string, bool) {
 		return "", false
 	}
 	module := strings.TrimSuffix(path[at+len(appleImplementations):], ".ts")
-	source, err := appleBindings.ReadFile("apple/" + module + ".a")
-	return string(source), err == nil
+	source, readFileError := appleBindings.ReadFile("apple/" + module + ".a")
+	return string(source), readFileError == nil
 }
 
 func (s *appleFS) FileExists(path tspath.RootedFilePath) bool {

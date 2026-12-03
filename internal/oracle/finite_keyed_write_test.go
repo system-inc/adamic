@@ -20,9 +20,9 @@ import (
 func TestFiniteKeyedWritesAgreeWithNode(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/finite_keyed_write"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -155,9 +155,9 @@ var finiteKeyedWriteStops = []struct {
 func TestFiniteKeyedWriteStops(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/finite_keyed_write_stops"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	rows := map[string]bool{}
 	for _, row := range finiteKeyedWriteStops {
@@ -179,23 +179,23 @@ func TestFiniteKeyedWriteStops(test *testing.T) {
 	// stop lowers one program, which must stop, and gives the stop's kind, where and what.
 	stop := func(test *testing.T, name string) (bool, string, string, string) {
 		test.Helper()
-		path, err := filepath.Abs(filepath.Join(repository, directory, name))
-		if err != nil {
-			test.Fatal(err)
+		path, absolutePathError := filepath.Abs(filepath.Join(repository, directory, name))
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
 		if truth := onNode(test, path); truth.exitCode != 0 || len(truth.stderr) != 0 {
 			test.Fatalf("Node: exit %d, stderr %q", truth.exitCode, truth.stderr)
 		}
-		_, err = lowered(test, path)
+		_, loweredError := lowered(test, path)
 		var notYet *lower.NotYet
 		var refused *lower.Refused
 		switch {
-		case errors.As(err, &notYet):
+		case errors.As(loweredError, &notYet):
 			return false, notYet.Where, notYet.What, ""
-		case errors.As(err, &refused):
+		case errors.As(loweredError, &refused):
 			return true, refused.Where, refused.What, refused.Fix
 		}
-		test.Fatalf("want a stop, got %v", err)
+		test.Fatalf("want a stop, got %v", loweredError)
 		return false, "", "", ""
 	}
 	for _, row := range finiteKeyedWriteStops {

@@ -20,9 +20,9 @@ const viewCastEnumSlotsDirectory = "internal/oracle/testdata/view_cast_enum_slot
 
 func viewCastEnumSlotsFixture(test *testing.T, name string) string {
 	test.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, viewCastEnumSlotsDirectory+name))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, viewCastEnumSlotsDirectory+name))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }
@@ -77,9 +77,9 @@ func TestViewCastEnumSlotsLiesStopAtTheRead(test *testing.T) {
 			if truth := onNode(test, path); truth.exitCode != 0 || string(truth.stdout) != stop.node {
 				test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			want := run{
 				exitCode: 70,
@@ -122,21 +122,21 @@ func TestViewCastEnumSlotsRiskRowsAgreeOrStop(test *testing.T) {
 			if truth := onNode(test, lie); truth.exitCode != 0 || string(truth.stdout) != row.node {
 				test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			_, honestErr := lowered(test, honest)
-			lieProgram, lieErr := lowered(test, lie)
-			if honestErr != nil || lieErr != nil {
-				for _, err := range []error{honestErr, lieErr} {
+			_, honestError := lowered(test, honest)
+			lieProgram, lieError := lowered(test, lie)
+			if honestError != nil || lieError != nil {
+				for _, err := range []error{honestError, lieError} {
 					var refused *lower.Refused
 					var notYet *lower.NotYet
 					if err == nil || !errors.As(err, &refused) && !errors.As(err, &notYet) {
 						test.Fatalf(
 							"one of the pair lowers and the other doesn't, or a stop that is neither refused nor not yet: honest %v, lie %v",
-							honestErr,
-							lieErr,
+							honestError,
+							lieError,
 						)
 					}
 				}
-				test.Logf("stops: honest %v, lie %v", honestErr, lieErr)
+				test.Logf("stops: honest %v, lie %v", honestError, lieError)
 				return
 			}
 			loomViewsDAgrees(test, viewCastEnumSlotsDirectory+row.name+".ts")

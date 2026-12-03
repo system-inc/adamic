@@ -53,23 +53,23 @@ func TestForInComputedKey(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), probe.name)
-			if err := os.WriteFile(path, []byte(probe.source), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(probe.source), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 			node := onNode(test, path)
 			if node.exitCode != 0 || string(node.stdout) != probe.node {
 				test.Fatalf("Node: exit %d, stdout %q, stderr %q", node.exitCode, node.stdout, node.stderr)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if probe.stop != "" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || !strings.Contains(notYet.What, probe.stop) {
-					test.Fatalf("got %v; want a NotYet saying %q", err, probe.stop)
+				if !errors.As(loweredError, &notYet) || !strings.Contains(notYet.What, probe.stop) {
+					test.Fatalf("got %v; want a NotYet saying %q", loweredError, probe.stop)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			sanitized, _ := natively(test, program)
 			for index, got := range []run{sanitized, onJavaScriptBackend(test, program)} {

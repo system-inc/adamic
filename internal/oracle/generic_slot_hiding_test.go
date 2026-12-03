@@ -57,9 +57,9 @@ var genericSlotHidingRows = map[string]genericSlotHidingRow{
 
 func TestGenericSlotHiding(test *testing.T) {
 	test.Parallel()
-	entries, err := os.ReadDir(filepath.Join(repository, genericSlotHidingDirectory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, genericSlotHidingDirectory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -75,33 +75,33 @@ func TestGenericSlotHiding(test *testing.T) {
 		test.Run(entry.Name(), func(test *testing.T) {
 			test.Parallel()
 			path := genericSlotHidingDirectory + "/" + entry.Name()
-			absolute, err := filepath.Abs(filepath.Join(repository, path))
-			if err != nil {
-				test.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			switch row.kind {
 			case "agrees":
 				loomViewsDAgrees(test, path)
 			case "stops":
-				_, err := lowered(test, absolute)
-				if err == nil {
+				_, loweredError := lowered(test, absolute)
+				if loweredError == nil {
 					test.Fatalf("lowered, want a stop holding %q", row.detail)
 				}
 				if got := strings.ReplaceAll(
-					err.Error(),
+					loweredError.Error(),
 					strings.TrimSuffix(absolute, path),
 					"",
 				); !strings.Contains(got, row.detail) {
 					test.Fatalf("stop: got %q, want one holding %q", got, row.detail)
 				}
 			case "diagnoses":
-				_, err := load.Load([]string{absolute})
+				_, loadError := load.Load([]string{absolute})
 				var checked *load.CheckError
-				if !errors.As(err, &checked) {
-					test.Fatalf("want tsc's %q, got %v", row.detail, err)
+				if !errors.As(loadError, &checked) {
+					test.Fatalf("want tsc's %q, got %v", row.detail, loadError)
 				}
 				if got := strings.ReplaceAll(
-					err.Error(),
+					loadError.Error(),
 					strings.TrimSuffix(absolute, path),
 					"",
 				); !strings.Contains(got, row.detail) {

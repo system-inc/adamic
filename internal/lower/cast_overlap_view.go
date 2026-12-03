@@ -18,10 +18,18 @@ import (
 // No shape reaches that per-member loop today: main's view-site rule (a cast never launders a view its slot would
 // refuse) judges the same widening at the cast first and refuses it, stricter than this NotYet. The loop stays as
 // defense in depth if that rule ever narrows; TestUnionToInterfaceCastsStayRefused's "a member the view could write
-// past" pins the shape as refused by that rule's own words, so a lift goes red there and points here (Adamic, #ha4hbqt).
-func (l *lowering) overlapViewCast(node *ast.Node, value ir.Expression, source, target *checker.Type) (ir.Expression, error) {
+// past" pins the shape as refused by that rule's own words, so a lift goes red there and points here (Adamic,
+// #ha4hbqt).
+func (l *lowering) overlapViewCast(
+	node *ast.Node,
+	value ir.Expression,
+	source, target *checker.Type,
+) (ir.Expression, error) {
 	if value.Type() != ir.Object {
-		return nil, l.notYet(node, "a checked view of "+l.checker.TypeToString(target)+" over a union held as other than an object")
+		return nil, l.notYet(
+			node,
+			"a checked view of "+l.checker.TypeToString(target)+" over a union held as other than an object",
+		)
 	}
 	if len(l.checker.GetIndexInfosOfType(target)) != 0 {
 		return nil, l.notYet(node, "a dictionary checked view")
@@ -29,7 +37,11 @@ func (l *lowering) overlapViewCast(node *ast.Node, value ir.Expression, source, 
 	slots := l.viewCastEnumSlots(node, source, target)
 	for _, member := range castMembers(source) {
 		if widening := l.widenedPast(member, target, slots, map[[2]*checker.Type]bool{}); widening != nil {
-			return nil, l.notYet(node, "a checked view of "+l.checker.TypeToString(target)+" that could write "+l.checker.TypeToString(member)+" a field it can't hold")
+			return nil, l.notYet(node, "a checked view of "+
+				l.checker.TypeToString(target)+
+				" that could write "+
+				l.checker.TypeToString(member)+
+				" a field it can't hold")
 		}
 	}
 	return l.view(node, value, source, target)
@@ -41,12 +53,16 @@ func (l *lowering) overlapViewCast(node *ast.Node, value ir.Expression, source, 
 // (castSlotRefusal). A cast with no such slot, and an upcast, which is no view cast, are refuseWidening's
 // exactly, as they always were.
 func (l *lowering) viewCastRefusal(node *ast.Node) error {
-	if l.stringReadOnlyArgument(node) || l.regexReplacementArgument(node) || l.nodeFSFileReadOnlyArgument(node) || l.regexCallbackIntrinsicView(node) {
+	if l.stringReadOnlyArgument(node) ||
+		l.regexReplacementArgument(node) ||
+		l.nodeFSFileReadOnlyArgument(node) ||
+		l.regexCallbackIntrinsicView(node) {
 		return nil
 	}
 	as := node.AsAsExpression()
 	source, target := l.checker.GetTypeAtLocation(as.Expression), l.checker.GetTypeAtLocation(node)
-	if l.checker.IsTypeAssignableTo(source, target) || l.checker.IsTypeAssignableTo(l.checker.GetWidenedType(source), target) {
+	if l.checker.IsTypeAssignableTo(source, target) ||
+		l.checker.IsTypeAssignableTo(l.checker.GetWidenedType(source), target) {
 		return l.refuseWideningAt(node, true)
 	}
 	slots := l.viewCastEnumSlots(node, source, target)
@@ -87,8 +103,8 @@ func (l *lowering) viewCastEnumSlots(node *ast.Node, source, target *checker.Typ
 	if len(walk.in) == 0 {
 		return nil
 	}
-	root, err := l.viewContract(node, target)
-	if err != nil {
+	root, viewContractError := l.viewContract(node, target)
+	if viewContractError != nil {
 		return nil
 	}
 	// The same walk again, now following the target's contract along each path, so each visit to a slot says
@@ -215,7 +231,8 @@ func (l *lowering) walkViewCastSlots(walk *viewCastSlotWalk, from, to *checker.T
 	if l.recordElement(from) != nil && l.recordElement(to) != nil {
 		return
 	}
-	if len(l.checker.GetSignaturesOfType(from, checker.SignatureKindCall)) > 0 && len(l.checker.GetSignaturesOfType(to, checker.SignatureKindCall)) > 0 {
+	if len(l.checker.GetSignaturesOfType(from, checker.SignatureKindCall)) > 0 &&
+		len(l.checker.GetSignaturesOfType(to, checker.SignatureKindCall)) > 0 {
 		return
 	}
 	fromContainers := l.containers(from)
@@ -272,8 +289,13 @@ func (l *lowering) walkViewCastFields(walk *viewCastSlotWalk, from, to *checker.
 			continue
 		}
 		if descend {
-			field := viewCastPath{readonly: through, contract: l.viewCastFieldContract(path.contract, viewed.Name), behind: path.behind}
-			if field.contract != 0 && strings.HasPrefix(l.result.ViewContracts[field.contract-1].Unsupported, unbuiltFieldFamily) {
+			field := viewCastPath{
+				readonly: through,
+				contract: l.viewCastFieldContract(path.contract, viewed.Name),
+				behind:   path.behind,
+			}
+			if field.contract != 0 &&
+				strings.HasPrefix(l.result.ViewContracts[field.contract-1].Unsupported, unbuiltFieldFamily) {
 				field.behind = true
 			}
 			l.walkViewCastSlots(walk, source, slot, field)

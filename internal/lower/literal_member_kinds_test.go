@@ -25,12 +25,12 @@ func TestUnlistedLiteralMemberKindFailsClosed(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "main.a")
 	source := "interface W { t: number }\nconst w: W = { t: 2 };\nclass K { p: W = w; }\nconst v: { p: W } = { p: w };\nconsole.log(String(v.p.t + new K().p.t));\n"
-	if err := os.WriteFile(path, []byte(source), 0o600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
@@ -59,11 +59,11 @@ func TestUnlistedLiteralMemberKindFailsClosed(test *testing.T) {
 	}
 	member.Parent = literal
 	l := &lowering{program: program, checker: checked, result: &ir.Program{}, this: -1, functionIndex: -1}
-	err = l.refuseWidening(member)
+	refuseWideningError := l.refuseWidening(member)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) ||
-		!strings.Contains(err.Error(), "in an object literal written where a slot names its property") {
-		test.Fatalf("got %v, want the unjudged literal member's NotYet", err)
+	if !errors.As(refuseWideningError, &notYet) ||
+		!strings.Contains(refuseWideningError.Error(), "in an object literal written where a slot names its property") {
+		test.Fatalf("got %v, want the unjudged literal member's NotYet", refuseWideningError)
 	}
 }
 
@@ -77,12 +77,12 @@ func TestMethodSlotMembersFallBackToEveryCallable(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "main.a")
 	source := "interface W { t: number }\nconst w: W = { t: 2 };\nconst own = (x: string): W => w;\nconst slot: ((x: number) => W) | ((x: boolean) => W) = (x: number): W => w;\nconsole.log(String(own('a').t) + typeof slot);\n"
-	if err := os.WriteFile(path, []byte(source), 0o600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)

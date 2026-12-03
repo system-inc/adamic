@@ -27,9 +27,9 @@ const libraryOwnAnswerDirectory = "internal/oracle/testdata/library_own_answer/"
 
 func libraryOwnAnswerFixture(test *testing.T, name string) string {
 	test.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, libraryOwnAnswerDirectory+name))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, libraryOwnAnswerDirectory+name))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }
@@ -44,13 +44,19 @@ func TestLibraryObjectOwnAnswerStops(test *testing.T) {
 	} {
 		test.Run(stop.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowered(test, libraryOwnAnswerFixture(test, stop.name))
+			_, loweredError := lowered(test, libraryOwnAnswerFixture(test, stop.name))
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) ||
-				!strings.Contains(err.Error(), "whose own ") ||
-				!strings.Contains(err.Error(), stop.receiver) ||
-				!strings.Contains(err.Error(), stop.name+":"+stop.position) {
-				test.Fatalf("want a NotYet at %s:%s naming %s, got %v", stop.name, stop.position, stop.receiver, err)
+			if !errors.As(loweredError, &notYet) ||
+				!strings.Contains(loweredError.Error(), "whose own ") ||
+				!strings.Contains(loweredError.Error(), stop.receiver) ||
+				!strings.Contains(loweredError.Error(), stop.name+":"+stop.position) {
+				test.Fatalf(
+					"want a NotYet at %s:%s naming %s, got %v",
+					stop.name,
+					stop.position,
+					stop.receiver,
+					loweredError,
+				)
 			}
 		})
 	}
@@ -164,12 +170,18 @@ func TestLibraryObjectViewStops(test *testing.T) {
 	} {
 		test.Run(stop.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowered(test, libraryOwnAnswerFixture(test, stop.name))
+			_, loweredError := lowered(test, libraryOwnAnswerFixture(test, stop.name))
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) ||
-				!strings.Contains(err.Error(), stop.words) ||
-				!strings.Contains(err.Error(), stop.name+":"+stop.position) {
-				test.Fatalf("want a NotYet at %s:%s naming %q, got %v", stop.name, stop.position, stop.words, err)
+			if !errors.As(loweredError, &notYet) ||
+				!strings.Contains(loweredError.Error(), stop.words) ||
+				!strings.Contains(loweredError.Error(), stop.name+":"+stop.position) {
+				test.Fatalf(
+					"want a NotYet at %s:%s naming %q, got %v",
+					stop.name,
+					stop.position,
+					stop.words,
+					loweredError,
+				)
 			}
 		})
 	}
@@ -229,9 +241,9 @@ func libraryOwnAnswerHeldToNode(test *testing.T, name string, exit int, message 
 			want.stderr,
 		)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	for _, backend := range []string{"native", "sanitized", "javascript"} {
 		var got run

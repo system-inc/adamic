@@ -76,28 +76,31 @@ func (l *lowering) iterableOfBuiltin(node *ast.Node, value ir.Expression, view b
 	_, argument.nullable = l.iterableParameter(node)
 	switch {
 	case value.Type() == ir.Array:
-		element, err := l.elementType(node)
-		if err != nil {
-			return nil, err
+		element, elementTypeError := l.elementType(node)
+		if elementTypeError != nil {
+			return nil, elementTypeError
 		}
 		argument.held = iterableElement{element: element}
 		l.recordViewArrayUse(node, value, "for-of")
 	case l.isSet(node):
-		element, err := l.setElement(node)
-		if err != nil {
-			return nil, err
+		element, setElementError := l.setElement(node)
+		if setElementError != nil {
+			return nil, setElementError
 		}
 		argument.set = true
 		argument.held = iterableElement{element: element}
 	case l.isLibraryType(l.intrinsicReceiverType(node), "Map", "ReadonlyMap"):
-		key, kept, err := l.mapTypes(node)
-		if err != nil {
-			return nil, err
+		key, kept, mapTypesError := l.mapTypes(node)
+		if mapTypesError != nil {
+			return nil, mapTypesError
 		}
 		argument.held = iterableElement{element: ir.Object, pair: true, key: key, value: kept}
 		argument.pairGraphTypes = l.pairGraphTypes(node, node)
 	default:
-		return nil, l.notYet(node, "a Map or a Set whose type doesn't say which, handed into an Iterable<T> parameter (#8vcnjma)")
+		return nil, l.notYet(
+			node,
+			"a Map or a Set whose type doesn't say which, handed into an Iterable<T> parameter (#8vcnjma)",
+		)
 	}
 	l.generatorArguments = append(l.generatorArguments, argument)
 	return ir.IterableOf{Value: value, Of: value.Type(), Site: len(l.generatorArguments)}, nil
@@ -130,7 +133,13 @@ func (l *lowering) builtinOrigin(of ir.IterableOf) iterableOrigin {
 		return iterableOrigin{name: "a Map, a Set or an array seen as an object other than at its own call"}
 	}
 	argument := l.generatorArguments[of.Site-1]
-	return iterableOrigin{name: builtinName(argument) + " handed in at " + l.program.Where(argument.node), builtin: argument.builtin, set: argument.set, site: of.Site, held: argument.held}
+	return iterableOrigin{
+		name:    builtinName(argument) + " handed in at " + l.program.Where(argument.node),
+		builtin: argument.builtin,
+		set:     argument.set,
+		site:    of.Site,
+		held:    argument.held,
+	}
 }
 
 // builtinDispatch is what a view's dispatch adds for the built-ins its proof found feeding it: arrays,
@@ -161,12 +170,18 @@ func (l *lowering) builtinDispatchOf(view iterableView, builtins []iterableOrigi
 			maps = true
 			dispatch.pairGraphTypes = argument.pairGraphTypes
 		case !slices.Equal(dispatch.pairGraphTypes, argument.pairGraphTypes):
-			return builtinDispatch{}, l.notYet(view.where, "a view that Maps whose pairs are planned by different tuple types feed (#8vcnjma)")
+			return builtinDispatch{}, l.notYet(
+				view.where,
+				"a view that Maps whose pairs are planned by different tuple types feed (#8vcnjma)",
+			)
 		}
 		dispatch.collections = true
 	}
 	if dispatch.set && maps {
-		return builtinDispatch{}, l.notYet(view.where, "a view that both a Set and a Map feed, which the runtime holds alike, so its dispatch can't tell which it steps (#8vcnjma)")
+		return builtinDispatch{}, l.notYet(
+			view.where,
+			"a view that both a Set and a Map feed, which the runtime holds alike, so its dispatch can't tell which it steps (#8vcnjma)",
+		)
 	}
 	return dispatch, nil
 }
@@ -176,9 +191,21 @@ func (l *lowering) builtinDispatchOf(view iterableView, builtins []iterableOrigi
 // a collection iterator made over it, which the dispatch's collection arm then steps live, as a for-of
 // over the collection itself does. The iterator holds the collection while it is held.
 func (dispatch builtinDispatch) collectionStart(holder int, held ir.Read, view iterableElement) ir.Statement {
-	iterator := ir.CollectionIterator{Collection: ir.Narrow{Value: ir.Box{Value: held}, To: ir.Map}, Part: "entries", Key: view.key, Value: view.value, PairGraphTypes: dispatch.pairGraphTypes}
+	iterator := ir.CollectionIterator{
+		Collection:     ir.Narrow{Value: ir.Box{Value: held}, To: ir.Map},
+		Part:           "entries",
+		Key:            view.key,
+		Value:          view.value,
+		PairGraphTypes: dispatch.pairGraphTypes,
+	}
 	if dispatch.set {
-		iterator = ir.CollectionIterator{Collection: iterator.Collection, Part: "values", Key: view.element, Value: view.element, Set: true}
+		iterator = ir.CollectionIterator{
+			Collection: iterator.Collection,
+			Part:       "values",
+			Key:        view.element,
+			Value:      view.element,
+			Set:        true,
+		}
 	}
 	return ir.If{Condition: ir.IsMapOrSet{Value: held}, Then: []ir.Statement{ir.Assign{Local: holder, Value: iterator}}}
 }
@@ -195,8 +222,14 @@ func builtinArrayArm(held ir.Read, index ir.Read, item int, of ir.Type) []ir.Sta
 		element = ir.Unwrap{Value: element, Proven: true}
 	}
 	return []ir.Statement{
-		ir.If{Condition: ir.Binary{Operator: ir.GreaterOrEqual, Left: index, Right: ir.Length{Array: array}}, Then: []ir.Statement{ir.Break{}}},
+		ir.If{
+			Condition: ir.Binary{Operator: ir.GreaterOrEqual, Left: index, Right: ir.Length{Array: array}},
+			Then:      []ir.Statement{ir.Break{}},
+		},
 		ir.Assign{Local: item, Value: element},
-		ir.Assign{Local: index.Local, Value: ir.Binary{Operator: ir.Add, Left: index, Right: ir.NumberConstant{Value: 1}}},
+		ir.Assign{
+			Local: index.Local,
+			Value: ir.Binary{Operator: ir.Add, Left: index, Right: ir.NumberConstant{Value: 1}},
+		},
 	}
 }

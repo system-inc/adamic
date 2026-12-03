@@ -17,9 +17,9 @@ import (
 // a lowering built by hand (numeric_keys_test.go's way), with the lowering, so a test can ask its conditions.
 func dispatchScan(test *testing.T, source string) (*lowering, *dispatchCastRoads) {
 	test.Helper()
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	checked, release := program.Checker(context.Background(), program.Files()[0])
 	test.Cleanup(release)

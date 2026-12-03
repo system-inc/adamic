@@ -54,13 +54,13 @@ func TestRecordSourceHandles(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, recordSourceHandles, name+".ts"))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, recordSourceHandles, name+".ts"))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("%s must lower: %v", name, err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("%s must lower: %v", name, loweredError)
 			}
 			helpers := weakFieldReads(program)
 			if helpers != checkedReads {
@@ -115,31 +115,35 @@ func TestRecordSourceHandles(test *testing.T) {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
 			relative := filepath.Join(recordSourceHandles, name+".ts")
-			path, err := filepath.Abs(filepath.Join(repository, relative))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, relative))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			expected, err := os.ReadFile(path + ".stop")
-			if err != nil {
-				test.Fatal(err)
+			expected, readError := os.ReadFile(path + ".stop")
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			stop := strings.TrimSpace(string(expected))
 			node := onNode(test, path)
 			if node.exitCode != 0 {
 				test.Fatalf("Node: %s", weakReadShown(node))
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if stop != "lowers" && !strings.HasPrefix(stop, "lowers, then stops: ") {
-				if err == nil {
+				if loweredError == nil {
 					test.Fatalf("lowered, want %q", stop)
 				}
-				if got := strings.ReplaceAll(err.Error(), strings.TrimSuffix(path, relative), ""); got != stop {
+				if got := strings.ReplaceAll(
+					loweredError.Error(),
+					strings.TrimSuffix(path, relative),
+					"",
+				); got != stop {
 					test.Fatalf("stop: got %q, want %q", got, stop)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("want %q, got the stop %v", stop, err)
+			if loweredError != nil {
+				test.Fatalf("want %q, got the stop %v", stop, loweredError)
 			}
 			if weakFieldReads(program) == 0 {
 				test.Fatal("no weak_field_read: the read of a record seen through `{}` went unchecked")

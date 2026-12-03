@@ -40,13 +40,13 @@ func init() {
 // Runs the new witness only; the family registration also holds it in every ordinary lane.
 func TestFunctionBind(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/function_bind.a"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/function_bind.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	truth := onNode(test, path)
 	backend := onJavaScriptBackend(test, program)
@@ -86,27 +86,31 @@ func TestFunctionBindRefusals(test *testing.T) {
 		"dynamic_bind":      "dynamic function descriptors",
 	} {
 		test.Run(name, func(test *testing.T) {
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_refused/"+name+".a"))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/bind_refused/"+name+".a"),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			_, err = lowered(test, path)
-			if err == nil || !strings.Contains(err.Error(), reason) {
-				test.Fatalf("want %q, got %v", reason, err)
+			_, loweredError := lowered(test, path)
+			if loweredError == nil || !strings.Contains(loweredError.Error(), reason) {
+				test.Fatalf("want %q, got %v", reason, loweredError)
 			}
 		})
 	}
 	test.Run("opaque_metadata", func(test *testing.T) {
 		test.Parallel()
-		path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_refused/opaque_metadata.ts"))
-		if err != nil {
-			test.Fatal(err)
+		path, absolutePathError := filepath.Abs(
+			filepath.Join(repository, "internal/oracle/testdata/bind_refused/opaque_metadata.ts"),
+		)
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		_, err = lowered(test, path)
-		if err == nil ||
-			!strings.Contains(err.Error(), "a dynamic-shape object in a graph program") ||
-			!strings.Contains(err.Error(), "opaque_metadata.ts:4:") {
-			test.Fatalf("want the existing graph/dynamic refusal at its source read, got %v", err)
+		_, loweredError := lowered(test, path)
+		if loweredError == nil ||
+			!strings.Contains(loweredError.Error(), "a dynamic-shape object in a graph program") ||
+			!strings.Contains(loweredError.Error(), "opaque_metadata.ts:4:") {
+			test.Fatalf("want the existing graph/dynamic refusal at its source read, got %v", loweredError)
 		}
 	})
 }
@@ -127,13 +131,13 @@ func TestMethodBind(test *testing.T) {
 	for _, name := range methodBindFixtures {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/"+name))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/"+name))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			truth := onNode(test, path)
 			backend := onJavaScriptBackend(test, program)
@@ -193,13 +197,15 @@ func TestMethodBindRefusals(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_refused/"+name+".a"))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/bind_refused/"+name+".a"),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			_, err = lowered(test, path)
-			if err == nil || !strings.Contains(err.Error(), reason) {
-				test.Fatalf("want %q, got %v", reason, err)
+			_, loweredError := lowered(test, path)
+			if loweredError == nil || !strings.Contains(loweredError.Error(), reason) {
+				test.Fatalf("want %q, got %v", reason, loweredError)
 			}
 		})
 	}
@@ -207,49 +213,53 @@ func TestMethodBindRefusals(test *testing.T) {
 
 func TestMethodBindCheckedReceiver(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_refused/checked_receiver.ts"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/bind_refused/checked_receiver.ts"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	_, err = lowered(test, path)
-	if err == nil || !strings.Contains(err.Error(), "a cast the runtime can't check") {
-		test.Fatalf("want the existing checked receiver cast refusal, got %v", err)
+	_, loweredError := lowered(test, path)
+	if loweredError == nil || !strings.Contains(loweredError.Error(), "a cast the runtime can't check") {
+		test.Fatalf("want the existing checked receiver cast refusal, got %v", loweredError)
 	}
 }
 
 func TestMethodBindRecordBivarianceRefusal(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_runtime/record_nonfunction.ts"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/bind_runtime/record_nonfunction.ts"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	_, err = lowered(test, path)
+	_, loweredError := lowered(test, path)
 	want := path +
 		":4:3: Adamic 0.1 refuses a function taking Dictionary seen as one taking Record<string, string | (() => void)> " +
 		"(tsc relates a method's parameters both ways), so it can be handed what it can't take; " +
 		"write the method as a property holding a function (handle: (animal: Animal) => void), which tsc checks one way, " +
 		"or take the wider type in the method (method-signature-style)"
-	if err == nil || err.Error() != want {
-		test.Fatalf("want %q, got %v", want, err)
+	if loweredError == nil || loweredError.Error() != want {
+		test.Fatalf("want %q, got %v", want, loweredError)
 	}
 }
 
 // Expected native failures use run/disagreement, separately from Node's TypeError.
 func TestMethodBindRecordNonfunction(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(
+	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/bind_runtime/record_nonfunction_after_call.ts"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	truth := onNode(test, path)
 	if truth.exitCode == 0 || !strings.Contains(string(truth.stderr), "TypeError") {
 		test.Fatalf("source Node must throw TypeError: %+v", truth)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	want := run{exitCode: 70, stderr: []byte("adamic: panic: TypeError: record key 'm' is not a function\n")}
 	sanitized, _ := nativelyUncached(test, program)
@@ -296,10 +306,10 @@ func TestFunctionBindExtraParameters(test *testing.T) {
 			if difference := disagreement(run{stdout: []byte(probe.nodeOut)}, node); difference != "" {
 				test.Fatalf("source Node: %s, stdout %q", difference, node.stdout)
 			}
-			program, err := lowered(test, checked)
+			program, loweredError := lowered(test, checked)
 			if probe.what == "" {
-				if err != nil {
-					test.Fatal(err)
+				if loweredError != nil {
+					test.Fatal(loweredError)
 				}
 				sanitized, _ := nativelyUncached(test, program)
 				for index, got := range []run{
@@ -320,7 +330,7 @@ func TestFunctionBindExtraParameters(test *testing.T) {
 				}
 				return
 			}
-			if err == nil {
+			if loweredError == nil {
 				sanitized, _ := nativelyUncached(test, program)
 				javaScript := onJavaScriptBackend(test, program)
 				test.Fatalf(
@@ -331,9 +341,9 @@ func TestFunctionBindExtraParameters(test *testing.T) {
 					disagreement(node, javaScript),
 				)
 			}
-			source, readErr := os.ReadFile(checked)
-			if readErr != nil {
-				test.Fatal(readErr)
+			source, readError := os.ReadFile(checked)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			site := ""
 			for number, line := range strings.Split(string(source), "\n") {
@@ -342,8 +352,8 @@ func TestFunctionBindExtraParameters(test *testing.T) {
 				}
 			}
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) || notYet.What != probe.what || notYet.Where != site {
-				test.Fatalf("want NotYet %q at %s, got %v", probe.what, site, err)
+			if !errors.As(loweredError, &notYet) || notYet.What != probe.what || notYet.Where != site {
+				test.Fatalf("want NotYet %q at %s, got %v", probe.what, site, loweredError)
 			}
 		})
 	}
@@ -353,17 +363,17 @@ func TestFunctionBindExtraParameters(test *testing.T) {
 // though two is held as Unary elsewhere and the allocation-flow projection is unknown.
 func TestFunctionBindNameReach(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_name_reach.a"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_name_reach.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	truth := onNode(test, path)
 	if difference := disagreement(run{stdout: []byte("2\n3\n4\n")}, truth); difference != "" {
 		test.Fatalf("source Node: %s", difference)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	sanitized, leaked, comparable := nativelyCheckingLeaks(test, program, true)
 	if leaked != "" || !comparable {

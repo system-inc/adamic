@@ -14,9 +14,9 @@ import (
 // never ends); a quoted path left with its quotes, so it names no file.
 func TestAConfigsLinesAreWhatItAndItsFilesHold(test *testing.T) {
 	test.Parallel()
-	directory, err := filepath.EvalSymlinks(test.TempDir())
-	if err != nil {
-		test.Fatal(err)
+	directory, resolveSymlinksError := filepath.EvalSymlinks(test.TempDir())
+	if resolveSymlinksError != nil {
+		test.Fatal(resolveSymlinksError)
 	}
 	for name, contents := range map[string]string{
 		"target.cfg":  "# --ld-path=<CFGDIR>/commented\n--ld-path=<CFGDIR>/ld.lld \\\n  \"<CFGDIR>/quoted file\" @back.cfg\n# --sysroot=<CFGDIR>\n",
@@ -25,13 +25,13 @@ func TestAConfigsLinesAreWhatItAndItsFilesHold(test *testing.T) {
 		"quoted file": "quoted\n",
 		"commented":   "commented\n",
 	} {
-		if err := os.WriteFile(filepath.Join(directory, name), []byte(contents), 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(directory, name), []byte(contents), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	lines, err := ConfigurationFile(filepath.Join(directory, "target.cfg"))
-	if err != nil {
-		test.Fatal(err)
+	lines, configurationFileError := ConfigurationFile(filepath.Join(directory, "target.cfg"))
+	if configurationFileError != nil {
+		test.Fatal(configurationFileError)
 	}
 	kinds := []string{}
 	for _, line := range lines {
@@ -49,10 +49,17 @@ func TestAConfigsLinesAreWhatItAndItsFilesHold(test *testing.T) {
 			strings.Join(lines, "\n"),
 		)
 	}
-	if report, err := ConfigurationsByContent(
+	if report, configurationsByContentError := ConfigurationsByContent(
 		"clang version 20.1.8\nConfiguration file: " + filepath.Join(directory, "absent.cfg"),
-	); err == nil || !strings.Contains(err.Error(), "reading clang's config "+filepath.Join(directory, "absent.cfg")) {
-		test.Errorf("an absent config reported %q, %v; want it refused by its path", report, err)
+	); configurationsByContentError == nil || !strings.Contains(
+		configurationsByContentError.Error(),
+		"reading clang's config "+filepath.Join(directory, "absent.cfg"),
+	) {
+		test.Errorf(
+			"an absent config reported %q, %v; want it refused by its path",
+			report,
+			configurationsByContentError,
+		)
 	}
 }
 
@@ -74,15 +81,17 @@ func TestAConfigNamingADirectoryIsRefusedByName(test *testing.T) {
 	} {
 		directory := test.TempDir()
 		for name, text := range map[string]string{"target.cfg": contents, "includes-a-sysroot.cfg": "--sysroot=/\n"} {
-			if err := os.WriteFile(filepath.Join(directory, name), []byte(text), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(filepath.Join(directory, name), []byte(text), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 		}
 		want := "a clang config naming a directory, " +
 			flag +
 			", isn't keyed until its archive digest is pinned (#5xsd2ha)"
-		if lines, err := ConfigurationFile(filepath.Join(directory, "target.cfg")); err == nil || err.Error() != want {
-			test.Errorf("a config of %q gave %q, %v; want %q", contents, lines, err, want)
+		if lines, configurationFileError := ConfigurationFile(
+			filepath.Join(directory, "target.cfg"),
+		); configurationFileError == nil || configurationFileError.Error() != want {
+			test.Errorf("a config of %q gave %q, %v; want %q", contents, lines, configurationFileError, want)
 		}
 	}
 }
@@ -107,20 +116,22 @@ func TestAConfigMayNameADirectoryInsideItsOwnInstallation(test *testing.T) {
 	} {
 		installation := filepath.Join(test.TempDir(), "wasi-sdk")
 		config := filepath.Join(installation, "bin", "clang.cfg")
-		if err := os.MkdirAll(filepath.Dir(config), 0o755); err != nil {
-			test.Fatal(err)
+		if createDirectoryError := os.MkdirAll(filepath.Dir(config), 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(config, []byte(contents), 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(config, []byte(contents), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
-		lines, err := ConfigurationFile(config)
+		lines, configurationFileError := ConfigurationFile(config)
 		if refused == "" {
-			if err != nil || len(lines) != 1 || !strings.HasPrefix(lines[0], "Configuration file: sha256 ") {
+			if configurationFileError != nil ||
+				len(lines) != 1 ||
+				!strings.HasPrefix(lines[0], "Configuration file: sha256 ") {
 				test.Errorf(
 					"a config of %q inside its installation gave %q, %v; want its own line alone",
 					contents,
 					lines,
-					err,
+					configurationFileError,
 				)
 			}
 			continue
@@ -128,19 +139,23 @@ func TestAConfigMayNameADirectoryInsideItsOwnInstallation(test *testing.T) {
 		want := "a clang config naming a directory, " +
 			refused +
 			", isn't keyed until its archive digest is pinned (#5xsd2ha)"
-		if err == nil || err.Error() != want {
-			test.Errorf("a config of %q gave %q, %v; want %q", contents, lines, err, want)
+		if configurationFileError == nil || configurationFileError.Error() != want {
+			test.Errorf("a config of %q gave %q, %v; want %q", contents, lines, configurationFileError, want)
 		}
 	}
 	// A config in no bin/ has no installation of its own.
 	elsewhere := filepath.Join(test.TempDir(), "wasi-sdk", "etc", "clang.cfg")
-	if err := os.MkdirAll(filepath.Dir(elsewhere), 0o755); err != nil {
-		test.Fatal(err)
+	if createDirectoryError := os.MkdirAll(filepath.Dir(elsewhere), 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
-	if err := os.WriteFile(elsewhere, []byte("--sysroot=<CFGDIR>/../share/wasi-sysroot\n"), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(
+		elsewhere,
+		[]byte("--sysroot=<CFGDIR>/../share/wasi-sysroot\n"),
+		0o644,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if lines, err := ConfigurationFile(elsewhere); err == nil {
+	if lines, configurationFileError := ConfigurationFile(elsewhere); configurationFileError == nil {
 		test.Errorf("a config in no bin/ naming a directory gave %q, want it refused", lines)
 	}
 }

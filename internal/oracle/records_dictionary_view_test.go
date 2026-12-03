@@ -14,9 +14,11 @@ import (
 // dictionaryViewPath is a fixture of records_dictionary_view, absolute.
 func dictionaryViewPath(test *testing.T, name string) string {
 	test.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/records_dictionary_view", name))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/records_dictionary_view", name),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }
@@ -45,9 +47,9 @@ func TestDictionaryViewAgreesWithNode(test *testing.T) {
 			if node.exitCode != 0 || string(node.stdout) != printed {
 				test.Fatalf("Node: %s", optionsBaseShown(node))
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("object seen as MapLike<unknown> in .ts must lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("object seen as MapLike<unknown> in .ts must lower: %v", loweredError)
 			}
 			native, sanitized := natively(test, program)
 			for backend, got := range map[string]run{
@@ -98,9 +100,9 @@ func TestDictionaryViewStops(test *testing.T) {
 			if node.exitCode != 0 || string(node.stdout) != stop.node {
 				test.Fatalf("Node: %s", optionsBaseShown(node))
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("must lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("must lower: %v", loweredError)
 			}
 			native, _ := natively(test, program)
 			want := run{stdout: []byte("before\n"), stderr: []byte("adamic: panic: " + stop.stop + "\n"), exitCode: 70}

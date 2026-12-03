@@ -36,9 +36,9 @@ func TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut(test *testing.T) {
 	test.Parallel()
 	root := repositoryRootForTest(test)
 	walked := 0
-	err := filepath.WalkDir(root, func(file string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir(root, func(file string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		if entry.IsDir() {
 			if file != root &&
@@ -53,9 +53,9 @@ func TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut(test *testing.T) {
 			!Tracked(root, file, false) {
 			return nil
 		}
-		content, err := os.ReadFile(file)
-		if err != nil {
-			return err
+		content, readError := os.ReadFile(file)
+		if readError != nil {
+			return readError
 		}
 		walked++
 		name := filepath.ToSlash(mustRelative(root, file))
@@ -84,8 +84,8 @@ func TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut(test *testing.T) {
 		}
 		return nil
 	})
-	if err != nil {
-		test.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	if walked == 0 {
 		test.Fatalf("the tree at %s carries no C, header or Go file, so the guard read nothing", root)

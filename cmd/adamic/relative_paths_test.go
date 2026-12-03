@@ -20,12 +20,12 @@ import (
 func TestLoweringRefusalNamesTheFileAsTyped(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
-	if err := os.WriteFile(
+	if writeError := os.WriteFile(
 		filepath.Join(directory, "refused.a"),
 		[]byte("var total: number = 1;\nconsole.log(String(total));\n"),
 		0o644,
-	); err != nil {
-		test.Fatal(err)
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
 	command := exec.Command(os.Args[0], "-test.run=^TestExplainChecksDriver$", "--", "c", "refused.a")
 	command.Dir = directory
@@ -33,10 +33,10 @@ func TestLoweringRefusalNamesTheFileAsTyped(test *testing.T) {
 	var output, diagnostic bytes.Buffer
 	command.Stdout, command.Stderr = &output, &diagnostic
 	code := 0
-	if err := command.Run(); err != nil {
-		exit, ok := err.(*exec.ExitError)
+	if runError := command.Run(); runError != nil {
+		exit, ok := runError.(*exec.ExitError)
 		if !ok {
-			test.Fatal(err)
+			test.Fatal(runError)
 		}
 		code = exit.ExitCode()
 	}
@@ -58,18 +58,18 @@ func TestLoweringRefusalNamesTheFileAsTyped(test *testing.T) {
 // build error shortened with its prefix inside, which no test runs through the command.
 func TestRelativeIsNeverHandedAPrefixedText(test *testing.T) {
 	test.Parallel()
-	files, err := filepath.Glob("*.go")
-	if err != nil {
-		test.Fatal(err)
+	files, globError := filepath.Glob("*.go")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	for _, path := range files {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
 		set := token.NewFileSet()
-		file, err := parser.ParseFile(set, path, nil, 0)
-		if err != nil {
-			test.Fatal(err)
+		file, parseFileError := parser.ParseFile(set, path, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		ast.Inspect(file, func(node ast.Node) bool {
 			call, ok := node.(*ast.CallExpr)
@@ -84,7 +84,7 @@ func TestRelativeIsNeverHandedAPrefixedText(test *testing.T) {
 				return true
 			}
 			if literal, ok := sum.X.(*ast.BasicLit); ok && literal.Kind == token.STRING {
-				if text, err := strconv.Unquote(literal.Value); err == nil && text != "" {
+				if text, unquoteError := strconv.Unquote(literal.Value); unquoteError == nil && text != "" {
 					test.Errorf(
 						"%s: relative is handed a text starting %q, which it never shortens; put the prefix outside the call",
 						set.Position(call.Pos()),

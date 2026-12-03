@@ -15,24 +15,34 @@ func TestNodeDeclarationsArePinned(test *testing.T) {
 	test.Parallel()
 	api := test.TempDir()
 	dir := filepath.Join(api, "node_modules/@types/node")
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		test.Fatal(err)
+	if createDirectoryError := os.MkdirAll(dir, 0755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "index.d.ts"), nil, 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(filepath.Join(dir, "index.d.ts"), nil, 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
 	metadata := filepath.Join(dir, "package.json")
-	if err := os.WriteFile(metadata, []byte(`{"name":"@types/node","version":"25.3.3"}`), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(
+		metadata,
+		[]byte(`{"name":"@types/node","version":"25.3.3"}`),
+		0600,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if err := verifyNodeTypes(api); err != nil {
-		test.Fatal(err)
+	if verifyNodeTypesError := verifyNodeTypes(api); verifyNodeTypesError != nil {
+		test.Fatal(verifyNodeTypesError)
 	}
-	if err := os.WriteFile(metadata, []byte(`{"name":"@types/node","version":"24.0.0"}`), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(
+		metadata,
+		[]byte(`{"name":"@types/node","version":"24.0.0"}`),
+		0600,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if err := verifyNodeTypes(api); err == nil || !strings.Contains(err.Error(), "want @types/node") {
-		test.Fatal("wrong declarations accepted", err)
+	if verifyNodeTypesError := verifyNodeTypes(
+		api,
+	); verifyNodeTypesError == nil || !strings.Contains(verifyNodeTypesError.Error(), "want @types/node") {
+		test.Fatal("wrong declarations accepted", verifyNodeTypesError)
 	}
 }
 
@@ -43,23 +53,23 @@ func TestNodeDeclarationsArePinned(test *testing.T) {
 func TestProvisioningFindsNpmAsBuildsFindTools(test *testing.T) {
 	tree := test.TempDir()
 	api := filepath.Join(tree, "stage3", "api")
-	if err := os.MkdirAll(api, 0755); err != nil {
-		test.Fatal(err)
+	if createDirectoryError := os.MkdirAll(api, 0755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
-	if err := os.WriteFile(filepath.Join(api, "package-lock.json"), []byte("{}\n"), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(filepath.Join(api, "package-lock.json"), []byte("{}\n"), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
 	test.Setenv("ADAMIC_SANDBOX", "1")
 	test.Setenv("ADAMIC_TOOLS", test.TempDir())
-	err := prepareCheckout(test.TempDir(), tree)
-	if err == nil || !strings.Contains(
-		err.Error(),
+	prepareCheckoutError := prepareCheckout(test.TempDir(), tree)
+	if prepareCheckoutError == nil || !strings.Contains(
+		prepareCheckoutError.Error(),
 		"provision stage3/api: npm: ADAMIC_SANDBOX=1 runs only tools under ADAMIC_TOOLS",
 	) ||
-		!strings.Contains(err.Error(), "was not used: this checkout pins no install") {
+		!strings.Contains(prepareCheckoutError.Error(), "was not used: this checkout pins no install") {
 		test.Fatalf(
 			"provisioning without the gates' npm: %v, want the missing npm and the unused laid install named",
-			err,
+			prepareCheckoutError,
 		)
 	}
 }
@@ -67,42 +77,42 @@ func TestProvisioningFindsNpmAsBuildsFindTools(test *testing.T) {
 func TestPreparedNodeTypesUseHostAxioms(test *testing.T) {
 	test.Parallel()
 	api := test.TempDir()
-	files, err := load.NodeHostAxiomFiles()
-	if err != nil {
-		test.Fatal(err)
+	files, nodeHostAxiomFilesError := load.NodeHostAxiomFiles()
+	if nodeHostAxiomFilesError != nil {
+		test.Fatal(nodeHostAxiomFilesError)
 	}
 	for _, file := range files {
-		published, err := os.ReadFile(
+		published, readError := os.ReadFile(
 			filepath.Join("..", "..", "internal", "load", "node_types", "node_modules", "@types", "node", file),
 		)
-		if err != nil {
-			test.Fatal(err)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		name := filepath.Join(api, "node_modules", "@types", "node", file)
-		if err := os.MkdirAll(filepath.Dir(name), 0700); err != nil {
-			test.Fatal(err)
+		if createDirectoryError := os.MkdirAll(filepath.Dir(name), 0700); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(name, published, 0600); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(name, published, 0600); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	if err := correctPreparedNodeTypes(api); err != nil {
-		test.Fatal(err)
+	if correctPreparedNodeTypesError := correctPreparedNodeTypes(api); correctPreparedNodeTypesError != nil {
+		test.Fatal(correctPreparedNodeTypesError)
 	}
 	for _, file := range files {
-		published, err := os.ReadFile(
+		published, readError := os.ReadFile(
 			filepath.Join("..", "..", "internal", "load", "node_types", "node_modules", "@types", "node", file),
 		)
-		if err != nil {
-			test.Fatal(err)
+		if readError != nil {
+			test.Fatal(readError)
 		}
-		want, err := load.CorrectNodeHostAxioms(file, string(published))
-		if err != nil {
-			test.Fatal(err)
+		want, correctNodeHostAxiomsError := load.CorrectNodeHostAxioms(file, string(published))
+		if correctNodeHostAxiomsError != nil {
+			test.Fatal(correctNodeHostAxiomsError)
 		}
-		got, err := os.ReadFile(filepath.Join(api, "node_modules", "@types", "node", file))
-		if err != nil {
-			test.Fatal(err)
+		got, readError := os.ReadFile(filepath.Join(api, "node_modules", "@types", "node", file))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if string(got) != want {
 			test.Fatalf("%s: prepared checker differs from bundled checker", file)
@@ -116,16 +126,16 @@ func fakeStage3(test *testing.T) string {
 	test.Helper()
 	tree := test.TempDir()
 	api := filepath.Join(tree, "stage3", "api")
-	if err := os.MkdirAll(api, 0755); err != nil {
-		test.Fatal(err)
+	if createDirectoryError := os.MkdirAll(api, 0755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
 	for _, name := range []string{"apply.py", "caches.py"} {
-		data, err := os.ReadFile(filepath.Join("..", "..", "stage3", name))
-		if err != nil {
-			test.Fatal(err)
+		data, readError := os.ReadFile(filepath.Join("..", "..", "stage3", name))
+		if readError != nil {
+			test.Fatal(readError)
 		}
-		if err := os.WriteFile(filepath.Join(tree, "stage3", name), data, 0644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(tree, "stage3", name), data, 0644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	files := map[string]string{
@@ -133,8 +143,8 @@ func fakeStage3(test *testing.T) string {
 		"package-lock.json": `{"name":"fake","lockfileVersion":3,"packages":{"":{"name":"fake"},"node_modules/@types/node":{"version":"25.3.3"},"node_modules/fake":{"version":"1.0.0"}}}`,
 	}
 	for name, text := range files {
-		if err := os.WriteFile(filepath.Join(api, name), []byte(text+"\n"), 0644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(api, name), []byte(text+"\n"), 0644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	return tree
@@ -154,36 +164,36 @@ func layInstall(test *testing.T, tree string) {
 		"@types/node/package.json": `{"name":"@types/node","version":"25.3.3"}`,
 		"@types/node/index.d.ts":   "",
 	}
-	hostFiles, err := load.NodeHostAxiomFiles()
-	if err != nil {
-		test.Fatal(err)
+	hostFiles, nodeHostAxiomFilesError := load.NodeHostAxiomFiles()
+	if nodeHostAxiomFilesError != nil {
+		test.Fatal(nodeHostAxiomFilesError)
 	}
 	for _, file := range hostFiles {
-		published, err := os.ReadFile(
+		published, readError := os.ReadFile(
 			filepath.Join("..", "..", "internal", "load", "node_types", "node_modules", "@types", "node", file),
 		)
-		if err != nil {
-			test.Fatal(err)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		files["@types/node/"+file] = string(published)
 	}
 	for name, text := range files {
 		path := filepath.Join(modules, filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-			test.Fatal(err)
+		if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(path, []byte(text), 0644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(path, []byte(text), 0644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	if err := os.Chmod(filepath.Join(modules, "fake", "bin", "run.js"), 0755); err != nil {
-		test.Fatal(err)
+	if changeModeError := os.Chmod(filepath.Join(modules, "fake", "bin", "run.js"), 0755); changeModeError != nil {
+		test.Fatal(changeModeError)
 	}
-	if err := os.MkdirAll(filepath.Join(modules, ".bin"), 0755); err != nil {
-		test.Fatal(err)
+	if createDirectoryError := os.MkdirAll(filepath.Join(modules, ".bin"), 0755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
-	if err := os.Symlink("../fake/bin/run.js", filepath.Join(modules, ".bin", "fake")); err != nil {
-		test.Fatal(err)
+	if symlinkError := os.Symlink("../fake/bin/run.js", filepath.Join(modules, ".bin", "fake")); symlinkError != nil {
+		test.Fatal(symlinkError)
 	}
 }
 
@@ -193,17 +203,17 @@ func pinnedPair(test *testing.T) (root, tree, pin string) {
 	test.Helper()
 	root, tree = fakeStage3(test), fakeStage3(test)
 	layInstall(test, root)
-	pin, err := packagesDigest(root, toolchain.Path)
-	if err != nil {
-		test.Fatal(err)
+	pin, packagesDigestError := packagesDigest(root, toolchain.Path)
+	if packagesDigestError != nil {
+		test.Fatal(packagesDigestError)
 	}
 	for _, each := range []string{root, tree} {
-		if err := os.WriteFile(
+		if writeError := os.WriteFile(
 			filepath.Join(each, "stage3", "api", "node_modules.sha256"),
 			[]byte(pin+"\n"),
 			0644,
-		); err != nil {
-			test.Fatal(err)
+		); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	return root, tree, pin
@@ -224,46 +234,48 @@ func withoutNpm(name string) (string, error) {
 func TestProvisioningCopiesThePinnedLaidInstall(test *testing.T) {
 	test.Parallel()
 	root, tree, _ := pinnedPair(test)
-	if err := provisionCheckout(root, tree, withoutNpm, copyInstall); err != nil {
-		test.Fatal(err)
+	if provisionCheckoutError := provisionCheckout(root, tree, withoutNpm, copyInstall); provisionCheckoutError != nil {
+		test.Fatal(provisionCheckoutError)
 	}
 	modules := filepath.Join(tree, "stage3", "api", "node_modules")
-	if info, err := os.Lstat(modules); err != nil || !info.IsDir() {
-		test.Fatalf("the checkout's node_modules is not a directory of its own: %v", err)
+	if info, statError := os.Lstat(modules); statError != nil || !info.IsDir() {
+		test.Fatalf("the checkout's node_modules is not a directory of its own: %v", statError)
 	}
-	if link, err := os.Readlink(filepath.Join(modules, ".bin", "fake")); err != nil || link != "../fake/bin/run.js" {
-		test.Fatalf("node_modules/.bin/fake: %q %v, want the relative link kept", link, err)
+	if link, readLinkError := os.Readlink(
+		filepath.Join(modules, ".bin", "fake"),
+	); readLinkError != nil || link != "../fake/bin/run.js" {
+		test.Fatalf("node_modules/.bin/fake: %q %v, want the relative link kept", link, readLinkError)
 	}
-	if info, err := os.Stat(
+	if info, statError := os.Stat(
 		filepath.Join(modules, "fake", "bin", "run.js"),
-	); err != nil || info.Mode().Perm()&0100 == 0 {
-		test.Fatalf("fake/bin/run.js lost its executable bit: %v", err)
+	); statError != nil || info.Mode().Perm()&0100 == 0 {
+		test.Fatalf("fake/bin/run.js lost its executable bit: %v", statError)
 	}
-	files, err := load.NodeHostAxiomFiles()
-	if err != nil {
-		test.Fatal(err)
+	files, nodeHostAxiomFilesError := load.NodeHostAxiomFiles()
+	if nodeHostAxiomFilesError != nil {
+		test.Fatal(nodeHostAxiomFilesError)
 	}
 	for _, file := range files {
-		published, err := os.ReadFile(
+		published, readError := os.ReadFile(
 			filepath.Join("..", "..", "internal", "load", "node_types", "node_modules", "@types", "node", file),
 		)
-		if err != nil {
-			test.Fatal(err)
+		if readError != nil {
+			test.Fatal(readError)
 		}
-		laid, err := os.ReadFile(filepath.Join(root, "stage3", "api", "node_modules", "@types", "node", file))
-		if err != nil {
-			test.Fatal(err)
+		laid, readError := os.ReadFile(filepath.Join(root, "stage3", "api", "node_modules", "@types", "node", file))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if string(laid) != string(published) {
 			test.Fatalf("%s: the laid install was rewritten", file)
 		}
-		want, err := load.CorrectNodeHostAxioms(file, string(published))
-		if err != nil {
-			test.Fatal(err)
+		want, correctNodeHostAxiomsError := load.CorrectNodeHostAxioms(file, string(published))
+		if correctNodeHostAxiomsError != nil {
+			test.Fatal(correctNodeHostAxiomsError)
 		}
-		got, err := os.ReadFile(filepath.Join(modules, "@types", "node", file))
-		if err != nil {
-			test.Fatal(err)
+		got, readError := os.ReadFile(filepath.Join(modules, "@types", "node", file))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if string(got) != want {
 			test.Fatalf("%s: the checkout's copy is not corrected", file)
@@ -280,9 +292,9 @@ func TestProvisioningCorrectsACopyOfAReadOnlyLay(test *testing.T) {
 	root, tree, _ := pinnedPair(test)
 	laid := filepath.Join(root, "stage3", "api", "node_modules")
 	var directories []string
-	if err := filepath.WalkDir(laid, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	if walkError := filepath.WalkDir(laid, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		switch {
 		case entry.Type()&fs.ModeSymlink != 0:
@@ -291,17 +303,17 @@ func TestProvisioningCorrectsACopyOfAReadOnlyLay(test *testing.T) {
 			directories = append(directories, path)
 			return nil
 		}
-		info, err := entry.Info()
-		if err != nil {
-			return err
+		info, infoError := entry.Info()
+		if infoError != nil {
+			return infoError
 		}
 		return os.Chmod(path, info.Mode().Perm()&^0222)
-	}); err != nil {
-		test.Fatal(err)
+	}); walkError != nil {
+		test.Fatal(walkError)
 	}
 	for _, directory := range directories {
-		if err := os.Chmod(directory, 0555); err != nil {
-			test.Fatal(err)
+		if changeModeError := os.Chmod(directory, 0555); changeModeError != nil {
+			test.Fatal(changeModeError)
 		}
 	}
 	// test.TempDir's cleanup needs to remove what it made, so the laid tree is made writable again first.
@@ -310,35 +322,35 @@ func TestProvisioningCorrectsACopyOfAReadOnlyLay(test *testing.T) {
 			os.Chmod(directory, 0755)
 		}
 	})
-	if err := provisionCheckout(root, tree, withoutNpm, copyInstall); err != nil {
-		test.Fatalf("provisioning from a read-only lay: %v", err)
+	if provisionCheckoutError := provisionCheckout(root, tree, withoutNpm, copyInstall); provisionCheckoutError != nil {
+		test.Fatalf("provisioning from a read-only lay: %v", provisionCheckoutError)
 	}
-	files, err := load.NodeHostAxiomFiles()
-	if err != nil {
-		test.Fatal(err)
+	files, nodeHostAxiomFilesError := load.NodeHostAxiomFiles()
+	if nodeHostAxiomFilesError != nil {
+		test.Fatal(nodeHostAxiomFilesError)
 	}
 	for _, file := range files {
-		published, err := os.ReadFile(
+		published, readError := os.ReadFile(
 			filepath.Join("..", "..", "internal", "load", "node_types", "node_modules", "@types", "node", file),
 		)
-		if err != nil {
-			test.Fatal(err)
+		if readError != nil {
+			test.Fatal(readError)
 		}
-		want, err := load.CorrectNodeHostAxioms(file, string(published))
-		if err != nil {
-			test.Fatal(err)
+		want, correctNodeHostAxiomsError := load.CorrectNodeHostAxioms(file, string(published))
+		if correctNodeHostAxiomsError != nil {
+			test.Fatal(correctNodeHostAxiomsError)
 		}
-		got, err := os.ReadFile(filepath.Join(tree, "stage3", "api", "node_modules", "@types", "node", file))
-		if err != nil {
-			test.Fatal(err)
+		got, readError := os.ReadFile(filepath.Join(tree, "stage3", "api", "node_modules", "@types", "node", file))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if string(got) != want {
 			test.Fatalf("%s: the copy of the read-only lay is not corrected", file)
 		}
-		if laidText, err := os.ReadFile(
+		if laidText, readError := os.ReadFile(
 			filepath.Join(laid, "@types", "node", file),
-		); err != nil || string(laidText) != string(published) {
-			test.Fatalf("%s: the read-only lay itself was changed: %v", file, err)
+		); readError != nil || string(laidText) != string(published) {
+			test.Fatalf("%s: the read-only lay itself was changed: %v", file, readError)
 		}
 	}
 }
@@ -350,24 +362,28 @@ func TestProvisioningWithoutNpmNamesBothRoads(test *testing.T) {
 	test.Parallel()
 	root, tree, pin := pinnedPair(test)
 	// The laid install moves on after the pin was taken, as a stale or corrupt one does.
-	if err := os.WriteFile(
+	if writeError := os.WriteFile(
 		filepath.Join(root, "stage3", "api", "node_modules", "fake", "lib", "deep", "index.js"),
 		[]byte("module.exports = 2\n"),
 		0644,
-	); err != nil {
-		test.Fatal(err)
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
-	laid, err := packagesDigest(root, toolchain.Path)
-	if err != nil {
-		test.Fatal(err)
+	laid, packagesDigestError := packagesDigest(root, toolchain.Path)
+	if packagesDigestError != nil {
+		test.Fatal(packagesDigestError)
 	}
-	err = provisionCheckout(root, tree, withoutNpm, copyInstall)
-	if err == nil || !strings.Contains(err.Error(), "provision stage3/api: npm: not on this box") ||
-		!strings.Contains(err.Error(), "digest "+laid+" is not the pin "+pin) {
-		test.Fatalf("provisioning with a mismatched laid install and no npm: %v, want both roads named", err)
+	provisionCheckoutError := provisionCheckout(root, tree, withoutNpm, copyInstall)
+	if provisionCheckoutError == nil ||
+		!strings.Contains(provisionCheckoutError.Error(), "provision stage3/api: npm: not on this box") ||
+		!strings.Contains(provisionCheckoutError.Error(), "digest "+laid+" is not the pin "+pin) {
+		test.Fatalf(
+			"provisioning with a mismatched laid install and no npm: %v, want both roads named",
+			provisionCheckoutError,
+		)
 	}
-	if _, err := os.Lstat(filepath.Join(tree, "stage3", "api", "node_modules")); !os.IsNotExist(err) {
-		test.Fatalf("a laid install the pin doesn't name was copied: %v", err)
+	if _, statError := os.Lstat(filepath.Join(tree, "stage3", "api", "node_modules")); !os.IsNotExist(statError) {
+		test.Fatalf("a laid install the pin doesn't name was copied: %v", statError)
 	}
 }
 
@@ -378,13 +394,18 @@ func TestProvisioningVerifiesTheCopy(test *testing.T) {
 	test.Parallel()
 	root, tree, pin := pinnedPair(test)
 	dropLink := func(source, target string) error {
-		if err := copyInstall(source, target); err != nil {
-			return err
+		if copyInstallError := copyInstall(source, target); copyInstallError != nil {
+			return copyInstallError
 		}
 		return os.Remove(filepath.Join(target, ".bin", "fake"))
 	}
-	err := provisionCheckout(root, tree, withoutNpm, dropLink)
-	if err == nil || !strings.Contains(err.Error(), "hashes to") || !strings.Contains(err.Error(), "not the pin "+pin) {
-		test.Fatalf("a copy without node_modules/.bin's link: %v, want the copy's digest refused", err)
+	provisionCheckoutError := provisionCheckout(root, tree, withoutNpm, dropLink)
+	if provisionCheckoutError == nil ||
+		!strings.Contains(provisionCheckoutError.Error(), "hashes to") ||
+		!strings.Contains(provisionCheckoutError.Error(), "not the pin "+pin) {
+		test.Fatalf(
+			"a copy without node_modules/.bin's link: %v, want the copy's digest refused",
+			provisionCheckoutError,
+		)
 	}
 }

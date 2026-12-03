@@ -15,18 +15,20 @@ import (
 // write, at compile time, never a stop at run time. Node runs on.
 func TestKindUnionWriteLieIsRefusedAtTheWrite(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/cast_kind_union_write_lie.ts"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/cast_kind_union_write_lie.ts"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	_, err = lowered(test, path)
+	_, loweredError := lowered(test, path)
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) {
-		test.Fatalf("want NotYet at the write, got %v", err)
+	if !errors.As(loweredError, &notYet) {
+		test.Fatalf("want NotYet at the write, got %v", loweredError)
 	}
 	want := "a write of flags through a kind-checked cast's union, where a value reaching it is built as Node without flags"
 	if notYet.What != want || !strings.HasSuffix(notYet.Where, "cast_kind_union_write_lie.ts:9:2") {
-		test.Fatalf("want NotYet at cast_kind_union_write_lie.ts:9:2, %q, got %v", want, err)
+		test.Fatalf("want NotYet at cast_kind_union_write_lie.ts:9:2, %q, got %v", want, loweredError)
 	}
 	if node := onNode(test, path); node.exitCode != 0 || string(node.stdout) != "writing\nafter\n" {
 		test.Fatalf("source on Node must run on: exit %d stdout %q", node.exitCode, node.stdout)

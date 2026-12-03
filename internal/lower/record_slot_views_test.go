@@ -87,7 +87,9 @@ func TestRecordSlotArrayReadIsACheckedView(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(test, recordSlotOptions+`function each(options: Options): void {
+			program, lowerSourceAsError := lowerSourceAs(
+				test,
+				recordSlotOptions+`function each(options: Options): void {
     const dirs = options.`+row.member+`;
     if (dirs) {
         for (const d of dirs) {
@@ -96,9 +98,11 @@ func TestRecordSlotArrayReadIsACheckedView(test *testing.T) {
     }
 }
 each(opts);
-`, ".ts")
-			if err != nil {
-				test.Fatalf("the slot read stopped: %v", err)
+`,
+				".ts",
+			)
+			if lowerSourceAsError != nil {
+				test.Fatalf("the slot read stopped: %v", lowerSourceAsError)
 			}
 			if !recordSlotView(program, row.viewed) {
 				test.Fatalf(
@@ -116,13 +120,13 @@ each(opts);
 	// A number[] beside no other array member was stopped all the same, the TestNamedRecordRefusals row it
 	// was, since the representation alone sent every array to the stop. It's a view origin now, in .a and .ts.
 	for _, extension := range []string{".a", ".ts"} {
-		program, err := lowerSourceAs(
+		program, lowerSourceAsError := lowerSourceAs(
 			test,
 			`interface R {named?:number[];[key:string]:number[]|string|undefined} function read(r:R):number|undefined {return r.named?.length;}`,
 			extension,
 		)
-		if err != nil {
-			test.Fatalf("%s: a number[] member stopped: %v", extension, err)
+		if lowerSourceAsError != nil {
+			test.Fatalf("%s: a number[] member stopped: %v", extension, lowerSourceAsError)
 		}
 		if !recordSlotView(program, "readonly number[]") {
 			test.Fatalf("%s: the number[] read made no view origin", extension)
@@ -156,10 +160,10 @@ console.log(String(shared.lib[1]));`, "a checked view's array read through push 
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, recordSlotOptions+row.source+"\nconsole.log('ran');\n", ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, recordSlotOptions+row.source+"\nconsole.log('ran');\n", ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || notYet.What != row.want {
-				test.Fatalf("got %v, want NotYet %q", err, row.want)
+			if !errors.As(lowerSourceAsError, &notYet) || notYet.What != row.want {
+				test.Fatalf("got %v, want NotYet %q", lowerSourceAsError, row.want)
 			}
 		})
 	}
@@ -177,11 +181,11 @@ func TestRecordSlotArrayNonHandoutReadsStop(test *testing.T) {
 	} {
 		test.Run(row.road, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, recordSlotOptions+row.source+"\nconsole.log('ran');\n", ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, recordSlotOptions+row.source+"\nconsole.log('ran');\n", ".ts")
 			want := "a checked view's array read through " + row.road + " (not checked yet)"
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || notYet.What != want {
-				test.Fatalf("got %v, want NotYet %q", err, want)
+			if !errors.As(lowerSourceAsError, &notYet) || notYet.What != want {
+				test.Fatalf("got %v, want NotYet %q", lowerSourceAsError, want)
 			}
 		})
 	}
@@ -194,12 +198,12 @@ func TestRecordSlotArrayNonHandoutReadsStop(test *testing.T) {
 // demand on for the program.
 func TestRecordSlotArrayMapRoadStaysChecked(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSourceAs(test, recordSlotOptions+`const m = new Map<string, string[]>();
+	program, lowerSourceAsError := lowerSourceAs(test, recordSlotOptions+`const m = new Map<string, string[]>();
 m.set("k", opts.lib);
 console.log(m.get("k")![0] ?? "none");
 `, ".ts")
-	if err != nil {
-		test.Fatalf("the Map road stopped: %v", err)
+	if lowerSourceAsError != nil {
+		test.Fatalf("the Map road stopped: %v", lowerSourceAsError)
 	}
 	if !checkedElementRead(program, `m.get("k")![0]`) {
 		test.Fatal("the element read back out of the Map isn't checked")
@@ -212,11 +216,11 @@ console.log(m.get("k")![0] ?? "none");
 // condition 2).
 func TestRecordSlotViewLeavesTheRest(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSourceAs(test, recordSlotOptions+`const paths = opts.paths;
+	program, lowerSourceAsError := lowerSourceAs(test, recordSlotOptions+`const paths = opts.paths;
 console.log(paths ? Object.keys(paths).join(",") : "none");
 `, ".ts")
-	if err != nil {
-		test.Fatalf("paths stopped: %v", err)
+	if lowerSourceAsError != nil {
+		test.Fatalf("paths stopped: %v", lowerSourceAsError)
 	}
 	if len(program.ViewOrigins) != 0 {
 		test.Fatalf("paths' read made %d view origins", len(program.ViewOrigins))
@@ -227,25 +231,25 @@ console.log(paths ? Object.keys(paths).join(",") : "none");
 		"| MapLike<string[]> | MapLike<number> | undefined;",
 		1,
 	)
-	_, err = lowerSourceAs(
+	_, lowerSourceAsError = lowerSourceAs(
 		test,
 		beside+"const paths = opts.paths;\nconsole.log(paths ? Object.keys(paths).join(\",\") : \"none\");\n",
 		".ts",
 	)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) ||
+	if !errors.As(lowerSourceAsError, &notYet) ||
 		notYet.What != "a dictionary member narrowed to an object kind without a checked runtime tag" {
-		test.Fatalf("paths beside a second dictionary: got %v, want today's object-kind NotYet", err)
+		test.Fatalf("paths beside a second dictionary: got %v, want today's object-kind NotYet", lowerSourceAsError)
 	}
-	_, err = lowerSourceAs(
+	_, lowerSourceAsError = lowerSourceAs(
 		test,
 		`interface Hooks { handlers?: (() => void)[]; [name: string]: string | string[] | (() => void)[] | undefined; }
 function count(hooks: Hooks): number { const handlers = hooks.handlers; return handlers ? handlers.length : 0; }
 `,
 		".ts",
 	)
-	if !errors.As(err, &notYet) || notYet.What != recordSlotArrayStop {
-		test.Fatalf("a function element: got %v, want NotYet %q", err, recordSlotArrayStop)
+	if !errors.As(lowerSourceAsError, &notYet) || notYet.What != recordSlotArrayStop {
+		test.Fatalf("a function element: got %v, want NotYet %q", lowerSourceAsError, recordSlotArrayStop)
 	}
 }
 
@@ -299,9 +303,9 @@ func TestRecordSlotValuesAreOneFlowNode(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			base, err := lowerSourceAs(test, row.prelude+recordSlotEach, ".ts")
-			if err != nil {
-				test.Fatalf("the slot read stopped: %v", err)
+			base, lowerSourceAsError := lowerSourceAs(test, row.prelude+recordSlotEach, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatalf("the slot read stopped: %v", lowerSourceAsError)
 			}
 			if reasons := viewedUnknownReasons(base); len(reasons) != 0 {
 				test.Fatalf("the slot origin makes the whole program viewed:\n%s", strings.Join(reasons, "\n"))
@@ -309,12 +313,12 @@ func TestRecordSlotValuesAreOneFlowNode(test *testing.T) {
 			if unknown, why := recordValuesOf(base); unknown {
 				test.Fatalf("a record built from a literal of known arrays has Unknown values: %s", why)
 			}
-			program, err := lowerSourceAs(test, row.prelude+recordSlotEach+`const xs = [1, 2];
+			program, lowerSourceAsError := lowerSourceAs(test, row.prelude+recordSlotEach+`const xs = [1, 2];
 xs.push(3);
 console.log(xs.join(","));
 `, ".ts")
-			if err != nil {
-				test.Fatalf("an unrelated array stopped beside the slot read: %v", err)
+			if lowerSourceAsError != nil {
+				test.Fatalf("an unrelated array stopped beside the slot read: %v", lowerSourceAsError)
 			}
 			if !recordSlotView(program, "readonly string[]") {
 				test.Fatal("the slot read made no view origin")
@@ -351,22 +355,23 @@ console.log(String(other.target));
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			base, err := lowerSourceAs(test, recordSlotOptions+row.source+recordSlotEach, ".ts")
-			if err != nil {
-				test.Fatalf("the program stopped before its unrelated array: %v", err)
+			base, lowerSourceAsError := lowerSourceAs(test, recordSlotOptions+row.source+recordSlotEach, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatalf("the program stopped before its unrelated array: %v", lowerSourceAsError)
 			}
 			reasons := viewedUnknownReasons(base)
 			test.Logf("what views the program whole:\n%s", strings.Join(reasons, "\n"))
 			if !strings.Contains(strings.Join(reasons, "\n"), row.reason) {
 				test.Fatalf("the unplaced element was skipped: no reason names %q", row.reason)
 			}
-			_, err = lowerSourceAs(test, recordSlotOptions+row.source+recordSlotEach+`const xs = [1, 2];
+			_, lowerSourceAsError = lowerSourceAs(test, recordSlotOptions+row.source+recordSlotEach+`const xs = [1, 2];
 xs.push(3);
 console.log(xs.join(","));
 `, ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || notYet.What != "a checked view's array read through push (not checked yet)" {
-				test.Fatalf("got %v, want the unrelated push to stop in a program viewed whole", err)
+			if !errors.As(lowerSourceAsError, &notYet) ||
+				notYet.What != "a checked view's array read through push (not checked yet)" {
+				test.Fatalf("got %v, want the unrelated push to stop in a program viewed whole", lowerSourceAsError)
 			}
 		})
 	}
@@ -382,9 +387,9 @@ func TestRecordSlotValuesUnplacedFailClosed(test *testing.T) {
 };
 put(["x"]);
 ` + recordSlotEach
-	program, err := lowerSourceAs(test, unplaced, ".ts")
-	if err != nil {
-		test.Fatalf("the unplaced write's program stopped: %v", err)
+	program, lowerSourceAsError := lowerSourceAs(test, unplaced, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("the unplaced write's program stopped: %v", lowerSourceAsError)
 	}
 	unknown, why := recordValuesOf(program)
 	if !unknown ||
@@ -396,10 +401,11 @@ put(["x"]);
 			why,
 		)
 	}
-	_, err = lowerSourceAs(test, unplaced+"opts.lib.push(\"x\");\n", ".ts")
+	_, lowerSourceAsError = lowerSourceAs(test, unplaced+"opts.lib.push(\"x\");\n", ".ts")
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || notYet.What != "a checked view's array read through push (not checked yet)" {
-		test.Fatalf("got %v, want the push through the slot reach to stop", err)
+	if !errors.As(lowerSourceAsError, &notYet) ||
+		notYet.What != "a checked view's array read through push (not checked yet)" {
+		test.Fatalf("got %v, want the push through the slot reach to stop", lowerSourceAsError)
 	}
 }
 
@@ -450,11 +456,11 @@ for (const d of opts.rootDirs ?? []) {
 			}
 			test.Run(row.name+" "+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, recordSlotOptions+row.source, extension)
-				if err == nil || !strings.HasPrefix(stoppedFor(err), want) {
+				_, lowerSourceAsError := lowerSourceAs(test, recordSlotOptions+row.source, extension)
+				if lowerSourceAsError == nil || !strings.HasPrefix(stoppedFor(lowerSourceAsError), want) {
 					test.Fatalf(
 						"got %v, want the stop %q: a value entering a record without a noted write must stop, or become one",
-						err,
+						lowerSourceAsError,
 						want,
 					)
 				}

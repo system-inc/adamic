@@ -48,13 +48,13 @@ parameter 1
 // tests passing on calls that aren't optional.
 func optionalValueCallProgram(test *testing.T) *ir.Program {
 	test.Helper()
-	checked, err := load.Load([]string{filepath.Join("testdata", "optional_value_call.a")})
-	if err != nil {
-		test.Fatal(err)
+	checked, loadError := load.Load([]string{filepath.Join("testdata", "optional_value_call.a")})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.Lower(context.Background(), checked)
-	if err != nil {
-		test.Fatal(err)
+	program, lowerError := lower.Lower(context.Background(), checked)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
 	made := []ir.CallClosure{}
 	// A schema may point back into itself; each pointer is walked once.
@@ -177,8 +177,8 @@ func TestOptionalValueCallNative(test *testing.T) {
 		test.Run("sanitize="+strconv.FormatBool(sanitize), func(test *testing.T) {
 			test.Parallel()
 			binary := filepath.Join(test.TempDir(), "optional_value_call")
-			if err := Build(code, binary, native_runtime.Options{Sanitize: sanitize}); err != nil {
-				test.Fatal(err)
+			if buildError := Build(code, binary, native_runtime.Options{Sanitize: sanitize}); buildError != nil {
+				test.Fatal(buildError)
 			}
 			if got := runWithInput(test, "", binary); got != optionalValueCallOutput {
 				test.Fatalf("native printed %q, want %q", got, optionalValueCallOutput)
@@ -191,13 +191,17 @@ func TestOptionalValueCallNative(test *testing.T) {
 // the runtime beside oracle/node.mjs. The mutant above goes red here the same way.
 func TestOptionalValueCallJavaScript(test *testing.T) {
 	test.Parallel()
-	runner, err := filepath.Abs(filepath.Join("..", "..", "oracle", "node.mjs"))
-	if err != nil {
-		test.Fatal(err)
+	runner, absolutePathError := filepath.Abs(filepath.Join("..", "..", "oracle", "node.mjs"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	module := filepath.Join(test.TempDir(), "optional_value_call.mjs")
-	if err := os.WriteFile(module, []byte(javascript.JavaScript(optionalValueCallProgram(test))), 0o600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(
+		module,
+		[]byte(javascript.JavaScript(optionalValueCallProgram(test))),
+		0o600,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
 	if got := runWithInput(
 		test,

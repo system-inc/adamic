@@ -47,12 +47,16 @@ int main(void) {
 }
 `
 	binary := filepath.Join(test.TempDir(), "mixed-region")
-	if err := native.Build(code, binary, native_runtime.Options{Sanitize: true, Count: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(
+		code,
+		binary,
+		native_runtime.Options{Sanitize: true, Count: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
-	output, err := exec.Command(binary).CombinedOutput()
-	if err != nil {
-		test.Fatalf("mixed-region lifetime: %v %s", err, output)
+	output, combinedOutputError := exec.Command(binary).CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("mixed-region lifetime: %v %s", combinedOutputError, output)
 	}
 	if !strings.Contains(string(output), "mixed region released") {
 		test.Fatal(string(output))
@@ -96,12 +100,16 @@ int main(void) {
 }
 `
 	binary := filepath.Join(test.TempDir(), "shared-environment-cells")
-	if err := native.Build(code, binary, native_runtime.Options{Sanitize: true, Count: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(
+		code,
+		binary,
+		native_runtime.Options{Sanitize: true, Count: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
-	output, err := exec.Command(binary).CombinedOutput()
-	if err != nil {
-		test.Fatalf("shared environment cells: %v %s", err, output)
+	output, combinedOutputError := exec.Command(binary).CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("shared environment cells: %v %s", combinedOutputError, output)
 	}
 	if !strings.Contains(string(output), "shared environment cells forgotten") {
 		test.Fatal(string(output))
@@ -146,12 +154,16 @@ int main(void) {
 }
 `
 	binary := filepath.Join(test.TempDir(), "heap-environment-cells")
-	if err := native.Build(code, binary, native_runtime.Options{Sanitize: true, Count: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(
+		code,
+		binary,
+		native_runtime.Options{Sanitize: true, Count: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
-	output, err := exec.Command(binary).CombinedOutput()
-	if err != nil {
-		test.Fatalf("heap environment cells: %v %s", err, output)
+	output, combinedOutputError := exec.Command(binary).CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("heap environment cells: %v %s", combinedOutputError, output)
 	}
 	if !strings.Contains(string(output), "heap environment cells forgotten") {
 		test.Fatal(string(output))

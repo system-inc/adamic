@@ -281,9 +281,9 @@ func recordTableProblems(sources map[string]string) []string {
 
 func recordTableSources(test *testing.T) map[string]string {
 	test.Helper()
-	files, err := native_runtime.ReadRuntime(native_runtime.Sources, "c")
-	if err != nil {
-		test.Fatal(err)
+	files, readRuntimeError := native_runtime.ReadRuntime(native_runtime.Sources, "c")
+	if readRuntimeError != nil {
+		test.Fatal(readRuntimeError)
 	}
 	sources := map[string]string{}
 	for _, file := range files {

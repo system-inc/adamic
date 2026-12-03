@@ -57,18 +57,18 @@ func TestGraphViewDepthEdges(test *testing.T) {
 		test.Run(c.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.ts")
-			if err := os.WriteFile(path, []byte(c.source), 0600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(c.source), 0600); writeError != nil {
+				test.Fatal(writeError)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if c.stop != "" {
-				if err == nil || !strings.Contains(err.Error(), c.stop) {
-					test.Fatalf("want the stop %q, got %v", c.stop, err)
+				if loweredError == nil || !strings.Contains(loweredError.Error(), c.stop) {
+					test.Fatalf("want the stop %q, got %v", c.stop, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			truth := onNode(test, path)
 			got, _ := natively(test, program)
@@ -82,8 +82,12 @@ func TestGraphViewDepthEdges(test *testing.T) {
 				)
 			}
 			counted := filepath.Join(test.TempDir(), "counted")
-			if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-				test.Fatal(err)
+			if buildError := native.Build(
+				native.C(program),
+				counted,
+				native_runtime.Options{Count: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
 			ran := execute(test, counted)
 			if report := leakcheck.Unbalanced(

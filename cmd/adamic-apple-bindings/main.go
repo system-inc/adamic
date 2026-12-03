@@ -12,8 +12,8 @@ import (
 )
 
 func main() {
-	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "adamic-apple-bindings:", err)
+	if runError := run(os.Args[1:]); runError != nil {
+		fmt.Fprintln(os.Stderr, "adamic-apple-bindings:", runError)
 		os.Exit(1)
 	}
 }
@@ -57,12 +57,14 @@ func run(arguments []string) error {
 		}
 	}
 	if directory == "" || len(names) == 0 {
-		return fmt.Errorf("usage: adamic-apple-bindings <framework>... -o <directory> [-sdk macosx] [-platform macos] [-umbrella file -headers framework-directory]")
+		return fmt.Errorf(
+			"usage: adamic-apple-bindings <framework>... -o <directory> [-sdk macosx] [-platform macos] [-umbrella file -headers framework-directory]",
+		)
 	}
 	if headerRoot == "" {
-		output, err := generate.FromSDK(context.Background(), sdk, platform, names)
-		if err != nil {
-			return err
+		output, fromSdkError := generate.FromSDK(context.Background(), sdk, platform, names)
+		if fromSdkError != nil {
+			return fromSdkError
 		}
 		return output.Write(directory)
 	}
@@ -70,33 +72,33 @@ func run(arguments []string) error {
 	if platform == "" {
 		platform = "macos"
 	}
-	configuration, err := generate.FrameworkConfiguration(headerRoot, platform, names)
-	if err != nil {
-		return err
+	configuration, frameworkConfigurationError := generate.FrameworkConfiguration(headerRoot, platform, names)
+	if frameworkConfigurationError != nil {
+		return frameworkConfigurationError
 	}
 	if umbrella == "" {
-		file, err := os.CreateTemp("", "adamic-apple-*.h")
-		if err != nil {
-			return err
+		file, temporaryFileError := os.CreateTemp("", "adamic-apple-*.h")
+		if temporaryFileError != nil {
+			return temporaryFileError
 		}
 		defer os.Remove(file.Name())
 		for _, name := range names {
-			if _, err := fmt.Fprintf(file, "#import <%s/%s.h>\n", name, name); err != nil {
+			if _, fprintfError := fmt.Fprintf(file, "#import <%s/%s.h>\n", name, name); fprintfError != nil {
 				file.Close()
-				return err
+				return fprintfError
 			}
 		}
-		if err := file.Close(); err != nil {
-			return err
+		if closeError := file.Close(); closeError != nil {
+			return closeError
 		}
 		umbrella = file.Name()
 	} else {
 		configuration.Umbrella = filepath.Base(umbrella)
 	}
 	clangArguments := append(generate.ClangArguments(), "-fobjc-runtime=macosx-10.13", "-F", headerRoot, umbrella)
-	output, err := generate.RunClang(context.Background(), clang, clangArguments, configuration)
-	if err != nil {
-		return err
+	output, runClangError := generate.RunClang(context.Background(), clang, clangArguments, configuration)
+	if runClangError != nil {
+		return runClangError
 	}
 	return output.Write(directory)
 }

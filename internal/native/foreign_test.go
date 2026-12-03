@@ -35,11 +35,11 @@ int main(void) {
 }
 `
 	binary := filepath.Join(test.TempDir(), "foreign")
-	if err := Build(source, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(source, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	if output, err := exec.Command(binary).CombinedOutput(); err != nil {
-		test.Fatalf("foreign lifetime: %v\n%s", err, output)
+	if output, combinedOutputError := exec.Command(binary).CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("foreign lifetime: %v\n%s", combinedOutputError, output)
 	}
 }
 

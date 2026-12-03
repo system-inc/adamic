@@ -136,31 +136,31 @@ func TestClosedKindSourcesReadTypeOnlyImports(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			main := writeAgreementSource(test, "main.ts", closedKindTypes+exports+closedKindSourcesNarrowing)
-			if err := os.WriteFile(
+			if writeError := os.WriteFile(
 				filepath.Join(filepath.Dir(main), "lib.d.ts"),
 				[]byte(probe.lib),
 				0o644,
-			); err != nil {
-				test.Fatal(err)
+			); writeError != nil {
+				test.Fatal(writeError)
 			}
-			loaded, err := load.Load([]string{main})
-			if err != nil {
-				test.Fatalf("Load: %v", err)
+			loaded, loadError := load.Load([]string{main})
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
-			program, err := Lower(context.Background(), loaded)
+			program, lowerError := Lower(context.Background(), loaded)
 			// Without a name the sources don't fit, so the walk can't prove the refinement and the swing reads
 			// it through the checked view (enumTagSwingSites); with one they fit, and cause A narrows it.
 			if swung := enumTagSwungAt(main); probe.lowers == (len(swung) > 0) {
-				test.Fatalf("want the swing at a site %v, got sites %v and %v", !probe.lowers, swung, err)
+				test.Fatalf("want the swing at a site %v, got sites %v and %v", !probe.lowers, swung, lowerError)
 			}
 			if !probe.lowers {
-				if err != nil {
-					test.Fatalf("want it lowered through the swing, got %v", err)
+				if lowerError != nil {
+					test.Fatalf("want it lowered through the swing, got %v", lowerError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("want it lowered, got %v", err)
+			if lowerError != nil {
+				test.Fatalf("want it lowered, got %v", lowerError)
 			}
 			if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != "other\nx\n" {
 				test.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, "other\nx\n")
@@ -191,9 +191,9 @@ func TestClosedKindSourcesReadEachSourceStorage(test *testing.T) {
 func TestClosedKindSourcesNestedUnionLieStopsAtTheRead(test *testing.T) {
 	test.Parallel()
 	const source = "enum Kind {\n  A,\n  B,\n  C,\n}\ninterface Base {\n  readonly kind: Kind;\n}\ninterface XA extends Base {\n  readonly kind: Kind.A;\n  readonly a: string;\n}\ninterface XB extends Base {\n  readonly kind: Kind.B;\n  readonly b: number;\n}\nfunction isA(node: Base): node is XA {\n  return node.kind === Kind.A;\n}\nfunction guard(run: () => string): string {\n  try {\n    return run();\n  } catch (error) {\n    return \"threw\";\n  }\n}\ninterface YA extends Base {\n  readonly kind: Kind.A;\n  readonly a: number;\n}\ntype Inner = YA | XB;\ntype Outer = Inner | XA;\nfunction show(s: Outer): string {\n  return isA(s) ? guard(() => String(s.a).toUpperCase() + typeof s.a) : \"b\";\n}\nconst ya: YA = { kind: Kind.A, a: 3 };\nconsole.log(show(ya));\n"
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatalf("want it lowered to the checked read, got %v", err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("want it lowered to the checked read, got %v", lowerSourceAsError)
 	}
 	if code, stdout, stderr := brandedNative(
 		test,

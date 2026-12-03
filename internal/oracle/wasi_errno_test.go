@@ -66,9 +66,9 @@ func TestWASIErrnoIsNodesOnLinux(test *testing.T) {
 	if node.exitCode != 0 || len(node.stderr) != 0 {
 		test.Fatalf("Node: exit %d, stdout %q, stderr %q", node.exitCode, node.stdout, node.stderr)
 	}
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	var lines strings.Builder
 	for _, code := range wasiErrnoCodes {

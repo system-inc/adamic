@@ -94,15 +94,15 @@ var compilerSites = map[string]string{
 func TestEveryCCompilerRunsThroughNative(test *testing.T) {
 	test.Parallel()
 	// Reads: *.go
-	root, err := filepath.Abs(filepath.Join("..", ".."))
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs(filepath.Join("..", ".."))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	seen := map[string]bool{}
 	var unlisted []string
-	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		relative, _ := filepath.Rel(root, path)
 		relative = filepath.ToSlash(relative)
@@ -122,9 +122,9 @@ func TestEveryCCompilerRunsThroughNative(test *testing.T) {
 			return nil
 		}
 		files := token.NewFileSet()
-		parsed, err := parser.ParseFile(files, path, nil, parser.SkipObjectResolution)
-		if err != nil {
-			return err
+		parsed, parseFileError := parser.ParseFile(files, path, nil, parser.SkipObjectResolution)
+		if parseFileError != nil {
+			return parseFileError
 		}
 		for _, declaration := range parsed.Decls {
 			function, ok := declaration.(*ast.FuncDecl)
@@ -140,7 +140,9 @@ func TestEveryCCompilerRunsThroughNative(test *testing.T) {
 				if !ok || literal.Kind != token.STRING {
 					return true
 				}
-				if value, err := strconv.Unquote(literal.Value); err == nil && slices.Contains(compilerNames, value) {
+				if value, unquoteError := strconv.Unquote(
+					literal.Value,
+				); unquoteError == nil && slices.Contains(compilerNames, value) {
 					if _, listed := compilerSites[site]; listed {
 						seen[site] = true
 					} else {
@@ -152,8 +154,8 @@ func TestEveryCCompilerRunsThroughNative(test *testing.T) {
 		}
 		return nil
 	})
-	if err != nil {
-		test.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	for _, place := range unlisted {
 		test.Errorf(
@@ -204,9 +206,9 @@ var targetNamers = []string{
 // out of targetedSites.
 func TestEveryRunnerTimeCompileNamesItsTarget(test *testing.T) {
 	test.Parallel()
-	root, err := filepath.Abs(filepath.Join("..", ".."))
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs(filepath.Join("..", ".."))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	for site, reason := range compilerSites {
 		if (strings.Contains(reason, "t.TempDir()") || strings.Contains(reason, "scratch directory")) &&
@@ -224,14 +226,14 @@ func TestEveryRunnerTimeCompileNamesItsTarget(test *testing.T) {
 			continue
 		}
 		relative, name, _ := strings.Cut(site, ":")
-		parsed, err := parser.ParseFile(
+		parsed, parseFileError := parser.ParseFile(
 			token.NewFileSet(),
 			filepath.Join(root, filepath.FromSlash(relative)),
 			nil,
 			parser.SkipObjectResolution,
 		)
-		if err != nil {
-			test.Fatal(err)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		named, found := false, false
 		for _, declaration := range parsed.Decls {
@@ -247,9 +249,9 @@ func TestEveryRunnerTimeCompileNamesItsTarget(test *testing.T) {
 						named = true
 					}
 				case *ast.BasicLit:
-					if value, err := strconv.Unquote(
+					if value, unquoteError := strconv.Unquote(
 						node.Value,
-					); err == nil && node.Kind == token.STRING && strings.HasPrefix(value, "--target=") {
+					); unquoteError == nil && node.Kind == token.STRING && strings.HasPrefix(value, "--target=") {
 						named = true
 					}
 				}
@@ -300,8 +302,8 @@ func targetArgument(argument ast.Expr) bool {
 	for {
 		switch node := argument.(type) {
 		case *ast.BasicLit:
-			value, err := strconv.Unquote(node.Value)
-			return err == nil && node.Kind == token.STRING && strings.HasPrefix(value, "--target=")
+			value, unquoteError := strconv.Unquote(node.Value)
+			return unquoteError == nil && node.Kind == token.STRING && strings.HasPrefix(value, "--target=")
 		case *ast.BinaryExpr:
 			if node.Op != token.ADD {
 				return false
@@ -333,9 +335,9 @@ func TestAVersionQueryMayNameItsTarget(test *testing.T) {
 		`exec.Command("clang", "--target=x86_64-linux-gnu", "--version")`:                    false,
 		`buildcache.CompilerReport("clang", "-c")`:                                           false,
 	} {
-		expression, err := parser.ParseExpr(source)
-		if err != nil {
-			test.Fatal(err)
+		expression, parseExpressionError := parser.ParseExpr(source)
+		if parseExpressionError != nil {
+			test.Fatal(parseExpressionError)
 		}
 		call, ok := expression.(*ast.CallExpr)
 		if !ok {

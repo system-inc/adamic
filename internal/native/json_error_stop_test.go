@@ -15,8 +15,8 @@ func TestJSONErrorStopHeaderIsCurrent(test *testing.T) {
 		"// json_error_stop.h: the Error write stop from ir.JSONErrorWriteStop.\n// TestJSONErrorStopHeaderIsCurrent holds this generated spelling to its source.\n#ifndef ADAMIC_JSON_ERROR_STOP_H\n#define ADAMIC_JSON_ERROR_STOP_H\n\n#define ADAMIC_JSON_ERROR_WRITE_STOP %s\n\n#endif\n",
 		cString(ir.JSONErrorWriteStop),
 	)
-	got, err := os.ReadFile("../native_runtime/c/json_error_stop.h")
-	if err != nil || string(got) != want {
-		test.Fatalf("Error stop header differs from ir.JSONErrorWriteStop: %v", err)
+	got, readError := os.ReadFile("../native_runtime/c/json_error_stop.h")
+	if readError != nil || string(got) != want {
+		test.Fatalf("Error stop header differs from ir.JSONErrorWriteStop: %v", readError)
 	}
 }

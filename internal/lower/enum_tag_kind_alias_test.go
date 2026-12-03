@@ -163,10 +163,10 @@ const b = new GB();
 				}
 				return
 			}
-			_, err := lowerSourceAs(test, p.source, ".a")
+			_, lowerSourceAsError := lowerSourceAs(test, p.source, ".a")
 			var refused *Refused
-			if !errors.As(err, &refused) || refused.What != kindPredicateRefusal {
-				test.Fatalf("kind-alias fallback %s must keep family 1: %v", p.name, err)
+			if !errors.As(lowerSourceAsError, &refused) || refused.What != kindPredicateRefusal {
+				test.Fatalf("kind-alias fallback %s must keep family 1: %v", p.name, lowerSourceAsError)
 			}
 		})
 	}
@@ -189,9 +189,10 @@ func TestKindAliasCheckerIgnoresLetAndOtherReference(test *testing.T) {
 	} {
 		test.Run(p.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := load.Load([]string{writeAgreementSource(test, "main.ts", kindPredicateTypes+p.show)})
-			if err == nil || !strings.Contains(err.Error(), "error TS2339: Property 'a' does not exist on type 'N'.") {
-				test.Fatalf("kind-alias %s: the checker narrowed by it: %v", p.name, err)
+			_, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", kindPredicateTypes+p.show)})
+			if loadError == nil ||
+				!strings.Contains(loadError.Error(), "error TS2339: Property 'a' does not exist on type 'N'.") {
+				test.Fatalf("kind-alias %s: the checker narrowed by it: %v", p.name, loadError)
 			}
 		})
 	}
@@ -239,14 +240,14 @@ func TestKindAliasKeepsRule3350(test *testing.T) {
 // words.
 func kindAliasRefusedIn3350Words(test *testing.T, source, what string) {
 	test.Helper()
-	_, err := lowerSourceAs(test, source, ".a")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".a")
 	want := ": Adamic 0.1 refuses " +
 		what +
 		": the narrowing is kept across the call, which nothing proves leaves it holding; " +
 		narrowedArmBindingFix
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("kind-alias rule 3350 in .a: got %v, want a refusal ending %q", err, want)
+	if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+		test.Fatalf("kind-alias rule 3350 in .a: got %v, want a refusal ending %q", lowerSourceAsError, want)
 	}
 }
 
@@ -380,16 +381,16 @@ func TestKindAliasTagWriteThroughWiderViewIsRefused(test *testing.T) {
 	for _, extension := range []string{".ts", ".a"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, source, extension)
+			_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 			var refused *Refused
-			if !errors.As(err, &refused) ||
+			if !errors.As(lowerSourceAsError, &refused) ||
 				!strings.Contains(refused.What, "seen as { kind: K; }, whose readonly field kind becomes writable") ||
 				!strings.Contains(refused.Where, ":"+line+":") {
 				test.Fatalf(
 					"kind-alias tag write %s: want the readonly-made-writable refusal at the retag call on line %s, got %v",
 					extension,
 					line,
-					err,
+					lowerSourceAsError,
 				)
 			}
 		})

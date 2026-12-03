@@ -45,8 +45,12 @@ func TestViewJudgmentKeptPerCheckedAccess(test *testing.T) {
 	var calls atomic.Int64
 	judgeViewAccessCalls.Store(&calls)
 	defer judgeViewAccessCalls.Store(nil)
-	if _, err := lowerSourceAs(test, viewJudgmentSource(casts, writes), ".ts"); err != nil {
-		test.Fatal(err)
+	if _, lowerSourceAsError := lowerSourceAs(
+		test,
+		viewJudgmentSource(casts, writes),
+		".ts",
+	); lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	judged := calls.Load()
 	if judged == 0 {

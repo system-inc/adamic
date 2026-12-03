@@ -53,31 +53,53 @@ const referencesForCheck=check=>[3,4,5,6,8,10].includes(adamicArrayContracts?.[c
 `
 
 func (e *emitter) viewArrayRuntime() string {
-	contracts, err := json.Marshal(e.program.ViewContracts)
-	if err != nil {
-		panic(err)
+	contracts, encodeError := json.Marshal(e.program.ViewContracts)
+	if encodeError != nil {
+		panic(encodeError)
 	}
-	return unionCallableShapeRuntime + viewUntaggedPlainRuntime + "\nconst adamicUntaggedCallableRecorded=(value)=>" + e.unionCallableRecorded("value") + ";\nconst adamicArrayContracts=" + string(contracts) + ";\n" + viewArraysRuntime
+	return unionCallableShapeRuntime +
+		viewUntaggedPlainRuntime +
+		"\nconst adamicUntaggedCallableRecorded=(value)=>" +
+		e.unionCallableRecorded("value") +
+		";\nconst adamicArrayContracts=" +
+		string(contracts) +
+		";\n" +
+		viewArraysRuntime
 }
 
 func (e *emitter) checkedElement(check *ir.ViewElementCheck, array, index string, relative bool) string {
-	encoded, err := json.Marshal(check)
-	if err != nil {
-		panic(err)
+	encoded, encodeError := json.Marshal(check)
+	if encodeError != nil {
+		panic(encodeError)
 	}
 	return fmt.Sprintf("adamicViewElement(%s,%s,%t,%s)", array, index, relative, encoded)
 }
 
-func (e *emitter) checkedArrayRoad(array, callback, initial ir.Expression, method string, check *ir.ViewElementCheck, admits bool, elementType string) string {
-	encoded, err := json.Marshal(check)
-	if err != nil {
-		panic(err)
+func (e *emitter) checkedArrayRoad(
+	array, callback, initial ir.Expression,
+	method string,
+	check *ir.ViewElementCheck,
+	admits bool,
+	elementType string,
+) string {
+	encoded, encodeError := json.Marshal(check)
+	if encodeError != nil {
+		panic(encodeError)
 	}
 	start := "undefined"
 	if initial != nil {
 		start = e.value(initial)
 	}
-	return fmt.Sprintf("adamicCheckedArrayRoad(%s,%s,%s,%s,%s,%t,%s)", e.value(array), e.value(callback), start, quote(method), encoded, admits, quote(elementType))
+	return fmt.Sprintf(
+		"adamicCheckedArrayRoad(%s,%s,%s,%s,%s,%t,%s)",
+		e.value(array),
+		e.value(callback),
+		start,
+		quote(method),
+		encoded,
+		admits,
+		quote(elementType),
+	)
 }
 
 // Storage metadata is private and preserves the real array's identity.

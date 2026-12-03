@@ -10,9 +10,9 @@ import (
 
 func inspectorLetFixture(test *testing.T) string {
 	test.Helper()
-	data, err := os.ReadFile("../oracle/testdata/inspector_doomed_let.a")
-	if err != nil {
-		test.Fatal(err)
+	data, readError := os.ReadFile("../oracle/testdata/inspector_doomed_let.a")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return string(data)
 }
@@ -26,8 +26,8 @@ func TestInspectorDoomedLetTSCShape(test *testing.T) {
 			test.Fatalf("tsc shape %s must be doomed", name)
 		}
 	}
-	if _, err := lowerSourceAs(test, source, ".ts"); err != nil {
-		test.Fatal(err)
+	if _, lowerSourceAsError := lowerSourceAs(test, source, ".ts"); lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 }
 
@@ -38,10 +38,10 @@ func inspectorLetRefused(test *testing.T, body string) {
 	if root, _ := l.inspectorDoomedUse(inspectorDoomedNode(test, file, "post", false)); root != nil {
 		test.Fatal("unclassified let must stay refused")
 	}
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var stop *NotYet
-	if !errors.As(err, &stop) {
-		test.Fatalf("control must stay NotYet: %v", err)
+	if !errors.As(lowerSourceAsError, &stop) {
+		test.Fatalf("control must stay NotYet: %v", lowerSourceAsError)
 	}
 }
 
@@ -126,10 +126,10 @@ console.log(run());`
 	if root, _ := l.inspectorDoomedUse(inspectorDoomedNode(test, file, "post", false)); root != nil {
 		test.Fatal("Language closure must stay refused")
 	}
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var stop *NotYet
-	if !errors.As(err, &stop) {
-		test.Fatalf("Language closure must stay NotYet: %v", err)
+	if !errors.As(lowerSourceAsError, &stop) {
+		test.Fatalf("Language closure must stay NotYet: %v", lowerSourceAsError)
 	}
 }
 
@@ -147,9 +147,9 @@ func TestInspectorLetHatchesCheckBeforeTrap(test *testing.T) {
 				hatch+".post('Profiler.stop'); return 'unreachable';",
 				1,
 			)
-			p, err := lowerSourceAs(test, source, ".ts")
-			if err != nil {
-				test.Fatal(err)
+			p, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			found := false
 			for _, message := range p.Strings {

@@ -154,13 +154,13 @@ func TestErrorFactoryNameStates(test *testing.T) {
 		}
 		delete(rows, key)
 		if sources[file] == nil {
-			source, err := os.ReadFile(filepath.Join("..", "..", shape.file))
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile(filepath.Join("..", "..", shape.file))
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			tokens, err := cTokens(strings.ReplaceAll(string(source), "\\\n", "  "))
-			if err != nil {
-				test.Fatal(err)
+			tokens, cTokensError := cTokens(strings.ReplaceAll(string(source), "\\\n", "  "))
+			if cTokensError != nil {
+				test.Fatal(cTokensError)
 			}
 			sources[file] = map[string]string{}
 			for i := 0; i < len(tokens); i++ {
@@ -253,9 +253,9 @@ func TestErrorFactoryNameStates(test *testing.T) {
 			}
 		}
 	}
-	buffer, err := os.ReadFile(filepath.Join("..", "..", hostShapeRuntime, "node_buffer.c"))
-	if err != nil {
-		test.Fatal(err)
+	buffer, readError := os.ReadFile(filepath.Join("..", "..", hostShapeRuntime, "node_buffer.c"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	bufferSources := string(buffer)
 	if strings.Count(bufferSources, "adamic_throw_coded(") != 2 ||

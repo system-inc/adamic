@@ -32,14 +32,14 @@ func dispatchedViewProgram(text string, shout bool) string {
 // only at data slots (#zpzm9ta). Mutant: checkViewWidenedReads skipping dispatchedReads, and this lowers.
 func TestDispatchedReadOfAViewedValueStops(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, dispatchedViewProgram("5", true), ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, dispatchedViewProgram("5", true), ".ts")
 	var notYet *NotYet
 	// textOf's line, below Shout's declaration.
-	if !errors.As(err, &notYet) || !strings.Contains(notYet.Where, "main.ts:6:") || !strings.Contains(
+	if !errors.As(lowerSourceAsError, &notYet) || !strings.Contains(notYet.Where, "main.ts:6:") || !strings.Contains(
 		notYet.What,
 		"a read of field text through type HasText, which may hold a checked view's value, where a getter named text may answer it",
 	) {
-		test.Fatalf("want NotYet at textOf's h.text (main.ts:6:) in the getter's words, got %v", err)
+		test.Fatalf("want NotYet at textOf's h.text (main.ts:6:) in the getter's words, got %v", lowerSourceAsError)
 	}
 }
 
@@ -47,9 +47,9 @@ func TestDispatchedReadOfAViewedValueStops(test *testing.T) {
 // and the lie stops loud at it, exit 70 on sanitized native and the JavaScript backend, where Node prints 5.
 func TestUndispatchedTwinOfAViewedValueIsChecked(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSourceAs(test, dispatchedViewProgram("5", false), ".ts")
-	if err != nil {
-		test.Fatalf("want it lowered with its read of text checked, got %v", err)
+	program, lowerSourceAsError := lowerSourceAs(test, dispatchedViewProgram("5", false), ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("want it lowered with its read of text checked, got %v", lowerSourceAsError)
 	}
 	if checked, _ := widenedReadsOf(test, program, "text"); checked == 0 {
 		test.Fatal("no read of text is a widened read checked where it's made")

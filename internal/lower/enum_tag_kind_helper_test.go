@@ -65,10 +65,10 @@ func TestKindHelperShapesAgreeWithNode(test *testing.T) {
 			if code, out, errs := brandedNative(test, program); code != 0 || out != "alpha\n7\nfalse\n" {
 				test.Fatalf("kind-helper %s: exit=%d stdout=%q stderr=%q", p.name, code, out, errs)
 			}
-			_, err := lowerSourceAs(test, source, ".a")
+			_, lowerSourceAsError := lowerSourceAs(test, source, ".a")
 			var refused *Refused
-			if !errors.As(err, &refused) {
-				test.Fatalf(".a helper verifier: %v", err)
+			if !errors.As(lowerSourceAsError, &refused) {
+				test.Fatalf(".a helper verifier: %v", lowerSourceAsError)
 			}
 			if refused.What != "a type predicate whose return is not proven (return expression is not a trusted check on n)" {
 				test.Fatalf(".a verifier changed: %s", refused.What)
@@ -197,9 +197,9 @@ const ya:YA={kind:Kind.A,a:3}; console.log(show(ya));
 	if observed.code != 0 || string(observed.stdout) != "3number\n" {
 		test.Fatalf("kind-helper lie Node: %+v", observed)
 	}
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatal(err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	brandedStopsProgram(test, program, "adamic: panic: field read failed: n.a is not a string")
 }
@@ -215,10 +215,11 @@ func TestKindHelperInferredArrowKeepsPredicateBoundary(test *testing.T) {
 	if ok, _ := kindHelperRecognized(test, source); !ok {
 		test.Fatal("inferred arrow grammar lost recognition")
 	}
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var stop *NotYet
-	if !errors.As(err, &stop) || stop.What != "a call through a predicate signature nothing checks or proves" {
-		test.Fatalf("inferred helper arrow boundary: %v", err)
+	if !errors.As(lowerSourceAsError, &stop) ||
+		stop.What != "a call through a predicate signature nothing checks or proves" {
+		test.Fatalf("inferred helper arrow boundary: %v", lowerSourceAsError)
 	}
 }
 func TestKindHelperDepthBoundaryRecognizes(test *testing.T) {

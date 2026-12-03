@@ -27,17 +27,19 @@ func TestSpreadOverwriteNeighborsAgree(test *testing.T) {
 	} {
 		test.Run(file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/spread_overwrite", file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/spread_overwrite", file),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if disagreement(run{stdout: []byte(node)}, truth) != "" {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			native, _ := natively(test, program)
 			for name, got := range map[string]run{
@@ -62,9 +64,9 @@ func TestSpreadOverwriteNeighborsAgree(test *testing.T) {
 
 // spreadOverwriteLocation is the path:line:column where text first occurs in the file, as Program.Where prints it.
 func spreadOverwriteLocation(path, text string) (string, error) {
-	source, err := os.ReadFile(path)
-	if err != nil {
-		return "", err
+	source, readError := os.ReadFile(path)
+	if readError != nil {
+		return "", readError
 	}
 	for number, line := range strings.Split(string(source), "\n") {
 		if column := strings.Index(line, text); column >= 0 {

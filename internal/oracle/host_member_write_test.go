@@ -49,9 +49,9 @@ import (
 func TestHostMemberWriteAgreesOrStops(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/host_member_write"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -62,26 +62,30 @@ func TestHostMemberWriteAgreesOrStops(test *testing.T) {
 		test.Run(entry.Name(), func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(directory, entry.Name())
-			absolute, err := filepath.Abs(filepath.Join(repository, path))
-			if err != nil {
-				test.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			expected, err := os.ReadFile(absolute + ".stop")
-			if err != nil {
-				test.Fatal(err)
+			expected, readError := os.ReadFile(absolute + ".stop")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			program, err := lowered(test, absolute)
+			program, loweredError := lowered(test, absolute)
 			if stop := strings.TrimSpace(string(expected)); stop != "lowers" {
-				if err == nil {
+				if loweredError == nil {
 					test.Fatalf("lowered, want %q", stop)
 				}
-				if got := strings.ReplaceAll(err.Error(), strings.TrimSuffix(absolute, path), ""); got != stop {
+				if got := strings.ReplaceAll(
+					loweredError.Error(),
+					strings.TrimSuffix(absolute, path),
+					"",
+				); got != stop {
 					test.Fatalf("stop: got %q, want %q", got, stop)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
@@ -109,8 +113,12 @@ func TestHostMemberWriteAgreesOrStops(test *testing.T) {
 			}
 			// Every admitted write is judged by the counted build too: allocations equal frees.
 			binary := filepath.Join(test.TempDir(), "counted")
-			if err := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); err != nil {
-				test.Fatal(err)
+			if buildError := native.Build(
+				native.C(program),
+				binary,
+				native_runtime.Options{Count: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
 			command, args := pinnedStack(binary)
 			if report := leakcheck.Unbalanced(leakRun(execute(test, command, args...))); report != "" {

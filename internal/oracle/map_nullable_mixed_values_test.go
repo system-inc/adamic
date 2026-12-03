@@ -39,9 +39,9 @@ func TestMapNullableMixedValues(test *testing.T) {
 			if want.exitCode != 0 || len(want.stderr) != 0 || len(want.stdout) == 0 {
 				test.Fatalf("Node: exit %d, stdout %q, stderr %q", want.exitCode, want.stdout, want.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("lowering: %v; Node stdout %q", err, want.stdout)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("lowering: %v; Node stdout %q", loweredError, want.stdout)
 			}
 			if probe.boxes > 0 {
 				test.Run("boxed-road", func(test *testing.T) {
@@ -58,8 +58,8 @@ func TestMapNullableMixedValues(test *testing.T) {
 			}
 			test.Run("agreement", func(test *testing.T) {
 				jsPath := filepath.Join(test.TempDir(), "program.mjs")
-				if err := os.WriteFile(jsPath, []byte(javascript.JavaScript(program)), 0600); err != nil {
-					test.Fatal(err)
+				if writeError := os.WriteFile(jsPath, []byte(javascript.JavaScript(program)), 0600); writeError != nil {
+					test.Fatal(writeError)
 				}
 				js, release := nullableMapNode(test, jsPath), releasedUncached(test, program)
 				test.Logf(
@@ -92,8 +92,8 @@ func TestMapNullableMixedValues(test *testing.T) {
 func checkNullableMapCounts(test *testing.T, program *ir.Program, want run) {
 	test.Helper()
 	binary := filepath.Join(test.TempDir(), "counted")
-	if err := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	actual := execute(test, binary)
 	counts := leakcheck.CountsLine.FindSubmatch(actual.stderr)
@@ -138,12 +138,12 @@ func TestMapNullableMixedUnownedCycle(test *testing.T) {
 	if truth.exitCode != 0 || string(truth.stdout) != "a\n" || len(truth.stderr) != 0 {
 		test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	_, err := lowered(test, path)
+	_, loweredError := lowered(test, path)
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "a record written into a graph slot") {
-		test.Fatalf("want the refusal for a record outside graph ownership, got %v", err)
+	if !errors.As(loweredError, &notYet) || !strings.Contains(notYet.What, "a record written into a graph slot") {
+		test.Fatalf("want the refusal for a record outside graph ownership, got %v", loweredError)
 	}
-	test.Log(err)
+	test.Log(loweredError)
 }
 
 func TestMapNullableMixedBoxedRecordControl(test *testing.T) {
@@ -153,21 +153,21 @@ func TestMapNullableMixedBoxedRecordControl(test *testing.T) {
 	if truth.exitCode != 0 || string(truth.stdout) != "record present\n" || len(truth.stderr) != 0 {
 		test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	_, err := lowered(test, path)
+	_, loweredError := lowered(test, path)
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "a record written into a graph slot") {
-		test.Fatalf("want the refusal for a record outside graph ownership, got %v", err)
+	if !errors.As(loweredError, &notYet) || !strings.Contains(notYet.What, "a record written into a graph slot") {
+		test.Fatalf("want the refusal for a record outside graph ownership, got %v", loweredError)
 	}
-	test.Log(err)
+	test.Log(loweredError)
 }
 
 func nullableMapFixture(test *testing.T, name string) string {
 	test.Helper()
-	path, err := filepath.Abs(
+	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/map_nullable_mixed_values", name+".ts"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }

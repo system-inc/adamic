@@ -131,30 +131,30 @@ var calleeFieldReaders = map[string]string{
 func TestEveryCalleeFieldReadGoesThroughMethodCallee(test *testing.T) {
 	test.Parallel()
 	// Reads: internal/*/*.go
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	seen := map[string]bool{}
 	files := token.NewFileSet()
 	scanned := 0
 	for _, directory := range []string{"ir", "lower", "native", "javascript", "flow", "fresh"} {
-		paths, err := filepath.Glob(filepath.Join(root, "internal", directory, "*.go"))
-		if err != nil {
-			test.Fatal(err)
+		paths, globError := filepath.Glob(filepath.Join(root, "internal", directory, "*.go"))
+		if globError != nil {
+			test.Fatal(globError)
 		}
 		for _, path := range paths {
 			if strings.HasSuffix(path, "_test.go") {
 				continue
 			}
-			file, err := parser.ParseFile(files, path, nil, 0)
-			if err != nil {
-				test.Fatal(err)
+			file, parseFileError := parser.ParseFile(files, path, nil, 0)
+			if parseFileError != nil {
+				test.Fatal(parseFileError)
 			}
 			scanned++
-			relative, err := filepath.Rel(root, path)
-			if err != nil {
-				test.Fatal(err)
+			relative, relativePathError := filepath.Rel(root, path)
+			if relativePathError != nil {
+				test.Fatal(relativePathError)
 			}
 			for _, declaration := range file.Decls {
 				function, isFunction := declaration.(*ast.FuncDecl)

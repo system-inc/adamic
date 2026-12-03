@@ -28,13 +28,13 @@ func TestLibraryTypeErrorThrowsCaught(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/"+name+".a"))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/"+name+".a"))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("a try around a frozen write, matchAll or replaceAll must lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("a try around a frozen write, matchAll or replaceAll must lower: %v", loweredError)
 			}
 			node := onNode(test, path)
 			if node.exitCode != 0 {
@@ -77,13 +77,15 @@ func TestLibraryTypeErrorThrowsCaught(test *testing.T) {
 // word nowhere. replaceAll always can, past V8's longest string (ir/string_throws.go).
 func TestLibraryTypeErrorConstantsDoNotCheck(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/library_regexp_throws/constant.a"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/library_regexp_throws/constant.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	for _, function := range program.Functions {
 		if function.MayThrow {
@@ -115,15 +117,15 @@ func TestFrozenWritePinsStopWithTheirHeaders(test *testing.T) {
 	for _, name := range []string{"stop_destructure_object", "stop_destructure_array", "stop_for_of_target"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			absolute, err := filepath.Abs(
+			absolute, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/library_object_throws", name+".a"),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			source, err := os.ReadFile(absolute)
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile(absolute)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			lines := strings.SplitN(string(source), "\n", 3)
 			want, pinned := strings.CutPrefix(lines[0], "// a-check: refused ")
@@ -133,9 +135,9 @@ func TestFrozenWritePinsStopWithTheirHeaders(test *testing.T) {
 			if len(lines) < 2 || lines[1] != promise {
 				test.Fatalf("second line isn't the promise %q", promise)
 			}
-			_, err = lowered(test, absolute)
-			if err == nil || !strings.Contains(err.Error(), want) {
-				test.Fatalf("got %v, want an error holding %q", err, want)
+			_, loweredError := lowered(test, absolute)
+			if loweredError == nil || !strings.Contains(loweredError.Error(), want) {
+				test.Fatalf("got %v, want an error holding %q", loweredError, want)
 			}
 		})
 	}

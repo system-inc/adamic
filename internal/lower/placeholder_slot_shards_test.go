@@ -29,13 +29,13 @@ func TestPlaceholderSlotsCachedAgreeWithAWalk_3(test *testing.T) { runPlaceholde
 // out shard 3's last program, and the program it leaves out falls in no shard.
 func TestPlaceholderSlotsShardsCoverEveryProgram(test *testing.T) {
 	test.Parallel()
-	file, err := parser.ParseFile(token.NewFileSet(), "placeholder_slot_shards_test.go", nil, 0)
-	if err != nil {
-		test.Fatal(err)
+	file, parseFileError := parser.ParseFile(token.NewFileSet(), "placeholder_slot_shards_test.go", nil, 0)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
-	names, err := placeholderSlotsPrograms()
-	if err != nil {
-		test.Fatal(err)
+	names, placeholderSlotsProgramsError := placeholderSlotsPrograms()
+	if placeholderSlotsProgramsError != nil {
+		test.Fatal(placeholderSlotsProgramsError)
 	}
 	if len(names) < 4000 {
 		test.Fatalf("the cached-answer comparison's programs shrank to %d", len(names))
@@ -85,8 +85,8 @@ func placeholderSlotsWrapperShard(test *testing.T, function *ast.FuncDecl) uint6
 					receiver.Name == "t" &&
 					numbered &&
 					literal.Kind == token.INT {
-					shard, err := strconv.ParseUint(literal.Value, 10, 64)
-					if err == nil &&
+					shard, parseError := strconv.ParseUint(literal.Value, 10, 64)
+					if parseError == nil &&
 						shard < placeholderSlotsShardCount &&
 						function.Name.Name == fmt.Sprintf("TestPlaceholderSlotsCachedAgreeWithAWalk_%d", shard) {
 						return shard

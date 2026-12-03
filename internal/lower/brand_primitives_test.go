@@ -53,15 +53,15 @@ func TestBrandPrimitivesNotYet(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var gap *NotYet
 			want := "main.ts:1:7: stage 0 can't lower a value of type " +
 				probe.what +
 				", an intersection whose member " +
 				probe.name +
 				" isn't a plain object shape (a primitive) yet"
-			if !errors.As(err, &gap) || !strings.HasSuffix(err.Error(), want) {
-				test.Fatalf("got %v, want NotYet ending %q", err, want)
+			if !errors.As(lowerSourceAsError, &gap) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+				test.Fatalf("got %v, want NotYet ending %q", lowerSourceAsError, want)
 			}
 		})
 	}
@@ -88,9 +88,9 @@ func TestBrandPrimitivesReadUsesPhantomProof(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			source := "function read(b: " + probe.receiver + "): void { b?.__b; }"
-			program, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
@@ -112,11 +112,11 @@ func TestBrandPrimitivesVoidMemberReadStops(test *testing.T) {
 			source := "function read(b: " +
 				primitive +
 				" & { readonly __b: void }): void { console.log(String(b.__b)); }"
-			_, err := lowerSourceAs(test, source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 			var refused *Refused
 			want := "main.ts:1:78: Adamic 0.1 refuses a read of a void value, as an argument; call it as a statement, or give the function a return type (adamic/no-void-read)"
-			if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-				test.Fatalf("got %v, want a refusal ending %q", err, want)
+			if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+				test.Fatalf("got %v, want a refusal ending %q", lowerSourceAsError, want)
 			}
 		})
 	}

@@ -43,13 +43,13 @@ func TestUnhandledRejectionAgreesWithNode(test *testing.T) {
 	for _, fixture := range unhandledRejectionFixtures {
 		test.Run(fixture.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, unhandledRejectionPath(fixture.name)))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, unhandledRejectionPath(fixture.name)))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			want := run{stdout: []byte(fixture.stdout)}
 			if fixture.message != "" {
@@ -121,9 +121,11 @@ func TestUnhandledRejectionRefused(test *testing.T) {
 	for _, fixture := range unhandledRejectionRefusals {
 		test.Run(fixture.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, unhandledRejectionRefusedPath(fixture.name)))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, unhandledRejectionRefusedPath(fixture.name)),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			want := run{
@@ -134,17 +136,17 @@ func TestUnhandledRejectionRefused(test *testing.T) {
 			if difference := disagreement(want, truth); difference != "" {
 				test.Fatalf("Node witness: %s: %+v", difference, truth)
 			}
-			_, err = lowered(test, path)
+			_, loweredError := lowered(test, path)
 			var refused *lower.Refused
 			const what = "an unawaited async task: a Promise<void> at the initializer site through () seen as void, a type that names no Promise, so whoever holds it drops the task"
 			const fix = "await the task inside a function that returns void, or keep the Promise in the type it's seen as"
-			if !errors.As(err, &refused) ||
+			if !errors.As(loweredError, &refused) ||
 				refused.What != what ||
 				refused.Fix != fix ||
 				!strings.HasSuffix(refused.Where, fixture.location) {
-				test.Fatalf("want exact :355 refusal at %s: %v", fixture.location, err)
+				test.Fatalf("want exact :355 refusal at %s: %v", fixture.location, loweredError)
 			}
-			test.Log(err)
+			test.Log(loweredError)
 		})
 	}
 }

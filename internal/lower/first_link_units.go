@@ -149,9 +149,9 @@ func firstLinkSite(where string) (file string, line, column int, parsed bool) {
 	if lineAt < 0 {
 		return "", 0, 0, false
 	}
-	line, lineErr := strconv.Atoi(where[lineAt+1 : columnAt])
-	column, columnErr := strconv.Atoi(where[columnAt+1:])
-	if lineErr != nil || columnErr != nil {
+	line, lineError := strconv.Atoi(where[lineAt+1 : columnAt])
+	column, columnError := strconv.Atoi(where[columnAt+1:])
+	if lineError != nil || columnError != nil {
 		return "", 0, 0, false
 	}
 	return where[:lineAt], line, column, true

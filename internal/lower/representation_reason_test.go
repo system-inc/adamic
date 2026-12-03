@@ -225,11 +225,11 @@ func TestRepresentationReasonStops(test *testing.T) {
 
 			want := "stage 0 can't lower a value of type " + probe.displayed + ", " + probe.reason + " yet"
 			if probe.name == "array_member" {
-				_, err := l.typeOfSymbol(node, l.checker.GetSymbolAtLocation(node))
-				checkRepresentationStop(test, err, want)
+				_, typeOfSymbolError := l.typeOfSymbol(node, l.checker.GetSymbolAtLocation(node))
+				checkRepresentationStop(test, typeOfSymbolError, want)
 			}
-			_, err := lowerSourceAs(test, source, ".ts")
-			checkRepresentationStop(test, err, want)
+			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+			checkRepresentationStop(test, lowerSourceAsError, want)
 		})
 	}
 }
@@ -237,16 +237,20 @@ func TestRepresentationReasonStops(test *testing.T) {
 func TestUncalledNeverParameterLowers(test *testing.T) {
 	test.Parallel()
 	// Ruling 1 holds the parameter because there is no call site that can fail its condition.
-	if _, err := lowerSourceAs(test, "function probe(value: never): void {}", ".ts"); err != nil {
-		test.Fatal(err)
+	if _, lowerSourceAsError := lowerSourceAs(
+		test,
+		"function probe(value: never): void {}",
+		".ts",
+	); lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 }
 
-func checkRepresentationStop(test *testing.T, err error, want string) {
+func checkRepresentationStop(test *testing.T, sourceError error, want string) {
 	test.Helper()
 	var stop *NotYet
-	if !errors.As(err, &stop) || strings.TrimPrefix(stop.Error(), stop.Where+": ") != want {
-		test.Fatalf("got %v, want NotYet %q", err, want)
+	if !errors.As(sourceError, &stop) || strings.TrimPrefix(stop.Error(), stop.Where+": ") != want {
+		test.Fatalf("got %v, want NotYet %q", sourceError, want)
 	}
 }
 
@@ -333,9 +337,9 @@ func TestRepresentationReasonAgreement(test *testing.T) {
 
 func representationReasonParameter(test *testing.T, source string) (*lowering, *ast.Node) {
 	test.Helper()
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	entry := program.Files()[0]
 	checked, release := program.Checker(context.Background(), entry)

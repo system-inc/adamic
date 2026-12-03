@@ -21,14 +21,17 @@ func TestTypeScriptIsThePinnedCommit(test *testing.T) {
 	// The path is read from the .gitmodules files by the submodule's name, never spelled here, since cohere moves
 	// TypeScript to libraries/typescript and keeps its name. A refusal stops the test in the reader's words: a
 	// guessed path would answer for a checkout that isn't the one cohere declares.
-	path, err := submodules.Path("../..", "TypeScript")
-	if err != nil {
-		test.Fatal(err)
+	path, pathError := submodules.Path("../..", "TypeScript")
+	if pathError != nil {
+		test.Fatal(pathError)
 	}
 	// git where the submodule has .git, else the tree's manifest, as a Loom runner's unpacked source has.
-	got, err := tracked.Head(filepath.Join("../..", filepath.FromSlash(path)))
-	if err != nil {
-		test.Fatalf("reading the TypeScript submodule's commit: %v (run git submodule update --init --recursive)", err)
+	got, headError := tracked.Head(filepath.Join("../..", filepath.FromSlash(path)))
+	if headError != nil {
+		test.Fatalf(
+			"reading the TypeScript submodule's commit: %v (run git submodule update --init --recursive)",
+			headError,
+		)
 	}
 	if got != typeScriptCommit {
 		test.Errorf(

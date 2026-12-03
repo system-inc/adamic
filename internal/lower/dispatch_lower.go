@@ -40,7 +40,10 @@ import (
 // dispatchCallee is the admitted dispatch site whose fn declaration is declaration, or nil: every other declaration
 // lowers as before.
 func (l *lowering) dispatchCallee(declaration *ast.Node) *dispatchSite {
-	if declaration.Kind != ast.KindVariableDeclaration || !ast.IsIdentifier(declaration.Name()) || declaration.Initializer() == nil || ast.SkipParentheses(declaration.Initializer()).Kind != ast.KindElementAccessExpression {
+	if declaration.Kind != ast.KindVariableDeclaration ||
+		!ast.IsIdentifier(declaration.Name()) ||
+		declaration.Initializer() == nil ||
+		ast.SkipParentheses(declaration.Initializer()).Kind != ast.KindElementAccessExpression {
 		return nil
 	}
 	site := l.dispatchCasts().callees[l.valueSymbol(declaration.Name())]
@@ -53,12 +56,15 @@ func (l *lowering) dispatchCallee(declaration *ast.Node) *dispatchSite {
 // dispatchDeclaration lowers fn's declaration: one local, the kind, initialized by one read of x's kind, lowered as
 // that read lowers anywhere. Nothing else is made, and the site is recorded as checked.
 func (l *lowering) dispatchDeclaration(site *dispatchSite) ([]ir.Statement, error) {
-	kind, err := l.expression(site.subjectKind)
-	if err != nil {
-		return nil, err
+	kind, expressionError := l.expression(site.subjectKind)
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	if kind.Type() != ir.Number {
-		return nil, l.notYet(site.subjectKind, "a dispatch whose "+site.subjectKind.Name().Text()+" isn't held as a number")
+		return nil, l.notYet(
+			site.subjectKind,
+			"a dispatch whose "+site.subjectKind.Name().Text()+" isn't held as a number",
+		)
 	}
 	function := -1
 	if l.function != nil {
@@ -67,7 +73,11 @@ func (l *lowering) dispatchDeclaration(site *dispatchSite) ([]ir.Statement, erro
 	local := len(l.result.Locals)
 	l.result.Locals = append(l.result.Locals, ir.Local{Name: "dispatch_kind", Type: ir.Number, Function: function})
 	site.kind = local + 1
-	l.result.DispatchChecks = append(l.result.DispatchChecks, ir.DispatchCheck{Where: l.program.Where(site.lookup), Lookup: sourceExpression(site.lookup), Keys: len(site.keys)})
+	l.result.DispatchChecks = append(l.result.DispatchChecks, ir.DispatchCheck{
+		Where:  l.program.Where(site.lookup),
+		Lookup: sourceExpression(site.lookup),
+		Keys:   len(site.keys),
+	})
 	return []ir.Statement{ir.Declare{Local: local, Value: kind}}, nil
 }
 
@@ -102,8 +112,8 @@ func (l *lowering) dispatchValue(node *ast.Node) (ir.Expression, bool, error) {
 	if node.Kind == ast.KindBinaryExpression {
 		return l.dispatchAbsent(site), true, nil
 	}
-	value, err := l.dispatchCall(site, node)
-	return value, true, err
+	value, dispatchCallError := l.dispatchCall(site, node)
+	return value, true, dispatchCallError
 }
 
 // dispatchAbsent is `fn === undefined`: the held kind equals none of the table's keys, one comparison per key,
@@ -111,7 +121,11 @@ func (l *lowering) dispatchValue(node *ast.Node) (ir.Expression, bool, error) {
 func (l *lowering) dispatchAbsent(site *dispatchSite) ir.Expression {
 	var absent ir.Expression = ir.BooleanConstant{Value: true}
 	for index, key := range site.keys {
-		differs := ir.Binary{Operator: ir.NotEqual, Left: dispatchHeldKind(site), Right: ir.NumberConstant{Value: key.value}}
+		differs := ir.Binary{
+			Operator: ir.NotEqual,
+			Left:     dispatchHeldKind(site),
+			Right:    ir.NumberConstant{Value: key.value},
+		}
 		if index == 0 {
 			absent = differs
 			continue
@@ -128,9 +142,9 @@ func (l *lowering) dispatchAbsent(site *dispatchSite) ir.Expression {
 // read is held in a local of its own first, so it's evaluated once whichever arm runs.
 func (l *lowering) dispatchCall(site *dispatchSite, node *ast.Node) (ir.Expression, error) {
 	call := node.AsCallExpression()
-	of, err := l.typeOf(node)
-	if err != nil {
-		return nil, err
+	of, typeOfError := l.typeOf(node)
+	if typeOfError != nil {
+		return nil, typeOfError
 	}
 	written := call.Arguments.Nodes
 	// x is a const or a never-assigned parameter, by its name (dispatchSubjectFixed, dispatchCalleeUse), so its
@@ -140,9 +154,9 @@ func (l *lowering) dispatchCall(site *dispatchSite, node *ast.Node) (ir.Expressi
 	if !subjectIsLocal {
 		return nil, l.notYet(subject, "a dispatch whose x is no variable of the program")
 	}
-	read, err := l.localRead(subject, subjectLocal)
-	if err != nil {
-		return nil, err
+	read, localReadError := l.localRead(subject, subjectLocal)
+	if localReadError != nil {
+		return nil, localReadError
 	}
 	function := -1
 	if l.function != nil {
@@ -154,15 +168,18 @@ func (l *lowering) dispatchCall(site *dispatchSite, node *ast.Node) (ir.Expressi
 			return value
 		}
 		kept := len(l.result.Locals)
-		l.result.Locals = append(l.result.Locals, ir.Local{Name: "dispatch_argument", Type: value.Type(), Function: function, ExpressionAssigned: true})
+		l.result.Locals = append(
+			l.result.Locals,
+			ir.Local{Name: "dispatch_argument", Type: value.Type(), Function: function, ExpressionAssigned: true},
+		)
 		held = append(held, ir.Declare{Local: kept, Value: value})
 		return ir.Read{Local: kept, Of: value.Type()}
 	}
 	arguments := []ir.Expression{hold(read)}
 	for _, argument := range written[1:] {
-		value, err := l.expression(argument)
-		if err != nil {
-			return nil, err
+		value, expressionError := l.expression(argument)
+		if expressionError != nil {
+			return nil, expressionError
 		}
 		arguments = append(arguments, hold(value))
 	}
@@ -171,23 +188,29 @@ func (l *lowering) dispatchCall(site *dispatchSite, node *ast.Node) (ir.Expressi
 	if !tableIsLocal {
 		return nil, l.notYet(operand, "a dispatch whose table is no variable of the program")
 	}
-	table, err := l.localRead(operand, tableLocal)
-	if err != nil {
-		return nil, err
+	table, localReadError := l.localRead(operand, tableLocal)
+	if localReadError != nil {
+		return nil, localReadError
 	}
 	// The tail: no admitted call gets here, so it stops loudly if one ever does.
-	unreachable := ir.Panic{Message: ir.StringConstant{Index: l.constant("compiler bug: a dispatch call found no entry where its presence test found one")}}
+	unreachable := ir.Panic{Message: ir.StringConstant{
+		Index: l.constant("compiler bug: a dispatch call found no entry where its presence test found one"),
+	}}
 	chain := ir.Expression(ir.Effects{Body: []ir.Statement{unreachable}, Result: unreachablePlaceholder(of)})
 	if chain.Type() != of {
 		return nil, l.notYet(node, "a dispatch call returning "+typeName(of))
 	}
 	source := l.concrete(l.checker.GetTypeAtLocation(written[0]))
 	for index := len(site.keys) - 1; index >= 0; index-- {
-		arm, err := l.dispatchArm(site, node, site.keys[index], table, arguments, source, of)
-		if err != nil {
-			return nil, err
+		arm, dispatchArmError := l.dispatchArm(site, node, site.keys[index], table, arguments, source, of)
+		if dispatchArmError != nil {
+			return nil, dispatchArmError
 		}
-		chain = ir.Conditional{Condition: ir.Binary{Operator: ir.Equal, Left: dispatchHeldKind(site), Right: ir.NumberConstant{Value: site.keys[index].value}}, WhenTrue: arm, WhenNot: chain, Of: of}
+		chain = ir.Conditional{Condition: ir.Binary{
+			Operator: ir.Equal,
+			Left:     dispatchHeldKind(site),
+			Right:    ir.NumberConstant{Value: site.keys[index].value},
+		}, WhenTrue: arm, WhenNot: chain, Of: of}
 	}
 	if len(held) != 0 {
 		chain = ir.Effects{Body: held, Result: chain}
@@ -206,7 +229,15 @@ func (l *lowering) dispatchCall(site *dispatchSite, node *ast.Node) (ir.Expressi
 // holds at the key's field, with x handed as the key's members (her 20:46:47Z rule) and the other arguments as the
 // call passes them, each fitted to the entry's own parameter as callClosure fits a call's, and the result fitted to
 // the call's own type, of.
-func (l *lowering) dispatchArm(site *dispatchSite, node *ast.Node, key dispatchKey, table ir.Expression, arguments []ir.Expression, source *checker.Type, of ir.Type) (ir.Expression, error) {
+func (l *lowering) dispatchArm(
+	site *dispatchSite,
+	node *ast.Node,
+	key dispatchKey,
+	table ir.Expression,
+	arguments []ir.Expression,
+	source *checker.Type,
+	of ir.Type,
+) (ir.Expression, error) {
 	call := node.AsCallExpression()
 	property := l.checker.GetPropertyOfType(l.checker.GetTypeOfSymbol(site.table), key.name)
 	if property == nil || key.signature == nil || key.members == nil {
@@ -218,7 +249,10 @@ func (l *lowering) dispatchArm(site *dispatchSite, node *ast.Node, key dispatchK
 	}
 	members, known := l.representation(key.members)
 	if !known {
-		return nil, l.notYet(node, "a dispatch whose key "+key.name+" takes "+l.checker.TypeToString(key.members)+", held no way yet")
+		return nil, l.notYet(
+			node,
+			"a dispatch whose key "+key.name+" takes "+l.checker.TypeToString(key.members)+", held no way yet",
+		)
 	}
 	// The arm proved x's tag is the key's, so x is the key's members: a value held as they're held passes as it is,
 	// and a Union narrows to their representation with no test of its own, as a proven narrowed read does.
@@ -230,7 +264,10 @@ func (l *lowering) dispatchArm(site *dispatchSite, node *ast.Node, key dispatchK
 	default:
 		subject = fit(subject, members)
 		if subject.Type() != members {
-			return nil, l.notYet(node, "a dispatch whose x is held otherwise than key "+key.name+"'s "+l.checker.TypeToString(key.members))
+			return nil, l.notYet(
+				node,
+				"a dispatch whose x is held otherwise than key "+key.name+"'s "+l.checker.TypeToString(key.members),
+			)
 		}
 	}
 	handed := append([]ir.Expression{subject}, arguments[1:]...)
@@ -245,7 +282,9 @@ func (l *lowering) dispatchArm(site *dispatchSite, node *ast.Node, key dispatchK
 			continue
 		}
 		// As callClosure: a defaulted parameter's incoming slot keeps undefined until the body runs.
-		if len(parameter.Declarations) > 0 && parameter.Declarations[0].Kind == ast.KindParameter && parameter.Declarations[0].AsParameterDeclaration().Initializer != nil {
+		if len(parameter.Declarations) > 0 &&
+			parameter.Declarations[0].Kind == ast.KindParameter &&
+			parameter.Declarations[0].AsParameterDeclaration().Initializer != nil {
 			takes = ir.Maybe(takes)
 		}
 		handed[index] = fit(handed[index], takes)
@@ -256,7 +295,9 @@ func (l *lowering) dispatchArm(site *dispatchSite, node *ast.Node, key dispatchK
 		}
 	}
 	var returns ir.Type
-	if result := l.concrete(l.checker.GetReturnTypeOfSignature(l.dispatchSlotAtCall(node, key.signature, call.Arguments.Nodes))); result.Flags()&(checker.TypeFlagsVoid|checker.TypeFlagsNever) == 0 {
+	if result := l.concrete(
+		l.checker.GetReturnTypeOfSignature(l.dispatchSlotAtCall(node, key.signature, call.Arguments.Nodes)),
+	); result.Flags()&(checker.TypeFlagsVoid|checker.TypeFlagsNever) == 0 {
 		if returns, known = l.representation(result); !known {
 			return nil, l.notYet(node, "a dispatch call returning "+l.checker.TypeToString(result))
 		}
@@ -274,11 +315,20 @@ func (l *lowering) dispatchArm(site *dispatchSite, node *ast.Node, key dispatchK
 		ArgumentTypeIDs: l.argumentTypeIDs(call.Arguments.Nodes),
 	}, of)
 	if called.Type() != of {
-		return nil, l.notYet(node, "a dispatch call whose entry's result is held otherwise than the call's "+typeName(of))
+		return nil, l.notYet(
+			node,
+			"a dispatch call whose entry's result is held otherwise than the call's "+typeName(of),
+		)
 	}
 	check := ir.If{
-		Condition: ir.Binary{Operator: ir.NotEqual, Left: dispatchHeldKind(site), Right: ir.NumberConstant{Value: key.value}},
-		Then:      []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(l.castFailure(source, key.members))}}},
+		Condition: ir.Binary{
+			Operator: ir.NotEqual,
+			Left:     dispatchHeldKind(site),
+			Right:    ir.NumberConstant{Value: key.value},
+		},
+		Then: []ir.Statement{
+			ir.Panic{Message: ir.StringConstant{Index: l.constant(l.castFailure(source, key.members))}},
+		},
 	}
 	return ir.Effects{Body: []ir.Statement{check}, Result: called}, nil
 }

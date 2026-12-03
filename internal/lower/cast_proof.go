@@ -92,7 +92,8 @@ func (l *lowering) castAssignableAt(operand *ast.Node, source, target *checker.T
 	// #yth65gz): it refused a T[] seen as ReadonlyArray<T> by the array's lib members, and a { a: 1 }
 	// missing an optional b. So it's skipped for an array seen as an array and for an object literal,
 	// where optionalRelationFailure is the judge. A type with no value (castAssignable) keeps both.
-	if !(operand != nil && (l.arrayLikeType(source) && l.arrayLikeType(target) || ast.SkipParentheses(operand).Kind == ast.KindObjectLiteralExpression)) {
+	if !(operand != nil && (l.arrayLikeType(source) && l.arrayLikeType(target) ||
+		ast.SkipParentheses(operand).Kind == ast.KindObjectLiteralExpression)) {
 		if !l.castOptionalFields(source, target, map[[2]*checker.Type]bool{}) {
 			return false
 		}
@@ -139,19 +140,33 @@ func (l *lowering) castOptionalFields(source, target *checker.Type, seen map[[2]
 	if !l.structured(source) || !l.structured(target) {
 		return true
 	}
-	from, to := l.checker.GetSignaturesOfType(source, checker.SignatureKindCall), l.checker.GetSignaturesOfType(target, checker.SignatureKindCall)
+	from, to := l.checker.GetSignaturesOfType(
+		source,
+		checker.SignatureKindCall,
+	), l.checker.GetSignaturesOfType(target, checker.SignatureKindCall)
 	if len(from) == 1 && len(to) == 1 {
-		if !l.castOptionalFields(l.checker.GetReturnTypeOfSignature(from[0]), l.checker.GetReturnTypeOfSignature(to[0]), seen) {
+		if !l.castOptionalFields(
+			l.checker.GetReturnTypeOfSignature(from[0]),
+			l.checker.GetReturnTypeOfSignature(to[0]),
+			seen,
+		) {
 			return false
 		}
 		for index, parameter := range to[0].Parameters() {
-			if index < len(from[0].Parameters()) && !l.castOptionalFields(l.checker.GetTypeOfSymbol(parameter), l.checker.GetTypeOfSymbol(from[0].Parameters()[index]), seen) {
+			if index < len(from[0].Parameters()) && !l.castOptionalFields(
+				l.checker.GetTypeOfSymbol(parameter),
+				l.checker.GetTypeOfSymbol(from[0].Parameters()[index]),
+				seen,
+			) {
 				return false
 			}
 		}
 		return true
 	}
-	if source.Flags()&checker.TypeFlagsObject != 0 && target.Flags()&checker.TypeFlagsObject != 0 && source.ObjectFlags()&checker.ObjectFlagsReference != 0 && target.ObjectFlags()&checker.ObjectFlagsReference != 0 {
+	if source.Flags()&checker.TypeFlagsObject != 0 &&
+		target.Flags()&checker.TypeFlagsObject != 0 &&
+		source.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		target.ObjectFlags()&checker.ObjectFlagsReference != 0 {
 		fromArguments, toArguments := l.checker.GetTypeArguments(source), l.checker.GetTypeArguments(target)
 		for index, argument := range toArguments {
 			if index < len(fromArguments) && !l.castOptionalFields(fromArguments[index], argument, seen) {
@@ -184,8 +199,8 @@ func (l *lowering) castOptionalFields(source, target *checker.Type, seen map[[2]
 // its base would change which road reads the storage. The road sees this source; the target, the cast's stop words,
 // castValue's message and every rule after the cast see the types as written. interfaceCast, handed the road's
 // source, words its own run-time failure and its vacuous-tag refusal from it, so those name the base (#nsmg5k0).
-// Its view registers over the base too, so a read of a brand's own name would be checked: none is read. A member phantomExtension doesn't name, such as
-// tsc's Declaration, which declares symbol beside its brand, keeps its type.
+// Its view registers over the base too, so a read of a brand's own name would be checked: none is read. A member
+// phantomExtension doesn't name, such as tsc's Declaration, which declares symbol beside its brand, keeps its type.
 func (l *lowering) unbrandedCastSource(source, target *checker.Type) *checker.Type {
 	members := castMembers(source)
 	changed := false
@@ -244,7 +259,11 @@ func (l *lowering) intersectionViewTarget(node *ast.Node, target *checker.Type) 
 		return false, nil
 	}
 	if neverField != nil {
-		return false, &Refused{Where: l.program.Where(node), What: "a cast to " + l.checker.TypeToString(target) + ", whose field " + neverField.Name + " its members type so differently that no value holds it", Fix: l.castRepair(node)}
+		return false, &Refused{Where: l.program.Where(node), What: "a cast to " +
+			l.checker.TypeToString(target) +
+			", whose field " +
+			neverField.Name +
+			" its members type so differently that no value holds it", Fix: l.castRepair(node)}
 	}
 	return l.viewCastRefusal(node) == nil, nil
 }
@@ -301,17 +320,22 @@ func (l *lowering) castRefusal(node *ast.Node) error {
 		return nil
 	}
 	if node.Kind == ast.KindAsExpression && l.processPath(node.AsAsExpression().Expression) == "" {
-		if err := l.erasedWritableViewCast(node); err != nil {
-			return err
+		if erasedWritableViewCastError := l.erasedWritableViewCast(node); erasedWritableViewCastError != nil {
+			return erasedWritableViewCastError
 		}
-		proof, err := l.castProofAt(node, true)
-		if err != nil {
-			return err
+		proof, castProofAtError := l.castProofAt(node, true)
+		if castProofAtError != nil {
+			return castProofAtError
 		}
-		// Every road checksRoad lists (cast.go), and the array arm castValue takes before castRoadValue, lands in one of
-		// the two maps below: a check the runtime makes (checkedCasts) or a view (viewCasts). A road added to checksRoad
-		// joins one of them here too, or the unchecked-widening rule never judges it (Lower's should on #eg3krrp).
-		if proof.interfaceView || len(proof.allowed) > 0 || len(proof.classes) > 0 || proof.kindUnion != nil || proof.arrayArm != nil {
+		// Every road checksRoad lists (cast.go), and the array arm castValue takes before castRoadValue, lands in one
+		// of the two maps below: a check the runtime makes (checkedCasts) or a view (viewCasts). A road added to
+		// checksRoad joins one of them here too, or the unchecked-widening rule never judges it (Lower's should on
+		// #eg3krrp).
+		if proof.interfaceView ||
+			len(proof.allowed) > 0 ||
+			len(proof.classes) > 0 ||
+			proof.kindUnion != nil ||
+			proof.arrayArm != nil {
 			if l.refusal.checkedCasts == nil {
 				l.refusal.checkedCasts = map[*ast.Node]bool{}
 			}
@@ -338,7 +362,9 @@ func (l *lowering) castProof(node *ast.Node) (castProof, error) {
 
 func (l *lowering) castProofAt(node *ast.Node, beforeRelationViews bool) (castProof, error) {
 	as := node.AsAsExpression()
-	if as.Type.Kind == ast.KindTypeReference && ast.IsIdentifier(as.Type.AsTypeReferenceNode().TypeName) && as.Type.AsTypeReferenceNode().TypeName.Text() == "const" {
+	if as.Type.Kind == ast.KindTypeReference &&
+		ast.IsIdentifier(as.Type.AsTypeReferenceNode().TypeName) &&
+		as.Type.AsTypeReferenceNode().TypeName.Text() == "const" {
 		return castProof{}, nil
 	}
 	source := l.concrete(l.checker.GetTypeAtLocation(as.Expression))
@@ -367,7 +393,13 @@ func (l *lowering) castProofAt(node *ast.Node, beforeRelationViews bool) (castPr
 			return castProof{overloadDefault: true}, nil
 		}
 		// The pair's words name the innermost value, which is what the program has.
-		return castProof{}, l.castStop(node, castDouble, l.concrete(l.checker.GetTypeAtLocation(inner.AsAsExpression().Expression)), target, "")
+		return castProof{}, l.castStop(
+			node,
+			castDouble,
+			l.concrete(l.checker.GetTypeAtLocation(inner.AsAsExpression().Expression)),
+			target,
+			"",
+		)
 	}
 	if source.Flags()&checker.TypeFlagsAny != 0 || target.Flags()&checker.TypeFlagsAny != 0 {
 		return castProof{}, stop(castAny, "")
@@ -392,38 +424,49 @@ func (l *lowering) castProofAt(node *ast.Node, beforeRelationViews bool) (castPr
 	var upcastFailure error
 	// A structural assignability result is only an upcast candidate. Nominal
 	// downcasts may also look assignable, but still need their runtime identity check.
-	if l.checker.IsTypeAssignableTo(source, target) || l.checker.IsTypeAssignableTo(l.checker.GetWidenedType(source), target) {
-		err := l.provenRelation(node, as.Expression, l.checker.GetTypeAtLocation(node))
-		if err == nil {
+	if l.checker.IsTypeAssignableTo(source, target) ||
+		l.checker.IsTypeAssignableTo(l.checker.GetWidenedType(source), target) {
+		provenRelationError := l.provenRelation(node, as.Expression, l.checker.GetTypeAtLocation(node))
+		if provenRelationError == nil {
 			return castProof{}, nil
 		}
 		rawSource, rawTarget := l.checker.GetTypeAtLocation(as.Expression), l.checker.GetTypeAtLocation(node)
-		optionalFallthrough := !allClasses && l.checkedAssertionSource(node) && l.optionalOnlyRelationFailure(as.Expression, rawTarget)
+		optionalFallthrough := !allClasses &&
+			l.checkedAssertionSource(node) &&
+			l.optionalOnlyRelationFailure(as.Expression, rawTarget)
 		if optionalFallthrough {
 			// The ordinal 1900 walk defers this relation to rule 3300. Lowering needs its recorded view.
 			if beforeRelationViews {
 				return castProof{}, nil
 			}
-			if err := l.requireOptionalCastView(node, as.Expression, rawSource, rawTarget, target); err != nil {
-				return castProof{}, err
+			if requireOptionalCastViewError := l.requireOptionalCastView(
+				node,
+				as.Expression,
+				rawSource,
+				rawTarget,
+				target,
+			); requireOptionalCastViewError != nil {
+				return castProof{}, requireOptionalCastViewError
 			}
 		} else {
-			if reason, ok := err.(*Refused); ok {
+			if reason, ok := provenRelationError.(*Refused); ok {
 				reason.Fix += "; " + l.castRepair(node)
 			}
-			if !allClasses || l.optionalRelationFailure(rawSource, rawTarget, as.Expression, map[[2]*checker.Type]bool{}) != "" || l.freshOrWidened(as.Expression, rawSource, rawTarget) != nil {
-				return castProof{}, err
+			if !allClasses ||
+				l.optionalRelationFailure(rawSource, rawTarget, as.Expression, map[[2]*checker.Type]bool{}) != "" ||
+				l.freshOrWidened(as.Expression, rawSource, rawTarget) != nil {
+				return castProof{}, provenRelationError
 			}
-			upcastFailure = err
+			upcastFailure = provenRelationError
 		}
 	}
 
 	if !allClasses && l.checker.IsTypeAssignableTo(source, target) {
-		if err := l.refuseWidening(node); err != nil {
-			if reason, ok := err.(*Refused); ok {
+		if refuseWideningError := l.refuseWidening(node); refuseWideningError != nil {
+			if reason, ok := refuseWideningError.(*Refused); ok {
 				reason.Fix += "; " + l.castRepair(node)
 			}
-			return castProof{}, err
+			return castProof{}, refuseWideningError
 		}
 	}
 	if allClasses {
@@ -438,7 +481,8 @@ func (l *lowering) castProofAt(node *ast.Node, beforeRelationViews bool) (castPr
 				}
 				// An erased identity cannot distinguish incompatible arguments of the same
 				// generic class, even if another source member provides a valid ancestor.
-				if l.classView(member, l.classNodeFor(wanted)) != nil && !l.nominalAncestor(member, wanted, map[[2]*checker.Type]bool{}) {
+				if l.classView(member, l.classNodeFor(wanted)) != nil &&
+					!l.nominalAncestor(member, wanted, map[[2]*checker.Type]bool{}) {
 					return castProof{}, stop(castClassArguments, "")
 				}
 			}
@@ -459,14 +503,16 @@ func (l *lowering) castProofAt(node *ast.Node, beforeRelationViews bool) (castPr
 	// dictionary view, taken where unionCastCause would answer castIndexSignature: absentArm wants two members beside
 	// undefined, or one beside a target that is a plain object, which a dictionary isn't. dictionaryView's own tests
 	// come first, since they turn away nearly every cast before the cause is asked.
-	if source.Flags()&checker.TypeFlagsUnion != 0 && l.dictionaryView(node, source, target) && l.unionCastCause(members, target) == castIndexSignature {
+	if source.Flags()&checker.TypeFlagsUnion != 0 &&
+		l.dictionaryView(node, source, target) &&
+		l.unionCastCause(members, target) == castIndexSignature {
 		return castProof{dictionaryView: true}, nil
 	}
 	if present := l.absentArm(source, target); present != nil {
 		if present.Flags()&checker.TypeFlagsUnion != 0 {
-			proof, err := l.unionMemberProof(node, present, target, stop)
-			proof.absent = err == nil
-			return proof, err
+			proof, unionMemberProofError := l.unionMemberProof(node, present, target, stop)
+			proof.absent = unionMemberProofError == nil
+			return proof, unionMemberProofError
 		}
 		// One object beside undefined takes castRoad's road for that object alone (`node as SourceFile` of a
 		// `Node | undefined`, cause K of #eg3krrp), and only where that road is the interface downcast its tag
@@ -474,7 +520,12 @@ func (l *lowering) castProofAt(node *ast.Node, beforeRelationViews bool) (castPr
 		// never replaces a NotYet. Only in .ts: .a refuses the checked downcast (keptCheckDowncastRefusal), and the
 		// narrowing it would offer an interface view doesn't read the tag through ?., so .a keeps main's refusal.
 		if l.checkedAssertionSource(node) {
-			if proof, err := l.castRoad(node, present, target, stop); err == nil && proof.interfaceView {
+			if proof, castRoadError := l.castRoad(
+				node,
+				present,
+				target,
+				stop,
+			); castRoadError == nil && proof.interfaceView {
 				proof.absent = true
 				return proof, nil
 			}
@@ -488,9 +539,14 @@ func (l *lowering) castProofAt(node *ast.Node, beforeRelationViews bool) (castPr
 	// which is no longer what stops it. interfaceCast and kindUnionCast word a vacuous tag from the types
 	// they're given, so that refusal, and interfaceCast's failure at run time, name the present types.
 	if l.keepsNullishCast(node, source, target) {
-		proof, err := l.castRoad(node, l.checker.GetNonNullableType(source), l.checker.GetNonNullableType(target), stop)
-		proof.keepsNullish = err == nil
-		return proof, err
+		proof, castRoadError := l.castRoad(
+			node,
+			l.checker.GetNonNullableType(source),
+			l.checker.GetNonNullableType(target),
+			stop,
+		)
+		proof.keepsNullish = castRoadError == nil
+		return proof, castRoadError
 	}
 	return l.castRoad(node, source, target, stop)
 }
@@ -500,7 +556,11 @@ func (l *lowering) castProofAt(node *ast.Node, beforeRelationViews bool) (castPr
 // for the cast's file and place, never node's operand, so a composed cast can run it from types that aren't
 // the operand's own (a cast that keeps nullish, run on its present members, #b5w3ycg). stop words a branch
 // that finds no road, as unionMemberProof's does, with the cast's own source and target.
-func (l *lowering) castRoad(node *ast.Node, source, target *checker.Type, stop func(castCause, string) error) (castProof, error) {
+func (l *lowering) castRoad(
+	node *ast.Node,
+	source, target *checker.Type,
+	stop func(castCause, string) error,
+) (castProof, error) {
 	if source.Flags()&checker.TypeFlagsUnion == 0 {
 
 		// A proof's view is no view: neither its origin nor its contract's getters outlive it.
@@ -509,16 +569,21 @@ func (l *lowering) castRoad(node *ast.Node, source, target *checker.Type, stop f
 			l.result.ViewOrigins = l.result.ViewOrigins[:origins]
 			l.contractGetters = l.contractGetters[:getters]
 		}()
-		if checked, err := l.interfaceCast(node, ir.Read{Of: ir.Object}, source, target); checked != nil || err != nil {
+		if checked, interfaceCastError := l.interfaceCast(
+			node,
+			ir.Read{Of: ir.Object},
+			source,
+			target,
+		); checked != nil || interfaceCastError != nil {
 			proof := castProof{interfaceView: checked != nil}
 			// The tag the view tests, which .a's refusal names in the narrowing it offers.
 			if cast, isCast := checked.(ir.CheckedCast); isCast {
 				proof.field = cast.Field
 			}
-			return proof, err
+			return proof, interfaceCastError
 		}
-		if cast, err := l.kindUnionCast(node, source, target); cast != nil || err != nil {
-			return castProof{kindUnion: cast}, err
+		if cast, kindUnionCastError := l.kindUnionCast(node, source, target); cast != nil || kindUnionCastError != nil {
+			return castProof{kindUnion: cast}, kindUnionCastError
 		}
 		from, fromKnown := l.representation(source)
 		to, toKnown := l.representation(target)
@@ -526,13 +591,22 @@ func (l *lowering) castRoad(node *ast.Node, source, target *checker.Type, stop f
 		// shape, Adamic's ruling on #db79g62, amending rulings.md's descriptor row): intersectionViewTarget's premises.
 		viewTarget := target.Flags()&checker.TypeFlagsObject != 0
 		if !viewTarget && target.Flags()&checker.TypeFlagsIntersection != 0 {
-			ok, err := l.intersectionViewTarget(node, target)
-			if err != nil {
-				return castProof{}, err
+			ok, intersectionViewTargetError := l.intersectionViewTarget(node, target)
+			if intersectionViewTargetError != nil {
+				return castProof{}, intersectionViewTargetError
 			}
 			viewTarget = ok
 		}
-		if source.Flags()&checker.TypeFlagsObject != 0 && viewTarget && fromKnown && toKnown && from == ir.Object && to == ir.Object && !isClassInstance(target) && l.checker.IsTypeAssignableTo(target, source) && l.widened(target, source, map[[2]*checker.Type]bool{}) == nil && len(l.checker.GetIndexInfosOfType(target)) == 0 {
+		if source.Flags()&checker.TypeFlagsObject != 0 &&
+			viewTarget &&
+			fromKnown &&
+			toKnown &&
+			from == ir.Object &&
+			to == ir.Object &&
+			!isClassInstance(target) &&
+			l.checker.IsTypeAssignableTo(target, source) &&
+			l.widened(target, source, map[[2]*checker.Type]bool{}) == nil &&
+			len(l.checker.GetIndexInfosOfType(target)) == 0 {
 			return castProof{structuralView: true}, nil
 		}
 
@@ -548,7 +622,8 @@ func (l *lowering) castRoad(node *ast.Node, source, target *checker.Type, stop f
 			// (Compiler's ruling, rulings.md:18). Only where unionTargetCause found no intersection member and no
 			// member widening a field the source writes, and only where the arm's own tests pass; otherwise the
 			// cast keeps the stop it had.
-			if cause == castUnionTarget && l.untaggedUnionArm(node, source, target, []*checker.Type{source}, castMembers(target)) {
+			if cause == castUnionTarget &&
+				l.untaggedUnionArm(node, source, target, []*checker.Type{source}, castMembers(target)) {
 				return castProof{untagged: true}, nil
 			}
 		case castWidenedTarget:
@@ -559,8 +634,8 @@ func (l *lowering) castRoad(node *ast.Node, source, target *checker.Type, stop f
 		return castProof{}, stop(cause, detail)
 	}
 	if _, objectWrite := l.unionMemberWriteGate(source); objectWrite {
-		if cast, err := l.kindUnionCast(node, source, target); cast != nil || err != nil {
-			return castProof{kindUnion: cast}, err
+		if cast, kindUnionCastError := l.kindUnionCast(node, source, target); cast != nil || kindUnionCastError != nil {
+			return castProof{kindUnion: cast}, kindUnionCastError
 		}
 	}
 	return l.unionMemberProof(node, source, target, stop)
@@ -584,7 +659,8 @@ func (l *lowering) absentArm(source, target *checker.Type) *checker.Type {
 		switch {
 		case member.Flags() == checker.TypeFlagsUndefined:
 			undefined++
-		case member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsVoid|checker.TypeFlagsNull) != 0 || l.phantomUndefined(member):
+		case member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsVoid|checker.TypeFlagsNull) != 0 ||
+			l.phantomUndefined(member):
 			return nil
 		default:
 			others++
@@ -622,11 +698,14 @@ func (l *lowering) presentCast(node *ast.Node, source, target *checker.Type) boo
 		switch {
 		case member.Flags() == checker.TypeFlagsUndefined || member.Flags() == checker.TypeFlagsNull:
 			nullish = true
-		case member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsVoid|checker.TypeFlagsNull) != 0 || l.phantomUndefined(member):
+		case member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsVoid|checker.TypeFlagsNull) != 0 ||
+			l.phantomUndefined(member):
 			return false
 		}
 	}
-	return nullish && checker.Checker_isTypeIdenticalTo(l.checker, l.checker.GetNonNullableType(source), target) && l.unionCastCause(source.Types(), target) == castDropsNullish
+	return nullish &&
+		checker.Checker_isTypeIdenticalTo(l.checker, l.checker.GetNonNullableType(source), target) &&
+		l.unionCastCause(source.Types(), target) == castDropsNullish
 }
 
 // keepsNullishCast is whether a cast in .ts keeps what its source holds of undefined and null and claims
@@ -648,7 +727,11 @@ func (l *lowering) keepsNullishCast(node *ast.Node, source, target *checker.Type
 		return false
 	}
 	targetUndefined, targetNull, targetPresent, plain := l.plainNullish(target)
-	if !plain || len(targetPresent) == 0 || !targetUndefined && !targetNull || sourceUndefined && !targetUndefined || sourceNull && !targetNull {
+	if !plain ||
+		len(targetPresent) == 0 ||
+		!targetUndefined && !targetNull ||
+		sourceUndefined && !targetUndefined ||
+		sourceNull && !targetNull {
 		return false
 	}
 	for _, member := range append(append([]*checker.Type{}, sourcePresent...), targetPresent...) {
@@ -669,7 +752,8 @@ func (l *lowering) plainNullish(proven *checker.Type) (undefined, null bool, pre
 			undefined = true
 		case member.Flags() == checker.TypeFlagsNull:
 			null = true
-		case member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsVoid|checker.TypeFlagsNull) != 0 || l.phantomUndefined(member):
+		case member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsVoid|checker.TypeFlagsNull) != 0 ||
+			l.phantomUndefined(member):
 			return false, false, nil, false
 		default:
 			present = append(present, member)
@@ -704,7 +788,11 @@ func (l *lowering) overlapTarget(members, targets []*checker.Type) bool {
 // unionMemberProof proves a cast from a represented union to some of its members by a tag every
 // member holds as a distinct literal. stop words the branch that finds no proof (castStop). node is the
 // cast, whose target's view contract the untagged arm's write judgment reads (untaggedWidening).
-func (l *lowering) unionMemberProof(node *ast.Node, source, target *checker.Type, stop func(castCause, string) error) (castProof, error) {
+func (l *lowering) unionMemberProof(
+	node *ast.Node,
+	source, target *checker.Type,
+	stop func(castCause, string) error,
+) (castProof, error) {
 	members, targets := castMembers(source), castMembers(target)
 	if field, objectWrite := l.unionMemberWriteGate(source); field != "" {
 		if !objectWrite {
@@ -804,7 +892,9 @@ func (l *lowering) unionMemberWriteGate(source *checker.Type) (field string, obj
 // declares writable (castUnionUnwritten) is no slot.
 func (l *lowering) castUnionWrites(source *checker.Type) string {
 	for _, property := range l.checker.GetPropertiesOfType(source) {
-		if l.checker.IsReadonlySymbol(property) || property.Flags&ast.SymbolFlagsMethod != 0 || l.castUnionUnwritten(source, property.Name) {
+		if l.checker.IsReadonlySymbol(property) ||
+			property.Flags&ast.SymbolFlagsMethod != 0 ||
+			l.castUnionUnwritten(source, property.Name) {
 			continue
 		}
 		written := l.checker.GetTypeOfSymbol(property)
@@ -876,19 +966,28 @@ func (l *lowering) classCastArguments(source, target *checker.Type) bool {
 
 // Ordinary IR exposes the check to both backends and ownership analyses. The operand is one call
 // argument; the helper only rereads its parameter, never the source expression.
-func (l *lowering) checkedClassCast(node *ast.Node, value ir.Expression, targets []*checker.Type, message string) (ir.Expression, error) {
+func (l *lowering) checkedClassCast(
+	node *ast.Node,
+	value ir.Expression,
+	targets []*checker.Type,
+	message string,
+) (ir.Expression, error) {
 	identities := []int{}
 	for _, target := range targets {
 		declaration := l.classNodeFor(target)
 		if declaration == nil || declaration.Kind != ast.KindClassDeclaration {
-			return nil, &Refused{Where: l.program.Where(node), What: "a cast without a declared class identity", Fix: l.castRepair(node)}
+			return nil, &Refused{
+				Where: l.program.Where(node),
+				What:  "a cast without a declared class identity",
+				Fix:   l.castRepair(node),
+			}
 		}
 		if len(declaration.TypeParameters()) > 0 {
 			identities = append(identities, l.classIdentity(declaration))
 		} else {
-			instance, err := l.instantiate(declaration, target, node)
-			if err != nil {
-				return nil, err
+			instance, instantiateError := l.instantiate(declaration, target, node)
+			if instantiateError != nil {
+				return nil, instantiateError
 			}
 			identities = append(identities, instance.class)
 		}
@@ -906,9 +1005,12 @@ func (l *lowering) checkedClassCast(node *ast.Node, value ir.Expression, targets
 			condition = ir.Binary{Operator: ir.Or, Left: condition, Right: test}
 		}
 	}
-	l.result.Functions = append(l.result.Functions, ir.Function{Name: "checked_class_cast", Parameters: []int{local}, Returns: ir.Object, Body: []ir.Statement{
-		ir.If{Condition: condition, Then: []ir.Statement{ir.Return{Value: read}}},
-		ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}},
-	}})
+	l.result.Functions = append(
+		l.result.Functions,
+		ir.Function{Name: "checked_class_cast", Parameters: []int{local}, Returns: ir.Object, Body: []ir.Statement{
+			ir.If{Condition: condition, Then: []ir.Statement{ir.Return{Value: read}}},
+			ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}},
+		}},
+	)
 	return ir.Call{Function: function, Arguments: []ir.Expression{value}, Returns: ir.Object}, nil
 }

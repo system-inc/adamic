@@ -45,9 +45,9 @@ import (
 func TestIterableBuiltins(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/iterable_builtins"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -59,25 +59,25 @@ func TestIterableBuiltins(test *testing.T) {
 		test.Run(entry.Name(), func(test *testing.T) {
 			test.Parallel()
 			relative := filepath.Join(directory, entry.Name())
-			path, err := filepath.Abs(filepath.Join(repository, relative))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, relative))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			expected, err := os.ReadFile(path + ".stop")
-			if err != nil {
-				test.Fatal(err)
+			expected, readError := os.ReadFile(path + ".stop")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if stop := strings.TrimSpace(string(expected)); stop != "lowers" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) ||
-					strings.ReplaceAll(err.Error(), strings.TrimSuffix(path, relative), "") != stop {
-					test.Fatalf("want NotYet %q, got %v", stop, err)
+				if !errors.As(loweredError, &notYet) ||
+					strings.ReplaceAll(loweredError.Error(), strings.TrimSuffix(path, relative), "") != stop {
+					test.Fatalf("want NotYet %q, got %v", stop, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			if handed := iterableBuiltinsHanded(reflect.ValueOf(program.Main)) +
 				iterableBuiltinsHanded(reflect.ValueOf(program.Functions)); handed == 0 {

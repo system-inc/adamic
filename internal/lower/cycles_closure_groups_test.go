@@ -122,16 +122,16 @@ func TestClosureArmMatchesThePerValueArm(test *testing.T) {
 		"\treturn scale(2) + again(3) + twice(1) + shift(4) + other(5) + (label(\"a\") === \"a1\" ? 1 : 0);\n" +
 		"}\n" +
 		"console.log(`${run(1)}`);\n"
-	loaded, err := load.Load([]string{writeAgreementSource(test, "main.a", source)})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.a", source)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
 	test.Cleanup(release)
-	lowered, err := lowerChecked(loaded, check, entry, nil, false, false)
-	if err != nil {
-		test.Fatal(err)
+	lowered, lowerCheckedError := lowerChecked(loaded, check, entry, nil, false, false)
+	if lowerCheckedError != nil {
+		test.Fatal(lowerCheckedError)
 	}
 	capturing := map[*checker.Type]bool{}
 	captureless := 0

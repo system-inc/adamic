@@ -53,8 +53,8 @@ func processExitSafeInteger(test *testing.T, shard int) {
 			value,
 		)
 		path := filepath.Join(test.TempDir(), "main.a")
-		if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+			test.Fatal(writeError)
 		}
 		truth := onNodeWith(test, inputRun{}, path)
 		if truth.exitCode != 0 ||
@@ -91,9 +91,9 @@ func processExitSafeInteger(test *testing.T, shard int) {
 			processExitSafeIntegerAgreement(test, program, truth, shard, value)
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/process.c"))
-		if err != nil {
-			test.Fatal(err)
+		data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/process.c"))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		implementation := string(data)
 		if shard == 5 {
@@ -120,8 +120,12 @@ func processExitSafeInteger(test *testing.T, shard int) {
 			code = strings.ReplaceAll(code, name+"(", "safe_mutant_"+name+"(")
 		}
 		binary := filepath.Join(test.TempDir(), "mutant")
-		if err := native.Build(implementation+"\n"+code, binary, native_runtime.Options{Sanitize: true}); err != nil {
-			test.Fatal(err)
+		if buildError := native.Build(
+			implementation+"\n"+code,
+			binary,
+			native_runtime.Options{Sanitize: true},
+		); buildError != nil {
+			test.Fatal(buildError)
 		}
 		got := execute(test, binary)
 		if got.exitCode != 0 || len(got.stderr) != 0 || disagreement(truth, got) != "stdout differs" {
@@ -136,9 +140,9 @@ func processExitSafeInteger(test *testing.T, shard int) {
 // exponent notation ungrouped, so the mutant reaches process.c's text alone.
 func processExitSafeIntegerGroupingMutant(test *testing.T, process string) string {
 	test.Helper()
-	data, err := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/number.c"))
-	if err != nil {
-		test.Fatal(err)
+	data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/number.c"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	number := string(data)
 	const definition, caller = "\nsize_t adamic_number_received(", "static adamic_string *exit_code_text("

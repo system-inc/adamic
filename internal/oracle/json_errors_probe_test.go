@@ -54,18 +54,18 @@ func TestJSONErrorEnumerableRoadsRefuse(test *testing.T) {
 			source := "const e = new Error('x');\n" +
 				probe.body +
 				"\nconsole.log(JSON.stringify(e) ?? '<undefined>');\n"
-			if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+				test.Fatal(writeError)
 			}
 			truth := onNode(test, path)
 			if why := disagreement(run{stdout: []byte(probe.stdout)}, truth); why != "" {
 				test.Fatalf("Node: %s: %#v", why, truth)
 			}
-			_, err := lowered(test, path)
-			if err == nil || !strings.Contains(err.Error(), probe.refusal) {
-				test.Fatalf("own-enumerability road lost its refusal %q: %v", probe.refusal, err)
+			_, loweredError := lowered(test, path)
+			if loweredError == nil || !strings.Contains(loweredError.Error(), probe.refusal) {
+				test.Fatalf("own-enumerability road lost its refusal %q: %v", probe.refusal, loweredError)
 			}
-			test.Log(err)
+			test.Log(loweredError)
 		})
 	}
 }

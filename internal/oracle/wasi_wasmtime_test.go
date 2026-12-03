@@ -25,11 +25,13 @@ func requireWasmtime(test *testing.T) {
 	if os.Getenv("ADAMIC_ORACLE_WASMTIME") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASMTIME=1")
 	}
-	if _, err := exec.LookPath("wasmtime"); err != nil {
-		test.Fatal(err)
+	if _, lookPathError := exec.LookPath("wasmtime"); lookPathError != nil {
+		test.Fatal(lookPathError)
 	}
-	if err := native_runtime.ValidateOptions(native_runtime.Options{Target: "wasm32-wasi"}); err != nil {
-		test.Fatal(err)
+	if validateOptionsError := native_runtime.ValidateOptions(
+		native_runtime.Options{Target: "wasm32-wasi"},
+	); validateOptionsError != nil {
+		test.Fatal(validateOptionsError)
 	}
 }
 
@@ -42,9 +44,9 @@ func onWasmtime(test *testing.T, how inputRun, binary string) run {
 	// one root preopen serves both. A dot preopen would shadow absolute paths.
 	directory := how.directory
 	if directory == "" {
-		var err error
-		if directory, err = os.Getwd(); err != nil {
-			test.Fatal(err)
+		var workingDirectoryError error
+		if directory, workingDirectoryError = os.Getwd(); workingDirectoryError != nil {
+			test.Fatal(workingDirectoryError)
 		}
 	}
 	arguments := []string{"run", "--dir", "/::/", "--env", "ADAMIC_WASI_CWD=" + directory, binary}
@@ -139,15 +141,15 @@ func compareWasmtime(test *testing.T, expected, actual run, how inputRun, binary
 func TestWasmtimeHostBindingProcessAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	requireWasmtime(test)
-	path, err := filepath.Abs(
+	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/host_bindings/process_provided/main.ts"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	binary := filepath.Join(test.TempDir(), "process.wasm")
 	if refusal := buildWASI(test, native.C(program), binary); refusal != "" {
@@ -219,19 +221,19 @@ func runWasmtimeAgreesShard(test *testing.T, shard int) {
 					test.Log("PASS", fixture.path)
 				}
 			}()
-			path, err := filepath.Abs(filepath.Join(repository, fixture.path))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, fixture.path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			// Held to the refusal TestWASIAgreesWithNode holds them to (runtime_boundary_test.go).
 			if runtimeBoundaryViewFixture(fixture.path) {
-				assertRuntimeBoundaryViewRefusal(test, err)
+				assertRuntimeBoundaryViewRefusal(test, loweredError)
 				boundary = true
 				return
 			}
 			// The async witnesses' named refusals, as TestWASIAgreesWithNode holds them (async_witnesses_test.go).
-			if assertAsyncWitnessRefusal(test, fixture.path, path, err) {
+			if assertAsyncWitnessRefusal(test, fixture.path, path, loweredError) {
 				boundary = true
 				return
 			}
@@ -241,14 +243,14 @@ func runWasmtimeAgreesShard(test *testing.T, shard int) {
 			// (#p3rd3vn).
 			// The three hidden thenables are refused, as TestNativeAgreesWithNode holds them (#8j8ecw0).
 			if !fixture.lowers && promiseIntoVoidFixture(fixture.path) {
-				assertPromiseIntoVoidRefusal(test, err)
+				assertPromiseIntoVoidRefusal(test, loweredError)
 				boundary = true
 				return
 			}
 			if !fixture.lowers {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) {
-					test.Fatalf("want NotYet, got %v", err)
+				if !errors.As(loweredError, &notYet) {
+					test.Fatalf("want NotYet, got %v", loweredError)
 				}
 				test.Logf(
 					"refused fixture, registered not to lower and held to its NotYet as the native oracle holds it: %v",
@@ -257,8 +259,8 @@ func runWasmtimeAgreesShard(test *testing.T, shard int) {
 				boundary = true
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			// A fixture that reads process.platform stops at the named panic here as under node:wasi
 			// (wasiHostPlatformFixtures, asserted both ways for every fixture).
@@ -369,20 +371,24 @@ func runWasmtimeInputShard(test *testing.T, shard int) {
 func TestWasmtimeOracleCatchesMutants(test *testing.T) {
 	test.Parallel()
 	requireWasmtime(test)
-	path, err := filepath.Abs(filepath.Join(repository, "dedication", "dedication.a"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "dedication", "dedication.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	expected := onNodeWith(test, inputRun{}, path)
 	original := native.C(program)
 	probe := func(source string) run {
 		binary := filepath.Join(sharedDirectory(test), "mutant.wasm")
-		if err := native.Build(source, binary, native_runtime.Options{Target: "wasm32-wasi"}); err != nil {
-			test.Fatal(err)
+		if buildError := native.Build(
+			source,
+			binary,
+			native_runtime.Options{Target: "wasm32-wasi"},
+		); buildError != nil {
+			test.Fatal(buildError)
 		}
 		return onWasmtime(test, inputRun{}, binary)
 	}
@@ -416,13 +422,13 @@ func TestWasmtimeOracleCatchesMutants(test *testing.T) {
 func TestWasmtimeCheckedWitness(test *testing.T) {
 	test.Parallel()
 	requireWasmtime(test)
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/writes_past_end.a"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/writes_past_end.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	raw := onNodeWith(test, inputRun{}, path)
 	checked := onJavaScriptBackend(test, program)
@@ -430,8 +436,12 @@ func TestWasmtimeCheckedWitness(test *testing.T) {
 		test.Fatal("checked control must differ from raw source exit")
 	}
 	binary := filepath.Join(sharedDirectory(test), "checked.wasm")
-	if err := native.Build(native.C(program), binary, native_runtime.Options{Target: "wasm32-wasi"}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(
+		native.C(program),
+		binary,
+		native_runtime.Options{Target: "wasm32-wasi"},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	if difference := disagreement(checked, onWasmtime(test, inputRun{}, binary)); difference != "" {
 		test.Fatal(difference)
@@ -477,9 +487,9 @@ func TestWasmtimeWalkLimitCatchesMutants(test *testing.T) {
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/walk.a"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/walk.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	shared := sharedDirectory(test)
 	how := inputRun{directory: filepath.Dir(path), arguments: []string{writable(test, shared, "written")}}
@@ -515,13 +525,13 @@ func TestWasmtimeReactorPerformanceNow(test *testing.T) {
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
-	path, err := filepath.Abs(filepath.Join(repository, "internal/native/wasm/exports/performance.a"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/native/wasm/exports/performance.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	exports := []native.ABIExport{}
 	for index, function := range program.Functions {
@@ -535,27 +545,27 @@ func TestWasmtimeReactorPerformanceNow(test *testing.T) {
 	if len(exports) != 2 {
 		test.Fatalf("want now and elapsed, got %+v", exports)
 	}
-	source, err := native.WASIExports(program, exports)
-	if err != nil {
-		test.Fatal(err)
+	source, wasiExportsError := native.WASIExports(program, exports)
+	if wasiExportsError != nil {
+		test.Fatal(wasiExportsError)
 	}
 	binary := filepath.Join(test.TempDir(), "performance.wasm")
 	// Reuse the counted reactor runtime product already owned by the WASI shim tests.
-	if err := native.Build(
+	if buildError := native.Build(
 		source,
 		binary,
 		native_runtime.Options{Target: "wasm32-wasi", Request: true, Count: true},
-	); err != nil {
-		test.Fatal(err)
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	for _, name := range []string{"now", "elapsed"} {
 		actual := execute(test, "wasmtime", "run", "--invoke", "adamic_export_"+name, binary)
 		if actual.exitCode != 0 {
 			test.Fatalf("%s: exit %d: %s", name, actual.exitCode, actual.stderr)
 		}
-		value, err := strconv.ParseFloat(strings.TrimSpace(string(actual.stdout)), 64)
-		if err != nil || math.IsNaN(value) || math.IsInf(value, 0) || value < 0 || value >= 60000 {
-			test.Fatalf("%s=%q must be finite, >= 0 and < 60000 ms: %v", name, actual.stdout, err)
+		value, parseError := strconv.ParseFloat(strings.TrimSpace(string(actual.stdout)), 64)
+		if parseError != nil || math.IsNaN(value) || math.IsInf(value, 0) || value < 0 || value >= 60000 {
+			test.Fatalf("%s=%q must be finite, >= 0 and < 60000 ms: %v", name, actual.stdout, parseError)
 		}
 		test.Logf("%s=%g ms", name, value)
 	}

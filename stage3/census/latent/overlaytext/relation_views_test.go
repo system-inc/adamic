@@ -12,9 +12,9 @@ import (
 
 func TestRelationViewScanAndUnitsShareFileChecker(test *testing.T) {
 	test.Parallel()
-	source, err := os.ReadFile("../lower.go.txt")
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile("../lower.go.txt")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	_, run, found := strings.Cut(string(source), "func latentRun(")
 	if !found {
@@ -52,13 +52,13 @@ func TestRelationViewScanAndUnitsShareFileChecker(test *testing.T) {
 
 func TestRelationViewUntakenCheckStaysOutOfScopedTail(test *testing.T) {
 	test.Parallel()
-	source, err := os.ReadFile("../pass_ledger.go.txt")
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile("../pass_ledger.go.txt")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	file, err := parser.ParseFile(token.NewFileSet(), "pass_ledger.go.txt", source, 0)
-	if err != nil {
-		test.Fatal(err)
+	file, parseFileError := parser.ParseFile(token.NewFileSet(), "pass_ledger.go.txt", source, 0)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
 	const name = "checkRelationViewsTaken"
 	entries := 0
@@ -86,9 +86,9 @@ func TestRelationViewUntakenCheckStaysOutOfScopedTail(test *testing.T) {
 	if entries != 1 {
 		test.Fatalf("found %d ledger entries for %s, want one omitted entry", entries, name)
 	}
-	tail, err := os.ReadFile("../scoped_tail.go.txt")
-	if err != nil {
-		test.Fatal(err)
+	tail, readError := os.ReadFile("../scoped_tail.go.txt")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if strings.Contains(string(tail), name) {
 		test.Fatal("revisit the whole-file relation-view install before adding the untaken check to the scoped tail")

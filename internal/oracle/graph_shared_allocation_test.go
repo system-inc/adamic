@@ -15,12 +15,12 @@ import (
 func graphSharedAllocationBalanced(test *testing.T, extension, source string, graph bool) {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "main."+extension)
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	if graph && len(program.GraphTypes) == 0 {
 		test.Fatal("the cycle selected no graph region")
@@ -32,8 +32,8 @@ func graphSharedAllocationBalanced(test *testing.T, extension, source string, gr
 		test.Fatalf("native: %s; Node %q; native %q; stderr %q", difference, truth.stdout, got.stdout, got.stderr)
 	}
 	counted := filepath.Join(test.TempDir(), "counted")
-	if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	ran := execute(test, counted)
 	if report := leakcheck.Unbalanced(
@@ -49,9 +49,9 @@ func graphSharedAllocationBalanced(test *testing.T, extension, source string, gr
 // array candidate holds.
 func TestGraphSharedAllocationKeepsKnownCycles(test *testing.T) {
 	test.Parallel()
-	list, err := os.ReadFile(filepath.Join(repository, "internal/oracle/testdata/graph_regions_list.a"))
-	if err != nil {
-		test.Fatal(err)
+	list, readError := os.ReadFile(filepath.Join(repository, "internal/oracle/testdata/graph_regions_list.a"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	tree := "interface Parent { readonly name: string; kids: Kid[] }\ninterface Kid { readonly label: string; parent: Parent | undefined }\nfunction run(): void {\n\tconst root: Parent = { name: `root${1}`, kids: [] };\n\tfor (let index = 0; index < 3; index++) {\n\t\tconst kid: Kid = { label: `kid${index}`, parent: undefined };\n\t\tkid.parent = root;\n\t\troot.kids.push(kid);\n\t}\n\tlet named = 0;\n\tfor (const kid of root.kids) {\n\t\tnamed += kid.parent === root ? 1 : 0;\n\t}\n\tconsole.log(`${root.kids.length} ${named}`);\n}\nrun();\n"
 	for _, row := range []struct{ name, source string }{

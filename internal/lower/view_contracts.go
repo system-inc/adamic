@@ -28,20 +28,29 @@ func (l *lowering) strictViewContract(node *ast.Node, target *checker.Type) (ir.
 	}
 	if target.Flags()&checker.TypeFlagsUndefined != 0 || l.phantomUndefined(target) {
 		id := ir.ViewContractID(len(l.result.ViewContracts) + 1)
-		l.result.ViewContracts = append(l.result.ViewContracts, ir.ViewContract{Kind: ir.ViewUndefined, Name: "undefined", Undefined: true, Of: ir.Object})
+		l.result.ViewContracts = append(
+			l.result.ViewContracts,
+			ir.ViewContract{Kind: ir.ViewUndefined, Name: "undefined", Undefined: true, Of: ir.Object},
+		)
 		l.result.ViewContractTypes[int(target.Id())] = id
 		return id, nil
 	}
 	if target.Flags()&checker.TypeFlagsNull != 0 {
 		id := ir.ViewContractID(len(l.result.ViewContracts) + 1)
-		l.result.ViewContracts = append(l.result.ViewContracts, ir.ViewContract{Kind: ir.ViewNull, Name: "null", Null: true, Of: ir.Object})
+		l.result.ViewContracts = append(
+			l.result.ViewContracts,
+			ir.ViewContract{Kind: ir.ViewNull, Name: "null", Null: true, Of: ir.Object},
+		)
 		l.result.ViewContractTypes[int(target.Id())] = id
 		return id, nil
 	}
 	if target.Flags()&checker.TypeFlagsNonPrimitive != 0 {
 		id := ir.ViewContractID(len(l.result.ViewContracts) + 1)
 		l.result.ViewContractTypes[int(target.Id())] = id
-		l.result.ViewContracts = append(l.result.ViewContracts, ir.ViewContract{Kind: ir.ViewObject, Name: "object", Of: ir.Union})
+		l.result.ViewContracts = append(
+			l.result.ViewContracts,
+			ir.ViewContract{Kind: ir.ViewObject, Name: "object", Of: ir.Union},
+		)
 		return id, nil
 	}
 	build := func(child *checker.Type) (ir.ViewContractID, error) { return l.viewContract(node, child) }
@@ -54,7 +63,11 @@ func (l *lowering) strictViewContract(node *ast.Node, target *checker.Type) (ir.
 	}
 	if l.callableViewContract(target) {
 		if viewCallableContractHook == nil {
-			return 0, &Refused{Where: l.program.Where(node), What: "a checked view with a callable contract", Fix: "prove the callable body rather than asserting its signature"}
+			return 0, &Refused{
+				Where: l.program.Where(node),
+				What:  "a checked view with a callable contract",
+				Fix:   "prove the callable body rather than asserting its signature",
+			}
 		}
 		return viewCallableContractHook(l, node, target, build)
 	}
@@ -102,14 +115,23 @@ func (l *lowering) strictViewContract(node *ast.Node, target *checker.Type) (ir.
 		for _, property := range l.checker.GetPropertiesOfType(target) {
 			// A field whose contract can't be built is the field's own, unsupported, and its siblings keep
 			// their checks (#rgrtt32). Only the object's own representation, judged above, is the whole type's.
-			child, err := build(l.checker.GetTypeOfSymbol(property))
-			if err != nil {
-				if child, err = l.unbuiltFieldContract(l.checker.GetTypeOfSymbol(property), err); err != nil {
-					return 0, err
+			child, buildError := build(l.checker.GetTypeOfSymbol(property))
+			if buildError != nil {
+				var unbuiltFieldContractError error
+				if child, unbuiltFieldContractError = l.unbuiltFieldContract(
+					l.checker.GetTypeOfSymbol(property),
+					buildError,
+				); unbuiltFieldContractError != nil {
+					return 0, unbuiltFieldContractError
 				}
 			}
 
-			contract.Fields = append(contract.Fields, ir.ViewFieldContract{Name: property.Name, Contract: child, Optional: property.Flags&ast.SymbolFlagsOptional != 0, Readonly: l.checker.IsReadonlySymbol(property)})
+			contract.Fields = append(contract.Fields, ir.ViewFieldContract{
+				Name:     property.Name,
+				Contract: child,
+				Optional: property.Flags&ast.SymbolFlagsOptional != 0,
+				Readonly: l.checker.IsReadonlySymbol(property),
+			})
 		}
 	}
 
@@ -149,7 +171,8 @@ func (l *lowering) viewStaticsAdmitted(contract ir.ViewContract) bool {
 		if held := l.result.ViewContracts[field.Contract-1]; held.Kind == ir.ViewUnknown || held.Unsupported != "" {
 			return false
 		}
-		if l.objectPrototypeName(field.Name) || field.Optional && (l.staticMethodNames[field.Name] || l.checker.GetPropertyOfType(functionType, field.Name) != nil) {
+		if l.objectPrototypeName(field.Name) || field.Optional &&
+			(l.staticMethodNames[field.Name] || l.checker.GetPropertyOfType(functionType, field.Name) != nil) {
 			return false
 		}
 	}

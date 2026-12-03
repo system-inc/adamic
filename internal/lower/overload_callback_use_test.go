@@ -205,10 +205,10 @@ func TestOverloadCallbackRefusals(test *testing.T) {
 				overloadVerdictRefused(test, source, ".ts", "assertNode", 1, refusal)
 				return
 			}
-			_, err := lowerSourceAs(test, source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.Contains(refused.What, refusal) {
-				test.Fatalf("want %q, got %v", refusal, err)
+			if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(refused.What, refusal) {
+				test.Fatalf("want %q, got %v", refusal, lowerSourceAsError)
 			}
 		})
 	}
@@ -296,10 +296,10 @@ console.log(String(check(new Dog(), (dog: Dog): boolean => dog.bark() === "woof"
 		for _, extension := range extensions {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				var refused *Refused
-				if !errors.As(err, &refused) || !strings.Contains(refused.What, refusal) {
-					test.Fatalf("want %q, got %v", refusal, err)
+				if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(refused.What, refusal) {
+					test.Fatalf("want %q, got %v", refusal, lowerSourceAsError)
 				}
 			})
 		}
@@ -511,9 +511,9 @@ console.log("checked");
 				overloadVerdictRefused(test, probe.source, ".ts", "assertEachNode", 1, refusal)
 				return
 			}
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var refused *Refused
-			if errors.As(err, &refused) && strings.Contains(refused.What, refusal) {
+			if errors.As(lowerSourceAsError, &refused) && strings.Contains(refused.What, refusal) {
 				return
 			}
 			// A write to tsc's readonly array goes through a cast, and stage 0 stops that cast before the
@@ -521,11 +521,11 @@ console.log("checked");
 			// the allowlist refuses them as it refuses the member read and the pass on.
 			var notYet *NotYet
 			if strings.HasPrefix(probe.name, writeRow) &&
-				errors.As(err, &notYet) &&
+				errors.As(lowerSourceAsError, &notYet) &&
 				strings.Contains(notYet.Error(), "a cast that makes a viewed readonly array writable") {
 				return
 			}
-			test.Fatalf("want %q, got %v", refusal, err)
+			test.Fatalf("want %q, got %v", refusal, lowerSourceAsError)
 		})
 	}
 }
@@ -588,12 +588,12 @@ console.log("declared");
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var refused *Refused
-			if !errors.As(err, &refused) ||
+			if !errors.As(lowerSourceAsError, &refused) ||
 				!strings.Contains(refused.What, probe.refusal) ||
 				!strings.HasSuffix(refused.Where, probe.where) {
-				test.Fatalf("want %q at %s, got %v", probe.refusal, probe.where, err)
+				test.Fatalf("want %q at %s, got %v", probe.refusal, probe.where, lowerSourceAsError)
 			}
 		})
 	}
@@ -1151,7 +1151,7 @@ func checkArrayCallbackCensusEntry(test *testing.T, path string) {
 	if !errors.As(err, &stopped) || stopped.What != refusal {
 		test.Fatalf("want %q, got %v", refusal, err)
 	}
-	if _, err := Lower(context.Background(), program); err == nil {
+	if _, lowerError := Lower(context.Background(), program); lowerError == nil {
 		test.Fatal("program unexpectedly lowered")
 	}
 }
@@ -1203,9 +1203,9 @@ console.log(basename("folder/example"));
 
 func TestOverloadCallbackArrayProofNodeSlice(test *testing.T) {
 	test.Parallel()
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", overloadCallbackNodeSlice)})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", overloadCallbackNodeSlice)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	var declaresSlice ast.Visitor
 	declaresSlice = func(node *ast.Node) bool {
@@ -1257,14 +1257,16 @@ export function use(nodes: NodeArray<Id>): boolean {
     return visit(nodes, (node: Id): boolean => node.text === "id");
 }
 `
-	if err := overloadVerdictOf(test, source, ".ts", "visit", 1); err != nil {
-		test.Fatalf("census must serve the overload: %v", err)
+	if overloadVerdictOfError := overloadVerdictOf(test, source, ".ts", "visit", 1); overloadVerdictOfError != nil {
+		test.Fatalf("census must serve the overload: %v", overloadVerdictOfError)
 	}
 	const want = "overload 1 of visit parameter cb cannot be served by implementation parameter cb"
 	var refused *Refused
-	_, err := lowerSourceAs(test, source, ".ts")
-	if !errors.As(err, &refused) || refused.What != want || !strings.HasSuffix(refused.Where, "main.ts:5:50") {
-		test.Fatalf("want %q at the overload parameter, got %v", want, err)
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if !errors.As(lowerSourceAsError, &refused) ||
+		refused.What != want ||
+		!strings.HasSuffix(refused.Where, "main.ts:5:50") {
+		test.Fatalf("want %q at the overload parameter, got %v", want, lowerSourceAsError)
 	}
 }
 
@@ -1432,8 +1434,12 @@ console.log(answer ? "true" : "false");
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
 			path := writeAgreementSource(test, "main.ts", row.source)
-			if err := os.WriteFile(filepath.Join(filepath.Dir(path), "worker.ts"), []byte(worker), 0o600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(
+				filepath.Join(filepath.Dir(path), "worker.ts"),
+				[]byte(worker),
+				0o600,
+			); writeError != nil {
+				test.Fatal(writeError)
 			}
 			if row.lowers {
 				agreeEntry(test, path, nil, 0, nil, nil)
@@ -1463,13 +1469,13 @@ function visit(nodes: readonly Node[], cb: (n: Node) => Node): void {
 visit([{ kind: "Id", text: "abc" }], (n: Id): Node => { console.log(n.text.length); return n; });
 `
 	path := writeAgreementSource(test, "main.ts", source)
-	if _, err := load.Load([]string{path}); err == nil {
+	if _, loadError := load.Load([]string{path}); loadError == nil {
 		test.Fatal("the original witness unexpectedly passed TypeScript checking")
 	} else {
 		var checked *load.CheckError
-		if !errors.As(err, &checked) || !strings.Contains(checked.Error(), "TS2394") ||
+		if !errors.As(loadError, &checked) || !strings.Contains(checked.Error(), "TS2394") ||
 			!strings.Contains(checked.Error(), "TS2345") {
-			test.Fatalf("expected TS2394 and TS2345, got %v", err)
+			test.Fatalf("expected TS2394 and TS2345, got %v", loadError)
 		}
 	}
 	node := runAgreementNode(test, path)

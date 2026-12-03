@@ -20,9 +20,9 @@ func TestJSDocTagsAreSharedByClones(test *testing.T) {
 		command := exec.Command("node", "adaptedtree/testdata/jsdoc-cache/clone-test.cjs", compiler)
 		var stderr bytes.Buffer
 		command.Stderr = &stderr
-		output, err := command.Output()
-		if err != nil {
-			test.Fatalf("JSDoc clone probe from %s: %v\n%s", compiler, err, stderr.Bytes())
+		output, outputError := command.Output()
+		if outputError != nil {
+			test.Fatalf("JSDoc clone probe from %s: %v\n%s", compiler, outputError, stderr.Bytes())
 		}
 		return output
 	}

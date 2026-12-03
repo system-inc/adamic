@@ -117,12 +117,12 @@ func TestOverloadKindExtractLieStopsAtTheCall(test *testing.T) {
 // In .a the overload stays refused at its declaration: a .a file never holds a hidden check.
 func TestOverloadKindExtractStaysRefusedInA(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(
+	_, lowerSourceAsError := lowerSourceAs(
 		test,
 		strings.Replace(overloadKindExtractShape, "UPDATE", overloadKindExtractHonest, 1),
 		".a",
 	)
-	overloadKindExtractRefused(test, err, "injectClassNamedEvaluationHelperBlockIfMissing")
+	overloadKindExtractRefused(test, lowerSourceAsError, "injectClassNamedEvaluationHelperBlockIfMissing")
 }
 
 // Shapes whose kind can't say which member a value is stay refused at the declaration (census_small.go's
@@ -244,20 +244,24 @@ console.log(String(reads));
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
-			overloadKindExtractRefused(test, err, probe.function)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			overloadKindExtractRefused(test, lowerSourceAsError, probe.function)
 		})
 	}
 }
 
 // overloadKindExtractRefused fails unless err is overload 1 of function refused at its declaration for its
 // result.
-func overloadKindExtractRefused(test *testing.T, err error, function string) {
+func overloadKindExtractRefused(test *testing.T, lowerSourceAsError error, function string) {
 	test.Helper()
 	var refused *Refused
-	if !errors.As(err, &refused) ||
+	if !errors.As(lowerSourceAsError, &refused) ||
 		!strings.Contains(refused.What, "overload 1 of "+function+" result ") ||
 		!strings.Contains(refused.What, "cannot be served by implementation result") {
-		test.Fatalf("want overload 1 of %s refused at its declaration for its result, got %v", function, err)
+		test.Fatalf(
+			"want overload 1 of %s refused at its declaration for its result, got %v",
+			function,
+			lowerSourceAsError,
+		)
 	}
 }

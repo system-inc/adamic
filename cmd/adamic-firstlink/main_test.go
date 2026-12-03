@@ -59,11 +59,11 @@ func TestParseReadsTheFormatAndLink(test *testing.T) {
 func TestWriteUnderStaysInItsDirectory(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
-	if _, err := writeUnder(directory, "../escaped.txt", "x"); err == nil {
+	if _, writeUnderError := writeUnder(directory, "../escaped.txt", "x"); writeUnderError == nil {
 		test.Fatal("writeUnder wrote ../escaped.txt")
 	}
-	if _, err := os.Stat(filepath.Join(filepath.Dir(directory), "escaped.txt")); !os.IsNotExist(err) {
-		test.Fatalf("a file was written beside the directory: %v", err)
+	if _, statError := os.Stat(filepath.Join(filepath.Dir(directory), "escaped.txt")); !os.IsNotExist(statError) {
+		test.Fatalf("a file was written beside the directory: %v", statError)
 	}
 }
 
@@ -372,8 +372,8 @@ func TestTheDoorWontEmitPastAnAbandonedJudgment(test *testing.T) {
 	test.Parallel()
 	work := test.TempDir()
 	root := filepath.Join(work, "voids.a")
-	if err := os.WriteFile(root, []byte(voidsThatDisagree), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(root, []byte(voidsThatDisagree), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	output := filepath.Join(work, "out")
 	var stdout, stderr bytes.Buffer
@@ -391,25 +391,25 @@ func TestTheDoorWontEmitPastAnAbandonedJudgment(test *testing.T) {
 		test.Fatalf("printed %q, want traps.json and traps.md alone", printed)
 	}
 	for _, name := range []string{"c/main.c", "js/main.js", "firstlink"} {
-		if _, err := os.Stat(filepath.Join(output, name)); !os.IsNotExist(err) {
-			test.Errorf("%s was written past an abandoned judgment: %v", name, err)
+		if _, statError := os.Stat(filepath.Join(output, name)); !os.IsNotExist(statError) {
+			test.Errorf("%s was written past an abandoned judgment: %v", name, statError)
 		}
 	}
 	var counted report
-	data, err := os.ReadFile(filepath.Join(output, "traps.json"))
-	if err != nil {
-		test.Fatal(err)
+	data, readError := os.ReadFile(filepath.Join(output, "traps.json"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	if err := json.Unmarshal(data, &counted); err != nil {
-		test.Fatal(err)
+	if decodeError := json.Unmarshal(data, &counted); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	want := ir.TrapJudgmentAbandoned{Pass: "voidDiscards", Site: "voids.a", Why: "Gap"}
 	if len(counted.JudgmentsAbandoned) == 0 || counted.JudgmentsAbandoned[0] != want {
 		test.Fatalf("traps.json's judgments_abandoned: %s; want %+v first", data, want)
 	}
-	text, err := os.ReadFile(filepath.Join(output, "traps.md"))
-	if err != nil {
-		test.Fatal(err)
+	text, readError := os.ReadFile(filepath.Join(output, "traps.md"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if !strings.Contains(string(text), "Judgments abandoned past a stop, in order: voidDiscards at voids.a (Gap)") {
 		test.Fatalf("traps.md doesn't name the abandoned judgment:\n%s", text)

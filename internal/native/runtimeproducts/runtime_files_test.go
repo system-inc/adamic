@@ -17,12 +17,12 @@ func TestRuntimeFilesHoldNoTest(test *testing.T) {
 	root := repositoryRoot(test)
 	for _, entry := range runtimeFiles {
 		// Reads: internal/native_runtime
-		err := filepath.WalkDir(filepath.Join(
+		walkError := filepath.WalkDir(filepath.Join(
 			root,
 			filepath.FromSlash(entry),
-		), func(path string, file fs.DirEntry, err error) error {
-			if err != nil {
-				return err
+		), func(path string, file fs.DirEntry, pathError error) error {
+			if pathError != nil {
+				return pathError
 			}
 			if !file.IsDir() && strings.HasSuffix(file.Name(), "_test.go") {
 				relative, _ := filepath.Rel(root, path)
@@ -34,10 +34,10 @@ func TestRuntimeFilesHoldNoTest(test *testing.T) {
 			}
 			return nil
 		})
-		if os.IsNotExist(err) {
+		if os.IsNotExist(walkError) {
 			test.Errorf("runtimeFiles names %s, which isn't there", entry)
-		} else if err != nil {
-			test.Fatal(err)
+		} else if walkError != nil {
+			test.Fatal(walkError)
 		}
 	}
 }

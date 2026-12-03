@@ -43,11 +43,18 @@ func TestDelayedMutatorReadonlyReceiverFailsClosed(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerTypeScriptAssertionSource(test, probe.source)
+			_, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(test, probe.source)
 			var refused *Refused
-			if !errors.As(err, &refused) ||
-				!strings.Contains(err.Error(), "a delayed Array.prototype."+probe.method+" on a readonly array") {
-				test.Fatalf("got %v, want the refusal of a delayed %s on a readonly array", err, probe.method)
+			if !errors.As(lowerTypeScriptAssertionSourceError, &refused) ||
+				!strings.Contains(
+					lowerTypeScriptAssertionSourceError.Error(),
+					"a delayed Array.prototype."+probe.method+" on a readonly array",
+				) {
+				test.Fatalf(
+					"got %v, want the refusal of a delayed %s on a readonly array",
+					lowerTypeScriptAssertionSourceError,
+					probe.method,
+				)
 			}
 		})
 	}
@@ -62,13 +69,14 @@ func TestDelayedMutatorOnAReadonlyViewWithItsOwnPushStops(test *testing.T) {
 	source := delayedReadonlyNodes + "interface Stack<T> extends ReadonlyArray<T> { push(...items: T[]): number }\n" +
 		"function grow(items: Stack<Node>): void { Array.prototype.push.apply(items, [o]); }\n" +
 		"const idents: Ident[] = [a, b];\ngrow(idents);\nconsole.log(idents.map((i) => i.text.toUpperCase()).join(\",\"));\n"
-	_, err := lowerTypeScriptAssertionSource(test, source)
+	_, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(test, source)
 	var refused *Refused
 	var pending *NotYet
-	if !errors.As(err, &refused) && !errors.As(err, &pending) {
-		test.Fatalf("want a stop, refused or NotYet, got %v", err)
+	if !errors.As(lowerTypeScriptAssertionSourceError, &refused) &&
+		!errors.As(lowerTypeScriptAssertionSourceError, &pending) {
+		test.Fatalf("want a stop, refused or NotYet, got %v", lowerTypeScriptAssertionSourceError)
 	}
-	test.Logf("stops with %v", err)
+	test.Logf("stops with %v", lowerTypeScriptAssertionSourceError)
 }
 
 // A method that leaves its receiver as it was keeps a readonly receiver: join.call over a readonly string[]

@@ -9,13 +9,13 @@ import (
 func TestLatentRelationOverflowHooksAndProductionWording(test *testing.T) {
 	test.Parallel()
 	// Reads: internal/lower/lower.go
-	main, err := readMainLower("lower.go")
-	if err != nil {
-		test.Fatal(err)
+	main, readMainLowerError := readMainLower("lower.go")
+	if readMainLowerError != nil {
+		test.Fatal(readMainLowerError)
 	}
-	helper, err := os.ReadFile("../relation_overflow.go.txt")
-	if err != nil {
-		test.Fatal(err)
+	helper, readError := os.ReadFile("../relation_overflow.go.txt")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	const wording = `"a type relation the checker gave up on as too complex, whose answer lowering read (" + overflow + ")"`
 	if strings.Count(main, wording) != 1 {
@@ -50,9 +50,9 @@ func TestLatentRelationOverflowHooksAndProductionWording(test *testing.T) {
 			"template.name.removesuffix('.txt')",
 		},
 	} {
-		source, err := os.ReadFile(file)
-		if err != nil {
-			test.Fatal(err)
+		source, readError := os.ReadFile(file)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		for _, needle := range needles {
 			if strings.Count(string(source), needle) != 1 {

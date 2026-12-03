@@ -116,12 +116,12 @@ function target(node: Node): Node { return (node as Leaf | Other).parent; }
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, probe.extension)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, probe.extension)
 			var refused *Refused
 			var notYet *NotYet
-			if !errors.As(err, &refused) && !(strings.HasPrefix(probe.reason, "stage 0 can't lower") &&
-				errors.As(err, &notYet)) || !strings.Contains(err.Error(), probe.reason) {
-				test.Fatalf("want a stop containing %q, got %v", probe.reason, err)
+			if !errors.As(lowerSourceAsError, &refused) && !(strings.HasPrefix(probe.reason, "stage 0 can't lower") &&
+				errors.As(lowerSourceAsError, &notYet)) || !strings.Contains(lowerSourceAsError.Error(), probe.reason) {
+				test.Fatalf("want a stop containing %q, got %v", probe.reason, lowerSourceAsError)
 			}
 		})
 	}
@@ -214,13 +214,13 @@ console.log(required(call) + ' ' + required(access));
 	})
 	test.Run("the later head", func(test *testing.T) {
 		test.Parallel()
-		if _, err := lowerSourceAs(
+		if _, lowerSourceAsError := lowerSourceAs(
 			test,
 			kindUnionModel+
 				"interface Extra { readonly extra: number }\nfunction target(node: Node): Expression { return (node as (PropertyAccessExpression & Extra) | ElementAccessExpression).expression; }\n",
 			".ts",
-		); err != nil {
-			test.Fatal(err)
+		); lowerSourceAsError != nil {
+			test.Fatal(lowerSourceAsError)
 		}
 	})
 	for _, probe := range []struct{ name, source, words string }{
@@ -253,10 +253,10 @@ console.log(String(call.expression.kind));
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(err.Error(), probe.words) {
-				test.Fatalf("want NotYet containing %q, got %v", probe.words, err)
+			if !errors.As(lowerSourceAsError, &notYet) || !strings.Contains(lowerSourceAsError.Error(), probe.words) {
+				test.Fatalf("want NotYet containing %q, got %v", probe.words, lowerSourceAsError)
 			}
 		})
 	}
@@ -288,24 +288,24 @@ const call: CallExpression = { kind: 1, flags: 0, expression: id };
 	})
 	test.Run("a holder declaring it readonly", func(test *testing.T) {
 		test.Parallel()
-		_, err := lowerSourceAs(
+		_, lowerSourceAsError := lowerSourceAs(
 			test,
 			readonlySource+
 				"interface Pinned extends Node { readonly kind: 1; readonly flags: 0 }\nconst pinned: Pinned = { kind: 1, flags: 0 };\nmark(pinned);\nconsole.log(String(pinned.flags));\n",
 			".ts",
 		)
 		var notYet *NotYet
-		if !errors.As(err, &notYet) ||
-			!strings.Contains(err.Error(), "Pinned carries kind 1 but declares flags readonly") {
-			test.Fatalf("want the write stopped on its readonly holder, got %v", err)
+		if !errors.As(lowerSourceAsError, &notYet) ||
+			!strings.Contains(lowerSourceAsError.Error(), "Pinned carries kind 1 but declares flags readonly") {
+			test.Fatalf("want the write stopped on its readonly holder, got %v", lowerSourceAsError)
 		}
 	})
 	test.Run("in .a", func(test *testing.T) {
 		test.Parallel()
-		_, err := lowerSourceAs(test, readonlySource+"mark(call);\n", ".a")
+		_, lowerSourceAsError := lowerSourceAs(test, readonlySource+"mark(call);\n", ".a")
 		var refused *Refused
-		if !errors.As(err, &refused) {
-			test.Fatalf("want the downcast refused in .a, got %v", err)
+		if !errors.As(lowerSourceAsError, &refused) {
+			test.Fatalf("want the downcast refused in .a, got %v", lowerSourceAsError)
 		}
 	})
 }
@@ -454,9 +454,9 @@ console.log(String(target(property).pos));
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
-			if err == nil || !strings.Contains(err.Error(), probe.words) {
-				test.Fatalf("want %q, got %v", probe.words, err)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), probe.words) {
+				test.Fatalf("want %q, got %v", probe.words, lowerSourceAsError)
 			}
 		})
 	}
@@ -481,8 +481,8 @@ func TestKindUnionWriteCastReceiverRules(test *testing.T) {
 }
 mark(node);
 `
-		if _, err := lowerSourceAs(test, source, ".ts"); err != nil {
-			test.Fatal(err)
+		if _, lowerSourceAsError := lowerSourceAs(test, source, ".ts"); lowerSourceAsError != nil {
+			test.Fatal(lowerSourceAsError)
 		}
 	})
 	test.Run("writable tag and a call keep the stop", func(test *testing.T) {
@@ -513,11 +513,11 @@ mark(writable, writable);
 
 func kindUnionWriteReceiverStops(test *testing.T, source, layout, field string) {
 	test.Helper()
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var stop *NotYet
 	words := "a write of " + field + " through a kind-checked cast's union, where " + layout
-	if !errors.As(err, &stop) || stop.What != words {
-		test.Fatalf("want NotYet %q, got %v", words, err)
+	if !errors.As(lowerSourceAsError, &stop) || stop.What != words {
+		test.Fatalf("want NotYet %q, got %v", words, lowerSourceAsError)
 	}
 }
 
@@ -614,9 +614,9 @@ new Marker().mark(cell);
 }
 mark(cell, cell);
 `
-		program, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-		if err != nil {
-			test.Fatal(err)
+		program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+		if loadError != nil {
+			test.Fatal(loadError)
 		}
 		file := program.Files()[0]
 		check, release := program.Checker(context.Background(), file)

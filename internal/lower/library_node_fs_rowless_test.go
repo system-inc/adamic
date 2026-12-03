@@ -85,10 +85,14 @@ func nodeFSRowlessLowering(test *testing.T, rows map[int][]int) (*lowering, *ast
 func TestNodeFSRealpathRowlessCallStopsAtTheGuard(test *testing.T) {
 	test.Parallel()
 	lowering, host := nodeFSRowlessLowering(test, nil)
-	err := lowering.nodeFSDirectoryClosureABI()
+	nodeFsDirectoryClosureAbiError := lowering.nodeFSDirectoryClosureABI()
 	var gap *NotYet
-	if !errors.As(err, &gap) || gap.What != nodeFSRealpathClosureGuard {
-		test.Fatalf("want nodeFSDirectoryClosureABI's stop, %q, got %v", nodeFSRealpathClosureGuard, err)
+	if !errors.As(nodeFsDirectoryClosureAbiError, &gap) || gap.What != nodeFSRealpathClosureGuard {
+		test.Fatalf(
+			"want nodeFSDirectoryClosureABI's stop, %q, got %v",
+			nodeFSRealpathClosureGuard,
+			nodeFsDirectoryClosureAbiError,
+		)
 	}
 	if where := lowering.program.Where(host); gap.Where != where {
 		test.Fatalf("stop at %s, want the host's %s", gap.Where, where)
@@ -100,16 +104,19 @@ func TestNodeFSRealpathRowlessCallStopsAtTheGuard(test *testing.T) {
 func TestNodeFSRealpathRowedCallReadsItsRow(test *testing.T) {
 	test.Parallel()
 	excluded, _ := nodeFSRowlessLowering(test, map[int][]int{nodeFSRowlessKey: {1}})
-	if err := excluded.nodeFSDirectoryClosureABI(); err != nil {
-		test.Fatalf("a row without the host stopped the call: %v", err)
+	if nodeFsDirectoryClosureAbiError := excluded.nodeFSDirectoryClosureABI(); nodeFsDirectoryClosureAbiError != nil {
+		test.Fatalf("a row without the host stopped the call: %v", nodeFsDirectoryClosureAbiError)
 	}
 	held, _ := nodeFSRowlessLowering(test, map[int][]int{nodeFSRowlessKey: {0}})
 	var gap *NotYet
-	if err := held.nodeFSDirectoryClosureABI(); !errors.As(err, &gap) || gap.What != nodeFSRealpathClosureGuard {
+	if nodeFsDirectoryClosureAbiError := held.nodeFSDirectoryClosureABI(); !errors.As(
+		nodeFsDirectoryClosureAbiError,
+		&gap,
+	) || gap.What != nodeFSRealpathClosureGuard {
 		test.Fatalf(
 			"a row holding the host: want nodeFSDirectoryClosureABI's stop, %q, got %v",
 			nodeFSRealpathClosureGuard,
-			err,
+			nodeFsDirectoryClosureAbiError,
 		)
 	}
 }
@@ -121,10 +128,10 @@ func TestNodeFSRealpathThroughAGenericParameterStopsWhereItIsPassed(test *testin
 	test.Parallel()
 	const source = "import { realpathSync } from 'node:fs';\ntype Two<T> = (path: string, extra?: T) => string;\nfunction callTwo<T>(f: Two<T>, extra: T): string {\n\treturn f('.', extra);\n}\nconsole.log(callTwo<'hex'>(realpathSync, 'hex'));\n"
 	const words = "can't lower node:fs.realpathSync.native as a value is admitted only as a const called with one path; this use is passed as an argument"
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var gap *NotYet
-	if !errors.As(err, &gap) || !strings.Contains(err.Error(), words) {
-		test.Fatalf("want nodeRealpathReferenceRefusal's stop, %q, got %v", words, err)
+	if !errors.As(lowerSourceAsError, &gap) || !strings.Contains(lowerSourceAsError.Error(), words) {
+		test.Fatalf("want nodeRealpathReferenceRefusal's stop, %q, got %v", words, lowerSourceAsError)
 	}
 	if !strings.HasSuffix(gap.Where, "main.ts:6:28") {
 		test.Fatalf("stop at %s, want main.ts:6:28, where realpathSync is passed", gap.Where)
@@ -137,7 +144,7 @@ func TestNodeFSRealpathThroughAGenericParameterStopsWhereItIsPassed(test *testin
 func TestNodeFSRowlessCallWithoutAHostLowers(test *testing.T) {
 	test.Parallel()
 	const source = "const own = (path: string, ...rest: unknown[]): string => `${path}:${rest.length}`;\ntype Spread<T> = (path: string, ...rest: T[]) => string;\nfunction callSpread<T>(f: Spread<T>, rest: T[]): string {\n\treturn f('.', ...rest);\n}\nconsole.log(callSpread<'hex'>(own, ['hex']));\n"
-	if _, err := lowerSourceAs(test, source, ".ts"); err != nil {
-		test.Fatal(err)
+	if _, lowerSourceAsError := lowerSourceAs(test, source, ".ts"); lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 }

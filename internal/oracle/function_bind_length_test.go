@@ -23,19 +23,21 @@ func TestFunctionBindLengthFunctionSlot(test *testing.T) {
 	} {
 		test.Run(probe.file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_refused", probe.file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/bind_refused", probe.file),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if truth.exitCode != 0 || string(truth.stdout) != probe.stdout {
 				test.Fatalf("source Node: %+v", truth)
 			}
-			_, err = lowered(test, path)
-			if err == nil ||
-				!strings.Contains(err.Error(), "a dynamic-shape object in a graph program") ||
-				!strings.Contains(err.Error(), probe.file+probe.line) {
-				test.Fatalf("want existing graph/dynamic stop at Function.length, got %v", err)
+			_, loweredError := lowered(test, path)
+			if loweredError == nil ||
+				!strings.Contains(loweredError.Error(), "a dynamic-shape object in a graph program") ||
+				!strings.Contains(loweredError.Error(), probe.file+probe.line) {
+				test.Fatalf("want existing graph/dynamic stop at Function.length, got %v", loweredError)
 			}
 		})
 	}
@@ -53,9 +55,11 @@ func TestFunctionBindKeyedLength(test *testing.T) {
 	} {
 		test.Run(probe.file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_refused", probe.file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/bind_refused", probe.file),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if truth.exitCode != 0 || string(truth.stdout) != probe.stdout || len(truth.stderr) != 0 {
@@ -65,9 +69,9 @@ func TestFunctionBindKeyedLength(test *testing.T) {
 			if probe.file == "keyed_length_method.a" {
 				what = "a bound function's length (bound length metadata)"
 			}
-			_, err = lowered(test, path)
-			if err == nil || !strings.Contains(err.Error(), what) {
-				test.Fatalf("want %s, got %v", what, err)
+			_, loweredError := lowered(test, path)
+			if loweredError == nil || !strings.Contains(loweredError.Error(), what) {
+				test.Fatalf("want %s, got %v", what, loweredError)
 			}
 			compiler := buildcache.AdamicBuiltElsewhere(test)
 			for _, backend := range []string{"c", "js"} {

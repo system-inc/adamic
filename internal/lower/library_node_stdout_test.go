@@ -15,8 +15,8 @@ func TestNodeStdoutWriteAdmission(test *testing.T) {
 		`import process from 'node:process'; process.stdout.write(new Uint8Array(2));`,
 		`import process from 'node:process'; const b = new Uint8Array(4); process.stdout.write(b.subarray(1, 3));`,
 	} {
-		if _, err := lowerSource(test, source); err != nil {
-			test.Fatal(err)
+		if _, lowerSourceError := lowerSource(test, source); lowerSourceError != nil {
+			test.Fatal(lowerSourceError)
 		}
 	}
 }
@@ -44,10 +44,10 @@ func TestNodeStdoutWriteRefusals(test *testing.T) {
 		{`process.stdout?.write('x');`, "optional chain"},
 	} {
 		test.Run(one.reason+one.source, func(test *testing.T) {
-			_, err := lowerSource(test, "import process from 'node:process';"+one.source)
+			_, lowerSourceError := lowerSource(test, "import process from 'node:process';"+one.source)
 			var ny *NotYet
-			if !errors.As(err, &ny) || !strings.Contains(ny.What, one.reason) {
-				test.Fatalf("want %s, got %v", one.reason, err)
+			if !errors.As(lowerSourceError, &ny) || !strings.Contains(ny.What, one.reason) {
+				test.Fatalf("want %s, got %v", one.reason, lowerSourceError)
 			}
 		})
 	}
@@ -66,16 +66,20 @@ func TestNodeStdoutWriteExpressionForms(test *testing.T) {
 	} {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(one.name+extension, func(test *testing.T) {
-				_, err := lowerSourceAs(test, "import process from 'node:process';\n"+one.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(
+					test,
+					"import process from 'node:process';\n"+one.source,
+					extension,
+				)
 				if one.reason == "" {
-					if err != nil {
-						test.Fatalf("want admitted parenthesized receiver, got %v", err)
+					if lowerSourceAsError != nil {
+						test.Fatalf("want admitted parenthesized receiver, got %v", lowerSourceAsError)
 					}
 					return
 				}
 				var notYet *NotYet
-				if !errors.As(err, &notYet) || notYet.What != one.reason {
-					test.Fatalf("want exact NotYet %q, got %v", one.reason, err)
+				if !errors.As(lowerSourceAsError, &notYet) || notYet.What != one.reason {
+					test.Fatalf("want exact NotYet %q, got %v", one.reason, lowerSourceAsError)
 				}
 			})
 		}
@@ -95,8 +99,11 @@ func TestNodeStdoutAlias(test *testing.T) {
 		`const stdout = process.stdout; const tty = stdout.isTTY === true; const width = stdout.columns;`,
 		`const stdout = process.stdout;`,
 	} {
-		if _, err := lowerSource(test, "import process from 'node:process';"+source); err != nil {
-			test.Fatalf("%s: %v", source, err)
+		if _, lowerSourceError := lowerSource(
+			test,
+			"import process from 'node:process';"+source,
+		); lowerSourceError != nil {
+			test.Fatalf("%s: %v", source, lowerSourceError)
 		}
 	}
 	const named = "node:process.Process.stdout, bound to stdout, used other than as the receiver of write, isTTY or columns"
@@ -108,14 +115,14 @@ func TestNodeStdoutAlias(test *testing.T) {
 		{"written", `const stdout = process.stdout; stdout.write = (): boolean => true;`, ""},
 	} {
 		test.Run(one.name, func(test *testing.T) {
-			_, err := lowerSource(test, "import process from 'node:process';"+one.source)
+			_, lowerSourceError := lowerSource(test, "import process from 'node:process';"+one.source)
 			var ny *NotYet
 			var refused *Refused
-			if !errors.As(err, &ny) && !errors.As(err, &refused) {
-				test.Fatalf("want a stop, got %v", err)
+			if !errors.As(lowerSourceError, &ny) && !errors.As(lowerSourceError, &refused) {
+				test.Fatalf("want a stop, got %v", lowerSourceError)
 			}
 			if one.reason != "" && (ny == nil || ny.What != one.reason) {
-				test.Fatalf("want NotYet %q, got %v", one.reason, err)
+				test.Fatalf("want NotYet %q, got %v", one.reason, lowerSourceError)
 			}
 		})
 	}
@@ -124,18 +131,18 @@ func TestNodeStdoutAlias(test *testing.T) {
 	// "admit any identifier of the stream's type as a receiver" unreachable today (J-hcbw31a: it survives). The
 	// day this storage stop lifts, this row goes red, and the receiver rule needs a pin that reaches it with that
 	// mutant.
-	_, err := lowerSource(
+	_, lowerSourceError := lowerSource(
 		test,
 		"import process from 'node:process'; function w(s: typeof process.stdout): void { s.write('x'); }",
 	)
 	var ny *NotYet
 	// The field's name carries the checker's internal symbol id, which varies, so it's matched by its parts. The
 	// error's own words end in " yet", which the NotYet's What doesn't hold.
-	if !errors.As(err, &ny) ||
+	if !errors.As(lowerSourceError, &ny) ||
 		!strings.Contains(ny.What, "a value of type WriteStream & { fd: 1; }, an intersection whose field") ||
 		!strings.Contains(ny.What, "captureRejectionSymbol") ||
 		!strings.Contains(ny.What, "is a function, which its record storage doesn't hold") ||
 		!strings.HasSuffix(ny.Where, ":1:48") {
-		test.Fatalf("a stream-typed parameter must stop at its storage, :1:48, got %v", err)
+		test.Fatalf("a stream-typed parameter must stop at its storage, :1:48, got %v", lowerSourceError)
 	}
 }

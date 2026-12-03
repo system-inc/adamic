@@ -61,9 +61,9 @@ func TestViewSiteIndexIsBuiltOncePerLowering(test *testing.T) {
 	var builds atomic.Int64
 	viewSiteIndexBuilds.Store(&builds)
 	defer viewSiteIndexBuilds.Store(nil)
-	keyed, err := lowerKeyed(test, writeAgreementSource(test, "main.ts", viewSitesCasts))
-	if err != nil {
-		test.Fatal(err)
+	keyed, lowerKeyedError := lowerKeyed(test, writeAgreementSource(test, "main.ts", viewSitesCasts))
+	if lowerKeyedError != nil {
+		test.Fatal(lowerKeyedError)
 	}
 	if len(keyed.lowering.viewSources) < 3 {
 		test.Fatalf("the fixture made %d views, not its three casts", len(keyed.lowering.viewSources))
@@ -141,11 +141,11 @@ func TestViewRefusesItsFirstSiteInPreorder(test *testing.T) {
 	// Since #5qx6qv4 the view walk holds a write's stop for the statement nearest it, so in .a the cast's own
 	// refusal answers first, at 4:32. The held stops' order, the first in the walk's preorder, is pinned by
 	// TestSourceSlotPendingViewWriteStopsHeldTheSameWay's "two writes, the first fires".
-	_, err := lowerSource(test, viewSitesTwoWrites)
+	_, lowerSourceError := lowerSource(test, viewSitesTwoWrites)
 	var refused *Refused
-	if !errors.As(err, &refused) ||
+	if !errors.As(lowerSourceError, &refused) ||
 		!strings.Contains(refused.What, "a downcast from Base to Box in .a whose checks no proof erases") {
-		test.Fatalf("got %v, want the .a cast refused", err)
+		test.Fatalf("got %v, want the .a cast refused", lowerSourceError)
 	}
 	if !strings.Contains(refused.Where, "main.a:4:") {
 		test.Fatalf("refused at %s, not the cast's line 4", refused.Where)
@@ -166,9 +166,9 @@ var viewWalkPins = map[string]string{"pins/casts.ts": viewSitesCasts, "pins/writ
 func viewWalkPrograms() ([]string, error) {
 	names := slices.Sorted(maps.Keys(viewWalkPins))
 	// Reads: internal/oracle/testdata/*
-	err := filepath.WalkDir("../oracle/testdata", func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir("../oracle/testdata", func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		// A .d.ts is no program, only declarations another file names.
 		if !entry.IsDir() &&
@@ -177,7 +177,7 @@ func viewWalkPrograms() ([]string, error) {
 		}
 		return nil
 	})
-	return names, err
+	return names, walkError
 }
 
 // viewWalkShardPrograms is the programs of names in shard, those nameShard puts in it, as it divides the cycle
@@ -206,9 +206,9 @@ func runViewWalkShard(test *testing.T, shard uint64) {
 	test.Helper()
 	viewWalkCompare.Store(true)
 	test.Cleanup(func() { viewWalkCompare.Store(false) })
-	names, err := viewWalkPrograms()
-	if err != nil {
-		test.Fatal(err)
+	names, viewWalkProgramsError := viewWalkPrograms()
+	if viewWalkProgramsError != nil {
+		test.Fatal(viewWalkProgramsError)
 	}
 	programs := viewWalkShardPrograms(names, shard)
 	var viewed atomic.Int64
@@ -220,8 +220,8 @@ func runViewWalkShard(test *testing.T, shard uint64) {
 				if source, pinned := viewWalkPins[name]; pinned {
 					path = writeAgreementSource(test, filepath.Base(name), source)
 				}
-				loaded, err := load.Load([]string{path})
-				if err != nil {
+				loaded, loadError := load.Load([]string{path})
+				if loadError != nil {
 					return // A program that doesn't load makes no view.
 				}
 				defer func() {
@@ -229,7 +229,10 @@ func runViewWalkShard(test *testing.T, shard uint64) {
 						test.Fatalf("%s: %v", path, failure)
 					}
 				}()
-				if program, err := Lower(context.Background(), loaded); err == nil && len(program.ViewOrigins) != 0 {
+				if program, lowerError := Lower(
+					context.Background(),
+					loaded,
+				); lowerError == nil && len(program.ViewOrigins) != 0 {
 					viewed.Add(1)
 				}
 			})

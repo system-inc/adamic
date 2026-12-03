@@ -10,7 +10,13 @@ import (
 
 // The Nov 29 decision on #0wewj9w and #712zpvj checks the outer shape at the
 // call and leaves primitive fields and nested contents to the checked view.
-func (l *lowering) untaggedPredicateMembership(node *ast.Node, value ir.Expression, source, target *checker.Type, local func(string, ir.Type) int, deep bool) ([]ir.Statement, ir.Expression, error) {
+func (l *lowering) untaggedPredicateMembership(
+	node *ast.Node,
+	value ir.Expression,
+	source, target *checker.Type,
+	local func(string, ir.Type) int,
+	deep bool,
+) ([]ir.Statement, ir.Expression, error) {
 	properties := l.checker.GetPropertiesOfType(target)
 	// An undefined-only field has no checked read (#4cvdkk3), even when optional.
 	for _, property := range properties {
@@ -35,9 +41,9 @@ func (l *lowering) untaggedPredicateMembership(node *ast.Node, value ir.Expressi
 		}
 		field := ir.Read{Local: local("predicate_field", ir.Union), Of: ir.Union}
 		read := ir.DynamicProperty{Object: object, Name: property.Name}
-		test, err := l.untaggedPredicateFieldTest(node, field, of, target)
-		if err != nil {
-			return nil, nil, err
+		test, untaggedPredicateFieldTestError := l.untaggedPredicateFieldTest(node, field, of, target)
+		if untaggedPredicateFieldTestError != nil {
+			return nil, nil, untaggedPredicateFieldTestError
 		}
 		fields = append(fields, ir.If{Condition: matches, Then: []ir.Statement{
 			ir.Declare{Local: field.Local, Value: read},
@@ -45,9 +51,13 @@ func (l *lowering) untaggedPredicateMembership(node *ast.Node, value ir.Expressi
 		}})
 	}
 	for _, property := range properties {
-		if property.Flags&ast.SymbolFlagsOptional == 0 && l.predicateFieldHasMethods(l.checker.GetTypeOfSymbol(property), map[*checker.Type]bool{}) {
+		if property.Flags&ast.SymbolFlagsOptional == 0 &&
+			l.predicateFieldHasMethods(l.checker.GetTypeOfSymbol(property), map[*checker.Type]bool{}) {
 			if deep {
-				return nil, nil, l.notYet(node, "a required field holding an untagged record ("+l.checker.TypeToString(target)+")")
+				return nil, nil, l.notYet(
+					node,
+					"a required field holding an untagged record ("+l.checker.TypeToString(target)+")",
+				)
 			}
 			return nil, nil, l.notYet(node, "checked predicate overload target "+l.checker.TypeToString(target))
 		}
@@ -55,15 +65,18 @@ func (l *lowering) untaggedPredicateMembership(node *ast.Node, value ir.Expressi
 
 	// The view appends its own entry first and may append nested contracts' entries after it.
 	views := len(l.viewSources)
-	if _, err := l.view(node, nil, source, target); err != nil {
-		return nil, nil, err
+	if _, viewError := l.view(node, nil, source, target); viewError != nil {
+		return nil, nil, viewError
 	}
 	l.viewSources[views].narrows = true
 
 	if fields == nil {
 		return nil, outer, nil
 	}
-	return []ir.Statement{ir.Declare{Local: matches.Local, Value: outer}, ir.If{Condition: matches, Then: fields}}, matches, nil
+	return []ir.Statement{
+		ir.Declare{Local: matches.Local, Value: outer},
+		ir.If{Condition: matches, Then: fields},
+	}, matches, nil
 }
 
 func (l *lowering) predicateFieldHasMethods(field *checker.Type, visited map[*checker.Type]bool) bool {
@@ -84,12 +97,17 @@ func (l *lowering) predicateFieldHasMethods(field *checker.Type, visited map[*ch
 	case field.Flags()&checker.TypeFlagsObject == 0 || l.isLibrary(field):
 		return false
 	}
-	return l.callableViewContract(field) || slices.ContainsFunc(l.checker.GetPropertiesOfType(field), func(property *ast.Symbol) bool {
-		return property.Flags&ast.SymbolFlagsMethod != 0
-	})
+	return l.callableViewContract(field) ||
+		slices.ContainsFunc(l.checker.GetPropertiesOfType(field), func(property *ast.Symbol) bool {
+			return property.Flags&ast.SymbolFlagsMethod != 0
+		})
 }
 
-func (l *lowering) untaggedPredicateFieldTest(node *ast.Node, value ir.Expression, of, target *checker.Type) (ir.Expression, error) {
+func (l *lowering) untaggedPredicateFieldTest(
+	node *ast.Node,
+	value ir.Expression,
+	of, target *checker.Type,
+) (ir.Expression, error) {
 	if l.isArrayType(of) || checker.IsTupleType(of) {
 		return ir.ArrayIsArray{Value: value}, nil
 	}
@@ -119,13 +137,18 @@ func (l *lowering) untaggedPredicateFieldTest(node *ast.Node, value ir.Expressio
 			name = "symbol"
 		case l.isArrayType(member) || checker.IsTupleType(member):
 			array = true
-		case member.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) != 0 && !l.callableViewContract(member):
+		case member.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) != 0 &&
+			!l.callableViewContract(member):
 			object = true
 		default:
 			return nil, l.notYet(node, "checked predicate overload target "+l.checker.TypeToString(target))
 		}
 		if name != "" {
-			isType := ir.Binary{Operator: ir.Equal, Left: ir.TypeOf{Value: value}, Right: ir.StringConstant{Index: l.constant(name)}}
+			isType := ir.Binary{
+				Operator: ir.Equal,
+				Left:     ir.TypeOf{Value: value},
+				Right:    ir.StringConstant{Index: l.constant(name)},
+			}
 			test = ir.Binary{Operator: ir.Or, Left: test, Right: isType}
 		}
 	}

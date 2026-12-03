@@ -89,8 +89,8 @@ func TestCrashFixedIsHeldToNode(test *testing.T) {
 		"1",
 	)
 	var r report
-	if err := json.Unmarshal([]byte(o.Stdout), &r); err != nil {
-		test.Fatalf("%v: %s %s", err, o.Stdout, o.Stderr)
+	if decodeError := json.Unmarshal([]byte(o.Stdout), &r); decodeError != nil {
+		test.Fatalf("%v: %s %s", decodeError, o.Stdout, o.Stderr)
 	}
 	if o.Exit != 1 ||
 		r.Verdict != "fail" ||
@@ -136,8 +136,8 @@ func TestCrashFixedIntoARefusalPasses(test *testing.T) {
 		"--json",
 	)
 	var r report
-	if err := json.Unmarshal([]byte(o.Stdout), &r); err != nil {
-		test.Fatalf("%v: %s %s", err, o.Stdout, o.Stderr)
+	if decodeError := json.Unmarshal([]byte(o.Stdout), &r); decodeError != nil {
+		test.Fatalf("%v: %s %s", decodeError, o.Stdout, o.Stderr)
 	}
 	if o.Exit != 0 ||
 		r.Verdict != "pass" ||
@@ -171,8 +171,8 @@ func TestCrashAtHeadStillFails(test *testing.T) {
 		"--json",
 	)
 	var r report
-	if err := json.Unmarshal([]byte(o.Stdout), &r); err != nil {
-		test.Fatalf("%v: %s %s", err, o.Stdout, o.Stderr)
+	if decodeError := json.Unmarshal([]byte(o.Stdout), &r); decodeError != nil {
+		test.Fatalf("%v: %s %s", decodeError, o.Stdout, o.Stderr)
 	}
 	if o.Exit != 1 ||
 		r.Verdict != "fail" ||

@@ -19,10 +19,10 @@ func TestOptionalIntrinsicKeepsNullableStringRefusal(test *testing.T) {
 				receiver,
 				method,
 			)
-			_, err := lowerSource(test, source)
+			_, lowerSourceError := lowerSource(test, source)
 			var missing *NotYet
-			if !errors.As(err, &missing) || missing.What != "a call through ?. (an optional call)" {
-				test.Fatalf("%s %s: want unchanged optional-call refusal, got %v", receiver, method, err)
+			if !errors.As(lowerSourceError, &missing) || missing.What != "a call through ?. (an optional call)" {
+				test.Fatalf("%s %s: want unchanged optional-call refusal, got %v", receiver, method, lowerSourceError)
 			}
 		}
 	}
@@ -50,10 +50,10 @@ func TestOptionalIntrinsicKeepsMaybeScalarRefusals(test *testing.T) {
 				probe.receiver,
 				probe.call,
 			)
-			_, err := lowerSourceAs(test, source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 			var missing *NotYet
-			if !errors.As(err, &missing) || missing.What != probe.want {
-				test.Fatalf("want unchanged maybe-scalar refusal %q, got %v", probe.want, err)
+			if !errors.As(lowerSourceAsError, &missing) || missing.What != probe.want {
+				test.Fatalf("want unchanged maybe-scalar refusal %q, got %v", probe.want, lowerSourceAsError)
 			}
 		})
 	}
@@ -61,12 +61,12 @@ func TestOptionalIntrinsicKeepsMaybeScalarRefusals(test *testing.T) {
 
 func TestOptionalIntrinsicBooleanPlainToStringLowers(test *testing.T) {
 	test.Parallel()
-	if _, err := lowerSourceAs(
+	if _, lowerSourceAsError := lowerSourceAs(
 		test,
 		"function text(value: boolean): string { return value.toString(); }\nconsole.log(text(true));",
 		".ts",
-	); err != nil {
-		test.Fatal(err)
+	); lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 }
 
@@ -75,9 +75,9 @@ func TestOptionalIntrinsicArgumentsAgreeWithNode(test *testing.T) {
 	for _, name := range []string{"delete", "foreach", "effects", "result"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			source, err := os.ReadFile("../oracle/testdata/library_optional_receiver_" + name + ".a")
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile("../oracle/testdata/library_optional_receiver_" + name + ".a")
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			lowersAndAgreesWithNode(test, string(source))
 		})
@@ -94,30 +94,36 @@ func TestOptionalIntrinsicArgumentBoundariesRefuse(test *testing.T) {
 	for _, name := range []string{"property", "optional_property", "non_null_property", "call", "spread", "function"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			source, err := os.ReadFile("../oracle/testdata/optional_receiver_refused/" + name + ".a")
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile("../oracle/testdata/optional_receiver_refused/" + name + ".a")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			_, err = lowerSource(test, string(source))
+			_, lowerSourceError := lowerSource(test, string(source))
 			var refused *NotYet
 			switch name {
 			case "property", "optional_property", "call":
-				if err != nil {
-					test.Fatalf("want it lowered under the chain's guard, got %v", err)
+				if lowerSourceError != nil {
+					test.Fatalf("want it lowered under the chain's guard, got %v", lowerSourceError)
 				}
 			case "non_null_property":
 				var assertion *Refused
-				if !errors.As(err, &assertion) || assertion.What != "the non-null assertion !" {
-					test.Fatalf("want the non-null assertion refusal, got %v", err)
+				if !errors.As(lowerSourceError, &assertion) || assertion.What != "the non-null assertion !" {
+					test.Fatalf("want the non-null assertion refusal, got %v", lowerSourceError)
 				}
 				// TypeScript admits !, which runs inside the chain's guard.
-				if _, err = lowerTypeScriptAssertionSource(test, string(source)); err != nil {
-					test.Fatalf("want the chain through ! lowered under its guard, got %v", err)
+				if _, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(
+					test,
+					string(source),
+				); lowerTypeScriptAssertionSourceError != nil {
+					test.Fatalf(
+						"want the chain through ! lowered under its guard, got %v",
+						lowerTypeScriptAssertionSourceError,
+					)
 				}
 			default:
-				if !errors.As(err, &refused) || (refused.What != "a call through ?. (an optional call)" &&
+				if !errors.As(lowerSourceError, &refused) || (refused.What != "a call through ?. (an optional call)" &&
 					refused.What != "an optional chain longer than one step") {
-					test.Fatalf("want optional call/chain refusal, got %v", err)
+					test.Fatalf("want optional call/chain refusal, got %v", lowerSourceError)
 				}
 			}
 		})
@@ -141,9 +147,9 @@ declared({ run: (value: string): void => console.log(value) });
 declared(undefined);
 declared({});
 `
-	program, err := lowerSource(test, source)
-	if err != nil {
-		test.Fatal(err)
+	program, lowerSourceError := lowerSource(test, source)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	deletes := 0
 	visit := func(node any) bool {

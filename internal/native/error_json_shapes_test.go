@@ -116,9 +116,9 @@ func TestErrorJSONShapeClosure(test *testing.T) {
 		}
 		seen[shape.key()] = true
 		test.Run(shape.key(), func(test *testing.T) {
-			data, err := os.ReadFile(filepath.Join("../native_runtime/c", row.file))
-			if err != nil {
-				test.Fatal(err)
+			data, readError := os.ReadFile(filepath.Join("../native_runtime/c", row.file))
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			source := string(data)
 			pattern := `static\s+adamic_error_json\s+` +
@@ -157,9 +157,9 @@ func TestErrorJSONShapeClosure(test *testing.T) {
 					}
 					actual := []string{}
 					for _, quoted := range regexp.MustCompile(`"[^"\\]*"`).FindAllString(array[1], -1) {
-						key, err := strconv.Unquote(quoted)
-						if err != nil {
-							test.Fatal(err)
+						key, unquoteError := strconv.Unquote(quoted)
+						if unquoteError != nil {
+							test.Fatal(unquoteError)
 						}
 						actual = append(actual, key)
 					}

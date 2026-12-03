@@ -121,10 +121,10 @@ func neverRestAgrees(test *testing.T, source, extension, want string) {
 // neverRestStops lowers source as main.ts and wants main's NotYet, its whole text ending want.
 func neverRestStops(test *testing.T, source, want string) {
 	test.Helper()
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Error(), want) {
-		test.Fatalf("got %v, want an error ending %q", err, want)
+	if !errors.As(lowerSourceAsError, &notYet) || !strings.HasSuffix(notYet.Error(), want) {
+		test.Fatalf("got %v, want an error ending %q", lowerSourceAsError, want)
 	}
 }
 
@@ -247,8 +247,8 @@ func TestNeverRestMarkerAcrossModules(test *testing.T) {
 			"library.ts": library,
 			"main.ts":    check + "check(stamp);\ncheck();\nstamp('called');\n",
 		} {
-			if err := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 		}
 		program := agreeEntry(test, filepath.Join(directory, "main.ts"), nil, 0, nil, nil)
@@ -258,15 +258,15 @@ func TestNeverRestMarkerAcrossModules(test *testing.T) {
 	})
 	test.Run("stored", func(test *testing.T) {
 		test.Parallel()
-		_, err := lowerModules(test, map[string]string{
+		_, lowerModulesError := lowerModules(test, map[string]string{
 			"library.ts": library,
 			"main.ts":    check + "const held: AnyFunction = stamp;\ncheck(stamp);\ncheck(held);\n",
 		})
 		var notYet *NotYet
 		if want := neverRestOverloadedStop(
 			"3:30",
-		); !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Error(), want) {
-			test.Fatalf("got %v, want an error ending %q", err, want)
+		); !errors.As(lowerModulesError, &notYet) || !strings.HasSuffix(notYet.Error(), want) {
+			test.Fatalf("got %v, want an error ending %q", lowerModulesError, want)
 		}
 	})
 }
@@ -389,10 +389,10 @@ func TestNeverRestMarkerBindingReadsNever(test *testing.T) {
 // on every run, with no mutant, so the census never sees it skip (Compiler's ask on chg_m9fbfx1v's red).
 func TestNeverRestMarkerFence(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSourceAs(test, neverRestOverloaded+
+	program, lowerSourceAsError := lowerSourceAs(test, neverRestOverloaded+
 		"function g(mark?: AnyFunction): void {\n\tconsole.log(String(mark === undefined));\n}\ng(f);\n", ".ts")
-	if err != nil {
-		test.Fatalf("f only goes into a never-rest slot, so it lowers as its marker: %v", err)
+	if lowerSourceAsError != nil {
+		test.Fatalf("f only goes into a never-rest slot, so it lowers as its marker: %v", lowerSourceAsError)
 	}
 	marker, held := -1, -1
 	for index, function := range program.Functions {
@@ -421,8 +421,8 @@ func TestNeverRestMarkerFence(test *testing.T) {
 	const panicked = "adamic: panic: the identity marker for f ("
 	const declared = "main.ts:4:10) was called; it stands for a function that is only ever passed as a mark"
 	generated := filepath.Join(test.TempDir(), "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	if got := runAgreementNode(test, generated); got.code != 70 ||
 		!strings.Contains(string(got.stderr), panicked) ||
@@ -495,11 +495,11 @@ const neverRestNamespaceRun = "const nodes: readonly Node[] = [{ kind: 1 }, { ki
 
 // neverRestStopsSaying wants err to be a NotYet whose text ends want, its place and its words (Diagnostics'
 // note on 2848eb81: a stop that lost its place still holds its words).
-func neverRestStopsSaying(test *testing.T, err error, want string) {
+func neverRestStopsSaying(test *testing.T, sourceError error, want string) {
 	test.Helper()
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Error(), want) {
-		test.Fatalf("got %v, want a NotYet ending %q", err, want)
+	if !errors.As(sourceError, &notYet) || !strings.HasSuffix(notYet.Error(), want) {
+		test.Fatalf("got %v, want a NotYet ending %q", sourceError, want)
 	}
 }
 
@@ -525,7 +525,7 @@ func TestNeverRestMarkerUnseenReadsStop(test *testing.T) {
 	const slot = "function g(mark?: AnyFunction): void {\n\tconsole.log(String(mark === undefined));\n}\n"
 	test.Run("a namespace member by a computed name", func(test *testing.T) {
 		test.Parallel()
-		_, err := lowerSourceAs(
+		_, lowerSourceAsError := lowerSourceAs(
 			test,
 			"type AnyFunction = (...args: never[]) => void;\n"+
 				slot+
@@ -534,7 +534,7 @@ func TestNeverRestMarkerUnseenReadsStop(test *testing.T) {
 		)
 		neverRestStopsSaying(
 			test,
-			err,
+			lowerSourceAsError,
 			"main.ts:12:20: stage 0 can't lower a namespace value seen as a receiver read by a computed name yet",
 		)
 	})
@@ -553,25 +553,25 @@ func TestNeverRestMarkerUnseenReadsStop(test *testing.T) {
 	const user = "import * as D from './library.ts';\nimport { f, type AnyFunction } from './library.ts';\n" + slot
 	test.Run("a module member by a computed name", func(test *testing.T) {
 		test.Parallel()
-		_, err := lowerModules(
+		_, lowerModulesError := lowerModules(
 			test,
 			map[string]string{"library.ts": library, "main.ts": user + "g(f);\nconsole.log(String(D['f'] === f));\n"},
 		)
 		neverRestStopsSaying(
 			test,
-			err,
+			lowerModulesError,
 			"main.ts:7:20: stage 0 can't lower an ESM namespace object used as a value; use qualified live bindings yet",
 		)
 	})
 	test.Run("a module object as a value", func(test *testing.T) {
 		test.Parallel()
-		_, err := lowerModules(test, map[string]string{
+		_, lowerModulesError := lowerModules(test, map[string]string{
 			"library.ts": library,
 			"main.ts":    user + "g(f);\nconst all = D;\nconsole.log(String(all.f === f));\n",
 		})
 		neverRestStopsSaying(
 			test,
-			err,
+			lowerModulesError,
 			"main.ts:7:13: stage 0 can't lower an ESM namespace object used as a value; use qualified live bindings yet",
 		)
 	})

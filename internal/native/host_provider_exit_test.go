@@ -72,10 +72,10 @@ func hostProviderExitMutantDirectory(test *testing.T) string {
 
 func TestProduct_HostProviderExitStateMutant(test *testing.T) {
 	test.Parallel()
-	if _, err := native_runtime.RuntimeLibrary(
+	if _, runtimeLibraryError := native_runtime.RuntimeLibrary(
 		hostProviderExitMutantDirectory(test),
 		native_runtime.Options{Sanitize: true},
-	); err != nil {
-		test.Fatal(err)
+	); runtimeLibraryError != nil {
+		test.Fatal(runtimeLibraryError)
 	}
 }

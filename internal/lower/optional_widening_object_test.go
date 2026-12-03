@@ -61,10 +61,10 @@ func TestOptionalWideningObjectRefused(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
+			_, lowerSourceError := lowerSource(test, probe.source)
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), probe.want) {
-				test.Errorf("got %v, want a refusal ending %q", err, probe.want)
+			if !errors.As(lowerSourceError, &refused) || !strings.HasSuffix(lowerSourceError.Error(), probe.want) {
+				test.Errorf("got %v, want a refusal ending %q", lowerSourceError, probe.want)
 			}
 			lowersAndAgreesWithNode(test, probe.fixed)
 		})
@@ -125,15 +125,17 @@ func TestOptionalWideningObjectExemptionsBehindOtherStops(test *testing.T) {
 			finder, _ := cycleIndexTypes(test, probe.source)
 			var visit ast.Visitor
 			visit = func(node *ast.Node) bool {
-				if err := finder.l.refuseOptionalWidening(node); err != nil {
-					test.Fatal(err)
+				if refuseOptionalWideningError := finder.l.refuseOptionalWidening(
+					node,
+				); refuseOptionalWideningError != nil {
+					test.Fatal(refuseOptionalWideningError)
 				}
 				return node.ForEachChild(visit)
 			}
 			finder.l.program.Files()[0].AsNode().ForEachChild(visit)
-			_, err := lowerSource(test, probe.source)
-			if err == nil || !strings.HasSuffix(err.Error(), probe.want) {
-				test.Fatalf("got %v, want the existing stop ending %q", err, probe.want)
+			_, lowerSourceError := lowerSource(test, probe.source)
+			if lowerSourceError == nil || !strings.HasSuffix(lowerSourceError.Error(), probe.want) {
+				test.Fatalf("got %v, want the existing stop ending %q", lowerSourceError, probe.want)
 			}
 		})
 	}

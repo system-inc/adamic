@@ -24,13 +24,13 @@ func TestCallableBoxedSplitNamesTheSlot(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
+			_, lowerSourceError := lowerSource(test, probe.source)
 			var later *NotYet
-			if !errors.As(err, &later) || later.What != probe.words {
-				test.Fatalf("got %v, want the NotYet %q", err, probe.words)
+			if !errors.As(lowerSourceError, &later) || later.What != probe.words {
+				test.Fatalf("got %v, want the NotYet %q", lowerSourceError, probe.words)
 			}
-			if strings.Contains(err.Error(), "weakly") {
-				test.Fatalf("the weak sentence is back: %v", err)
+			if strings.Contains(lowerSourceError.Error(), "weakly") {
+				test.Fatalf("the weak sentence is back: %v", lowerSourceError)
 			}
 		})
 	}

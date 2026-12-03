@@ -143,9 +143,9 @@ func TestOptionalMemberPresenceLowers(test *testing.T) {
 			for _, extension := range []string{".a", ".ts"} {
 				test.Run(probe.name+" "+form.name+extension, func(test *testing.T) {
 					test.Parallel()
-					program, err := lowerSourceAs(test, source, extension)
-					if err != nil {
-						test.Fatalf("want it to lower, got %v", err)
+					program, lowerSourceAsError := lowerSourceAs(test, source, extension)
+					if lowerSourceAsError != nil {
+						test.Fatalf("want it to lower, got %v", lowerSourceAsError)
 					}
 					if optionalPresenceSlotReads(program, probe.read) == 0 {
 						test.Errorf(
@@ -330,17 +330,17 @@ func TestOptionalMemberPresenceStops(test *testing.T) {
 			source := optionalPresenceDeclared(member) + probe.source
 			test.Run(probe.name+" "+form.name+probe.extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, source, probe.extension)
+				_, lowerSourceAsError := lowerSourceAs(test, source, probe.extension)
 				var notYet *NotYet
 				var refused *Refused
-				if probe.refused && !errors.As(err, &refused) ||
-					!probe.refused && !errors.As(err, &notYet) ||
-					!strings.Contains(err.Error(), want) {
+				if probe.refused && !errors.As(lowerSourceAsError, &refused) ||
+					!probe.refused && !errors.As(lowerSourceAsError, &notYet) ||
+					!strings.Contains(lowerSourceAsError.Error(), want) {
 					kind := "a not yet"
 					if probe.refused {
 						kind = "a refusal"
 					}
-					test.Errorf("got %v, want %s saying %q", err, kind, want)
+					test.Errorf("got %v, want %s saying %q", lowerSourceAsError, kind, want)
 				}
 			})
 		}
@@ -365,10 +365,10 @@ func TestOptionalMemberPresenceOfAnObjectPrototypeNameStops(test *testing.T) {
 			want := "a presence test of optional member " + name + ", a name Object.prototype holds too"
 			test.Run(member, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSource(test, source)
+				_, lowerSourceError := lowerSource(test, source)
 				var notYet *NotYet
-				if !errors.As(err, &notYet) || !strings.Contains(err.Error(), want) {
-					test.Errorf("got %v, want a not yet saying %q", err, want)
+				if !errors.As(lowerSourceError, &notYet) || !strings.Contains(lowerSourceError.Error(), want) {
+					test.Errorf("got %v, want a not yet saying %q", lowerSourceError, want)
 				}
 			})
 		}
@@ -386,16 +386,16 @@ func TestOptionalMemberPresenceThroughACastKeepsItsOwnStop(test *testing.T) {
 			"\n}\nfunction probe(raw: { readonly kind: string }): string {\n\tconst viewed = raw as H;\n\treturn viewed.m ? 'has' : 'none';\n}\nconsole.log(probe({ kind: ['', 'h'].join('') }));\n"
 		test.Run(form.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 			var notYet *NotYet
 			var refused *Refused
-			if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-				test.Fatalf("got %v, want the checked view's own stop", err)
+			if !errors.As(lowerSourceAsError, &notYet) && !errors.As(lowerSourceAsError, &refused) {
+				test.Fatalf("got %v, want the checked view's own stop", lowerSourceAsError)
 			}
-			if strings.Contains(err.Error(), "a presence test of optional member") {
-				test.Errorf("got %v, want the checked view's own stop, not the presence check's", err)
+			if strings.Contains(lowerSourceAsError.Error(), "a presence test of optional member") {
+				test.Errorf("got %v, want the checked view's own stop, not the presence check's", lowerSourceAsError)
 			}
-			test.Logf("stopped: %v", err)
+			test.Logf("stopped: %v", lowerSourceAsError)
 		})
 	}
 }
@@ -434,14 +434,15 @@ func TestOptionalMemberPresenceRoadsStopOverAClassInstance(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				var notYet *NotYet
 				var refused *Refused
 				const classArm = "a presence test of optional member m whose receiver may be a class instance, whose method lives on its prototype, not an own slot"
-				if !errors.As(err, &notYet) && !errors.As(err, &refused) || !strings.Contains(err.Error(), classArm) {
+				if !errors.As(lowerSourceAsError, &notYet) && !errors.As(lowerSourceAsError, &refused) ||
+					!strings.Contains(lowerSourceAsError.Error(), classArm) {
 					test.Fatalf(
 						"got %v, want it stopped saying %q: Node finds a class's prototype method where native reads own slots",
-						err,
+						lowerSourceAsError,
 						classArm,
 					)
 				}
@@ -513,16 +514,17 @@ func TestOptionalMemberPresenceThroughAGetterDispatcher(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				if probe.want == "" {
-					if err != nil {
-						test.Fatalf("want it to lower through the dispatcher, got %v", err)
+					if lowerSourceAsError != nil {
+						test.Fatalf("want it to lower through the dispatcher, got %v", lowerSourceAsError)
 					}
 					return
 				}
 				var notYet *NotYet
-				if !errors.As(err, &notYet) || !strings.Contains(err.Error(), probe.want) {
-					test.Fatalf("got %v, want a not yet saying %q", err, probe.want)
+				if !errors.As(lowerSourceAsError, &notYet) ||
+					!strings.Contains(lowerSourceAsError.Error(), probe.want) {
+					test.Fatalf("got %v, want a not yet saying %q", lowerSourceAsError, probe.want)
 				}
 			})
 		}
@@ -539,8 +541,8 @@ func TestOptionalMemberPresenceMethodOverAGetterIsTheCheckersRefusal(test *testi
 		"class G {\n\treadonly n = 1;\n\tget m(): () => number {\n\t\treturn (): number => 7;\n\t}\n}\nclass B extends G {\n\tm(): number {\n\t\treturn 1;\n\t}\n}\n" +
 		optionalPresenceProbe +
 		"console.log(probe(new B()));\n"
-	_, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err == nil || !strings.Contains(err.Error(), "TS242") {
-		test.Fatalf("got %v, want the checker to refuse a method over a getter (TS2423 or TS2425)", err)
+	_, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError == nil || !strings.Contains(loadError.Error(), "TS242") {
+		test.Fatalf("got %v, want the checker to refuse a method over a getter (TS2423 or TS2425)", loadError)
 	}
 }

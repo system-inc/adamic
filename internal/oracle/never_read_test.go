@@ -36,13 +36,13 @@ func TestNeverReadOpenEnumInRangeAgreesWithNode(test *testing.T) {
 // sanitized build, the release build and the JavaScript backend.
 func neverReadAgreesWithNode(test *testing.T, name, stdout string) {
 	test.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/never_read", name))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/never_read", name))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	want := onNode(test, path)
 	if want.exitCode != 0 || string(want.stdout) != stdout {
@@ -83,15 +83,15 @@ func neverReadAgreesWithNode(test *testing.T, name, stdout string) {
 // keeps its own trap, held by enums_open_test.go.
 func TestNeverReadLieIsRefusedAtTheSlot(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/never_read/lie.ts"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/never_read/lie.ts"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	_, err = lowered(test, path)
+	_, loweredError := lowered(test, path)
 	var refused *lower.Refused
-	if !errors.As(err, &refused) ||
-		!strings.Contains(err.Error(), "enum member slot") ||
-		!strings.Contains(err.Error(), "lie.ts:20:30:") {
-		test.Fatalf("want an enum member slot refused at lie.ts:20:30, got %v", err)
+	if !errors.As(loweredError, &refused) ||
+		!strings.Contains(loweredError.Error(), "enum member slot") ||
+		!strings.Contains(loweredError.Error(), "lie.ts:20:30:") {
+		test.Fatalf("want an enum member slot refused at lie.ts:20:30, got %v", loweredError)
 	}
 }

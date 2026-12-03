@@ -20,9 +20,9 @@ import (
 func TestProcessOptionalStdoutHandleSysInitializer(test *testing.T) {
 	test.Parallel()
 	source := "import 'node:process';\nconst handle = (process.stdout as any)?._handle as { setBlocking?: (value: boolean) => void; };\n"
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatal(err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	handles := 0
 	walk(program.Main, func(value any) bool {
@@ -39,9 +39,9 @@ func TestProcessOptionalStdoutHandleSysInitializer(test *testing.T) {
 func TestProcessOptionalAbsentReceiverStopsByName(test *testing.T) {
 	test.Parallel()
 	const source = "import 'node:process';\nconst value = process.stdout.columns?.toFixed();\n"
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	func() {
@@ -70,11 +70,11 @@ func TestProcessOptionalAbsentReceiverStopsByName(test *testing.T) {
 			test.Fatalf("want one absent-receiver optional link, got %d", links)
 		}
 	}() // Return the borrowed checker before Lower acquires it again.
-	_, err = Lower(context.Background(), program)
+	_, lowerError := Lower(context.Background(), program)
 	var refused *NotYet
 	const want = "main.ts:2:15: stage 0 can't lower a call through ?. (an optional call) yet"
-	if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), "/"+want) {
-		test.Fatalf("want absent receiver refusal %q, got %v", want, err)
+	if !errors.As(lowerError, &refused) || !strings.HasSuffix(lowerError.Error(), "/"+want) {
+		test.Fatalf("want absent receiver refusal %q, got %v", want, lowerError)
 	}
 }
 
@@ -110,11 +110,11 @@ func TestProcessOptionalEverywhereMutantIsCaught(test *testing.T) {
 		"-test.count=1",
 		"-test.v",
 	)
-	stdout, stderr, err := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(ctx, command)
 	var exited *exec.ExitError
 	const line = `absent receiver must stop processPath, got "process.stdout.columns.toFixed"`
-	if !errors.As(err, &exited) || exited.ExitCode() != 1 || !strings.Contains(string(stdout), line) {
-		test.Fatalf("optional-everywhere mutant: err=%v stdout=%s stderr=%s", err, stdout, stderr)
+	if !errors.As(captureError, &exited) || exited.ExitCode() != 1 || !strings.Contains(string(stdout), line) {
+		test.Fatalf("optional-everywhere mutant: err=%v stdout=%s stderr=%s", captureError, stdout, stderr)
 	}
 	test.Log("TestProcessOptionalAbsentReceiverStopsByName goes red: " + line)
 }
@@ -122,13 +122,17 @@ func TestProcessOptionalEverywhereMutantIsCaught(test *testing.T) {
 // The present host receiver is uncast process, and both reads use processPath.
 func TestProcessOptionalPresentReadMatchesDot(test *testing.T) {
 	test.Parallel()
-	dot, err := lowerSourceAs(test, "import 'node:process';\nconst value = process.execArgv;\n", ".ts")
-	if err != nil {
-		test.Fatal(err)
+	dot, lowerSourceAsError := lowerSourceAs(test, "import 'node:process';\nconst value = process.execArgv;\n", ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
-	optional, err := lowerSourceAs(test, "import 'node:process';\nconst value = process?.execArgv;\n", ".ts")
-	if err != nil {
-		test.Fatal(err)
+	optional, lowerSourceAsError := lowerSourceAs(
+		test,
+		"import 'node:process';\nconst value = process?.execArgv;\n",
+		".ts",
+	)
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	if !reflect.DeepEqual(dot.Main, optional.Main) {
 		test.Fatalf("present optional read must have dot IR: dot=%#v optional=%#v", dot.Main, optional.Main)
@@ -149,9 +153,9 @@ func TestProcessOptionalPresentReadMatchesDot(test *testing.T) {
 func TestProcessOptionalNullableReceiverStopsByName(test *testing.T) {
 	test.Parallel()
 	const source = "import 'node:process';\nconst value = process.exitCode?.toString();\n"
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	func() {
@@ -188,11 +192,11 @@ func TestProcessOptionalNullableReceiverStopsByName(test *testing.T) {
 			test.Fatalf("want one nullable-receiver link, got %d", links)
 		}
 	}()
-	_, err = Lower(test.Context(), program)
+	_, lowerError := Lower(test.Context(), program)
 	var refused *NotYet
 	const want = "main.ts:2:15: stage 0 can't lower toString on a union of differently held members (function source text and mixed value dispatch are not represented) yet"
-	if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), "/"+want) {
-		test.Fatalf("want nullable receiver refusal %q, got %v", want, err)
+	if !errors.As(lowerError, &refused) || !strings.HasSuffix(lowerError.Error(), "/"+want) {
+		test.Fatalf("want nullable receiver refusal %q, got %v", want, lowerError)
 	}
 }
 
@@ -202,9 +206,9 @@ func TestProcessOptionalNullableReceiverStopsByName(test *testing.T) {
 func TestProcessOptionalFlagIsRedundantForReachableMembers(test *testing.T) {
 	test.Parallel()
 	const source = "import 'node:process';\nconst root = process;\nconst columns = process.stdout.columns;\n"
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(test.Context(), file)
@@ -314,17 +318,31 @@ func TestProcessOptionalNullableMutantIsCaught(test *testing.T) {
 	} {
 		ctx, cancel := context.WithTimeout(test.Context(), 15*time.Second)
 		command := exec.CommandContext(ctx, binary, "-test.run", "^"+pin.name+"$", "-test.count=1", "-test.v")
-		stdout, stderr, err := childguard.Capture(ctx, command)
+		stdout, stderr, captureError := childguard.Capture(ctx, command)
 		cancel()
 		if pin.catch != "" {
 			var exited *exec.ExitError
-			if !errors.As(err, &exited) || exited.ExitCode() != 1 || !strings.Contains(string(stdout), pin.catch) {
-				test.Fatalf("nullable mutant must red %s: err=%v stdout=%s stderr=%s", pin.name, err, stdout, stderr)
+			if !errors.As(captureError, &exited) ||
+				exited.ExitCode() != 1 ||
+				!strings.Contains(string(stdout), pin.catch) {
+				test.Fatalf(
+					"nullable mutant must red %s: err=%v stdout=%s stderr=%s",
+					pin.name,
+					captureError,
+					stdout,
+					stderr,
+				)
 			}
 			test.Log(pin.name + " goes red: " + pin.catch)
 		} else {
-			if err != nil || !strings.Contains(string(stdout), "--- PASS: "+pin.name) || len(stderr) != 0 {
-				test.Fatalf("nullable mutant must spare %s: err=%v stdout=%s stderr=%s", pin.name, err, stdout, stderr)
+			if captureError != nil || !strings.Contains(string(stdout), "--- PASS: "+pin.name) || len(stderr) != 0 {
+				test.Fatalf(
+					"nullable mutant must spare %s: err=%v stdout=%s stderr=%s",
+					pin.name,
+					captureError,
+					stdout,
+					stderr,
+				)
 			}
 			test.Log("same nullable mutant binary spares " + pin.name + ": exit 0")
 		}

@@ -14,9 +14,9 @@ import (
 // (adamic/no-unchecked-cast).
 func (l *lowering) castValue(node *ast.Node) (ir.Expression, error) {
 	as := node.AsAsExpression()
-	proof, err := l.castProof(node)
-	if err != nil {
-		return nil, err
+	proof, castProofError := l.castProof(node)
+	if castProofError != nil {
+		return nil, castProofError
 	}
 	if proof.speculation {
 		return l.checkedSpeculativeResult(node)
@@ -36,7 +36,10 @@ func (l *lowering) castValue(node *ast.Node) (ir.Expression, error) {
 		operand := ast.SkipParentheses(as.Expression).AsAsExpression().Expression
 		from, target := l.concrete(l.checker.GetTypeAtLocation(operand)), l.concrete(l.checker.GetTypeAtLocation(node))
 		if !l.sameKeeping(from, target, map[[2]*checker.Type]bool{}) {
-			return nil, l.notYet(node, "a proven default cast that changes the runtime representation of "+l.checker.TypeToString(from))
+			return nil, l.notYet(
+				node,
+				"a proven default cast that changes the runtime representation of "+l.checker.TypeToString(from),
+			)
 		}
 		// x goes where the pair goes, never into the hop's unknown, which would read it as a value viewed
 		// as unknown (valueSlotTags).
@@ -46,9 +49,9 @@ func (l *lowering) castValue(node *ast.Node) (ir.Expression, error) {
 	if proof.present {
 		// The claim is presence alone, so the cast is the check `!` makes, with the value and type `!` gives:
 		// one presence check for both spellings, not a second one here.
-		value, err := l.expression(as.Expression)
-		if err != nil {
-			return nil, err
+		value, expressionError := l.expression(as.Expression)
+		if expressionError != nil {
+			return nil, expressionError
 		}
 		return l.nonNullValue(node, value)
 	}
@@ -76,9 +79,9 @@ func (l *lowering) castValue(node *ast.Node) (ir.Expression, error) {
 	if !l.sameKeeping(source, target, map[[2]*checker.Type]bool{}) {
 		return nil, l.notYet(node, "a cast that changes the runtime representation or ownership of a reference")
 	}
-	value, err := l.expression(as.Expression)
-	if err != nil {
-		return nil, err
+	value, expressionError := l.expression(as.Expression)
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	if proof.absent {
 		// The absent check comes first, with the cast's own message: an undefined value is a member the
@@ -105,15 +108,20 @@ func (l *lowering) castFailure(source, target *checker.Type) string {
 // the present arm. A present pair with no test at all (an upcast) is the value itself. The test is the one
 // optionalIndex makes, IsNull beside IsUndefined where the source holds null, since the JavaScript backend
 // holds an object's null as null and IsUndefined there is === undefined.
-func (l *lowering) keepsNullishValue(node *ast.Node, proof castProof, source, target *checker.Type, message string) (ir.Expression, error) {
+func (l *lowering) keepsNullishValue(
+	node *ast.Node,
+	proof castProof,
+	source, target *checker.Type,
+	message string,
+) (ir.Expression, error) {
 	present, wanted := l.checker.GetNonNullableType(source), l.checker.GetNonNullableType(target)
 	// castValue's check, made on the pair the road runs on: castRoadValue doesn't make it.
 	if !l.sameKeeping(present, wanted, map[[2]*checker.Type]bool{}) {
 		return nil, l.notYet(node, "a cast that changes the runtime representation or ownership of a reference")
 	}
-	value, err := l.expression(node.AsAsExpression().Expression)
-	if err != nil {
-		return nil, err
+	value, expressionError := l.expression(node.AsAsExpression().Expression)
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	// Only an upcast, a proof that asks no check, is the value itself. checksRoad is castRoadValue's own list, so a
 	// road added there is a road here: a list of this function's own once missed the untagged arm and the class
@@ -132,11 +140,14 @@ func (l *lowering) keepsNullishValue(node *ast.Node, proof castProof, source, ta
 		function = l.functionIndex
 	}
 	local := len(l.result.Locals)
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: "cast_operand", Type: ir.Object, Function: function, ExpressionAssigned: true})
+	l.result.Locals = append(
+		l.result.Locals,
+		ir.Local{Name: "cast_operand", Type: ir.Object, Function: function, ExpressionAssigned: true},
+	)
 	read := ir.Read{Local: local, Of: ir.Object}
-	cast, err := l.castRoadValue(node, proof, read, present, wanted, message)
-	if err != nil {
-		return nil, err
+	cast, castRoadValueError := l.castRoadValue(node, proof, read, present, wanted, message)
+	if castRoadValueError != nil {
+		return nil, castRoadValueError
 	}
 	nullish := ir.Expression(ir.IsUndefined{Value: read})
 	if l.includesNull(source) {
@@ -153,7 +164,13 @@ func (l *lowering) keepsNullishValue(node *ast.Node, proof castProof, source, ta
 // own fallback, by keepsNullishValue and by keptCheckDowncastRefusal, so a road added to castRoadValue is added here
 // and every reader sees it (Compiler's one-list ask on #eg3krrp, after #ejthypb).
 func (proof castProof) checksRoad() bool {
-	return proof.overlap || proof.untagged || proof.kindUnion != nil || proof.structuralView || proof.interfaceView || len(proof.allowed) > 0 || len(proof.classes) > 0
+	return proof.overlap ||
+		proof.untagged ||
+		proof.kindUnion != nil ||
+		proof.structuralView ||
+		proof.interfaceView ||
+		len(proof.allowed) > 0 ||
+		len(proof.classes) > 0
 }
 
 // castRoadValue lowers the road a proof found over a value already lowered: the view, the tag test or the
@@ -161,7 +178,13 @@ func (proof castProof) checksRoad() bool {
 // cast's operand, so a composed cast can lower its inner road over a value it made itself (the present
 // value of a cast that keeps nullish, once tested, #b5w3ycg). node is the cast, for its place and its
 // view's site.
-func (l *lowering) castRoadValue(node *ast.Node, proof castProof, value ir.Expression, source, target *checker.Type, message string) (ir.Expression, error) {
+func (l *lowering) castRoadValue(
+	node *ast.Node,
+	proof castProof,
+	value ir.Expression,
+	source, target *checker.Type,
+	message string,
+) (ir.Expression, error) {
 	if proof.overlap {
 		return l.overlapViewCast(node, value, source, target)
 	}
@@ -179,18 +202,26 @@ func (l *lowering) castRoadValue(node *ast.Node, proof castProof, value ir.Expre
 		return l.structuralViewCast(node, value, source, target)
 	}
 	if proof.interfaceView {
-		checked, err := l.interfaceCast(node, value, source, target)
+		checked, interfaceCastError := l.interfaceCast(node, value, source, target)
 		// castProof found the tag on an object placeholder. A value held otherwise, an array cast to a
 		// tuple whose length is the tag (never[] as []), gets no checked cast back, and nil is no value.
-		if err == nil && checked == nil {
-			return nil, l.notYet(node, "a checked cast from "+l.checker.TypeToString(source)+" to "+l.checker.TypeToString(target)+" whose value isn't a plain object")
+		if interfaceCastError == nil && checked == nil {
+			return nil, l.notYet(node, "a checked cast from "+
+				l.checker.TypeToString(source)+
+				" to "+
+				l.checker.TypeToString(target)+
+				" whose value isn't a plain object")
 		}
-		return checked, err
+		return checked, interfaceCastError
 	}
 	if !proof.checksRoad() {
 		return value, nil
 	}
-	refused := &Refused{Where: l.program.Where(node), What: "a cast without an object tag representation", Fix: l.castRepair(node)}
+	refused := &Refused{
+		Where: l.program.Where(node),
+		What:  "a cast without an object tag representation",
+		Fix:   l.castRepair(node),
+	}
 	if value.Type() != ir.Object {
 		return nil, refused
 	}
@@ -206,8 +237,8 @@ func (l *lowering) castRoadValue(node *ast.Node, proof castProof, value ir.Expre
 		cast.Allowed = append(cast.Allowed, allowed)
 		cast.FieldType = fieldType
 	}
-	if _, err := l.view(node, value, source, target); err != nil {
-		return nil, err
+	if _, viewError := l.view(node, value, source, target); viewError != nil {
+		return nil, viewError
 	}
 	l.viewSources[len(l.viewSources)-1].cast = true
 	cast.CheckedFields = true

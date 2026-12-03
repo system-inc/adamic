@@ -139,22 +139,22 @@ func TestViewStaticClassStops(test *testing.T) {
 	for _, stop := range viewStaticClassStops {
 		test.Run(stop.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, viewStaticClassDirectory+stop.name))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, viewStaticClassDirectory+stop.name))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			if node := onNode(test, path); node.exitCode != 0 {
 				test.Fatalf("Node: %#v", node)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if stop.lowering != "" {
-				if err == nil || !strings.Contains(err.Error(), stop.lowering) {
-					test.Fatalf("lowering: %v, want a stop saying %q", err, stop.lowering)
+				if loweredError == nil || !strings.Contains(loweredError.Error(), stop.lowering) {
+					test.Fatalf("lowering: %v, want a stop saying %q", loweredError, stop.lowering)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			want := run{exitCode: 70, stdout: []byte(stop.stdout), stderr: []byte(stop.stderr)}
 			sanitized, _ := nativelyUncached(test, program)
@@ -175,17 +175,17 @@ func TestViewStaticClassStops(test *testing.T) {
 // or stops: never other keys. Which of the two it is, each backend logs.
 func TestViewStaticClassKeysAgreeOrStop(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, viewStaticClassDirectory+viewStaticClassKeys))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, viewStaticClassDirectory+viewStaticClassKeys))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	want := onNode(test, path)
 	if want.exitCode != 0 || string(want.stdout) != "before\ntag,count\n" {
 		test.Fatalf("Node: %#v", want)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Logf("stops at lowering: %v", err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Logf("stops at lowering: %v", loweredError)
 		return
 	}
 	sanitized, _ := nativelyUncached(test, program)
@@ -218,9 +218,9 @@ func TestViewStaticClassKeysAgreeOrStop(test *testing.T) {
 // removed needs its table changed with it.
 func TestViewStaticClassProgramsAreAllRun(test *testing.T) {
 	test.Parallel()
-	entries, err := os.ReadDir(filepath.Join(repository, viewStaticClassDirectory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, viewStaticClassDirectory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	named := map[string]int{viewStaticClassKeys: 1}
 	for _, name := range viewStaticClassAgreeing {

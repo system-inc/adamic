@@ -37,12 +37,12 @@ func enumTagSwungAt(path string) []string {
 func lowerSourceSwung(test *testing.T, source string) (*ir.Program, []string, error) {
 	test.Helper()
 	path := writeAgreementSource(test, "main.ts", source)
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
-	program, err := Lower(context.Background(), loaded)
-	return program, enumTagSwungAt(path), err
+	program, lowerError := Lower(context.Background(), loaded)
+	return program, enumTagSwungAt(path), lowerError
 }
 
 // swungAtSuffix says whether one of sites ends with the given file, line and column, as a Where does.
@@ -768,18 +768,18 @@ func TestEnumTagSwingTsRowsStopOrAgree(test *testing.T) {
 	for _, row := range enumTagSwingRows {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(test, row.source, ".ts")
-			if err != nil {
+			program, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
+			if lowerSourceAsError != nil {
 				var refused *Refused
 				var notYet *NotYet
-				if !errors.As(err, &refused) && !errors.As(err, &notYet) {
+				if !errors.As(lowerSourceAsError, &refused) && !errors.As(lowerSourceAsError, &notYet) {
 					test.Fatalf(
 						"SWING %s compile: want a *Refused or a *NotYet where it doesn't lower, got %v",
 						row.name,
-						err,
+						lowerSourceAsError,
 					)
 				}
-				test.Logf("SWING %s compile %v", row.name, err)
+				test.Logf("SWING %s compile %v", row.name, lowerSourceAsError)
 				return
 			}
 			node := runAgreementNode(test, writeAgreementSource(test, "main.ts", row.source))

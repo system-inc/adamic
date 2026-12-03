@@ -27,9 +27,9 @@ func TestLatentDeferredDriverHooksZb0q0zd(test *testing.T) {
 			"latent.DeferredStop(ordinary, probe.refusal.deferred)",
 		},
 	} {
-		source, err := os.ReadFile(file)
-		if err != nil {
-			test.Fatal(err)
+		source, readError := os.ReadFile(file)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		for _, hook := range hooks {
 			if strings.Count(string(source), hook) != 1 {

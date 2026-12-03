@@ -74,12 +74,12 @@ func TestOverloadPerCallStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, overloadPerCallSet+probe.use, probe.extension)
+			_, lowerSourceAsError := lowerSourceAs(test, overloadPerCallSet+probe.use, probe.extension)
 			var refused *Refused
-			if !errors.As(err, &refused) ||
+			if !errors.As(lowerSourceAsError, &refused) ||
 				!strings.Contains(refused.What, overloadPerCallUnserved) ||
 				!strings.HasSuffix(refused.Where, probe.where) {
-				test.Fatalf("want %q refused at %s, got %v", overloadPerCallUnserved, probe.where, err)
+				test.Fatalf("want %q refused at %s, got %v", overloadPerCallUnserved, probe.where, lowerSourceAsError)
 			}
 		})
 	}
@@ -139,10 +139,10 @@ console.log(String(measure.m(big)));
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, probe.stop) {
-				test.Fatalf("want the method set stopped at %q, got %v", probe.stop, err)
+			if !errors.As(lowerSourceAsError, &notYet) || !strings.Contains(notYet.What, probe.stop) {
+				test.Fatalf("want the method set stopped at %q, got %v", probe.stop, lowerSourceAsError)
 			}
 		})
 	}
@@ -160,9 +160,9 @@ console.log(String(measure.m(big)));
 // pass before it that stops fails the test, since the real pipeline would stop there too.
 func overloadVerdictOf(test *testing.T, source, extension, name string, ordinal int) error {
 	test.Helper()
-	program, err := load.Load([]string{writeAgreementSource(test, "main"+extension, source)})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main"+extension, source)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := program.Files()[0]
 	checked, release := program.Checker(context.Background(), entry)
@@ -178,28 +178,28 @@ func overloadVerdictOf(test *testing.T, source, extension, name string, ordinal 
 	}
 	l.moduleFormat = ModuleFormatEcmaScript
 	l.result.Source = filepath.Base(program.FileName(entry))
-	modules, err := l.moduleOrder(entry)
-	if err != nil {
-		test.Fatalf("moduleOrder: %v", err)
+	modules, moduleOrderError := l.moduleOrder(entry)
+	if moduleOrderError != nil {
+		test.Fatalf("moduleOrder: %v", moduleOrderError)
 	}
-	if err := l.expansiveGenerics(modules); err != nil {
-		test.Fatalf("expansiveGenerics: %v", err)
+	if expansiveGenericsError := l.expansiveGenerics(modules); expansiveGenericsError != nil {
+		test.Fatalf("expansiveGenerics: %v", expansiveGenericsError)
 	}
-	if err := l.collectViewedElements(modules); err != nil {
-		test.Fatalf("collectViewedElements: %v", err)
+	if collectViewedElementsError := l.collectViewedElements(modules); collectViewedElementsError != nil {
+		test.Fatalf("collectViewedElements: %v", collectViewedElementsError)
 	}
 	l.noteInheritance(modules)
-	if err := l.enumInitialization(modules); err != nil {
-		test.Fatalf("enumInitialization: %v", err)
+	if enumInitializationError := l.enumInitialization(modules); enumInitializationError != nil {
+		test.Fatalf("enumInitialization: %v", enumInitializationError)
 	}
 	l.noteAccessorNames(modules)
 	l.noteOmittedOptionals(modules)
-	if err := l.namespaceInitialization(modules); err != nil {
-		test.Fatalf("namespaceInitialization: %v", err)
+	if namespaceInitializationError := l.namespaceInitialization(modules); namespaceInitializationError != nil {
+		test.Fatalf("namespaceInitialization: %v", namespaceInitializationError)
 	}
 	for _, module := range modules {
-		if err := l.refuse(module); err != nil {
-			test.Fatalf("refuse: %v", err)
+		if refuseError := l.refuse(module); refuseError != nil {
+			test.Fatalf("refuse: %v", refuseError)
 		}
 	}
 	var declarations []*ast.Node
@@ -243,7 +243,7 @@ func overloadVerdictRefused(test *testing.T, source, extension, name string, ord
 			test.Fatalf("want overload %d of %s refused with %q, got %v", ordinal, name, word, verdict)
 		}
 	}
-	if _, err := lowerSourceAs(test, source, extension); err == nil {
+	if _, lowerSourceAsError := lowerSourceAs(test, source, extension); lowerSourceAsError == nil {
 		test.Fatalf("overload %d of %s is refused, and the program lowered", ordinal, name)
 	}
 }
@@ -262,26 +262,33 @@ func TestCheckOverloadVerdictCallsFailsClosed(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := load.Load([]string{writeAgreementSource(test, "main.ts", overloadPerCallSet+probe.use)})
-			if err != nil {
-				test.Fatalf("Load: %v", err)
+			program, loadError := load.Load(
+				[]string{writeAgreementSource(test, "main.ts", overloadPerCallSet+probe.use)},
+			)
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
 			defer release()
 			l := &lowering{program: program, checker: checked, result: &ir.Program{}}
-			err = l.checkOverloadVerdictCalls([]*ast.SourceFile{file})
+			checkOverloadVerdictCallsError := l.checkOverloadVerdictCalls([]*ast.SourceFile{file})
 			if probe.where == "" {
-				if err != nil {
-					test.Fatalf("want the uninstantiated body skipped, got %v", err)
+				if checkOverloadVerdictCallsError != nil {
+					test.Fatalf("want the uninstantiated body skipped, got %v", checkOverloadVerdictCallsError)
 				}
 				return
 			}
 			var refused *Refused
-			if !errors.As(err, &refused) ||
+			if !errors.As(checkOverloadVerdictCallsError, &refused) ||
 				!strings.Contains(refused.What, overloadPerCallUnserved) ||
 				!strings.HasSuffix(refused.Where, probe.where) {
-				test.Fatalf("want %q refused at %s, got %v", overloadPerCallUnserved, probe.where, err)
+				test.Fatalf(
+					"want %q refused at %s, got %v",
+					overloadPerCallUnserved,
+					probe.where,
+					checkOverloadVerdictCallsError,
+				)
 			}
 		})
 	}

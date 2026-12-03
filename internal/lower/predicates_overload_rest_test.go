@@ -77,9 +77,9 @@ console.log(three === undefined ? "none" : String(three.kind));
 // one road to another without changing whether the program lowers everywhere.
 func overloadRestJudgments(test *testing.T, source string) string {
 	test.Helper()
-	loaded, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatal(err)
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := loaded.Files()[0]
 	checked, release := loaded.Checker(context.Background(), file)
@@ -115,16 +115,20 @@ func overloadRestStops(test *testing.T, program *ir.Program) {
 	test.Helper()
 	directory := test.TempDir()
 	binary := filepath.Join(directory, "native")
-	if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(
+		native.C(program),
+		binary,
+		native_runtime.Options{Sanitize: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
-	runner, err := filepath.Abs("../../oracle/node.mjs")
-	if err != nil {
-		test.Fatal(err)
+	runner, absolutePathError := filepath.Abs("../../oracle/node.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	generated := filepath.Join(directory, "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	var words []string
 	for _, command := range []*exec.Cmd{
@@ -135,10 +139,10 @@ func overloadRestStops(test *testing.T, program *ir.Program) {
 		var out, errs bytes.Buffer
 		command.Stdout, command.Stderr = &out, &errs
 		code := 0
-		if err := command.Run(); err != nil {
+		if runError := command.Run(); runError != nil {
 			var exit *exec.ExitError
-			if !errors.As(err, &exit) {
-				test.Fatal(err)
+			if !errors.As(runError, &exit) {
+				test.Fatal(runError)
 			}
 			code = exit.ExitCode()
 		}
@@ -169,15 +173,15 @@ func overloadRestStops(test *testing.T, program *ir.Program) {
 func TestOrOverloadNextStop(test *testing.T) {
 	test.Parallel()
 	source := overloadRestNodes + overloadRestHonestB + overloadRestOr + overloadRestCalls
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.HasSuffix(
-		err.Error(),
+	if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(
+		lowerSourceAsError.Error(),
 		"main.ts:33:32: Adamic 0.1 refuses overload 1 of or type parameter P cannot satisfy implementation parameter T; make implementation constraints accept every type admitted by the overload",
 	) {
 		test.Fatalf(
 			"got %v, want a refusal ending %q",
-			err,
+			lowerSourceAsError,
 			"main.ts:33:32: Adamic 0.1 refuses overload 1 of or type parameter P cannot satisfy implementation parameter T; make implementation constraints accept every type admitted by the overload",
 		)
 	}
@@ -216,15 +220,15 @@ const leaf: N = { kind: 9, parent: middle };
 const two = findAncestor(leaf, or(isA, isB));
 console.log(two === undefined ? "none" : String(two.kind));
 `
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.HasSuffix(
-		err.Error(),
+	if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(
+		lowerSourceAsError.Error(),
 		"main.ts:29:32: Adamic 0.1 refuses overload 1 of or result (p: P) => p is R1 | R2 cannot be served by implementation result (p: P) => boolean; make the implementation result covariant with every overload result",
 	) {
 		test.Fatalf(
 			"got %v, want a refusal ending %q",
-			err,
+			lowerSourceAsError,
 			"main.ts:29:32: Adamic 0.1 refuses overload 1 of or result (p: P) => p is R1 | R2 cannot be served by implementation result (p: P) => boolean; make the implementation result covariant with every overload result",
 		)
 	}
@@ -258,15 +262,15 @@ if (found !== undefined && found.kind !== 1) { console.log(found.b); }
 	// resolves to the unserved overload (#4czdn4q), and it's still a stop before any run: lowering refuses the
 	// program, so nothing is built to run. When the census's check lands, this becomes the stop at the
 	// checked call, through overloadRestStops, natively and on JavaScript with the same words.
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.HasSuffix(
-		err.Error(),
+	if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(
+		lowerSourceAsError.Error(),
 		"main.ts:28:34: Adamic 0.1 refuses overload 1 of or result (p: P) => p is R1 | R2 cannot be served by implementation result (p: P) => boolean; make the implementation result covariant with every overload result",
 	) {
 		test.Fatalf(
 			"got %v, want a refusal ending %q",
-			err,
+			lowerSourceAsError,
 			"main.ts:28:34: Adamic 0.1 refuses overload 1 of or result (p: P) => p is R1 | R2 cannot be served by implementation result (p: P) => boolean; make the implementation result covariant with every overload result",
 		)
 	}
@@ -285,10 +289,10 @@ func TestOrOverloadParametersClear(test *testing.T) {
 	), "f1 trusted, f2 trusted, f1 trusted, f2 trusted, f3 trusted"; got != want {
 		test.Fatalf("or's overload parameters: %s; want %s", got, want)
 	}
-	if _, err := lowerSourceAs(test, source, ".ts"); err != nil {
-		test.Logf("lowering or: %v", err)
-		if strings.Contains(err.Error(), "there is no body proving this parameter") {
-			test.Fatalf("an overload parameter is still refused: %v", err)
+	if _, lowerSourceAsError := lowerSourceAs(test, source, ".ts"); lowerSourceAsError != nil {
+		test.Logf("lowering or: %v", lowerSourceAsError)
+		if strings.Contains(lowerSourceAsError.Error(), "there is no body proving this parameter") {
+			test.Fatalf("an overload parameter is still refused: %v", lowerSourceAsError)
 		}
 	}
 }
@@ -317,13 +321,13 @@ console.log(String(keepAll(nodes, isA).length));
 	if got, want := overloadRestJudgments(test, source), "p trusted"; got != want {
 		test.Fatalf("keepAll's overload parameter: %s; want %s", got, want)
 	}
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.Contains(
+	if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(
 		refused.What,
 		"overload 1 of keepAll result U[] cannot be served by implementation result T[]",
 	) {
-		test.Fatalf("want keepAll's result refused by the overload's result proof, got %v", err)
+		test.Fatalf("want keepAll's result refused by the overload's result proof, got %v", lowerSourceAsError)
 	}
 }
 
@@ -370,11 +374,11 @@ console.log(String(anyOf(root, isA)));
 			if probe.want != "test refused" {
 				return
 			}
-			_, err := lowerSourceAs(test, source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 			var refused *Refused
-			if !errors.As(err, &refused) ||
+			if !errors.As(lowerSourceAsError, &refused) ||
 				refused.What != "a type predicate whose return is not proven (there is no body proving this parameter)" {
-				test.Fatalf("want the overload's claim refused, got %v", err)
+				test.Fatalf("want the overload's claim refused, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -443,9 +447,9 @@ console.log(found === undefined ? "none" : found.a);
 	); node.code != 0 || string(node.stdout) != "undefined\n" {
 		test.Fatalf("Node: exit %d, stdout %q; want 0 and the lie read as %q", node.code, node.stdout, "undefined\n")
 	}
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatalf("want pick lowered with its claims checked, got %v", err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("want pick lowered with its claims checked, got %v", lowerSourceAsError)
 	}
 	overloadRestStops(test, program)
 }

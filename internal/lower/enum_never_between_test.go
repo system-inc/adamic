@@ -14,9 +14,9 @@ const enumNeverBetween = "enum E { A, B }\nfunction stray(value: unknown): strin
 // enumNeverTraps is whether a lowered program holds enum_never.go's trap.
 func enumNeverTraps(test *testing.T, source, extension string) bool {
 	test.Helper()
-	program, err := lowerSourceAs(test, source, extension)
-	if err != nil {
-		test.Fatalf("want it to lower, got %v", err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, extension)
+	if lowerSourceAsError != nil {
+		test.Fatalf("want it to lower, got %v", lowerSourceAsError)
 	}
 	for _, function := range program.Functions {
 		if function.Name == "enum_never" {
@@ -37,9 +37,9 @@ func enumNeverTraps(test *testing.T, source, extension string) bool {
 // a not yet. Without the judgment the first four trapped at exit 70 on both backends (J-xz537sq).
 func TestEnumNeverAcrossAWriteIsNotYet(test *testing.T) {
 	test.Parallel()
-	index, err := os.ReadFile("../oracle/testdata/enums_open_never_index.a")
-	if err != nil {
-		test.Fatal(err)
+	index, readError := os.ReadFile("../oracle/testdata/enums_open_never_index.a")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	for _, probe := range []struct{ name, source, at string }{
 		{
@@ -81,15 +81,15 @@ func TestEnumNeverAcrossAWriteIsNotYet(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				var notYet *NotYet
 				if want := strings.Replace(
 					neverReadWhere(test, probe.source, probe.at),
 					"main.ts",
 					"main"+extension,
 					1,
-				); !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, want) {
-					test.Fatalf("got %v, want a not yet at %s", err, want)
+				); !errors.As(lowerSourceAsError, &notYet) || !strings.HasSuffix(notYet.Where, want) {
+					test.Fatalf("got %v, want a not yet at %s", lowerSourceAsError, want)
 				}
 			})
 		}
@@ -102,9 +102,9 @@ func TestEnumNeverAcrossAWriteIsNotYet(test *testing.T) {
 // with no narrowing before it, its implicit default the trap for a value no member is.
 func TestEnumNeverWithNothingBetweenTraps(test *testing.T) {
 	test.Parallel()
-	index, err := os.ReadFile("../oracle/testdata/enums_open_never_index.a")
-	if err != nil {
-		test.Fatal(err)
+	index, readError := os.ReadFile("../oracle/testdata/enums_open_never_index.a")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	for _, probe := range []struct{ name, source string }{
 		{"index", string(index)},

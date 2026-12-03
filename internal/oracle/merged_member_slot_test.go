@@ -31,20 +31,20 @@ func TestMergedMemberSlot(test *testing.T) {
 	} {
 		test.Run(pin.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/merged_member_slot", pin.name+".ts"),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			node := onNode(test, path)
 			want := run{stdout: []byte(pin.stdout)}
 			if diff := disagreement(want, node); diff != "" {
 				test.Fatalf("Node: %s, got %s", diff, checkedNamesShown(node))
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			// This ruled stop diverges from Node, which reads undefined.
 			if pin.stop != "" {

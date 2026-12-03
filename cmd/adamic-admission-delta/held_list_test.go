@@ -18,49 +18,49 @@ import (
 // a string, as a test that walks the directory does. readHeldStops reads a row's form; this reads what the form points
 // at, so a row can't name a hatch, a ruling or a test the tree doesn't hold.
 func checkHeldStopRow(root string, stop heldStop) error {
-	source, err := os.ReadFile(filepath.Join(root, stop.Path))
-	if err != nil {
-		return fmt.Errorf("%s: its program: %w", stop.Path, err)
+	source, readError := os.ReadFile(filepath.Join(root, stop.Path))
+	if readError != nil {
+		return fmt.Errorf("%s: its program: %w", stop.Path, readError)
 	}
 	hatch := heldStopHatch.FindStringSubmatch(stop.Hatch)
 	if hatch == nil {
 		return fmt.Errorf("%s: hatch %q isn't <kind>[ (<detail>)], line <n>: <text>", stop.Path, stop.Hatch)
 	}
-	if err = quotesLine(source, hatch[3], hatch[4]); err != nil {
-		return fmt.Errorf("%s: its hatch: %w", stop.Path, err)
+	if quotesLineError := quotesLine(source, hatch[3], hatch[4]); quotesLineError != nil {
+		return fmt.Errorf("%s: its hatch: %w", stop.Path, quotesLineError)
 	}
 	if hatch[1] == "language" {
 		ruling := heldStopRuling.FindStringSubmatch(hatch[2])
 		if ruling == nil {
 			return fmt.Errorf("%s: its language hatch cites no ruling", stop.Path)
 		}
-		rulings, err := os.ReadFile(filepath.Join(root, "docs/rulings.md"))
-		if err != nil {
-			return fmt.Errorf("%s: its ruling: %w", stop.Path, err)
+		rulings, readError := os.ReadFile(filepath.Join(root, "docs/rulings.md"))
+		if readError != nil {
+			return fmt.Errorf("%s: its ruling: %w", stop.Path, readError)
 		}
-		if err = saysOnce(rulings, ruling[2]); err != nil {
-			return fmt.Errorf("%s: its ruling, docs/rulings.md: %w", stop.Path, err)
+		if saysOnceError := saysOnce(rulings, ruling[2]); saysOnceError != nil {
+			return fmt.Errorf("%s: its ruling, docs/rulings.md: %w", stop.Path, saysOnceError)
 		}
 	}
 	test := heldStopTest.FindStringSubmatch(stop.Test)
 	if test == nil {
 		return fmt.Errorf("%s: test %q isn't <repository path>_test.go: <TestName>", stop.Path, stop.Test)
 	}
-	data, err := os.ReadFile(filepath.Join(root, test[1]))
-	if err != nil {
-		return fmt.Errorf("%s: its test: %w", stop.Path, err)
+	data, readError := os.ReadFile(filepath.Join(root, test[1]))
+	if readError != nil {
+		return fmt.Errorf("%s: its test: %w", stop.Path, readError)
 	}
 	text := string(data)
 	if !strings.Contains(text, "func "+test[2]+"(") {
-		if err = holdsFamily(root, test[1], test[2], text); err != nil {
-			return fmt.Errorf("%s: %s holds no func %s, %w", stop.Path, test[1], test[2], err)
+		if holdsFamilyError := holdsFamily(root, test[1], test[2], text); holdsFamilyError != nil {
+			return fmt.Errorf("%s: %s holds no func %s, %w", stop.Path, test[1], test[2], holdsFamilyError)
 		}
 	}
 	directory := path.Dir(stop.Path)
 	segment := path.Base(directory)
-	relative, err := filepath.Rel(path.Dir(test[1]), directory)
-	if err != nil {
-		return err
+	relative, relativePathError := filepath.Rel(path.Dir(test[1]), directory)
+	if relativePathError != nil {
+		return relativePathError
 	}
 	for _, name := range []string{
 		path.Base(stop.Path),
@@ -85,9 +85,9 @@ var familyRunner = regexp.MustCompile(`\{name: "(Test[A-Za-z0-9_]*)",[^\n]*\brun
 // file, text, defines the runner. So a row names the family whose runner holds its program, as a shard's name can't.
 func holdsFamily(root, testFile, name, text string) error {
 	directory := filepath.Join(root, path.Dir(testFile))
-	table, err := os.ReadFile(filepath.Join(directory, "families_test.go"))
-	if err != nil {
-		return fmt.Errorf("and its package has no families table: %w", err)
+	table, readError := os.ReadFile(filepath.Join(directory, "families_test.go"))
+	if readError != nil {
+		return fmt.Errorf("and its package has no families table: %w", readError)
 	}
 	runner := ""
 	for _, family := range familyRunner.FindAllStringSubmatch(string(table), -1) {
@@ -98,9 +98,9 @@ func holdsFamily(root, testFile, name, text string) error {
 	if runner == "" {
 		return fmt.Errorf("and no family of its package is named so")
 	}
-	generated, err := os.ReadFile(filepath.Join(directory, "families_generated_test.go"))
-	if err != nil {
-		return fmt.Errorf("and its family has no generated wrappers: %w", err)
+	generated, readError := os.ReadFile(filepath.Join(directory, "families_generated_test.go"))
+	if readError != nil {
+		return fmt.Errorf("and its family has no generated wrappers: %w", readError)
 	}
 	if !strings.Contains(string(generated), "func "+name+"_000(") {
 		return fmt.Errorf("and its family's first shard isn't generated")
@@ -113,9 +113,9 @@ func holdsFamily(root, testFile, name, text string) error {
 
 // quotesLine says the 1-based line number of source, trimmed, is text.
 func quotesLine(source []byte, number, text string) error {
-	at, err := strconv.Atoi(number)
-	if err != nil {
-		return err
+	at, parseError := strconv.Atoi(number)
+	if parseError != nil {
+		return parseError
 	}
 	lines := strings.Split(string(source), "\n")
 	if at > len(lines) {
@@ -143,13 +143,13 @@ func saysOnce(text []byte, words string) error {
 func TestHeldStopListHoldsItsRows(test *testing.T) {
 	test.Parallel()
 	root := filepath.Join("..", "..")
-	list, err := readHeldStops(filepath.Join(root, "cloud/admission-corpus/held-stops.json"))
-	if err != nil {
-		test.Fatal(err)
+	list, readHeldStopsError := readHeldStops(filepath.Join(root, "cloud/admission-corpus/held-stops.json"))
+	if readHeldStopsError != nil {
+		test.Fatal(readHeldStopsError)
 	}
 	for _, stop := range list.Stops {
-		if err := checkHeldStopRow(root, stop); err != nil {
-			test.Error(err)
+		if checkHeldStopRowError := checkHeldStopRow(root, stop); checkHeldStopRowError != nil {
+			test.Error(checkHeldStopRowError)
 		}
 	}
 }
@@ -197,9 +197,9 @@ func heldStopKeyed(file string) bool {
 func TestHeldStopRowsSitWhereTheKeyReads(t *testing.T) {
 	t.Parallel()
 	// Reads: cloud/admission-corpus/held-stops.json
-	list, err := readHeldStops(filepath.Join("..", "..", "cloud/admission-corpus/held-stops.json"))
-	if err != nil {
-		t.Fatal(err)
+	list, readHeldStopsError := readHeldStops(filepath.Join("..", "..", "cloud/admission-corpus/held-stops.json"))
+	if readHeldStopsError != nil {
+		t.Fatal(readHeldStopsError)
 	}
 	// Reads: docs/rulings.md
 	for _, stop := range list.Stops {
@@ -242,11 +242,14 @@ func TestHeldStopRowCheckRefuses(test *testing.T) {
 		"internal/oracle/e_test.go":                  "package oracle\n\nfunc runAgreesShard(t *testing.T, shard int) { walk(\"walked/\") }\n",
 		"internal/oracle/c_test.go":                  "package oracle\n\nfunc TestOther(t *testing.T) { run(\"other.a\") }\n",
 	} {
-		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, name)), 0o755); err != nil {
-			test.Fatal(err)
+		if createDirectoryError := os.MkdirAll(
+			filepath.Dir(filepath.Join(root, name)),
+			0o755,
+		); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(filepath.Join(root, name), []byte(text), 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(root, name), []byte(text), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	row := func(hatch, test string) heldStop {
@@ -266,8 +269,8 @@ func TestHeldStopRowCheckRefuses(test *testing.T) {
 			"internal/oracle/a_test.go: TestNames",
 		),
 	} {
-		if err := checkHeldStopRow(root, stop); err != nil {
-			test.Errorf("%s: %v, want it read", name, err)
+		if checkHeldStopRowError := checkHeldStopRow(root, stop); checkHeldStopRowError != nil {
+			test.Errorf("%s: %v, want it read", name, checkHeldStopRowError)
 		}
 	}
 	gone := row(cast, "internal/oracle/a_test.go: TestNames")
@@ -296,7 +299,7 @@ func TestHeldStopRowCheckRefuses(test *testing.T) {
 		"a test file that isn't there":       row(cast, "internal/oracle/d_test.go: TestNames"),
 		"a program that's gone":              gone,
 	} {
-		if err := checkHeldStopRow(root, stop); err == nil {
+		if checkHeldStopRowError := checkHeldStopRow(root, stop); checkHeldStopRowError == nil {
 			test.Errorf("%s: read, want it refused", name)
 		}
 	}

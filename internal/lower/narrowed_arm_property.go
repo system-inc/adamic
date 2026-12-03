@@ -67,17 +67,25 @@ func (l *lowering) narrowedArmPropertyReadGap(node *ast.Node) error {
 			default:
 				return nil // A key of no literal type narrows nothing.
 			}
-			property = l.checker.GetPropertyOfType(l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(node.AsElementAccessExpression().Expression)), name)
+			property = l.checker.GetPropertyOfType(
+				l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(node.AsElementAccessExpression().Expression)),
+				name,
+			)
 		}
 	}
 	narrowed := l.checker.GetTypeAtLocation(node)
 	var declared *checker.Type
 	if property != nil {
 		declared = l.checker.GetTypeOfSymbol(property)
-	} else if _, numberError := strconv.ParseFloat(name, 64); node.Kind == ast.KindElementAccessExpression && numberError == nil {
+	} else if _, numberError := strconv.ParseFloat(
+		name,
+		64,
+	); node.Kind == ast.KindElementAccessExpression && numberError == nil {
 		// An array's element by a literal index, arr[0], has no property of its own: its declared type is the
 		// array's element type, and a write by any index or an array method may rewrite it (Language's r08).
-		receiver := l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(node.AsElementAccessExpression().Expression))
+		receiver := l.checker.GetNonNullableType(
+			l.checker.GetTypeAtLocation(node.AsElementAccessExpression().Expression),
+		)
 		if !l.isArrayType(receiver) {
 			return nil
 		}
@@ -107,7 +115,11 @@ func (l *lowering) narrowedArmPropertyReadGap(node *ast.Node) error {
 	if property != nil && property.Flags&ast.SymbolFlagsEnumMember != 0 {
 		return nil // An enum's member is a constant no write reaches.
 	}
-	what := "a read of property " + name + " narrowed to " + l.checker.TypeToString(narrowed) + " where a call may have rewritten it"
+	what := "a read of property " +
+		name +
+		" narrowed to " +
+		l.checker.TypeToString(narrowed) +
+		" where a call may have rewritten it"
 	// A getter of the name answers each read itself, so it stops the read whatever the flow says, not yet in .a and
 	// .ts alike. A program that could install one some other way (writes.accessors: a descriptor, a prototype) stops
 	// it only where program code can run between the narrowing and the read, since nothing else can install it there.
@@ -149,19 +161,28 @@ func (l *lowering) narrowedArmPropertyReadGap(node *ast.Node) error {
 // through the member's type, so a stale arm stops loudly there, exit 70, and an honest one reads its field. nil when
 // the views register; where one can't be built, its own NotYet, which fails closed. A view's own refusal, where
 // gapped says so, is given as the floor's NotYet in its place (narrowedArmViewGap).
-func (l *lowering) narrowedArmView(node *ast.Node, declared, narrowed *checker.Type, what, fix string, gapped bool) error {
+func (l *lowering) narrowedArmView(
+	node *ast.Node,
+	declared, narrowed *checker.Type,
+	what, fix string,
+	gapped bool,
+) error {
 	file := l.program.FileName(ast.GetSourceFileOfNode(node))
 	if strings.HasSuffix(file, ".a") {
-		return &Refused{Where: l.stopWhere(stopSite{node: node, function: -1, statement: -1}), What: what + ": the narrowing is kept across the call, which nothing proves leaves it holding", Fix: fix}
+		return &Refused{
+			Where: l.stopWhere(stopSite{node: node, function: -1, statement: -1}),
+			What:  what + ": the narrowing is kept across the call, which nothing proves leaves it holding",
+			Fix:   fix,
+		}
 	}
 	if narrowedArmViewSites != nil {
 		narrowedArmViewSites.record(filepath.Dir(file), l.program.Where(node))
 	}
-	err := l.narrowedCheckedViews(node, declared, narrowed)
+	narrowedCheckedViewsError := l.narrowedCheckedViews(node, declared, narrowed)
 	if gapped {
-		return l.narrowedArmViewGap(node, what, err)
+		return l.narrowedArmViewGap(node, what, narrowedCheckedViewsError)
 	}
-	return err
+	return narrowedCheckedViewsError
 }
 
 // narrowedArmViewGap is the floor's NotYet, what naming the read, where the checked view it asked for in .ts refused
@@ -179,12 +200,12 @@ func (l *lowering) narrowedArmView(node *ast.Node, declared, narrowed *checker.T
 // callableProducerViewRefusal's. Those stand on the binding road as they do on the property road, the view engine's
 // own classes (Adamic's ruling on #qjcwp8v, 04:55Z Nov 29). A class arm, whose view always refuses that way, is left
 // to 3350's NotYet before the view is asked (narrowedArmReadGap).
-func (l *lowering) narrowedArmViewGap(node *ast.Node, what string, err error) error {
+func (l *lowering) narrowedArmViewGap(node *ast.Node, what string, narrowedCheckedViewsError error) error {
 	var refused *Refused
-	if errors.As(err, &refused) {
+	if errors.As(narrowedCheckedViewsError, &refused) {
 		return l.notYet(node, what)
 	}
-	return err
+	return narrowedCheckedViewsError
 }
 
 // narrowedArmPropertyFix is the floor's fix for a property read it refuses in .a.
@@ -211,13 +232,21 @@ func (l *lowering) armObservationOf(read *ast.Node) *nullishObservation {
 	return l.armObservationAlong(read, data.FlowNode, 0, map[*ast.FlowNode]*nullishObservation{})
 }
 
-func (l *lowering) armObservationAlong(read *ast.Node, flow *ast.FlowNode, joins int, seen map[*ast.FlowNode]*nullishObservation) *nullishObservation {
+func (l *lowering) armObservationAlong(
+	read *ast.Node,
+	flow *ast.FlowNode,
+	joins int,
+	seen map[*ast.FlowNode]*nullishObservation,
+) *nullishObservation {
 	for flow != nil {
 		switch {
 		case flow.Flags&ast.FlowFlagsAssignment != 0:
 			if predicateMatchingReference(l.checker, read, flow.Node) {
 				parent := flow.Node.Parent
-				if parent != nil && parent.Kind == ast.KindBinaryExpression && parent.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken && parent.AsBinaryExpression().Left == flow.Node {
+				if parent != nil &&
+					parent.Kind == ast.KindBinaryExpression &&
+					parent.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken &&
+					parent.AsBinaryExpression().Left == flow.Node {
 					return &nullishObservation{target: flow.Node, from: parent.End(), assigned: true}
 				}
 				return nil

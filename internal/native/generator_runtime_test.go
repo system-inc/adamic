@@ -22,7 +22,7 @@ import (
 func generatorLeaked(stderr string) string {
 	lines := strings.Split(strings.TrimSuffix(stderr, "\n"), "\n")
 	var allocations, frees, retains, releases, peak, regions int
-	if _, err := fmt.Sscanf(
+	if _, scanError := fmt.Sscanf(
 		lines[len(lines)-1],
 		"adamic: counts: allocations %d frees %d retains %d releases %d peak %d regions %d",
 		&allocations,
@@ -31,8 +31,8 @@ func generatorLeaked(stderr string) string {
 		&releases,
 		&peak,
 		&regions,
-	); err != nil {
-		return "no counts line: " + err.Error()
+	); scanError != nil {
+		return "no counts line: " + scanError.Error()
 	}
 	if allocations != frees+regions {
 		return fmt.Sprintf(
@@ -67,26 +67,34 @@ func generatorMutantRuntime(
 			kept = append(kept, file)
 		}
 	}
-	jobserver, err := native_runtime.DefaultJobserver()
-	if err != nil {
-		return "", err
+	jobserver, defaultJobserverError := native_runtime.DefaultJobserver()
+	if defaultJobserverError != nil {
+		return "", defaultJobserverError
 	}
-	if err := native_runtime.CompileRuntime(kept, flags, compiler, directory, 1, jobserver, ""); err != nil {
-		return "", err
+	if compileRuntimeError := native_runtime.CompileRuntime(
+		kept,
+		flags,
+		compiler,
+		directory,
+		1,
+		jobserver,
+		"",
+	); compileRuntimeError != nil {
+		return "", compileRuntimeError
 	}
 	// native_runtime.CompileRuntime archived generator.o alone as runtime.a there; the control's whole archive takes
 	// its place.
 	library := filepath.Join(directory, "runtime.a")
-	contents, err := os.ReadFile(control)
-	if err != nil {
-		return "", err
+	contents, readError := os.ReadFile(control)
+	if readError != nil {
+		return "", readError
 	}
-	if err := os.WriteFile(library, contents, 0o644); err != nil {
-		return "", err
+	if writeError := os.WriteFile(library, contents, 0o644); writeError != nil {
+		return "", writeError
 	}
-	before, err := generatorArchiveMembers(compiler, library)
-	if err != nil {
-		return "", err
+	before, generatorArchiveMembersError := generatorArchiveMembers(compiler, library)
+	if generatorArchiveMembersError != nil {
+		return "", generatorArchiveMembersError
 	}
 	if !slices.Contains(before, "generator.o") {
 		return "", fmt.Errorf("the control's archive %s holds no generator.o to replace: %q", control, before)
@@ -101,13 +109,13 @@ func generatorMutantRuntime(
 		filepath.Join(directory, "generator.o"),
 	)
 	archive.Env = append(archive.Env, "ZERO_AR_DATE=1")
-	if output, err := archive.CombinedOutput(); err != nil {
-		return "", fmt.Errorf("replacing generator.o in %s: %w\n%s", library, err, output)
+	if output, combinedOutputError := archive.CombinedOutput(); combinedOutputError != nil {
+		return "", fmt.Errorf("replacing generator.o in %s: %w\n%s", library, combinedOutputError, output)
 	}
 	// A member added beside the control's generator.o rather than over it would link two generators.
-	after, err := generatorArchiveMembers(compiler, library)
-	if err != nil {
-		return "", err
+	after, generatorArchiveMembersError := generatorArchiveMembers(compiler, library)
+	if generatorArchiveMembersError != nil {
+		return "", generatorArchiveMembersError
 	}
 	if !slices.Equal(before, after) {
 		return "", fmt.Errorf(
@@ -152,22 +160,22 @@ var generatorReplacement struct {
 // text alone. Members are compared whole, never stripped, so an object compiled with another feature set's adamic.h
 // (its line numbers moved) is a mismatch here.
 func generatorReplacementHolds(files []native_runtime.RuntimeFile, flags []string, compiler, control string) error {
-	directory, err := os.MkdirTemp("", "adamic-generator-replacement-")
-	if err != nil {
-		return err
+	directory, temporaryDirectoryError := os.MkdirTemp("", "adamic-generator-replacement-")
+	if temporaryDirectoryError != nil {
+		return temporaryDirectoryError
 	}
 	defer os.RemoveAll(directory)
-	library, err := generatorMutantRuntime(directory, files, flags, compiler, control)
-	if err != nil {
-		return err
+	library, generatorMutantRuntimeError := generatorMutantRuntime(directory, files, flags, compiler, control)
+	if generatorMutantRuntimeError != nil {
+		return generatorMutantRuntimeError
 	}
-	cachedMembers, err := generatorArchiveMembers(compiler, control)
-	if err != nil {
-		return err
+	cachedMembers, generatorArchiveMembersError := generatorArchiveMembers(compiler, control)
+	if generatorArchiveMembersError != nil {
+		return generatorArchiveMembersError
 	}
-	replacedMembers, err := generatorArchiveMembers(compiler, library)
-	if err != nil {
-		return err
+	replacedMembers, generatorArchiveMembersError := generatorArchiveMembers(compiler, library)
+	if generatorArchiveMembersError != nil {
+		return generatorArchiveMembersError
 	}
 	if !slices.Equal(cachedMembers, replacedMembers) {
 		return fmt.Errorf(
@@ -178,13 +186,13 @@ func generatorReplacementHolds(files []native_runtime.RuntimeFile, flags []strin
 			cachedMembers,
 		)
 	}
-	cached, err := generatorArchiveMember(compiler, control, "generator.o")
-	if err != nil {
-		return err
+	cached, generatorArchiveMemberError := generatorArchiveMember(compiler, control, "generator.o")
+	if generatorArchiveMemberError != nil {
+		return generatorArchiveMemberError
 	}
-	replaced, err := generatorArchiveMember(compiler, library, "generator.o")
-	if err != nil {
-		return err
+	replaced, generatorArchiveMemberError := generatorArchiveMember(compiler, library, "generator.o")
+	if generatorArchiveMemberError != nil {
+		return generatorArchiveMemberError
 	}
 	if !bytes.Equal(cached, replaced) {
 		return fmt.Errorf(
@@ -202,9 +210,9 @@ func generatorReplacementHolds(files []native_runtime.RuntimeFile, flags []strin
 
 // generatorArchiveMembers are the names of library's members as its archiver lists them, sorted.
 func generatorArchiveMembers(compiler, library string) ([]string, error) {
-	output, err := generatorArchiver(compiler, "t", library)
-	if err != nil {
-		return nil, err
+	output, generatorArchiverError := generatorArchiver(compiler, "t", library)
+	if generatorArchiverError != nil {
+		return nil, generatorArchiverError
 	}
 	members := strings.Split(strings.TrimSpace(string(output)), "\n")
 	slices.Sort(members)
@@ -226,14 +234,14 @@ func generatorArchiver(compiler, operation, library string, members ...string) (
 	)
 	var stderr strings.Builder
 	command.Stderr = &stderr
-	output, err := command.Output()
-	if err != nil {
+	output, outputError := command.Output()
+	if outputError != nil {
 		return nil, fmt.Errorf(
 			"%s %s %s: %w\n%s",
 			native_runtime.ArchiverName(compiler),
 			operation,
 			library,
-			err,
+			outputError,
 			stderr.String(),
 		)
 	}
@@ -247,21 +255,21 @@ func generatorArchiver(compiler, operation, library string, members ...string) (
 // of generator.c replaced, which must fail with diagnostic.
 func generatorRuntimeGuard(test *testing.T, mode, want, old, replacement, diagnostic string) {
 	test.Helper()
-	files, flags, compiler, version, err := native_runtime.RuntimeInputs(
+	files, flags, compiler, version, runtimeInputsError := native_runtime.RuntimeInputs(
 		"",
 		native_runtime.Options{Sanitize: true, Count: true},
 		[]string{"-DADAMIC_CANONICAL_CLOSURES=1"},
 	)
-	if err != nil {
-		test.Fatal(err)
+	if runtimeInputsError != nil {
+		test.Fatal(runtimeInputsError)
 	}
-	cache, err := native_runtime.CacheDirectory("generator-runtime")
-	if err != nil {
-		test.Fatal(err)
+	cache, cacheDirectoryError := native_runtime.CacheDirectory("generator-runtime")
+	if cacheDirectoryError != nil {
+		test.Fatal(cacheDirectoryError)
 	}
-	source, err := os.ReadFile("testdata/generator/runtime.c")
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile("testdata/generator/runtime.c")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	mutants := []bool{false}
 	if old != "" {
@@ -292,9 +300,10 @@ func generatorRuntimeGuard(test *testing.T, mode, want, old, replacement, diagno
 		var library string
 		switch {
 		case !mutant:
-			control, err = native_runtime.CachedRuntime(files, flags, compiler, version, cache)
-			if err != nil {
-				test.Fatal(err)
+			var cachedRuntimeError error
+			control, cachedRuntimeError = native_runtime.CachedRuntime(files, flags, compiler, version, cache)
+			if cachedRuntimeError != nil {
+				test.Fatal(cachedRuntimeError)
 			}
 			library = control
 			generatorReplacement.once.Do(func() {
@@ -304,14 +313,22 @@ func generatorRuntimeGuard(test *testing.T, mode, want, old, replacement, diagno
 				test.Fatalf("a mutant's replaced generator.o isn't the whole build's: %v", generatorReplacement.err)
 			}
 		case generatorAloneChanged(controlFiles, files):
-			library, err = generatorMutantRuntime(test.TempDir(), files, flags, compiler, control)
-			if err != nil {
-				test.Fatal(err)
+			var generatorMutantRuntimeError error
+			library, generatorMutantRuntimeError = generatorMutantRuntime(
+				test.TempDir(),
+				files,
+				flags,
+				compiler,
+				control,
+			)
+			if generatorMutantRuntimeError != nil {
+				test.Fatal(generatorMutantRuntimeError)
 			}
 		default:
-			library, err = native_runtime.CachedRuntime(files, flags, compiler, version, cache)
-			if err != nil {
-				test.Fatal(err)
+			var cachedRuntimeError error
+			library, cachedRuntimeError = native_runtime.CachedRuntime(files, flags, compiler, version, cache)
+			if cachedRuntimeError != nil {
+				test.Fatal(cachedRuntimeError)
 			}
 		}
 		binary := buildHarnessWithLibrary(test, string(source), flags, compiler, library)
@@ -319,7 +336,7 @@ func generatorRuntimeGuard(test *testing.T, mode, want, old, replacement, diagno
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0:halt_on_error=1")
 		var stdout, stderr strings.Builder
 		command.Stdout, command.Stderr = &stdout, &stderr
-		err = command.Run()
+		runError := command.Run()
 		release()
 		exit := 0
 		if command.ProcessState != nil {
@@ -328,20 +345,20 @@ func generatorRuntimeGuard(test *testing.T, mode, want, old, replacement, diagno
 		output := stdout.String() + stderr.String()
 		if mutant {
 			leaked := generatorLeaked(stderr.String())
-			if (err == nil && leaked == "") || !strings.Contains(output+leaked, diagnostic) {
-				test.Fatalf("mutant survived or failed for another reason: %v %s\n%s", err, leaked, output)
+			if (runError == nil && leaked == "") || !strings.Contains(output+leaked, diagnostic) {
+				test.Fatalf("mutant survived or failed for another reason: %v %s\n%s", runError, leaked, output)
 			}
 			test.Logf("%s mutant caught by %s: %s", mode, diagnostic, firstSanitizerLine(output))
 			continue
 		}
 		if panic, panics := modePanics[mode]; panics {
 			if exit != 70 || !strings.Contains(stderr.String(), panic) {
-				test.Fatalf("%s: %v\n%s", mode, err, output)
+				test.Fatalf("%s: %v\n%s", mode, runError, output)
 			}
 			continue
 		}
-		if err != nil || stdout.String() != want {
-			test.Fatalf("control: %v\nwant stdout %q\n%s", err, want, output)
+		if runError != nil || stdout.String() != want {
+			test.Fatalf("control: %v\nwant stdout %q\n%s", runError, want, output)
 		}
 		if leaked := generatorLeaked(stderr.String()); leaked != "" {
 			test.Fatalf("control: %s\n%s", leaked, output)

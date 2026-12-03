@@ -389,19 +389,19 @@ func TestGraphRecordOnACycle(test *testing.T) {
 		test.Run(c.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.a")
-			if err := os.WriteFile(path, []byte(c.source), 0600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(c.source), 0600); writeError != nil {
+				test.Fatal(writeError)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if c.stopped != "" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || !strings.Contains(notYet.What, c.stopped) {
-					test.Fatalf("got %v, want NotYet naming %q", err, c.stopped)
+				if !errors.As(loweredError, &notYet) || !strings.Contains(notYet.What, c.stopped) {
+					test.Fatalf("got %v, want NotYet naming %q", loweredError, c.stopped)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			truth := onNode(test, path)
 			got, _ := natively(test, program)
@@ -415,8 +415,12 @@ func TestGraphRecordOnACycle(test *testing.T) {
 				)
 			}
 			counted := filepath.Join(test.TempDir(), "counted")
-			if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-				test.Fatal(err)
+			if buildError := native.Build(
+				native.C(program),
+				counted,
+				native_runtime.Options{Count: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
 			ran := execute(test, counted)
 			if report := leakcheck.Unbalanced(
@@ -475,9 +479,9 @@ func TestGraphRecordMutants(test *testing.T) {
 				test.Fatalf("%q stops, so no mutant reds it by its run", mutant.road)
 			}
 			if mutant.file != "" {
-				source, err := os.ReadFile(filepath.Join(repository, mutant.file))
-				if err != nil {
-					test.Fatal(err)
+				source, readError := os.ReadFile(filepath.Join(repository, mutant.file))
+				if readError != nil {
+					test.Fatal(readError)
 				}
 				if found := strings.Count(string(source), mutant.before); found != 1 {
 					test.Fatalf("the mutant's text is in %s %d times, want once", mutant.file, found)
@@ -486,24 +490,24 @@ func TestGraphRecordMutants(test *testing.T) {
 				return
 			}
 			path := filepath.Join(test.TempDir(), "main.a")
-			if err := os.WriteFile(path, []byte(road.source), 0600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(road.source), 0600); writeError != nil {
+				test.Fatal(writeError)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			source := native.C(program)
 			if found := strings.Count(source, mutant.before); found != 1 {
 				test.Fatalf("the mutant's text is in the emitted C %d times, want once", found)
 			}
 			counted := filepath.Join(test.TempDir(), "counted")
-			if err := native.Build(
+			if buildError := native.Build(
 				strings.Replace(source, mutant.before, mutant.after, 1),
 				counted,
 				native_runtime.Options{Count: true},
-			); err != nil {
-				test.Fatal(err)
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
 			ran := execute(test, counted)
 			report := leakcheck.Unbalanced(

@@ -62,16 +62,25 @@ console.log(idents.map((i) => i.text.toUpperCase()).join(","));
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerTypeScriptAssertionSource(test, probe.source)
+			_, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(test, probe.source)
 			var refused *Refused
-			if !errors.As(err, &refused) ||
-				!strings.Contains(err.Error(), "a delayed Array.prototype."+probe.method+" on a readonly array") {
-				test.Fatalf("got %v, want the refusal of a delayed %s on a readonly array", err, probe.method)
+			if !errors.As(lowerTypeScriptAssertionSourceError, &refused) ||
+				!strings.Contains(
+					lowerTypeScriptAssertionSourceError.Error(),
+					"a delayed Array.prototype."+probe.method+" on a readonly array",
+				) {
+				test.Fatalf(
+					"got %v, want the refusal of a delayed %s on a readonly array",
+					lowerTypeScriptAssertionSourceError,
+					probe.method,
+				)
 			}
 		})
 	}
 	// z04: unshift has no adapter, so it stops at its NotYet before the readonly test is asked.
-	if _, err := lowerTypeScriptAssertionSource(test, `interface Node { readonly kind: number }
+	if _, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(
+		test,
+		`interface Node { readonly kind: number }
 interface Ident extends Node { readonly kind: 1; readonly text: string }
 interface Other extends Node { readonly kind: 2; readonly width: number }
 const a: Ident = { kind: 1, text: "a" };
@@ -81,8 +90,10 @@ const idents: readonly Ident[] = [a, b];
 const nodes: readonly Node[] = idents;
 Array.prototype.unshift.call(nodes, o);
 console.log(idents.map((i) => i.text.toUpperCase()).join(","));
-`); err == nil || !strings.Contains(err.Error(), "delayed Array.prototype.unshift") {
-		test.Fatalf("z04: got %v, want the unshift NotYet", err)
+`,
+	); lowerTypeScriptAssertionSourceError == nil ||
+		!strings.Contains(lowerTypeScriptAssertionSourceError.Error(), "delayed Array.prototype.unshift") {
+		test.Fatalf("z04: got %v, want the unshift NotYet", lowerTypeScriptAssertionSourceError)
 	}
 }
 

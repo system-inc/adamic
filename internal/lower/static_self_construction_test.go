@@ -59,9 +59,10 @@ func TestStaticSelfConstructionStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
-			if err == nil || !strings.HasSuffix(err.Error(), "/main.a:"+probe.where+": "+probe.want) {
-				test.Errorf("got %v, want main.a:%s: %s", err, probe.where, probe.want)
+			_, lowerSourceError := lowerSource(test, probe.source)
+			if lowerSourceError == nil ||
+				!strings.HasSuffix(lowerSourceError.Error(), "/main.a:"+probe.where+": "+probe.want) {
+				test.Errorf("got %v, want main.a:%s: %s", lowerSourceError, probe.where, probe.want)
 			}
 		})
 	}
@@ -135,15 +136,16 @@ func TestStaticWalkReachAdmissions(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
+			_, lowerSourceError := lowerSource(test, probe.source)
 			if probe.want == "" {
-				if err != nil {
-					test.Fatalf("must lower: %v", err)
+				if lowerSourceError != nil {
+					test.Fatalf("must lower: %v", lowerSourceError)
 				}
 				return
 			}
-			if err == nil || !strings.HasSuffix(err.Error(), "/main.a:"+probe.where+": "+probe.want) {
-				test.Errorf("got %v, want main.a:%s: %s", err, probe.where, probe.want)
+			if lowerSourceError == nil ||
+				!strings.HasSuffix(lowerSourceError.Error(), "/main.a:"+probe.where+": "+probe.want) {
+				test.Errorf("got %v, want main.a:%s: %s", lowerSourceError, probe.where, probe.want)
 			}
 		})
 	}
@@ -199,9 +201,10 @@ func TestPrepareStackTraceStaysStopped(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
-			if err == nil || !strings.HasSuffix(err.Error(), "/main.a:"+probe.where+": "+probe.want) {
-				test.Errorf("got %v, want main.a:%s: %s", err, probe.where, probe.want)
+			_, lowerSourceError := lowerSource(test, probe.source)
+			if lowerSourceError == nil ||
+				!strings.HasSuffix(lowerSourceError.Error(), "/main.a:"+probe.where+": "+probe.want) {
+				test.Errorf("got %v, want main.a:%s: %s", lowerSourceError, probe.where, probe.want)
 			}
 		})
 	}
@@ -239,15 +242,16 @@ func TestStaticWalkPerEdgeWitness(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, row.source)
+			_, lowerSourceError := lowerSource(test, row.source)
 			if row.want == "" {
-				if err != nil {
-					test.Fatalf("must lower: %v", err)
+				if lowerSourceError != nil {
+					test.Fatalf("must lower: %v", lowerSourceError)
 				}
 				return
 			}
-			if err == nil || !strings.HasSuffix(err.Error(), "/main.a:"+row.where+": "+row.want) {
-				test.Errorf("got %v, want main.a:%s: %s", err, row.where, row.want)
+			if lowerSourceError == nil ||
+				!strings.HasSuffix(lowerSourceError.Error(), "/main.a:"+row.where+": "+row.want) {
+				test.Errorf("got %v, want main.a:%s: %s", lowerSourceError, row.where, row.want)
 			}
 		})
 	}

@@ -30,12 +30,12 @@ const held: readonly [string, Node] = pair;
 console.log(held[0]);
 `
 	path := filepath.Join(test.TempDir(), "main.a")
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	checked, release := program.Checker(context.Background(), program.Files()[0])
 	test.Cleanup(release)
@@ -67,10 +67,10 @@ console.log(held[0]);
 		}
 		return (&cycleFinder{l: l, selected: selected}).graphAdoptionBoundary()
 	}
-	stops := func(name string, err error, want string) {
+	stops := func(name string, boundaryError error, want string) {
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || !strings.Contains(notYet.What, want) {
-			test.Errorf("%s: got %v, want NotYet naming %q", name, err, want)
+		if !errors.As(boundaryError, &notYet) || !strings.Contains(notYet.What, want) {
+			test.Errorf("%s: got %v, want NotYet naming %q", name, boundaryError, want)
 		}
 	}
 	site := graphPairSite{node: declared["pair"], pair: pairType}
@@ -84,10 +84,10 @@ console.log(held[0]);
 		boundary([]*checker.Type{heldType}, false, graphPairSite{node: declared["pair"]}),
 		"pair in a graph program, whose type the checker didn't name",
 	)
-	if err := boundary([]*checker.Type{heldType}, true, site); err != nil {
-		test.Errorf("planned: got %v, want nil", err)
+	if boundaryError := boundary([]*checker.Type{heldType}, true, site); boundaryError != nil {
+		test.Errorf("planned: got %v, want nil", boundaryError)
 	}
-	if err := boundary(nil, false, site); err != nil {
-		test.Errorf("nothing selected: got %v, want nil", err)
+	if boundaryError := boundary(nil, false, site); boundaryError != nil {
+		test.Errorf("nothing selected: got %v, want nil", boundaryError)
 	}
 }

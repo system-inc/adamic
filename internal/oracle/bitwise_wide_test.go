@@ -13,9 +13,9 @@ import (
 // testdata/bitwise_wide/wide.mutants.md, each red here in the release build or under the sanitizers.
 func TestBitwiseWideValuesAgreeWithNode(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bitwise_wide/wide.a"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bitwise_wide/wide.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	node := onNode(test, path)
 	// Node's own lines for the three values the mutants turn on, so the fixture can't drift off them unseen.
@@ -31,9 +31,9 @@ func TestBitwiseWideValuesAgreeWithNode(test *testing.T) {
 	if node.exitCode != 0 || len(node.stderr) != 0 {
 		test.Fatalf("Node: %s", optionsBaseShown(node))
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatalf("bitwise operators over numbers must lower: %v", err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("bitwise operators over numbers must lower: %v", loweredError)
 	}
 	sanitized, binary := natively(test, program)
 	for backend, got := range map[string]run{

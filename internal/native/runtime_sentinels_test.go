@@ -50,8 +50,8 @@ int main(void) {
 func TestRuntimeSentinelsStayDistinctInRelease(test *testing.T) {
 	test.Parallel()
 	binary := filepath.Join(test.TempDir(), "sentinels")
-	if err := Build(runtimeSentinelsHarness, binary, native_runtime.Options{Release: true}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(runtimeSentinelsHarness, binary, native_runtime.Options{Release: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	// After the count of shared addresses, one line a shape, host, groups, Error and coded Error in that order, each
 	// digit one predicate's answer: adamic_host_shape, adamic_regexp_groups_is, adamic_error_is.
@@ -77,9 +77,12 @@ func TestGroupsSentinelNamesOnlyGroupsShapes(test *testing.T) {
 	test.Parallel()
 	root := filepath.Join("..", "..")
 	var found []string
-	err := filepath.WalkDir(filepath.Join(root, "internal"), func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir(filepath.Join(
+		root,
+		"internal",
+	), func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		if entry.IsDir() {
 			if entry.Name() == "testdata" {
@@ -91,21 +94,21 @@ func TestGroupsSentinelNamesOnlyGroupsShapes(test *testing.T) {
 			!(strings.HasSuffix(path, ".go") || strings.HasSuffix(path, ".c") || strings.HasSuffix(path, ".h")) {
 			return nil
 		}
-		source, err := os.ReadFile(path)
-		if err != nil {
-			return err
+		source, readError := os.ReadFile(path)
+		if readError != nil {
+			return readError
 		}
 		if strings.Contains(string(source), "&adamic_groups_methods") {
-			relative, err := filepath.Rel(root, path)
-			if err != nil {
-				return err
+			relative, relativePathError := filepath.Rel(root, path)
+			if relativePathError != nil {
+				return relativePathError
 			}
 			found = append(found, filepath.ToSlash(relative))
 		}
 		return nil
 	})
-	if err != nil {
-		test.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	slices.Sort(found)
 	if !slices.Equal(found, groupsSentinelHomes) {

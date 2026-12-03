@@ -13,9 +13,9 @@ import (
 // keeps its dispatch.
 func dispatchVisit(test *testing.T, source string) (*ir.Program, ir.Function) {
 	test.Helper()
-	lowered, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatalf("Lower: %v", err)
+	lowered, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("Lower: %v", lowerSourceAsError)
 	}
 	for _, function := range lowered.Functions {
 		if function.Name == "visit" {
@@ -257,11 +257,11 @@ func TestDispatchUnguardedCallKeepsTheStop(test *testing.T) {
 	); len(roads.sites) != 0 || len(reasons) != 1 || reasons[0] != "escapes: a call of fn no presence test guards" {
 		test.Fatalf("%d admitted, declines %q", len(roads.sites), reasons)
 	}
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var pending *NotYet
-	if !errors.As(err, &pending) ||
+	if !errors.As(lowerSourceAsError, &pending) ||
 		!strings.Contains(pending.Where, "main.ts:12:14") ||
 		!strings.Contains(pending.What, "a member typed any (0(0)) related to NodeA at the assertion site") {
-		test.Fatalf("want today's stop at the assertion, main.ts:12:14, got %v", err)
+		test.Fatalf("want today's stop at the assertion, main.ts:12:14, got %v", lowerSourceAsError)
 	}
 }

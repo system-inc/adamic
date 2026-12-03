@@ -28,26 +28,26 @@ func TestPlainMethodsKnowEveryRecordMaker(test *testing.T) {
 	// A graph record is made by its own factory (#1vb0x5s), in the same emitters.
 	maker := regexp.MustCompile(`adamic_record_new(?:_capacity|_graph)?\(`)
 	found := map[string]bool{}
-	sources, err := filepath.Glob(filepath.Join("..", "native", "*.go"))
-	if err != nil {
-		test.Fatal(err)
+	sources, globError := filepath.Glob(filepath.Join("..", "native", "*.go"))
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	for _, path := range sources {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		source, err := os.ReadFile(path)
-		if err != nil {
-			test.Fatal(err)
+		source, readError := os.ReadFile(path)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		total := len(maker.FindAll(source, -1))
 		if total == 0 {
 			continue
 		}
 		files := token.NewFileSet()
-		file, err := parser.ParseFile(files, path, source, 0)
-		if err != nil {
-			test.Fatal(err)
+		file, parseFileError := parser.ParseFile(files, path, source, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		inside := 0
 		for _, declaration := range file.Decls {
@@ -75,14 +75,14 @@ func TestPlainMethodsKnowEveryRecordMaker(test *testing.T) {
 			test.Errorf("%s (%s) no longer makes a record; drop it here and check plainMethods", name, node)
 		}
 	}
-	runtime, err := filepath.Glob(filepath.Join("..", "native_runtime", "c", "*.c"))
-	if err != nil {
-		test.Fatal(err)
+	runtime, globError := filepath.Glob(filepath.Join("..", "native_runtime", "c", "*.c"))
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	for _, path := range runtime {
-		source, err := os.ReadFile(path)
-		if err != nil {
-			test.Fatal(err)
+		source, readError := os.ReadFile(path)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		calls := len(maker.FindAll(source, -1))
 		if filepath.Base(path) == "record.c" {

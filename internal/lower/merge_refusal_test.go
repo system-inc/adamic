@@ -65,10 +65,10 @@ interface Merged extends Extra {}
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
+			_, lowerSourceError := lowerSource(test, probe.source)
 			var refused *Refused
-			if !errors.As(err, &refused) {
-				test.Fatalf("want Refused %q, got %v", probe.want, err)
+			if !errors.As(lowerSourceError, &refused) {
+				test.Fatalf("want Refused %q, got %v", probe.want, lowerSourceError)
 			}
 			got := refused.Error()
 			if slash := strings.LastIndex(refused.Where, "/"); slash >= 0 {
@@ -136,8 +136,8 @@ console.log(String(new Merged().a));
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			if _, err := lowerSource(test, probe.source); err != nil {
-				test.Fatal(err)
+			if _, lowerSourceError := lowerSource(test, probe.source); lowerSourceError != nil {
+				test.Fatal(lowerSourceError)
 			}
 		})
 	}

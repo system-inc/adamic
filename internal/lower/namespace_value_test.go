@@ -145,17 +145,17 @@ func TestNamespaceValueStops(test *testing.T) {
 					row.node,
 				)
 			}
-			_, err := lowerSource(test, row.source)
+			_, lowerSourceError := lowerSource(test, row.source)
 			if row.refused {
 				var refused *Refused
-				if !errors.As(err, &refused) || !strings.Contains(err.Error(), row.reason) {
-					test.Fatalf("got %v, want Refused %q", err, row.reason)
+				if !errors.As(lowerSourceError, &refused) || !strings.Contains(lowerSourceError.Error(), row.reason) {
+					test.Fatalf("got %v, want Refused %q", lowerSourceError, row.reason)
 				}
 				return
 			}
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(err.Error(), row.reason) {
-				test.Fatalf("got %v, want NotYet %q", err, row.reason)
+			if !errors.As(lowerSourceError, &notYet) || !strings.Contains(lowerSourceError.Error(), row.reason) {
+				test.Fatalf("got %v, want NotYet %q", lowerSourceError, row.reason)
 			}
 		})
 	}

@@ -98,14 +98,18 @@ func jsonReplacerDedupMutant(test *testing.T, fixture string) {
 	directory := test.TempDir()
 	main := filepath.Join(directory, "main.c")
 	binary := filepath.Join(directory, "mutant")
-	if err := os.WriteFile(main, []byte(source), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(main, []byte(source), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
 	arguments := append(append([]string{}, flags...), "-I", filepath.Dir(library), main, "-o", binary)
 	arguments = append(arguments, native_runtime.RuntimeLinkFlags(library)...)
 	arguments = append(arguments, "-lm")
-	if output, err := exec.CommandContext(test.Context(), compiler, arguments...).CombinedOutput(); err != nil {
-		test.Fatalf("mutant compile: %v\n%s", err, output)
+	if output, combinedOutputError := exec.CommandContext(
+		test.Context(),
+		compiler,
+		arguments...,
+	).CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("mutant compile: %v\n%s", combinedOutputError, output)
 	}
 	got := jsonReplacerRun(test, binary)
 	if bytes.Equal(got, want) {
@@ -121,9 +125,9 @@ func jsonReplacerDedupMutant(test *testing.T, fixture string) {
 // c-portability's test-only portabilityRun helper.
 func jsonReplacerRun(test *testing.T, name string, arguments ...string) []byte {
 	test.Helper()
-	stdout, stderr, err := recordRun(name, arguments...)
-	if err != nil || stderr != "" {
-		test.Fatalf("%s: %v\n%s", name, err, stderr)
+	stdout, stderr, recordRunError := recordRun(name, arguments...)
+	if recordRunError != nil || stderr != "" {
+		test.Fatalf("%s: %v\n%s", name, recordRunError, stderr)
 	}
 	return []byte(stdout)
 }

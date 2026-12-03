@@ -60,12 +60,15 @@ console.log(typeof element);
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerTypeScriptAssertionSource(test, brandedRulesPrelude+probe.source)
+			_, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(
+				test,
+				brandedRulesPrelude+probe.source,
+			)
 			var pending *NotYet
-			if !errors.As(err, &pending) {
-				test.Fatalf("want NotYet, got %v", err)
+			if !errors.As(lowerTypeScriptAssertionSourceError, &pending) {
+				test.Fatalf("want NotYet, got %v", lowerTypeScriptAssertionSourceError)
 			}
-			test.Logf("stops at %v", err)
+			test.Logf("stops at %v", lowerTypeScriptAssertionSourceError)
 		})
 	}
 }
@@ -95,14 +98,15 @@ show();
 	} {
 		lowersAndAgreesWithNodeAs(test, brandedRulesPrelude+source, ".ts")
 	}
-	_, err := lowerTypeScriptAssertionSource(test, brandedRulesPrelude+
+	_, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(test, brandedRulesPrelude+
 		eitherIdentifier+
 		`function show(x: PropertySignature | Literal): void { console.log(String(eitherId(x) && x.typeText)); }
 show(l);
 `)
 	var pending *NotYet
-	if !errors.As(err, &pending) || !strings.Contains(err.Error(), "which isn't its supertype") {
-		test.Fatalf("want NotYet naming the dropped member, got %v", err)
+	if !errors.As(lowerTypeScriptAssertionSourceError, &pending) ||
+		!strings.Contains(lowerTypeScriptAssertionSourceError.Error(), "which isn't its supertype") {
+		test.Fatalf("want NotYet naming the dropped member, got %v", lowerTypeScriptAssertionSourceError)
 	}
 }
 
@@ -121,19 +125,25 @@ func TestBrandedCallRuleTwoTaggedArm(test *testing.T) {
 `
 	lowersAndAgreesWithNodeAs(test, brandedRulesPrelude+show+"show(i);\n", ".ts")
 	brandedStops(test, brandedRulesPrelude+show+"show(l);\n", "adamic: panic: ")
-	_, err := lowerTypeScriptAssertionSource(test, brandedPrelude+`enum K { First = 1, Alias = 1 }
+	_, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(
+		test,
+		brandedPrelude+`enum K { First = 1, Alias = 1 }
 interface X extends Node { readonly kind: K.First; readonly x: string; }
 interface Y extends Node { readonly kind: K.Alias; readonly y: number; }
 function isX(n: Node): n is X { return kindOf(n) === 1; }
 function eitherX(n: Node): n is X | TypeElement { return isX(n) || isTypeElementLie(n); }
 function show(v: X | Y): void { console.log(String(eitherX(v) && v.x)); }
 show({ kind: K.Alias, pos: 0, y: 5 });
-`)
+`,
+	)
 	var pending *NotYet
-	if !errors.As(err, &pending) {
-		test.Fatalf("want NotYet for a tag another member of its enum holds, got %v", err)
+	if !errors.As(lowerTypeScriptAssertionSourceError, &pending) {
+		test.Fatalf(
+			"want NotYet for a tag another member of its enum holds, got %v",
+			lowerTypeScriptAssertionSourceError,
+		)
 	}
-	test.Logf("the alias stops at %v", err)
+	test.Logf("the alias stops at %v", lowerTypeScriptAssertionSourceError)
 }
 
 // The producer rule (Adamic's ruling on #fx9waqy, Nov 7): a call of orPredicate2 handed to lib's find's
@@ -196,7 +206,7 @@ const found = nodes.find(orPredicate2(liar, isKeyword));`,
 		`const liar: (n: Node) => n is TypeElement = pick ? isTypeElement : isTypeElementLie;
 const found = nodes.find(orPredicate2(isIdentifier, liar));`,
 	} {
-		_, err := lowerTypeScriptAssertionSource(
+		_, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(
 			test,
 			brandedRulesPrelude+`function isLiteralLie(n: Node): n is Literal { return n.pos > 0; }
 const pick = kindOf(i) > 1000;
@@ -205,8 +215,11 @@ console.log(found === undefined ? "none" : String(found.pos));
 `,
 		)
 		var refused *Refused
-		if !errors.As(err, &refused) || !strings.Contains(err.Error(), "an unproven predicate argument for parameter") {
-			test.Fatalf("want the lie refused where it's handed, got %v", err)
+		if !errors.As(lowerTypeScriptAssertionSourceError, &refused) || !strings.Contains(
+			lowerTypeScriptAssertionSourceError.Error(),
+			"an unproven predicate argument for parameter",
+		) {
+			test.Fatalf("want the lie refused where it's handed, got %v", lowerTypeScriptAssertionSourceError)
 		}
 	}
 	// A lying f2, a checked declaration handed by name, stops before any caller reads the value: at the
@@ -336,15 +349,23 @@ console.log(typeof g);
 			test.Parallel()
 			// The overload's pair is refused first by the census's overload result check, which reads the
 			// implementation's own written result too (measured on Pupa at 5c9d17b9), so any stop holds it.
-			_, err := lowerTypeScriptAssertionSource(test, brandedRulesPrelude+probe.source)
+			_, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(
+				test,
+				brandedRulesPrelude+probe.source,
+			)
 			var pending *NotYet
 			var refused *Refused
-			if probe.name == "an overload's claim" && errors.As(err, &refused) {
-				test.Logf("stops at %v", err)
+			if probe.name == "an overload's claim" && errors.As(lowerTypeScriptAssertionSourceError, &refused) {
+				test.Logf("stops at %v", lowerTypeScriptAssertionSourceError)
 				return
 			}
-			if !errors.As(err, &pending) || !strings.Contains(err.Error(), "whose uses the walk doesn't follow") {
-				test.Fatalf("want NotYet with %q, got %v", "whose uses the walk doesn't follow", err)
+			if !errors.As(lowerTypeScriptAssertionSourceError, &pending) ||
+				!strings.Contains(lowerTypeScriptAssertionSourceError.Error(), "whose uses the walk doesn't follow") {
+				test.Fatalf(
+					"want NotYet with %q, got %v",
+					"whose uses the walk doesn't follow",
+					lowerTypeScriptAssertionSourceError,
+				)
 			}
 		})
 	}
@@ -354,15 +375,16 @@ console.log(typeof g);
 // backends, logging which: either way no lie is read raw.
 func brandedStopsOrRefused(test *testing.T, source string) {
 	test.Helper()
-	program, err := lowerTypeScriptAssertionSource(test, source)
+	program, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(test, source)
 	var pending *NotYet
 	var refused *Refused
-	if errors.As(err, &pending) || errors.As(err, &refused) {
-		test.Logf("stops before it lowers: %v", err)
+	if errors.As(lowerTypeScriptAssertionSourceError, &pending) ||
+		errors.As(lowerTypeScriptAssertionSourceError, &refused) {
+		test.Logf("stops before it lowers: %v", lowerTypeScriptAssertionSourceError)
 		return
 	}
-	if err != nil {
-		test.Fatal(err)
+	if lowerTypeScriptAssertionSourceError != nil {
+		test.Fatal(lowerTypeScriptAssertionSourceError)
 	}
 	test.Logf("lowers, and stops at run time")
 	brandedStopsProgram(test, program, "adamic: panic: ")
@@ -371,9 +393,10 @@ func brandedStopsOrRefused(test *testing.T, source string) {
 // wantStop lowers a .ts program and wants a NotYet holding want.
 func wantStop(test *testing.T, source, want string) {
 	test.Helper()
-	_, err := lowerTypeScriptAssertionSource(test, source)
+	_, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(test, source)
 	var pending *NotYet
-	if !errors.As(err, &pending) || !strings.Contains(err.Error(), want) {
-		test.Fatalf("want NotYet with %q, got %v", want, err)
+	if !errors.As(lowerTypeScriptAssertionSourceError, &pending) ||
+		!strings.Contains(lowerTypeScriptAssertionSourceError.Error(), want) {
+		test.Fatalf("want NotYet with %q, got %v", want, lowerTypeScriptAssertionSourceError)
 	}
 }

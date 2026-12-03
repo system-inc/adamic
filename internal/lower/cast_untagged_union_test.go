@@ -91,9 +91,9 @@ func TestUntaggedUnionCastLowers(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			lowered, err := lowerSourceAs(test, probe.source, ".ts")
-			if err != nil {
-				test.Fatal(err)
+			lowered, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			for _, function := range lowered.Functions {
 				walk(function.Body, func(node any) bool {
@@ -254,20 +254,22 @@ func TestUntaggedUnionCastsKeepTheirStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, probe.extension)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, probe.extension)
 			var refused *Refused
 			var notYet *NotYet
 			switch {
-			case err == nil:
+			case lowerSourceAsError == nil:
 				test.Fatal("lowered: the arm must leave this cast stopped")
 			case probe.want == "":
-				if !errors.As(err, &refused) && !errors.As(err, &notYet) {
-					test.Fatalf("want a stop, got %v", err)
+				if !errors.As(lowerSourceAsError, &refused) && !errors.As(lowerSourceAsError, &notYet) {
+					test.Fatalf("want a stop, got %v", lowerSourceAsError)
 				}
-			case probe.refused && (!errors.As(err, &refused) || !strings.Contains(err.Error(), probe.want)):
-				test.Fatalf("want a refusal holding %q, got %v", probe.want, err)
-			case !probe.refused && (!errors.As(err, &notYet) || !strings.Contains(err.Error(), probe.want)):
-				test.Fatalf("want NotYet holding %q, got %v", probe.want, err)
+			case probe.refused &&
+				(!errors.As(lowerSourceAsError, &refused) || !strings.Contains(lowerSourceAsError.Error(), probe.want)):
+				test.Fatalf("want a refusal holding %q, got %v", probe.want, lowerSourceAsError)
+			case !probe.refused &&
+				(!errors.As(lowerSourceAsError, &notYet) || !strings.Contains(lowerSourceAsError.Error(), probe.want)):
+				test.Fatalf("want NotYet holding %q, got %v", probe.want, lowerSourceAsError)
 			}
 		})
 	}
@@ -294,16 +296,16 @@ func TestUntaggedUnionCastInAGraphProgram(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, graphReviewCycle+declarations+probe.b+use, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, graphReviewCycle+declarations+probe.b+use, ".ts")
 			if probe.want == "" {
-				if err != nil {
-					test.Fatalf("an untagged view whose arms pair, in a graph program: %v", err)
+				if lowerSourceAsError != nil {
+					test.Fatalf("an untagged view whose arms pair, in a graph program: %v", lowerSourceAsError)
 				}
 				return
 			}
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, probe.want) {
-				test.Fatalf("want NotYet holding %q, got %v", probe.want, err)
+			if !errors.As(lowerSourceAsError, &notYet) || !strings.Contains(notYet.What, probe.want) {
+				test.Fatalf("want NotYet holding %q, got %v", probe.want, lowerSourceAsError)
 			}
 		})
 	}
@@ -337,14 +339,14 @@ func TestUntaggedUnionCastTestsItsTag(test *testing.T) {
 // around it, and native reads the Block's argumentCount through the view and exits 0.
 func TestUntaggedUnionCastFailsAnotherKind(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSourceAs(
+	program, lowerSourceAsError := lowerSourceAs(
 		test,
 		untaggedTagModel+
 			"interface Block extends Statement { readonly kind: SyntaxKind.Block; readonly argumentCount: number } function f(x: Expression | Statement): number { return (x as CallExpression).argumentCount; } const block: Block = { kind: SyntaxKind.Block, argumentCount: 3 }; console.log(String(f(block)));",
 		".ts",
 	)
-	if err != nil {
-		test.Fatal(err)
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	if code, stdout, stderr := brandedNative(test, program); code == 0 ||
 		stdout != "" ||
@@ -364,13 +366,13 @@ func TestUntaggedUnionCastFailsAnotherKind(test *testing.T) {
 // open kind seen as the target's literal.
 func TestUntaggedUnionCastTagBesideAnOpenSibling(test *testing.T) {
 	test.Parallel()
-	if _, err := lowerSourceAs(
+	if _, lowerSourceAsError := lowerSourceAs(
 		test,
 		untaggedTagModel+
 			"interface Declaration extends Node { readonly name: string } function f(x: Expression | Statement | Declaration): number { return (x as CallExpression).argumentCount; } const call: CallExpression = { kind: SyntaxKind.CallExpression, argumentCount: 2 }; console.log(String(f(call)));",
 		".ts",
-	); err != nil {
-		test.Fatalf("an open sibling beside the tag's members: %v", err)
+	); lowerSourceAsError != nil {
+		test.Fatalf("an open sibling beside the tag's members: %v", lowerSourceAsError)
 	}
 }
 
@@ -399,13 +401,17 @@ func TestUntaggedUnionCastWritableKindStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var refused *Refused
 			var notYet *NotYet
-			if errors.As(err, &refused) ||
-				!errors.As(err, &notYet) ||
-				!strings.Contains(err.Error(), "no literal tag tells apart") {
-				test.Fatalf("want NotYet holding %q, never a refusal, got %v", "no literal tag tells apart", err)
+			if errors.As(lowerSourceAsError, &refused) ||
+				!errors.As(lowerSourceAsError, &notYet) ||
+				!strings.Contains(lowerSourceAsError.Error(), "no literal tag tells apart") {
+				test.Fatalf(
+					"want NotYet holding %q, never a refusal, got %v",
+					"no literal tag tells apart",
+					lowerSourceAsError,
+				)
 			}
 		})
 	}
@@ -418,15 +424,15 @@ func TestUntaggedUnionCastWritableKindStops(test *testing.T) {
 func TestUntaggedUnionCastKeepingUndefinedTestsItsTag(test *testing.T) {
 	test.Parallel()
 	use := "interface Block extends Statement { readonly kind: SyntaxKind.Block; readonly argumentCount: number } function f(x: Expression | Statement | undefined): number { const call = x as CallExpression | undefined; return call === undefined ? -1 : call.argumentCount; } "
-	program, err := lowerSourceAs(
+	program, lowerSourceAsError := lowerSourceAs(
 		test,
 		untaggedTagModel+
 			use+
 			"const block: Block = { kind: SyntaxKind.Block, argumentCount: 3 }; console.log(String(f(undefined))); console.log(String(f(block)));",
 		".ts",
 	)
-	if err != nil {
-		test.Fatal(err)
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	if code, stdout, stderr := brandedNative(
 		test,
@@ -465,13 +471,17 @@ func TestUntaggedUnionCastKeepingUndefinedTestsItsTag(test *testing.T) {
 func TestUntaggedUnionCastMixedTagRepresentationStops(test *testing.T) {
 	test.Parallel()
 	source := "enum SyntaxKind { Identifier, CallExpression, Block } interface A { readonly kind: SyntaxKind; readonly a: number } interface B { readonly kind: SyntaxKind | string; readonly b: number } interface CallLike extends A { readonly kind: SyntaxKind.CallExpression; readonly argumentCount: number } function f(x: A | B): number { return (x as CallLike).argumentCount; }"
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
 	var notYet *NotYet
-	if errors.As(err, &refused) ||
-		!errors.As(err, &notYet) ||
-		!strings.Contains(err.Error(), "no literal tag tells apart") {
-		test.Fatalf("want NotYet holding %q, never a refusal or a lowering, got %v", "no literal tag tells apart", err)
+	if errors.As(lowerSourceAsError, &refused) ||
+		!errors.As(lowerSourceAsError, &notYet) ||
+		!strings.Contains(lowerSourceAsError.Error(), "no literal tag tells apart") {
+		test.Fatalf(
+			"want NotYet holding %q, never a refusal or a lowering, got %v",
+			"no literal tag tells apart",
+			lowerSourceAsError,
+		)
 	}
 }
 
@@ -485,9 +495,9 @@ func TestUntaggedUnionCastAliasFlipStopsAtTheRead(test *testing.T) {
 	test.Parallel()
 	source := untaggedTagModel +
 		"interface Writable { kind: SyntaxKind; argumentCount: number } const w: Writable = { kind: SyntaxKind.CallExpression, argumentCount: 2 }; const e: Expression = w; function flip(): void { w.kind = SyntaxKind.Block; } function f(x: Expression | Statement): string { const call = x as CallExpression; flip(); return String(call.kind) + \" \" + String(call.argumentCount); } console.log(f(e));"
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatal(err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	if code, stdout, stderr := brandedNative(test, program); code == 0 ||
 		stdout != "" ||

@@ -71,15 +71,15 @@ func executeTree(test *testing.T) string {
 	root := test.TempDir()
 	for _, source := range executeSources {
 		path := filepath.Join(root, filepath.FromSlash(source.path))
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			test.Fatal(err)
+		if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
 		contents := "console.log(42);\n"
 		if source.name == "word_count" {
 			contents = "import { parallelMap } from 'adamic';\n" + contents
 		}
-		if err := os.WriteFile(path, []byte(contents), 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(path, []byte(contents), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	return root
@@ -98,13 +98,13 @@ func TestPerformanceExecuteInterleavesAndMirrorsItsRounds(test *testing.T) {
 	root, work := executeTree(test), test.TempDir()
 	build := &fakeAdamic{work: work, warmBuilds: map[string]int{}}
 	clock := &fakeClock{counts: map[string]int{}}
-	measured, archivesBuilt, err := measureExecute(
+	measured, archivesBuilt, measureExecuteError := measureExecute(
 		executeRequest{compile: compileRequest{root: root, work: work, rounds: 5}, rounds: 3},
 		build.run,
 		clock.run,
 	)
-	if err != nil {
-		test.Fatal(err)
+	if measureExecuteError != nil {
+		test.Fatal(measureExecuteError)
 	}
 	if len(archivesBuilt) != 0 || archivesLine(archivesBuilt) != "" {
 		test.Errorf("%v built runtime archives, and every build found hello's", archivesBuilt)
@@ -230,13 +230,13 @@ func TestPerformanceExecuteDisagreementIsAnError(test *testing.T) {
 		root, work := executeTree(test), test.TempDir()
 		build := &fakeAdamic{work: work, warmBuilds: map[string]int{}}
 		clock := &fakeClock{counts: map[string]int{}, wrong: each.wrong, failing: each.failing}
-		measured, _, err := measureExecute(
+		measured, _, measureExecuteError := measureExecute(
 			executeRequest{compile: compileRequest{root: root, work: work, rounds: 5}, rounds: 3},
 			build.run,
 			clock.run,
 		)
-		if err == nil || !strings.Contains(err.Error(), each.want) {
-			test.Errorf("error %v, want it to name %q", err, each.want)
+		if measureExecuteError == nil || !strings.Contains(measureExecuteError.Error(), each.want) {
+			test.Errorf("error %v, want it to name %q", measureExecuteError, each.want)
 		}
 		if measured.Rounds != 0 || len(measured.Programs) != 0 {
 			test.Errorf("with %q wrong and %q failing, the measure returned %+v", each.wrong, each.failing, measured)
@@ -257,13 +257,13 @@ func TestPerformanceExecuteBuildsCountTheArchivesTheyBuild(test *testing.T) {
 		archiveMisses: []string{"parallel_files.a 1", "sort.ts 1", "primes_parallel.a 1"},
 	}
 	clock := &fakeClock{counts: map[string]int{}}
-	measured, archivesBuilt, err := measureExecute(
+	measured, archivesBuilt, measureExecuteError := measureExecute(
 		executeRequest{compile: compileRequest{root: root, work: work, rounds: 5}, rounds: 3},
 		build.run,
 		clock.run,
 	)
-	if err != nil {
-		test.Fatal(err)
+	if measureExecuteError != nil {
+		test.Fatal(measureExecuteError)
 	}
 	if !slices.Equal(archivesBuilt, []string{"parallel_files", "primes_parallel", "sort"}) ||
 		len(measured.Programs) != len(executeSources) {
@@ -283,13 +283,14 @@ func TestPerformanceExecuteBuildsCountTheArchivesTheyBuild(test *testing.T) {
 	root, work = executeTree(test), test.TempDir()
 	build = &fakeAdamic{work: work, warmBuilds: map[string]int{}, missingHit: "nbody.ts 1"}
 	clock = &fakeClock{counts: map[string]int{}}
-	_, _, err = measureExecute(
+	_, _, measureExecuteError = measureExecute(
 		executeRequest{compile: compileRequest{root: root, work: work, rounds: 5}, rounds: 3},
 		build.run,
 		clock.run,
 	)
-	if err == nil || !strings.Contains(err.Error(), "nbody: its build logged no cArchive line") {
-		test.Fatalf("error %v, want nbody's build named", err)
+	if measureExecuteError == nil ||
+		!strings.Contains(measureExecuteError.Error(), "nbody: its build logged no cArchive line") {
+		test.Fatalf("error %v, want nbody's build named", measureExecuteError)
 	}
 	if len(clock.runs) != 0 {
 		test.Errorf("%d runs were timed after a build failed", len(clock.runs))
@@ -303,9 +304,9 @@ func TestPerformanceExecuteBuildsCountTheArchivesTheyBuild(test *testing.T) {
 func TestPerformanceExecuteProgramsAreTheEverydaySuite(test *testing.T) {
 	test.Parallel()
 	root := filepath.Join("..", "..")
-	contents, err := os.ReadFile(filepath.Join(root, "bench", "suites.json"))
-	if err != nil {
-		test.Fatal(err)
+	contents, readError := os.ReadFile(filepath.Join(root, "bench", "suites.json"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var file struct {
 		Suites map[string]struct {
@@ -319,8 +320,8 @@ func TestPerformanceExecuteProgramsAreTheEverydaySuite(test *testing.T) {
 			} `json:"programs"`
 		} `json:"suites"`
 	}
-	if err := json.Unmarshal(contents, &file); err != nil {
-		test.Fatal(err)
+	if decodeError := json.Unmarshal(contents, &file); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	everyday, found := file.Suites["everyday"]
 	if !found || len(everyday.Includes) > 0 {
@@ -348,7 +349,7 @@ func TestPerformanceExecuteProgramsAreTheEverydaySuite(test *testing.T) {
 	for _, source := range executeSources {
 		found := 0
 		for _, extension := range []string{".ts", ".a"} {
-			if _, err := os.Stat(filepath.Join(root, "bench", source.name+extension)); err == nil {
+			if _, statError := os.Stat(filepath.Join(root, "bench", source.name+extension)); statError == nil {
 				found++
 				if source.path != "bench/"+source.name+extension {
 					test.Errorf(

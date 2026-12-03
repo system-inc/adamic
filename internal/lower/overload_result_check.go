@@ -26,7 +26,10 @@ import (
 // implementation's doesn't serve by relation, by a phantom brand, by presence alone or by a predicate
 // proof, but narrows to a checkable promise. It's a pure function of the declaration, memoized.
 func (l *lowering) narrowOverload(overload *ast.Node) bool {
-	if overload == nil || overload.Kind != ast.KindFunctionDeclaration || overload.Body() != nil || overload.Name() == nil {
+	if overload == nil ||
+		overload.Kind != ast.KindFunctionDeclaration ||
+		overload.Body() != nil ||
+		overload.Name() == nil {
 		return false
 	}
 	if narrow, known := l.narrowOverloads[overload]; known {
@@ -44,12 +47,17 @@ func (l *lowering) narrowOverloadJudged(overload *ast.Node) bool {
 	implementation := l.censusImplementation(overload)
 	// A generic implementation's binders map to the overload's only by censusOverload's alpha-renaming,
 	// so its narrowing isn't judged here: it stays refused.
-	if implementation == nil || len(implementation.TypeParameters()) != 0 || !l.checkedAssertionSource(implementation) || !l.checkedAssertionSource(overload) {
+	if implementation == nil ||
+		len(implementation.TypeParameters()) != 0 ||
+		!l.checkedAssertionSource(implementation) ||
+		!l.checkedAssertionSource(overload) {
 		return false
 	}
 	// A predicate overload's claim is R-T80's, and an async or generator body's returns aren't the call's
 	// result.
-	if (overload.Type() != nil && overload.Type().Kind == ast.KindTypePredicate) || ast.HasSyntacticModifier(implementation, ast.ModifierFlagsAsync) || generatorDeclaration(implementation) {
+	if (overload.Type() != nil && overload.Type().Kind == ast.KindTypePredicate) ||
+		ast.HasSyntacticModifier(implementation, ast.ModifierFlagsAsync) ||
+		generatorDeclaration(implementation) {
 		return false
 	}
 	outerMapper := l.typeMapper
@@ -61,7 +69,10 @@ func (l *lowering) narrowOverloadJudged(overload *ast.Node) bool {
 		return false
 	}
 	from, to := l.concrete(produced), l.concrete(promised)
-	if (l.hasPhantom(from) || l.hasPhantom(to)) && l.phantomCast(from, to) && l.phantomAssignable(from, to) && l.phantomAssignable(to, from) {
+	if (l.hasPhantom(from) || l.hasPhantom(to)) &&
+		l.phantomCast(from, to) &&
+		l.phantomAssignable(from, to) &&
+		l.phantomAssignable(to, from) {
 		return false
 	}
 	if proven, _ := l.predicateOverloadResultProven(implementation, overload); proven {
@@ -70,7 +81,8 @@ func (l *lowering) narrowOverloadJudged(overload *ast.Node) bool {
 	// A narrowing, never a different result: every value the overload promises is one the implementation
 	// can produce, and the promise is one the call can check, whole or, for an Extract by kind, at each
 	// call's instance (overloadKindExtract).
-	return l.checker.IsTypeAssignableTo(to, from) && (l.overloadResultCheckable(to, map[*checker.Type]bool{}) || l.overloadKindExtract(to, from))
+	return l.checker.IsTypeAssignableTo(to, from) &&
+		(l.overloadResultCheckable(to, map[*checker.Type]bool{}) || l.overloadKindExtract(to, from))
 }
 
 // overloadResultCheckable is whether predicateMembership checks promised whole at a call: undefined, a
@@ -121,7 +133,9 @@ func (l *lowering) overloadResultCheckable(promised *checker.Type, visited map[*
 // narrowOverloadCall is whether node, a call, a new or a tagged template, resolves to a narrow overload, or
 // is a call the node-test proof leaves to its result check (overloadNodeTestChecked).
 func (l *lowering) narrowOverloadCall(node *ast.Node) bool {
-	if node.Kind != ast.KindCallExpression && node.Kind != ast.KindNewExpression && node.Kind != ast.KindTaggedTemplateExpression {
+	if node.Kind != ast.KindCallExpression &&
+		node.Kind != ast.KindNewExpression &&
+		node.Kind != ast.KindTaggedTemplateExpression {
 		return false
 	}
 	resolved := l.checker.GetResolvedSignature(node)
@@ -158,7 +172,10 @@ func (l *lowering) overloadResultCheck(node *ast.Node, value ir.Expression) (ir.
 	}
 	promised := l.concrete(l.checker.GetReturnTypeOfSignature(resolved))
 	if !l.overloadResultCheckable(promised, map[*checker.Type]bool{}) {
-		return nil, l.notYet(node, "an overload result whose instance "+l.checker.TypeToString(promised)+" can't be checked at the call")
+		return nil, l.notYet(
+			node,
+			"an overload result whose instance "+l.checker.TypeToString(promised)+" can't be checked at the call",
+		)
 	}
 	produced := l.concrete(l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(implementation)))
 	ordinal := l.predicateOverloadOrdinal(implementation, overload)
@@ -166,7 +183,10 @@ func (l *lowering) overloadResultCheck(node *ast.Node, value ir.Expression) (ir.
 	check := len(l.result.Functions)
 	// Same-named overloads may share this IR label: native keys include the semantic body and resolved
 	// callee, so the label doesn't encode encounter order.
-	l.result.Functions = append(l.result.Functions, ir.Function{Name: fmt.Sprintf("%s_overload_check", name), Returns: value.Type()})
+	l.result.Functions = append(
+		l.result.Functions,
+		ir.Function{Name: fmt.Sprintf("%s_overload_check", name), Returns: value.Type()},
+	)
 	local := func(name string, of ir.Type) int {
 		index := len(l.result.Locals)
 		l.result.Locals = append(l.result.Locals, ir.Local{Name: name, Type: of, Function: check})
@@ -175,9 +195,16 @@ func (l *lowering) overloadResultCheck(node *ast.Node, value ir.Expression) (ir.
 	result := local("result", value.Type())
 	l.result.Functions[check].Parameters = []int{result}
 	read := ir.Read{Local: result, Of: value.Type()}
-	setup, membership, err := l.predicateMembershipHeld(node, node, read, produced, promised, local)
-	if err != nil {
-		return nil, err
+	setup, membership, predicateMembershipHeldError := l.predicateMembershipHeld(
+		node,
+		node,
+		read,
+		produced,
+		promised,
+		local,
+	)
+	if predicateMembershipHeldError != nil {
+		return nil, predicateMembershipHeldError
 	}
 	// The check's call is where its value enters a view, for checkViewWidenedReads (view_widened.go): a
 	// read through a wider type the result is assigned or passed to is weighed as the predicate road's is
@@ -186,8 +213,17 @@ func (l *lowering) overloadResultCheck(node *ast.Node, value ir.Expression) (ir.
 		l.overloadCheckCalls = map[int]bool{}
 	}
 	l.overloadCheckCalls[check] = true
-	message := fmt.Sprintf("overload %d of %s result at %s: expected %s", ordinal, name, l.program.Where(node), l.checker.TypeToString(promised))
-	body := append(append([]ir.Statement{}, setup...), ir.If{Condition: ir.Unary{Operator: ir.Not, Operand: membership}, Then: []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}}}}, ir.Return{Value: read})
+	message := fmt.Sprintf(
+		"overload %d of %s result at %s: expected %s",
+		ordinal,
+		name,
+		l.program.Where(node),
+		l.checker.TypeToString(promised),
+	)
+	body := append(append([]ir.Statement{}, setup...), ir.If{
+		Condition: ir.Unary{Operator: ir.Not, Operand: membership},
+		Then:      []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}}},
+	}, ir.Return{Value: read})
 	l.result.Functions[check].Body = body
 	l.result.OverloadResultChecks.Checked++
 	return ir.Call{Function: check, Arguments: []ir.Expression{value}, Returns: value.Type()}, nil
@@ -293,12 +329,18 @@ func (l *lowering) walkLoweredRegions(modules []*ast.SourceFile, each func(node 
 func (l *lowering) checkOverloadResults(modules []*ast.SourceFile) {
 	l.walkLoweredRegions(modules, func(node *ast.Node) {
 		if l.narrowOverloadCall(node) && !l.overloadCalls[node] && !l.firstLinkSkips(node) {
-			panic(fmt.Sprintf("lower: compiler bug: a call to an overload accepted narrow at %s lowered without its result check", l.program.Where(node)))
+			panic(fmt.Sprintf(
+				"lower: compiler bug: a call to an overload accepted narrow at %s lowered without its result check",
+				l.program.Where(node),
+			))
 		}
 	})
 	for node, settled := range l.overloadCalls {
 		if !settled && !l.firstLinkSkips(node) {
-			panic(fmt.Sprintf("lower: compiler bug: a call to an overload accepted narrow at %s lowered without its result check", l.program.Where(node)))
+			panic(fmt.Sprintf(
+				"lower: compiler bug: a call to an overload accepted narrow at %s lowered without its result check",
+				l.program.Where(node),
+			))
 		}
 	}
 }

@@ -33,7 +33,7 @@ import (
 	"github.com/system-inc/adamic/internal/buildlog"
 )
 
-var errReadOnly = errors.New("load: the source file system is read-only")
+var errorReadOnly = errors.New("load: the source file system is read-only")
 
 // Program is a loaded Adamic program that the checker accepted.
 type Program struct {
@@ -104,15 +104,15 @@ func LoadOverlay(paths []string, overlay map[string]string) (*Program, error) {
 func load(paths []string, overlay map[string]string, display func(string) string) (*Program, error) {
 	// The load phase's line on $ADAMIC_BUILD_LOG, once a program, whichever of Load's forms called.
 	defer buildlog.Phase("load", time.Now())
-	built, err := firstProgram(paths, overlay, display)
-	if err != nil {
-		return nil, err
+	built, firstProgramError := firstProgram(paths, overlay, display)
+	if firstProgramError != nil {
+		return nil, firstProgramError
 	}
 
 	if UsesNodeModules(built.program) {
-		index, err := nodeTypesIndex()
-		if err != nil {
-			return nil, err
+		index, nodeTypesIndexError := nodeTypesIndex()
+		if nodeTypesIndexError != nil {
+			return nil, nodeTypesIndexError
 		}
 		// Node's console and NodeJS.Process's recordreplay in the standalone console's place (source_fs.go).
 		built.roots[len(paths)] = preludeNodePath
@@ -120,9 +120,17 @@ func load(paths []string, overlay map[string]string, display func(string) string
 		built.fileSystem = cachedvfs.From(&regexpLibraryFS{FS: &nodeLibraryFS{FS: bundled.WrapFS(built.fs)}})
 		options := compilerOptions()
 		options.TypeRoots = []tspath.RootedDirectoryPath{tspath.RootedDirectoryPathFromNormalized(nodeTypesRoot)}
-		config := tsoptions.NewParsedCommandLine(options, built.roots, nil, built.currentDirectory, built.fileSystem.CaseSensitivity())
+		config := tsoptions.NewParsedCommandLine(
+			options,
+			built.roots,
+			nil,
+			built.currentDirectory,
+			built.fileSystem.CaseSensitivity(),
+		)
 		host := compiler.NewCachedFSCompilerHost(built.fileSystem, bundled.LibPath(), nil, nil, nil)
-		built.program = compiler.NewProgram(compiler.ProgramOptions{Config: config, Host: host, SingleThreaded: core.TSTrue})
+		built.program = compiler.NewProgram(
+			compiler.ProgramOptions{Config: config, Host: host, SingleThreaded: core.TSTrue},
+		)
 		if built.program == nil {
 			return nil, errors.New("load: the compiler built no Node program")
 		}
@@ -164,9 +172,9 @@ func firstProgram(paths []string, overlay map[string]string, display func(string
 	if len(paths) == 0 {
 		return nil, errors.New("load: no files given")
 	}
-	workingDirectory, err := os.Getwd()
-	if err != nil {
-		return nil, fmt.Errorf("load: resolving the current directory: %w", err)
+	workingDirectory, workingDirectoryError := os.Getwd()
+	if workingDirectoryError != nil {
+		return nil, fmt.Errorf("load: resolving the current directory: %w", workingDirectoryError)
 	}
 	currentDirectory := tspath.RootedDirectoryPathFromAbsolute(workingDirectory)
 
@@ -177,9 +185,9 @@ func firstProgram(paths []string, overlay map[string]string, display func(string
 	fs := &sourceFS{FS: osvfs.FS(), overlay: normalizedOverlay, display: display}
 	roots := make([]tspath.RootedFilePath, 0, len(paths)+2)
 	for _, path := range paths {
-		root, err := rootFileName(fs, currentDirectory, path)
-		if err != nil {
-			return nil, err
+		root, rootFileNameError := rootFileName(fs, currentDirectory, path)
+		if rootFileNameError != nil {
+			return nil, rootFileNameError
 		}
 		roots = append(roots, root)
 	}
@@ -187,16 +195,22 @@ func firstProgram(paths []string, overlay map[string]string, display func(string
 	// console its first statement. A Node program puts Node's console in the console's place.
 	roots = append(roots, preludeConsolePath, preludePath)
 	// Apple's binding files, for the apple/ modules the program imports (apple.go).
-	apple, err := appleRoots(fs, roots[:len(paths)], normalizedOverlay)
-	if err != nil {
-		return nil, err
+	apple, appleRootsError := appleRoots(fs, roots[:len(paths)], normalizedOverlay)
+	if appleRootsError != nil {
+		return nil, appleRootsError
 	}
 	roots = append(roots, apple...)
 
 	// bundled.WrapFS lays the embedded lib.*.d.ts files over the source view, and cachedvfs memoizes
 	// the stats module resolution repeats.
 	fileSystem := cachedvfs.From(&appleFS{FS: &regexpLibraryFS{FS: &nodeLibraryFS{FS: bundled.WrapFS(fs)}}})
-	config := tsoptions.NewParsedCommandLine(compilerOptions(), roots, nil, currentDirectory, fileSystem.CaseSensitivity())
+	config := tsoptions.NewParsedCommandLine(
+		compilerOptions(),
+		roots,
+		nil,
+		currentDirectory,
+		fileSystem.CaseSensitivity(),
+	)
 	host := compiler.NewCachedFSCompilerHost(fileSystem, bundled.LibPath(), nil, nil, nil)
 	program := compiler.NewProgram(compiler.ProgramOptions{
 		Config:         config,
@@ -206,7 +220,13 @@ func firstProgram(paths []string, overlay map[string]string, display func(string
 	if program == nil {
 		return nil, errors.New("load: the compiler built no program")
 	}
-	return &programBuild{fs: fs, roots: roots, currentDirectory: currentDirectory, fileSystem: fileSystem, program: program}, nil
+	return &programBuild{
+		fs:               fs,
+		roots:            roots,
+		currentDirectory: currentDirectory,
+		fileSystem:       fileSystem,
+		program:          program,
+	}, nil
 }
 
 // Unchecked is the program Load builds from paths before it asks UsesNodeModules whether Node's declarations join it:
@@ -214,9 +234,9 @@ func firstProgram(paths []string, overlay map[string]string, display func(string
 // resolved but never checked, so a file the checker would refuse still has one. It is the generator's road to the
 // Node project's files (internal/load/projects/node/tsconfig.json), so that list and Load answer from one predicate.
 func Unchecked(paths []string) (*compiler.Program, error) {
-	first, err := firstProgram(paths, nil, nil)
-	if err != nil {
-		return nil, err
+	first, firstProgramError := firstProgram(paths, nil, nil)
+	if firstProgramError != nil {
+		return nil, firstProgramError
 	}
 	return first.program, nil
 }
@@ -295,7 +315,11 @@ func IsLibrary(sourceFile *ast.SourceFile) bool {
 var libraryPrefix = sync.OnceValue(func() string { return bundled.LibPath().AsString() })
 
 // rootFileName is the name the checker knows a source file by, refusing anything that isn't Adamic.
-func rootFileName(fs *sourceFS, currentDirectory tspath.RootedDirectoryPath, path string) (tspath.RootedFilePath, error) {
+func rootFileName(
+	fs *sourceFS,
+	currentDirectory tspath.RootedDirectoryPath,
+	path string,
+) (tspath.RootedFilePath, error) {
 	fileName := currentDirectory.ResolveFile(path)
 	switch filepath.Ext(fileName.AsString()) {
 	case ".ts":
@@ -308,7 +332,12 @@ func rootFileName(fs *sourceFS, currentDirectory tspath.RootedDirectoryPath, pat
 			return "", fmt.Errorf("load: no file at %s", path)
 		}
 		if fs.FS.FileExists(fileName.AppendSuffix(".ts")) {
-			return "", fmt.Errorf("load: %s and %s.ts both exist, and an import of %s could mean either; rename one", path, path, filepath.Base(path))
+			return "", fmt.Errorf(
+				"load: %s and %s.ts both exist, and an import of %s could mean either; rename one",
+				path,
+				path,
+				filepath.Base(path),
+			)
 		}
 		return fileName.AppendSuffix(".ts"), nil
 	}

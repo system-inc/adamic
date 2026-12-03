@@ -14,9 +14,11 @@ func TestOracleUncaughtExitStopsPendingTimers(test *testing.T) {
 	for _, name := range []string{"two_timers", "top_level", "promise_job"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/uncaught_exit", name+".mjs"))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/uncaught_exit", name+".mjs"),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			got := execute(
 				test,
@@ -50,9 +52,9 @@ func TestOracleUncaughtExitCodeMutantKeepsTimerAlive(test *testing.T) {
 	// Reads: internal/oracle/testdata/uncaught_exit/two_timers.mjs
 	directory := test.TempDir()
 	for _, name := range []string{"node.mjs", "adamic.mjs", "json_encode.mjs", "json_decode.mjs"} {
-		data, err := os.ReadFile(filepath.Join(repository, "oracle", name))
-		if err != nil {
-			test.Fatal(err)
+		data, readError := os.ReadFile(filepath.Join(repository, "oracle", name))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if name == "adamic.mjs" {
 			anchor := "process.stderr.write(`adamic: panic: ${message}\\n`);\n\tprocess.exit(70);\n});"
@@ -66,13 +68,15 @@ func TestOracleUncaughtExitCodeMutantKeepsTimerAlive(test *testing.T) {
 				1,
 			))
 		}
-		if err := os.WriteFile(filepath.Join(directory, name), data, 0600); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(directory, name), data, 0600); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/uncaught_exit/two_timers.mjs"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/uncaught_exit/two_timers.mjs"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	got := execute(test, "node", "--disable-warning=ExperimentalWarning", filepath.Join(directory, "node.mjs"), path)
 	if oracleUncaughtExitMatches(got) {

@@ -47,11 +47,11 @@ func TestFunctionSeenAsObjectStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/function_as_object", probe.name),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			node := run{stdout: []byte(probe.stdout)}
 			if probe.stdout != "" {
@@ -59,23 +59,23 @@ func TestFunctionSeenAsObjectStops(test *testing.T) {
 					test.Fatal("source Node: " + difference)
 				}
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if probe.refusal != "" {
-				if err == nil || strings.TrimPrefix(err.Error(), path) != probe.refusal {
-					test.Fatalf("want %q, got %v", probe.refusal, err)
+				if loweredError == nil || strings.TrimPrefix(loweredError.Error(), path) != probe.refusal {
+					test.Fatalf("want %q, got %v", probe.refusal, loweredError)
 				}
 				return
 			}
-			if probe.notThisStop && err != nil {
+			if probe.notThisStop && loweredError != nil {
 				// lib's Function may stop on a road of its own; it's never this one.
-				if strings.Contains(err.Error(), "an object type without a call signature") {
-					test.Fatalf("Function is a library's type, never this stop's: %v", err)
+				if strings.Contains(loweredError.Error(), "an object type without a call signature") {
+					test.Fatalf("Function is a library's type, never this stop's: %v", loweredError)
 				}
-				test.Log(err)
+				test.Log(loweredError)
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			sanitized, binary := nativelyUncached(test, program)
 			for backend, got := range map[string]run{

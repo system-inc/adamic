@@ -257,9 +257,9 @@ func TestMayShareAllocationCutsOnlyWhatTheCheckerRefuses(test *testing.T) {
 		"graph_regions_literals.a",
 		"graph_regions_coverage_maps.a",
 	} {
-		path, err := filepath.Abs(filepath.Join("../oracle/testdata", fixture))
-		if err != nil {
-			test.Fatal(err)
+		path, absolutePathError := filepath.Abs(filepath.Join("../oracle/testdata", fixture))
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
 		paths = append(paths, path)
 	}
@@ -299,16 +299,16 @@ func TestMayShareAllocationCutsOnlyWhatTheCheckerRefuses(test *testing.T) {
 	})
 	for _, path := range paths {
 		test.Run(filepath.Base(path), func(test *testing.T) {
-			loaded, err := load.Load([]string{path})
-			if err != nil {
-				test.Fatal(err)
+			loaded, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			entry := loaded.Files()[0]
 			check, release := loaded.Checker(context.Background(), entry)
 			test.Cleanup(release)
-			lowered, err := lowerChecked(loaded, check, entry, nil, false, false)
-			if err != nil {
-				test.Fatal(err)
+			lowered, lowerCheckedError := lowerChecked(loaded, check, entry, nil, false, false)
+			if lowerCheckedError != nil {
+				test.Fatal(lowerCheckedError)
 			}
 			f := lowered.cycleDiscovery(loaded.Files())
 			candidates := f.graphCandidates(loaded.Files())

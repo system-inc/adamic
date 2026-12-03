@@ -25,7 +25,10 @@ func (l *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool, error
 	if parenthesizedOptionalCallee(node) {
 		inner := ast.SkipParentheses(node.AsCallExpression().Expression)
 		if inner.Kind == ast.KindPropertyAccessExpression && (l.libraryMember(inner) || l.nodeFSEntryMethod(inner)) {
-			return nil, true, l.notYet(node, "a call of a parenthesized optional chain, whose parentheses end the chain")
+			return nil, true, l.notYet(
+				node,
+				"a call of a parenthesized optional chain, whose parentheses end the chain",
+			)
 		}
 	}
 	if optionalIntrinsicContinues(node) {
@@ -48,8 +51,8 @@ func (l *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool, error
 	if l.isOptionalJoin(node) {
 		return nil, false, nil
 	}
-	if value, handled, err := l.optionalMapGet(node); handled {
-		return value, true, err
+	if value, handled, optionalMapGetError := l.optionalMapGet(node); handled {
+		return value, true, optionalMapGetError
 	}
 	if callee == nil || (!l.libraryMember(callee) && !l.nodeFSEntryMethod(callee)) {
 		return nil, false, nil
@@ -70,7 +73,12 @@ func (l *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool, error
 		// The type check above leaves only the array after the nullish test.
 		bound = ir.Narrow{Value: read, To: ir.Array}
 	}
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: "optional_intrinsic_receiver", Type: receiver.Type(), Function: function, ExpressionAssigned: true})
+	l.result.Locals = append(l.result.Locals, ir.Local{
+		Name:               "optional_intrinsic_receiver",
+		Type:               receiver.Type(),
+		Function:           function,
+		ExpressionAssigned: true,
+	})
 	lowered, known, uses, err := func() (ir.Expression, bool, int, error) {
 		previousCall, previousBinding := l.optionalReceiverCall, l.optionalReceiverBinding
 		l.optionalReceiverCall = node
@@ -78,8 +86,8 @@ func (l *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool, error
 		defer func() {
 			l.optionalReceiverCall, l.optionalReceiverBinding = previousCall, previousBinding
 		}()
-		value, known, err := l.builtin(node)
-		return value, known, l.optionalReceiverBinding.uses, err
+		value, known, builtinError := l.builtin(node)
+		return value, known, l.optionalReceiverBinding.uses, builtinError
 	}()
 	if !known || err != nil {
 		return nil, known, err
@@ -94,7 +102,10 @@ func (l *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool, error
 		return nil, true, l.notYet(node, "an optional intrinsic that reads its receiver more than once")
 	}
 	body := []ir.Statement{ir.Declare{Local: local, Value: receiver}}
-	present := ir.Unary{Operator: ir.Not, Operand: ir.Binary{Operator: ir.Or, Left: ir.IsUndefined{Value: read}, Right: ir.IsNull{Value: read}}}
+	present := ir.Unary{
+		Operator: ir.Not,
+		Operand:  ir.Binary{Operator: ir.Or, Left: ir.IsUndefined{Value: read}, Right: ir.IsNull{Value: read}},
+	}
 	if lowered.Type() == 0 {
 		body = append(body, ir.If{Condition: present, Then: []ir.Statement{ir.Evaluate{Value: lowered}}})
 		return ir.Effects{Body: body, Result: ir.Undefined{}}, true, nil

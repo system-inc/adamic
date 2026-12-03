@@ -41,16 +41,16 @@ func viewedElementsLowering(program *load.Program, check *checker.Checker, cache
 // disposable lowering, as the census's latentPrepassModules does, so no lowering the test walks on holds an order.
 func viewedElementsProgram(test *testing.T, path string) (*load.Program, *checker.Checker, []*ast.SourceFile) {
 	test.Helper()
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
 	test.Cleanup(release)
-	modules, err := viewedElementsLowering(loaded, check, nil).moduleOrder(entry)
-	if err != nil {
-		test.Fatalf("moduleOrder: %v", err)
+	modules, moduleOrderError := viewedElementsLowering(loaded, check, nil).moduleOrder(entry)
+	if moduleOrderError != nil {
+		test.Fatalf("moduleOrder: %v", moduleOrderError)
 	}
 	return loaded, check, modules
 }
@@ -63,9 +63,9 @@ var viewedElementsPrograms = []struct {
 	stops bool
 }{
 	{"a cyclic program", func(test *testing.T) string {
-		absolute, err := filepath.Abs("../oracle/testdata/import_cycles/order/main.a")
-		if err != nil {
-			test.Fatal(err)
+		absolute, absolutePathError := filepath.Abs("../oracle/testdata/import_cycles/order/main.a")
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
 		return absolute
 	}, false},
@@ -151,8 +151,8 @@ func TestViewedElementsOfAnUnfreshLoweringLeaveTheCacheAlone(test *testing.T) {
 		{"an intersection being described", func(lowering *lowering) { lowering.intersectionViewDepth = 1 }},
 		{"an element key", func(lowering *lowering) { lowering.elementKey = &viewElementKey{} }},
 		{"a held module order", func(lowering *lowering) {
-			if _, err := lowering.moduleOrder(program.Files()[0]); err != nil {
-				test.Fatal(err)
+			if _, moduleOrderError := lowering.moduleOrder(program.Files()[0]); moduleOrderError != nil {
+				test.Fatal(moduleOrderError)
 			}
 		}},
 		{"an entries records memo", func(lowering *lowering) { lowering.entriesRecords = map[*ast.Node]bool{} }},

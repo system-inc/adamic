@@ -26,13 +26,13 @@ func TestHostModelledNeverCrossesTheRules(test *testing.T) {
 	} {
 		test.Run(one.name, func(test *testing.T) {
 			test.Parallel()
-			source, err := os.ReadFile(filepath.Join("testdata/commonjs_reasons", one.name+".ts"))
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile(filepath.Join("testdata/commonjs_reasons", one.name+".ts"))
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			program, err := lowerSourceAs(test, string(source), ".ts")
-			if err != nil {
-				test.Fatal(err)
+			program, lowerSourceAsError := lowerSourceAs(test, string(source), ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			dump := fmt.Sprintf("%#v", program)
 			if held := strings.Count(dump, one.holds); held != 1 {
@@ -59,15 +59,16 @@ func TestHostModelledNeverLaundersNoAny(test *testing.T) {
 	} {
 		test.Run(one.name, func(test *testing.T) {
 			test.Parallel()
-			source, err := os.ReadFile(filepath.Join("testdata/commonjs_reasons", one.name+".ts"))
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile(filepath.Join("testdata/commonjs_reasons", one.name+".ts"))
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			_, err = lowerSourceAs(test, string(source), ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, string(source), ".ts")
 			var refused *Refused
 			var pending *NotYet
-			if !errors.As(err, &refused) && !errors.As(err, &pending) || !strings.Contains(err.Error(), one.want) {
-				test.Fatalf("want a stop with %q, got %v", one.want, err)
+			if !errors.As(lowerSourceAsError, &refused) && !errors.As(lowerSourceAsError, &pending) ||
+				!strings.Contains(lowerSourceAsError.Error(), one.want) {
+				test.Fatalf("want a stop with %q, got %v", one.want, lowerSourceAsError)
 			}
 		})
 	}
@@ -78,14 +79,14 @@ func TestHostModelledNeverLaundersNoAny(test *testing.T) {
 // counted require is related to its typed slot like any other member typed any.
 func TestHostModelledNeverJudgesACountedMember(test *testing.T) {
 	test.Parallel()
-	source, err := os.ReadFile(filepath.Join("testdata/commonjs_reasons", "fs-return.ts"))
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile(filepath.Join("testdata/commonjs_reasons", "fs-return.ts"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	path := writeAgreementSource(test, "main.ts", string(source))
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	var file *ast.SourceFile
 	for _, candidate := range program.Files() {
@@ -99,8 +100,10 @@ func TestHostModelledNeverJudgesACountedMember(test *testing.T) {
 	checked, release := program.Checker(context.Background(), file)
 	defer release()
 	l := &lowering{checker: checked, program: program}
-	if err := l.refuse(file); err == nil || !strings.Contains(err.Error(), "node:module.require") {
-		test.Fatalf("want the require's own reason, got %v", err)
+	if refuseError := l.refuse(
+		file,
+	); refuseError == nil || !strings.Contains(refuseError.Error(), "node:module.require") {
+		test.Fatalf("want the require's own reason, got %v", refuseError)
 	}
 	var pending *NotYet
 	if !errors.As(l.refusal.deferred, &pending) ||

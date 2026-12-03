@@ -30,16 +30,16 @@ func suspensionProgram(test *testing.T, source string) *ir.Program {
 func suspensionProgramAs(test *testing.T, source, name string) *ir.Program {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), name)
-	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.Lower(context.Background(), loaded)
-	if err != nil {
-		test.Fatal(err)
+	program, lowerError := lower.Lower(context.Background(), loaded)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
 	return program
 }
@@ -49,18 +49,18 @@ func suspensionProgramAs(test *testing.T, source, name string) *ir.Program {
 func suspensionRun(test *testing.T, program *ir.Program, want string) {
 	test.Helper()
 	binary := filepath.Join(test.TempDir(), "native")
-	if err := Build(C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(C(program), binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	command := exec.Command(binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
 	var out, errs bytes.Buffer
 	command.Stdout, command.Stderr = &out, &errs
-	err := command.Run()
-	if err != nil || out.String() != want || errs.Len() != 0 {
+	runError := command.Run()
+	if runError != nil || out.String() != want || errs.Len() != 0 {
 		test.Fatalf(
 			"native: %v, stdout %q, stderr %q; want exit 0 and %q, as Node prints",
-			err,
+			runError,
 			out.String(),
 			errs.String(),
 			want,
@@ -386,7 +386,7 @@ console.log(String(await later(1)));
 func TestFreshFunctionCannotHandItsAllocationToASuspendingCallee(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "main.a")
-	if err := os.WriteFile(path, []byte(`interface P {
+	if writeError := os.WriteFile(path, []byte(`interface P {
     readonly x: number;
 }
 interface Box {
@@ -409,15 +409,15 @@ function weighBox(b: Box): number {
     return weight;
 }
 console.log(String(weighBox(holder(4))));
-`), 0o644); err != nil {
-		test.Fatal(err)
+`), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	_, err = lower.Lower(context.Background(), loaded)
-	if err == nil || !strings.Contains(err.Error(), "a promise not awaited in the same function") {
-		test.Fatalf("want lowering's stop for a promise holder neither awaits nor returns, got %v", err)
+	_, lowerError := lower.Lower(context.Background(), loaded)
+	if lowerError == nil || !strings.Contains(lowerError.Error(), "a promise not awaited in the same function") {
+		test.Fatalf("want lowering's stop for a promise holder neither awaits nor returns, got %v", lowerError)
 	}
 }

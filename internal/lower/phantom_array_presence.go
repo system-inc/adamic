@@ -49,8 +49,12 @@ func (l *lowering) phantomPresenceRefusal(node *ast.Node) error {
 		if ast.IsAssignmentOperator(binary.OperatorToken.Kind) {
 			target := ast.SkipParentheses(binary.Left)
 			if binary.OperatorToken.Kind == ast.KindEqualsToken && target.Kind == ast.KindObjectLiteralExpression {
-				if err := l.phantomObjectAssignmentRead(target, binary.Right, l.checker.GetTypeAtLocation(binary.Right)); err != nil {
-					return err
+				if phantomObjectAssignmentReadError := l.phantomObjectAssignmentRead(
+					target,
+					binary.Right,
+					l.checker.GetTypeAtLocation(binary.Right),
+				); phantomObjectAssignmentReadError != nil {
+					return phantomObjectAssignmentReadError
 				}
 			}
 			return l.phantomPresenceWrite(node, target)
@@ -58,10 +62,17 @@ func (l *lowering) phantomPresenceRefusal(node *ast.Node) error {
 	case ast.KindPropertyAccessExpression:
 		if l.isExpression(node) && !ast.IsAssignmentTarget(node) {
 			access := node.AsPropertyAccessExpression()
-			return l.phantomObjectRead(node, access.Expression, l.checker.GetTypeAtLocation(access.Expression), access.Name().Text())
+			return l.phantomObjectRead(
+				node,
+				access.Expression,
+				l.checker.GetTypeAtLocation(access.Expression),
+				access.Name().Text(),
+			)
 		}
 	case ast.KindBindingElement:
-		if node.Parent != nil && node.Parent.Kind == ast.KindObjectBindingPattern && node.AsBindingElement().DotDotDotToken == nil {
+		if node.Parent != nil &&
+			node.Parent.Kind == ast.KindObjectBindingPattern &&
+			node.AsBindingElement().DotDotDotToken == nil {
 			name := node.AsBindingElement().PropertyName
 			if name == nil {
 				name = node.Name()
@@ -75,7 +86,9 @@ func (l *lowering) phantomPresenceRefusal(node *ast.Node) error {
 			if declaration != nil && declaration.Kind == ast.KindVariableDeclaration {
 				origin = declaration.Initializer()
 			}
-			if name != nil && (name.Kind == ast.KindIdentifier || name.Kind == ast.KindStringLiteral || name.Kind == ast.KindNumericLiteral) {
+			if name != nil && (name.Kind == ast.KindIdentifier ||
+				name.Kind == ast.KindStringLiteral ||
+				name.Kind == ast.KindNumericLiteral) {
 				return l.phantomObjectRead(node, origin, l.checker.GetTypeAtLocation(node.Parent), name.Text())
 			}
 		}
@@ -93,20 +106,33 @@ func (l *lowering) phantomPresenceRefusal(node *ast.Node) error {
 		switch {
 		case l.isLibraryGlobal(access.Expression, "Object") && name == "hasOwn" && len(arguments) == 2:
 			return l.phantomPresenceKeyed(node, arguments[0], arguments[1], "Object.hasOwn")
-		case l.isLibraryGlobal(access.Expression, "Object") && (name == "keys" || name == "values" || name == "entries" || name == "getOwnPropertyNames" || name == "assign"):
+		case l.isLibraryGlobal(access.Expression, "Object") && (name == "keys" ||
+			name == "values" ||
+			name == "entries" ||
+			name == "getOwnPropertyNames" ||
+			name == "assign"):
 			for _, argument := range arguments {
-				if err := l.phantomPresenceWhole(node, argument, "Object."+name); err != nil {
-					return err
+				if phantomPresenceWholeError := l.phantomPresenceWhole(
+					node,
+					argument,
+					"Object."+name,
+				); phantomPresenceWholeError != nil {
+					return phantomPresenceWholeError
 				}
 			}
 		case l.isLibraryGlobal(access.Expression, "JSON") && name == "stringify" && len(arguments) > 0:
 			return l.phantomPresenceWhole(node, arguments[0], "JSON.stringify")
-		case l.holdsArrayBrand(access.Expression) && !l.arrayOwnMember(callee) && slices.ContainsFunc(arguments, l.propertyKeyArgument):
+		case l.holdsArrayBrand(access.Expression) &&
+			!l.arrayOwnMember(callee) &&
+			slices.ContainsFunc(arguments, l.propertyKeyArgument):
 			return l.phantomPresenceWhole(node, access.Expression, name)
 		case l.objectPrototypeKeyMember(callee) && len(arguments) > 0:
 			// Object keys include numbers. The array road above deliberately
 			// keeps its element-key exception, so select only object brands here.
-			brand, _ := l.phantomBrandMatching(l.checker.GetTypeAtLocation(access.Expression), func(base *checker.Type, members []string) bool { return !l.phantomArrayBase(base, members) })
+			brand, _ := l.phantomBrandMatching(
+				l.checker.GetTypeAtLocation(access.Expression),
+				func(base *checker.Type, members []string) bool { return !l.phantomArrayBase(base, members) },
+			)
 			if brand != nil {
 				return l.phantomPresenceKeyed(node, access.Expression, arguments[0], name)
 			}
@@ -127,7 +153,10 @@ func (l *lowering) phantomBrandIn(t *checker.Type) (*checker.Type, []string) {
 
 // A keyed observation must find the arm that owns its key, rather than let an
 // earlier brand with another name hide it. Array methods select array bases only.
-func (l *lowering) phantomBrandMatching(t *checker.Type, match func(*checker.Type, []string) bool) (*checker.Type, []string) {
+func (l *lowering) phantomBrandMatching(
+	t *checker.Type,
+	match func(*checker.Type, []string) bool,
+) (*checker.Type, []string) {
 	var arms []*checker.Type
 	var add func(t *checker.Type, depth int)
 	add = func(t *checker.Type, depth int) {
@@ -155,10 +184,15 @@ func (l *lowering) phantomBrandMatching(t *checker.Type, match func(*checker.Typ
 			base, members = next, append(slices.Clip(members), more...)
 		}
 		// Nominal classes keep real fields, as brandedMembership also requires.
-		supertype := arm.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) != 0 && !isClassInstance(arm) && l.brandedSupertype(arm)
+		supertype := arm.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) != 0 &&
+			!isClassInstance(arm) &&
+			l.brandedSupertype(arm)
 		if supertype {
 			for _, property := range l.checker.GetPropertiesOfType(arm) {
-				if property.Flags&ast.SymbolFlagsOptional == 0 && !checker.IsKnownSymbol(property) && phantomField(l.checker.GetTypeOfSymbol(property)) && !slices.Contains(members, property.Name) {
+				if property.Flags&ast.SymbolFlagsOptional == 0 &&
+					!checker.IsKnownSymbol(property) &&
+					phantomField(l.checker.GetTypeOfSymbol(property)) &&
+					!slices.Contains(members, property.Name) {
 					members = append(members, property.Name)
 				}
 			}
@@ -178,7 +212,9 @@ func (l *lowering) phantomPresenceKeyed(node, value, key *ast.Node, road string)
 		return nil
 	}
 	var match func(*checker.Type, []string) bool
-	literal := key.Kind == ast.KindStringLiteral || key.Kind == ast.KindNoSubstitutionTemplateLiteral || key.Kind == ast.KindNumericLiteral
+	literal := key.Kind == ast.KindStringLiteral ||
+		key.Kind == ast.KindNoSubstitutionTemplateLiteral ||
+		key.Kind == ast.KindNumericLiteral
 	if literal {
 		match = func(_ *checker.Type, members []string) bool { return slices.Contains(members, key.Text()) }
 	}
@@ -203,15 +239,27 @@ func (l *lowering) phantomObjectAssignmentRead(pattern, origin *ast.Node, receiv
 			continue
 		}
 		name := property.Name()
-		if name == nil || (name.Kind != ast.KindIdentifier && name.Kind != ast.KindStringLiteral && name.Kind != ast.KindNumericLiteral) {
+		if name == nil || (name.Kind != ast.KindIdentifier &&
+			name.Kind != ast.KindStringLiteral &&
+			name.Kind != ast.KindNumericLiteral) {
 			continue
 		}
-		if err := l.phantomObjectRead(property, origin, receiver, name.Text()); err != nil {
-			return err
+		if phantomObjectReadError := l.phantomObjectRead(
+			property,
+			origin,
+			receiver,
+			name.Text(),
+		); phantomObjectReadError != nil {
+			return phantomObjectReadError
 		}
-		if property.Kind == ast.KindPropertyAssignment && property.Initializer().Kind == ast.KindObjectLiteralExpression {
-			if err := l.phantomObjectAssignmentRead(property.Initializer(), nil, l.checker.GetTypeOfPropertyOfType(receiver, name.Text())); err != nil {
-				return err
+		if property.Kind == ast.KindPropertyAssignment &&
+			property.Initializer().Kind == ast.KindObjectLiteralExpression {
+			if phantomObjectAssignmentReadError := l.phantomObjectAssignmentRead(
+				property.Initializer(),
+				nil,
+				l.checker.GetTypeOfPropertyOfType(receiver, name.Text()),
+			); phantomObjectAssignmentReadError != nil {
+				return phantomObjectAssignmentReadError
 			}
 		}
 	}
@@ -230,7 +278,10 @@ func (l *lowering) phantomObjectRead(node, origin *ast.Node, receiver *checker.T
 	}
 	// An optional read already maps an absent member to undefined. A literal
 	// explicitly carrying the field already has the storage its read requires.
-	if member := l.checker.GetPropertyOfType(receiver, field); member != nil && member.Flags&ast.SymbolFlagsOptional != 0 {
+	if member := l.checker.GetPropertyOfType(
+		receiver,
+		field,
+	); member != nil && member.Flags&ast.SymbolFlagsOptional != 0 {
 		return nil
 	}
 	if origin != nil && l.literalReceiverGivesField(origin, field) {
@@ -255,7 +306,10 @@ func (l *lowering) phantomPresenceWrite(node, target *ast.Node) error {
 	switch target.Kind {
 	case ast.KindPropertyAccessExpression:
 		access := target.AsPropertyAccessExpression()
-		brand, _ := l.phantomBrandMatching(l.checker.GetTypeAtLocation(access.Expression), func(_ *checker.Type, members []string) bool { return slices.Contains(members, access.Name().Text()) })
+		brand, _ := l.phantomBrandMatching(
+			l.checker.GetTypeAtLocation(access.Expression),
+			func(_ *checker.Type, members []string) bool { return slices.Contains(members, access.Name().Text()) },
+		)
 		if brand == nil {
 			return nil
 		}
@@ -263,11 +317,19 @@ func (l *lowering) phantomPresenceWrite(node, target *ast.Node) error {
 	case ast.KindElementAccessExpression:
 		access := target.AsElementAccessExpression()
 		key := ast.SkipParentheses(access.ArgumentExpression)
-		if key.Kind != ast.KindStringLiteral && key.Kind != ast.KindNoSubstitutionTemplateLiteral && key.Kind != ast.KindNumericLiteral && l.checker.GetTypeAtLocation(key).Flags()&checker.TypeFlagsNumberLike != 0 {
+		if key.Kind != ast.KindStringLiteral &&
+			key.Kind != ast.KindNoSubstitutionTemplateLiteral &&
+			key.Kind != ast.KindNumericLiteral &&
+			l.checker.GetTypeAtLocation(key).Flags()&checker.TypeFlagsNumberLike != 0 {
 			// An array's numeric write is an element's. An object brand may name
 			// a numeric phantom member, so that exception cannot apply to it.
-			brand, members := l.phantomBrandMatching(l.checker.GetTypeAtLocation(access.Expression), func(base *checker.Type, members []string) bool {
-				return !l.phantomArrayBase(base, members) && slices.ContainsFunc(members, func(name string) bool { _, err := strconv.ParseFloat(name, 64); return err == nil })
+			brand, members := l.phantomBrandMatching(l.checker.GetTypeAtLocation(
+				access.Expression,
+			), func(base *checker.Type, members []string) bool {
+				return !l.phantomArrayBase(base, members) && slices.ContainsFunc(
+					members,
+					func(name string) bool { _, parseError := strconv.ParseFloat(name, 64); return parseError == nil },
+				)
 			})
 			if brand == nil {
 				return nil
@@ -285,7 +347,13 @@ func (l *lowering) phantomPresenceRefused(node *ast.Node, brand *checker.Type, m
 	if array, _ := l.phantomBrandMatching(brand, l.phantomArrayBase); array != nil {
 		fix = "a phantom brand is never present at run time, so test or copy the value as its base array (`readonly T[]`), or test the other arm's own field (rulings.md:31)"
 	}
-	return &Refused{Where: l.program.Where(node), What: "an observation of " + l.checker.TypeToString(brand) + "'s phantom member " + strings.Join(members, ", ") + " (" + road + ")", Fix: fix}
+	return &Refused{Where: l.program.Where(node), What: "an observation of " +
+		l.checker.TypeToString(brand) +
+		"'s phantom member " +
+		strings.Join(members, ", ") +
+		" (" +
+		road +
+		")", Fix: fix}
 }
 
 // arrayOwnMember is whether a method call's member is declared by Array or ReadonlyArray itself, the base a
@@ -306,7 +374,10 @@ func (l *lowering) arrayOwnMember(callee *ast.Node) bool {
 		}
 		for _, declaration := range root.Declarations {
 			owner := declaration.Parent
-			if !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) || owner == nil || owner.Kind != ast.KindInterfaceDeclaration || (owner.Name().Text() != "Array" && owner.Name().Text() != "ReadonlyArray") {
+			if !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) ||
+				owner == nil ||
+				owner.Kind != ast.KindInterfaceDeclaration ||
+				(owner.Name().Text() != "Array" && owner.Name().Text() != "ReadonlyArray") {
 				return false
 			}
 		}
@@ -354,7 +425,10 @@ func (l *lowering) objectPrototypeKeyMember(callee *ast.Node) bool {
 		}
 		for _, declaration := range root.Declarations {
 			owner := declaration.Parent
-			if !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) || owner == nil || owner.Kind != ast.KindInterfaceDeclaration || owner.Name().Text() != "Object" {
+			if !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) ||
+				owner == nil ||
+				owner.Kind != ast.KindInterfaceDeclaration ||
+				owner.Name().Text() != "Object" {
 				return false
 			}
 		}

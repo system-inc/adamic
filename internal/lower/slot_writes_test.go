@@ -47,10 +47,10 @@ func judgeSlotWrites(test *testing.T, extension string, rows []slotWriteRow) {
 				}
 				return
 			}
-			_, err := lowerSourceAs(test, row.source, extension)
+			_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
 			var notYet *NotYet
-			if !errors.As(err, &notYet) {
-				test.Fatalf("want NotYet %q at the write, got %v", row.want, err)
+			if !errors.As(lowerSourceAsError, &notYet) {
+				test.Fatalf("want NotYet %q at the write, got %v", row.want, lowerSourceAsError)
 			}
 			if notYet.What != row.want {
 				test.Fatalf("want NotYet %q, got %q", row.want, notYet.What)
@@ -235,11 +235,11 @@ func TestSlotWritesHoldTheFieldsType(test *testing.T) {
 			test.Parallel()
 			test.Run("count built undefined", func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, counted, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, counted, extension)
 				var refused *Refused
 				const want = "a value of type { count: undefined; } seen as Counted, which can write number | undefined where undefined is read"
-				if !errors.As(err, &refused) || !strings.Contains(err.Error(), want) {
-					test.Fatalf("want invariance's refusal %q, got %v", want, err)
+				if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(lowerSourceAsError.Error(), want) {
+					test.Fatalf("want invariance's refusal %q, got %v", want, lowerSourceAsError)
 				}
 			})
 			rows := []slotWriteRow{{"next built undefined at its context", holder, "", "object 1 undefined\n"}}
@@ -334,9 +334,9 @@ var (
 // literal left out.
 func TestSlotWritesHaveOneJudgment(test *testing.T) {
 	test.Parallel()
-	entries, err := os.ReadDir(".")
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(".")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	files := token.NewFileSet()
 	calls := map[string]map[string]bool{}
@@ -347,9 +347,9 @@ func TestSlotWritesHaveOneJudgment(test *testing.T) {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(files, entry.Name(), nil, 0)
-		if err != nil {
-			test.Fatal(err)
+		file, parseFileError := parser.ParseFile(files, entry.Name(), nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		for _, declaration := range file.Decls {
 			function, isFunction := declaration.(*goast.FuncDecl)

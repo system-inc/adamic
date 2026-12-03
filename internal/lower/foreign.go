@@ -69,7 +69,9 @@ type foreignSource struct {
 
 // isForeign reports whether a symbol is declared in one of Apple's binding files.
 func isForeign(symbol *ast.Symbol) bool {
-	return symbol != nil && len(symbol.Declarations) > 0 && load.IsApple(ast.GetSourceFileOfNode(symbol.Declarations[0]))
+	return symbol != nil &&
+		len(symbol.Declarations) > 0 &&
+		load.IsApple(ast.GetSourceFileOfNode(symbol.Declarations[0]))
 }
 
 // foreignTags reads a declaration's @objc tags.
@@ -83,9 +85,14 @@ func (l *lowering) foreignTags(declaration *ast.Node) ([]foreignTag, error) {
 			if !strings.HasPrefix(line, "@objc ") {
 				continue
 			}
-			tag, err := parseForeignTag(strings.TrimPrefix(line, "@objc "))
-			if err != nil {
-				return nil, fmt.Errorf("lower: %s: the binding's tag %q: %w", l.program.Where(declaration), line, err)
+			tag, parseForeignTagError := parseForeignTag(strings.TrimPrefix(line, "@objc "))
+			if parseForeignTagError != nil {
+				return nil, fmt.Errorf(
+					"lower: %s: the binding's tag %q: %w",
+					l.program.Where(declaration),
+					line,
+					parseForeignTagError,
+				)
 			}
 			tags = append(tags, tag)
 		}
@@ -118,9 +125,9 @@ func parseForeignTag(text string) (foreignTag, error) {
 		if len(words) != 1 {
 			return tag, errors.New("a setter takes one type")
 		}
-		native, err := parseNativeType(words[0])
-		if err != nil {
-			return tag, err
+		native, parseNativeTypeError := parseNativeType(words[0])
+		if parseNativeTypeError != nil {
+			return tag, parseNativeTypeError
 		}
 		tag.arguments = []foreignSource{{position: 0, native: native}}
 		tag.returns = ir.NativeType{Kind: ir.NativeVoid}
@@ -131,9 +138,9 @@ func parseForeignTag(text string) (foreignTag, error) {
 	}
 	for index := 0; index < len(words); index++ {
 		if words[index] != "->" {
-			source, err := parseForeignSource(words[index])
-			if err != nil {
-				return tag, err
+			source, parseForeignSourceError := parseForeignSource(words[index])
+			if parseForeignSourceError != nil {
+				return tag, parseForeignSourceError
 			}
 			tag.arguments = append(tag.arguments, source)
 			continue
@@ -145,9 +152,9 @@ func parseForeignTag(text string) (foreignTag, error) {
 		if len(rest) != 1 {
 			return tag, errors.New("-> takes one result type")
 		}
-		native, err := parseNativeType(rest[0])
-		if err != nil {
-			return tag, err
+		native, parseNativeTypeError := parseNativeType(rest[0])
+		if parseNativeTypeError != nil {
+			return tag, parseNativeTypeError
 		}
 		tag.returns = native
 		return tag, nil
@@ -170,9 +177,9 @@ func parseForeignSource(text string) (foreignSource, error) {
 	} else {
 		typeText, source.value, _ = strings.Cut(typeText, "=")
 	}
-	native, err := parseNativeType(typeText)
-	if err != nil {
-		return source, err
+	native, parseNativeTypeError := parseNativeType(typeText)
+	if parseNativeTypeError != nil {
+		return source, parseNativeTypeError
 	}
 	source.native = native
 	switch place {
@@ -184,14 +191,18 @@ func parseForeignSource(text string) (foreignSource, error) {
 		return source, nil
 	}
 	if number, isConstant := strings.CutPrefix(place, "const("); isConstant {
-		if _, err := strconv.ParseFloat(strings.TrimSuffix(number, ")"), 64); err != nil || !strings.HasSuffix(number, ")") {
+		if _, parseError := strconv.ParseFloat(
+			strings.TrimSuffix(number, ")"),
+			64,
+		); parseError != nil || !strings.HasSuffix(number, ")") {
 			return source, fmt.Errorf("argument %s: const takes a number", text)
 		}
 		source.value = strings.TrimSuffix(number, ")")
 		return source, nil
 	}
 	position, field, hasField := strings.Cut(place, ".")
-	if source.position, err = strconv.Atoi(position); err != nil || source.position < 0 {
+	var parseError error
+	if source.position, parseError = strconv.Atoi(position); parseError != nil || source.position < 0 {
 		return source, fmt.Errorf("argument %s names no position", text)
 	}
 	if hasField {
@@ -211,9 +222,9 @@ func parseNativeType(text string) (ir.NativeType, error) {
 			if members == "" {
 				break
 			}
-			parameter, err := parseNativeType(member)
-			if err != nil {
-				return native, fmt.Errorf("%s: %w", text, err)
+			parameter, parseNativeTypeError := parseNativeType(member)
+			if parseNativeTypeError != nil {
+				return native, fmt.Errorf("%s: %w", text, parseNativeTypeError)
 			}
 			switch parameter.Kind {
 			case ir.NativeVoid, ir.NativeAction, ir.NativeBlock, ir.NativeRectangle, ir.NativeEnumeration, ir.NativeOptions:
@@ -233,14 +244,14 @@ func parseNativeType(text string) (ir.NativeType, error) {
 		}
 		for _, member := range strings.Split(members, ",") {
 			memberName, valueText, found := strings.Cut(member, "=")
-			value, err := strconv.ParseInt(valueText, 0, 64)
+			value, parseError := strconv.ParseInt(valueText, 0, 64)
 			if native.Kind == ir.NativeOptions {
 				// Option bits are unsigned and may reach bit 63; the bridge carries them in a long.
 				var bits uint64
-				bits, err = strconv.ParseUint(valueText, 0, 64)
+				bits, parseError = strconv.ParseUint(valueText, 0, 64)
 				value = int64(bits)
 			}
-			if !found || err != nil {
+			if !found || parseError != nil {
 				return native, fmt.Errorf("%s: member %s has no integer value", text, member)
 			}
 			native.Names = append(native.Names, memberName)
@@ -249,9 +260,18 @@ func parseNativeType(text string) (ir.NativeType, error) {
 		return native, nil
 	}
 	kinds := map[string]ir.NativeKind{
-		"void": ir.NativeVoid, "double": ir.NativeDouble, "integer": ir.NativeInteger, "unsigned": ir.NativeUnsigned,
-		"boolean": ir.NativeBoolean, "string": ir.NativeString, "string?": ir.NativeString, "object": ir.NativeObject, "object?": ir.NativeObject,
-		"rectangle": ir.NativeRectangle, "action": ir.NativeAction, "objects": ir.NativeObjects,
+		"void":      ir.NativeVoid,
+		"double":    ir.NativeDouble,
+		"integer":   ir.NativeInteger,
+		"unsigned":  ir.NativeUnsigned,
+		"boolean":   ir.NativeBoolean,
+		"string":    ir.NativeString,
+		"string?":   ir.NativeString,
+		"object":    ir.NativeObject,
+		"object?":   ir.NativeObject,
+		"rectangle": ir.NativeRectangle,
+		"action":    ir.NativeAction,
+		"objects":   ir.NativeObjects,
 	}
 	kind, isKind := kinds[text]
 	if !isKind {
@@ -282,9 +302,9 @@ func adamicType(native ir.NativeType) ir.Type {
 
 // foreignTag finds a declaration's tag of a kind.
 func (l *lowering) foreignTag(node *ast.Node, declaration *ast.Node, kinds ...string) (foreignTag, error) {
-	tags, err := l.foreignTags(declaration)
-	if err != nil {
-		return foreignTag{}, err
+	tags, foreignTagsError := l.foreignTags(declaration)
+	if foreignTagsError != nil {
+		return foreignTag{}, foreignTagsError
 	}
 	for _, tag := range tags {
 		for _, kind := range kinds {
@@ -293,7 +313,10 @@ func (l *lowering) foreignTag(node *ast.Node, declaration *ast.Node, kinds ...st
 			}
 		}
 	}
-	return foreignTag{}, l.notYet(node, "an Apple declaration whose binding has no @objc "+strings.Join(kinds, " or ")+" tag")
+	return foreignTag{}, l.notYet(
+		node,
+		"an Apple declaration whose binding has no @objc "+strings.Join(kinds, " or ")+" tag",
+	)
 }
 
 // resolvedDeclaration is the overload the checker chose for a call, each overload carrying its own
@@ -311,9 +334,9 @@ func (l *lowering) foreignClass(node *ast.Node, symbol *ast.Symbol) (string, err
 		if declaration.Kind != ast.KindClassDeclaration {
 			continue
 		}
-		tag, err := l.foreignTag(node, declaration, "class")
-		if err != nil {
-			return "", err
+		tag, foreignTagError := l.foreignTag(node, declaration, "class")
+		if foreignTagError != nil {
+			return "", foreignTagError
 		}
 		return tag.selector, nil
 	}
@@ -325,12 +348,12 @@ func (l *lowering) foreignClass(node *ast.Node, symbol *ast.Symbol) (string, err
 func (l *lowering) foreignCall(node *ast.Node) (ir.Expression, bool, error) {
 	callee := ast.SkipParentheses(node.AsCallExpression().Expression)
 	if ast.IsIdentifier(callee) && isForeign(l.symbol(callee)) {
-		tag, err := l.foreignTag(node, l.resolvedDeclaration(node, l.symbol(callee)), "function", "send")
-		if err != nil {
-			return nil, true, err
+		tag, foreignTagError := l.foreignTag(node, l.resolvedDeclaration(node, l.symbol(callee)), "function", "send")
+		if foreignTagError != nil {
+			return nil, true, foreignTagError
 		}
-		value, err := l.foreignSend(node, tag, nil, node.AsCallExpression().Arguments.Nodes)
-		return value, true, err
+		value, foreignSendError := l.foreignSend(node, tag, nil, node.AsCallExpression().Arguments.Nodes)
+		return value, true, foreignSendError
 	}
 	if callee.Kind != ast.KindPropertyAccessExpression {
 		return nil, false, nil
@@ -342,13 +365,20 @@ func (l *lowering) foreignCall(node *ast.Node) (ir.Expression, bool, error) {
 	if node.Flags&ast.NodeFlagsOptionalChain != 0 {
 		return nil, true, l.notYet(node, "an optional call of an Apple method")
 	}
-	tag, err := l.foreignTag(node, l.resolvedDeclaration(node, method), "method", "static", "function", "alloc")
-	if err != nil {
-		return nil, true, err
+	tag, foreignTagError := l.foreignTag(
+		node,
+		l.resolvedDeclaration(node, method),
+		"method",
+		"static",
+		"function",
+		"alloc",
+	)
+	if foreignTagError != nil {
+		return nil, true, foreignTagError
 	}
 	receiver := callee.AsPropertyAccessExpression().Expression
-	value, err := l.foreignSend(node, tag, receiver, node.AsCallExpression().Arguments.Nodes)
-	return value, true, err
+	value, foreignSendError := l.foreignSend(node, tag, receiver, node.AsCallExpression().Arguments.Nodes)
+	return value, true, foreignSendError
 }
 
 // foreignProperty lowers a read of a property declared in a binding file, through its getter.
@@ -360,12 +390,12 @@ func (l *lowering) foreignProperty(node *ast.Node) (ir.Expression, bool, error) 
 	if node.Flags&ast.NodeFlagsOptionalChain != 0 {
 		return nil, true, l.notYet(node, "an optional read of an Apple property")
 	}
-	tag, err := l.foreignTag(node, property.Declarations[0], "get", "function")
-	if err != nil {
-		return nil, true, err
+	tag, foreignTagError := l.foreignTag(node, property.Declarations[0], "get", "function")
+	if foreignTagError != nil {
+		return nil, true, foreignTagError
 	}
-	value, err := l.foreignSend(node, tag, node.AsPropertyAccessExpression().Expression, nil)
-	return value, true, err
+	value, foreignSendError := l.foreignSend(node, tag, node.AsPropertyAccessExpression().Expression, nil)
+	return value, true, foreignSendError
 }
 
 // foreignSetProperty lowers object.name = value for a property declared in a binding file, through
@@ -375,13 +405,18 @@ func (l *lowering) foreignSetProperty(target *ast.Node, valueNode *ast.Node) ([]
 	if !isForeign(property) {
 		return nil, false, nil
 	}
-	tag, err := l.foreignTag(target, property.Declarations[0], "set")
-	if err != nil {
-		return nil, true, err
+	tag, foreignTagError := l.foreignTag(target, property.Declarations[0], "set")
+	if foreignTagError != nil {
+		return nil, true, foreignTagError
 	}
-	value, err := l.foreignSend(target, tag, target.AsPropertyAccessExpression().Expression, []*ast.Node{valueNode})
-	if err != nil {
-		return nil, true, err
+	value, foreignSendError := l.foreignSend(
+		target,
+		tag,
+		target.AsPropertyAccessExpression().Expression,
+		[]*ast.Node{valueNode},
+	)
+	if foreignSendError != nil {
+		return nil, true, foreignSendError
 	}
 	return []ir.Statement{ir.Evaluate{Value: value}}, true, nil
 }
@@ -406,22 +441,27 @@ func (l *lowering) foreignNew(node *ast.Node) (ir.Expression, bool, error) {
 	if signature == nil || signature.Declaration() == nil || signature.Declaration().Kind != ast.KindConstructor {
 		return nil, true, l.notYet(node, "an Apple class constructed without a declared constructor")
 	}
-	tag, err := l.foreignTag(node, signature.Declaration(), "init", "static")
-	if err != nil {
-		return nil, true, err
+	tag, foreignTagError := l.foreignTag(node, signature.Declaration(), "init", "static")
+	if foreignTagError != nil {
+		return nil, true, foreignTagError
 	}
 	arguments := []*ast.Node{}
 	if created.Arguments != nil {
 		arguments = created.Arguments.Nodes
 	}
-	value, err := l.foreignSend(node, tag, created.Expression, arguments)
-	return value, true, err
+	value, foreignSendError := l.foreignSend(node, tag, created.Expression, arguments)
+	return value, true, foreignSendError
 }
 
 // foreignSend lowers one message: receiver is the object or the class it's sent to, and arguments
 // the call's, evaluated in the order they're written, an options object's fields in the order the
 // literal writes them.
-func (l *lowering) foreignSend(node *ast.Node, tag foreignTag, receiver *ast.Node, arguments []*ast.Node) (ir.Expression, error) {
+func (l *lowering) foreignSend(
+	node *ast.Node,
+	tag foreignTag,
+	receiver *ast.Node,
+	arguments []*ast.Node,
+) (ir.Expression, error) {
 	foreign := &ir.Foreign{Selector: tag.selector, Returns: tag.returns}
 	values := []ir.Expression{}
 	types := []ir.Type{}
@@ -438,12 +478,15 @@ func (l *lowering) foreignSend(node *ast.Node, tag foreignTag, receiver *ast.Nod
 		// Made by another class, from this object: the object is a value the init takes.
 		foreign.Kind, foreign.Class = ir.Construct, tag.class
 		if receiver != nil && !isClass {
-			value, err := l.expression(receiver)
-			if err != nil {
-				return nil, err
+			value, expressionError := l.expression(receiver)
+			if expressionError != nil {
+				return nil, expressionError
 			}
 			if value.Type() != ir.Object {
-				return nil, l.notYet(receiver, "an Apple member called on a value held as something other than an object")
+				return nil, l.notYet(
+					receiver,
+					"an Apple member called on a value held as something other than an object",
+				)
 			}
 			values, types, shape = append(values, value), append(types, ir.Object), append(shape, "receiver")
 		}
@@ -456,9 +499,9 @@ func (l *lowering) foreignSend(node *ast.Node, tag foreignTag, receiver *ast.Nod
 		foreign.Kind = ir.ClassMessage
 	default:
 		foreign.Kind = ir.InstanceMessage
-		value, err := l.expression(receiver)
-		if err != nil {
-			return nil, err
+		value, expressionError := l.expression(receiver)
+		if expressionError != nil {
+			return nil, expressionError
 		}
 		if value.Type() != ir.Object {
 			return nil, l.notYet(receiver, "an Apple message to a value held as something other than an object")
@@ -470,9 +513,9 @@ func (l *lowering) foreignSend(node *ast.Node, tag foreignTag, receiver *ast.Nod
 		}
 	}
 	if (foreign.Kind == ir.ClassMessage || foreign.Kind == ir.Construct) && foreign.Class == "" {
-		class, err := l.foreignClass(node, l.foreignReceiverClass(receiverSymbol, receiver))
-		if err != nil {
-			return nil, err
+		class, foreignClassError := l.foreignClass(node, l.foreignReceiverClass(receiverSymbol, receiver))
+		if foreignClassError != nil {
+			return nil, foreignClassError
 		}
 		foreign.Class = class
 	}
@@ -495,13 +538,16 @@ func (l *lowering) foreignSend(node *ast.Node, tag foreignTag, receiver *ast.Nod
 			fielded = fielded || (source.position == position && source.field != "")
 		}
 		if !fielded {
-			value, err := l.expression(argument)
-			if err != nil {
-				return nil, err
+			value, expressionError := l.expression(argument)
+			if expressionError != nil {
+				return nil, expressionError
 			}
 			parameters[strconv.Itoa(position)] = len(values)
 			written[strconv.Itoa(position)] = argument
-			values, types, shape = append(values, value), append(types, value.Type()), append(shape, strconv.Itoa(position))
+			values, types, shape = append(
+				values,
+				value,
+			), append(types, value.Type()), append(shape, strconv.Itoa(position))
 			continue
 		}
 		literal := ast.SkipParentheses(argument)
@@ -521,9 +567,9 @@ func (l *lowering) foreignSend(node *ast.Node, tag foreignTag, receiver *ast.Nod
 			if !ast.IsIdentifier(property.Name()) {
 				return nil, l.notYet(property, "an Apple option named by anything but an identifier")
 			}
-			value, err := l.expression(initializer)
-			if err != nil {
-				return nil, err
+			value, expressionError := l.expression(initializer)
+			if expressionError != nil {
+				return nil, expressionError
 			}
 			key := strconv.Itoa(position) + "." + property.Name().Text()
 			parameters[key] = len(values)
@@ -549,31 +595,48 @@ func (l *lowering) foreignSend(node *ast.Node, tag foreignTag, receiver *ast.Nod
 			case given:
 				argument.Parameter = parameter
 				if want := adamicType(source.native); types[parameter] != want {
-					return nil, l.notYet(node, fmt.Sprintf("an Apple argument %s held as %v where the binding takes %v", key, types[parameter], want))
+					return nil, l.notYet(node, fmt.Sprintf(
+						"an Apple argument %s held as %v where the binding takes %v",
+						key,
+						types[parameter],
+						want,
+					))
 				}
 				if source.native.Kind == ir.NativeBlock && source.field == "" && source.position < len(arguments) {
-					if err := l.foreignBlockFits(arguments[source.position], source.native); err != nil {
-						return nil, err
+					if foreignBlockFitsError := l.foreignBlockFits(
+						arguments[source.position],
+						source.native,
+					); foreignBlockFitsError != nil {
+						return nil, foreignBlockFitsError
 					}
 				}
-				if (source.native.Kind == ir.NativeBlock || source.native.Kind == ir.NativeAction) && written[key] != nil {
+				if (source.native.Kind == ir.NativeBlock || source.native.Kind == ir.NativeAction) &&
+					written[key] != nil {
 					// What an Apple object holds of the program's: the cycle finder follows into it.
 					l.appleHanded = append(l.appleHanded, l.checker.GetTypeAtLocation(written[key]))
 				}
 				if source.native.Kind == ir.NativeObject {
-					delegate, isDelegate, err := l.foreignDelegate(written[key])
-					if err != nil {
-						return nil, err
+					delegate, isDelegate, foreignDelegateError := l.foreignDelegate(written[key])
+					if foreignDelegateError != nil {
+						return nil, foreignDelegateError
 					}
 					if isDelegate {
-						argument.Type = ir.NativeType{Kind: ir.NativeDelegate, Nullable: source.native.Nullable, Delegate: delegate}
+						argument.Type = ir.NativeType{
+							Kind:     ir.NativeDelegate,
+							Nullable: source.native.Nullable,
+							Delegate: delegate,
+						}
 						shape[parameter] += "=" + delegate.Name
 						// What keeps it: the object messaged, or for a class's message or new, what it makes.
 						holder := node
 						if receiver != nil && foreign.Kind == ir.InstanceMessage {
 							holder = receiver
 						}
-						l.delegateHolds = append(l.delegateHolds, delegateHold{delegate: l.checker.GetTypeAtLocation(written[key]), holder: l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(holder)), node: written[key]})
+						l.delegateHolds = append(l.delegateHolds, delegateHold{
+							delegate: l.checker.GetTypeAtLocation(written[key]),
+							holder:   l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(holder)),
+							node:     written[key],
+						})
 					}
 				}
 			case !source.optional:
@@ -582,13 +645,19 @@ func (l *lowering) foreignSend(node *ast.Node, tag foreignTag, receiver *ast.Nod
 		}
 		foreign.Arguments = append(foreign.Arguments, argument)
 	}
-	if foreign.Kind == ir.InstanceMessage || (foreign.Kind == ir.CFunction && len(shape) > 0 && shape[0] == "receiver") {
+	if foreign.Kind == ir.InstanceMessage ||
+		(foreign.Kind == ir.CFunction && len(shape) > 0 && shape[0] == "receiver") {
 		// The receiver is the first parameter, and every argument comes after it.
-		foreign.Arguments = append([]ir.ForeignArgument{{Type: ir.NativeType{Kind: ir.NativeObject}, Parameter: 0}}, foreign.Arguments...)
+		foreign.Arguments = append(
+			[]ir.ForeignArgument{{Type: ir.NativeType{Kind: ir.NativeObject}, Parameter: 0}},
+			foreign.Arguments...,
+		)
 	}
 	switch tag.returns.Kind {
 	case ir.NativeRectangle, ir.NativeEnumeration, ir.NativeOptions, ir.NativeAction, ir.NativeObjects, ir.NativeBlock:
-		return nil, l.notYet(node, "an Apple result held as a "+tag.selector+" gives it (rectangles, enumerations, options and actions come back later)")
+		return nil, l.notYet(node, "an Apple result held as a "+
+			tag.selector+
+			" gives it (rectangles, enumerations, options and actions come back later)")
 	}
 	returns := adamicType(tag.returns)
 	if tag.kind == "init" || (tag.kind == "static" && node.Kind == ast.KindNewExpression) {
@@ -609,12 +678,19 @@ func (l *lowering) foreignBlockFits(argument *ast.Node, block ir.NativeType) err
 	}
 	parameters := signatures[0].Parameters()
 	if len(parameters) > len(block.Parameters) {
-		return l.notYet(argument, fmt.Sprintf("a closure taking %d parameters where Apple calls it with %d", len(parameters), len(block.Parameters)))
+		return l.notYet(argument, fmt.Sprintf(
+			"a closure taking %d parameters where Apple calls it with %d",
+			len(parameters),
+			len(block.Parameters),
+		))
 	}
 	for index, parameter := range parameters {
 		held, known := l.representation(l.checker.GetTypeOfSymbol(parameter))
 		if want := adamicType(block.Parameters[index]); !known || held != want {
-			return l.notYet(argument, fmt.Sprintf("a closure whose parameter %s isn't held as Apple gives it", parameter.Name))
+			return l.notYet(
+				argument,
+				fmt.Sprintf("a closure whose parameter %s isn't held as Apple gives it", parameter.Name),
+			)
 		}
 	}
 	return nil
@@ -644,11 +720,17 @@ func (l *lowering) foreignFunction(foreign *ir.Foreign, types []ir.Type, returns
 	declared := ir.Function{Name: name, Returns: returns, Foreign: foreign}
 	for index, of := range types {
 		local := len(l.result.Locals)
-		l.result.Locals = append(l.result.Locals, ir.Local{Name: fmt.Sprintf("argument%d", index), Type: of, Function: function, Borrowed: of.IsReference()})
+		l.result.Locals = append(
+			l.result.Locals,
+			ir.Local{Name: fmt.Sprintf("argument%d", index), Type: of, Function: function, Borrowed: of.IsReference()},
+		)
 		declared.Parameters = append(declared.Parameters, local)
 	}
 	// The body a backend runs when it can't make the call: JavaScript can't reach AppKit.
-	message := l.constant("an Apple framework call needs the native backend on an Apple platform: " + foreign.Class + " " + foreign.Selector)
+	message := l.constant("an Apple framework call needs the native backend on an Apple platform: " +
+		foreign.Class +
+		" " +
+		foreign.Selector)
 	declared.Body = []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: message}}}
 	switch returns {
 	case ir.Number:

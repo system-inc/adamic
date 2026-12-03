@@ -19,9 +19,11 @@ import (
 // compiles. A mutant of the loop's own code, the prefix dropped or moved or run twice, fails to compile on native.
 func TestForOfObjectPatternReadsAsADeclaration(test *testing.T) {
 	test.Parallel()
-	directory, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/for_of_object_pattern"))
-	if err != nil {
-		test.Fatal(err)
+	directory, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/for_of_object_pattern"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	for _, name := range []string{"getters.ts", "defaults_rename.ts"} {
 		test.Run(name, func(test *testing.T) {
@@ -31,9 +33,9 @@ func TestForOfObjectPatternReadsAsADeclaration(test *testing.T) {
 			if truth.exitCode != 0 {
 				test.Fatalf("Node: %+v", truth)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			sanitized, binary := nativelyUncached(test, program)
 			for _, got := range []run{sanitized, releasedUncached(test, program), onJavaScriptBackend(test, program)} {
@@ -56,13 +58,13 @@ func TestForOfObjectPatternReadsAsADeclaration(test *testing.T) {
 		test.Run(stop.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), stop.name)
-			if err := os.WriteFile(path, []byte(stop.program), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(stop.program), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
-			_, err := lowered(test, path)
+			_, loweredError := lowered(test, path)
 			var gap *lower.NotYet
-			if !errors.As(err, &gap) || !strings.Contains(gap.What, stop.what) {
-				test.Fatalf("%s: got %v, want a NotYet saying %q", stop.name, err, stop.what)
+			if !errors.As(loweredError, &gap) || !strings.Contains(gap.What, stop.what) {
+				test.Fatalf("%s: got %v, want a NotYet saying %q", stop.name, loweredError, stop.what)
 			}
 			test.Logf("%s stops: %s", stop.name, gap.What)
 		})

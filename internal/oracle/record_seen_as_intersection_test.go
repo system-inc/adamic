@@ -76,11 +76,11 @@ func TestRecordSeenAsIntersectionStops(test *testing.T) {
 					truth.stderr,
 				)
 			}
-			_, err := lowered(test, path)
+			_, loweredError := lowered(test, path)
 			var notYet *lower.NotYet
 			want := stop.name + ".ts:" + stop.where + ": " + stop.stop
-			if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Error(), want) {
-				test.Fatalf("got %v, want a NotYet ending %q", err, want)
+			if !errors.As(loweredError, &notYet) || !strings.HasSuffix(notYet.Error(), want) {
+				test.Fatalf("got %v, want a NotYet ending %q", loweredError, want)
 			}
 		})
 	}
@@ -111,9 +111,9 @@ func TestRecordSeenAsIntersectionFixedAgrees(test *testing.T) {
 // Every program in the directory is a row above, so one added without its row can't go unheld.
 func TestRecordSeenAsIntersectionProgramsArePinned(test *testing.T) {
 	test.Parallel()
-	entries, err := os.ReadDir(filepath.Join(repository, recordSeenAsIntersectionDirectory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, recordSeenAsIntersectionDirectory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	pinned := map[string]bool{}
 	for _, stop := range recordSeenAsIntersectionStops {
@@ -136,9 +136,9 @@ func TestRecordSeenAsIntersectionProgramsArePinned(test *testing.T) {
 // recordSeenAsIntersectionPath is a program's absolute path in the directory.
 func recordSeenAsIntersectionPath(test *testing.T, name string) string {
 	test.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, recordSeenAsIntersectionDirectory, name+".ts"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, recordSeenAsIntersectionDirectory, name+".ts"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }

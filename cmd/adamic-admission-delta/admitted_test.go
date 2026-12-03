@@ -35,20 +35,20 @@ func TestAdmittedProgramsAreNamed(test *testing.T) {
 					testCase.native+
 					"\\\\n\"\\n' > \"$4.tmp\" && chmod +x \"$4.tmp\" && mv \"$4.tmp\" \"$4\";;\nesac\n",
 			)
-			blob, err := git(dir, "rev-parse", "HEAD:corpus/input.a")
-			if err != nil {
-				test.Fatal(err)
+			blob, gitError := git(dir, "rev-parse", "HEAD:corpus/input.a")
+			if gitError != nil {
+				test.Fatal(gitError)
 			}
-			data, err := json.Marshal(manifest{
+			data, encodeError := json.Marshal(manifest{
 				SHA:       sha,
 				Generator: "generator.py",
 				Corpora:   []corpus{{Name: testCase.corpus, Programs: []program{{Path: "corpus/input.a", Blob: blob}}}},
 			})
-			if err != nil {
-				test.Fatal(err)
+			if encodeError != nil {
+				test.Fatal(encodeError)
 			}
-			if err := os.WriteFile(filepath.Join(dir, "manifest.json"), data, 0600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(filepath.Join(dir, "manifest.json"), data, 0600); writeError != nil {
+				test.Fatal(writeError)
 			}
 			o := invokeCommand(
 				test,
@@ -70,8 +70,8 @@ func TestAdmittedProgramsAreNamed(test *testing.T) {
 				testCase.budget,
 			)
 			var r report
-			if err := json.Unmarshal([]byte(o.Stdout), &r); err != nil {
-				test.Fatalf("%v: %s %s", err, o.Stdout, o.Stderr)
+			if decodeError := json.Unmarshal([]byte(o.Stdout), &r); decodeError != nil {
+				test.Fatalf("%v: %s %s", decodeError, o.Stdout, o.Stderr)
 			}
 			if o.Exit != testCase.exit || r.Verdict != testCase.verdict || r.Admitted != 1 || r.DiffCount != 0 {
 				test.Fatalf(

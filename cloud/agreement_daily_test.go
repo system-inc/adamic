@@ -15,9 +15,9 @@ import (
 func TestAgreementDailyDiff(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "agreement-daily-diff.txt")
-	output, err := os.Create(path)
-	if err != nil {
-		test.Fatal(err)
+	output, createError := os.Create(path)
+	if createError != nil {
+		test.Fatal(createError)
 	}
 	// -B writes no bytecode, and -X pycache_prefix reads it only under an empty directory of the test's own, never a
 	// __pycache__ in the tree, which no key holds; -s leaves the user site, and a usercustomize there, off sys.path.
@@ -36,12 +36,12 @@ func TestAgreementDailyDiff(test *testing.T) {
 	command.Stdout = output
 	command.Stderr = output
 	runError := command.Run()
-	if err := output.Close(); err != nil {
-		test.Fatal(err)
+	if closeError := output.Close(); closeError != nil {
+		test.Fatal(closeError)
 	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		test.Fatal(err)
+	data, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if runError != nil {
 		test.Fatalf("agreement-daily diff tests: %v\n%s", runError, data)

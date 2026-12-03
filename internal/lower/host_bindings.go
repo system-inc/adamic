@@ -57,8 +57,8 @@ var hostBindingRows = load.HostBindings
 // that doesn't parse names nothing here, and ambientRefusal reports its error at the first ambient value
 // declaration.
 func hostBindingNamed(name, file string) *load.HostBinding {
-	rows, err := hostBindingRows()
-	if err != nil {
+	rows, hostBindingRowsError := hostBindingRows()
+	if hostBindingRowsError != nil {
 		return nil
 	}
 	for index := range rows {
@@ -74,8 +74,8 @@ func hostBindingNamed(name, file string) *load.HostBinding {
 // (hostBindingOf, which then takes the row by the declaration's file), and a key written through the
 // global object, where every row's name is the host's whichever file declares it.
 func hostBindingNameKnown(name string) bool {
-	rows, err := hostBindingRows()
-	if err != nil {
+	rows, hostBindingRowsError := hostBindingRows()
+	if hostBindingRowsError != nil {
 		return false
 	}
 	for index := range rows {
@@ -88,15 +88,23 @@ func hostBindingNameKnown(name string) bool {
 
 // hostBindingRow is the row a declarator is the declaration of, or nil.
 func (l *lowering) hostBindingRow(declaration *ast.Node) *load.HostBinding {
-	if declaration.Kind != ast.KindVariableDeclaration || !ast.IsIdentifier(declaration.Name()) || declaration.Initializer() != nil {
+	if declaration.Kind != ast.KindVariableDeclaration ||
+		!ast.IsIdentifier(declaration.Name()) ||
+		declaration.Initializer() != nil {
 		return nil
 	}
 	list := declaration.Parent
-	if list == nil || list.Kind != ast.KindVariableDeclarationList || list.Parent == nil || list.Parent.Kind != ast.KindVariableStatement {
+	if list == nil ||
+		list.Kind != ast.KindVariableDeclarationList ||
+		list.Parent == nil ||
+		list.Parent.Kind != ast.KindVariableStatement {
 		return nil
 	}
 	statement := list.Parent
-	if statement.Parent == nil || statement.Parent.Kind != ast.KindSourceFile || !ast.HasSyntacticModifier(statement, ast.ModifierFlagsAmbient) || ast.HasSyntacticModifier(statement, ast.ModifierFlagsExport) {
+	if statement.Parent == nil ||
+		statement.Parent.Kind != ast.KindSourceFile ||
+		!ast.HasSyntacticModifier(statement, ast.ModifierFlagsAmbient) ||
+		ast.HasSyntacticModifier(statement, ast.ModifierFlagsExport) {
 		return nil
 	}
 	file := ast.GetSourceFileOfNode(declaration)
@@ -116,7 +124,9 @@ func (l *lowering) hostBindingRow(declaration *ast.Node) *load.HostBinding {
 		keyword = "let"
 	}
 	written := declaration.AsVariableDeclaration().Type
-	if keyword != row.Declaration.Keyword || written == nil || file.Text()[scanner.GetTokenPosOfNode(written, file, false):written.End()] != row.Declaration.Type {
+	if keyword != row.Declaration.Keyword ||
+		written == nil ||
+		file.Text()[scanner.GetTokenPosOfNode(written, file, false):written.End()] != row.Declaration.Type {
 		return nil
 	}
 	return row
@@ -125,8 +135,8 @@ func (l *lowering) hostBindingRow(declaration *ast.Node) *load.HostBinding {
 // hostBindingStatement reports whether every declarator of an ambient variable statement is a host
 // binding's declaration, and if so, the stop for the first whose row doesn't lower, or nil.
 func (l *lowering) hostBindingStatement(statement *ast.Node) (bool, error) {
-	if _, err := hostBindingRows(); err != nil {
-		return true, err
+	if _, hostBindingRowsError := hostBindingRows(); hostBindingRowsError != nil {
+		return true, hostBindingRowsError
 	}
 	var stop error
 	for _, declaration := range statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
@@ -218,7 +228,9 @@ func (l *lowering) hostBindingExportEqualsModel(module *ast.Symbol, name string)
 	if exported == nil {
 		return nil
 	}
-	if resolved := l.resolvedExport(exported); resolved != nil && resolved.Name == name && resolved.Flags&ast.SymbolFlagsValue != 0 {
+	if resolved := l.resolvedExport(
+		exported,
+	); resolved != nil && resolved.Name == name && resolved.Flags&ast.SymbolFlagsValue != 0 {
 		return l.checker.GetTypeOfSymbol(resolved)
 	}
 	return nil
@@ -243,7 +255,10 @@ func (l *lowering) hostBindingModelRefusal(declaration *ast.Node, row load.HostB
 	export := row.Model.Path + "." + row.Name
 	model := l.hostBindingModel(row)
 	if model == nil {
-		return l.notYet(declaration, "the host binding "+row.Name+"'s model export "+export+", which lowering can't find,")
+		return l.notYet(
+			declaration,
+			"the host binding "+row.Name+"'s model export "+export+", which lowering can't find,",
+		)
 	}
 	view := l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(declaration.Name()))
 	subject := "the host binding " + row.Name + ", declared as " + l.checker.TypeToString(view) + ","
@@ -252,7 +267,9 @@ func (l *lowering) hostBindingModelRefusal(declaration *ast.Node, row load.HostB
 		if l.checker.GetPropertyOfType(model, property.Name) != nil {
 			continue
 		}
-		if !hostBindingAbsentMembers[export][property.Name] || property.Flags&ast.SymbolFlagsOptional == 0 || !l.checker.IsTypeAssignableTo(l.checker.GetUndefinedType(), l.checker.GetTypeOfSymbol(property)) {
+		if !hostBindingAbsentMembers[export][property.Name] ||
+			property.Flags&ast.SymbolFlagsOptional == 0 ||
+			!l.checker.IsTypeAssignableTo(l.checker.GetUndefinedType(), l.checker.GetTypeOfSymbol(property)) {
 			return l.notYet(declaration, subject+" whose "+property.Name+" its model export "+export+" doesn't have,")
 		}
 		absent[property.Name] = true
@@ -260,11 +277,17 @@ func (l *lowering) hostBindingModelRefusal(declaration *ast.Node, row load.HostB
 	if reached := l.nodeHostViewReach(model, view, 0, map[nodeHostViewPair]bool{}, false, absent); reached != "" {
 		switch {
 		case strings.HasPrefix(reached, nodeHostViewOpaque):
-			return l.notYet(declaration, subject+" which hides its model export "+export+" behind any, unknown or an unbound type parameter,")
+			return l.notYet(
+				declaration,
+				subject+" which hides its model export "+export+" behind any, unknown or an unbound type parameter,",
+			)
 		case strings.HasPrefix(reached, nodeHostViewTooDeep):
 			return l.notYet(declaration, subject+" which goes "+reached+" in its model export "+export+",")
 		}
-		return l.notYet(declaration, subject+" which reaches "+reached+" of its model export "+export+", a member no host registration names,")
+		return l.notYet(
+			declaration,
+			subject+" which reaches "+reached+" of its model export "+export+", a member no host registration names,",
+		)
 	}
 	// tsc never related the model to the declaration, so each member's type is related here, and the
 	// first that the model's doesn't fit is named.
@@ -278,20 +301,53 @@ func (l *lowering) hostBindingModelRefusal(declaration *ast.Node, row load.HostB
 		}
 		held, declared := l.checker.GetTypeOfSymbol(member), l.checker.GetTypeOfSymbol(property)
 		if !l.checker.IsTypeAssignableTo(held, declared) {
-			return l.notYet(declaration, subject+" whose "+property.Name+" is typed "+l.checker.TypeToString(declared)+" where its model export "+export+"'s is "+l.checker.TypeToString(held)+",")
+			return l.notYet(declaration, subject+
+				" whose "+
+				property.Name+
+				" is typed "+
+				l.checker.TypeToString(declared)+
+				" where its model export "+
+				export+
+				"'s is "+
+				l.checker.TypeToString(held)+
+				",")
 		}
 	}
 	if !l.checker.IsTypeAssignableTo(model, view) {
-		return l.notYet(declaration, subject+" which its model export "+export+", of type "+l.checker.TypeToString(model)+", isn't assignable to,")
+		return l.notYet(declaration, subject+
+			" which its model export "+
+			export+
+			", of type "+
+			l.checker.TypeToString(model)+
+			", isn't assignable to,")
 	}
 	if found := l.widened(model, view, map[[2]*checker.Type]bool{}); found != nil {
 		switch {
 		case found.readonlyField != "":
-			return l.notYet(declaration, subject+" whose field "+found.readonlyField+" is writable where its model export "+export+"'s is read only,")
+			return l.notYet(declaration, subject+
+				" whose field "+
+				found.readonlyField+
+				" is writable where its model export "+
+				export+
+				"'s is read only,")
 		case found.parameter:
-			return l.notYet(declaration, subject+" which hands its model export "+export+" "+l.checker.TypeToString(found.target)+" where it takes "+l.checker.TypeToString(found.source)+",")
+			return l.notYet(declaration, subject+
+				" which hands its model export "+
+				export+
+				" "+
+				l.checker.TypeToString(found.target)+
+				" where it takes "+
+				l.checker.TypeToString(found.source)+
+				",")
 		}
-		return l.notYet(declaration, subject+" which can write "+l.checker.TypeToString(found.target)+" where its model export "+export+" holds "+l.checker.TypeToString(found.source)+",")
+		return l.notYet(declaration, subject+
+			" which can write "+
+			l.checker.TypeToString(found.target)+
+			" where its model export "+
+			export+
+			" holds "+
+			l.checker.TypeToString(found.source)+
+			",")
 	}
 	return nil
 }
@@ -347,8 +403,8 @@ func (l *lowering) hostBindingDeclared(statement *ast.Node) bool {
 	if statement.Kind != ast.KindVariableStatement || !ambientDeclaration(statement) {
 		return false
 	}
-	matched, err := l.hostBindingStatement(statement)
-	return matched && err == nil
+	matched, hostBindingStatementError := l.hostBindingStatement(statement)
+	return matched && hostBindingStatementError == nil
 }
 
 // hostBindingRowStop is why a row doesn't lower in a build of the row's own measured module mode, said
@@ -373,7 +429,15 @@ func hostBindingRowStop(row load.HostBinding) string {
 		return "the host binding " + row.Name + ", pending " + said + ","
 	}
 	if row.Native.Answer != row.JavaScript.Answer || row.Native.Answer != row.WASM32.Answer {
-		return "the host binding " + row.Name + ", whose targets answer differently (native " + string(row.Native.Answer) + ", javascript " + string(row.JavaScript.Answer) + ", wasm32 " + string(row.WASM32.Answer) + ") where one IR feeds every target, until an IR presence node is ruled,"
+		return "the host binding " +
+			row.Name +
+			", whose targets answer differently (native " +
+			string(row.Native.Answer) +
+			", javascript " +
+			string(row.JavaScript.Answer) +
+			", wasm32 " +
+			string(row.WASM32.Answer) +
+			") where one IR feeds every target, until an IR presence node is ruled,"
 	}
 	if row.Native.Answer == load.HostBindingProvided && hostBindingRoute(row) == "" {
 		return "the host binding " + row.Name + "'s reads through its host model, " + row.Model.Path + ","
@@ -393,13 +457,25 @@ func hostBindingRowStop(row load.HostBinding) string {
 func (l *lowering) hostBindingStopIn(row load.HostBinding) string {
 	if l.moduleFormat == ModuleFormatCommonJSBundle {
 		if row.Node.CommonJS == "" {
-			return "the host binding " + row.Name + " in a build declared one CommonJS bundle, its row measured in ES module mode only (#redxes2),"
+			return "the host binding " +
+				row.Name +
+				" in a build declared one CommonJS bundle, its row measured in ES module mode only (#redxes2),"
 		}
 		if row.Node.CommonJS != row.Node.TypeOf {
-			return "the host binding " + row.Name + " in a build declared one CommonJS bundle, where Node's typeof is \"" + row.Node.CommonJS + "\" as a CommonJS script and \"" + row.Node.TypeOf + "\" as an ES module (#93w9rtz),"
+			return "the host binding " +
+				row.Name +
+				" in a build declared one CommonJS bundle, where Node's typeof is \"" +
+				row.Node.CommonJS +
+				"\" as a CommonJS script and \"" +
+				row.Node.TypeOf +
+				"\" as an ES module (#93w9rtz),"
 		}
 		if !hostBindingColumnsGive(row, row.Node.CommonJS) {
-			return "the host binding " + row.Name + " in a build declared one CommonJS bundle, where Node's typeof is \"" + row.Node.CommonJS + "\" and its columns don't give that (#93w9rtz),"
+			return "the host binding " +
+				row.Name +
+				" in a build declared one CommonJS bundle, where Node's typeof is \"" +
+				row.Node.CommonJS +
+				"\" and its columns don't give that (#93w9rtz),"
 		}
 	}
 	return hostBindingRowStop(row)
@@ -479,7 +555,8 @@ func (l *lowering) hostBindingGuard(condition *ast.Node) *ast.Symbol {
 	}
 	binary := condition.AsBinaryExpression()
 	test, answer := ast.SkipParentheses(binary.Left), ast.SkipParentheses(binary.Right)
-	if test.Kind != ast.KindTypeOfExpression || answer.Kind != ast.KindStringLiteral && answer.Kind != ast.KindNoSubstitutionTemplateLiteral {
+	if test.Kind != ast.KindTypeOfExpression ||
+		answer.Kind != ast.KindStringLiteral && answer.Kind != ast.KindNoSubstitutionTemplateLiteral {
 		return nil
 	}
 	switch binary.OperatorToken.Kind {
@@ -504,7 +581,9 @@ func (l *lowering) hostBindingGuard(condition *ast.Node) *ast.Symbol {
 // hostBindingDominated reports whether a read sits in the then-branch of an if, the right of an && or
 // the true arm of a ?: whose guard proves its binding missing, within the read's own function.
 func (l *lowering) hostBindingDominated(read *ast.Node, symbol *ast.Symbol) bool {
-	for child, parent := read, read.Parent; parent != nil && !ast.IsFunctionLike(parent) && parent.Kind != ast.KindClassStaticBlockDeclaration; child, parent = parent, parent.Parent {
+	for child, parent := read, read.Parent; parent != nil &&
+		!ast.IsFunctionLike(parent) &&
+		parent.Kind != ast.KindClassStaticBlockDeclaration; child, parent = parent, parent.Parent {
 		var guard *ast.Node
 		switch parent.Kind {
 		case ast.KindIfStatement:
@@ -512,7 +591,8 @@ func (l *lowering) hostBindingDominated(read *ast.Node, symbol *ast.Symbol) bool
 				guard = parent.AsIfStatement().Expression
 			}
 		case ast.KindBinaryExpression:
-			if parent.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken && parent.AsBinaryExpression().Right == child {
+			if parent.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken &&
+				parent.AsBinaryExpression().Right == child {
 				guard = parent.AsBinaryExpression().Left
 			}
 		case ast.KindConditionalExpression:
@@ -539,7 +619,11 @@ func (l *lowering) hostBindingRefusal(node *ast.Node) error {
 		return nil
 	}
 	if ast.IsAssignmentTarget(node) {
-		return &Refused{Where: l.program.Where(node), What: "a write to the host binding " + row.Name, Fix: hostBindingWriteFix}
+		return &Refused{
+			Where: l.program.Where(node),
+			What:  "a write to the host binding " + row.Name,
+			Fix:   hostBindingWriteFix,
+		}
 	}
 	if stop := l.hostBindingStopIn(*row); stop != "" {
 		return l.notYet(node, stop)
@@ -555,7 +639,9 @@ func (l *lowering) hostBindingRefusal(node *ast.Node) error {
 		return nil
 	}
 	if !l.hostBindingDominated(node, symbol) {
-		return l.notYet(node, "a read of "+row.Name+", a host binding absent on every target, outside the then-branch of if, the right of && or the true arm of ?: under a typeof guard that proves it dead,")
+		return l.notYet(node, "a read of "+
+			row.Name+
+			", a host binding absent on every target, outside the then-branch of if, the right of && or the true arm of ?: under a typeof guard that proves it dead,")
 	}
 	return nil
 }
@@ -580,7 +666,8 @@ func (l *lowering) hostBindingGlobalThisRefusal(node *ast.Node) error {
 			target = node.AsBinaryExpression().Left
 		}
 	case ast.KindPrefixUnaryExpression:
-		if operator := node.AsPrefixUnaryExpression().Operator; operator == ast.KindPlusPlusToken || operator == ast.KindMinusMinusToken {
+		if operator := node.AsPrefixUnaryExpression().Operator; operator == ast.KindPlusPlusToken ||
+			operator == ast.KindMinusMinusToken {
 			target = node.AsPrefixUnaryExpression().Operand
 		}
 	case ast.KindPostfixUnaryExpression:
@@ -599,7 +686,9 @@ func (l *lowering) hostBindingGlobalThisRefusal(node *ast.Node) error {
 		receiver, name, known = target.AsPropertyAccessExpression().Expression, target.AsPropertyAccessExpression().Name().Text(), true
 	case ast.KindElementAccessExpression:
 		receiver = target.AsElementAccessExpression().Expression
-		if key := l.checker.GetTypeAtLocation(target.AsElementAccessExpression().ArgumentExpression); key.Flags()&checker.TypeFlagsStringLiteral != 0 {
+		if key := l.checker.GetTypeAtLocation(
+			target.AsElementAccessExpression().ArgumentExpression,
+		); key.Flags()&checker.TypeFlagsStringLiteral != 0 {
 			name, known = key.AsLiteralType().Value().(string)
 		}
 	default:
@@ -627,7 +716,9 @@ func init() {
 // hostBindingDeadRead is the unreachable placeholder for what a guard proves dead: the guard's test
 // compares typeof's constant "undefined" at run time, so this runs only if that was wrong.
 func (l *lowering) hostBindingDeadRead(symbol *ast.Symbol) ir.Statement {
-	return ir.Panic{Message: ir.StringConstant{Index: l.constant("compiler bug: the typeof guard of " + symbol.Name + ", a host binding absent on every target, was taken")}}
+	return ir.Panic{Message: ir.StringConstant{Index: l.constant(
+		"compiler bug: the typeof guard of " + symbol.Name + ", a host binding absent on every target, was taken",
+	)}}
 }
 
 // hostBindingTypeOf lowers typeof of a host binding: "undefined" for an Absent one. A Provided one's is
@@ -657,18 +748,25 @@ func (l *lowering) hostBindingAnd(node *ast.Node) (ir.Expression, bool, error) {
 	if symbol == nil {
 		return nil, false, nil
 	}
-	left, err := l.expression(binary.Left)
-	if err != nil {
-		return nil, true, err
+	left, expressionError := l.expression(binary.Left)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
-	of, err := l.typeOf(node)
-	if err != nil {
-		return nil, true, err
+	of, typeOfError := l.typeOf(node)
+	if typeOfError != nil {
+		return nil, true, typeOfError
 	}
 	if of != ir.Boolean {
-		return nil, true, l.notYet(node, "the value of an && whose right a host binding's typeof guard proves dead, held as a "+typeName(of))
+		return nil, true, l.notYet(
+			node,
+			"the value of an && whose right a host binding's typeof guard proves dead, held as a "+typeName(of),
+		)
 	}
-	return ir.Binary{Operator: ir.And, Left: left, Right: ir.Effects{Body: []ir.Statement{l.hostBindingDeadRead(symbol)}, Result: unreachablePlaceholder(of)}}, true, nil
+	return ir.Binary{
+		Operator: ir.And,
+		Left:     left,
+		Right:    ir.Effects{Body: []ir.Statement{l.hostBindingDeadRead(symbol)}, Result: unreachablePlaceholder(of)},
+	}, true, nil
 }
 
 // hostBindingAndStatement lowers guard && right as a statement, as if (guard) right.
@@ -681,23 +779,27 @@ func (l *lowering) hostBindingAndStatement(node *ast.Node) ([]ir.Statement, bool
 	if symbol == nil {
 		return nil, false, nil
 	}
-	condition, err := l.condition(binary.Left)
-	if err != nil {
-		return nil, true, err
+	condition, conditionError := l.condition(binary.Left)
+	if conditionError != nil {
+		return nil, true, conditionError
 	}
 	return []ir.Statement{ir.If{Condition: condition, Then: []ir.Statement{l.hostBindingDeadRead(symbol)}}}, true, nil
 }
 
 // hostBindingConditional lowers guard ? whenTrue : whenFalse, whose true arm the guard proves dead: the
 // placeholder there, and the false arm as it is.
-func (l *lowering) hostBindingConditional(node *ast.Node, condition ir.Expression, symbol *ast.Symbol) (ir.Expression, error) {
-	of, err := l.typeOf(node)
-	if err != nil {
-		return nil, err
+func (l *lowering) hostBindingConditional(
+	node *ast.Node,
+	condition ir.Expression,
+	symbol *ast.Symbol,
+) (ir.Expression, error) {
+	of, typeOfError := l.typeOf(node)
+	if typeOfError != nil {
+		return nil, typeOfError
 	}
-	whenNot, err := l.expression(node.AsConditionalExpression().WhenFalse)
-	if err != nil {
-		return nil, err
+	whenNot, expressionError := l.expression(node.AsConditionalExpression().WhenFalse)
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	whenTrue := ir.Effects{Body: []ir.Statement{l.hostBindingDeadRead(symbol)}, Result: unreachablePlaceholder(of)}
 	return ir.Conditional{Condition: condition, WhenTrue: whenTrue, WhenNot: fit(whenNot, of), Of: of}, nil

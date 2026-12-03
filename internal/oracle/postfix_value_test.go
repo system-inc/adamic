@@ -42,16 +42,16 @@ func TestPostfixUpdateValueOnANumericLocal(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.ts")
-			if err := os.WriteFile(path, []byte(probe.source), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(probe.source), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 			truth := onNode(test, path)
 			if truth.exitCode != 0 || string(truth.stdout) != probe.stdout {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			compiled, sanitized := natively(test, program)
 			for label, run := range map[string]run{
@@ -75,13 +75,13 @@ func TestPostfixUpdateValueOfAFieldStops(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "main.ts")
 	source := "const box = { n: 1 };\nconst old = box.n++;\nconsole.log(`${old} ${box.n}`);\n"
-	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	_, err := lowered(test, path)
+	_, loweredError := lowered(test, path)
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) ||
+	if !errors.As(loweredError, &notYet) ||
 		!strings.Contains(notYet.What, "a postfix update value whose target is not a plain name") {
-		test.Fatalf("want the field's stop, got %v", err)
+		test.Fatalf("want the field's stop, got %v", loweredError)
 	}
 }

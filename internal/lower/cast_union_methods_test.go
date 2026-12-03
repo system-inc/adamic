@@ -50,10 +50,10 @@ func TestCastUnionMethodsAreNoSlot(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, row.source, ".ts")
-			test.Logf("%s: %v", row.name, err)
-			if err == nil || !strings.Contains(err.Error(), row.stop) {
-				test.Fatalf("got %v, want the first stop %q", err, row.stop)
+			_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
+			test.Logf("%s: %v", row.name, lowerSourceAsError)
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), row.stop) {
+				test.Fatalf("got %v, want the first stop %q", lowerSourceAsError, row.stop)
 			}
 		})
 	}
@@ -83,9 +83,9 @@ func TestCastUnionMethodWriteStops(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, row.source, ".ts")
-			if err == nil || !strings.Contains(err.Error(), row.stop) {
-				test.Fatalf("got %v, want the first stop %q", err, row.stop)
+			_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), row.stop) {
+				test.Fatalf("got %v, want the first stop %q", lowerSourceAsError, row.stop)
 			}
 		})
 	}

@@ -68,8 +68,8 @@ func TestFunctionConstructorLieStopsAtTheRead(test *testing.T) {
 	}
 	program := lowerAgreementEntry(test, path)
 	generated := filepath.Join(test.TempDir(), "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	backend := runAgreementNode(test, generated)
 	if backend.code != 70 ||
@@ -178,9 +178,9 @@ func TestFunctionConstructorOtherRoadsStop(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, probe.extension)
-			if err == nil || !strings.Contains(err.Error(), probe.words) {
-				test.Fatalf("want a stop holding %q, got %v", probe.words, err)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, probe.extension)
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), probe.words) {
+				test.Fatalf("want a stop holding %q, got %v", probe.words, lowerSourceAsError)
 			}
 		})
 	}
@@ -200,10 +200,13 @@ func TestFunctionConstructorAllocatorWritesStopEarlier(test *testing.T) {
 			"const other: Allocator = {\n    getNodeConstructor: () => NodeObject as any,\n};\nfunction setObjectAllocator(alloc: Allocator): void {\n    Object.assign(objectAllocator, alloc);\n}\n",
 			"setObjectAllocator(other);\n",
 		)
-		_, err := lowerSourceAs(test, source, ".ts")
+		_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, "main.ts:15:19") {
-			test.Fatalf("want a NotYet at main.ts:15:19, the allocator Object.assign writes, got %v", err)
+		if !errors.As(lowerSourceAsError, &notYet) || !strings.HasSuffix(notYet.Where, "main.ts:15:19") {
+			test.Fatalf(
+				"want a NotYet at main.ts:15:19, the allocator Object.assign writes, got %v",
+				lowerSourceAsError,
+			)
 		}
 	})
 	test.Run("a store into a getter method", func(test *testing.T) {
@@ -213,10 +216,10 @@ func TestFunctionConstructorAllocatorWritesStopEarlier(test *testing.T) {
 			"",
 			"objectAllocator.getNodeConstructor = objectAllocator.getNodeConstructor;\n",
 		)
-		_, err := lowerSourceAs(test, source, ".ts")
+		_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 		var refused *Refused
-		if !errors.As(err, &refused) || !strings.HasSuffix(refused.Where, "main.ts:19:1") {
-			test.Fatalf("want a Refused at main.ts:19:1, the store, got %v", err)
+		if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(refused.Where, "main.ts:19:1") {
+			test.Fatalf("want a Refused at main.ts:19:1, the store, got %v", lowerSourceAsError)
 		}
 	})
 }
@@ -289,9 +292,9 @@ func TestFunctionConstructorIntersectionCastRidesTheRoad(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
-			if err == nil || !strings.Contains(err.Error(), refused) {
-				test.Fatalf("want a stop holding %q, got %v", refused, err)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), refused) {
+				test.Fatalf("want a stop holding %q, got %v", refused, lowerSourceAsError)
 			}
 		})
 	}

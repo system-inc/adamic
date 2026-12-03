@@ -61,13 +61,13 @@ func (j *platformJudge) stop(record *entry, o observation, baseBuild func() obse
 	if !platformStopped(o) {
 		return false, nil
 	}
-	head, err := j.revision(j.head)
-	if err != nil {
-		return false, err
+	head, revisionError := j.revision(j.head)
+	if revisionError != nil {
+		return false, revisionError
 	}
-	apple, err := head.apple(record.Path)
-	if err != nil {
-		return false, err
+	apple, appleError := head.apple(record.Path)
+	if appleError != nil {
+		return false, appleError
 	}
 	record.AppleImport = apple
 	if !apple {
@@ -75,14 +75,14 @@ func (j *platformJudge) stop(record *entry, o observation, baseBuild func() obse
 		record.PlatformReason = "exit 5 without a reachable apple/ import at head"
 		return true, nil
 	}
-	base, err := j.revision(j.base)
-	if err != nil {
-		return false, err
+	base, revisionError := j.revision(j.base)
+	if revisionError != nil {
+		return false, revisionError
 	}
 	if base.files[record.Path] {
-		apple, err := base.apple(record.Path)
-		if err != nil {
-			return false, err
+		apple, appleError := base.apple(record.Path)
+		if appleError != nil {
+			return false, appleError
 		}
 		if apple {
 			baseStopped := platformStopped(record.Base)
@@ -109,13 +109,13 @@ func (j *platformJudge) leaving(record *entry) error {
 	if !platformStopped(record.Base) {
 		return nil
 	}
-	base, err := j.revision(j.base)
-	if err != nil {
-		return err
+	base, revisionError := j.revision(j.base)
+	if revisionError != nil {
+		return revisionError
 	}
-	apple, err := base.apple(record.Path)
-	if err != nil {
-		return err
+	apple, appleError := base.apple(record.Path)
+	if appleError != nil {
+		return appleError
 	}
 	if apple {
 		switch compileClass(record.Head) {

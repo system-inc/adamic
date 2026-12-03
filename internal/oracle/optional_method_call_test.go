@@ -38,9 +38,9 @@ func TestOptionalMethodCallsAgreeWithNode(test *testing.T) {
 		test.Run(program.name, func(test *testing.T) {
 			test.Parallel()
 			relative := "internal/oracle/testdata/optional_method_call/" + program.name
-			path, err := filepath.Abs(filepath.Join(repository, relative))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, relative))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			if node := onNode(test, path); string(node.stdout) != program.want || node.exitCode != 0 {
 				test.Fatalf("Node: exit %d, stdout %q, want exit 0 and %q", node.exitCode, node.stdout, program.want)
@@ -60,9 +60,9 @@ func TestOptionalMethodCallsAgreeWithNode(test *testing.T) {
 func TestOptionalMethodCallThroughAViewIsNotYet(test *testing.T) {
 	test.Parallel()
 	relative := "internal/oracle/testdata/optional_method_call/unproven/view_hatch.ts"
-	path, err := filepath.Abs(filepath.Join(repository, relative))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, relative))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	if want := onNode(test, path); string(want.stdout) != "true\n" ||
 		string(want.stderr) != "adamic: panic: TypeError: viewed.enabled is not a function\n" ||
@@ -74,15 +74,15 @@ func TestOptionalMethodCallThroughAViewIsNotYet(test *testing.T) {
 			want.stderr,
 		)
 	}
-	_, err = lowered(test, path)
+	_, loweredError := lowered(test, path)
 	var notYet *lower.NotYet
 	var refused *lower.Refused
-	if errors.As(err, &notYet) || errors.As(err, &refused) {
-		test.Logf("stopped: %v", err)
+	if errors.As(loweredError, &notYet) || errors.As(loweredError, &refused) {
+		test.Logf("stopped: %v", loweredError)
 		return
 	}
-	if err != nil {
-		test.Fatalf("got %v, want a not yet or a refusal at the view's read", err)
+	if loweredError != nil {
+		test.Fatalf("got %v, want a not yet or a refusal at the view's read", loweredError)
 	}
 	generatorAgrees(test, relative)
 	test.Error("lowered, want a not yet or a refusal at the view's read")

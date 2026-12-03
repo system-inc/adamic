@@ -41,7 +41,9 @@ var heldStopTest = regexp.MustCompile(`^((?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+_te
 // hatch is written on and that line's text, trimmed. A language hatch, the checker's own unsoundness that a ruling
 // makes a checked stop, has no hatch in the source, so its detail cites that ruling as docs/rulings.md:<line>,
 // "<the row's opening words>", and its line is the construct that stops.
-var heldStopHatch = regexp.MustCompile(`^(cast|non-null|predicate|definite-assignment|relation-lie|index-write|index-read|computed-key|library-claim|language)(?: \(([^()\n]+)\))?, line ([1-9][0-9]*): ([^\n]*[^\s])$`)
+var heldStopHatch = regexp.MustCompile(
+	`^(cast|non-null|predicate|definite-assignment|relation-lie|index-write|index-read|computed-key|library-claim|language)(?: \(([^()\n]+)\))?, line ([1-9][0-9]*): ([^\n]*[^\s])$`,
+)
 
 // heldStopRuling is the ruling a language hatch's detail cites: a line of docs/rulings.md and the opening words of
 // its row, since rows move as rulings land.
@@ -52,20 +54,20 @@ var heldStopRuling = regexp.MustCompile(`docs/rulings\.md:([1-9][0-9]*), "([^"\n
 // it: the tool refuses the list otherwise.
 func readHeldStops(path string) (heldStopList, error) {
 	list := heldStopList{Stops: []heldStop{}}
-	data, err := os.ReadFile(path)
-	if errors.Is(err, os.ErrNotExist) {
+	data, readError := os.ReadFile(path)
+	if errors.Is(readError, os.ErrNotExist) {
 		return list, nil
 	}
-	if err != nil {
-		return list, err
+	if readError != nil {
+		return list, readError
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
-	if err = decoder.Decode(&list); err != nil {
-		return list, err
+	if decodeError := decoder.Decode(&list); decodeError != nil {
+		return list, decodeError
 	}
 	var extra any
-	if err = decoder.Decode(&extra); err != io.EOF {
+	if decodeError := decoder.Decode(&extra); decodeError != io.EOF {
 		return list, fmt.Errorf("held-stop list has trailing JSON")
 	}
 	if !strings.Contains(list.Comment, "Adding a row is a ruling") || list.Stops == nil {
@@ -84,21 +86,34 @@ func readHeldStops(path string) (heldStopList, error) {
 			return list, fmt.Errorf("held stop needs the backends' exact stderr: %s", stop.Path)
 		}
 		// holds is judged before the memory-unsafe test, so a row whose stderr is a sanitizer's report would excuse a
-		// memory error as a checked stop. A held stop is a hatch's own message, never one of those (Compiler on #ceffqvn).
+		// memory error as a checked stop. A held stop is a hatch's own message, never one of those (Compiler on
+		// #ceffqvn).
 		for _, report := range append([]string{"LeakSanitizer", "runtime error:", "DEADLYSIGNAL"}, sanitizerNames...) {
 			if strings.Contains(stop.Stderr, report) {
-				return list, fmt.Errorf("held stop's stderr is a sanitizer's report or a signal, which no row may hold: %s", stop.Path)
+				return list, fmt.Errorf(
+					"held stop's stderr is a sanitizer's report or a signal, which no row may hold: %s",
+					stop.Path,
+				)
 			}
 		}
 		if test := heldStopTest.FindStringSubmatch(stop.Test); test == nil || !repositoryPath(test[1]) {
-			return list, fmt.Errorf("held stop needs the test that holds it, as <repository path>_test.go: <TestName>: %s", stop.Path)
+			return list, fmt.Errorf(
+				"held stop needs the test that holds it, as <repository path>_test.go: <TestName>: %s",
+				stop.Path,
+			)
 		}
 		hatch := heldStopHatch.FindStringSubmatch(stop.Hatch)
 		if hatch == nil {
-			return list, fmt.Errorf("held stop needs the hatch its program uses, as <kind>[ (<detail>)], line <n>: <text>: %s", stop.Path)
+			return list, fmt.Errorf(
+				"held stop needs the hatch its program uses, as <kind>[ (<detail>)], line <n>: <text>: %s",
+				stop.Path,
+			)
 		}
 		if hatch[1] == "language" && !heldStopRuling.MatchString(hatch[2]) {
-			return list, fmt.Errorf("held stop's language hatch needs the ruling it stands on, as docs/rulings.md:<line>, \"<opening words>\": %s", stop.Path)
+			return list, fmt.Errorf(
+				"held stop's language hatch needs the ruling it stands on, as docs/rulings.md:<line>, \"<opening words>\": %s",
+				stop.Path,
+			)
 		}
 	}
 	return list, nil
@@ -107,7 +122,14 @@ func readHeldStops(path string) (heldStopList, error) {
 // bothStop says the backends stopped alike where Node ran to the end: the JavaScript backend and native have the same
 // exit, stdout and stderr, that exit is 70, and Node exits 0, none of the three with an execution error.
 func bothStop(node, javascript, native observation) bool {
-	return node.Error == "" && javascript.Error == "" && native.Error == "" && node.Exit == 0 && javascript.Exit == 70 && native.Exit == 70 && javascript.Stdout == native.Stdout && javascript.Stderr == native.Stderr
+	return node.Error == "" &&
+		javascript.Error == "" &&
+		native.Error == "" &&
+		node.Exit == 0 &&
+		javascript.Exit == 70 &&
+		native.Exit == 70 &&
+		javascript.Stdout == native.Stdout &&
+		javascript.Stderr == native.Stderr
 }
 
 // holds says a run is a checked stop: a both-stop at a listed path where each backend's stderr is that row's exactly,

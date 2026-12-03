@@ -139,14 +139,14 @@ func TestArrayPredicateConstraintMayHoldStops(test *testing.T) {
 					node.stderr,
 				)
 			}
-			program, err := load.Load([]string{path})
-			if err != nil {
-				test.Fatalf("Load: %v", err)
+			program, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
-			_, err = Lower(context.Background(), program)
+			_, lowerError := Lower(context.Background(), program)
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || notYet.Where != path+row.where || notYet.What != row.what {
-				test.Fatalf("want NotYet at %s, %q, got %v", row.where, row.what, err)
+			if !errors.As(lowerError, &notYet) || notYet.Where != path+row.where || notYet.What != row.what {
+				test.Fatalf("want NotYet at %s, %q, got %v", row.where, row.what, lowerError)
 			}
 		})
 	}
@@ -164,9 +164,9 @@ var tscNodeNames = []string{"end", "flags", "kind", "modifierFlagsCache", "paren
 // library bump that adds such a type, or such a name, fails here naming it, and the ruling's row is read again.
 func TestArrayStoredLibraryTypesDeclareNoNodeName(test *testing.T) {
 	test.Parallel()
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", "console.log('library');\n")})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", "console.log('library');\n")})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)

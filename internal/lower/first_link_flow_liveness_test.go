@@ -43,13 +43,16 @@ func TestFirstLinkFlowLivenessPassesOverAStubNamedLate(test *testing.T) {
 			if running := runningFunctions(program); !running[0] {
 				test.Fatal("the view contract's function table doesn't name replace, so nothing here is named late")
 			}
-			err := checkFlowLiveness(program, lowering.flowDead)
+			checkFlowLivenessError := checkFlowLiveness(program, lowering.flowDead)
 			switch {
-			case row.bug && (err == nil ||
-				err.Error() != "lower: compiler bug: function 0 was named after the flow graph was built"):
-				test.Errorf("a real body named after the build: got %v, want the compiler bug naming function 0", err)
-			case !row.bug && err != nil:
-				test.Errorf("a stub body named after the build: got %v, want it passed over", err)
+			case row.bug && (checkFlowLivenessError == nil ||
+				checkFlowLivenessError.Error() != "lower: compiler bug: function 0 was named after the flow graph was built"):
+				test.Errorf(
+					"a real body named after the build: got %v, want the compiler bug naming function 0",
+					checkFlowLivenessError,
+				)
+			case !row.bug && checkFlowLivenessError != nil:
+				test.Errorf("a stub body named after the build: got %v, want it passed over", checkFlowLivenessError)
 			}
 		})
 	}

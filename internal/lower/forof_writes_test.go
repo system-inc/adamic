@@ -30,9 +30,9 @@ interface HasWeight {
 // forOfWritesLower lowers source as main.ts and fails unless it lowers.
 func forOfWritesLower(test *testing.T, source string) *ir.Program {
 	test.Helper()
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatalf("lowering: %v", err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("lowering: %v", lowerSourceAsError)
 	}
 	return program
 }
@@ -159,7 +159,7 @@ func TestCatchBindingAssignedIsUnknown(test *testing.T) {
 // coverage_regexp_view.a's spread through a parameter does. Mutant 3.
 func TestForOfReassignedSpreadSourceIsNotPlain(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSource(test, `interface Cursor { readonly lastIndex: number; }
+	_, lowerSourceError := lowerSource(test, `interface Cursor { readonly lastIndex: number; }
 const cursors: Cursor[] = [/a/g];
 for(let cursor of cursors) {
     const result = { ...cursor };
@@ -168,9 +168,9 @@ for(let cursor of cursors) {
 }
 `)
 	var refused *Refused
-	if !errors.As(err, &refused) ||
+	if !errors.As(lowerSourceError, &refused) ||
 		!strings.Contains(refused.What, "an object spread through a view that may hold library class RegExp") {
-		test.Fatalf("got %v, want the library spread refusal", err)
+		test.Fatalf("got %v, want the library spread refusal", lowerSourceError)
 	}
 }
 

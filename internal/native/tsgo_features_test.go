@@ -35,22 +35,22 @@ func TestTSGoBuildSeesTheProgramsFeatures(test *testing.T) {
 		if entry.IsDir() {
 			continue
 		}
-		contents, err := native_runtime.Sources.ReadFile("c/" + entry.Name())
-		if err != nil {
-			test.Fatal(err)
+		contents, readFileError := native_runtime.Sources.ReadFile("c/" + entry.Name())
+		if readFileError != nil {
+			test.Fatal(readFileError)
 		}
-		if err := os.WriteFile(filepath.Join(directory, entry.Name()), contents, 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(directory, entry.Name()), contents, 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	main := filepath.Join(directory, "main.c")
-	if err := os.WriteFile(main, []byte("#include \"tsgo_runtime.h\"\n"+source), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(main, []byte("#include \"tsgo_runtime.h\"\n"+source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	compile := func(flags []string) error {
 		arguments := append(append([]string{"-fsyntax-only", "-I" + directory}, flags...), main)
-		output, err := toolchain.Command("clang", arguments...).CombinedOutput()
-		if err != nil {
+		output, combinedOutputError := toolchain.Command("clang", arguments...).CombinedOutput()
+		if combinedOutputError != nil {
 			return &compileError{output}
 		}
 		return nil
@@ -58,11 +58,13 @@ func TestTSGoBuildSeesTheProgramsFeatures(test *testing.T) {
 	if len(native_runtime.FeatureFlags(source)) == 0 {
 		test.Fatal("arguments_length_extended.a no longer turns on a runtime feature; pick a program that does")
 	}
-	if err := compile(tsgoFlags(source, native_runtime.Options{})); err != nil {
-		test.Fatalf("the checker-archive build's main.c doesn't compile with the program's features: %v", err)
+	if compileError := compile(tsgoFlags(source, native_runtime.Options{})); compileError != nil {
+		test.Fatalf("the checker-archive build's main.c doesn't compile with the program's features: %v", compileError)
 	}
 	// The test can fail: without the flags, the same C is the gate's red.
-	if err := compile(append(native_runtime.Flags(native_runtime.Options{}), "-DADAMIC_TSGO")); err == nil {
+	if compileError := compile(
+		append(native_runtime.Flags(native_runtime.Options{}), "-DADAMIC_TSGO"),
+	); compileError == nil {
 		test.Fatal("main.c compiled without its feature flags, so this test no longer covers the include order")
 	}
 }

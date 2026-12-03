@@ -225,16 +225,16 @@ func restPackCounts(test *testing.T, source string, withoutPlan bool) (int64, in
 	test.Helper()
 	directory := test.TempDir()
 	path := filepath.Join(directory, "main.a")
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	checked, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	checked, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.LowerWithOptions(context.Background(), checked, lower.Options{})
-	if err != nil {
-		test.Fatal(err)
+	program, lowerWithOptionsError := lower.LowerWithOptions(context.Background(), checked, lower.Options{})
+	if lowerWithOptionsError != nil {
+		test.Fatal(lowerWithOptionsError)
 	}
 	if withoutPlan {
 		if len(program.RestGraphTypes) == 0 {
@@ -243,14 +243,14 @@ func restPackCounts(test *testing.T, source string, withoutPlan bool) (int64, in
 		program.RestGraphTypes = nil
 	}
 	binary := filepath.Join(directory, "counted")
-	if err := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	_, stderr, err := childguard.Capture(ctx, exec.CommandContext(ctx, binary))
-	if err != nil {
-		test.Fatalf("counted run: %v\n%s", err, stderr)
+	_, stderr, captureError := childguard.Capture(ctx, exec.CommandContext(ctx, binary))
+	if captureError != nil {
+		test.Fatalf("counted run: %v\n%s", captureError, stderr)
 	}
 	match := leakcheck.CountsLine.FindSubmatch(stderr)
 	if match == nil {
@@ -258,9 +258,9 @@ func restPackCounts(test *testing.T, source string, withoutPlan bool) (int64, in
 	}
 	counts := [3]int64{}
 	for index, group := range []int{1, 2, 6} {
-		count, err := strconv.ParseInt(string(match[group]), 10, 64)
-		if err != nil {
-			test.Fatal(err)
+		count, parseError := strconv.ParseInt(string(match[group]), 10, 64)
+		if parseError != nil {
+			test.Fatal(parseError)
 		}
 		counts[index] = count
 	}

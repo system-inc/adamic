@@ -78,9 +78,11 @@ func TestViewWidenedReadIsChecked(test *testing.T) {
 	} {
 		test.Run(probe.file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/reland_refused", probe.file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/reland_refused", probe.file),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if probe.node == "" {
@@ -95,7 +97,7 @@ func TestViewWidenedReadIsChecked(test *testing.T) {
 			} else if disagreement(run{stdout: []byte(probe.node)}, truth) != "" {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if probe.notYet != "" {
 				if os.Getenv("ADAMIC_VIEW_WIDENED_MUTANT") == "1" {
 					test.Skip(
@@ -103,13 +105,14 @@ func TestViewWidenedReadIsChecked(test *testing.T) {
 					)
 				}
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || !strings.Contains(err.Error(), probe.file+":"+probe.notYet) {
-					test.Fatalf("want %q, got %v", probe.notYet, err)
+				if !errors.As(loweredError, &notYet) ||
+					!strings.Contains(loweredError.Error(), probe.file+":"+probe.notYet) {
+					test.Fatalf("want %q, got %v", probe.notYet, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("want the widened read lowered as a checked read, got %v", err)
+			if loweredError != nil {
+				test.Fatalf("want the widened read lowered as a checked read, got %v", loweredError)
 			}
 			failed := "field read failed: " + probe.read + " is not a string; expected string, found number"
 			if os.Getenv("ADAMIC_VIEW_WIDENED_MUTANT") == "1" {
@@ -188,14 +191,16 @@ func TestViewWidenedRoadsHeld(test *testing.T) {
 	} {
 		test.Run(probe.file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/reland_refused", probe.file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/reland_refused", probe.file),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("want it lowered, got %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("want it lowered, got %v", loweredError)
 			}
 			if probe.failed != "" {
 				stopsAtFieldRead(test, program, "", probe.failed)
@@ -236,15 +241,17 @@ func TestViewWidenedRoadsHeld(test *testing.T) {
 	} {
 		test.Run(probe.file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/reland_refused", probe.file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/reland_refused", probe.file),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			_, err = lowered(test, path)
-			if err == nil ||
-				!strings.Contains(err.Error(), probe.file+":"+probe.at) ||
-				!strings.Contains(err.Error(), probe.what) {
-				test.Fatalf("want it refused at %s, got %v", probe.at, err)
+			_, loweredError := lowered(test, path)
+			if loweredError == nil ||
+				!strings.Contains(loweredError.Error(), probe.file+":"+probe.at) ||
+				!strings.Contains(loweredError.Error(), probe.what) {
+				test.Fatalf("want it refused at %s, got %v", probe.at, loweredError)
 			}
 		})
 	}
@@ -305,16 +312,16 @@ show(real);
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.ts")
-			if err := os.WriteFile(path, []byte(probe.source), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(probe.source), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 			truth := onNode(test, path)
 			if disagreement(run{stdout: []byte(probe.node)}, truth) != "" {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("an honest widened read must lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("an honest widened read must lower: %v", loweredError)
 			}
 			native, _ := natively(test, program)
 			for name, got := range map[string]run{
@@ -342,14 +349,14 @@ show(real);
 	} {
 		test.Run(file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, file))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("an honest spread source must lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("an honest spread source must lower: %v", loweredError)
 			}
 			native, _ := natively(test, program)
 			for name, got := range map[string]run{
@@ -392,16 +399,16 @@ const real = { kind: 9, pos: 2, text: "real" };
 show(real);
 console.log(textOf({ text: "fresh" }, "s"));
 `
-	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	truth := onNode(test, path)
 	if disagreement(run{stdout: []byte("real:plain\nreal1\nfreshs\n")}, truth) != "" {
 		test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatalf("an honest widened read must lower: %v", err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("an honest widened read must lower: %v", loweredError)
 	}
 	// Each read of text by line and whether the program checks it: the keys are what behavior can't show, since an
 	// honest value passes a checked read and a plain one alike.
@@ -451,18 +458,20 @@ func TestViewWholeValueReadNotYet(test *testing.T) {
 	} {
 		test.Run(probe.file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/reland_refused", probe.file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/reland_refused", probe.file),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if disagreement(run{stdout: []byte(probe.node)}, truth) != "" {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if os.Getenv("ADAMIC_VIEW_WIDENED_MUTANT") == "1" {
-				if err != nil {
-					test.Fatalf("the mutant must admit the program: %v", err)
+				if loweredError != nil {
+					test.Fatalf("the mutant must admit the program: %v", loweredError)
 				}
 				native, _ := nativelyUncached(test, program)
 				for name, got := range map[string]run{"native": native, "release": releasedUncached(test, program)} {
@@ -487,8 +496,8 @@ func TestViewWholeValueReadNotYet(test *testing.T) {
 				probe.through +
 				" by encodeJson, which may hold a checked view's value"
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(err.Error(), what) {
-				test.Fatalf("want %q, got %v", what, err)
+			if !errors.As(loweredError, &notYet) || !strings.Contains(loweredError.Error(), what) {
+				test.Fatalf("want %q, got %v", what, loweredError)
 			}
 		})
 	}
@@ -503,9 +512,9 @@ func TestViewWholeValueReadNotYet(test *testing.T) {
 // admission delta reads it accepted on both sides.
 func TestViewWidenedWitnessRepairsAgreeWithNode(test *testing.T) {
 	test.Parallel()
-	listing, err := os.ReadFile(filepath.Join(repository, "cloud/admission-corpus/negative-witnesses.json"))
-	if err != nil {
-		test.Fatal(err)
+	listing, readError := os.ReadFile(filepath.Join(repository, "cloud/admission-corpus/negative-witnesses.json"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var document struct {
 		Witnesses map[string]struct {
@@ -515,12 +524,12 @@ func TestViewWidenedWitnessRepairsAgreeWithNode(test *testing.T) {
 			RepairTo    string `json:"repair_to"`
 		} `json:"witnesses"`
 	}
-	if err := json.Unmarshal(listing, &document); err != nil {
-		test.Fatal(err)
+	if decodeError := json.Unmarshal(listing, &document); decodeError != nil {
+		test.Fatal(decodeError)
 	}
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	directory := test.TempDir()
 	repaired := 0
@@ -532,9 +541,9 @@ func TestViewWidenedWitnessRepairsAgreeWithNode(test *testing.T) {
 		repaired++
 		test.Run(filepath.Base(file), func(test *testing.T) {
 			test.Parallel()
-			source, err := os.ReadFile(filepath.Join(repository, file))
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile(filepath.Join(repository, file))
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			if strings.Count(string(source), witness.RepairFrom) != 1 {
 				test.Fatalf(
@@ -545,16 +554,16 @@ func TestViewWidenedWitnessRepairsAgreeWithNode(test *testing.T) {
 				)
 			}
 			path := filepath.Join(directory, filepath.Base(file))
-			if err := os.WriteFile(
+			if writeError := os.WriteFile(
 				path,
 				[]byte(strings.Replace(string(source), witness.RepairFrom, witness.RepairTo, 1)),
 				0o644,
-			); err != nil {
-				test.Fatal(err)
+			); writeError != nil {
+				test.Fatal(writeError)
 			}
-			relative, err := filepath.Rel(root, path)
-			if err != nil {
-				test.Fatal(err)
+			relative, relativePathError := filepath.Rel(root, path)
+			if relativePathError != nil {
+				test.Fatal(relativePathError)
 			}
 			loomViewsDAgrees(test, relative)
 		})

@@ -47,9 +47,9 @@ func TestBoundValueReach(test *testing.T) {
 		},
 		{"testdata/bind_name_accessors/setter.ts", "host.f.bind(host)", "", false},
 	} {
-		source, err := os.ReadFile(probe.fixture)
-		if err != nil {
-			test.Fatal(err)
+		source, readError := os.ReadFile(probe.fixture)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		path := writeAgreementSource(test, "main.ts", string(source))
 		site := ""
@@ -58,12 +58,12 @@ func TestBoundValueReach(test *testing.T) {
 				site = fmt.Sprintf("main.ts:%d:%d", number+1, column+1)
 			}
 		}
-		program, err := load.Load([]string{path})
-		if err != nil {
-			test.Fatalf("Load: %v", err)
+		program, loadError := load.Load([]string{path})
+		if loadError != nil {
+			test.Fatalf("Load: %v", loadError)
 		}
-		_, err = Lower(context.Background(), program)
-		test.Logf("%s lowered: %v", filepath.Base(probe.fixture), err)
+		_, lowerError := Lower(context.Background(), program)
+		test.Logf("%s lowered: %v", filepath.Base(probe.fixture), lowerError)
 		mutex.Lock()
 		found := []string{}
 		for _, line := range heard {

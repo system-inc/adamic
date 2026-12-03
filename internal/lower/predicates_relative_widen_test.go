@@ -68,20 +68,24 @@ func TestRelativePredicateWiden(test *testing.T) {
 				probe.nodeOut,
 				false,
 			)
-			loaded, err := load.Load([]string{path})
-			if err != nil {
-				test.Fatal(err)
+			loaded, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
-			program, err := Lower(context.Background(), loaded)
-			if err != nil {
-				test.Fatal(err)
+			program, lowerError := Lower(context.Background(), loaded)
+			if lowerError != nil {
+				test.Fatal(lowerError)
 			}
 			if program.PredicateChecks.Checked == 0 {
 				test.Fatal("expected a checked predicate")
 			}
 			binary := filepath.Join(test.TempDir(), "native")
-			if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-				test.Fatal(err)
+			if buildError := native.Build(
+				native.C(program),
+				binary,
+				native_runtime.Options{Sanitize: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
 			nativeRun := exec.Command(binary)
 			nativeRun.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
@@ -147,9 +151,9 @@ show(new Build());`},
 
 func relativeWidenNode(test *testing.T) string {
 	test.Helper()
-	path, err := filepath.Abs("../../oracle/node.mjs")
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs("../../oracle/node.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }
@@ -158,22 +162,29 @@ func runRelativeWiden(test *testing.T, command *exec.Cmd, stdout string, stops b
 	test.Helper()
 	var stderr strings.Builder
 	command.Stderr = &stderr
-	out, err := command.Output()
+	out, outputError := command.Output()
 	if stops {
 		var exit *exec.ExitError
-		if errors.As(err, &exit) && exit.ExitCode() == 70 && len(out) == 0 &&
+		if errors.As(outputError, &exit) && exit.ExitCode() == 70 && len(out) == 0 &&
 			strings.Contains(stderr.String(), " true branch: source BuildInfo, target NonIncrementalBuildInfo") {
 			return
 		}
 		test.Fatalf(
 			"%v: want checked true-branch stop, got %v, stdout %q, stderr %q",
 			command.Args,
-			err,
+			outputError,
 			out,
 			stderr.String(),
 		)
 	}
-	if err != nil || string(out) != stdout || stderr.Len() != 0 {
-		test.Fatalf("%v: want stdout %q, got %v, stdout %q, stderr %q", command.Args, stdout, err, out, stderr.String())
+	if outputError != nil || string(out) != stdout || stderr.Len() != 0 {
+		test.Fatalf(
+			"%v: want stdout %q, got %v, stdout %q, stderr %q",
+			command.Args,
+			stdout,
+			outputError,
+			out,
+			stderr.String(),
+		)
 	}
 }

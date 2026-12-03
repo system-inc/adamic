@@ -25,9 +25,9 @@ import (
 func TestLogicalAssignmentViewsArePinned(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/logical_assignment_views"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -38,18 +38,18 @@ func TestLogicalAssignmentViewsArePinned(test *testing.T) {
 		test.Run(entry.Name(), func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(directory, entry.Name())
-			absolute, err := filepath.Abs(filepath.Join(repository, path))
-			if err != nil {
-				test.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			expected, err := os.ReadFile(absolute + ".stop")
-			if err != nil {
-				test.Fatal(err)
+			expected, readError := os.ReadFile(absolute + ".stop")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			program, err := lowered(test, absolute)
+			program, loweredError := lowered(test, absolute)
 			if words, panics := panicsStop(string(expected)); panics {
-				if err != nil {
-					test.Fatalf("Lower: %v, want it to lower and panic at the read with %q", err, words)
+				if loweredError != nil {
+					test.Fatalf("Lower: %v, want it to lower and panic at the read with %q", loweredError, words)
 				}
 				panicsAtTheRead(test, absolute, program, "", words)
 				return
@@ -57,7 +57,7 @@ func TestLogicalAssignmentViewsArePinned(test *testing.T) {
 			truth := onNode(test, absolute)
 			if stop := strings.TrimSpace(string(expected)); stop != "lowers" {
 				position, words, _ := strings.Cut(stop, "\n")
-				if err == nil {
+				if loweredError == nil {
 					// What the write does once it lowers, so a mutant's red names the fault.
 					sanitized, _ := natively(test, program)
 					test.Fatalf(
@@ -70,14 +70,14 @@ func TestLogicalAssignmentViewsArePinned(test *testing.T) {
 						sanitized.stderr,
 					)
 				}
-				got := strings.ReplaceAll(err.Error(), strings.TrimSuffix(absolute, path), "")
+				got := strings.ReplaceAll(loweredError.Error(), strings.TrimSuffix(absolute, path), "")
 				if !strings.HasPrefix(got, position+": ") || !strings.Contains(got, words) {
 					test.Fatalf("stop: got %q, want one at %s carrying %q", got, position, words)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			sanitized, _ := natively(test, program)
 			for _, backend := range []struct {

@@ -31,31 +31,31 @@ func TestFirstLinkAccessorSpreadStopTrapsItsUnit(test *testing.T) {
 	source := stopWhereStatics(
 		"function copy(point: Point): Point {\n    return { ...point };\n}\nconsole.log(String(copy({ x: 1 }).x + Counter.start()));\n",
 	)
-	program, err := lowerFirstLinkTS(test, source, true)
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, source, true)
 	firstLinkOneTrap(
 		test,
 		program,
-		err,
+		lowerFirstLinkTsError,
 		ir.Trap{Kind: "NotYet", Reason: stop, Unit: "main.ts copy", Phase: "checkAccessorSpreads"},
 	)
 	if rows := firstLinkLocalSites(program); len(rows) != 1 || rows[0].Site != "main.ts:10:14" {
 		test.Fatalf("Traps: got %+v, want the one row at the spread, main.ts:10:14", rows)
 	}
 	firstLinkTrapped(test, program, "", "NotYet: "+stop, "main.ts:10:14")
-	_, err = lowerFirstLinkTS(test, source, false)
+	_, lowerFirstLinkTsError = lowerFirstLinkTS(test, source, false)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) ||
-		firstLinkFromFile(err, "main.ts") != "main.ts:10:14: stage 0 can't lower "+stop+" yet" {
-		test.Errorf("without the option: got %v, want the stop at the spread, main.ts:10:14", err)
+	if !errors.As(lowerFirstLinkTsError, &notYet) ||
+		firstLinkFromFile(lowerFirstLinkTsError, "main.ts") != "main.ts:10:14: stage 0 can't lower "+stop+" yet" {
+		test.Errorf("without the option: got %v, want the stop at the spread, main.ts:10:14", lowerFirstLinkTsError)
 	}
 	statement := stopWhereStatics(
 		"const point: Point = { x: 1 };\nconst copied: Point = { ...point };\nconsole.log(String(copied.x + Counter.start()));\n",
 	)
-	program, err = lowerFirstLinkTS(test, statement, true)
+	program, lowerFirstLinkTsError = lowerFirstLinkTS(test, statement, true)
 	firstLinkOneTrap(
 		test,
 		program,
-		err,
+		lowerFirstLinkTsError,
 		ir.Trap{Kind: "NotYet", Reason: stop, Unit: "main.ts module", Phase: "checkAccessorSpreads"},
 	)
 	if rows := firstLinkLocalSites(program); len(rows) != 1 || !strings.HasSuffix(rows[0].Site, "main.ts:10:25") {
@@ -75,16 +75,16 @@ func TestFirstLinkAccessorSpreadStopTrapsItsUnit(test *testing.T) {
 // abandoned.
 func TestFirstLinkRangeUnionStopTrapsItsUnit(test *testing.T) {
 	test.Parallel()
-	loaded, err := load.Load([]string{writeAgreementSource(test, "main.ts", rangeTextRange+
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", rangeTextRange+
 		rangeNodeArray+
 		"export function width(range: TextRange): number { return range.end - range.pos; }\nconsole.log('ok');\n")})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
 	test.Cleanup(release)
-	built, err := lowerWithElementKey(
+	built, lowerWithElementKeyError := lowerWithElementKey(
 		&viewElementKey{},
 		loaded,
 		check,
@@ -96,8 +96,8 @@ func TestFirstLinkRangeUnionStopTrapsItsUnit(test *testing.T) {
 		true,
 		nil,
 	)
-	if err != nil {
-		test.Fatal(err)
+	if lowerWithElementKeyError != nil {
+		test.Fatal(lowerWithElementKeyError)
 	}
 	if len(built.traps) != 0 || !built.rangeUnionsHeld {
 		test.Fatalf(
@@ -115,13 +115,13 @@ func TestFirstLinkRangeUnionStopTrapsItsUnit(test *testing.T) {
 	judged := func(name string, want ir.Trap) {
 		test.Helper()
 		rows := len(built.traps)
-		if err := built.firstLinkPass(
+		if firstLinkPassError := built.firstLinkPass(
 			"checkRangeUnionReads",
 			false,
 			built.checkRangeUnionReads(),
 			built.checkRangeUnionReads,
-		); err != nil {
-			test.Fatalf("%s: got %v, want its stop recorded and nil", name, err)
+		); firstLinkPassError != nil {
+			test.Fatalf("%s: got %v, want its stop recorded and nil", name, firstLinkPassError)
 		}
 		recorded := built.traps[rows:]
 		for index := range recorded {

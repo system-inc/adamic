@@ -98,12 +98,12 @@ func TestOneMemberEnumSlotRefusesANumber(test *testing.T) {
 			}
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				if _, err := lowerSourceAs(
+				if _, lowerSourceAsError := lowerSourceAs(
 					test,
 					probe.source,
 					extension,
-				); err == nil || !strings.Contains(err.Error(), want) {
-					test.Fatalf("want %q, got %v", want, err)
+				); lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), want) {
+					test.Fatalf("want %q, got %v", want, lowerSourceAsError)
 				}
 			})
 		}

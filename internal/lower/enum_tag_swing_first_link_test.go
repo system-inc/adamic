@@ -32,13 +32,13 @@ console.log(two({ n: a }));
 // #x2cjvy9): narrowedCheckedViews keeps only views that registered, so such a pair is asked again at each site.
 func TestEnumTagSwingSitesStopInTheirOwnUnits(test *testing.T) {
 	test.Parallel()
-	loaded, err := load.Load([]string{writeAgreementSource(test, "main.ts", enumTagSwingTwoSites)})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", enumTagSwingTwoSites)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
-	program, err := LowerWithOptions(context.Background(), loaded, Options{FirstLinkTraps: true})
-	if err != nil {
-		test.Fatalf("want a first-link lowering, got %v", err)
+	program, lowerWithOptionsError := LowerWithOptions(context.Background(), loaded, Options{FirstLinkTraps: true})
+	if lowerWithOptionsError != nil {
+		test.Fatalf("want a first-link lowering, got %v", lowerWithOptionsError)
 	}
 	var one, two bool
 	for _, trap := range program.Traps {

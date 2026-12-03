@@ -29,20 +29,20 @@ func TestOptionalArraySpreadLowering(test *testing.T) {
 		test.Run(fixture.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join("..", "oracle", "testdata", "optional_array_spread", fixture.name)
-			source, err := os.ReadFile(path)
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile(path)
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			_, err = lowerSourceAs(test, string(source), ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, string(source), ".ts")
 			if fixture.stop == "" {
-				if err != nil {
-					test.Fatal(err)
+				if lowerSourceAsError != nil {
+					test.Fatal(lowerSourceAsError)
 				}
 				return
 			}
 			var pending *NotYet
-			if !errors.As(err, &pending) || pending.What != fixture.stop {
-				test.Fatalf("want NotYet %q, got %v", fixture.stop, err)
+			if !errors.As(lowerSourceAsError, &pending) || pending.What != fixture.stop {
+				test.Fatalf("want NotYet %q, got %v", fixture.stop, lowerSourceAsError)
 			}
 		})
 	}

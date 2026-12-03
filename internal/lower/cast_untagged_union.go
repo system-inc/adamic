@@ -33,8 +33,16 @@ import (
 // Expression | Statement, each declaring kind as the whole SyntaxKind): untaggedUnionCast tests that tag at the
 // cast, so the write judgment walks past it, and judges every other slot as widened does (#qxt10dd; Diagnostics'
 // must on the census, J-2f10jv9).
-func (l *lowering) untaggedUnionArm(node *ast.Node, source, target *checker.Type, members, targets []*checker.Type) bool {
-	if len(members) == 0 || len(members) == 1 && len(targets) < 2 || len(targets) == 0 || l.unionHoldsLiterals(members) || len(targets) > 1 && l.unionHoldsLiterals(targets) {
+func (l *lowering) untaggedUnionArm(
+	node *ast.Node,
+	source, target *checker.Type,
+	members, targets []*checker.Type,
+) bool {
+	if len(members) == 0 ||
+		len(members) == 1 && len(targets) < 2 ||
+		len(targets) == 0 ||
+		l.unionHoldsLiterals(members) ||
+		len(targets) > 1 && l.unionHoldsLiterals(targets) {
 		return false
 	}
 	for _, member := range members {
@@ -102,7 +110,9 @@ func (l *lowering) untaggedTagField(members []*checker.Type, target *checker.Typ
 		return ""
 	}
 	for _, property := range l.checker.GetPropertiesOfType(target) {
-		if l.fieldLiteral(target, property.Name) == nil || !l.checker.IsReadonlySymbol(property) || property.Flags&ast.SymbolFlagsOptional != 0 {
+		if l.fieldLiteral(target, property.Name) == nil ||
+			!l.checker.IsReadonlySymbol(property) ||
+			property.Flags&ast.SymbolFlagsOptional != 0 {
 			continue
 		}
 		// The test reads the field at the literal's representation, so every member must store it so: one that holds
@@ -112,7 +122,10 @@ func (l *lowering) untaggedTagField(members []*checker.Type, target *checker.Typ
 		held := wantKnown
 		for _, member := range members {
 			inside := l.checker.GetPropertyOfType(member, property.Name)
-			held = held && inside != nil && l.checker.IsReadonlySymbol(inside) && inside.Flags&ast.SymbolFlagsOptional == 0
+			held = held &&
+				inside != nil &&
+				l.checker.IsReadonlySymbol(inside) &&
+				inside.Flags&ast.SymbolFlagsOptional == 0
 			if held {
 				of, known := l.representation(l.checker.GetTypeOfSymbol(inside))
 				held = known && of == want
@@ -128,7 +141,10 @@ func (l *lowering) untaggedTagField(members []*checker.Type, target *checker.Typ
 // plainViewObject is an object type a checked view reads field by field: an object held as ir.Object that's
 // no class instance, callable, array, tuple, dictionary or phantom extension.
 func (l *lowering) plainViewObject(proven *checker.Type) bool {
-	if proven.Flags()&checker.TypeFlagsObject == 0 || isClassInstance(proven) || l.arrayLikeType(proven) || checker.IsTupleType(proven) {
+	if proven.Flags()&checker.TypeFlagsObject == 0 ||
+		isClassInstance(proven) ||
+		l.arrayLikeType(proven) ||
+		checker.IsTupleType(proven) {
 		return false
 	}
 	if of, known := l.representation(proven); !known || of != ir.Object {
@@ -137,7 +153,9 @@ func (l *lowering) plainViewObject(proven *checker.Type) bool {
 	if base, _ := l.phantomExtension(proven); base != nil {
 		return false
 	}
-	return len(l.checker.GetIndexInfosOfType(proven)) == 0 && len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) == 0 && len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) == 0
+	return len(l.checker.GetIndexInfosOfType(proven)) == 0 &&
+		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) == 0 &&
+		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) == 0
 }
 
 // unionHoldsLiterals is whether some field holds a literal in every member: a tag, distinct or not, which
@@ -173,26 +191,43 @@ func (l *lowering) unionHoldsLiterals(members []*checker.Type) bool {
 // interfaceCast's are (checkViewWidenedReads). A literal no constant can say keeps the cast stopped. A target
 // with no tag field is lowered as it was, a view with no test at the cast, and not marked cast: no CheckedCast
 // wraps the value, so the view's entry is the operand, as a structural cast's is.
-func (l *lowering) untaggedUnionCast(node *ast.Node, value ir.Expression, source, target *checker.Type) (ir.Expression, error) {
+func (l *lowering) untaggedUnionCast(
+	node *ast.Node,
+	value ir.Expression,
+	source, target *checker.Type,
+) (ir.Expression, error) {
 	field := l.untaggedTagField(castMembers(source), target)
 	var allowed ir.Expression
 	var fieldType ir.Type
 	if field != "" {
 		var constant bool
 		if allowed, fieldType, constant = l.literalConstant(l.fieldLiteral(target, field)); !constant {
-			return nil, l.notYet(node, "a checked view of "+l.checker.TypeToString(target)+" over the union "+l.checker.TypeToString(source)+", whose tag "+field+" no constant can test")
+			return nil, l.notYet(node, "a checked view of "+
+				l.checker.TypeToString(target)+
+				" over the union "+
+				l.checker.TypeToString(source)+
+				", whose tag "+
+				field+
+				" no constant can test")
 		}
 	}
 	views := len(l.viewSources)
-	checked, err := l.overlapViewCast(node, value, source, target)
+	checked, overlapViewCastError := l.overlapViewCast(node, value, source, target)
 	for index := views; index < len(l.viewSources); index++ {
 		l.viewSources[index].untagged = true
 		if field != "" {
 			l.viewSources[index].cast = true
 		}
 	}
-	if err != nil || field == "" {
-		return checked, err
+	if overlapViewCastError != nil || field == "" {
+		return checked, overlapViewCastError
 	}
-	return ir.CheckedCast{Value: checked, Field: field, FieldType: fieldType, Allowed: []ir.Expression{allowed}, CheckedFields: true, Message: l.castFailure(source, target)}, nil
+	return ir.CheckedCast{
+		Value:         checked,
+		Field:         field,
+		FieldType:     fieldType,
+		Allowed:       []ir.Expression{allowed},
+		CheckedFields: true,
+		Message:       l.castFailure(source, target),
+	}, nil
 }

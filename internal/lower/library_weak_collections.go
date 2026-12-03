@@ -34,9 +34,17 @@ func (l *lowering) weakCollectionKey(node *ast.Node, collection string, key *che
 		// An object type a primitive fits stops in its own words, whatever it's held as: lib's String has an
 		// index signature and no representation at all, and Object is held as a union.
 		if l.onlyObjects(l.concrete(key), 0) {
-			return 0, l.notYet(node, "a "+collection+" keyed by "+l.checker.TypeToString(key)+", which a primitive fits (Node throws a TypeError for a primitive key; type the keys as objects)")
+			return 0, l.notYet(node, "a "+
+				collection+
+				" keyed by "+
+				l.checker.TypeToString(key)+
+				", which a primitive fits (Node throws a TypeError for a primitive key; type the keys as objects)")
 		}
-		return 0, l.notYet(node, "a "+collection+" keyed by "+l.checker.TypeToString(key)+" (keys are objects, arrays, maps, sets, functions or typed arrays so far)")
+		return 0, l.notYet(node, "a "+
+			collection+
+			" keyed by "+
+			l.checker.TypeToString(key)+
+			" (keys are objects, arrays, maps, sets, functions or typed arrays so far)")
 	}
 	held, known := l.representation(key)
 	switch {
@@ -44,7 +52,11 @@ func (l *lowering) weakCollectionKey(node *ast.Node, collection string, key *che
 	case held == ir.Object, held == ir.Array, held == ir.Map, held == ir.Closure, held == ir.Union, held.IsTypedArray():
 		return held, nil
 	}
-	return 0, l.notYet(node, "a "+collection+" keyed by "+l.checker.TypeToString(key)+" (keys are objects, arrays, maps, sets, functions or typed arrays so far)")
+	return 0, l.notYet(node, "a "+
+		collection+
+		" keyed by "+
+		l.checker.TypeToString(key)+
+		" (keys are objects, arrays, maps, sets, functions or typed arrays so far)")
 }
 
 // weakCollectionAdmitted is the representation a WeakMap's values are held as, or the stop. A value held
@@ -61,12 +73,18 @@ func (l *lowering) weakCollectionAdmitted(node *ast.Node, value *checker.Type) (
 	if held, known := l.representation(value); known && (held == ir.Number || held == ir.Boolean || held == ir.String) {
 		return held, nil
 	}
-	return 0, l.notYet(node, "a WeakMap holding "+l.checker.TypeToString(value)+" (values other than numbers, booleans and strings wait on what a WeakMap may hold, #q2ybjr1)")
+	return 0, l.notYet(node, "a WeakMap holding "+
+		l.checker.TypeToString(value)+
+		" (values other than numbers, booleans and strings wait on what a WeakMap may hold, #q2ybjr1)")
 }
 
 // weakCollectionTypes is the representations a WeakMap's or a WeakSet's keys and values are held as,
 // read from its type, or the stop: value is 0 for a WeakSet, which keeps none.
-func (l *lowering) weakCollectionTypes(node *ast.Node, proven *checker.Type, collection string) (key ir.Type, value ir.Type, err error) {
+func (l *lowering) weakCollectionTypes(
+	node *ast.Node,
+	proven *checker.Type,
+	collection string,
+) (key ir.Type, value ir.Type, weakCollectionTypesError error) {
 	arguments := l.typeArguments(proven)
 	if collection == "WeakSet" {
 		if len(arguments) != 1 {
@@ -75,12 +93,21 @@ func (l *lowering) weakCollectionTypes(node *ast.Node, proven *checker.Type, col
 	} else if len(arguments) != 2 {
 		return 0, 0, l.notYet(node, "a WeakMap whose key and value types aren't known")
 	}
-	if key, err = l.weakCollectionKey(node, collection, arguments[0]); err != nil {
-		return 0, 0, err
+	var weakCollectionKeyError error
+	if key, weakCollectionKeyError = l.weakCollectionKey(
+		node,
+		collection,
+		arguments[0],
+	); weakCollectionKeyError != nil {
+		return 0, 0, weakCollectionKeyError
 	}
 	if collection == "WeakMap" {
-		if value, err = l.weakCollectionAdmitted(node, arguments[1]); err != nil {
-			return 0, 0, err
+		var weakCollectionAdmittedError error
+		if value, weakCollectionAdmittedError = l.weakCollectionAdmitted(
+			node,
+			arguments[1],
+		); weakCollectionAdmittedError != nil {
+			return 0, 0, weakCollectionAdmittedError
 		}
 	}
 	return key, value, nil
@@ -93,9 +120,9 @@ func (l *lowering) newWeakCollection(node *ast.Node) (ir.Expression, error) {
 	if l.isLibraryGlobal(created.Expression, "WeakMap") {
 		collection = "WeakMap"
 	}
-	key, value, err := l.weakCollectionTypes(node, l.intrinsicReceiverType(node), collection)
-	if err != nil {
-		return nil, err
+	key, value, weakCollectionTypesError := l.weakCollectionTypes(node, l.intrinsicReceiverType(node), collection)
+	if weakCollectionTypesError != nil {
+		return nil, weakCollectionTypesError
 	}
 	if created.Arguments != nil && len(created.Arguments.Nodes) > 0 {
 		return nil, l.notYet(created.Arguments.Nodes[0], "new "+collection+" from an iterable")
@@ -125,13 +152,13 @@ func (l *lowering) weakCollectionMethod(node *ast.Node, receiver *ast.Node, name
 	default:
 		return nil, true, l.notYet(node, "a WeakMap or WeakSet whose type isn't known")
 	}
-	key, value, err := l.weakCollectionTypes(node, proven, collection)
-	if err != nil {
-		return nil, true, err
+	key, value, weakCollectionTypesError := l.weakCollectionTypes(node, proven, collection)
+	if weakCollectionTypesError != nil {
+		return nil, true, weakCollectionTypesError
 	}
-	held, err := l.expression(receiver)
-	if err != nil {
-		return nil, true, err
+	held, expressionError := l.expression(receiver)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	arguments := node.AsCallExpression().Arguments.Nodes
 	want, holder := 1, "the set's"
@@ -147,9 +174,9 @@ func (l *lowering) weakCollectionMethod(node *ast.Node, receiver *ast.Node, name
 		}
 		return nil, true, l.notYet(node, written+name+" with other than one key")
 	}
-	keyed, err := l.expression(arguments[0])
-	if err != nil {
-		return nil, true, err
+	keyed, expressionError := l.expression(arguments[0])
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	if keyed = fit(keyed, key); keyed.Type() != key {
 		return nil, true, l.notYet(arguments[0], written+name+" with a key held otherwise than "+holder+" keys")
@@ -160,14 +187,21 @@ func (l *lowering) weakCollectionMethod(node *ast.Node, receiver *ast.Node, name
 	case "get":
 		return ir.WeakMapGet{Map: held, Key: keyed, KeyType: key, ValueType: value}, true, nil
 	case "set":
-		stored, err := l.expression(arguments[1])
-		if err != nil {
-			return nil, true, err
+		stored, expressionError := l.expression(arguments[1])
+		if expressionError != nil {
+			return nil, true, expressionError
 		}
 		if stored = fit(stored, value); stored.Type() != value {
 			return nil, true, l.notYet(arguments[1], "weakMap.set with a value held otherwise than the map's values")
 		}
-		return ir.WeakMapSet{Map: held, Key: keyed, Value: stored, KeyType: key, ValueType: value, Site: l.writeSite(receiver)}, true, nil
+		return ir.WeakMapSet{
+			Map:       held,
+			Key:       keyed,
+			Value:     stored,
+			KeyType:   key,
+			ValueType: value,
+			Site:      l.writeSite(receiver),
+		}, true, nil
 	case "has":
 		return ir.WeakCollectionHas{Collection: held, Key: keyed, KeyType: key}, true, nil
 	}

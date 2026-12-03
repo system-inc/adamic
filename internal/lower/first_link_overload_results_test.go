@@ -13,9 +13,9 @@ import (
 // lowerFirstLinkTS is lowerFirstLink for a .ts program, as the overload result shapes are written.
 func lowerFirstLinkTS(test *testing.T, source string, traps bool) (*ir.Program, error) {
 	test.Helper()
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	return LowerWithOptions(context.Background(), program, Options{FirstLinkTraps: traps})
 }
@@ -46,9 +46,9 @@ func TestFirstLinkOverloadCallInATrappedUnitIsPassedOver(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerFirstLinkTS(test, row.source, true)
-			if err != nil {
-				test.Fatal(err)
+			program, lowerFirstLinkTsError := lowerFirstLinkTS(test, row.source, true)
+			if lowerFirstLinkTsError != nil {
+				test.Fatal(lowerFirstLinkTsError)
 			}
 			if len(program.Traps) != 1 ||
 				program.Traps[0].Kind != "Refused" ||
@@ -71,14 +71,14 @@ func TestFirstLinkOverloadCallInATrappedUnitIsPassedOver(test *testing.T) {
 func TestFirstLinkOverloadCallInALoweredUnitIsStillChecked(test *testing.T) {
 	test.Parallel()
 	shape := strings.Replace(overloadLiteralShape, "BODY", "true", 1)
-	program, err := lowerFirstLinkTS(
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(
 		test,
 		shape+
 			"function second(): number {\n\tconst ok = canDecorate(true, declaration);\n\tconsole.log(String(ok));\n\treturn Math.random();\n}\nconsole.log('before');\nconsole.log(`${second()}`);\n",
 		true,
 	)
-	if err != nil {
-		test.Fatal(err)
+	if lowerFirstLinkTsError != nil {
+		test.Fatal(lowerFirstLinkTsError)
 	}
 	if len(program.Traps) != 1 || program.Traps[0].Kind != "NotYet" || program.OverloadResultChecks.Checked != 2 {
 		test.Fatalf(

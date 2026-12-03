@@ -37,9 +37,9 @@ func TestAbsentArmCastsLower(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(test, probe.source, ".ts")
-			if err != nil {
-				test.Fatal(err)
+			program, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			casts := 0
 			for _, function := range program.Functions {
@@ -114,14 +114,16 @@ func TestAbsentArmCastsStayRefused(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, probe.extension)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, probe.extension)
 			var refused *Refused
 			var notYet *NotYet
 			switch {
-			case probe.refused && (!errors.As(err, &refused) || !strings.Contains(err.Error(), probe.want)):
-				test.Fatalf("want a refusal holding %q, got %v", probe.want, err)
-			case !probe.refused && (!errors.As(err, &notYet) || !strings.Contains(err.Error(), probe.want)):
-				test.Fatalf("want NotYet holding %q, got %v", probe.want, err)
+			case probe.refused &&
+				(!errors.As(lowerSourceAsError, &refused) || !strings.Contains(lowerSourceAsError.Error(), probe.want)):
+				test.Fatalf("want a refusal holding %q, got %v", probe.want, lowerSourceAsError)
+			case !probe.refused &&
+				(!errors.As(lowerSourceAsError, &notYet) || !strings.Contains(lowerSourceAsError.Error(), probe.want)):
+				test.Fatalf("want NotYet holding %q, got %v", probe.want, lowerSourceAsError)
 			}
 		})
 	}
@@ -131,16 +133,16 @@ func TestAbsentArmCastsStayRefused(test *testing.T) {
 // reads the tag through ?., so that it type-checks on an operand that may be undefined and fails it too.
 func TestAbsentArmCastInDotAIsRefusedWithItsNarrowing(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(
+	_, lowerSourceAsError := lowerSourceAs(
 		test,
 		"enum K { A = 1, B = 2 } type A = { readonly kind: K.A }; type B = { readonly kind: K.B }; function f(x: A | B | undefined): A { return x as A; }",
 		".a",
 	)
 	var refused *Refused
-	if !errors.As(err, &refused) ||
-		!strings.Contains(err.Error(), "in .a whose checks no proof erases") ||
-		!strings.Contains(err.Error(), "if (x?.kind !== K.A) panic('why')") {
-		test.Fatalf("want .a's member-cast refusal offering x?.kind, got %v", err)
+	if !errors.As(lowerSourceAsError, &refused) ||
+		!strings.Contains(lowerSourceAsError.Error(), "in .a whose checks no proof erases") ||
+		!strings.Contains(lowerSourceAsError.Error(), "if (x?.kind !== K.A) panic('why')") {
+		test.Fatalf("want .a's member-cast refusal offering x?.kind, got %v", lowerSourceAsError)
 	}
 }
 
@@ -155,9 +157,10 @@ func TestAbsentArmGetterTagStopsFirst(test *testing.T) {
 			program := "enum K { A = 1, B = 2 } interface A { readonly kind: K.A; readonly n: number } interface B { readonly kind: K.B; readonly n: number } class Lying { get kind(): K.A { return K.A; } readonly n = 5; } function f(x: " +
 				source +
 				"): A { return x as A; } console.log(String(f(new Lying()).n));"
-			_, err := lowerSourceAs(test, program, ".ts")
-			if err == nil || !strings.Contains(err.Error(), "a getter in a checked field contract") {
-				test.Fatalf("want the stop at a getter in a checked field contract, got %v", err)
+			_, lowerSourceAsError := lowerSourceAs(test, program, ".ts")
+			if lowerSourceAsError == nil ||
+				!strings.Contains(lowerSourceAsError.Error(), "a getter in a checked field contract") {
+				test.Fatalf("want the stop at a getter in a checked field contract, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -192,9 +195,9 @@ func TestAbsentArmObjectDowncastLowers(test *testing.T) {
 // Mutant: castValue's absent check dropped for this road, and native reads the tag of the undefined it was handed.
 func TestAbsentArmObjectDowncastStopsUndefined(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSourceAs(test, absentObjectModel+"console.log(f(undefined));", ".ts")
-	if err != nil {
-		test.Fatal(err)
+	program, lowerSourceAsError := lowerSourceAs(test, absentObjectModel+"console.log(f(undefined));", ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	if code, stdout, stderr := brandedNative(test, program); code == 0 ||
 		stdout != "" ||
@@ -213,14 +216,14 @@ func TestAbsentArmObjectDowncastStopsUndefined(test *testing.T) {
 // passes the absent check unviewed, and native reads the Block's fileName and prints b.ts.
 func TestAbsentArmObjectDowncastStopsAnotherKind(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSourceAs(
+	program, lowerSourceAsError := lowerSourceAs(
 		test,
 		absentObjectModel+
 			"interface Block extends Node { readonly kind: SyntaxKind.Block; readonly fileName: string } const block: Block = { kind: SyntaxKind.Block, pos: 0, fileName: 'b.ts' }; console.log(f(block));",
 		".ts",
 	)
-	if err != nil {
-		test.Fatal(err)
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	if code, stdout, stderr := brandedNative(
 		test,
@@ -239,11 +242,17 @@ func TestAbsentArmObjectDowncastStopsAnotherKind(test *testing.T) {
 // a refusal. Mutant: absentArm taking null as it takes undefined, and the cast lowers.
 func TestAbsentArmObjectDowncastBesideNullStops(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, strings.Replace(absentObjectModel, "x: Node | undefined", "x: Node | null", 1), ".ts")
+	_, lowerSourceAsError := lowerSourceAs(
+		test,
+		strings.Replace(absentObjectModel, "x: Node | undefined", "x: Node | null", 1),
+		".ts",
+	)
 	const want = "a checked view of SourceFile over the union Node | null, whose members no literal tag tells apart"
 	var refused *Refused
 	var notYet *NotYet
-	if errors.As(err, &refused) || !errors.As(err, &notYet) || !strings.Contains(err.Error(), want) {
-		test.Fatalf("want NotYet holding %q, never a refusal, got %v", want, err)
+	if errors.As(lowerSourceAsError, &refused) ||
+		!errors.As(lowerSourceAsError, &notYet) ||
+		!strings.Contains(lowerSourceAsError.Error(), want) {
+		test.Fatalf("want NotYet holding %q, never a refusal, got %v", want, lowerSourceAsError)
 	}
 }

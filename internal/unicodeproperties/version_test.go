@@ -14,9 +14,9 @@ import (
 func TestGeneratedTablesVersion(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"tables.go", "canonicalize_tables.go"} {
-		contents, err := os.ReadFile(name)
-		if err != nil {
-			test.Fatal(err)
+		contents, readError := os.ReadFile(name)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if !strings.HasPrefix(
 			string(contents),

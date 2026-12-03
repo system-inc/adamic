@@ -19,8 +19,12 @@ const r = tag({ kind: 1 }, true);
 // at its read rather than reading a field the value doesn't have.
 func TestOverloadResultViewDirectReadLowers(test *testing.T) {
 	test.Parallel()
-	if _, err := lowerSourceAs(test, overloadViewWidenedShape+"console.log(r.name);\n", ".ts"); err != nil {
-		test.Fatalf("want the read through the view lowered, got %v", err)
+	if _, lowerSourceAsError := lowerSourceAs(
+		test,
+		overloadViewWidenedShape+"console.log(r.name);\n",
+		".ts",
+	); lowerSourceAsError != nil {
+		test.Fatalf("want the read through the view lowered, got %v", lowerSourceAsError)
 	}
 }
 
@@ -64,9 +68,9 @@ func TestOverloadResultViewWidenedReadIsChecked(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(test, overloadViewWidenedShape+probe.tail, ".ts")
-			if err != nil {
-				test.Fatalf("want the widened read lowered as a checked read, got %v", err)
+			program, lowerSourceAsError := lowerSourceAs(test, overloadViewWidenedShape+probe.tail, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatalf("want the widened read lowered as a checked read, got %v", lowerSourceAsError)
 			}
 			if checked, _ := widenedReadsOf(test, program, "name"); checked == 0 {
 				test.Fatalf("%s isn't a widened read checked where it's made", probe.read)

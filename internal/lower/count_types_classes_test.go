@@ -96,8 +96,8 @@ func TestCountTypeTargetsAskOncePerPairOfClasses(test *testing.T) {
 	var tally countTypeClassesCounts
 	countTypeClassesTally.Store(&tally)
 	defer countTypeClassesTally.Store(nil)
-	if _, err := lowerSourceAs(test, countTypeClassesSource, ".ts"); err != nil {
-		test.Fatalf("Lower: %v", err)
+	if _, lowerSourceAsError := lowerSourceAs(test, countTypeClassesSource, ".ts"); lowerSourceAsError != nil {
+		test.Fatalf("Lower: %v", lowerSourceAsError)
 	}
 	runs := tally.runs.Load()
 	if runs == 0 {
@@ -148,8 +148,8 @@ func TestCountTypeTargetsCompareFindsNoSharedRowWrong(test *testing.T) {
 			test.Fatalf("the comparison found a row or overflow its classes gave wrong: %v", failure)
 		}
 	}()
-	if _, err := lowerSourceAs(test, countTypeClassesCompareSource, ".ts"); err != nil {
-		test.Fatalf("Lower: %v", err)
+	if _, lowerSourceAsError := lowerSourceAs(test, countTypeClassesCompareSource, ".ts"); lowerSourceAsError != nil {
+		test.Fatalf("Lower: %v", lowerSourceAsError)
 	}
 	if tally.runs.Load() == 0 {
 		test.Fatal("the lowering never resolved its count types, so nothing was compared")
@@ -268,10 +268,10 @@ func TestCountTypeTargetsKeepMethodsApartFromFunctions(test *testing.T) {
 	lowering := &lowering{program: program, checker: check, result: &ir.Program{}, this: -1, functionIndex: -1}
 	// The functions' indices are the records' own: optional is 0 and rest is 1 (#mh5kdde).
 	lowering.closureRecords = []closureRecord{{proven: function, function: 0}, {proven: rest, function: 1}}
-	if err := lowering.countTypeTargets(
+	if countTypeTargetsError := lowering.countTypeTargets(
 		map[int]*checker.Type{int(function.Id()): function, int(method.Id()): method},
-	); err != nil {
-		test.Fatalf("countTypeTargets: %v", err)
+	); countTypeTargetsError != nil {
+		test.Fatalf("countTypeTargets: %v", countTypeTargetsError)
 	}
 	if row := lowering.result.FunctionTypeTargets[int(method.Id())]; !slices.Equal(row, []int{0, 1}) {
 		test.Errorf("the method's type %s has row %v, not optional and rest [0 1]", check.TypeToString(method), row)

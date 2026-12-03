@@ -13,24 +13,24 @@ import (
 
 // looseLowered loads and lowers one program, or returns why it couldn't.
 func looseLowered(path string) error {
-	program, err := load.Load([]string{path})
-	if err != nil {
-		return err
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		return loadError
 	}
-	_, err = Lower(context.Background(), program)
-	return err
+	_, lowerError := Lower(context.Background(), program)
+	return lowerError
 }
 
 // looseFixture writes a loose_slot_cycles pin's committed text into a file of its own.
 func looseFixture(test *testing.T, name string) string {
 	test.Helper()
-	source, err := os.ReadFile(filepath.Join("../oracle/testdata/loose_slot_cycles", name+".ts"))
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile(filepath.Join("../oracle/testdata/loose_slot_cycles", name+".ts"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	path := filepath.Join(test.TempDir(), name+".ts")
-	if err := os.WriteFile(path, source, 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, source, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return path
 }
@@ -42,16 +42,16 @@ func TestLooseSlotStopsUnderProgramRegion(test *testing.T) {
 	for _, name := range []string{"g13_self_unknown", "l03_two_hops"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			program, err := load.Load([]string{looseFixture(test, name)})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{looseFixture(test, name)})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
-			_, err = LowerWithOptions(context.Background(), program, Options{ProgramRegion: true})
+			_, lowerWithOptionsError := LowerWithOptions(context.Background(), program, Options{ProgramRegion: true})
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.What, looseStopWords) {
-				test.Fatalf("got %v, want the loose-slot stop with a Program region on", err)
+			if !errors.As(lowerWithOptionsError, &notYet) || !strings.HasSuffix(notYet.What, looseStopWords) {
+				test.Fatalf("got %v, want the loose-slot stop with a Program region on", lowerWithOptionsError)
 			}
-			test.Logf("stop: %v", err)
+			test.Logf("stop: %v", lowerWithOptionsError)
 		})
 	}
 }
@@ -65,11 +65,11 @@ func TestLooseSlotStopsK17AndK18(test *testing.T) {
 	for _, name := range []string{"k17_captured_unknown", "k18_entry_then_declared"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			err := looseLowered(looseFixture(test, name))
-			if err == nil || !strings.Contains(err.Error(), looseStopWords) {
-				test.Fatalf("got %v, want the loose-slot stop", err)
+			looseLoweredError := looseLowered(looseFixture(test, name))
+			if looseLoweredError == nil || !strings.Contains(looseLoweredError.Error(), looseStopWords) {
+				test.Fatalf("got %v, want the loose-slot stop", looseLoweredError)
 			}
-			test.Logf("stop: %v", err)
+			test.Logf("stop: %v", looseLoweredError)
 		})
 	}
 }

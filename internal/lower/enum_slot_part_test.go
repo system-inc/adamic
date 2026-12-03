@@ -98,14 +98,14 @@ func TestNumberIntoObjectOrMemberSlotStaysRefused(test *testing.T) {
 			source := "enum E { A, B, C }\ninterface Options {\n\treadonly name: string;\n}\nfunction slot(value: number): " +
 				probe.slot +
 				" {\n\treturn value;\n}\n"
-			_, err := lowerSource(test, source)
+			_, lowerSourceError := lowerSource(test, source)
 			var refused *Refused
-			if !errors.As(err, &refused) ||
-				!strings.Contains(err.Error(), memberSlotRefused+"E.") ||
-				!strings.HasSuffix(err.Error(), memberSlotFix) {
+			if !errors.As(lowerSourceError, &refused) ||
+				!strings.Contains(lowerSourceError.Error(), memberSlotRefused+"E.") ||
+				!strings.HasSuffix(lowerSourceError.Error(), memberSlotFix) {
 				test.Fatalf(
 					"got %v, want a refusal naming a member of E with %q and ending %q",
-					err,
+					lowerSourceError,
 					memberSlotRefused,
 					memberSlotFix,
 				)
@@ -118,15 +118,15 @@ func TestNumberIntoObjectOrMemberSlotStaysRefused(test *testing.T) {
 // from, so a number into it stays refused.
 func TestNumberIntoWholeEnumBesideAnotherMemberStaysRefused(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSource(
+	_, lowerSourceError := lowerSource(
 		test,
 		"enum E { A, B, C }\nenum F { A = 10, B = 11 }\nfunction slot(value: number): E | F.A {\n\treturn value;\n}\n",
 	)
 	var refused *Refused
-	if !errors.As(err, &refused) ||
-		!strings.Contains(err.Error(), memberSlotRefused) ||
-		!strings.HasSuffix(err.Error(), memberSlotFix) {
-		test.Fatalf("got %v, want a refusal with %q ending %q", err, memberSlotRefused, memberSlotFix)
+	if !errors.As(lowerSourceError, &refused) ||
+		!strings.Contains(lowerSourceError.Error(), memberSlotRefused) ||
+		!strings.HasSuffix(lowerSourceError.Error(), memberSlotFix) {
+		test.Fatalf("got %v, want a refusal with %q ending %q", lowerSourceError, memberSlotRefused, memberSlotFix)
 	}
 }
 
@@ -149,9 +149,9 @@ let alone: E = E.A;
 let worded: E | "x" = "x";
 console.log(String(whole) + String(wholeMaybe) + String(member) + String(subset) + String(beside) + String(alone) + worded);
 `
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	typeChecker, release := program.Checker(context.Background(), file)

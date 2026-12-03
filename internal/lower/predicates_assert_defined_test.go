@@ -72,19 +72,19 @@ func TestAssertDefinedPredicate(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			path := writeAgreementSource(test, "main.ts", probe.source)
-			runner, err := filepath.Abs("../../oracle/node.mjs")
-			if err != nil {
-				test.Fatal(err)
+			runner, absolutePathError := filepath.Abs("../../oracle/node.mjs")
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			run := func(command *exec.Cmd, stdout, stderr string, code int) {
 				test.Helper()
 				var out, diagnostic bytes.Buffer
 				command.Stdout, command.Stderr = &out, &diagnostic
 				status := 0
-				if err := command.Run(); err != nil {
+				if runError := command.Run(); runError != nil {
 					var exit *exec.ExitError
-					if !errors.As(err, &exit) {
-						test.Fatal(err)
+					if !errors.As(runError, &exit) {
+						test.Fatal(runError)
 					}
 					status = exit.ExitCode()
 				}
@@ -103,16 +103,16 @@ func TestAssertDefinedPredicate(test *testing.T) {
 			}
 			run(exec.Command("node", "--disable-warning=ExperimentalWarning", runner, path), probe.nodeOut, "", 0)
 
-			program, err := lowerTypeScriptAssertionSource(test, probe.source)
+			program, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(test, probe.source)
 			if probe.stop != "" {
 				var stop *NotYet
-				if !errors.As(err, &stop) || stop.What != probe.stop {
-					test.Fatalf("want NotYet %q, got %v", probe.stop, err)
+				if !errors.As(lowerTypeScriptAssertionSourceError, &stop) || stop.What != probe.stop {
+					test.Fatalf("want NotYet %q, got %v", probe.stop, lowerTypeScriptAssertionSourceError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if lowerTypeScriptAssertionSourceError != nil {
+				test.Fatal(lowerTypeScriptAssertionSourceError)
 			}
 			if program.PredicateChecks.Checked != 1 || len(program.PredicateChecks.Sites) != 1 {
 				test.Fatalf("want one checked predicate site, got %+v", program.PredicateChecks)
@@ -149,13 +149,17 @@ func TestAssertDefinedPredicate(test *testing.T) {
 				test.Fatalf("want one assertion presence check, got %d", checks)
 			}
 			js := filepath.Join(test.TempDir(), "generated.mjs")
-			if err := os.WriteFile(js, []byte(javascript.JavaScript(program)), 0600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(js, []byte(javascript.JavaScript(program)), 0600); writeError != nil {
+				test.Fatal(writeError)
 			}
 			run(exec.Command("node", "--disable-warning=ExperimentalWarning", runner, js), stdout, diagnostic, status)
 			binary := filepath.Join(test.TempDir(), "native")
-			if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-				test.Fatal(err)
+			if buildError := native.Build(
+				native.C(program),
+				binary,
+				native_runtime.Options{Sanitize: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
 			command := exec.Command(binary)
 			command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")

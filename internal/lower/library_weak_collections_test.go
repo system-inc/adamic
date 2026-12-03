@@ -112,16 +112,16 @@ func TestWeakSetStopsByName(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
-			if err == nil {
+			_, lowerSourceError := lowerSource(test, probe.source)
+			if lowerSourceError == nil {
 				test.Fatalf("lowered; want a stop naming one of %q", probe.reasons)
 			}
 			for _, reason := range probe.reasons {
-				if strings.Contains(err.Error(), reason) {
+				if strings.Contains(lowerSourceError.Error(), reason) {
 					return
 				}
 			}
-			test.Fatalf("want a stop naming one of %q, got %v", probe.reasons, err)
+			test.Fatalf("want a stop naming one of %q, got %v", probe.reasons, lowerSourceError)
 		})
 	}
 }
@@ -161,12 +161,12 @@ func TestWeakSetViewedAsUnknownStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
-			if err == nil {
+			_, lowerSourceError := lowerSource(test, probe.source)
+			if lowerSourceError == nil {
 				test.Fatalf("lowered; want a stop naming %q", reason)
 			}
-			if !strings.Contains(err.Error(), reason) {
-				test.Fatalf("want a stop naming %q, got %v", reason, err)
+			if !strings.Contains(lowerSourceError.Error(), reason) {
+				test.Fatalf("want a stop naming %q, got %v", reason, lowerSourceError)
 			}
 		})
 	}
@@ -176,7 +176,7 @@ func TestWeakSetViewedAsUnknownStops(test *testing.T) {
 // Map's: the set is ir.WeakCollection, add a WeakSetAdd that keeps no write site, has and delete their own.
 func TestWeakSetLowersOnItsOwnType(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSource(test, `const s = new WeakSet<object>();
+	program, lowerSourceError := lowerSource(test, `const s = new WeakSet<object>();
 const k = { x: 1 };
 s.add(k);
 console.log(String(s.has(k)));
@@ -186,8 +186,8 @@ arrays.add([1]);
 const buffers = new WeakSet<Uint8Array>();
 buffers.add(new Uint8Array(1));
 `)
-	if err != nil {
-		test.Fatal(err)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	found := map[string]int{}
 	keys := map[ir.Type]bool{}
@@ -299,16 +299,16 @@ func TestWeakMapStopsByName(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
-			if err == nil {
+			_, lowerSourceError := lowerSource(test, probe.source)
+			if lowerSourceError == nil {
 				test.Fatalf("lowered; want a stop naming one of %q", probe.reasons)
 			}
 			for _, reason := range probe.reasons {
-				if strings.Contains(err.Error(), reason) {
+				if strings.Contains(lowerSourceError.Error(), reason) {
 					return
 				}
 			}
-			test.Fatalf("want a stop naming one of %q, got %v", probe.reasons, err)
+			test.Fatalf("want a stop naming one of %q, got %v", probe.reasons, lowerSourceError)
 		})
 	}
 }
@@ -318,7 +318,7 @@ func TestWeakMapStopsByName(test *testing.T) {
 // delete W1's own.
 func TestWeakMapLowersOnItsOwnType(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSource(test, `const m = new WeakMap<object, number>();
+	program, lowerSourceError := lowerSource(test, `const m = new WeakMap<object, number>();
 const k = { x: 1 };
 m.set(k, 1).set([1], 2);
 console.log(String(m.get(k)));
@@ -330,8 +330,8 @@ const names = new WeakMap<object, string>();
 names.set(k, 'k');
 console.log(names.get(k) ?? 'none');
 `)
-	if err != nil {
-		test.Fatal(err)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	found := map[string]int{}
 	values := map[ir.Type]bool{}

@@ -15,8 +15,8 @@ import (
 // write goes through.
 func TestIntlCollatorStandInHasNoOwnProperty(test *testing.T) {
 	test.Parallel()
-	if _, err := exec.LookPath("node"); err != nil {
-		test.Skipf("missing Node: %v", err)
+	if _, lookPathError := exec.LookPath("node"); lookPathError != nil {
+		test.Skipf("missing Node: %v", lookPathError)
 	}
 	source := "const panic = message => { console.log('panic: ' + message); };\n" + intlCollatorRuntime() +
 		"const collator = adamicIntlCollator(undefined);\n" +
@@ -26,9 +26,9 @@ func TestIntlCollatorStandInHasNoOwnProperty(test *testing.T) {
 		"console.log('compare' in collator);\n" +
 		"try { collator.compare = () => 0; console.log('wrote'); } catch (error) { console.log(error instanceof TypeError ? 'TypeError' : 'other'); }\n" +
 		"collator.compare(collator, 'a', 'b');\n"
-	result, err := exec.Command("node", "--input-type=module", "-e", source).CombinedOutput()
+	result, combinedOutputError := exec.Command("node", "--input-type=module", "-e", source).CombinedOutput()
 	want := "[]\n0\nfalse\ntrue\nTypeError\npanic: " + ir.IntlCollatorCompareStop + "\n"
-	if err != nil || string(result) != want {
-		test.Fatalf("got %v\n%s\nwant\n%s", err, result, want)
+	if combinedOutputError != nil || string(result) != want {
+		test.Fatalf("got %v\n%s\nwant\n%s", combinedOutputError, result, want)
 	}
 }

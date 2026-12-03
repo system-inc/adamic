@@ -48,9 +48,9 @@ func (l *lowering) foreignDelegate(argument *ast.Node) (*ir.Delegate, bool, erro
 	if !isClass {
 		return nil, false, nil
 	}
-	lowered, err := l.instantiate(declaration, proven, argument)
-	if err != nil {
-		return nil, true, err
+	lowered, instantiateError := l.instantiate(declaration, proven, argument)
+	if instantiateError != nil {
+		return nil, true, instantiateError
 	}
 	if l.foreignDelegates == nil {
 		l.foreignDelegates = map[*instance]*ir.Delegate{}
@@ -60,20 +60,32 @@ func (l *lowering) foreignDelegate(argument *ast.Node) (*ir.Delegate, bool, erro
 	}
 	protocols := l.appleProtocols(declaration)
 	if len(protocols) == 0 {
-		return nil, true, l.notYet(argument, "an object of the program's own class handed to Apple without an Apple protocol it implements (write class "+declaration.Name().Text()+" implements WindowDelegate, or the protocol Apple takes)")
+		return nil, true, l.notYet(
+			argument,
+			"an object of the program's own class handed to Apple without an Apple protocol it implements (write class "+
+				declaration.Name().Text()+
+				" implements WindowDelegate, or the protocol Apple takes)",
+		)
 	}
 	className := declaration.Name().Text()
 	delegate := &ir.Delegate{Name: "AdamicDelegate_" + className + "_" + strconv.Itoa(len(l.foreignDelegates))}
 	selectors := map[string]bool{}
 	for _, protocol := range protocols {
-		tag, err := l.foreignTag(argument, protocol, "protocol")
-		if err != nil {
-			return nil, true, err
+		tag, foreignTagError := l.foreignTag(argument, protocol, "protocol")
+		if foreignTagError != nil {
+			return nil, true, foreignTagError
 		}
 		delegate.Protocols = append(delegate.Protocols, tag.selector)
 		for _, member := range protocol.AsInterfaceDeclaration().Members.Nodes {
-			if err := l.delegateMethod(argument, delegate, selectors, lowered, proven, member); err != nil {
-				return nil, true, err
+			if delegateMethodError := l.delegateMethod(
+				argument,
+				delegate,
+				selectors,
+				lowered,
+				proven,
+				member,
+			); delegateMethodError != nil {
+				return nil, true, delegateMethodError
 			}
 		}
 	}
@@ -118,7 +130,14 @@ func (l *lowering) appleProtocols(declaration *ast.Node) []*ast.Node {
 }
 
 // delegateMethod adds to a delegate the method one protocol member makes, when the class has it.
-func (l *lowering) delegateMethod(argument *ast.Node, delegate *ir.Delegate, selectors map[string]bool, lowered *instance, proven *checker.Type, member *ast.Node) error {
+func (l *lowering) delegateMethod(
+	argument *ast.Node,
+	delegate *ir.Delegate,
+	selectors map[string]bool,
+	lowered *instance,
+	proven *checker.Type,
+	member *ast.Node,
+) error {
 	name := member.Name()
 	if name == nil || !ast.IsIdentifier(name) {
 		return nil
@@ -126,9 +145,9 @@ func (l *lowering) delegateMethod(argument *ast.Node, delegate *ir.Delegate, sel
 	required := member.PostfixToken() == nil || member.PostfixToken().Kind != ast.KindQuestionToken
 	var implement *foreignTag
 	if member.Kind == ast.KindMethodSignature {
-		tags, err := l.foreignTags(member)
-		if err != nil {
-			return err
+		tags, foreignTagsError := l.foreignTags(member)
+		if foreignTagsError != nil {
+			return foreignTagsError
 		}
 		for index := range tags {
 			if tags[index].kind == "implement" {
@@ -144,9 +163,14 @@ func (l *lowering) delegateMethod(argument *ast.Node, delegate *ir.Delegate, sel
 		return nil
 	}
 	if implement == nil {
-		return l.notYet(argument, "a delegate implementing "+name.Text()+", which a program's class can't implement for Apple yet")
+		return l.notYet(
+			argument,
+			"a delegate implementing "+name.Text()+", which a program's class can't implement for Apple yet",
+		)
 	}
-	if len(property.Declarations) == 0 || property.Declarations[0].Kind != ast.KindMethodDeclaration || ast.HasSyntacticModifier(property.Declarations[0], ast.ModifierFlagsStatic) {
+	if len(property.Declarations) == 0 ||
+		property.Declarations[0].Kind != ast.KindMethodDeclaration ||
+		ast.HasSyntacticModifier(property.Declarations[0], ast.ModifierFlagsStatic) {
 		return l.notYet(argument, "a delegate whose "+name.Text()+" isn't one of its class's methods")
 	}
 	if selectors[implement.selector] {
@@ -163,34 +187,62 @@ func (l *lowering) delegateMethod(argument *ast.Node, delegate *ir.Delegate, sel
 		natives = append(natives, source.native)
 	}
 	if len(parameters) > len(natives) {
-		return l.notYet(argument, fmt.Sprintf("a delegate's %s taking %d parameters where Apple calls it with %d", name.Text(), len(parameters), len(natives)))
+		return l.notYet(argument, fmt.Sprintf(
+			"a delegate's %s taking %d parameters where Apple calls it with %d",
+			name.Text(),
+			len(parameters),
+			len(natives),
+		))
 	}
 	for index, parameter := range parameters {
 		held, known := l.representation(l.checker.GetTypeOfSymbol(parameter))
 		if want := adamicType(natives[index]); !known || held != want {
-			return l.notYet(argument, fmt.Sprintf("a delegate's %s whose parameter %s isn't held as Apple hands it", name.Text(), parameter.Name))
+			return l.notYet(argument, fmt.Sprintf(
+				"a delegate's %s whose parameter %s isn't held as Apple hands it",
+				name.Text(),
+				parameter.Name,
+			))
 		}
 	}
 	returns := adamicType(implement.returns)
 	if returns != 0 {
 		held, known := l.representation(l.checker.GetReturnTypeOfSignature(signatures[0]))
 		if !known || held != returns {
-			return l.notYet(argument, fmt.Sprintf("a delegate's %s whose result isn't held as Apple takes it", name.Text()))
+			return l.notYet(
+				argument,
+				fmt.Sprintf("a delegate's %s whose result isn't held as Apple takes it", name.Text()),
+			)
 		}
 	}
 
 	// The function Apple's call reaches: the object, then what Apple hands it.
 	method := l.fieldName(property.Declarations[0].Name())
 	function := len(l.result.Functions)
-	declared := ir.Function{Name: "apple_" + delegate.Name + "_" + strings.ReplaceAll(implement.selector, ":", "_"), Returns: returns}
+	declared := ir.Function{
+		Name:    "apple_" + delegate.Name + "_" + strings.ReplaceAll(implement.selector, ":", "_"),
+		Returns: returns,
+	}
 	self := len(l.result.Locals)
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: "self", Type: ir.Object, Function: function, Borrowed: true})
+	l.result.Locals = append(
+		l.result.Locals,
+		ir.Local{Name: "self", Type: ir.Object, Function: function, Borrowed: true},
+	)
 	declared.Parameters = append(declared.Parameters, self)
-	call := ir.Call{Function: lowered.methods[method], Arguments: []ir.Expression{ir.Read{Local: self, Of: ir.Object}}, Returns: l.result.Functions[lowered.methods[method]].Returns, Virtual: lowered.slots[method] + 1}
+	call := ir.Call{
+		Function:  lowered.methods[method],
+		Arguments: []ir.Expression{ir.Read{Local: self, Of: ir.Object}},
+		Returns:   l.result.Functions[lowered.methods[method]].Returns,
+		Virtual:   lowered.slots[method] + 1,
+	}
 	for index, native := range natives {
 		local := len(l.result.Locals)
 		held := adamicType(native)
-		l.result.Locals = append(l.result.Locals, ir.Local{Name: fmt.Sprintf("argument%d", index), Type: held, Function: function, Borrowed: held.IsReference()})
+		l.result.Locals = append(l.result.Locals, ir.Local{
+			Name:     fmt.Sprintf("argument%d", index),
+			Type:     held,
+			Function: function,
+			Borrowed: held.IsReference(),
+		})
 		declared.Parameters = append(declared.Parameters, local)
 		if index < len(parameters) {
 			call.Arguments = append(call.Arguments, ir.Read{Local: local, Of: held})
@@ -202,18 +254,26 @@ func (l *lowering) delegateMethod(argument *ast.Node, delegate *ir.Delegate, sel
 		declared.Body = []ir.Statement{ir.Return{Value: call}}
 	}
 	l.result.Functions = append(l.result.Functions, declared)
-	delegate.Methods = append(delegate.Methods, ir.DelegateMethod{Selector: implement.selector, Function: function, Parameters: natives, Returns: implement.returns})
+	delegate.Methods = append(delegate.Methods, ir.DelegateMethod{
+		Selector:   implement.selector,
+		Function:   function,
+		Parameters: natives,
+		Returns:    implement.returns,
+	})
 	return nil
 }
 
 // foreignClassName is the Objective-C class a type is declared as in a binding file, or "".
 func (l *lowering) foreignClassName(proven *checker.Type) string {
 	symbol := proven.Symbol()
-	if symbol == nil || !isForeign(symbol) || len(symbol.Declarations) == 0 || symbol.Declarations[0].Kind != ast.KindClassDeclaration {
+	if symbol == nil ||
+		!isForeign(symbol) ||
+		len(symbol.Declarations) == 0 ||
+		symbol.Declarations[0].Kind != ast.KindClassDeclaration {
 		return ""
 	}
-	tags, err := l.foreignTags(symbol.Declarations[0])
-	if err != nil {
+	tags, foreignTagsError := l.foreignTags(symbol.Declarations[0])
+	if foreignTagsError != nil {
 		return ""
 	}
 	for _, tag := range tags {
@@ -236,8 +296,8 @@ func (l *lowering) appleLeaf(class string) bool {
 	if class == "" {
 		return false
 	}
-	leaves, err := load.AppleLeaves()
-	return err == nil && leaves[class]
+	leaves, appleLeavesError := load.AppleLeaves()
+	return appleLeavesError == nil && leaves[class]
 }
 
 // appleType is the type of the class or protocol a binding file the program loaded declares, by its
@@ -249,8 +309,9 @@ func (l *lowering) appleType(name string) *checker.Type {
 		for _, sourceFile := range l.program.AppleFiles() {
 			var visit ast.Visitor
 			visit = func(node *ast.Node) bool {
-				if (node.Kind == ast.KindClassDeclaration || node.Kind == ast.KindInterfaceDeclaration) && node.Name() != nil {
-					if tags, err := l.foreignTags(node); err == nil {
+				if (node.Kind == ast.KindClassDeclaration || node.Kind == ast.KindInterfaceDeclaration) &&
+					node.Name() != nil {
+					if tags, foreignTagsError := l.foreignTags(node); foreignTagsError == nil {
 						for _, tag := range tags {
 							if tag.kind == "class" || tag.kind == "protocol" {
 								l.appleTypes[tag.kind+" "+tag.selector] = l.checker.GetTypeAtLocation(node.Name())
@@ -274,5 +335,8 @@ func (l *lowering) extendsApple(where *ast.Node, base *ast.Symbol) error {
 	if !isForeign(base) {
 		return nil
 	}
-	return l.notYet(where, "a class extending Apple's "+base.Name+" (a program's class can implement an Apple protocol)")
+	return l.notYet(
+		where,
+		"a class extending Apple's "+base.Name+" (a program's class can implement an Apple protocol)",
+	)
 }

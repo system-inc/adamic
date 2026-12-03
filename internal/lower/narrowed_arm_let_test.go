@@ -69,14 +69,16 @@ func TestNarrowedArmLetRead(test *testing.T) {
 					}
 				}
 			case "NotYet":
-				_, err := lowerSourceAs(test, row.source, ".ts")
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
 				where, words := at, row.what
 				if row.tsAt != "" {
 					where, words = narrowedArmLetAt(test, row.source, row.tsAt, ".ts"), row.tsWords
 				}
 				var notYet *NotYet
-				if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, where) || notYet.What != words {
-					test.Fatalf("in .ts want a not yet at %s, %q, got %v", where, words, err)
+				if !errors.As(lowerSourceAsError, &notYet) ||
+					!strings.HasSuffix(notYet.Where, where) ||
+					notYet.What != words {
+					test.Fatalf("in .ts want a not yet at %s, %q, got %v", where, words, lowerSourceAsError)
 				}
 			case "LOWERS":
 				program := lowersAndAgreesWithNodeAs(test, row.source, ".ts")
@@ -87,21 +89,23 @@ func TestNarrowedArmLetRead(test *testing.T) {
 			where := narrowedArmLetAt(test, row.source, row.read, ".a")
 			switch {
 			case row.floor:
-				_, err := lowerSourceAs(test, row.source, ".a")
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, ".a")
 				want := where +
 					": Adamic 0.1 refuses " +
 					row.what +
 					": the narrowing is kept across the call, which nothing proves leaves it holding; " +
 					narrowedArmBindingFix
 				var refused *Refused
-				if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-					test.Fatalf("in .a want a refusal ending %q, got %v", want, err)
+				if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+					test.Fatalf("in .a want a refusal ending %q, got %v", want, lowerSourceAsError)
 				}
 			case row.ts == "NotYet":
-				_, err := lowerSourceAs(test, row.source, ".a")
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, ".a")
 				var notYet *NotYet
-				if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, where) || notYet.What != row.what {
-					test.Fatalf("in .a want a not yet at %s, %q, got %v", where, row.what, err)
+				if !errors.As(lowerSourceAsError, &notYet) ||
+					!strings.HasSuffix(notYet.Where, where) ||
+					notYet.What != row.what {
+					test.Fatalf("in .a want a not yet at %s, %q, got %v", where, row.what, lowerSourceAsError)
 				}
 			default:
 				program := lowersAndAgreesWithNodeAs(test, row.source, ".a")
@@ -384,9 +388,9 @@ func narrowedArmLetAt(test *testing.T, source, read, extension string) string {
 // sanitized native and the JavaScript backend, with what each printed for a failure's words.
 func narrowedArmLetClasses(test *testing.T, source string) (map[string]string, string) {
 	test.Helper()
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatalf("want the checked view to lower it, got %v", err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("want the checked view to lower it, got %v", lowerSourceAsError)
 	}
 	node := runAgreementNode(test, writeAgreementSource(test, "main.ts", source))
 	classes := map[string]string{}
@@ -450,18 +454,18 @@ func narrowedArmLetNative(test *testing.T, program *ir.Program, sanitize bool) (
 		return brandedNative(test, program)
 	}
 	binary := filepath.Join(test.TempDir(), "native")
-	if err := native.Build(native.C(program), binary, native_runtime.Options{}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(native.C(program), binary, native_runtime.Options{}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	command := exec.Command(binary)
 	command.Env = os.Environ()
 	var out, errs bytes.Buffer
 	command.Stdout, command.Stderr = &out, &errs
 	code := 0
-	if err := command.Run(); err != nil {
+	if runError := command.Run(); runError != nil {
 		var exit *exec.ExitError
-		if !errors.As(err, &exit) {
-			test.Fatal(err)
+		if !errors.As(runError, &exit) {
+			test.Fatal(runError)
 		}
 		code = exit.ExitCode()
 	}
@@ -505,22 +509,32 @@ function describe(start: N): string {
 			if sites := narrowedArmViewedAt(test, probe.source); len(sites) != 1 || !strings.HasSuffix(sites[0], at) {
 				test.Fatalf("want the one site at %s, got %v", at, sites)
 			}
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
-			if want := narrowedArmLetAt(test, probe.source, "node; return", ".ts"); !errors.As(err, &notYet) ||
+			if want := narrowedArmLetAt(
+				test,
+				probe.source,
+				"node; return",
+				".ts",
+			); !errors.As(lowerSourceAsError, &notYet) ||
 				!strings.HasSuffix(notYet.Where, want) ||
 				notYet.What != neverReadCallWrittenWhat {
-				test.Fatalf("in .ts want a not yet at %s, %q, got %v", want, neverReadCallWrittenWhat, err)
+				test.Fatalf(
+					"in .ts want a not yet at %s, %q, got %v",
+					want,
+					neverReadCallWrittenWhat,
+					lowerSourceAsError,
+				)
 			}
-			_, err = lowerSourceAs(test, probe.source, ".a")
+			_, lowerSourceAsError = lowerSourceAs(test, probe.source, ".a")
 			want := narrowedArmLetAt(test, probe.source, armRead, ".a") +
 				": Adamic 0.1 refuses " +
 				armWhat +
 				": the narrowing is kept across the call, which nothing proves leaves it holding; " +
 				narrowedArmBindingFix
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-				test.Fatalf("in .a want a refusal ending %q, got %v", want, err)
+			if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+				test.Fatalf("in .a want a refusal ending %q, got %v", want, lowerSourceAsError)
 			}
 		})
 	}

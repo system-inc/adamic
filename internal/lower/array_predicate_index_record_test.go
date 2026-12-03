@@ -74,13 +74,13 @@ func TestArrayPredicateIndexArmRefusals(test *testing.T) {
 					row.node,
 				)
 			}
-			_, err := lowerSource(test, row.source)
+			_, lowerSourceError := lowerSource(test, row.source)
 			var notYet *NotYet
 			const what = "Array.isArray on a tuple or an erased object/any/unknown view"
 			if where := isArrayArgument(
 				row.source,
-			); !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, where) || notYet.What != what {
-				test.Fatalf("want NotYet at %s, %q, got %v", where, what, err)
+			); !errors.As(lowerSourceError, &notYet) || !strings.HasSuffix(notYet.Where, where) || notYet.What != what {
+				test.Fatalf("want NotYet at %s, %q, got %v", where, what, lowerSourceError)
 			}
 		})
 	}
@@ -143,9 +143,9 @@ interface Lettered { [key: string]: { a: string } }
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := load.Load([]string{writeAgreementSource(test, "main.ts", probe.source)})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", probe.source)})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
@@ -216,13 +216,13 @@ func TestArrayPredicateIndexArmKeyRefusals(test *testing.T) {
 					row.node,
 				)
 			}
-			_, err := lowerSourceAs(test, row.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
 			var notYet *NotYet
 			var refused *Refused
-			if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-				test.Fatalf("want a stop, got %v", err)
+			if !errors.As(lowerSourceAsError, &notYet) && !errors.As(lowerSourceAsError, &refused) {
+				test.Fatalf("want a stop, got %v", lowerSourceAsError)
 			}
-			test.Logf("stops: %v", err)
+			test.Logf("stops: %v", lowerSourceAsError)
 		})
 	}
 }
@@ -255,12 +255,12 @@ func TestArrayPredicateIndexArmRecordNarrowingStops(test *testing.T) {
 			); string(node.stdout) != "1\n" || node.code != 0 {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q; want 1", node.code, node.stdout, node.stderr)
 			}
-			_, err := lowerSource(test, row.source)
+			_, lowerSourceError := lowerSource(test, row.source)
 			var notYet *NotYet
 			const what = "a narrowed union member whose object tag cannot be checked with typeof; keep differently held object kinds in separately typed variables"
 			where := fmt.Sprintf(":6:%d", strings.Index("console.log(String(Object.keys(v).length));", "(v)")+2)
-			if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, where) || notYet.What != what {
-				test.Fatalf("want NotYet at %s, %q, got %v", where, what, err)
+			if !errors.As(lowerSourceError, &notYet) || !strings.HasSuffix(notYet.Where, where) || notYet.What != what {
+				test.Fatalf("want NotYet at %s, %q, got %v", where, what, lowerSourceError)
 			}
 		})
 	}
@@ -288,17 +288,17 @@ console.log(String(isList({ a: 1 })));
 	if node := runAgreementNode(test, path); string(node.stdout) != "false\n" || node.code != 0 {
 		test.Fatalf("source Node: exit %d, stdout %q, stderr %q; want false", node.code, node.stdout, node.stderr)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
-	_, err = Lower(context.Background(), program)
+	_, lowerError := Lower(context.Background(), program)
 	var notYet *NotYet
 	const opening = "Array.isArray over AdamicJsonRecoveryObject, which the checked view of Named over "
-	if !errors.As(err, &notYet) ||
+	if !errors.As(lowerError, &notYet) ||
 		notYet.Where != path+isArrayArgument(source) ||
 		!strings.HasPrefix(notYet.What, opening) ||
 		!strings.HasSuffix(notYet.What, " can hold an array behind, unread") {
-		test.Fatalf("want checkArrayArmViews' NotYet at %s, got %v", isArrayArgument(source), err)
+		test.Fatalf("want checkArrayArmViews' NotYet at %s, got %v", isArrayArgument(source), lowerError)
 	}
 }

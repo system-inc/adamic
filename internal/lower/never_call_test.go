@@ -213,9 +213,9 @@ if (isA(v)) {
 // it proves the claim. A pin on the proof alone reads past whatever later stop the program meets.
 func neverCallProofs(test *testing.T, source, extension, function string) (flow, body error) {
 	test.Helper()
-	program, err := load.Load([]string{writeAgreementSource(test, "main"+extension, source)})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main"+extension, source)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
@@ -272,11 +272,15 @@ func neverCallProven(test *testing.T, program *ir.Program, function string) {
 // function checks a direction.
 func neverCallKeepsCheck(test *testing.T, source, function string) {
 	test.Helper()
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || !strings.Contains(notYet.Error(), "checked predicate") {
-			test.Fatalf("got %v, want a checked predicate's NotYet or a program that checks %s", err, function)
+		if !errors.As(lowerSourceAsError, &notYet) || !strings.Contains(notYet.Error(), "checked predicate") {
+			test.Fatalf(
+				"got %v, want a checked predicate's NotYet or a program that checks %s",
+				lowerSourceAsError,
+				function,
+			)
 		}
 		return
 	}
@@ -436,11 +440,11 @@ const H = new F();
 			if flow, body := neverCallProofs(test, source, ".a", "isA"); flow == nil || body == nil {
 				test.Fatalf("want isA unproven by both provers, got flow %v and body %v", flow, body)
 			}
-			_, err := lowerSource(test, source)
+			_, lowerSourceError := lowerSource(test, source)
 			var refused *Refused
-			if !errors.As(err, &refused) ||
+			if !errors.As(lowerSourceError, &refused) ||
 				refused.What != "a type predicate whose return is not proven (true return narrows to A | B, not A)" {
-				test.Fatalf("got %v, want .a's refusal of isA's unproven return", err)
+				test.Fatalf("got %v, want .a's refusal of isA's unproven return", lowerSourceError)
 			}
 			neverCallKeepsCheck(test, source, "isA")
 		})
@@ -484,11 +488,11 @@ function isA(v: A | B, d: typeof Debug): v is A {
 	throw new Error("replaced");
 };
 `
-			_, err := lowerSourceAs(test, source, extension)
-			if err == nil {
+			_, lowerSourceAsError := lowerSourceAs(test, source, extension)
+			if lowerSourceAsError == nil {
 				test.Fatal("want the write to Debug.fail refused or not yet lowered, but the program lowered")
 			}
-			test.Logf("stopped by: %v", err)
+			test.Logf("stopped by: %v", lowerSourceAsError)
 		})
 	}
 }

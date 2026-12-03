@@ -19,7 +19,9 @@ func namespaceStatements(declaration *ast.Node) []*ast.Node {
 func namespaceRuntime(declaration *ast.Node) bool {
 	// Ambient declarations describe host values, not executable namespace bodies.
 	// The context flag includes nested declarations without their own declare token.
-	if declaration.Flags&ast.NodeFlagsAmbient != 0 || ast.HasSyntacticModifier(declaration, ast.ModifierFlagsAmbient) || ast.GetSourceFileOfNode(declaration).IsDeclarationFile {
+	if declaration.Flags&ast.NodeFlagsAmbient != 0 ||
+		ast.HasSyntacticModifier(declaration, ast.ModifierFlagsAmbient) ||
+		ast.GetSourceFileOfNode(declaration).IsDeclarationFile {
 		return false
 	}
 	for _, member := range namespaceStatements(declaration) {
@@ -90,23 +92,26 @@ func (l *lowering) namespaceMember(node *ast.Node) bool {
 func (l *lowering) namespaceExpression(node *ast.Node) (ir.Expression, bool, error) {
 	if len(l.namespaceValues) > 0 && ast.IsIdentifier(node) && !l.namespaceQualifiedReceiver(node) {
 		// The name read as a value is its object (namespace_value.go); the refusal pass admitted it.
-		if declaration := l.namespaceDeclaration(node); declaration != nil && l.namespaceHasValue(declaration) && !l.namespaceMergedFunction(node) {
+		if declaration := l.namespaceDeclaration(
+			node,
+		); declaration != nil && l.namespaceHasValue(declaration) && !l.namespaceMergedFunction(node) {
 			return l.namespaceValueRead(declaration), true, nil
 		}
 	}
-	declaration, err := l.namespaceEnumView(node)
-	if err != nil {
-		return nil, true, err
+	declaration, namespaceEnumViewError := l.namespaceEnumView(node)
+	if namespaceEnumViewError != nil {
+		return nil, true, namespaceEnumViewError
 	}
 	if declaration != nil {
 		local, found := l.localOf(node, l.symbol(declaration.Name()))
 		if !found {
 			return nil, true, l.notYet(node, "an enum read through its namespace without a lowered binding")
 		}
-		read, err := l.localRead(node, local)
-		return read, true, err
+		read, localReadError := l.localRead(node, local)
+		return read, true, localReadError
 	}
-	if node.Kind != ast.KindPropertyAccessExpression && node.Kind != ast.KindElementAccessExpression || !l.namespaceMember(node) {
+	if node.Kind != ast.KindPropertyAccessExpression && node.Kind != ast.KindElementAccessExpression ||
+		!l.namespaceMember(node) {
 		return nil, false, nil
 	}
 	if node.Kind == ast.KindElementAccessExpression {
@@ -116,19 +121,19 @@ func (l *lowering) namespaceExpression(node *ast.Node) (ir.Expression, bool, err
 		return nil, true, l.notYet(node, "an optional namespace read; use a qualified name after initialization")
 	}
 	if function, found := l.functions[l.symbol(node)]; found {
-		if err := l.signatureTrap(node, l.symbol(node)); err != nil {
-			return nil, true, err
+		if signatureTrapError := l.signatureTrap(node, l.symbol(node)); signatureTrapError != nil {
+			return nil, true, signatureTrapError
 		}
-		value, err := l.functionValue(node, function)
-		if err == nil {
+		value, functionValueError := l.functionValue(node, function)
+		if functionValueError == nil {
 			value = l.namespaceReadyValue(node, value)
 		}
-		return value, true, err
+		return value, true, functionValueError
 	}
 	if local, found := l.local(node); found {
-		read, err := l.localRead(node, local)
-		if err != nil {
-			return nil, true, err
+		read, localReadError := l.localRead(node, local)
+		if localReadError != nil {
+			return nil, true, localReadError
 		}
 		return l.namespaceReadyValue(node, read), true, nil
 	}
@@ -136,14 +141,18 @@ func (l *lowering) namespaceExpression(node *ast.Node) (ir.Expression, bool, err
 }
 
 func (l *lowering) namespaceValueNode(node *ast.Node) bool {
-	if parent := node.Parent; parent != nil && parent.Kind == ast.KindPropertyAccessExpression && parent.Name() == node {
+	if parent := node.Parent; parent != nil &&
+		parent.Kind == ast.KindPropertyAccessExpression &&
+		parent.Name() == node {
 		return false
 	}
 	if !l.isExpression(node) || ast.IsDeclarationName(node) {
 		return false
 	}
 	for parent := node.Parent; parent != nil; parent = parent.Parent {
-		if ast.IsTypeNode(parent) || parent.Kind == ast.KindImportDeclaration || parent.Kind == ast.KindExportDeclaration {
+		if ast.IsTypeNode(parent) ||
+			parent.Kind == ast.KindImportDeclaration ||
+			parent.Kind == ast.KindExportDeclaration {
 			return false
 		}
 		if ast.IsStatement(parent) {
@@ -154,15 +163,17 @@ func (l *lowering) namespaceValueNode(node *ast.Node) bool {
 }
 
 func (l *lowering) namespaceRefusal(node *ast.Node) error {
-	if err := l.moduleNamespaceRefusal(node); err != nil {
-		return err
+	if moduleNamespaceRefusalError := l.moduleNamespaceRefusal(node); moduleNamespaceRefusalError != nil {
+		return moduleNamespaceRefusalError
 	}
 	if node.Kind == ast.KindModuleDeclaration {
 		if ambientDeclaration(node) || !ast.IsIdentifier(node.Name()) {
 			// The ambient refusal owns declarations without runtime definitions.
 			return nil
 		}
-		if node.Parent.Kind != ast.KindSourceFile && node.Parent.Kind != ast.KindModuleBlock && node.Parent.Kind != ast.KindModuleDeclaration {
+		if node.Parent.Kind != ast.KindSourceFile &&
+			node.Parent.Kind != ast.KindModuleBlock &&
+			node.Parent.Kind != ast.KindModuleDeclaration {
 			return l.notYet(node, "a namespace outside module scope")
 		}
 		symbol := l.symbol(node.Name())
@@ -172,21 +183,33 @@ func (l *lowering) namespaceRefusal(node *ast.Node) error {
 			return l.notYet(node, "a namespace merged across blocks used as a value")
 		}
 		for _, declaration := range symbol.Declarations {
-			if declaration == node || declaration.Kind == ast.KindInterfaceDeclaration || declaration.Kind == ast.KindTypeAliasDeclaration {
+			if declaration == node ||
+				declaration.Kind == ast.KindInterfaceDeclaration ||
+				declaration.Kind == ast.KindTypeAliasDeclaration {
 				continue
 			}
 			if declaration.Kind == ast.KindFunctionDeclaration && declaration.Parent == node.Parent {
 				if namespaceOwnThis(declaration) {
-					return &Refused{Where: l.program.Where(declaration), What: "this in a callable namespace function; qualified and detached calls have different receivers", Fix: "pass the state explicitly"}
+					return &Refused{
+						Where: l.program.Where(declaration),
+						What:  "this in a callable namespace function; qualified and detached calls have different receivers",
+						Fix:   "pass the state explicitly",
+					}
 				}
 				for _, parameter := range declaration.Parameters() {
 					if parameter.Name().Text() == "this" {
-						return l.notYet(parameter, "an explicit callable-namespace this parameter; pass state explicitly")
+						return l.notYet(
+							parameter,
+							"an explicit callable-namespace this parameter; pass state explicitly",
+						)
 					}
 				}
 				continue
 			}
-			return l.notYet(node, "a reopened namespace or namespace merged with a runtime value; put the declarations in one namespace or use a module")
+			return l.notYet(
+				node,
+				"a reopened namespace or namespace merged with a runtime value; put the declarations in one namespace or use a module",
+			)
 		}
 		for _, member := range namespaceStatements(node) {
 			if l.namespaceMergedFunction(node.Name()) && ast.HasSyntacticModifier(member, ast.ModifierFlagsExport) {
@@ -206,17 +229,25 @@ func (l *lowering) namespaceRefusal(node *ast.Node) error {
 				// Statement lowering keeps module evaluation order. Calls still pass preflight.
 			case ast.KindFunctionDeclaration:
 				if namespaceOwnThis(member) {
-					return &Refused{Where: l.program.Where(member), What: "this in a namespace function; a qualified call and a detached call have different receivers", Fix: "pass the state as an explicit parameter instead of using this"}
+					return &Refused{
+						Where: l.program.Where(member),
+						What:  "this in a namespace function; a qualified call and a detached call have different receivers",
+						Fix:   "pass the state as an explicit parameter instead of using this",
+					}
 				}
 				for _, parameter := range member.Parameters() {
 					if parameter.Name().Kind == ast.KindThisKeyword || parameter.Name().Text() == "this" {
-						return l.notYet(parameter, "an explicit namespace-function this parameter; pass state explicitly")
+						return l.notYet(
+							parameter,
+							"an explicit namespace-function this parameter; pass state explicitly",
+						)
 					}
 				}
 			case ast.KindVariableStatement:
 				list := member.AsVariableStatement().DeclarationList
 				for _, variable := range list.AsVariableDeclarationList().Declarations.Nodes {
-					if !ast.IsIdentifier(variable.Name()) && (list.Flags&ast.NodeFlagsBlockScoped != 0 || !namespaceObjectBindings(variable.Name())) {
+					if !ast.IsIdentifier(variable.Name()) &&
+						(list.Flags&ast.NodeFlagsBlockScoped != 0 || !namespaceObjectBindings(variable.Name())) {
 						return l.notYet(variable, "destructuring inside a namespace; use plain singleton bindings")
 					}
 				}
@@ -225,13 +256,18 @@ func (l *lowering) namespaceRefusal(node *ast.Node) error {
 			}
 		}
 	}
-	if node.Kind == ast.KindVariableDeclarationList && node.Flags&ast.NodeFlagsBlockScoped == 0 && !namespaceVariable(node) {
+	if node.Kind == ast.KindVariableDeclarationList &&
+		node.Flags&ast.NodeFlagsBlockScoped == 0 &&
+		!namespaceVariable(node) {
 		for parent := node.Parent; parent != nil; parent = parent.Parent {
 			if ast.IsFunctionLike(parent) {
 				break
 			}
 			if parent.Kind == ast.KindModuleBlock {
-				return l.notYet(node, "var inside namespace control flow; direct singleton var is hoisted, block var is not yet modeled")
+				return l.notYet(
+					node,
+					"var inside namespace control flow; direct singleton var is hoisted, block var is not yet modeled",
+				)
 			}
 		}
 	}
@@ -241,16 +277,24 @@ func (l *lowering) namespaceRefusal(node *ast.Node) error {
 			if l.callableNamespaceUse(node) {
 				return nil
 			}
-			return l.notYet(node, "observing a callable namespace object; only direct calls, fixed qualified members, typeof and canonical function identity are represented")
+			return l.notYet(
+				node,
+				"observing a callable namespace object; only direct calls, fixed qualified members, typeof and canonical function identity are represented",
+			)
 		}
-		if parent == nil || parent.Kind != ast.KindPropertyAccessExpression || parent.AsPropertyAccessExpression().Expression != node {
-			if err := l.namespaceValueAdmission(node, l.namespaceDeclaration(node)); err != nil {
-				return err
+		if parent == nil ||
+			parent.Kind != ast.KindPropertyAccessExpression ||
+			parent.AsPropertyAccessExpression().Expression != node {
+			if namespaceValueAdmissionError := l.namespaceValueAdmission(
+				node,
+				l.namespaceDeclaration(node),
+			); namespaceValueAdmissionError != nil {
+				return namespaceValueAdmissionError
 			}
 		}
 	}
-	if err := l.namespaceValueUse(node); err != nil {
-		return err
+	if namespaceValueUseError := l.namespaceValueUse(node); namespaceValueUseError != nil {
+		return namespaceValueUseError
 	}
 	if l.isExpression(node) && l.namespaceMember(node) {
 		// Every write, not only an assignment's left side: a destructuring write ([N.f] = [g],
@@ -262,12 +306,16 @@ func (l *lowering) namespaceRefusal(node *ast.Node) error {
 				symbol := l.symbol(node)
 				mutable := false
 				for _, declaration := range symbol.Declarations {
-					if declaration.Kind == ast.KindVariableDeclaration && declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
+					if declaration.Kind == ast.KindVariableDeclaration &&
+						declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
 						mutable = true
 					}
 				}
 				if !mutable {
-					return l.notYet(node, "replacing a namespace export; exported functions and constants have fixed identity")
+					return l.notYet(
+						node,
+						"replacing a namespace export; exported functions and constants have fixed identity",
+					)
 				}
 			}
 		}
@@ -297,9 +345,15 @@ func (l *lowering) namespaceInitialization(modules []*ast.SourceFile) error {
 			return nil
 		}
 		if first.Kind == ast.KindEnumDeclaration {
-			return l.notYet(reach[first], "reading an enum before its runtime initialization; move the call after the enum declaration")
+			return l.notYet(
+				reach[first],
+				"reading an enum before its runtime initialization; move the call after the enum declaration",
+			)
 		}
-		return l.notYet(reach[first], "a namespace read before runtime initialization, directly or through a reachable call; move that read or call after the namespace declaration")
+		return l.notYet(
+			reach[first],
+			"a namespace read before runtime initialization, directly or through a reachable call; move that read or call after the namespace declaration",
+		)
 	}
 	var visit func(*ast.Node) error
 	visit = func(node *ast.Node) error {
@@ -313,8 +367,8 @@ func (l *lowering) namespaceInitialization(modules []*ast.SourceFile) error {
 			for _, clause := range nodesOf(node.ClassLikeData().HeritageClauses) {
 				if clause.AsHeritageClause().Token == ast.KindExtendsKeyword {
 					for _, element := range clause.AsHeritageClause().Types.Nodes {
-						if err := visit(element.AsExpressionWithTypeArguments().Expression); err != nil {
-							return err
+						if visitError := visit(element.AsExpressionWithTypeArguments().Expression); visitError != nil {
+							return visitError
 						}
 					}
 				}
@@ -323,8 +377,8 @@ func (l *lowering) namespaceInitialization(modules []*ast.SourceFile) error {
 			// declaration. Unknown construction keeps the checks in those bodies.
 			for _, member := range node.ClassLikeData().Members.Nodes {
 				if ast.HasStaticModifier(member) || member.Kind == ast.KindClassStaticBlockDeclaration {
-					if err := visit(member); err != nil {
-						return err
+					if visitError := visit(member); visitError != nil {
+						return visitError
 					}
 				}
 			}
@@ -332,8 +386,8 @@ func (l *lowering) namespaceInitialization(modules []*ast.SourceFile) error {
 		}
 		if node.Kind == ast.KindModuleDeclaration {
 			for _, statement := range namespaceStatements(node) {
-				if err := visit(statement); err != nil {
-					return err
+				if visitError := visit(statement); visitError != nil {
+					return visitError
 				}
 			}
 			initialized[node] = true
@@ -345,24 +399,32 @@ func (l *lowering) namespaceInitialization(modules []*ast.SourceFile) error {
 		}
 		if l.namespaceValueNode(node) {
 			if declaration := l.namespaceRuntimeEnum(node); declaration != nil && !initialized[declaration] {
-				return l.notYet(node, "reading an enum before its runtime initialization; move the call after the enum declaration")
+				return l.notYet(
+					node,
+					"reading an enum before its runtime initialization; move the call after the enum declaration",
+				)
 			}
-			if declaration := l.namespaceDeclaration(node); declaration != nil && namespaceRuntime(declaration) && !initialized[declaration] {
-				return l.notYet(node, "a namespace read before runtime initialization, directly or through a reachable call; move that read or call after the namespace declaration")
+			if declaration := l.namespaceDeclaration(
+				node,
+			); declaration != nil && namespaceRuntime(declaration) && !initialized[declaration] {
+				return l.notYet(
+					node,
+					"a namespace read before runtime initialization, directly or through a reachable call; move that read or call after the namespace declaration",
+				)
 			}
 		}
 		if node.Kind == ast.KindCallExpression || node.Kind == ast.KindNewExpression {
 			if target := l.namespaceCallable(node.Expression()); target != nil {
-				if err := checkCall(target); err != nil {
-					return err
+				if checkCallError := checkCall(target); checkCallError != nil {
+					return checkCallError
 				}
 			}
 			// Library operations may invoke callbacks. A known callback participates in
 			// the same graph; unknown values retain checks in their eventual bodies.
 			for _, argument := range node.Arguments() {
 				if target := l.namespaceCallable(argument); target != nil {
-					if err := checkCall(target); err != nil {
-						return err
+					if checkCallError := checkCall(target); checkCallError != nil {
+						return checkCallError
 					}
 				}
 			}
@@ -376,8 +438,8 @@ func (l *lowering) namespaceInitialization(modules []*ast.SourceFile) error {
 	}
 	for _, module := range modules {
 		for _, statement := range module.Statements.Nodes {
-			if err := visit(statement); err != nil {
-				return err
+			if visitError := visit(statement); visitError != nil {
+				return visitError
 			}
 		}
 	}
@@ -441,7 +503,10 @@ func (l *lowering) namespaceReadyLocal(declaration *ast.Node) int {
 	}
 	local := len(l.result.Locals)
 	l.locals[symbol] = local
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: declaration.Name().Text(), Type: ir.Boolean, Global: true, Function: -1})
+	l.result.Locals = append(
+		l.result.Locals,
+		ir.Local{Name: declaration.Name().Text(), Type: ir.Boolean, Global: true, Function: -1},
+	)
 	l.forwarderValues = append(l.forwarderValues, ir.Declare{Local: local, Value: ir.BooleanConstant{Value: false}})
 	return local
 }
@@ -469,7 +534,10 @@ func (l *lowering) namespaceReadyReads(node *ast.Node, writing bool) []ir.Expres
 // namespaceReadyCheck stops with message unless the namespace's block has run.
 func (l *lowering) namespaceReadyCheck(declaration *ast.Node, message string) ir.Expression {
 	b := l.libraryArrayBuilder([]ir.Expression{ir.Read{Local: l.namespaceReadyLocal(declaration), Of: ir.Boolean}})
-	b.body = append(b.body, ir.If{Condition: ir.Unary{Operator: ir.Not, Operand: b.read(b.parameters[0])}, Then: []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}}}})
+	b.body = append(b.body, ir.If{
+		Condition: ir.Unary{Operator: ir.Not, Operand: b.read(b.parameters[0])},
+		Then:      []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}}},
+	})
 	return b.finish("namespace_ready", ir.BooleanConstant{Value: true})
 }
 
@@ -520,7 +588,10 @@ func (l *lowering) namespaceBody(node *ast.Node) ([]ir.Statement, error) {
 			names := []*ast.Node{declaration.Name()}
 			if !ast.IsIdentifier(declaration.Name()) {
 				if !namespaceObjectBindings(declaration.Name()) {
-					return nil, l.notYet(declaration.Name(), "destructuring inside a namespace; only flat object var bindings are hoisted")
+					return nil, l.notYet(
+						declaration.Name(),
+						"destructuring inside a namespace; only flat object var bindings are hoisted",
+					)
 				}
 				names = nil
 				for _, binding := range declaration.Name().AsBindingPattern().Elements.Nodes {
@@ -528,9 +599,9 @@ func (l *lowering) namespaceBody(node *ast.Node) ([]ir.Statement, error) {
 				}
 			}
 			for _, name := range names {
-				local, err := l.declareLocal(name)
-				if err != nil {
-					return nil, err
+				local, declareLocalError := l.declareLocal(name)
+				if declareLocalError != nil {
+					return nil, declareLocalError
 				}
 				if seen[local] {
 					continue
@@ -545,13 +616,13 @@ func (l *lowering) namespaceBody(node *ast.Node) ([]ir.Statement, error) {
 		}
 	}
 	// The object is made first, as the block's functions already exist (namespace_value.go).
-	container, err := l.namespaceContainerStatements(node)
-	if err != nil {
-		return nil, err
+	container, namespaceContainerStatementsError := l.namespaceContainerStatements(node)
+	if namespaceContainerStatementsError != nil {
+		return nil, namespaceContainerStatementsError
 	}
-	body, err := l.statements(namespaceStatements(node))
-	if err != nil {
-		return nil, err
+	body, statementsError := l.statements(namespaceStatements(node))
+	if statementsError != nil {
+		return nil, statementsError
 	}
 	if namespaceRuntime(node) {
 		body = append(body, ir.Assign{Local: l.namespaceReadyLocal(node), Value: ir.BooleanConstant{Value: true}})
@@ -570,7 +641,9 @@ func namespaceObjectBindings(pattern *ast.Node) bool {
 		if !ast.IsIdentifier(binding.Name()) || declared.Initializer != nil || declared.DotDotDotToken != nil {
 			return false
 		}
-		if declared.PropertyName != nil && !ast.IsIdentifier(declared.PropertyName) && declared.PropertyName.Kind != ast.KindStringLiteral {
+		if declared.PropertyName != nil &&
+			!ast.IsIdentifier(declared.PropertyName) &&
+			declared.PropertyName.Kind != ast.KindStringLiteral {
 			return false
 		}
 	}

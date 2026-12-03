@@ -46,28 +46,28 @@ func TestHiddenClassSpreadMember(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/hidden_class_spread", probe.name),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			node := onNode(test, path)
 			if difference := disagreement(run{stdout: []byte(probe.node)}, node); difference != "" {
 				test.Fatal("Node: " + difference)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if probe.stop != "" {
 				var pending *lower.NotYet
-				if !errors.As(err, &pending) ||
-					!strings.Contains(err.Error(), probe.name) ||
-					!strings.Contains(err.Error(), probe.stop) {
-					test.Fatalf("want a not yet with %q, got %v", probe.stop, err)
+				if !errors.As(loweredError, &pending) ||
+					!strings.Contains(loweredError.Error(), probe.name) ||
+					!strings.Contains(loweredError.Error(), probe.stop) {
+					test.Fatalf("want a not yet with %q, got %v", probe.stop, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			sanitized, binary := nativelyUncached(test, program)
 			for index, got := range []run{

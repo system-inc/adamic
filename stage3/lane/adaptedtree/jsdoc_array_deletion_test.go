@@ -12,17 +12,17 @@ import (
 // any writes. Accepting the orphaned span makes the probe fail.
 func TestJSDocArrayDeletionKeepsLocalsContainer(test *testing.T) {
 	test.Parallel()
-	modules, err := filepath.Abs(filepath.Join(repositoryFromLane, "stage3/api/node_modules"))
-	if err != nil {
-		test.Fatal(err)
+	modules, absolutePathError := filepath.Abs(filepath.Join(repositoryFromLane, "stage3/api/node_modules"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	tree := filepath.Join(Product(test), "tree")
 	probe := filepath.Join(repositoryFromLane, "stage3/adapt/99-correctness-tags-cache-table/deletion-test.cjs")
 	command := exec.Command("node", probe, tree)
 	command.Env = append(command.Environ(), "NODE_PATH="+modules)
-	output, err := command.CombinedOutput()
-	if err != nil {
-		test.Fatalf("JSDocArray deletion probe: %v\n%s", err, output)
+	output, combinedOutputError := command.CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("JSDocArray deletion probe: %v\n%s", combinedOutputError, output)
 	}
 
 	const want = `Clean after-checkpoint: five unchanged files; declaration stripping keeps LocalsContainer.

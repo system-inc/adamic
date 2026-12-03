@@ -37,8 +37,8 @@ func (l *lowering) mayHoldPrivateSlot(receiver *ast.Node) bool {
 	if l.privateSlots(view, 0) {
 		return true
 	}
-	modules, err := l.moduleOrder(l.program.Files()[0])
-	if err != nil {
+	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	if moduleOrderError != nil {
 		return true
 	}
 	found := false

@@ -13,9 +13,9 @@ import (
 
 func errorOwnIntrinsicPath(test *testing.T, path string) string {
 	test.Helper()
-	absolute, err := filepath.Abs(filepath.Join(repository, path))
-	if err != nil {
-		test.Fatal(err)
+	absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return absolute
 }
@@ -49,9 +49,9 @@ func TestDetachedErrorOwnIntrinsic(test *testing.T) {
 			if why := disagreement(run{stdout: []byte(probe.stdout)}, truth); why != "" {
 				test.Fatalf("Node: %s", why)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			for backend, actual := range map[string]run{
 				"javascript": onJavaScriptBackend(test, program),
@@ -88,9 +88,9 @@ func TestDetachedErrorOwnIntrinsicStops(test *testing.T) {
 			if why := disagreement(run{stdout: []byte(probe.stdout)}, truth); why != "" {
 				test.Fatalf("Node: %s", why)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			want := run{
 				exitCode: 70,
@@ -145,11 +145,11 @@ func TestErrorOwnIntrinsicCompileStops(test *testing.T) {
 					test.Fatalf("Node: %s", why)
 				}
 			}
-			_, err := lowered(test, path)
+			_, loweredError := lowered(test, path)
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(err.Error(), probe.message) ||
+			if !errors.As(loweredError, &notYet) || !strings.Contains(loweredError.Error(), probe.message) ||
 				(privateKey && notYet.What != probe.message) {
-				test.Fatalf("want NotYet with %q, got %v", probe.message, err)
+				test.Fatalf("want NotYet with %q, got %v", probe.message, loweredError)
 			}
 		})
 	}
@@ -167,10 +167,15 @@ try {
     console.log(Object.getOwnPropertyDescriptor(error, "name").enumerable);
 }
 `
-	got, err := exec.Command("node", "-e", script, test.TempDir()).CombinedOutput()
+	got, combinedOutputError := exec.Command("node", "-e", script, test.TempDir()).CombinedOutput()
 	const want = "stack,code,name,message,info,errno,syscall,path\nfalse\n"
-	if err != nil || string(got) != want {
-		test.Fatalf("Node SystemError keys and name enumerability: got %q (%v), want %q", got, err, want)
+	if combinedOutputError != nil || string(got) != want {
+		test.Fatalf(
+			"Node SystemError keys and name enumerability: got %q (%v), want %q",
+			got,
+			combinedOutputError,
+			want,
+		)
 	}
 }
 
@@ -185,8 +190,8 @@ try { rmSync("."); } catch (error) {
 }
 `
 	path := filepath.Join(test.TempDir(), "system-json.ts")
-	if err := os.WriteFile(path, []byte(source), 0o600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
 	want := run{stdout: []byte(
 		`{"code":"ERR_FS_EISDIR","info":{"code":"EISDIR","message":"is a directory","path":".","syscall":"rm","errno":21},"errno":21,"syscall":"rm","path":"."}` +
@@ -195,9 +200,9 @@ try { rmSync("."); } catch (error) {
 	if why := disagreement(want, onNode(test, path)); why != "" {
 		test.Fatalf("Node: %s", why)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	if why := disagreement(want, onJavaScriptBackend(test, program)); why != "" {
 		test.Fatalf("JavaScript: %s", why)

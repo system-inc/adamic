@@ -143,16 +143,16 @@ func snakeCase(name string) string {
 func TestDynamicKeyedNamesHeaderIsCurrent(test *testing.T) {
 	want := dynamicKeyedNamesHeader()
 	if *updateDynamicKeyedNames {
-		if err := os.WriteFile("../native_runtime/c/dynamic_keyed_names.h", want, 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile("../native_runtime/c/dynamic_keyed_names.h", want, 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 		return
 	}
-	got, err := os.ReadFile("../native_runtime/c/dynamic_keyed_names.h")
-	if err != nil || !bytes.Equal(got, want) {
+	got, readError := os.ReadFile("../native_runtime/c/dynamic_keyed_names.h")
+	if readError != nil || !bytes.Equal(got, want) {
 		test.Fatal(
 			"internal/native_runtime/c/dynamic_keyed_names.h is stale; run with -update-dynamic-keyed-names",
-			err,
+			readError,
 		)
 	}
 }

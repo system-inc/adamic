@@ -15,9 +15,9 @@ import (
 // natively under the sanitizers and released, and on the JavaScript backend.
 func intlCollatorFixture(test *testing.T, name string) string {
 	test.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/intl_collator", name))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/intl_collator", name))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }
@@ -37,9 +37,9 @@ func init() {
 func TestIntlCollatorConstructsAsNodeDoes(test *testing.T) {
 	test.Parallel()
 	path := intlCollatorFixture(test, "constructs.a")
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatalf("tsc's collator must lower: %v", err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("tsc's collator must lower: %v", loweredError)
 	}
 	truth := onNode(test, path)
 	if want := "collator object\ntwo distinct\n"; truth.exitCode != 0 || string(truth.stdout) != want {
@@ -81,9 +81,9 @@ func TestIntlCollatorUserCollatorsCallTheirOwnCompare(test *testing.T) {
 			if truth.exitCode != 0 || string(truth.stdout) != probe.stdout {
 				test.Fatalf("source Node: exit %d, stdout %q, want %q", truth.exitCode, truth.stdout, probe.stdout)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("a program's own collator must lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("a program's own collator must lower: %v", loweredError)
 			}
 			native, _ := natively(test, program)
 			for name, got := range map[string]run{
@@ -153,9 +153,9 @@ func TestIntlCollatorStopsAlikeOnBothBackends(test *testing.T) {
 			if truth := onNode(test, path); disagreement(run{stdout: []byte(probe.node)}, truth) != "" {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("the program must lower and stop at run time: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("the program must lower and stop at run time: %v", loweredError)
 			}
 			want := run{
 				stdout:   []byte(probe.stdout),
@@ -246,20 +246,20 @@ func TestIntlCollatorWritesAndCopiesStopByName(test *testing.T) {
 					probe.node,
 				)
 			}
-			_, err := lowered(test, path)
+			_, loweredError := lowered(test, path)
 			var notYet *lower.NotYet
 			var refused *lower.Refused
 			switch {
-			case probe.refused && errors.As(err, &refused):
+			case probe.refused && errors.As(loweredError, &refused):
 				if refused.What != probe.what {
 					test.Errorf("refused %q, want %q", refused.What, probe.what)
 				}
-			case !probe.refused && errors.As(err, &notYet):
+			case !probe.refused && errors.As(loweredError, &notYet):
 				if notYet.What != probe.what {
 					test.Errorf("NotYet %q, want %q", notYet.What, probe.what)
 				}
 			default:
-				test.Errorf("got %v, want the stop %q (refused %v)", err, probe.what, probe.refused)
+				test.Errorf("got %v, want the stop %q (refused %v)", loweredError, probe.what, probe.refused)
 			}
 		})
 	}

@@ -38,9 +38,9 @@ const firstLinkSignature = "function either(...args: string[] | number[]): numbe
 // lowerFirstLink lowers a .a program, as a first-link lowering when traps is set.
 func lowerFirstLink(test *testing.T, source string, traps bool) (*ir.Program, error) {
 	test.Helper()
-	program, err := load.Load([]string{writeAgreementSource(test, "main.a", source)})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.a", source)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	return LowerWithOptions(context.Background(), program, Options{FirstLinkTraps: traps})
 }
@@ -60,24 +60,24 @@ func firstLinkRuns(test *testing.T, program *ir.Program) []firstLinkRun {
 	directory := test.TempDir()
 	binary := filepath.Join(directory, "native")
 	options := native_runtime.Options{Sanitize: true, FirstLinkTraps: true}
-	if err := native.Build(
+	if buildError := native.Build(
 		native.CWithOptions(program, native.EmitOptions{Options: options}),
 		binary,
 		options,
-	); err != nil {
-		test.Fatal(err)
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
-	runner, err := filepath.Abs("../../oracle/node.mjs")
-	if err != nil {
-		test.Fatal(err)
+	runner, absolutePathError := filepath.Abs("../../oracle/node.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	generated := filepath.Join(directory, "generated.mjs")
-	if err := os.WriteFile(
+	if writeError := os.WriteFile(
 		generated,
 		[]byte(javascript.JavaScriptWith(program, javascript.Options{FirstLinkTraps: true})),
 		0o644,
-	); err != nil {
-		test.Fatal(err)
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
 	commands := []struct {
 		backend string
@@ -92,10 +92,10 @@ func firstLinkRuns(test *testing.T, program *ir.Program) []firstLinkRun {
 		var out, errs bytes.Buffer
 		one.command.Stdout, one.command.Stderr = &out, &errs
 		code := 0
-		if err := one.command.Run(); err != nil {
+		if runError := one.command.Run(); runError != nil {
 			var exit *exec.ExitError
-			if !errors.As(err, &exit) {
-				test.Fatal(err)
+			if !errors.As(runError, &exit) {
+				test.Fatal(runError)
 			}
 			code = exit.ExitCode()
 		}
@@ -161,9 +161,9 @@ func firstLinkTrapped(test *testing.T, program *ir.Program, stdout, stop, site s
 // goes red.
 func TestFirstLinkTrapRunsUpToTheStop(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLink(test, firstLinkTwoFunctions, true)
-	if err != nil {
-		test.Fatal(err)
+	program, lowerFirstLinkError := lowerFirstLink(test, firstLinkTwoFunctions, true)
+	if lowerFirstLinkError != nil {
+		test.Fatal(lowerFirstLinkError)
 	}
 	want := ir.Trap{Kind: "NotYet", Reason: "Math.random", Site: "main.a:5:9", Unit: "main.a second", Phase: "Body"}
 	if rows := firstLinkLocalSites(program); len(rows) != 1 || rows[0] != want {
@@ -175,14 +175,15 @@ func TestFirstLinkTrapRunsUpToTheStop(test *testing.T) {
 // Without the option, the same program stops at lowering with the same NotYet, word for word as Lower stops it.
 func TestFirstLinkTrapOffStopsAtCompileTime(test *testing.T) {
 	test.Parallel()
-	_, err := lowerFirstLink(test, firstLinkTwoFunctions, false)
+	_, lowerFirstLinkError := lowerFirstLink(test, firstLinkTwoFunctions, false)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || !strings.HasSuffix(err.Error(), "main.a:5:9: stage 0 can't lower Math.random yet") {
-		test.Fatalf("got %v, want the NotYet for Math.random at main.a:5:9", err)
+	if !errors.As(lowerFirstLinkError, &notYet) ||
+		!strings.HasSuffix(lowerFirstLinkError.Error(), "main.a:5:9: stage 0 can't lower Math.random yet") {
+		test.Fatalf("got %v, want the NotYet for Math.random at main.a:5:9", lowerFirstLinkError)
 	}
 	_, stop := lowerSource(test, firstLinkTwoFunctions)
-	if stop == nil || firstLinkFromFile(stop, "main.a") != firstLinkFromFile(err, "main.a") {
-		test.Fatalf("got %v, want Lower's stop %v", err, stop)
+	if stop == nil || firstLinkFromFile(stop, "main.a") != firstLinkFromFile(lowerFirstLinkError, "main.a") {
+		test.Fatalf("got %v, want Lower's stop %v", lowerFirstLinkError, stop)
 	}
 }
 
@@ -190,9 +191,9 @@ func TestFirstLinkTrapOffStopsAtCompileTime(test *testing.T) {
 // its own work before it calls the nested one, which traps.
 func TestFirstLinkTrapNestedStubsOnlyItself(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLink(test, firstLinkNested, true)
-	if err != nil {
-		test.Fatal(err)
+	program, lowerFirstLinkError := lowerFirstLink(test, firstLinkNested, true)
+	if lowerFirstLinkError != nil {
+		test.Fatal(lowerFirstLinkError)
 	}
 	want := ir.Trap{
 		Kind:   "NotYet",
@@ -212,9 +213,9 @@ func TestFirstLinkTrapNestedStubsOnlyItself(test *testing.T) {
 // refused at compile time, word for word as Lower refuses it.
 func TestFirstLinkTrapRefusedUnitStubs(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLink(test, firstLinkRefused, true)
-	if err != nil {
-		test.Fatal(err)
+	program, lowerFirstLinkError := lowerFirstLink(test, firstLinkRefused, true)
+	if lowerFirstLinkError != nil {
+		test.Fatal(lowerFirstLinkError)
 	}
 	want := ir.Trap{
 		Kind:   "Refused",
@@ -246,9 +247,9 @@ func TestFirstLinkTrapRefusedUnitStubs(test *testing.T) {
 // it's met, naming that trap, so the function holding the call traps: what runs before that call runs.
 func TestFirstLinkTrapSignatureCascade(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLink(test, firstLinkSignature, true)
-	if err != nil {
-		test.Fatal(err)
+	program, lowerFirstLinkError := lowerFirstLink(test, firstLinkSignature, true)
+	if lowerFirstLinkError != nil {
+		test.Fatal(lowerFirstLinkError)
 	}
 	signature := ir.Trap{
 		Kind:   "NotYet",
@@ -282,17 +283,17 @@ func TestFirstLinkTrapSignatureCascade(test *testing.T) {
 // trap, and the program runs up to it, printing 1, then exits 75.
 func TestFirstLinkTrapPassStopRecordsAndTraps(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join("testdata", "bind_name_accessors", "setter.ts"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join("testdata", "bind_name_accessors", "setter.ts"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := LowerWithOptions(context.Background(), loaded, Options{FirstLinkTraps: true})
-	if err != nil {
-		test.Fatal(err)
+	program, lowerWithOptionsError := LowerWithOptions(context.Background(), loaded, Options{FirstLinkTraps: true})
+	if lowerWithOptionsError != nil {
+		test.Fatal(lowerWithOptionsError)
 	}
 	want := ir.Trap{
 		Kind:   "NotYet",
@@ -330,13 +331,13 @@ function isSizedLie(n: Loose): n is Sized { return n !== undefined; }
 		"function show2(n: Loose): void" +
 		body +
 		"const w = { kind: 80, pos: 2, size: 3, label: \"x\" }; const v: Node = w; show(v);\nshow2(v);\nconsole.log(String(counts[\"a\"]));\n"
-	loaded, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatal(err)
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := LowerWithOptions(context.Background(), loaded, Options{FirstLinkTraps: true})
-	if err != nil {
-		test.Fatal(err)
+	program, lowerWithOptionsError := LowerWithOptions(context.Background(), loaded, Options{FirstLinkTraps: true})
+	if lowerWithOptionsError != nil {
+		test.Fatal(lowerWithOptionsError)
 	}
 	units := []string{}
 	for _, row := range firstLinkLocalSites(program) {
@@ -371,14 +372,14 @@ function isSizedLie(n: Loose): n is Sized { return n !== undefined; }
 // goes on.
 func TestFirstLinkTrapPlainErrorIsARow(test *testing.T) {
 	test.Parallel()
-	loaded, err := load.Load([]string{writeAgreementSource(test, "main.a", firstLinkTwoFunctions)})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.a", firstLinkTwoFunctions)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
 	test.Cleanup(release)
-	built, err := lowerWithElementKey(
+	built, lowerWithElementKeyError := lowerWithElementKey(
 		&viewElementKey{},
 		loaded,
 		check,
@@ -390,17 +391,22 @@ func TestFirstLinkTrapPlainErrorIsARow(test *testing.T) {
 		true,
 		nil,
 	)
-	if err != nil {
-		test.Fatal(err)
+	if lowerWithElementKeyError != nil {
+		test.Fatal(lowerWithElementKeyError)
 	}
 	first := entry.Statements.Nodes[0]
-	stub, trapped, err := built.firstLinkCatch(
+	stub, trapped, firstLinkCatchError := built.firstLinkCatch(
 		"Body",
 		first,
 		func() error { return errors.New("lower: compiler bug: a plain error") },
 	)
-	if err != nil || !trapped || !stub.Trap {
-		test.Fatalf("catch of a plain error: stub %+v trapped %v err %v; want a trap and no error", stub, trapped, err)
+	if firstLinkCatchError != nil || !trapped || !stub.Trap {
+		test.Fatalf(
+			"catch of a plain error: stub %+v trapped %v err %v; want a trap and no error",
+			stub,
+			trapped,
+			firstLinkCatchError,
+		)
 	}
 	row := built.traps[len(built.traps)-1]
 	row.Site = firstLinkLocalSite.ReplaceAllString(row.Site, "$1")
@@ -413,13 +419,13 @@ func TestFirstLinkTrapPlainErrorIsARow(test *testing.T) {
 	}); row != want {
 		test.Fatalf("the plain error's row: got %+v, want %+v", row, want)
 	}
-	if err := built.firstLinkPass(
+	if firstLinkPassError := built.firstLinkPass(
 		"checkSomething",
 		false,
 		errors.New("lower: compiler bug: a pass's plain error"),
 		nil,
-	); err != nil {
-		test.Fatalf("a pass's plain error: got %v, want it recorded and nil", err)
+	); firstLinkPassError != nil {
+		test.Fatalf("a pass's plain error: got %v, want it recorded and nil", firstLinkPassError)
 	}
 	row = built.traps[len(built.traps)-1]
 	if want := (ir.Trap{
@@ -431,16 +437,16 @@ func TestFirstLinkTrapPlainErrorIsARow(test *testing.T) {
 		test.Fatalf("the pass's plain error's row: got %+v, want %+v, Suspect after the first error", row, want)
 	}
 	rows := len(built.traps)
-	_, trapped, err = built.firstLinkCatch(
+	_, trapped, firstLinkCatchError = built.firstLinkCatch(
 		"Body",
 		first,
 		func() error { return fmt.Errorf("lowering stopped: %w", context.Canceled) },
 	)
-	if trapped || !errors.Is(err, context.Canceled) || len(built.traps) != rows {
+	if trapped || !errors.Is(firstLinkCatchError, context.Canceled) || len(built.traps) != rows {
 		test.Fatalf(
 			"a cancellation: trapped %v err %v rows %d, want it returned with no row (%d rows before)",
 			trapped,
-			err,
+			firstLinkCatchError,
 			len(built.traps),
 			rows,
 		)

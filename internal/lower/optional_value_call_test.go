@@ -97,10 +97,10 @@ func TestOptionalValueCallGapsStop(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".a")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".a")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, probe.want) {
-				test.Fatalf("want NotYet %q, got %v", probe.want, err)
+			if !errors.As(lowerSourceAsError, &notYet) || !strings.Contains(notYet.What, probe.want) {
+				test.Fatalf("want NotYet %q, got %v", probe.want, lowerSourceAsError)
 			}
 		})
 	}

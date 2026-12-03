@@ -13,17 +13,17 @@ func TestDetachableMethodDestructuringAgrees(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join("testdata", "method_destructuring", name+".ts"))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join("testdata", "method_destructuring", name+".ts"))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			want := onNode(test, path)
 			if want.exitCode != 0 || len(want.stdout) == 0 {
 				test.Fatalf("Node did not make an observation: %#v", want)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			for backend, got := range map[string]run{
 				"JavaScript": onJavaScriptBackend(test, program),

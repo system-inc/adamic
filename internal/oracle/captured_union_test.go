@@ -57,9 +57,9 @@ func TestCapturedUnionAgrees(test *testing.T) {
 			test.Run(pin.name+extension, func(test *testing.T) {
 				test.Parallel()
 				path := capturedUnionSource(test, pin.name, extension)
-				program, err := lowered(test, path)
-				if err != nil {
-					test.Fatal(err)
+				program, loweredError := lowered(test, path)
+				if loweredError != nil {
+					test.Fatal(loweredError)
 				}
 				// graph's cell is captured by methods on a cycle; cycle's is on one itself (Memory's m3:
 				// the Session it holds keeps a closure that keeps it), and the rule holds it.
@@ -75,13 +75,13 @@ func TestCapturedUnionAgrees(test *testing.T) {
 // capturedUnionSource writes a pin's committed .ts text to a file of the given extension.
 func capturedUnionSource(test *testing.T, name, extension string) string {
 	test.Helper()
-	source, err := os.ReadFile(filepath.Join(repository, "internal/oracle/testdata/captured_union", name+".ts"))
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile(filepath.Join(repository, "internal/oracle/testdata/captured_union", name+".ts"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	path := filepath.Join(test.TempDir(), name+extension)
-	if err := os.WriteFile(path, source, 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, source, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return path
 }
@@ -124,8 +124,12 @@ func capturedUnionRuns(test *testing.T, path string, program *ir.Program, want s
 	})
 	test.Run("counted", func(test *testing.T) {
 		binary := filepath.Join(test.TempDir(), "counted")
-		if err := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); err != nil {
-			test.Fatal(err)
+		if buildError := native.Build(
+			native.C(program),
+			binary,
+			native_runtime.Options{Count: true},
+		); buildError != nil {
+			test.Fatal(buildError)
 		}
 		got := execute(test, binary)
 		if report := leakcheck.Unbalanced(leakRun(got)); report != "" {

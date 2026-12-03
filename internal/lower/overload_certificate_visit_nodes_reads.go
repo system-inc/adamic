@@ -70,7 +70,8 @@ func (l *lowering) overloadGuardedReadKeyOf() *overloadGuardedReadKey {
 		return node.ForEachChild(visit)
 	}
 	for _, file := range l.program.SourceFiles() {
-		if load.IsNodeLibrary(file) || strings.HasPrefix(file.FileName().AsString(), "bundled:///node/node_modules/undici-types/") {
+		if load.IsNodeLibrary(file) ||
+			strings.HasPrefix(file.FileName().AsString(), "bundled:///node/node_modules/undici-types/") {
 			continue
 		}
 		file.AsNode().ForEachChild(visit)
@@ -81,7 +82,10 @@ func (l *lowering) overloadGuardedReadKeyOf() *overloadGuardedReadKey {
 
 // overloadGuardedReadClaimAt is the claim at node, a call, when its resolved overload has the certificate's
 // shape and its test claims a membership the certificate can name. shapes caches each overload's shape.
-func (l *lowering) overloadGuardedReadClaimAt(node *ast.Node, shapes map[*ast.Node]*overloadGuardedArray) (overloadGuardedReadClaim, bool) {
+func (l *lowering) overloadGuardedReadClaimAt(
+	node *ast.Node,
+	shapes map[*ast.Node]*overloadGuardedArray,
+) (overloadGuardedReadClaim, bool) {
 	resolved := l.checker.GetResolvedSignature(node)
 	if resolved == nil {
 		return overloadGuardedReadClaim{}, false
@@ -127,7 +131,8 @@ func (l *lowering) overloadGuardedKeyed(element *checker.Type) bool {
 	if len(key.claims) == 0 {
 		return false
 	}
-	if element.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 || l.mentionsTypeParameter(element, map[*checker.Type]bool{}) {
+	if element.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 ||
+		l.mentionsTypeParameter(element, map[*checker.Type]bool{}) {
 		return true
 	}
 	if related, known := key.related[element]; known {
@@ -141,7 +146,8 @@ func (l *lowering) overloadGuardedKeyed(element *checker.Type) bool {
 		if claim.target == nil {
 			related = l.checker.IsTypeAssignableTo(element, claim.base)
 		} else {
-			related = l.checker.IsTypeAssignableTo(claim.target, element) || l.checker.IsTypeAssignableTo(element, claim.target)
+			related = l.checker.IsTypeAssignableTo(claim.target, element) ||
+				l.checker.IsTypeAssignableTo(element, claim.target)
 		}
 		if related {
 			break
@@ -212,7 +218,9 @@ func (l *lowering) overloadGuardedElementCheck(node, source *ast.Node) (*ir.View
 	target := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(source)))
 	element, mixed := l.overloadGuardedReadElement(target)
 	if mixed {
-		return nil, l.notYet(node, overloadGuardedReadWords+"through a union of arrays holding different elements, "+l.checker.TypeToString(target))
+		return nil, l.notYet(node, overloadGuardedReadWords+
+			"through a union of arrays holding different elements, "+
+			l.checker.TypeToString(target))
 	}
 	if element == nil {
 		return nil, nil
@@ -221,28 +229,54 @@ func (l *lowering) overloadGuardedElementCheck(node, source *ast.Node) (*ir.View
 	if !l.overloadGuardedKeyed(element) || element.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
 		return nil, nil
 	}
-	id, err := l.viewContract(node, element)
-	if err != nil {
-		return nil, err
+	id, viewContractError := l.viewContract(node, element)
+	if viewContractError != nil {
+		return nil, viewContractError
 	}
+	var overloadGuardedInhabitedError error
 	// Members tsc reduced to never hold no value, and their field-less contracts would match any object, so
 	// they're dropped before the contract is judged, never kept as a match.
-	if id, err = l.overloadGuardedInhabited(node, element, id); err != nil {
-		return nil, err
+	if id, overloadGuardedInhabitedError = l.overloadGuardedInhabited(
+		node,
+		element,
+		id,
+	); overloadGuardedInhabitedError != nil {
+		return nil, overloadGuardedInhabitedError
 	}
 	if !elementContractCheckable(l.result, id, map[ir.ViewContractID]bool{}) {
-		return nil, l.notYet(node, overloadGuardedReadWords+"at "+l.checker.TypeToString(element)+", whose contract can't be checked")
+		return nil, l.notYet(
+			node,
+			overloadGuardedReadWords+"at "+l.checker.TypeToString(element)+", whose contract can't be checked",
+		)
 	}
 	if !overloadGuardedMembershipOnly(l.result, id, map[ir.ViewContractID]bool{}) {
 		if accessor := l.overloadGuardedAccessor(id); accessor != "" {
-			return nil, l.notYet(node, overloadGuardedReadWords+"at "+l.checker.TypeToString(element)+", whose full contract reads an accessor, "+accessor)
+			return nil, l.notYet(node, overloadGuardedReadWords+
+				"at "+
+				l.checker.TypeToString(element)+
+				", whose full contract reads an accessor, "+
+				accessor)
 		}
 		if fieldless := overloadGuardedFieldless(l.result, id, map[ir.ViewContractID]bool{}); fieldless != "" {
-			return nil, l.notYet(node, overloadGuardedReadWords+"at "+l.checker.TypeToString(element)+", whose full contract holds "+fieldless+", an object with no field, which any object would match")
+			return nil, l.notYet(node, overloadGuardedReadWords+
+				"at "+
+				l.checker.TypeToString(element)+
+				", whose full contract holds "+
+				fieldless+
+				", an object with no field, which any object would match")
 		}
-		l.overloadGuardedFullReads = append(l.overloadGuardedFullReads, overloadGuardedFullRead{node: node, contract: id, element: l.checker.TypeToString(element)})
+		l.overloadGuardedFullReads = append(
+			l.overloadGuardedFullReads,
+			overloadGuardedFullRead{node: node, contract: id, element: l.checker.TypeToString(element)},
+		)
 	}
-	return &ir.ViewElementCheck{Contract: id, Where: l.program.Where(node), View: elementReadView(node, source), ViewType: l.checker.TypeToString(element), Certified: true}, nil
+	return &ir.ViewElementCheck{
+		Contract:  id,
+		Where:     l.program.Where(node),
+		View:      elementReadView(node, source),
+		ViewType:  l.checker.TypeToString(element),
+		Certified: true,
+	}, nil
 }
 
 // overloadGuardedReadWords opens every stop a keyed read says.
@@ -263,8 +297,15 @@ type overloadGuardedFullRead struct {
 // contract was built for is such a reduction, and an intersection whose reduction tsc hasn't computed is
 // kept, so its field-less contract stops the read (overloadGuardedFieldless) rather than match. A union with
 // no member left stops.
-func (l *lowering) overloadGuardedInhabited(node *ast.Node, element *checker.Type, id ir.ViewContractID) (ir.ViewContractID, error) {
-	if element.Flags()&checker.TypeFlagsUnion == 0 || id <= 0 || int(id) > len(l.result.ViewContracts) || l.result.ViewContracts[id-1].Kind != ir.ViewUnion {
+func (l *lowering) overloadGuardedInhabited(
+	node *ast.Node,
+	element *checker.Type,
+	id ir.ViewContractID,
+) (ir.ViewContractID, error) {
+	if element.Flags()&checker.TypeFlagsUnion == 0 ||
+		id <= 0 ||
+		int(id) > len(l.result.ViewContracts) ||
+		l.result.ViewContracts[id-1].Kind != ir.ViewUnion {
 		return id, nil
 	}
 	types := map[ir.ViewContractID][]*checker.Type{}
@@ -288,7 +329,10 @@ func (l *lowering) overloadGuardedInhabited(node *ast.Node, element *checker.Typ
 		return id, nil
 	}
 	if len(kept) == 0 {
-		return 0, l.notYet(node, overloadGuardedReadWords+"at "+l.checker.TypeToString(element)+", a union every member of which tsc reduced to never")
+		return 0, l.notYet(node, overloadGuardedReadWords+
+			"at "+
+			l.checker.TypeToString(element)+
+			", a union every member of which tsc reduced to never")
 	}
 	union.Members = kept
 	l.result.ViewContracts = append(l.result.ViewContracts, union)
@@ -306,7 +350,10 @@ func overloadGuardedFieldless(program *ir.Program, id ir.ViewContractID, seen ma
 			return false
 		}
 		contract := program.ViewContracts[id-1]
-		return contract.Kind == ir.ViewObject && len(contract.Fields) == 0 && contract.NominalClass == 0 && !contract.FixedTuple
+		return contract.Kind == ir.ViewObject &&
+			len(contract.Fields) == 0 &&
+			contract.NominalClass == 0 &&
+			!contract.FixedTuple
 	}
 	if len(seen) == 0 && fieldless(id) {
 		return program.ViewContracts[id-1].Name
@@ -383,15 +430,30 @@ func (l *lowering) overloadGuardedAccessor(id ir.ViewContractID) string {
 // B's reads are keyed by type, not by what reaches them.
 func (l *lowering) refuseOverloadGuardedGetters(owned map[string]bool) error {
 	for _, read := range l.overloadGuardedFullReads {
-		if name := overloadGuardedContractReads(l.result, read.contract, owned, map[ir.ViewContractID]bool{}); name != "" {
-			return l.notYet(read.node, overloadGuardedReadWords+"at "+read.element+", whose full contract reads "+name+", a name an accessor in the program holds")
+		if name := overloadGuardedContractReads(
+			l.result,
+			read.contract,
+			owned,
+			map[ir.ViewContractID]bool{},
+		); name != "" {
+			return l.notYet(read.node, overloadGuardedReadWords+
+				"at "+
+				read.element+
+				", whose full contract reads "+
+				name+
+				", a name an accessor in the program holds")
 		}
 	}
 	return nil
 }
 
 // overloadGuardedContractReads is the first field contract id's graph reads whose name owned holds, or "".
-func overloadGuardedContractReads(program *ir.Program, id ir.ViewContractID, owned map[string]bool, seen map[ir.ViewContractID]bool) string {
+func overloadGuardedContractReads(
+	program *ir.Program,
+	id ir.ViewContractID,
+	owned map[string]bool,
+	seen map[ir.ViewContractID]bool,
+) string {
 	if id <= 0 || int(id) > len(program.ViewContracts) || seen[id] {
 		return ""
 	}
@@ -432,16 +494,17 @@ func (l *lowering) overloadGuardedEscape(node, receiver *ast.Node, member string
 // reads: target's contract is membership-only, so every keyed read checks it, and the key holds target. A
 // claim the key never saw, which a key collected from every call can't miss, stops rather than go unread.
 func (l *lowering) overloadGuardedReadsServe(node *ast.Node, target *checker.Type) (bool, error) {
-	id, err := l.viewContract(node, target)
-	if err != nil {
+	id, viewContractError := l.viewContract(node, target)
+	if viewContractError != nil {
 		var notYet *NotYet
 		var refused *Refused
-		if errors.As(err, &notYet) || errors.As(err, &refused) {
+		if errors.As(viewContractError, &notYet) || errors.As(viewContractError, &refused) {
 			return false, nil
 		}
-		return false, err
+		return false, viewContractError
 	}
-	if !elementContractCheckable(l.result, id, map[ir.ViewContractID]bool{}) || !overloadGuardedMembershipOnly(l.result, id, map[ir.ViewContractID]bool{}) {
+	if !elementContractCheckable(l.result, id, map[ir.ViewContractID]bool{}) ||
+		!overloadGuardedMembershipOnly(l.result, id, map[ir.ViewContractID]bool{}) {
 		return false, nil
 	}
 	for _, claim := range l.overloadGuardedReadKeyOf().claims {
@@ -475,11 +538,15 @@ func overloadGuardedMembershipOnly(program *ir.Program, id ir.ViewContractID, se
 			return false
 		}
 		for _, field := range contract.Fields {
-			if field.Name != "kind" || field.Optional || field.Contract <= 0 || int(field.Contract) > len(program.ViewContracts) {
+			if field.Name != "kind" ||
+				field.Optional ||
+				field.Contract <= 0 ||
+				int(field.Contract) > len(program.ViewContracts) {
 				continue
 			}
 			child := program.ViewContracts[field.Contract-1]
-			return child.Kind == ir.ViewScalar && (child.Of == ir.Number || child.Of == ir.Boolean || child.Of == ir.String)
+			return child.Kind == ir.ViewScalar &&
+				(child.Of == ir.Number || child.Of == ir.Boolean || child.Of == ir.String)
 		}
 		return false
 	case ir.ViewUnion:

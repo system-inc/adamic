@@ -43,7 +43,9 @@ func (l *lowering) hostMemberWritable(target *ast.Node) bool {
 // TypeScript's library, Node's types or the prelude, and never optional: the member a write
 // (hostMemberWritable) or a read as a value (hostMemberReadable) defers its stop for.
 func (l *lowering) hostMemberDeclared(node *ast.Node) bool {
-	if node.Kind != ast.KindPropertyAccessExpression || node.AsPropertyAccessExpression().QuestionDotToken != nil || !ast.IsIdentifier(node.Name()) {
+	if node.Kind != ast.KindPropertyAccessExpression ||
+		node.AsPropertyAccessExpression().QuestionDotToken != nil ||
+		!ast.IsIdentifier(node.Name()) {
 		return false
 	}
 	member := l.checker.GetSymbolAtLocation(node)
@@ -59,7 +61,10 @@ func (l *lowering) hostMemberDeclared(node *ast.Node) bool {
 			return false
 		}
 		for _, declaration := range root.Declarations {
-			if declaration.Kind != ast.KindMethodSignature || declaration.Parent == nil || declaration.Parent.Kind != ast.KindInterfaceDeclaration && declaration.Parent.Kind != ast.KindTypeLiteral {
+			if declaration.Kind != ast.KindMethodSignature ||
+				declaration.Parent == nil ||
+				declaration.Parent.Kind != ast.KindInterfaceDeclaration &&
+					declaration.Parent.Kind != ast.KindTypeLiteral {
 				return false
 			}
 			file := ast.GetSourceFileOfNode(declaration)
@@ -74,7 +79,9 @@ func (l *lowering) hostMemberDeclared(node *ast.Node) bool {
 // hostMemberAssignment is the plain `=` statement whose whole left side target is, through any
 // parentheses, when target is a property access by a name, never ?., and nil otherwise.
 func hostMemberAssignment(target *ast.Node) *ast.Node {
-	if target.Kind != ast.KindPropertyAccessExpression || target.AsPropertyAccessExpression().QuestionDotToken != nil || !ast.IsIdentifier(target.Name()) {
+	if target.Kind != ast.KindPropertyAccessExpression ||
+		target.AsPropertyAccessExpression().QuestionDotToken != nil ||
+		!ast.IsIdentifier(target.Name()) {
 		return nil
 	}
 	held := target
@@ -82,7 +89,10 @@ func hostMemberAssignment(target *ast.Node) *ast.Node {
 		held = held.Parent
 	}
 	assignment := held.Parent
-	if assignment == nil || assignment.Kind != ast.KindBinaryExpression || assignment.AsBinaryExpression().OperatorToken.Kind != ast.KindEqualsToken || assignment.AsBinaryExpression().Left != held {
+	if assignment == nil ||
+		assignment.Kind != ast.KindBinaryExpression ||
+		assignment.AsBinaryExpression().OperatorToken.Kind != ast.KindEqualsToken ||
+		assignment.AsBinaryExpression().Left != held {
 		return nil
 	}
 	if assignment.Parent == nil || assignment.Parent.Kind != ast.KindExpressionStatement {
@@ -100,7 +110,10 @@ func (l *lowering) deferHostMemberWrite(target *ast.Node, stop error) {
 			return
 		}
 	}
-	l.hostMemberWrites = append(l.hostMemberWrites, hostMemberWrite{target: target, value: hostMemberAssignment(target).AsBinaryExpression().Right, stop: stop})
+	l.hostMemberWrites = append(
+		l.hostMemberWrites,
+		hostMemberWrite{target: target, value: hostMemberAssignment(target).AsBinaryExpression().Right, stop: stop},
+	)
 	if l.hostMemberFirst == nil {
 		l.hostMemberFirst = stop
 	}
@@ -121,9 +134,9 @@ func (l *lowering) hostMemberStored(target *ast.Node, site int) {
 // one was deferred, since main stops there, before whatever stopped this lowering later (a refusal later
 // in refuse's walk, a stop in a later pass), and err otherwise. Once checkHostMemberWrites has judged
 // them, a later stop is the program's own.
-func (l *lowering) hostMemberPending(err error) error {
-	if err == nil || l.hostMemberJudged || l.hostMemberFirst == nil {
-		return err
+func (l *lowering) hostMemberPending(regexpServedPendingError error) error {
+	if regexpServedPendingError == nil || l.hostMemberJudged || l.hostMemberFirst == nil {
+		return regexpServedPendingError
 	}
 	return l.hostMemberFirst
 }
@@ -180,11 +193,20 @@ func (l *lowering) checkHostMemberWrites() error {
 			return write.stop
 		}
 		reaches := graph.ReachingAllocations(store.Object)
-		if err := l.hostMemberReach(write.stop, reaches, graph.projectionIndex()); err != nil {
-			return err
+		if hostMemberReachError := l.hostMemberReach(
+			write.stop,
+			reaches,
+			graph.projectionIndex(),
+		); hostMemberReachError != nil {
+			return hostMemberReachError
 		}
-		if err := l.hostMemberLiterals(write, store, reaches, graph.projectionIndex()); err != nil {
-			return err
+		if hostMemberLiteralsError := l.hostMemberLiterals(
+			write,
+			store,
+			reaches,
+			graph.projectionIndex(),
+		); hostMemberLiteralsError != nil {
+			return hostMemberLiteralsError
 		}
 	}
 	// The values read off the same literals are judged on the same graph, once every write is
@@ -195,7 +217,10 @@ func (l *lowering) checkHostMemberWrites() error {
 // hostMemberWriting is how hostMemberHolder's stop begins: the member and the receiver it's written
 // through, as the source spells it.
 func (l *lowering) hostMemberWriting(write hostMemberWrite, store ir.SetProperty) string {
-	return "a write to method " + store.Name + " of " + sourceExpression(write.target.AsPropertyAccessExpression().Expression)
+	return "a write to method " +
+		store.Name +
+		" of " +
+		sourceExpression(write.target.AsPropertyAccessExpression().Expression)
 }
 
 // hostMemberReach is checkHostMemberWrites' first rule, and checkHostMemberValues' too: every allocation
@@ -229,7 +254,12 @@ func (l *lowering) hostMemberReach(stop error, reaches ir.AllocationSet, index *
 // hostMemberLiterals is checkHostMemberWrites' second and third rules, over each plain object literal
 // reaching the receiver (hostMemberReach stopped every other site): the literal holds the member as a field
 // of its own, and the value fits the member in every type the literal is held as.
-func (l *lowering) hostMemberLiterals(write hostMemberWrite, store ir.SetProperty, reaches ir.AllocationSet, index *allocationProjection) error {
+func (l *lowering) hostMemberLiterals(
+	write hostMemberWrite,
+	store ir.SetProperty,
+	reaches ir.AllocationSet,
+	index *allocationProjection,
+) error {
 	value := l.checker.GetTypeAtLocation(write.value)
 	for _, site := range reaches.Sites {
 		literal, isLiteral := index.records[site]
@@ -255,8 +285,8 @@ func (l *lowering) hostMemberLiterals(write hostMemberWrite, store ir.SetPropert
 			return write.stop
 		}
 		for _, holder := range holders {
-			if err := l.hostMemberHolder(write, store, value, holder); err != nil {
-				return err
+			if hostMemberHolderError := l.hostMemberHolder(write, store, value, holder); hostMemberHolderError != nil {
+				return hostMemberHolderError
 			}
 		}
 	}
@@ -296,7 +326,9 @@ func (l *lowering) hostMemberLiteralNode(held ir.Expression) *ast.Node {
 		for initializer.Parent != nil && initializer.Parent.Kind == ast.KindParenthesizedExpression {
 			initializer = initializer.Parent
 		}
-		if initializer.Parent == nil || initializer.Parent.Kind != ast.KindPropertyAssignment || initializer.Parent.AsPropertyAssignment().Initializer != initializer {
+		if initializer.Parent == nil ||
+			initializer.Parent.Kind != ast.KindPropertyAssignment ||
+			initializer.Parent.AsPropertyAssignment().Initializer != initializer {
 			return nil
 		}
 		literal = initializer.Parent.Parent
@@ -327,7 +359,15 @@ func (l *lowering) hostMemberHolder(write hostMemberWrite, store ir.SetProperty,
 		}
 		slot := l.checker.GetTypeOfSymbol(property)
 		if !l.enumAssignable(value, slot) || !l.checker.IsTypeAssignableTo(value, slot) {
-			return l.notYet(write.target, l.hostMemberWriting(write, store)+" of a value of type "+l.checker.TypeToString(value)+", which the object, also held as "+l.checker.TypeToString(member)+", can't hold: its "+store.Name+" there is "+l.checker.TypeToString(slot))
+			return l.notYet(write.target, l.hostMemberWriting(write, store)+
+				" of a value of type "+
+				l.checker.TypeToString(value)+
+				", which the object, also held as "+
+				l.checker.TypeToString(member)+
+				", can't hold: its "+
+				store.Name+
+				" there is "+
+				l.checker.TypeToString(slot))
 		}
 	}
 	return nil

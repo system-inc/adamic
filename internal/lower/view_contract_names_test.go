@@ -228,9 +228,9 @@ func (comparison *viewContractNamesComparison) lower(
 func (comparison *viewContractNamesComparison) lowerSource(test *testing.T, source string) *viewContractNamesRecord {
 	test.Helper()
 	path := writeAgreementSource(test, "main.ts", source)
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	return comparison.lower(test, path, loaded)
 }
@@ -406,9 +406,9 @@ var viewContractNamesProgramShape = regexp.MustCompile(`\bas [A-Z]|\): [a-z]+ is
 func TestViewContractNamesKeepEveryLieOfTheCorpus(test *testing.T) {
 	comparison := &viewContractNamesComparison{}
 	comparison.install(test)
-	names, err := viewWalkPrograms()
-	if err != nil {
-		test.Fatal(err)
+	names, viewWalkProgramsError := viewWalkPrograms()
+	if viewWalkProgramsError != nil {
+		test.Fatal(viewWalkProgramsError)
 	}
 	var programs []string
 	for _, name := range names {
@@ -416,9 +416,9 @@ func TestViewContractNamesKeepEveryLieOfTheCorpus(test *testing.T) {
 			continue
 		}
 		// Reads: internal/oracle/testdata/*
-		source, err := os.ReadFile(filepath.Join("../oracle/testdata", filepath.FromSlash(name)))
-		if err != nil {
-			test.Fatal(err)
+		source, readError := os.ReadFile(filepath.Join("../oracle/testdata", filepath.FromSlash(name)))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if strings.Contains(strings.ToLower(name), "view") || viewContractNamesProgramShape.Match(source) {
 			programs = append(programs, name)
@@ -430,8 +430,8 @@ func TestViewContractNamesKeepEveryLieOfTheCorpus(test *testing.T) {
 			test.Run(name, func(test *testing.T) {
 				test.Parallel()
 				path := filepath.Join("../oracle/testdata", filepath.FromSlash(name))
-				loaded, err := load.Load([]string{path})
-				if err != nil {
+				loaded, loadError := load.Load([]string{path})
+				if loadError != nil {
 					return // A program that doesn't load makes no view.
 				}
 				if record := comparison.lower(test, path, loaded); record.views != 0 {

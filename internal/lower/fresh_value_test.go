@@ -56,13 +56,13 @@ func TestFreshValueOptionalNonArrayStaysRefused(test *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, source, extension)
+			_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 			where := "main" + extension + ":9:34: Adamic 0.1 refuses a value of type "
 			var refused *Refused
-			if !errors.As(err, &refused) ||
-				!strings.Contains(err.Error(), where) ||
-				!strings.HasSuffix(err.Error(), freshValueInvariant) {
-				test.Fatalf("got %v, want a refusal at %q ending %q", err, where, freshValueInvariant)
+			if !errors.As(lowerSourceAsError, &refused) ||
+				!strings.Contains(lowerSourceAsError.Error(), where) ||
+				!strings.HasSuffix(lowerSourceAsError.Error(), freshValueInvariant) {
+				test.Fatalf("got %v, want a refusal at %q ending %q", lowerSourceAsError, where, freshValueInvariant)
 			}
 		})
 	}
@@ -102,13 +102,13 @@ func TestFreshValueAndRightHeldStaysRefused(test *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, source, extension)
+			_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 			where := "main" + extension + ":3:47: Adamic 0.1 refuses a value of type "
 			var refused *Refused
-			if !errors.As(err, &refused) ||
-				!strings.Contains(err.Error(), where) ||
-				!strings.HasSuffix(err.Error(), freshValueInvariant) {
-				test.Fatalf("got %v, want a refusal at %q ending %q", err, where, freshValueInvariant)
+			if !errors.As(lowerSourceAsError, &refused) ||
+				!strings.Contains(lowerSourceAsError.Error(), where) ||
+				!strings.HasSuffix(lowerSourceAsError.Error(), freshValueInvariant) {
+				test.Fatalf("got %v, want a refusal at %q ending %q", lowerSourceAsError, where, freshValueInvariant)
 			}
 		})
 	}

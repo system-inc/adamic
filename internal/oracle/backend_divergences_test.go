@@ -66,9 +66,12 @@ var backendDivergencesJSON []byte
 // The rows are read once, as the package loads: a list that can't be read panics there, failing every
 // test in the package rather than comparing against no rows.
 var ruledBackendDivergences = func() []ruledBackendDivergence {
-	rows, err := parseRuledBackendDivergences(backendDivergencesPath, backendDivergencesJSON)
-	if err != nil {
-		panic(err)
+	rows, parseRuledBackendDivergencesError := parseRuledBackendDivergences(
+		backendDivergencesPath,
+		backendDivergencesJSON,
+	)
+	if parseRuledBackendDivergencesError != nil {
+		panic(parseRuledBackendDivergencesError)
 	}
 	return rows
 }()
@@ -97,9 +100,9 @@ func (outcome backendDivergenceOutcome) run() run {
 
 // readRuledBackendDivergences reads the rows of the file at path (parseRuledBackendDivergences).
 func readRuledBackendDivergences(path string) ([]ruledBackendDivergence, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
+	data, readError := os.ReadFile(path)
+	if readError != nil {
+		return nil, readError
 	}
 	return parseRuledBackendDivergences(path, data)
 }
@@ -122,8 +125,8 @@ func parseRuledBackendDivergences(path string, data []byte) ([]ruledBackendDiver
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&list); err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
+	if decodeError := decoder.Decode(&list); decodeError != nil {
+		return nil, fmt.Errorf("%s: %w", path, decodeError)
 	}
 	if !strings.Contains(list.Comment, "Adding a row is a ruling") ||
 		!strings.Contains(list.Comment, "@system_adamic") {
@@ -315,18 +318,18 @@ func TestRuledBackendDivergencesRefuseAnEmptyRuling(test *testing.T) {
 			`{"fixture": "internal/oracle/testdata/d96d304_try_stack.a", "ruling": %q, "reason": "a reason", "native": {"stdout": "", "stderr": "", "exit_code": 70}, "javascript": {"stdout": "", "stderr": "", "exit_code": 70}}`,
 			ruling,
 		)
-		if err := os.WriteFile(
+		if writeError := os.WriteFile(
 			path,
 			[]byte(`{"_comment": "Adding a row is a ruling routed to @system_adamic", "divergences": [`+row+`]}`),
 			0600,
-		); err != nil {
-			test.Fatal(err)
+		); writeError != nil {
+			test.Fatal(writeError)
 		}
-		_, err := readRuledBackendDivergences(path)
-		return err
+		_, readRuledBackendDivergencesError := readRuledBackendDivergences(path)
+		return readRuledBackendDivergencesError
 	}
-	if err := read("@system_adamic, task #z1vjxxd, chain step 24"); err != nil {
-		test.Fatal("a ruled row refused:", err)
+	if readError := read("@system_adamic, task #z1vjxxd, chain step 24"); readError != nil {
+		test.Fatal("a ruled row refused:", readError)
 	}
 	for _, ruling := range []string{"", "   "} {
 		if read(ruling) == nil {
@@ -342,17 +345,17 @@ func TestRuledBackendDivergencesRefuseAnEmptyRuling(test *testing.T) {
 // which reads the file by path, reads the same rows.
 func TestRuledBackendDivergencesLoadFromAnyWorkingDirectory(test *testing.T) {
 	test.Parallel()
-	file, err := os.ReadFile(filepath.Join(repository, backendDivergencesPath))
-	if err != nil {
-		test.Fatal(err)
+	file, readError := os.ReadFile(filepath.Join(repository, backendDivergencesPath))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if !bytes.Equal(file, backendDivergencesJSON) {
 		test.Fatalf("the embedded rows aren't %s's bytes", backendDivergencesPath)
 	}
 	command := exec.Command(os.Args[0], "-test.run=^TestRuledBackendDivergencesRefuseAnEmptyRuling$", "-test.count=1")
 	command.Dir = test.TempDir()
-	if output, err := command.CombinedOutput(); err != nil {
-		test.Fatalf("the test binary from another working directory: %v\n%s", err, output)
+	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("the test binary from another working directory: %v\n%s", combinedOutputError, output)
 	}
 }
 
@@ -368,20 +371,20 @@ func TestRuledBackendDivergencesRefuseAnUnknownFormat(test *testing.T) {
 			`{"fixture": "internal/oracle/testdata/installed_layout/filename.ts", "ruling": "@system_adamic, task #redxes2", "reason": "a reason", "format": %q, "native": {"stdout": "", "stderr": "", "exit_code": 0}, "javascript": {"stdout": "", "stderr": "", "exit_code": 0}}`,
 			format,
 		)
-		if err := os.WriteFile(
+		if writeError := os.WriteFile(
 			path,
 			[]byte(`{"_comment": "Adding a row is a ruling routed to @system_adamic", "divergences": [`+row+`]}`),
 			0600,
-		); err != nil {
-			test.Fatal(err)
+		); writeError != nil {
+			test.Fatal(writeError)
 		}
 		return readRuledBackendDivergences(path)
 	}
-	rows, err := read(string(lower.ModuleFormatCommonJSBundle))
-	if err != nil || len(rows) != 1 || rows[0].format != lower.ModuleFormatCommonJSBundle {
-		test.Fatalf("a bundled row read as %+v, %v", rows, err)
+	rows, readError := read(string(lower.ModuleFormatCommonJSBundle))
+	if readError != nil || len(rows) != 1 || rows[0].format != lower.ModuleFormatCommonJSBundle {
+		test.Fatalf("a bundled row read as %+v, %v", rows, readError)
 	}
-	if _, err := read("CommonJS"); err == nil {
+	if _, readError := read("CommonJS"); readError == nil {
 		test.Error("a row declaring format CommonJS read")
 	}
 }

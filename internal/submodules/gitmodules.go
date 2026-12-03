@@ -60,9 +60,9 @@ func Parse(content []byte) ([]Submodule, error) {
 			continue
 		}
 		if rest[0] == '[' {
-			name, subsection, quoted, err := parseHeader(rest)
-			if err != nil {
-				return nil, fmt.Errorf("line %d: %v: %s", number, err, line)
+			name, subsection, quoted, parseHeaderError := parseHeader(rest)
+			if parseHeaderError != nil {
+				return nil, fmt.Errorf("line %d: %v: %s", number, parseHeaderError, line)
 			}
 			section = name
 			current = -1
@@ -70,15 +70,19 @@ func Parse(content []byte) ([]Submodule, error) {
 				continue
 			}
 			if !quoted {
-				return nil, fmt.Errorf("line %d: a [submodule] header with no quoted name, which no .gitmodules this reader meets writes: %s", number, line)
+				return nil, fmt.Errorf(
+					"line %d: a [submodule] header with no quoted name, which no .gitmodules this reader meets writes: %s",
+					number,
+					line,
+				)
 			}
 			submodules = append(submodules, Submodule{Name: subsection, Declared: FileName})
 			current = len(submodules) - 1
 			continue
 		}
-		key, value, hasValue, err := parseVariable(rest)
-		if err != nil {
-			return nil, fmt.Errorf("line %d: %v: %s", number, err, line)
+		key, value, hasValue, parseVariableError := parseVariable(rest)
+		if parseVariableError != nil {
+			return nil, fmt.Errorf("line %d: %v: %s", number, parseVariableError, line)
 		}
 		if section == "" {
 			return nil, fmt.Errorf("line %d: a key before any section: %s", number, line)
@@ -93,9 +97,9 @@ func Parse(content []byte) ([]Submodule, error) {
 			submodules[current].URL = value
 			continue
 		}
-		cleaned, err := cleanPath(value)
-		if err != nil {
-			return nil, fmt.Errorf("line %d: submodule %q: %v", number, submodules[current].Name, err)
+		cleaned, cleanPathError := cleanPath(value)
+		if cleanPathError != nil {
+			return nil, fmt.Errorf("line %d: submodule %q: %v", number, submodules[current].Name, cleanPathError)
 		}
 		submodules[current].Path = cleaned
 	}
@@ -109,7 +113,7 @@ func Parse(content []byte) ([]Submodule, error) {
 
 // parseHeader reads a section header: its section name lowered, as git compares it, and its quoted subsection with
 // git's escapes undone, if it has one.
-func parseHeader(line string) (section, subsection string, quoted bool, err error) {
+func parseHeader(line string) (section, subsection string, quoted bool, parseHeaderError error) {
 	index := 1
 	for index < len(line) && (isAlphanumeric(line[index]) || line[index] == '-') {
 		index++
@@ -119,7 +123,9 @@ func parseHeader(line string) (section, subsection string, quoted bool, err erro
 		return "", "", false, errors.New("a section header with no name")
 	}
 	if index < len(line) && line[index] == '.' {
-		return "", "", false, errors.New("a [section.subsection] header, git's deprecated form, which no .gitmodules this reader meets writes")
+		return "", "", false, errors.New(
+			"a [section.subsection] header, git's deprecated form, which no .gitmodules this reader meets writes",
+		)
 	}
 	if index < len(line) && (line[index] == ' ' || line[index] == '\t') {
 		for index < len(line) && (line[index] == ' ' || line[index] == '\t') {
@@ -157,7 +163,7 @@ func parseHeader(line string) (section, subsection string, quoted bool, err erro
 
 // parseVariable reads a key = value line: the key lowered, as git compares it, and the value as git reads it. A key
 // with no = has no value, which git reads as true.
-func parseVariable(line string) (key, value string, hasValue bool, err error) {
+func parseVariable(line string) (key, value string, hasValue bool, parseVariableError error) {
 	index := 0
 	for index < len(line) && (isAlphanumeric(line[index]) || line[index] == '-') {
 		index++
@@ -173,8 +179,8 @@ func parseVariable(line string) (key, value string, hasValue bool, err error) {
 	if rest[0] != '=' {
 		return "", "", false, errors.New("a key followed by neither = nor the line's end")
 	}
-	value, err = parseValue(rest[1:])
-	return key, value, true, err
+	value, parseValueError := parseValue(rest[1:])
+	return key, value, true, parseValueError
 }
 
 // parseValue reads a value as git's config parser does: leading whitespace skipped; whitespace outside quotes kept as
@@ -202,7 +208,9 @@ func parseValue(text string) (string, error) {
 		case '\\':
 			index++
 			if index >= len(text) {
-				return "", errors.New("a value continued onto the next line, which no .gitmodules this reader meets writes")
+				return "", errors.New(
+					"a value continued onto the next line, which no .gitmodules this reader meets writes",
+				)
 			}
 			switch text[index] {
 			case 'n':
@@ -257,28 +265,28 @@ func isAlphanumeric(c byte) bool {
 // submodule's need not, since most submodules have none and one not checked out is an empty directory. Each file is
 // read before any of the files it leads to, so the result is ordered by depth, and in file order within one file.
 func Read(root string) ([]Submodule, error) {
-	content, err := os.ReadFile(filepath.Join(root, FileName))
-	if err != nil {
-		return nil, err
+	content, readError := os.ReadFile(filepath.Join(root, FileName))
+	if readError != nil {
+		return nil, readError
 	}
-	top, err := Parse(content)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %v", filepath.Join(root, FileName), err)
+	top, parseError := Parse(content)
+	if parseError != nil {
+		return nil, fmt.Errorf("%s: %v", filepath.Join(root, FileName), parseError)
 	}
 	all := top
 	for next := 0; next < len(all); next++ {
 		enclosing := all[next]
 		declared := path.Join(enclosing.Path, FileName)
-		content, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(declared)))
-		if errors.Is(err, fs.ErrNotExist) {
+		content, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(declared)))
+		if errors.Is(readError, fs.ErrNotExist) {
 			continue
 		}
-		if err != nil {
-			return nil, err
+		if readError != nil {
+			return nil, readError
 		}
-		inner, err := Parse(content)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %v", filepath.Join(root, filepath.FromSlash(declared)), err)
+		inner, parseError := Parse(content)
+		if parseError != nil {
+			return nil, fmt.Errorf("%s: %v", filepath.Join(root, filepath.FromSlash(declared)), parseError)
 		}
 		for _, submodule := range inner {
 			submodule.Path = path.Join(enclosing.Path, submodule.Path)
@@ -320,19 +328,24 @@ func Find(submodules []Submodule, name string) (Submodule, error) {
 	for _, submodule := range matches {
 		found = append(found, fmt.Sprintf("at %s (%s, depth %d)", submodule.Path, submodule.Declared, submodule.Depth))
 	}
-	return Submodule{}, fmt.Errorf("the submodule name %q appears %d times: %s", name, len(matches), strings.Join(found, ", "))
+	return Submodule{}, fmt.Errorf(
+		"the submodule name %q appears %d times: %s",
+		name,
+		len(matches),
+		strings.Join(found, ", "),
+	)
 }
 
 // Path is the path, slash-separated from root, of the submodule named name, declared by root's .gitmodules or any
 // submodule's own beneath it, as Read and Find read them.
 func Path(root, name string) (string, error) {
-	submodules, err := Read(root)
-	if err != nil {
-		return "", err
+	submodules, readError := Read(root)
+	if readError != nil {
+		return "", readError
 	}
-	submodule, err := Find(submodules, name)
-	if err != nil {
-		return "", fmt.Errorf("%s: %v", root, err)
+	submodule, findError := Find(submodules, name)
+	if findError != nil {
+		return "", fmt.Errorf("%s: %v", root, findError)
 	}
 	return submodule.Path, nil
 }

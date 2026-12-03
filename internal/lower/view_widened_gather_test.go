@@ -20,9 +20,9 @@ const widenedGatherSay = "a read of method say through type Says, which may hold
 // parallel.
 func widenedGatherLower(test *testing.T, source string) (*ir.Program, int64) {
 	test.Helper()
-	loaded, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
@@ -30,7 +30,7 @@ func widenedGatherLower(test *testing.T, source string) (*ir.Program, int64) {
 	var runs atomic.Int64
 	viewWidenedReadRuns.Store(&runs)
 	defer viewWidenedReadRuns.Store(nil)
-	built, err := lowerWithElementKey(
+	built, lowerWithElementKeyError := lowerWithElementKey(
 		&viewElementKey{},
 		loaded,
 		check,
@@ -42,8 +42,8 @@ func widenedGatherLower(test *testing.T, source string) (*ir.Program, int64) {
 		true,
 		nil,
 	)
-	if err != nil {
-		test.Fatal(err)
+	if lowerWithElementKeyError != nil {
+		test.Fatal(lowerWithElementKeyError)
 	}
 	return built.result, runs.Load()
 }
@@ -64,14 +64,18 @@ func widenedGatherRows(program *ir.Program) []ir.Trap {
 // what lowering makes of these programs to its bytes before the change (TestViewWidenedReadsLowerAsBefore).
 func TestViewWidenedReadsStopAtTheFirstOutsideAFirstLink(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, widenedGatherRelay(""), ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, widenedGatherRelay(""), ".ts")
 	var gathered *firstLinkFindings
 	var notYet *NotYet
-	if errors.As(err, &gathered) ||
-		!errors.As(err, &notYet) ||
+	if errors.As(lowerSourceAsError, &gathered) ||
+		!errors.As(lowerSourceAsError, &notYet) ||
 		!strings.Contains(notYet.Where, "main.ts:5:") ||
 		notYet.What != widenedGatherSay {
-		test.Fatalf("want the one NotYet at show's read of say (main.ts:5:) in its words, got %T %v", err, err)
+		test.Fatalf(
+			"want the one NotYet at show's read of say (main.ts:5:) in its words, got %T %v",
+			lowerSourceAsError,
+			lowerSourceAsError,
+		)
 	}
 }
 
@@ -157,18 +161,18 @@ func TestFirstLinkWidenedReadsRunOnceForEveryFinding(test *testing.T) {
 // never runs again past a Gap. Gathered with none, it runs again only when a judgment stopped short (rerun).
 func TestFirstLinkPassTakesAGatheredRun(test *testing.T) {
 	test.Parallel()
-	loaded, err := load.Load([]string{writeAgreementSource(
+	loaded, loadError := load.Load([]string{writeAgreementSource(
 		test,
 		"main.a",
 		"function a(): void {\n\tconsole.log('a');\n}\nfunction b(): void {\n\tconsole.log('b');\n}\nfunction c(): void {\n\tconsole.log('c');\n}\na();\nb();\nc();\n",
 	)})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
 	test.Cleanup(release)
-	built, err := lowerWithElementKey(
+	built, lowerWithElementKeyError := lowerWithElementKey(
 		&viewElementKey{},
 		loaded,
 		check,
@@ -180,8 +184,8 @@ func TestFirstLinkPassTakesAGatheredRun(test *testing.T) {
 		true,
 		nil,
 	)
-	if err != nil {
-		test.Fatal(err)
+	if lowerWithElementKeyError != nil {
+		test.Fatal(lowerWithElementKeyError)
 	}
 	in := func(statement int) string {
 		return built.program.Where(entry.Statements.Nodes[statement].Body().AsBlock().Statements.Nodes[0])
@@ -199,8 +203,8 @@ func TestFirstLinkPassTakesAGatheredRun(test *testing.T) {
 		&NotYet{Where: fileOnly, What: "a stop that names only its file"},
 		&NotYet{Where: in(1), What: "a stop in b"},
 	}, rerun: true}
-	if err := built.firstLinkPass("checkGathered", false, gathered, run); err != nil {
-		test.Fatalf("the gathered run: got %v, want its stops recorded and nil", err)
+	if firstLinkPassError := built.firstLinkPass("checkGathered", false, gathered, run); firstLinkPassError != nil {
+		test.Fatalf("the gathered run: got %v, want its stops recorded and nil", firstLinkPassError)
 	}
 	recorded := built.traps[rows:]
 	if reruns != 0 ||
@@ -222,13 +226,13 @@ func TestFirstLinkPassTakesAGatheredRun(test *testing.T) {
 	if got := built.result.TrapJudgmentsAbandoned; len(got) != 1 || got[0] != want {
 		test.Fatalf("TrapJudgmentsAbandoned: got %+v, want %+v", got, want)
 	}
-	if err := built.firstLinkPass(
+	if firstLinkPassError := built.firstLinkPass(
 		"checkShort",
 		false,
 		&firstLinkFindings{stops: []error{&NotYet{Where: in(2), What: "a stop in c"}}, rerun: true},
 		run,
-	); err != nil {
-		test.Fatalf("the run that stopped short: got %v, want its stop recorded and nil", err)
+	); firstLinkPassError != nil {
+		test.Fatalf("the run that stopped short: got %v, want its stop recorded and nil", firstLinkPassError)
 	}
 	if last := built.traps[len(built.traps)-1]; reruns != 1 || last.Unit != "main.a c" {
 		test.Fatalf(

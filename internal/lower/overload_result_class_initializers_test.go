@@ -93,9 +93,9 @@ func TestOverloadClassInitializerAuditCatchesMissingCall(test *testing.T) {
 	test.Parallel()
 	source := strings.ReplaceAll(overloadClassInitializerShape, "KIND", "2")
 	source = strings.Replace(source, "CLASS", "class C { value = tag(n, true); }", 1)
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	checked, release := program.Checker(context.Background(), program.Files()[0])
 	defer release()

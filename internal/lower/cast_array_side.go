@@ -46,7 +46,8 @@ func (l *lowering) arrayArmCast(source, target *checker.Type) *arrayArm {
 		return nil
 	}
 	for _, member := range castMembers(target) {
-		if member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0 && member.Flags() != checker.TypeFlagsUndefined || l.phantomUndefined(member) {
+		if member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0 &&
+			member.Flags() != checker.TypeFlagsUndefined || l.phantomUndefined(member) {
 			return nil
 		}
 	}
@@ -71,7 +72,8 @@ func (l *lowering) arrayArmCast(source, target *checker.Type) *arrayArm {
 	if present := l.absentArm(source, target); present != nil {
 		members = castMembers(present)
 	}
-	if l.unionCastCause(members, target) != castArrayArm || !l.arrayPredicateDomain(l.checker.GetNonNullableType(source)) {
+	if l.unionCastCause(members, target) != castArrayArm ||
+		!l.arrayPredicateDomain(l.checker.GetNonNullableType(source)) {
 		return nil
 	}
 	picked := l.checker.GetNonNullableType(target)
@@ -105,14 +107,19 @@ func (l *lowering) arrayArmCast(source, target *checker.Type) *arrayArm {
 // elsewhere, with no test at its own cast, could put a tuple behind an object arm unread, which natively is no
 // array where Node says it is one, and checkArrayArmViews stops the cast in its own words once lowering is done
 // (Lower's must on #9z2ksv7).
-func (l *lowering) arrayArmValue(node *ast.Node, arm *arrayArm, source, target *checker.Type, message string) (ir.Expression, error) {
+func (l *lowering) arrayArmValue(
+	node *ast.Node,
+	arm *arrayArm,
+	source, target *checker.Type,
+	message string,
+) (ir.Expression, error) {
 	if !l.admitArrayPredicate(node, l.checker.GetNonNullableType(source)) {
 		// arrayArmCast asked the same domain, so this is a source it read otherwise: the stop it had before.
 		return nil, l.castStop(node, castArrayArm, source, target, "")
 	}
-	value, err := l.expression(node.AsAsExpression().Expression)
-	if err != nil {
-		return nil, err
+	value, expressionError := l.expression(node.AsAsExpression().Expression)
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	if value.Type() != ir.Union {
 		// castProof read the source's type as a Union; a value lowered otherwise gets the stop it had before.
@@ -127,12 +134,19 @@ func (l *lowering) arrayArmValue(node *ast.Node, arm *arrayArm, source, target *
 		matches = ir.Unary{Operator: ir.Not, Operand: matches}
 	}
 	if !arm.array && !arm.jsonObject && arm.dropsUndefined {
-		matches = ir.Binary{Operator: ir.And, Left: matches, Right: ir.Unary{Operator: ir.Not, Operand: ir.IsUndefined{Value: held}}}
+		matches = ir.Binary{
+			Operator: ir.And,
+			Left:     matches,
+			Right:    ir.Unary{Operator: ir.Not, Operand: ir.IsUndefined{Value: held}},
+		}
 	}
 	if arm.keepsUndefined {
 		matches = ir.Binary{Operator: ir.Or, Left: matches, Right: ir.IsUndefined{Value: held}}
 	}
-	b.body = append(b.body, ir.If{Condition: ir.Unary{Operator: ir.Not, Operand: matches}, Then: []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}}}})
+	b.body = append(b.body, ir.If{
+		Condition: ir.Unary{Operator: ir.Not, Operand: matches},
+		Then:      []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}}},
+	})
 	return b.finish("cast_array_arm", ir.Narrow{Value: held, To: arm.to}), nil
 }
 
@@ -176,18 +190,23 @@ func (l *lowering) arrayArmOperandType(node *ast.Node) *checker.Type {
 	for parent != nil && parent.Kind == ast.KindParenthesizedExpression {
 		parent = parent.Parent
 	}
-	if parent == nil || parent.Kind != ast.KindAsExpression || ast.SkipParentheses(parent.AsAsExpression().Expression) != node || own.Flags()&checker.TypeFlagsUnion == 0 {
+	if parent == nil ||
+		parent.Kind != ast.KindAsExpression ||
+		ast.SkipParentheses(parent.AsAsExpression().Expression) != node ||
+		own.Flags()&checker.TypeFlagsUnion == 0 {
 		return own
 	}
-	source, target := l.concrete(l.checker.GetTypeAtLocation(parent.AsAsExpression().Expression)), l.concrete(l.checker.GetTypeAtLocation(parent))
+	source, target := l.concrete(
+		l.checker.GetTypeAtLocation(parent.AsAsExpression().Expression),
+	), l.concrete(l.checker.GetTypeAtLocation(parent))
 	if arm := l.arrayArmCast(source, target); arm == nil || arm.array {
 		return own
 	}
 	// The exemption reads the proof the cast takes, never a second judgment of its own: arrayArmCast above is a
 	// cheap filter, and castProof, which castValue asks too, confirms the cast takes the arm. An earlier proof branch
 	// added later then takes the cast, and its operand is judged whole (Lower's should on #9z2ksv7).
-	proof, err := l.castProof(parent)
-	if err != nil || proof.arrayArm == nil || proof.arrayArm.array {
+	proof, castProofError := l.castProof(parent)
+	if castProofError != nil || proof.arrayArm == nil || proof.arrayArm.array {
 		return own
 	}
 	if proof.arrayArm.jsonObject {

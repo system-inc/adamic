@@ -43,8 +43,8 @@ func countTypeBudgetLoaded(test *testing.T) *load.Program {
 	tally := &countTypeClassesCounts{}
 	countTypeClassesTally.Store(tally)
 	defer countTypeClassesTally.Store(nil)
-	if _, err := lowerSourceAs(test, countTypeBudgetSource(80), ".ts"); err != nil {
-		test.Fatalf("the budget program, unplanted: %v, want it lowered", err)
+	if _, lowerSourceAsError := lowerSourceAs(test, countTypeBudgetSource(80), ".ts"); lowerSourceAsError != nil {
+		test.Fatalf("the budget program, unplanted: %v, want it lowered", lowerSourceAsError)
 	}
 	if runs, asks := tally.runs.Load(), tally.asks.Load(); runs == 0 ||
 		asks/runs <= countTypeBudgetSpentAfter+countTypeBudgetEvery {
@@ -56,9 +56,9 @@ func countTypeBudgetLoaded(test *testing.T) *load.Program {
 			countTypeBudgetSpentAfter,
 		)
 	}
-	loaded, err := load.Load([]string{writeAgreementSource(test, "main.ts", countTypeBudgetSource(80))})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", countTypeBudgetSource(80))})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	return loaded
 }
@@ -93,12 +93,12 @@ func countTypeBudgetAsksStopped(test *testing.T, tally *countTypeClassesCounts) 
 func TestCountTypeTargetsStopWhereTheBudgetIsSpent(test *testing.T) {
 	loaded := countTypeBudgetLoaded(test)
 	tally := countTypeBudgetPlanted(test)
-	program, err := Lower(context.Background(), loaded)
+	program, lowerError := Lower(context.Background(), loaded)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) {
+	if !errors.As(lowerError, &notYet) {
 		test.Fatalf(
 			"an ordinary lowering past a budget spent partway through its count targets: got %v and a program %t, want a NotYet",
-			err,
+			lowerError,
 			program != nil,
 		)
 	}
@@ -123,11 +123,11 @@ func TestCountTypeTargetsStopWhereTheBudgetIsSpent(test *testing.T) {
 func TestCountTypeTargetsFirstLinkStopsAtTheSpentBudget(test *testing.T) {
 	loaded := countTypeBudgetLoaded(test)
 	tally := countTypeBudgetPlanted(test)
-	program, err := LowerWithOptions(context.Background(), loaded, Options{FirstLinkTraps: true})
-	if err != nil {
+	program, lowerWithOptionsError := LowerWithOptions(context.Background(), loaded, Options{FirstLinkTraps: true})
+	if lowerWithOptionsError != nil {
 		test.Fatalf(
 			"a first-link lowering past a budget spent partway through its count targets: %v, want its rows",
-			err,
+			lowerWithOptionsError,
 		)
 	}
 	countTypeBudgetAsksStopped(test, tally)
@@ -216,8 +216,8 @@ func TestCountTypeTargetsPrunePrimitiveTargets(test *testing.T) {
 	tally := &countTypeClassesCounts{}
 	countTypeClassesTally.Store(tally)
 	defer countTypeClassesTally.Store(nil)
-	if err := lowering.countTypeTargets(targets); err != nil {
-		test.Fatalf("countTypeTargets: %v", err)
+	if countTypeTargetsError := lowering.countTypeTargets(targets); countTypeTargetsError != nil {
+		test.Fatalf("countTypeTargets: %v", countTypeTargetsError)
 	}
 	sourceClasses, pairs := tally.sourceClasses.Load(), tally.pairs.Load()
 	if pruned := tally.pruned.Load(); pruned != 2*sourceClasses {

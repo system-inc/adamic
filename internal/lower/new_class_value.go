@@ -39,9 +39,9 @@ func (l *lowering) newClassValue(node *ast.Node) (ir.Expression, bool, error) {
 	// A function constructor an allocator getter's cast hands out is a candidate too (#837zjkt,
 	// function_constructor.go): built here, since function bodies lower before the module statement that holds
 	// the cast, and judged by reach once lowering is done.
-	synthesized, err := l.functionConstructorCandidates(node, target)
-	if err != nil {
-		return nil, true, err
+	synthesized, functionConstructorCandidatesError := l.functionConstructorCandidates(node, target)
+	if functionConstructorCandidatesError != nil {
+		return nil, true, functionConstructorCandidatesError
 	}
 	if len(declarations) == 0 && len(synthesized) == 0 {
 		return nil, false, nil
@@ -50,7 +50,11 @@ func (l *lowering) newClassValue(node *ast.Node) (ir.Expression, bool, error) {
 		return nil, true, l.notYet(node, "a constructor value that may be a class or a function constructor")
 	}
 	if len(synthesized) != 0 && strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".a") {
-		return nil, true, &Refused{Where: l.program.Where(node), What: "a new through a function constructor's allocator in .a", Fix: "move the file to .ts, where the new's object is born as a checked view"}
+		return nil, true, &Refused{
+			Where: l.program.Where(node),
+			What:  "a new through a function constructor's allocator in .a",
+			Fix:   "move the file to .ts, where the new's object is born as a checked view",
+		}
 	}
 	sort.Slice(declarations, func(i, j int) bool {
 		return l.program.Where(declarations[i]) < l.program.Where(declarations[j])
@@ -58,26 +62,33 @@ func (l *lowering) newClassValue(node *ast.Node) (ir.Expression, bool, error) {
 	type candidate struct{ identity, constructor int }
 	candidates := []candidate{}
 	for _, declaration := range declarations {
-		signatures := l.checker.GetSignaturesOfType(l.checker.GetTypeOfSymbol(l.symbol(declaration.Name())), checker.SignatureKindConstruct)
+		signatures := l.checker.GetSignaturesOfType(
+			l.checker.GetTypeOfSymbol(l.symbol(declaration.Name())),
+			checker.SignatureKindConstruct,
+		)
 		if len(signatures) != 1 {
 			return nil, true, l.notYet(node, "an overloaded class constructor value")
 		}
-		instance, err := l.instantiate(declaration, l.checker.GetReturnTypeOfSignature(signatures[0]), node)
-		if err != nil {
-			return nil, true, err
+		instance, instantiateError := l.instantiate(
+			declaration,
+			l.checker.GetReturnTypeOfSignature(signatures[0]),
+			node,
+		)
+		if instantiateError != nil {
+			return nil, true, instantiateError
 		}
-		static, err := l.staticInstance(declaration)
-		if err != nil {
-			return nil, true, err
+		static, staticInstanceError := l.staticInstance(declaration)
+		if staticInstanceError != nil {
+			return nil, true, staticInstanceError
 		}
 		candidates = append(candidates, candidate{identity: static.class, constructor: instance.constructor})
 	}
 	for _, built := range synthesized {
 		candidates = append(candidates, candidate{identity: built.static, constructor: built.constructor})
 	}
-	constructor, err := l.classConstructorValue(created.Expression)
-	if err != nil {
-		return nil, true, err
+	constructor, classConstructorValueError := l.classConstructorValue(created.Expression)
+	if classConstructorValueError != nil {
+		return nil, true, classConstructorValueError
 	}
 	if constructor.Type() != ir.Object {
 		return nil, true, l.notYet(node, "a constructor value without class storage")
@@ -87,9 +98,9 @@ func (l *lowering) newClassValue(node *ast.Node) (ir.Expression, bool, error) {
 		if argument.Kind == ast.KindSpreadElement {
 			return nil, true, l.notYet(argument, "a spread into a constructor value")
 		}
-		value, err := l.expression(argument)
-		if err != nil {
-			return nil, true, err
+		value, expressionError := l.expression(argument)
+		if expressionError != nil {
+			return nil, true, expressionError
 		}
 		arguments = append(arguments, value)
 	}
@@ -110,11 +121,15 @@ func (l *lowering) newClassValue(node *ast.Node) (ir.Expression, bool, error) {
 		}
 		b.body = append(b.body, ir.If{
 			Condition: ir.InstanceOf{Value: receiver, Class: candidate.identity, Exact: true},
-			Then:      []ir.Statement{ir.Return{Value: ir.Call{Function: candidate.constructor, Arguments: forwarded, Returns: ir.Object}}},
+			Then: []ir.Statement{
+				ir.Return{Value: ir.Call{Function: candidate.constructor, Arguments: forwarded, Returns: ir.Object}},
+			},
 		})
 	}
 	// Never silently substitute a statically guessed allocator for an unknown value.
-	b.body = append(b.body, ir.Panic{Message: ir.StringConstant{Index: l.constant("a constructor value without a registered class allocator")}})
+	b.body = append(b.body, ir.Panic{
+		Message: ir.StringConstant{Index: l.constant("a constructor value without a registered class allocator")},
+	})
 	dispatch := b.function
 	made := b.finish("class_value_new", ir.Undefined{Of: ir.Object})
 	if len(synthesized) == 0 {
@@ -130,9 +145,11 @@ func (l *lowering) newClassValue(node *ast.Node) (ir.Expression, bool, error) {
 		record.candidates = append(record.candidates, built.index)
 	}
 	l.functionConstructorNews = append(l.functionConstructorNews, record)
-	viewed, err := l.view(node, made, nil, l.concrete(l.checker.GetReturnTypeOfSignature(l.checker.GetSignaturesOfType(target, checker.SignatureKindConstruct)[0])))
-	if err != nil {
-		return nil, true, err
+	viewed, viewError := l.view(node, made, nil, l.concrete(
+		l.checker.GetReturnTypeOfSignature(l.checker.GetSignaturesOfType(target, checker.SignatureKindConstruct)[0]),
+	))
+	if viewError != nil {
+		return nil, true, viewError
 	}
 	return viewed, true, nil
 }
@@ -148,13 +165,13 @@ func (l *lowering) classConstructorValue(node *ast.Node) (ir.Expression, error) 
 	binary := node.AsBinaryExpression()
 	switch binary.OperatorToken.Kind {
 	case ast.KindQuestionQuestionToken, ast.KindBarBarToken:
-		left, err := l.classConstructorValue(binary.Left)
-		if err != nil {
-			return nil, err
+		left, classConstructorValueError := l.classConstructorValue(binary.Left)
+		if classConstructorValueError != nil {
+			return nil, classConstructorValueError
 		}
-		right, err := l.classConstructorValue(binary.Right)
-		if err != nil {
-			return nil, err
+		right, classConstructorValueError := l.classConstructorValue(binary.Right)
+		if classConstructorValueError != nil {
+			return nil, classConstructorValueError
 		}
 		if left.Type() != ir.Object || right.Type() != ir.Object {
 			return nil, l.notYet(node, "a constructor cache without class storage")
@@ -170,9 +187,9 @@ func (l *lowering) classConstructorValue(node *ast.Node) (ir.Expression, error) 
 		if !known {
 			return nil, l.notYet(node, "a constructor-cache assignment without a known identifier binding")
 		}
-		statements, err := l.assignment(node)
-		if err != nil {
-			return nil, err
+		statements, assignmentError := l.assignment(node)
+		if assignmentError != nil {
+			return nil, assignmentError
 		}
 		if l.result.Locals[local].Type != ir.Object {
 			return nil, l.notYet(node, "a constructor cache without class storage")

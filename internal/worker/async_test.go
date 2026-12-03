@@ -15,9 +15,9 @@ import (
 
 func TestSynchronousBridgeTextIsUnchanged(test *testing.T) {
 	test.Parallel()
-	want, err := os.ReadFile("testdata/sync-bridge.mjs")
-	if err != nil {
-		test.Fatal(err)
+	want, readError := os.ReadFile("testdata/sync-bridge.mjs")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if got := Bridge("./handler.mjs"); got != string(want) {
 		test.Fatal("synchronous bridge bytes changed")
@@ -148,31 +148,31 @@ func TestWorkerAsyncContract(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "entry.a")
 			write(test, path, prefix+c.source)
-			program, err := load.Load([]string{path})
+			program, loadError := load.Load([]string{path})
 			if c.checker != "" {
-				if err == nil || !strings.Contains(err.Error(), c.checker) {
-					test.Fatalf("want checker %s, got %v", c.checker, err)
+				if loadError == nil || !strings.Contains(loadError.Error(), c.checker) {
+					test.Fatalf("want checker %s, got %v", c.checker, loadError)
 				}
-				test.Log(err)
+				test.Log(loadError)
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
-			err = CheckSignature(context.Background(), program)
-			if (err == nil) != c.accepted {
-				test.Fatalf("async contract accepted=%t: %v", c.accepted, err)
+			checkSignatureError := CheckSignature(context.Background(), program)
+			if (checkSignatureError == nil) != c.accepted {
+				test.Fatalf("async contract accepted=%t: %v", c.accepted, checkSignatureError)
 			}
-			if err != nil && c.name != "extra" && (!strings.Contains(
-				err.Error(),
+			if checkSignatureError != nil && c.name != "extra" && (!strings.Contains(
+				checkSignatureError.Error(),
 				"function handle(request: HttpRequest[, environment: Environment]): HttpResponse or async function handle(request: HttpRequest[, environment: Environment]): Promise<HttpResponse>",
 			) || !strings.Contains(
-				err.Error(),
+				checkSignatureError.Error(),
 				"\n  fix: import type { HttpRequest, HttpResponse } from 'adamic/http'; export a synchronous handle returning HttpResponse, or an async handle returning Promise<HttpResponse>; optionally add environment: Environment with required readonly string fields",
 			)) {
-				test.Fatalf("async contract diagnostic: %v", err)
+				test.Fatalf("async contract diagnostic: %v", checkSignatureError)
 			}
-			test.Logf("accepted=%t: %v", c.accepted, err)
+			test.Logf("accepted=%t: %v", c.accepted, checkSignatureError)
 		})
 	}
 }
@@ -224,7 +224,7 @@ func TestWorkerAsyncWasmRefusals(test *testing.T) {
 		write(test, entry, prefix+c.source)
 		out := filepath.Join(root, "output")
 		builds := 0
-		err := BuildWith(entry, out, Options{Wasm: c.names, BuildWasm: func(
+		buildWithError := BuildWith(entry, out, Options{Wasm: c.names, BuildWasm: func(
 			string,
 			string,
 			string,
@@ -233,11 +233,11 @@ func TestWorkerAsyncWasmRefusals(test *testing.T) {
 			builds++
 			return fmt.Errorf("unexpected Wasm build")
 		}})
-		if err == nil || err.Error() != c.want || builds != 0 {
-			test.Fatalf("async Wasm refusal %s: got %v, builds %d; want %s", c.name, err, builds, c.want)
+		if buildWithError == nil || buildWithError.Error() != c.want || builds != 0 {
+			test.Fatalf("async Wasm refusal %s: got %v, builds %d; want %s", c.name, buildWithError, builds, c.want)
 		}
-		if _, err := os.Stat(out); !os.IsNotExist(err) {
-			test.Fatalf("async Wasm refusal wrote output: %v", err)
+		if _, statError := os.Stat(out); !os.IsNotExist(statError) {
+			test.Fatalf("async Wasm refusal wrote output: %v", statError)
 		}
 	}
 }
@@ -271,20 +271,20 @@ func TestWorkerAsyncRejectionForms(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "entry.a")
 			write(test, path, c.source)
-			p, err := load.Load([]string{path})
-			if err != nil {
-				test.Fatal(err)
+			p, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
-			_, err = lower.Lower(context.Background(), p)
+			_, lowerError := lower.Lower(context.Background(), p)
 			if c.want == "" {
-				if err != nil {
-					test.Fatal(err)
+				if lowerError != nil {
+					test.Fatal(lowerError)
 				}
 				return
 			}
-			stop, ok := err.(*lower.NotYet)
+			stop, ok := lowerError.(*lower.NotYet)
 			if !ok || stop.What != c.want {
-				test.Fatalf("rejection stop: got %v, want NotYet %q", err, c.want)
+				test.Fatalf("rejection stop: got %v, want NotYet %q", lowerError, c.want)
 			}
 		})
 	}
@@ -293,9 +293,9 @@ func TestWorkerAsyncRejectionForms(test *testing.T) {
 func asyncBridgeNode(test *testing.T, handler, script string) {
 	test.Helper()
 	directory := test.TempDir()
-	bridge, err := asyncBridge("./handler.mjs")
-	if err != nil {
-		test.Fatal(err)
+	bridge, asyncBridgeError := asyncBridge("./handler.mjs")
+	if asyncBridgeError != nil {
+		test.Fatal(asyncBridgeError)
 	}
 	write(test, filepath.Join(directory, "worker.mjs"), bridge)
 	write(test, filepath.Join(directory, "adamic.mjs"), "export class AdamicPanic extends Error {}\n")
@@ -308,8 +308,8 @@ func asyncBridgeNode(test *testing.T, handler, script string) {
 		script,
 		filepath.Join(directory, "worker.mjs"),
 	)
-	if output, err := command.CombinedOutput(); err != nil {
-		test.Fatalf("async bridge: %v\n%s", err, output)
+	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("async bridge: %v\n%s", combinedOutputError, output)
 	}
 }
 func TestAsyncBridgeAwaits(test *testing.T) {
@@ -358,12 +358,12 @@ func TestWorkerAsyncWasmCommand(test *testing.T) {
 		output := filepath.Join(root, "worker")
 		write(test, entry, c.source)
 		command := exec.CommandContext(test.Context(), compiler, "worker", entry, "--out", output, "--wasm", c.names)
-		report, err := command.CombinedOutput()
-		if err == nil || string(report) != "adamic: "+c.want+"\n" {
-			test.Fatalf("async Wasm command: %v\n%s", err, report)
+		report, combinedOutputError := command.CombinedOutput()
+		if combinedOutputError == nil || string(report) != "adamic: "+c.want+"\n" {
+			test.Fatalf("async Wasm command: %v\n%s", combinedOutputError, report)
 		}
-		if _, err := os.Stat(output); !os.IsNotExist(err) {
-			test.Fatalf("async Wasm command wrote output: %v", err)
+		if _, statError := os.Stat(output); !os.IsNotExist(statError) {
+			test.Fatalf("async Wasm command wrote output: %v", statError)
 		}
 	}
 }
@@ -381,14 +381,19 @@ func TestAsyncBridgeRequiresExactlyOneCall(test *testing.T) {
 	} {
 		test.Run(c.name, func(test *testing.T) {
 			test.Parallel()
-			text, err := awaitHandlerCall(c.text)
+			text, awaitHandlerCallError := awaitHandlerCall(c.text)
 			want := fmt.Sprintf(
 				"worker: refused async bridge: expected exactly one %q, found %d; fix: restore the generated handler call",
 				needle,
 				c.count,
 			)
-			if err == nil || err.Error() != want || text != "" {
-				test.Fatalf("async bridge needle must fail closed: got %q, %v; want %s", text, err, want)
+			if awaitHandlerCallError == nil || awaitHandlerCallError.Error() != want || text != "" {
+				test.Fatalf(
+					"async bridge needle must fail closed: got %q, %v; want %s",
+					text,
+					awaitHandlerCallError,
+					want,
+				)
 			}
 		})
 	}
@@ -402,11 +407,11 @@ func TestWorkerWasmRefusesAsyncArrow(test *testing.T) {
 const later = async (value: number): Promise<number> => value;
 export function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.path}; }`)
 	// Prove this is a well-typed source, not a refusal from a malformed fixture.
-	if _, err := load.Load([]string{entry}); err != nil {
-		test.Fatal(err)
+	if _, loadError := load.Load([]string{entry}); loadError != nil {
+		test.Fatal(loadError)
 	}
 	builds := 0
-	err := BuildWith(entry, output, Options{Wasm: []string{"later"}, BuildWasm: func(
+	buildWithError := BuildWith(entry, output, Options{Wasm: []string{"later"}, BuildWasm: func(
 		string,
 		string,
 		string,
@@ -415,11 +420,11 @@ export function handle(request: HttpRequest): HttpResponse { return {status:200,
 		builds++
 		return fmt.Errorf("unexpected Wasm compile")
 	}})
-	if err == nil || builds != 0 {
-		test.Fatalf("async arrow reached Wasm compile: builds=%d, err=%v", builds, err)
+	if buildWithError == nil || builds != 0 {
+		test.Fatalf("async arrow reached Wasm compile: builds=%d, err=%v", builds, buildWithError)
 	}
 	if _, stat := os.Stat(output); !os.IsNotExist(stat) {
 		test.Fatalf("async arrow refusal wrote output: %v", stat)
 	}
-	test.Log(err)
+	test.Log(buildWithError)
 }

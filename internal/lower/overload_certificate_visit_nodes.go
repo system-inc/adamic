@@ -134,7 +134,11 @@ func (l *lowering) overloadGuardedArrayOf(implementation, overload *ast.Node) (o
 			continue
 		}
 		claim := predicateOfSignature(l.checker, signatures[0])
-		if claim == nil || claim.Kind() != checker.TypePredicateKindIdentifier || claim.Type() == nil || claim.ParameterIndex() < 0 || !l.censusRelated(claim.Type(), element) {
+		if claim == nil ||
+			claim.Kind() != checker.TypePredicateKindIdentifier ||
+			claim.Type() == nil ||
+			claim.ParameterIndex() < 0 ||
+			!l.censusRelated(claim.Type(), element) {
 			continue
 		}
 		// The checked road (condition 2): a claim written as a function type is the one predicateArguments
@@ -189,7 +193,10 @@ func (l *lowering) overloadGuardedNodeArray(proven *checker.Type) bool {
 
 // overloadGuardedArrayBases is whether proven's base-type chain, as nodeArrayBase walks it, reaches the
 // library's ReadonlyArray, and whether it reaches its Array, walking every base rather than the first.
-func (l *lowering) overloadGuardedArrayBases(proven *checker.Type, seen map[*checker.Type]bool) (readonly, writable bool) {
+func (l *lowering) overloadGuardedArrayBases(
+	proven *checker.Type,
+	seen map[*checker.Type]bool,
+) (readonly, writable bool) {
 	if proven == nil || seen[proven] || proven.Flags()&checker.TypeFlagsObject == 0 {
 		return false, false
 	}
@@ -227,7 +234,8 @@ func (l *lowering) overloadGuardedArrayProof(implementation, overload *ast.Node)
 	defer func() { l.typeMapper = outerMapper }()
 	l.typeMapper = nil
 	statements := implementation.Body().AsBlock().Statements.Nodes
-	if len(statements) == 0 || statements[len(statements)-1].Kind != ast.KindReturnStatement && statements[len(statements)-1].Kind != ast.KindThrowStatement {
+	if len(statements) == 0 || statements[len(statements)-1].Kind != ast.KindReturnStatement &&
+		statements[len(statements)-1].Kind != ast.KindThrowStatement {
 		return false // Falling off the end returns undefined, which no call whose array is present was promised.
 	}
 	// A body reading arguments can write a parameter by its position, and a finally runs its own code after
@@ -259,7 +267,8 @@ func (l *lowering) overloadGuardedArrayProof(implementation, overload *ast.Node)
 		if !proven || ast.IsFunctionLike(node) {
 			return // A nested function's return is its own result, not this call's.
 		}
-		if node.Kind == ast.KindReturnStatement && !l.overloadGuardedReturn(implementation, overload, guarded, test, promised, node) {
+		if node.Kind == ast.KindReturnStatement &&
+			!l.overloadGuardedReturn(implementation, overload, guarded, test, promised, node) {
 			proven = false
 			return
 		}
@@ -278,7 +287,13 @@ func (l *lowering) overloadGuardedArrayProof(implementation, overload *ast.Node)
 // overloadGuardedReturn is whether statement, a return in implementation's body, is one of the
 // certificate's two arms: a name, declared once and never assigned anywhere in the body, nested functions
 // included (predicateOverloadAssigned), returned either as the undefined arm or as a checked array.
-func (l *lowering) overloadGuardedReturn(implementation, overload *ast.Node, guarded overloadGuardedArray, test *ast.Symbol, promised *checker.Type, statement *ast.Node) bool {
+func (l *lowering) overloadGuardedReturn(
+	implementation, overload *ast.Node,
+	guarded overloadGuardedArray,
+	test *ast.Symbol,
+	promised *checker.Type,
+	statement *ast.Node,
+) bool {
 	expression := statement.AsReturnStatement().Expression
 	if expression == nil {
 		return false
@@ -303,19 +318,26 @@ func (l *lowering) overloadGuardedReturn(implementation, overload *ast.Node, gua
 // the return. promised must hold `P & undefined` for the overload's own type of that parameter, or undefined
 // itself: the value is the caller's argument, undefined, and only a call whose argument may be undefined is
 // promised it. A return of anything else typed undefined, `return undefined` among them, isn't this arm.
-func (l *lowering) overloadGuardedUndefinedReturn(implementation, overload *ast.Node, promised *checker.Type, statement, returned *ast.Node) bool {
+func (l *lowering) overloadGuardedUndefinedReturn(
+	implementation, overload *ast.Node,
+	promised *checker.Type,
+	statement, returned *ast.Node,
+) bool {
 	parameters := implementation.Parameters()
 	index := l.overloadParameterIndex(parameters, returned)
 	if index < 0 || index >= len(overload.Parameters()) {
 		return false
 	}
 	narrowed := l.checker.GetTypeAtLocation(returned)
-	if narrowed == nil || narrowed.Flags()&checker.TypeFlagsUndefined == 0 || narrowed.Flags()&checker.TypeFlagsUnion != 0 {
+	if narrowed == nil ||
+		narrowed.Flags()&checker.TypeFlagsUndefined == 0 ||
+		narrowed.Flags()&checker.TypeFlagsUnion != 0 {
 		return false
 	}
 	then := statement
 	if statement.Parent != nil && statement.Parent.Kind == ast.KindBlock {
-		if block := statement.Parent.AsBlock(); len(block.Statements.Nodes) == 0 || block.Statements.Nodes[0] != statement {
+		if block := statement.Parent.AsBlock(); len(block.Statements.Nodes) == 0 ||
+			block.Statements.Nodes[0] != statement {
 			return false
 		}
 		then = statement.Parent
@@ -325,15 +347,17 @@ func (l *lowering) overloadGuardedUndefinedReturn(implementation, overload *ast.
 		return false
 	}
 	condition := ast.SkipParentheses(branch.AsIfStatement().Expression)
-	if condition.Kind != ast.KindBinaryExpression || condition.AsBinaryExpression().OperatorToken.Kind != ast.KindEqualsEqualsEqualsToken {
+	if condition.Kind != ast.KindBinaryExpression ||
+		condition.AsBinaryExpression().OperatorToken.Kind != ast.KindEqualsEqualsEqualsToken {
 		return false
 	}
 	left, right := condition.AsBinaryExpression().Left, condition.AsBinaryExpression().Right
-	if !(l.overloadParameterIndex(parameters, left) == index && l.overloadGuardedUndefined(right) || l.overloadParameterIndex(parameters, right) == index && l.overloadGuardedUndefined(left)) {
+	if !(l.overloadParameterIndex(parameters, left) == index && l.overloadGuardedUndefined(right) ||
+		l.overloadParameterIndex(parameters, right) == index && l.overloadGuardedUndefined(left)) {
 		return false
 	}
-	given, _, rest, err := l.censusOverloadParameter(overload.Parameters(), index)
-	if err != nil || rest || given == nil {
+	given, _, rest, censusOverloadParameterError := l.censusOverloadParameter(overload.Parameters(), index)
+	if censusOverloadParameterError != nil || rest || given == nil {
 		return false
 	}
 	members := []*checker.Type{promised}
@@ -366,7 +390,13 @@ func (l *lowering) overloadGuardedUndefined(node *ast.Node) bool {
 // the return, in the same block, is the guard over it (overloadGuardedLoop). A label, a second statement or a
 // write anywhere fails closed: the guard has to be the one statement between the last element check and the
 // value the caller gets.
-func (l *lowering) overloadGuardedCheckedReturn(implementation *ast.Node, guarded overloadGuardedArray, test *ast.Symbol, statement, returned *ast.Node, local *ast.Symbol) bool {
+func (l *lowering) overloadGuardedCheckedReturn(
+	implementation *ast.Node,
+	guarded overloadGuardedArray,
+	test *ast.Symbol,
+	statement, returned *ast.Node,
+	local *ast.Symbol,
+) bool {
 	declaration := local.Declarations[0]
 	switch declaration.Kind {
 	case ast.KindParameter:
@@ -374,14 +404,19 @@ func (l *lowering) overloadGuardedCheckedReturn(implementation *ast.Node, guarde
 			return false
 		}
 	case ast.KindVariableDeclaration:
-		if declaration.Parent == nil || declaration.Parent.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst || ast.GetContainingFunction(declaration) != implementation {
+		if declaration.Parent == nil ||
+			declaration.Parent.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst ||
+			ast.GetContainingFunction(declaration) != implementation {
 			return false
 		}
 	default:
 		return false
 	}
 	held := l.definedMembers(l.checker.GetTypeAtLocation(returned))
-	if len(held) != 1 || !l.overloadGuardedNodeArray(held[0]) || held[0].Symbol() == nil || held[0].Symbol() != guarded.array.Symbol() {
+	if len(held) != 1 ||
+		!l.overloadGuardedNodeArray(held[0]) ||
+		held[0].Symbol() == nil ||
+		held[0].Symbol() != guarded.array.Symbol() {
 		return false
 	}
 	block := statement.Parent
@@ -402,7 +437,13 @@ func (l *lowering) overloadGuardedCheckedReturn(implementation *ast.Node, guarde
 // never returns (overloadGuardedFails). tsc's form wraps the loop in `if (test !== undefined)` with no else,
 // the loop its one statement; under the premise every served call keeps, that its test is passed and
 // present, that branch is taken.
-func (l *lowering) overloadGuardedLoop(implementation *ast.Node, guarded overloadGuardedArray, test *ast.Symbol, guard *ast.Node, array *ast.Symbol) bool {
+func (l *lowering) overloadGuardedLoop(
+	implementation *ast.Node,
+	guarded overloadGuardedArray,
+	test *ast.Symbol,
+	guard *ast.Node,
+	array *ast.Symbol,
+) bool {
 	loop := guard
 	if guard.Kind == ast.KindIfStatement {
 		branch := guard.AsIfStatement()
@@ -419,11 +460,17 @@ func (l *lowering) overloadGuardedLoop(implementation *ast.Node, guarded overloa
 	}
 	iteration := loop.AsForInOrOfStatement()
 	iterated := ast.SkipParentheses(iteration.Expression)
-	if iteration.AwaitModifier != nil || !ast.IsIdentifier(iterated) || l.valueSymbol(iterated) != array || iteration.Initializer == nil || iteration.Initializer.Kind != ast.KindVariableDeclarationList {
+	if iteration.AwaitModifier != nil ||
+		!ast.IsIdentifier(iterated) ||
+		l.valueSymbol(iterated) != array ||
+		iteration.Initializer == nil ||
+		iteration.Initializer.Kind != ast.KindVariableDeclarationList {
 		return false
 	}
 	bindings := iteration.Initializer.AsVariableDeclarationList().Declarations.Nodes
-	if iteration.Initializer.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst || len(bindings) != 1 || !ast.IsIdentifier(bindings[0].Name()) {
+	if iteration.Initializer.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst ||
+		len(bindings) != 1 ||
+		!ast.IsIdentifier(bindings[0].Name()) {
 		return false
 	}
 	element := l.symbol(bindings[0].Name())
@@ -432,15 +479,20 @@ func (l *lowering) overloadGuardedLoop(implementation *ast.Node, guarded overloa
 		return false
 	}
 	condition := ast.SkipParentheses(check.AsIfStatement().Expression)
-	if condition.Kind != ast.KindPrefixUnaryExpression || condition.AsPrefixUnaryExpression().Operator != ast.KindExclamationToken {
+	if condition.Kind != ast.KindPrefixUnaryExpression ||
+		condition.AsPrefixUnaryExpression().Operator != ast.KindExclamationToken {
 		return false
 	}
 	call := ast.SkipParentheses(condition.AsPrefixUnaryExpression().Operand)
-	if call.Kind != ast.KindCallExpression || call.AsCallExpression().QuestionDotToken != nil || call.AsCallExpression().TypeArguments != nil {
+	if call.Kind != ast.KindCallExpression ||
+		call.AsCallExpression().QuestionDotToken != nil ||
+		call.AsCallExpression().TypeArguments != nil {
 		return false
 	}
 	callee := ast.SkipParentheses(call.AsCallExpression().Expression)
-	if !ast.IsIdentifier(callee) || l.valueSymbol(callee) != test || !l.predicateOverloadCallTests(implementation, call, []predicateOverloadCallback{guarded.test}, element) {
+	if !ast.IsIdentifier(callee) ||
+		l.valueSymbol(callee) != test ||
+		!l.predicateOverloadCallTests(implementation, call, []predicateOverloadCallback{guarded.test}, element) {
 		return false
 	}
 	failure := overloadGuardedOnly(check.AsIfStatement().ThenStatement)
@@ -462,10 +514,13 @@ func overloadGuardedOnly(statement *ast.Node) *ast.Node {
 // overloadGuardedPresent is whether condition, past parentheses, is `test !== undefined` or its mirror.
 func (l *lowering) overloadGuardedPresent(condition *ast.Node, test *ast.Symbol) bool {
 	condition = ast.SkipParentheses(condition)
-	if condition.Kind != ast.KindBinaryExpression || condition.AsBinaryExpression().OperatorToken.Kind != ast.KindExclamationEqualsEqualsToken {
+	if condition.Kind != ast.KindBinaryExpression ||
+		condition.AsBinaryExpression().OperatorToken.Kind != ast.KindExclamationEqualsEqualsToken {
 		return false
 	}
-	left, right := ast.SkipParentheses(condition.AsBinaryExpression().Left), ast.SkipParentheses(condition.AsBinaryExpression().Right)
+	left, right := ast.SkipParentheses(
+		condition.AsBinaryExpression().Left,
+	), ast.SkipParentheses(condition.AsBinaryExpression().Right)
 	names := func(node *ast.Node) bool { return ast.IsIdentifier(node) && l.valueSymbol(node) == test }
 	return names(left) && l.overloadGuardedUndefined(right) || names(right) && l.overloadGuardedUndefined(left)
 }
@@ -482,7 +537,9 @@ func (l *lowering) overloadGuardedFails(statement *ast.Node) bool {
 		return false
 	}
 	callee := ast.SkipParentheses(call.AsCallExpression().Expression)
-	if callee.Kind != ast.KindPropertyAccessExpression || callee.AsPropertyAccessExpression().QuestionDotToken != nil || !l.namespaceMember(callee) {
+	if callee.Kind != ast.KindPropertyAccessExpression ||
+		callee.AsPropertyAccessExpression().QuestionDotToken != nil ||
+		!l.namespaceMember(callee) {
 		return false
 	}
 	signature := l.checker.GetResolvedSignature(call)
@@ -494,17 +551,22 @@ func (l *lowering) overloadGuardedFails(statement *ast.Node) bool {
 // overload not yet judged, when its body passes the proof, is judged by running its set's census, which
 // records the acceptance.
 func (l *lowering) overloadGuardedArrayCertified(overload *ast.Node) (bool, error) {
-	if overload == nil || overload.Kind != ast.KindFunctionDeclaration || overload.Body() != nil || overload.Name() == nil {
+	if overload == nil ||
+		overload.Kind != ast.KindFunctionDeclaration ||
+		overload.Body() != nil ||
+		overload.Name() == nil {
 		return false, nil
 	}
 	if certified, judged := l.overloadGuardedArrays[overload]; judged {
 		return certified, nil
 	}
 	certified := false
-	if implementation := l.censusImplementation(overload); implementation != nil && l.overloadGuardedArrayProof(implementation, overload) {
+	if implementation := l.censusImplementation(
+		overload,
+	); implementation != nil && l.overloadGuardedArrayProof(implementation, overload) {
 		// Its own verdict, never its set's, as overloadCertified reads it (#4czdn4q).
-		if err := l.overloadVerdict(overload); err != nil {
-			return false, err
+		if overloadVerdictError := l.overloadVerdict(overload); overloadVerdictError != nil {
+			return false, overloadVerdictError
 		}
 		certified = l.overloadGuardedArrays[overload]
 	}
@@ -546,38 +608,57 @@ func (l *lowering) overloadGuardedArrayCall(node, overload *ast.Node, resolved *
 	}
 	fields, named := l.overloadGuardedMembership(target)
 	if !named {
-		return l.notYet(node, overloadGuardedArrayWords+"whose test's claim "+l.checker.TypeToString(target)+" reads fields the certificate can't name")
+		return l.notYet(node, overloadGuardedArrayWords+
+			"whose test's claim "+
+			l.checker.TypeToString(target)+
+			" reads fields the certificate can't name")
 	}
 	views := l.overloadGuardedViewsOf()
 	// Condition 4: a getter answers each read afresh, so the yes a check read is no fact about the next read.
 	// Judged by name across the program, which is wider than accessorReach and fails closed: a getter whose
 	// name isn't known may have any name, so it stops every claim that reads a field.
 	if getter := views.getters[""]; getter != nil && len(fields) != 0 {
-		return l.notYet(node, overloadGuardedArrayWords+"in a program with a getter whose name isn't known, at "+l.program.Where(getter))
+		return l.notYet(
+			node,
+			overloadGuardedArrayWords+"in a program with a getter whose name isn't known, at "+l.program.Where(getter),
+		)
 	}
 	for _, field := range fields {
 		if getter := views.getters[field]; getter != nil {
-			return l.notYet(node, overloadGuardedArrayWords+"whose test's claim reads "+field+", a getter's name at "+l.program.Where(getter))
+			return l.notYet(node, overloadGuardedArrayWords+
+				"whose test's claim reads "+
+				field+
+				", a getter's name at "+
+				l.program.Where(getter))
 		}
 	}
 	// Road B (overload_certificate_visit_nodes_reads.go): the claim's membership is checked at every keyed
 	// read, so nothing need hold between the check and the read.
-	served, err := l.overloadGuardedReadsServe(node, target)
-	if err != nil || served {
-		return err
+	served, overloadGuardedReadsServeError := l.overloadGuardedReadsServe(node, target)
+	if overloadGuardedReadsServeError != nil || served {
+		return overloadGuardedReadsServeError
 	}
-	return l.notYet(node, overloadGuardedArrayWords+"whose test's claim "+l.checker.TypeToString(target)+" has no membership its reads can check from its kind alone")
+	return l.notYet(node, overloadGuardedArrayWords+
+		"whose test's claim "+
+		l.checker.TypeToString(target)+
+		" has no membership its reads can check from its kind alone")
 }
 
 // overloadGuardedClaim is the claim at a direct call resolved to an overload of the certificate's shape: its
 // instance of TOut and the element its predicate takes, read from resolved's own test parameter, or the words
 // that say why there's none.
-func (l *lowering) overloadGuardedClaim(guarded overloadGuardedArray, resolved *checker.Signature) (target, element *checker.Type, why string) {
+func (l *lowering) overloadGuardedClaim(
+	guarded overloadGuardedArray,
+	resolved *checker.Signature,
+) (target, element *checker.Type, why string) {
 	parameters := resolved.Parameters()
 	if guarded.test.parameter >= len(parameters) {
 		return nil, nil, "whose test isn't found"
 	}
-	signatures := l.checker.GetSignaturesOfType(l.withoutUndefined(l.checker.GetTypeOfSymbol(parameters[guarded.test.parameter])), checker.SignatureKindCall)
+	signatures := l.checker.GetSignaturesOfType(
+		l.withoutUndefined(l.checker.GetTypeOfSymbol(parameters[guarded.test.parameter])),
+		checker.SignatureKindCall,
+	)
 	if len(signatures) != 1 {
 		return nil, nil, "whose test isn't one function"
 	}
@@ -602,7 +683,9 @@ func (l *lowering) overloadGuardedMembership(target *checker.Type) ([]string, bo
 	for _, member := range members {
 		switch {
 		case member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike) != 0:
-		case member.Flags()&checker.TypeFlagsObject != 0 && !isClassInstance(member) && l.fieldLiteral(member, "kind") != nil:
+		case member.Flags()&checker.TypeFlagsObject != 0 &&
+			!isClassInstance(member) &&
+			l.fieldLiteral(member, "kind") != nil:
 			if !slices.Contains(fields, "kind") {
 				fields = append(fields, "kind")
 			}
@@ -641,7 +724,8 @@ func (l *lowering) overloadGuardedViewsOf() *overloadGuardedViews {
 		return node.ForEachChild(visit)
 	}
 	for _, file := range l.program.SourceFiles() {
-		if load.IsNodeLibrary(file) || strings.HasPrefix(file.FileName().AsString(), "bundled:///node/node_modules/undici-types/") {
+		if load.IsNodeLibrary(file) ||
+			strings.HasPrefix(file.FileName().AsString(), "bundled:///node/node_modules/undici-types/") {
 			continue
 		}
 		file.AsNode().ForEachChild(visit)

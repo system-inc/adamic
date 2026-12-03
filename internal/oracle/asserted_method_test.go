@@ -13,16 +13,18 @@ import (
 // a directory of its own, out of the top of testdata, where its panic would be a disagreement.
 func TestAssertedMethodCalleeKeepsTheAssertionsWords(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/asserted_method/absent.ts"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/asserted_method/absent.ts"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	if node := onNode(test, path); node.exitCode == 0 || string(node.stdout) != "hello\n" {
 		test.Fatalf("unexpected Node result %d %q %q", node.exitCode, node.stdout, node.stderr)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	want := run{stdout: []byte("hello\n"), stderr: []byte(
 		"adamic: panic: non-null assertion failed at " + path + ":17:1: box.run! is null or undefined\n",

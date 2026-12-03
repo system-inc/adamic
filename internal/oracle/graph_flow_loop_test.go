@@ -44,20 +44,20 @@ func TestGraphFlowSortedCopyPeak(test *testing.T) {
 		peaks[each.name] = map[int]int{}
 		for _, iterations := range []int{10, 1000} {
 			path := filepath.Join(test.TempDir(), fmt.Sprintf("loop_%s_%d.a", each.name, iterations))
-			if err := os.WriteFile(
+			if writeError := os.WriteFile(
 				path,
 				[]byte(fmt.Sprintf(graphFlowLoopSource, iterations, each.call)),
 				0o644,
-			); err != nil {
-				test.Fatal(err)
+			); writeError != nil {
+				test.Fatal(writeError)
 			}
 			truth := onNode(test, path)
 			if truth.exitCode != 0 {
 				test.Fatalf("%s at N = %d on Node: %d %s", each.name, iterations, truth.exitCode, truth.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("%s at N = %d: %v", each.name, iterations, err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("%s at N = %d: %v", each.name, iterations, loweredError)
 			}
 			if len(program.GraphTypes) == 0 {
 				test.Fatalf(
@@ -67,8 +67,12 @@ func TestGraphFlowSortedCopyPeak(test *testing.T) {
 				)
 			}
 			binary := filepath.Join(test.TempDir(), "counted")
-			if err := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); err != nil {
-				test.Fatal(err)
+			if buildError := native.Build(
+				native.C(program),
+				binary,
+				native_runtime.Options{Count: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
 			name, arguments := pinnedStack(binary)
 			result := execute(test, name, arguments...)
@@ -89,9 +93,9 @@ func TestGraphFlowSortedCopyPeak(test *testing.T) {
 			if match == nil {
 				test.Fatalf("%s at N = %d: no counts at the end of stderr: %q", each.name, iterations, result.stderr)
 			}
-			peak, err := strconv.Atoi(string(match[5]))
-			if err != nil {
-				test.Fatal(err)
+			peak, parseError := strconv.Atoi(string(match[5]))
+			if parseError != nil {
+				test.Fatal(parseError)
 			}
 			peaks[each.name][iterations] = peak
 		}

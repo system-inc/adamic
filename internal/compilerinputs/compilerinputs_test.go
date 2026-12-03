@@ -29,24 +29,24 @@ var compiler = []string{"./internal/load", "./internal/lower", "./internal/nativ
 // (it holds the baselines).
 func TestLoweringIsWhatTheCompilerLinks(test *testing.T) {
 	test.Parallel()
-	root, err := filepath.Abs(filepath.Join("..", ".."))
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs(filepath.Join("..", ".."))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	table, err := Generate(root)
-	if err != nil {
-		test.Fatal(err)
+	table, generateError := Generate(root)
+	if generateError != nil {
+		test.Fatal(generateError)
 	}
-	committed, err := os.ReadFile("compilerinputs_table.go")
-	if err != nil {
-		test.Fatal(err)
+	committed, readError := os.ReadFile("compilerinputs_table.go")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if !bytes.Equal(committed, table) {
 		test.Fatal("compiler input table is stale; run go run ./internal/compilerinputs/generate")
 	}
-	linked, err := Derive(root, compiler)
-	if err != nil {
-		test.Fatal(err)
+	linked, deriveError := Derive(root, compiler)
+	if deriveError != nil {
+		test.Fatal(deriveError)
 	}
 	needed := map[string]bool{}
 	for _, input := range linked {
@@ -117,20 +117,20 @@ func TestGeneratedInputsAreCopies(test *testing.T) {
 		}
 	}
 	roots := []string{"./internal/native", "./internal/lower", "./internal/load"}
-	first, err := InputsFor(roots)
-	if err != nil {
-		test.Fatal(err)
+	first, inputsForError := InputsFor(roots)
+	if inputsForError != nil {
+		test.Fatal(inputsForError)
 	}
 	original := first[0]
 	first[0] = "changed"
-	next, err := InputsFor([]string{"./internal/load", "./internal/lower", "./internal/native"})
-	if err != nil {
-		test.Fatal(err)
+	next, inputsForError := InputsFor([]string{"./internal/load", "./internal/lower", "./internal/native"})
+	if inputsForError != nil {
+		test.Fatal(inputsForError)
 	}
 	if next[0] != original {
 		test.Fatal("a caller changed a generated dependency set")
 	}
-	if _, err := InputsFor([]string{"./not-generated"}); err == nil {
+	if _, inputsForError := InputsFor([]string{"./not-generated"}); inputsForError == nil {
 		test.Fatal("unknown roots borrowed another root set")
 	}
 }

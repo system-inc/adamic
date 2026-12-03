@@ -13,15 +13,15 @@ func TestRecordParenthesizedReads(test *testing.T) {
 	for _, name := range []string{"p2_optional_length", "p4_property"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/record_parenthesized/"+name+".ts"),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			truth := onNode(test, path)
 			backend := onJavaScriptBackend(test, program)
@@ -50,43 +50,44 @@ func TestRecordParenthesizedReads(test *testing.T) {
 	// position, 3:20, as an answer, never a panic.
 	test.Run("p1_value", func(test *testing.T) {
 		test.Parallel()
-		path, err := filepath.Abs(
+		path, absolutePathError := filepath.Abs(
 			filepath.Join(repository, "internal/oracle/testdata/record_parenthesized/p1_value.ts"),
 		)
-		if err != nil {
-			test.Fatal(err)
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		_, err = lowered(test, path)
-		if err == nil || !strings.Contains(err.Error(), "p1_value.ts:3:20: stage 0 can't lower") {
-			test.Fatalf("want a NotYet at 3:20, got %v", err)
+		_, loweredError := lowered(test, path)
+		if loweredError == nil || !strings.Contains(loweredError.Error(), "p1_value.ts:3:20: stage 0 can't lower") {
+			test.Fatalf("want a NotYet at 3:20, got %v", loweredError)
 		}
 	})
 	// p3's key is written first, which narrows the read present, so #70kdt66's stop takes the ?. under it
 	// (fail-closed until #kxhybke): the access inside the parentheses reaches it, never the panic.
 	test.Run("p3_written_template", func(test *testing.T) {
 		test.Parallel()
-		path, err := filepath.Abs(
+		path, absolutePathError := filepath.Abs(
 			filepath.Join(repository, "internal/oracle/testdata/record_parenthesized/p3_written_template.ts"),
 		)
-		if err != nil {
-			test.Fatal(err)
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		_, err = lowered(test, path)
-		if err == nil || !strings.Contains(err.Error(), "a record's value narrowed present and read under ?.") {
-			test.Fatalf("want #70kdt66's NotYet, got %v", err)
+		_, loweredError := lowered(test, path)
+		if loweredError == nil ||
+			!strings.Contains(loweredError.Error(), "a record's value narrowed present and read under ?.") {
+			test.Fatalf("want #70kdt66's NotYet, got %v", loweredError)
 		}
 	})
 	test.Run("p5_prototype_name", func(test *testing.T) {
 		test.Parallel()
-		path, err := filepath.Abs(
+		path, absolutePathError := filepath.Abs(
 			filepath.Join(repository, "internal/oracle/testdata/record_parenthesized/p5_prototype_name.ts"),
 		)
-		if err != nil {
-			test.Fatal(err)
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		_, err = lowered(test, path)
-		if err == nil || !strings.Contains(err.Error(), "names an Object.prototype member") {
-			test.Fatalf("want the prototype-name refusal at the access inside the parentheses, got %v", err)
+		_, loweredError := lowered(test, path)
+		if loweredError == nil || !strings.Contains(loweredError.Error(), "names an Object.prototype member") {
+			test.Fatalf("want the prototype-name refusal at the access inside the parentheses, got %v", loweredError)
 		}
 	})
 }

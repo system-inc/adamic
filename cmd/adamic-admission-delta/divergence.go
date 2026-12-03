@@ -43,27 +43,33 @@ var rulingTask = regexp.MustCompile(`#[0-9a-z]+`)
 
 // repositoryPath says a path is a clean one inside the repository, as a list names a program.
 func repositoryPath(path string) bool {
-	return path != "" && !filepath.IsAbs(path) && filepath.ToSlash(filepath.Clean(path)) == path && path != ".." && !strings.HasPrefix(path, "../")
+	return path != "" &&
+		!filepath.IsAbs(path) &&
+		filepath.ToSlash(filepath.Clean(path)) == path &&
+		path != ".." &&
+		!strings.HasPrefix(path, "../")
 }
 
 // readRuledBackendDivergences reads the oracle's rows. Each names its fixture once, a ruling naming its task,
 // and its reason: the tool refuses the list otherwise, not only review.
 func readRuledBackendDivergences(path string) (ruledBackendDivergenceList, error) {
 	var list ruledBackendDivergenceList
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return list, err
+	data, readError := os.ReadFile(path)
+	if readError != nil {
+		return list, readError
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
-	if err = decoder.Decode(&list); err != nil {
-		return list, err
+	if decodeError := decoder.Decode(&list); decodeError != nil {
+		return list, decodeError
 	}
 	var extra any
-	if err = decoder.Decode(&extra); err != io.EOF {
+	if decodeError := decoder.Decode(&extra); decodeError != io.EOF {
 		return list, fmt.Errorf("ruled backend divergence list has trailing JSON")
 	}
-	if !strings.Contains(list.Comment, "Adding a row is a ruling") || !strings.Contains(list.Comment, "@system_adamic") || list.Divergences == nil {
+	if !strings.Contains(list.Comment, "Adding a row is a ruling") ||
+		!strings.Contains(list.Comment, "@system_adamic") ||
+		list.Divergences == nil {
 		return list, fmt.Errorf("ruled backend divergence list needs its ruling header and divergences array")
 	}
 	fixtures := map[string]bool{}
@@ -90,7 +96,10 @@ func readRuledBackendDivergences(path string) (ruledBackendDivergenceList, error
 // program's file names it in the run's own scratch directory.
 func (outcome backendOutcome) ran(o observation, root string) bool {
 	rooted := func(output string) string { return strings.ReplaceAll(output, "{root}", root) }
-	return o.Error == "" && o.Exit == outcome.ExitCode && o.Stdout == rooted(outcome.Stdout) && o.Stderr == rooted(outcome.Stderr)
+	return o.Error == "" &&
+		o.Exit == outcome.ExitCode &&
+		o.Stdout == rooted(outcome.Stdout) &&
+		o.Stderr == rooted(outcome.Stderr)
 }
 
 // acceptsRuledBackendDivergence says a run that disagrees with Node is a ruled divergence. The program's path is a
@@ -104,7 +113,11 @@ func (outcome backendOutcome) ran(o observation, root string) bool {
 // one, whatever it prints, and nor is a program at a row declaring a format: the delta lowers and runs every program
 // as an ES module, and that row's runs are its bundled image's, in the installed layout, with each lib directory
 // written <lib>. root is the checkout the runs judged, for a row's {root}.
-func acceptsRuledBackendDivergence(path, root string, list ruledBackendDivergenceList, node, javascript, native observation) bool {
+func acceptsRuledBackendDivergence(
+	path, root string,
+	list ruledBackendDivergenceList,
+	node, javascript, native observation,
+) bool {
 	for _, row := range list.Divergences {
 		if row.Fixture != path || row.Node == nil || row.Format != "" {
 			continue
@@ -112,7 +125,10 @@ func acceptsRuledBackendDivergence(path, root string, list ruledBackendDivergenc
 		if !row.Node.ran(node, root) || !row.Native.ran(native, root) {
 			return false
 		}
-		if javascript.Error == "" && native.Error == "" && javascript.Exit == native.Exit && javascript.Stdout == native.Stdout {
+		if javascript.Error == "" &&
+			native.Error == "" &&
+			javascript.Exit == native.Exit &&
+			javascript.Stdout == native.Stdout {
 			return true
 		}
 		return row.JavaScript.ran(javascript, root)

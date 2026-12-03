@@ -73,10 +73,10 @@ func TestValueOfItsSlotsTypeBindsNothing(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, row.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) {
-				test.Fatalf("got %v, want NotYet at %s", err, row.at)
+			if !errors.As(lowerSourceAsError, &notYet) {
+				test.Fatalf("got %v, want NotYet at %s", lowerSourceAsError, row.at)
 			}
 			test.Logf("%s: %s: %s", row.name, notYet.Where, notYet.What)
 			if !strings.Contains(notYet.Where, row.at) || !strings.Contains(notYet.What, row.what) {

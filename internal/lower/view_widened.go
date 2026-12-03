@@ -99,7 +99,7 @@ func (l *lowering) checkViewWidenedReads() error {
 	for key := range l.result.CheckedFields {
 		// A record's field is checked under its bare name, and is no view's.
 		receiver, name, keyed := strings.Cut(key, ":")
-		if _, err := strconv.Atoi(receiver); !keyed || err != nil {
+		if _, parseError := strconv.Atoi(receiver); !keyed || parseError != nil {
 			continue
 		}
 		names[name] = true
@@ -153,7 +153,8 @@ func (l *lowering) checkViewWidenedReads() error {
 		case ir.Property:
 			// A widened read this pass checked takes a value out of one that may be viewed, as a view member's
 			// checked read does, so what it reads is weighed as inside a viewed value.
-			if (l.result.CheckedFields[ir.CheckedFieldKey(value.ViewReceiverTypeID, value.Name)] || l.result.WidenedReads[ir.WidenedReadKey(value)]) && viewAggregate(value) {
+			if (l.result.CheckedFields[ir.CheckedFieldKey(value.ViewReceiverTypeID, value.Name)] ||
+				l.result.WidenedReads[ir.WidenedReadKey(value)]) && viewAggregate(value) {
 				return viewedFieldSite
 			}
 		}
@@ -195,7 +196,8 @@ func (l *lowering) checkViewWidenedReads() error {
 		field := l.viewTypes[read.ViewTypeID]
 		reaches := entered.ReachingAllocations(read.Object)
 		inside := reaches.Unknown || slices.Contains(reaches.Sites, viewedFieldSite)
-		demanded := inside && !viewVouched(lies, read.Name, field, true, l.checker) || slices.Contains(reaches.Sites, viewedValueSite) && !viewVouched(lies, read.Name, field, false, l.checker)
+		demanded := inside && !viewVouched(lies, read.Name, field, true, l.checker) ||
+			slices.Contains(reaches.Sites, viewedValueSite) && !viewVouched(lies, read.Name, field, false, l.checker)
 		if !demanded && len(unentered) != 0 && !viewVouched(unentered, read.Name, field, true, l.checker) {
 			if graph == nil {
 				var reachUnknown bool
@@ -215,13 +217,23 @@ func (l *lowering) checkViewWidenedReads() error {
 			// A method read keeps its view only where readiness certifies the callable
 			// (certifiedUntaggedCallableRead), and is a plain read otherwise, so marking it would let it through
 			// unchecked. It stays NotYet until the adapter's road for it is traced.
-			return gather(&NotYet{Where: read.ViewWhere, What: "a read of method " + read.Name + " through " + l.widenedThrough(read) + ", which may hold a checked view's value"})
+			return gather(&NotYet{Where: read.ViewWhere, What: "a read of method " +
+				read.Name +
+				" through " +
+				l.widenedThrough(read) +
+				", which may hold a checked view's value"})
 		}
 		if l.accessorNames[read.Name] {
 			// A checked read looks only at data slots, so where a getter answers the name it reads "found missing" and
-			// stops a program Node runs. That divergence is caught here, at compile time, until the checked read can call
-			// a getter (Compiler on #zpzm9ta).
-			return gather(&NotYet{Where: read.ViewWhere, What: "a read of field " + read.Name + " through " + l.widenedThrough(read) + ", which may hold a checked view's value, where a getter named " + read.Name + " may answer it"})
+			// stops a program Node runs. That divergence is caught here, at compile time, until the checked read can
+			// call a getter (Compiler on #zpzm9ta).
+			return gather(&NotYet{Where: read.ViewWhere, What: "a read of field " +
+				read.Name +
+				" through " +
+				l.widenedThrough(read) +
+				", which may hold a checked view's value, where a getter named " +
+				read.Name +
+				" may answer it"})
 		}
 		// The read is checked where it's made, by name, against its own declared type: the contract viewedField gave
 		// it, which readiness keeps once CheckedRead says so. That's enough because the read's result is used at that
@@ -270,9 +282,11 @@ func (l *lowering) checkViewWidenedReads() error {
 		// checkLazyViewReads judged every checked read when findCycles ran it, before these were marked, so the marked
 		// reads are judged now by the same rules: what emission can't express, or an unsupported contract family,
 		// stops here with its own message, never at an emitter's compiler-bug panic.
-		if err := l.judgeCheckedViewReads(func(read ir.Property) bool { return l.result.WidenedReads[ir.WidenedReadKey(read)] }); err != nil {
-			if stops(err) {
-				return err
+		if judgeCheckedViewReadsError := l.judgeCheckedViewReads(
+			func(read ir.Property) bool { return l.result.WidenedReads[ir.WidenedReadKey(read)] },
+		); judgeCheckedViewReadsError != nil {
+			if stops(judgeCheckedViewReadsError) {
+				return judgeCheckedViewReadsError
 			}
 			// The judgment stops at its first, so what it would meet past that is judged by a run again.
 			gathered.rerun = true
@@ -287,7 +301,11 @@ func (l *lowering) checkViewWidenedReads() error {
 		if whole.reader == "" {
 			continue
 		}
-		demanded := deepReach(entered, whole.source, func(site int) bool { return site == viewedValueSite || site == viewedFieldSite })
+		demanded := deepReach(
+			entered,
+			whole.source,
+			func(site int) bool { return site == viewedValueSite || site == viewedFieldSite },
+		)
 		if !demanded && len(unentered) != 0 {
 			if graph == nil {
 				var reachUnknown bool
@@ -303,7 +321,11 @@ func (l *lowering) checkViewWidenedReads() error {
 		if whole.reader == "bind lookup" {
 			stop = l.notYet(whole.node, "bind through a receiver that may hold a checked view")
 		} else {
-			stop = l.notYet(whole.node, "a read of every field of a value of type "+l.checker.TypeToString(whole.copied)+" by "+whole.reader+", which may hold a checked view's value")
+			stop = l.notYet(whole.node, "a read of every field of a value of type "+
+				l.checker.TypeToString(whole.copied)+
+				" by "+
+				whole.reader+
+				", which may hold a checked view's value")
 		}
 		if stops(stop) {
 			return stop
@@ -434,7 +456,12 @@ func (l *lowering) narrowedRead(node *ast.Node, local int) {
 // the fields of the contracts inside them, taken from contractNames once for each component the
 // fields' contracts fall in.
 func (l *lowering) viewLie(view viewSource, contractNames *viewContractNames) viewLie {
-	lie := viewLie{liedTop: map[string]bool{}, liedInside: map[string]bool{}, honest: map[string]bool{}, held: map[string]*checker.Type{}}
+	lie := viewLie{
+		liedTop:    map[string]bool{},
+		liedInside: map[string]bool{},
+		honest:     map[string]bool{},
+		held:       map[string]*checker.Type{},
+	}
 	var source *checker.Type
 	if view.source != nil {
 		source = l.checker.GetNonNullableType(l.concrete(view.source))
@@ -458,7 +485,8 @@ func (l *lowering) viewLie(view viewSource, contractNames *viewContractNames) vi
 		} else {
 			lie.held[property.Name] = l.checker.GetTypeOfSymbol(held)
 		}
-		if held == nil || !l.checker.IsTypeAssignableTo(l.checker.GetTypeOfSymbol(held), l.checker.GetTypeOfSymbol(property)) {
+		if held == nil ||
+			!l.checker.IsTypeAssignableTo(l.checker.GetTypeOfSymbol(held), l.checker.GetTypeOfSymbol(property)) {
 			contractNames.take(contracts[property.Name], liedInside)
 		} else {
 			contractNames.take(contracts[property.Name], honest)
@@ -582,7 +610,8 @@ func newViewContractNames(contracts []ir.ViewContract) *viewContractNames {
 				}
 				steps += int64(len(contracts[member].Fields))
 				for _, next := range edges[member] {
-					if successor := contractNames.component[next]; successor != component && merged[successor] != component+1 {
+					if successor := contractNames.component[next]; successor != component &&
+						merged[successor] != component+1 {
 						merged[successor] = component + 1
 						for _, name := range contractNames.names[successor] {
 							names[name] = true

@@ -15,13 +15,13 @@ const jsonNamedErrorsFixture = "internal/oracle/testdata/json_errors_named/named
 // range_error and library_type_error. The library row reaches toPrimitiveTypeError.
 func TestJSONNamedErrorsJavaScript(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, jsonNamedErrorsFixture))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, jsonNamedErrorsFixture))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	truth := onNode(test, path)
 	backend := onJavaScriptBackend(test, program)
@@ -63,13 +63,13 @@ func TestJSONNamedErrorsJavaScript(test *testing.T) {
 
 func TestJSONNamedErrorsNativeStop(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, jsonNamedErrorsFixture))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, jsonNamedErrorsFixture))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	want := run{stdout: []byte("{\"marker\":1}\n{}\n{}\n{}\n{}\n"), stderr: []byte(jsonErrorWritten), exitCode: 70}
 	for _, backend := range []string{"sanitized", "release"} {

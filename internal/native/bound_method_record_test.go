@@ -58,23 +58,28 @@ int main(void) {
 		}
 		test.Run(name, func(test *testing.T) {
 			binary := buildHarnessWithLibrary(test, harness, flags, compiler, archive)
-			stdout, stderr, err := recordRun(binary)
-			exit, exited := err.(*exec.ExitError)
+			stdout, stderr, recordRunError := recordRun(binary)
+			exit, exited := recordRunError.(*exec.ExitError)
 			matches := exited &&
 				exit.ExitCode() == 70 &&
 				stdout == "" &&
 				stderr == "adamic: panic: TypeError: record key 'm' is not a function\n"
 			if !mutant {
 				if !matches {
-					test.Fatalf("want exit 70 naming key m, got %v\nstdout %q\nstderr %s", err, stdout, stderr)
+					test.Fatalf(
+						"want exit 70 naming key m, got %v\nstdout %q\nstderr %s",
+						recordRunError,
+						stdout,
+						stderr,
+					)
 				}
 				return
 			}
 			report := firstSanitizerLine(stderr)
-			if matches || err == nil || report == "" {
+			if matches || recordRunError == nil || report == "" {
 				test.Fatalf(
 					"kind-check mutant must compile and fail under the sanitizer, got %v\nstdout %q\nstderr %s",
-					err,
+					recordRunError,
 					stdout,
 					stderr,
 				)
@@ -128,22 +133,27 @@ int main(void) {
 		}
 		test.Run(name, func(test *testing.T) {
 			binary := buildHarnessWithLibrary(test, harness, flags, compiler, archive)
-			stdout, stderr, err := recordRun(binary)
-			exit, exited := err.(*exec.ExitError)
+			stdout, stderr, recordRunError := recordRun(binary)
+			exit, exited := recordRunError.(*exec.ExitError)
 			matches := exited &&
 				exit.ExitCode() == 70 &&
 				stdout == "" &&
 				stderr == "adamic: panic: TypeError: record key 'm' is not a function\n"
 			if !mutant {
 				if !matches {
-					test.Fatalf("want exit 70 naming key m, got %v\nstdout %q\nstderr %s", err, stdout, stderr)
+					test.Fatalf(
+						"want exit 70 naming key m, got %v\nstdout %q\nstderr %s",
+						recordRunError,
+						stdout,
+						stderr,
+					)
 				}
 				return
 			}
-			if matches || err == nil {
+			if matches || recordRunError == nil {
 				test.Fatalf(
 					"kind mutant must fail other than the TypeError, got %v\nstdout %q\nstderr %s",
-					err,
+					recordRunError,
 					stdout,
 					stderr,
 				)
@@ -199,17 +209,17 @@ int main(void) {
 		}
 		test.Run(name, func(test *testing.T) {
 			binary := buildHarnessWithLibrary(test, harness, flags, compiler, archive)
-			stdout, stderr, err := recordRun(binary)
+			stdout, stderr, recordRunError := recordRun(binary)
 			if !mutant {
-				if err != nil || stdout != "1 41\n" {
-					test.Fatalf("want 1 41, got %v\nstdout %q\nstderr %s", err, stdout, stderr)
+				if recordRunError != nil || stdout != "1 41\n" {
+					test.Fatalf("want 1 41, got %v\nstdout %q\nstderr %s", recordRunError, stdout, stderr)
 				}
 				return
 			}
-			if err == nil && stdout == "1 41\n" {
+			if recordRunError == nil && stdout == "1 41\n" {
 				test.Fatalf("raw-retain mutant must fail, got stdout %q\nstderr %s", stdout, stderr)
 			}
-			test.Logf("raw-retain mutant failed: %v %s", err, firstSanitizerLine(stderr))
+			test.Logf("raw-retain mutant failed: %v %s", recordRunError, firstSanitizerLine(stderr))
 		})
 	}
 }
@@ -223,42 +233,46 @@ func runtimeSourceMutant(
 	file, site, replacement string,
 ) string {
 	test.Helper()
-	source, err := native_runtime.Sources.ReadFile("c/" + file)
-	if err != nil {
-		test.Fatal(err)
+	source, readFileError := native_runtime.Sources.ReadFile("c/" + file)
+	if readFileError != nil {
+		test.Fatal(readFileError)
 	}
 	if strings.Count(string(source), site) != 1 {
 		test.Fatalf("%s mutation site moved: %q", file, site)
 	}
 	directory := test.TempDir()
 	path, object := filepath.Join(directory, file), filepath.Join(directory, strings.TrimSuffix(file, ".c")+".o")
-	if err := os.WriteFile(path, []byte(strings.Replace(string(source), site, replacement, 1)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(
+		path,
+		[]byte(strings.Replace(string(source), site, replacement, 1)),
+		0o644,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
 	arguments := append(append([]string{}, flags...), "-c", path, "-o", object)
-	if output, err := productCompilerCommand(
+	if output, combinedOutputError := productCompilerCommand(
 		test,
 		test.Context(),
 		compiler,
 		arguments...,
-	).CombinedOutput(); err != nil {
-		test.Fatalf("%s mutant must compile: %v\n%s", file, err, output)
+	).CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("%s mutant must compile: %v\n%s", file, combinedOutputError, output)
 	}
-	data, err := os.ReadFile(library)
-	if err != nil {
-		test.Fatal(err)
+	data, readError := os.ReadFile(library)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	archive := filepath.Join(directory, "runtime.a")
-	if err := os.WriteFile(archive, data, 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(archive, data, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if output, err := exec.Command(
+	if output, combinedOutputError := exec.Command(
 		native_runtime.ArchiverName(compiler),
 		"rcs",
 		archive,
 		object,
-	).CombinedOutput(); err != nil {
-		test.Fatalf("%s mutant archive: %v\n%s", file, err, output)
+	).CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("%s mutant archive: %v\n%s", file, combinedOutputError, output)
 	}
 	return archive
 }

@@ -41,7 +41,7 @@ func TestRestElementWords(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				want := "main" +
 					extension +
 					probe.where +
@@ -53,10 +53,10 @@ func TestRestElementWords(test *testing.T) {
 					probe.restName +
 					": (string | number)[], or declare the function's parameters one by one) yet"
 				var later *NotYet
-				if !errors.As(err, &later) || !strings.HasSuffix(err.Error(), want) {
-					test.Fatalf("got %v, want the complete NotYet ending %q", err, want)
+				if !errors.As(lowerSourceAsError, &later) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+					test.Fatalf("got %v, want the complete NotYet ending %q", lowerSourceAsError, want)
 				}
-				test.Log(err)
+				test.Log(lowerSourceAsError)
 			})
 		}
 	}
@@ -65,11 +65,11 @@ func TestRestElementWords(test *testing.T) {
 func TestRestElementWeakControl(test *testing.T) {
 	test.Parallel()
 	const source = "import type { Weak } from 'adamic';\ninterface Box {\n\treadonly label: string;\n}\nfunction run(n: number): void {\n\tconst box: Box = { label: `b${n}` };\n\tconst f: (x: Box) => boolean = (x: Weak<Box>): boolean => x === box;\n\tconsole.log(`${f(box)}`);\n}\nrun(1);\n"
-	_, err := lowerSource(test, source)
+	_, lowerSourceError := lowerSource(test, source)
 	want := "main.a:7:33: stage 0 can't lower a (x: Weak<Box>) => boolean seen as a (x: Box) => boolean (one keeps something weakly that the other keeps strongly) yet"
 	var later *NotYet
-	if !errors.As(err, &later) || !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("got %v, want the unchanged weak sentence ending %q", err, want)
+	if !errors.As(lowerSourceError, &later) || !strings.HasSuffix(lowerSourceError.Error(), want) {
+		test.Fatalf("got %v, want the unchanged weak sentence ending %q", lowerSourceError, want)
 	}
 }
 
@@ -96,10 +96,10 @@ func TestRestElementPrintedFixLowers(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				var later *NotYet
-				if !errors.As(err, &later) {
-					test.Fatalf("want a NotYet carrying the fix, got %v", err)
+				if !errors.As(lowerSourceAsError, &later) {
+					test.Fatalf("want a NotYet carrying the fix, got %v", lowerSourceAsError)
 				}
 				_, tail, found := strings.Cut(later.What, " (give the view's rest that element, ")
 				parameter, _, ended := strings.Cut(tail, ", or declare the function's parameters one by one)")
@@ -107,8 +107,8 @@ func TestRestElementPrintedFixLowers(test *testing.T) {
 					test.Fatalf("no rest parameter fix in %q", later.What)
 				}
 				fixed := strings.Replace(probe.source, "...values: number[]", parameter, 1)
-				if _, err := lowerSourceAs(test, fixed, extension); err != nil {
-					test.Fatalf("printed fix %q does not lower: %v", parameter, err)
+				if _, lowerSourceAsError := lowerSourceAs(test, fixed, extension); lowerSourceAsError != nil {
+					test.Fatalf("printed fix %q does not lower: %v", parameter, lowerSourceAsError)
 				}
 			})
 		}

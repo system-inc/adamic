@@ -36,9 +36,9 @@ func TestOptionalMemberPresenceAgreesWithNode(test *testing.T) {
 		test.Run(program.name, func(test *testing.T) {
 			test.Parallel()
 			relative := "internal/oracle/testdata/optional_member_presence/" + program.name
-			path, err := filepath.Abs(filepath.Join(repository, relative))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, relative))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			if node := onNode(test, path); string(node.stdout) != program.want || node.exitCode != 0 {
 				test.Fatalf("Node: exit %d, stdout %q, want exit 0 and %q", node.exitCode, node.stdout, program.want)

@@ -89,7 +89,10 @@ func (l *lowering) hostMemberValueHeld(node *ast.Node, seen map[*ast.Symbol]bool
 	}
 	seen[symbol] = true
 	declaration := symbol.Declarations[0]
-	if declaration.Kind != ast.KindVariableDeclaration || declaration.Parent == nil || declaration.Parent.Flags&ast.NodeFlagsConst == 0 || declaration.AsVariableDeclaration().Initializer == nil {
+	if declaration.Kind != ast.KindVariableDeclaration ||
+		declaration.Parent == nil ||
+		declaration.Parent.Flags&ast.NodeFlagsConst == 0 ||
+		declaration.AsVariableDeclaration().Initializer == nil {
 		return false
 	}
 	return l.hostMemberValueHeld(declaration.AsVariableDeclaration().Initializer, seen)
@@ -110,7 +113,11 @@ func (l *lowering) hostMemberValueCallThrough(node *ast.Node) (ir.Expression, bo
 		return nil, false, nil
 	}
 	access := callee.AsPropertyAccessExpression()
-	if node.Flags&ast.NodeFlagsOptionalChain != 0 || call.QuestionDotToken != nil || access.QuestionDotToken != nil || len(call.Arguments.Nodes) == 0 || hasSpread(node) {
+	if node.Flags&ast.NodeFlagsOptionalChain != 0 ||
+		call.QuestionDotToken != nil ||
+		access.QuestionDotToken != nil ||
+		len(call.Arguments.Nodes) == 0 ||
+		hasSpread(node) {
 		return nil, false, nil
 	}
 	target := ast.SkipParentheses(access.Expression)
@@ -133,15 +140,18 @@ func (l *lowering) hostMemberValueCallThrough(node *ast.Node) (ir.Expression, bo
 	// Each of the function's parameters is passed, so the wrapper's are all set when it runs.
 	passed := call.Arguments.Nodes[1:]
 	if len(passed) != len(parameters) {
-		return nil, true, l.notYet(node, "a call through .call of a method value that doesn't pass each of its parameters")
+		return nil, true, l.notYet(
+			node,
+			"a call through .call of a method value that doesn't pass each of its parameters",
+		)
 	}
-	function, err := l.expression(target)
-	if err != nil {
-		return nil, true, err
+	function, expressionError := l.expression(target)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
-	this, err := l.expression(call.Arguments.Nodes[0])
-	if err != nil {
-		return nil, true, err
+	this, expressionError := l.expression(call.Arguments.Nodes[0])
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	if this.Type() == 0 {
 		this = fit(this, ir.Object)
@@ -149,18 +159,28 @@ func (l *lowering) hostMemberValueCallThrough(node *ast.Node) (ir.Expression, bo
 	values := []ir.Expression{function, this}
 	types := []*checker.Type{proven, l.checker.GetTypeAtLocation(call.Arguments.Nodes[0])}
 	// Bound to no fixed argument, the bound function's type is the target's own, as bind's is.
-	maker, returns, err := l.boundFactory(node, target, values, types, []*ast.Node{target, call.Arguments.Nodes[0]}, parameters, proven, proven, "")
-	if err != nil {
-		return nil, true, err
+	maker, returns, boundFactoryError := l.boundFactory(
+		node,
+		target,
+		values,
+		types,
+		[]*ast.Node{target, call.Arguments.Nodes[0]},
+		parameters,
+		proven,
+		proven,
+		"",
+	)
+	if boundFactoryError != nil {
+		return nil, true, boundFactoryError
 	}
 	if censusCallableSlotless(returns) {
 		return nil, true, l.notYet(node, "a function value returning "+typeName(returns))
 	}
 	arguments := []ir.Expression{}
 	for index, written := range passed {
-		argument, err := l.expression(written)
-		if err != nil {
-			return nil, true, err
+		argument, expressionError := l.expression(written)
+		if expressionError != nil {
+			return nil, true, expressionError
 		}
 		if of, known := l.bindParameterType(parameters[index]); known {
 			argument = fit(argument, of)
@@ -175,7 +195,12 @@ func (l *lowering) hostMemberValueCallThrough(node *ast.Node) (ir.Expression, bo
 	}
 	// A call lowered again, as a retried lowering does, keeps its latest thisArg, the one the program holds.
 	l.hostMemberThroughs[node] = this
-	return ir.CallClosure{Closure: ir.Call{Function: maker, Arguments: values, Returns: ir.Closure}, Arguments: arguments, FunctionType: int(proven.Id()), Returns: returns}, true, nil
+	return ir.CallClosure{
+		Closure:      ir.Call{Function: maker, Arguments: values, Returns: ir.Closure},
+		Arguments:    arguments,
+		FunctionType: int(proven.Id()),
+		Returns:      returns,
+	}, true, nil
 }
 
 // hostMemberValueJudge is what checkHostMemberValues judges one value's uses with: the value, the graph
@@ -219,8 +244,8 @@ func (l *lowering) checkHostMemberValues(graph *allocationFlowGraph, stores map[
 			return value.stop
 		}
 		reaches := graph.ReachingAllocations(value.object)
-		if err := l.hostMemberReach(value.stop, reaches, index); err != nil {
-			return err
+		if hostMemberReachError := l.hostMemberReach(value.stop, reaches, index); hostMemberReachError != nil {
+			return hostMemberReachError
 		}
 		for _, site := range reaches.Sites {
 			literal := index.records[site]
@@ -235,9 +260,13 @@ func (l *lowering) checkHostMemberValues(graph *allocationFlowGraph, stores map[
 			continue
 		}
 		judge := &hostMemberValueJudge{value: value, graph: graph, stores: stores, seen: map[*ast.Symbol]bool{}}
-		judge.functions, judge.known = l.hostMemberClosures(ir.Property{Object: value.object, Name: value.read.Name().Text()}, graph, map[string]bool{})
-		if err := l.hostMemberValueUse(judge, value.read); err != nil {
-			return err
+		judge.functions, judge.known = l.hostMemberClosures(
+			ir.Property{Object: value.object, Name: value.read.Name().Text()},
+			graph,
+			map[string]bool{},
+		)
+		if hostMemberValueUseError := l.hostMemberValueUse(judge, value.read); hostMemberValueUseError != nil {
+			return hostMemberValueUseError
 		}
 	}
 	return nil
@@ -261,11 +290,19 @@ func (l *lowering) hostMemberValueUse(judge *hostMemberValueJudge, use *ast.Node
 		// { original } stores the value in a field, and a use with no parent is none of the list's.
 	case parent.Kind == ast.KindVariableDeclaration && parent.AsVariableDeclaration().Initializer == held:
 		return l.hostMemberValueBinding(judge, parent)
-	case parent.Kind == ast.KindCallExpression && parent.AsCallExpression().Expression == held && parent.AsCallExpression().QuestionDotToken == nil:
+	case parent.Kind == ast.KindCallExpression &&
+		parent.AsCallExpression().Expression == held &&
+		parent.AsCallExpression().QuestionDotToken == nil:
 		return l.hostMemberValueCall(judge, use, parent)
-	case parent.Kind == ast.KindPropertyAccessExpression && parent.AsPropertyAccessExpression().Expression == held && parent.Name().Text() == "call" && called(parent) && l.libraryMember(parent):
+	case parent.Kind == ast.KindPropertyAccessExpression &&
+		parent.AsPropertyAccessExpression().Expression == held &&
+		parent.Name().Text() == "call" &&
+		called(parent) &&
+		l.libraryMember(parent):
 		return l.hostMemberValueThrough(judge, use, parent)
-	case parent.Kind == ast.KindBinaryExpression && parent.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken && parent.AsBinaryExpression().Right == held:
+	case parent.Kind == ast.KindBinaryExpression &&
+		parent.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken &&
+		parent.AsBinaryExpression().Right == held:
 		return l.hostMemberValueRestore(judge, parent)
 	}
 	return l.notYet(use, hostMemberValueNamed(judge)+" "+hostMemberValueOther(held))
@@ -326,7 +363,8 @@ func (l *lowering) hostMemberValueBinding(judge *hostMemberValueJudge, declarati
 	references := []*ast.Node{}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
-		if node.Kind == ast.KindShorthandPropertyAssignment && l.checker.GetShorthandAssignmentValueSymbol(node) == symbol {
+		if node.Kind == ast.KindShorthandPropertyAssignment &&
+			l.checker.GetShorthandAssignmentValueSymbol(node) == symbol {
 			// { original } reads the binding through a name that resolves to the property.
 			references = append(references, node)
 			return false
@@ -339,8 +377,8 @@ func (l *lowering) hostMemberValueBinding(judge *hostMemberValueJudge, declarati
 	}
 	ast.GetSourceFileOfNode(declaration).AsNode().ForEachChild(visit)
 	for _, reference := range references {
-		if err := l.hostMemberValueUse(judge, reference); err != nil {
-			return err
+		if hostMemberValueUseError := l.hostMemberValueUse(judge, reference); hostMemberValueUseError != nil {
+			return hostMemberValueUseError
 		}
 	}
 	return nil
@@ -352,7 +390,11 @@ func (l *lowering) hostMemberValueBinding(judge *hostMemberValueJudge, declarati
 // would read its this from the call's first argument natively, where Node throws a TypeError reading off
 // undefined (Language's h2), so it stops, and so does a member whose functions can't be bounded.
 func (l *lowering) hostMemberValueCall(judge *hostMemberValueJudge, use, call *ast.Node) error {
-	held := "a call of " + sourceExpression(use) + " with no object, which holds " + sourceExpression(judge.value.read) + ", a method"
+	held := "a call of " +
+		sourceExpression(use) +
+		" with no object, which holds " +
+		sourceExpression(judge.value.read) +
+		", a method"
 	if !judge.known {
 		return l.notYet(call, held+" whose functions can't all be known")
 	}
@@ -446,7 +488,12 @@ func (l *lowering) hostMemberValueRestore(judge *hostMemberValueJudge, assignmen
 		}
 		target := judge.graph.ReachingAllocations(store.Object)
 		source := judge.graph.ReachingAllocations(judge.value.object)
-		writing := "a write of " + hostMemberValueNamed(judge) + " to method " + store.Name + " of " + sourceExpression(write.target.AsPropertyAccessExpression().Expression)
+		writing := "a write of " +
+			hostMemberValueNamed(judge) +
+			" to method " +
+			store.Name +
+			" of " +
+			sourceExpression(write.target.AsPropertyAccessExpression().Expression)
 		if target.Unknown || source.Unknown || !judge.known {
 			return l.notYet(assignment, writing+", where what it's written to or what it holds can't all be known")
 		}
@@ -475,7 +522,11 @@ func hostMemberLayoutMisfit(field string) string {
 // a closure made of one, a local through every source the graph gives it, and a field of plain literals
 // through each literal's own value and every store the graph sees to it. Anything else, a closure no source
 // names, a parameter's, a call's result, a field an opaque store may write, is unbounded.
-func (l *lowering) hostMemberClosures(value ir.Expression, graph *allocationFlowGraph, seen map[string]bool) ([]int, bool) {
+func (l *lowering) hostMemberClosures(
+	value ir.Expression,
+	graph *allocationFlowGraph,
+	seen map[string]bool,
+) ([]int, bool) {
 	key := fmt.Sprintf("%#v", value)
 	if seen[key] {
 		// Already followed on this walk: it adds nothing new.

@@ -140,7 +140,7 @@ console.log(values[key]);
 					test.Parallel()
 					switch {
 					case probe.want != "NotYet" && extension == ".a":
-						_, err := lowerSourceAs(test, probe.source, extension)
+						_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 						want := "main.a" +
 							probe.where +
 							": Adamic 0.1 refuses " +
@@ -148,8 +148,9 @@ console.log(values[key]);
 							": the narrowing is kept across the call, which nothing proves leaves it holding; " +
 							narrowedArmBindingFix
 						var refused *Refused
-						if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-							test.Fatalf("got %v, want a refusal ending %q", err, want)
+						if !errors.As(lowerSourceAsError, &refused) ||
+							!strings.HasSuffix(lowerSourceAsError.Error(), want) {
+							test.Fatalf("got %v, want a refusal ending %q", lowerSourceAsError, want)
 						}
 					case probe.want == "STOP":
 						classes, observed := narrowedArmLetClasses(test, probe.source)
@@ -168,14 +169,14 @@ console.log(values[key]);
 						if probe.want == "ViewNotYet" {
 							what = "a checked view of mutable array field v"
 						}
-						_, err := lowerSourceAs(test, probe.source, extension)
+						_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 						var notYet *NotYet
-						if !errors.As(err, &notYet) ||
+						if !errors.As(lowerSourceAsError, &notYet) ||
 							!strings.HasSuffix(notYet.Where, "main"+extension+probe.where) ||
 							notYet.What != what {
 							test.Fatalf(
 								"got %v, want main%s%s: stage 0 can't lower %s yet",
-								err,
+								lowerSourceAsError,
 								extension,
 								probe.where,
 								what,
@@ -193,8 +194,12 @@ func TestNarrowedArmReadOfAnUnwrittenLetLowers(test *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension[1:], func(test *testing.T) {
 			test.Parallel()
-			if _, err := lowerSourceAs(test, narrowedArmString+"makeU();\n"+narrowedArmRead, extension); err != nil {
-				test.Fatalf("want the narrowed read to lower, got %v", err)
+			if _, lowerSourceAsError := lowerSourceAs(
+				test,
+				narrowedArmString+"makeU();\n"+narrowedArmRead,
+				extension,
+			); lowerSourceAsError != nil {
+				test.Fatalf("want the narrowed read to lower, got %v", lowerSourceAsError)
 			}
 		})
 	}

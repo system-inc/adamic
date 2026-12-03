@@ -124,14 +124,14 @@ func TestOverloadMintIsRefusedInA(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, row.source, ".a")
+			_, lowerSourceAsError := lowerSourceAs(test, row.source, ".a")
 			var refused *Refused
-			if !errors.As(err, &refused) ||
+			if !errors.As(lowerSourceAsError, &refused) ||
 				!strings.HasPrefix(refused.What, row.what[0]) ||
 				!strings.HasSuffix(refused.What, row.what[1]) ||
 				!strings.HasSuffix(refused.Where, row.where) ||
 				!strings.HasPrefix(refused.Fix, "mint the brand in a .ts file") {
-				test.Fatalf("want %q refused at %s, got %v", row.what, row.where, err)
+				test.Fatalf("want %q refused at %s, got %v", row.what, row.where, lowerSourceAsError)
 			}
 		})
 	}
@@ -150,13 +150,13 @@ function tag(box: Box<number>, sure: boolean): Box<number>;
 function tag(box: Box<number>, sure: boolean): Box<number> { return box; }
 console.log(String(tag({ value: 1 }, true).value));
 `
-	_, err := lowerSourceAs(test, source, ".a")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".a")
 	var refused *Refused
 	const want = "overload 1 of tag result Named<number> cannot be served by implementation result Box<number>"
-	if !errors.As(err, &refused) ||
+	if !errors.As(lowerSourceAsError, &refused) ||
 		!strings.Contains(refused.What, want) ||
 		!strings.Contains(refused.Where, "main.a:6:") {
-		test.Fatalf("want %q refused at the call, got %v", want, err)
+		test.Fatalf("want %q refused at the call, got %v", want, lowerSourceAsError)
 	}
 }
 
@@ -204,9 +204,11 @@ func TestOverloadMintObjectBrandObservationsStop(test *testing.T) {
 		} {
 			test.Run(object.name+"/"+row.name, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, object.source+row.tail, ".ts")
-				if err == nil || !strings.Contains(err.Error(), words) || !strings.Contains(err.Error(), "main.ts:7:") {
-					test.Fatalf("want %q refused at line 7, got %v", words, err)
+				_, lowerSourceAsError := lowerSourceAs(test, object.source+row.tail, ".ts")
+				if lowerSourceAsError == nil ||
+					!strings.Contains(lowerSourceAsError.Error(), words) ||
+					!strings.Contains(lowerSourceAsError.Error(), "main.ts:7:") {
+					test.Fatalf("want %q refused at line 7, got %v", words, lowerSourceAsError)
 				}
 			})
 		}
@@ -236,9 +238,9 @@ console.log(f(p));
 	for _, extension := range []string{".ts", ".a"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(test, source, extension)
-			if err != nil {
-				test.Fatal(err)
+			program, lowerSourceAsError := lowerSourceAs(test, source, extension)
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			if len(program.BrandMints) != 0 {
 				test.Fatalf("a primitive brand was listed as a mint: %+v", program.BrandMints)

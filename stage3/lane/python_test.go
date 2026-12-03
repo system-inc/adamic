@@ -84,9 +84,14 @@ func TestApplyProofShardPython(test *testing.T) {
 func TestApplyPythonGroupsCoverEveryTestOnce(test *testing.T) {
 	test.Parallel()
 	root := repositoryRoot(test)
-	parsed, err := parser.ParseFile(token.NewFileSet(), filepath.Join(root, "stage3/lane/python_test.go"), nil, 0)
-	if err != nil {
-		test.Fatal(err)
+	parsed, parseFileError := parser.ParseFile(
+		token.NewFileSet(),
+		filepath.Join(root, "stage3/lane/python_test.go"),
+		nil,
+		0,
+	)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
 	active := map[string]bool{}
 	for _, declaration := range parsed.Decls {
@@ -138,13 +143,13 @@ def names(suite):
             yield test.id()
 print(json.dumps(sorted(names(unittest.defaultTestLoader.loadTestsFromModule(test_apply)))))
 `)
-	output, err := command.CombinedOutput()
-	if err != nil {
-		test.Fatalf("discover apply tests: %v\n%s", err, output)
+	output, combinedOutputError := command.CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("discover apply tests: %v\n%s", combinedOutputError, output)
 	}
 	var discovered []string
-	if err := json.Unmarshal(output, &discovered); err != nil {
-		test.Fatalf("decode apply tests: %v\n%s", err, output)
+	if decodeError := json.Unmarshal(output, &discovered); decodeError != nil {
+		test.Fatalf("decode apply tests: %v\n%s", decodeError, output)
 	}
 	for _, name := range discovered {
 		if counts[name] != 1 {
@@ -277,9 +282,14 @@ func TestLaneGenerateApiInsertFieldRejectionsPython(test *testing.T) {
 func TestLaneGenerateApiPythonGroupsCoverEveryTestOnce(test *testing.T) {
 	test.Parallel()
 	root := repositoryRoot(test)
-	parsed, err := parser.ParseFile(token.NewFileSet(), filepath.Join(root, "stage3/lane/python_test.go"), nil, 0)
-	if err != nil {
-		test.Fatal(err)
+	parsed, parseFileError := parser.ParseFile(
+		token.NewFileSet(),
+		filepath.Join(root, "stage3/lane/python_test.go"),
+		nil,
+		0,
+	)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
 	active := map[string]bool{}
 	for _, declaration := range parsed.Decls {
@@ -331,13 +341,13 @@ def names(suite):
             yield test.id()
 print(json.dumps(list(names(unittest.defaultTestLoader.loadTestsFromModule(test_generate_api)))))
 `)
-	output, err := command.CombinedOutput()
-	if err != nil {
-		test.Fatalf("discover generator tests: %v\n%s", err, output)
+	output, combinedOutputError := command.CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("discover generator tests: %v\n%s", combinedOutputError, output)
 	}
 	var discovered []string
-	if err := json.Unmarshal(output, &discovered); err != nil {
-		test.Fatal(err)
+	if decodeError := json.Unmarshal(output, &discovered); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	for _, name := range discovered {
 		if counts[name] != 1 {
@@ -439,9 +449,9 @@ func verdictRegenerationSource(test *testing.T) []string {
 	if source == "" {
 		test.Fatal("ADAMIC_TYPESCRIPT_SOURCE must name the pinned upstream TypeScript checkout")
 	}
-	source, err := filepath.Abs(source)
-	if err != nil {
-		test.Fatal(err)
+	source, absolutePathError := filepath.Abs(source)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return []string{"ADAMIC_TYPESCRIPT_SOURCE=" + source}
 }
@@ -633,20 +643,20 @@ func runPythonCommand(test testing.TB, directory string, environment []string, a
 		command.Env = append(command.Env, "ADAMIC_TYPESCRIPT_SOURCE="+source)
 	}
 	command.Env = append(command.Env, environment...)
-	output, err := capturePythonCommand(ctx, command)
+	output, capturePythonCommandError := capturePythonCommand(ctx, command)
 	if ctx.Err() != nil {
 		test.Fatalf("%s in %s exceeded its %s unit budget: %v\n%s", command, directory, limit, ctx.Err(), output)
 	}
-	if err != nil {
-		test.Fatalf("%s in %s: %v\n%s", command, directory, err, output)
+	if capturePythonCommandError != nil {
+		test.Fatalf("%s in %s: %v\n%s", command, directory, capturePythonCommandError, output)
 	}
 	return output
 }
 
 // Capture the streams within the same deadline as the command and its descendants.
 func capturePythonCommand(ctx context.Context, command *exec.Cmd) ([]byte, error) {
-	stdout, stderr, err := childguard.Capture(ctx, command)
-	return append(stdout, stderr...), err
+	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	return append(stdout, stderr...), captureError
 }
 
 func TestPythonWrapperDeadlineWithInheritedStderr(test *testing.T) {
@@ -663,10 +673,17 @@ func TestPythonWrapperDeadlineWithInheritedStderr(test *testing.T) {
 		marker,
 	)
 	start := time.Now()
-	output, err := capturePythonCommand(ctx, command)
+	output, capturePythonCommandError := capturePythonCommand(ctx, command)
 	elapsed := time.Since(start)
-	if err == nil || ctx.Err() != context.DeadlineExceeded || !strings.Contains(string(output), marker) {
-		test.Fatalf("expected expired deadline and child stderr marker, got %v, %v, %q", err, ctx.Err(), output)
+	if capturePythonCommandError == nil ||
+		ctx.Err() != context.DeadlineExceeded ||
+		!strings.Contains(string(output), marker) {
+		test.Fatalf(
+			"expected expired deadline and child stderr marker, got %v, %v, %q",
+			capturePythonCommandError,
+			ctx.Err(),
+			output,
+		)
 	}
 	if elapsed >= 2*time.Second {
 		test.Fatalf("500ms deadline took %s while descendant held stderr: %s", elapsed, output)

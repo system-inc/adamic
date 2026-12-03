@@ -24,9 +24,9 @@ import (
 // pipe whose writer is gone stands in for the inotify descriptor, and the next wait sees POLLHUP.
 func fsWatchHarness(test *testing.T) string {
 	test.Helper()
-	source, err := os.ReadFile("testdata/fswatch/harness.c")
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile("testdata/fswatch/harness.c")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return string(source)
 }
@@ -69,13 +69,13 @@ func fsWatchRun(test *testing.T, environment []string, binary, mode string) (lea
 // its old name, then of its new one.
 func TestFSWatchRenameMatchesNode(test *testing.T) {
 	test.Parallel()
-	node, err := exec.LookPath("node")
-	if err != nil {
-		test.Fatal(err)
+	node, lookPathError := exec.LookPath("node")
+	if lookPathError != nil {
+		test.Fatal(lookPathError)
 	}
-	script, err := filepath.Abs("testdata/fswatch/oracle.a")
-	if err != nil {
-		test.Fatal(err)
+	script, absolutePathError := filepath.Abs("testdata/fswatch/oracle.a")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	truth, expired := timerRunWithin(
 		fsWatchHarnessLimit,
@@ -318,9 +318,9 @@ func fsWatchProduct(test *testing.T, variant string, options native_runtime.Opti
 		case "mutant-error-keeps-source":
 			changed := timerMutant(test, "node_fs_watch_impl.h", fsWatchErrorClose, fsWatchErrorMutant)
 			header := filepath.Join(changed.directory, "node_fs_watch_impl.h")
-			data, err := os.ReadFile(header)
-			if err != nil {
-				return err
+			data, readError := os.ReadFile(header)
+			if readError != nil {
+				return readError
 			}
 			data = []byte(strings.Replace(
 				string(data),
@@ -328,33 +328,45 @@ func fsWatchProduct(test *testing.T, variant string, options native_runtime.Opti
 				"    /* mutant: keep the failed descriptor */\n    size_t count = 0;",
 				1,
 			))
-			if err := os.WriteFile(header, data, 0600); err != nil {
-				return err
+			if writeError := os.WriteFile(header, data, 0600); writeError != nil {
+				return writeError
 			}
-			library, err := native_runtime.RuntimeLibraryForSource(changed.directory, code, options)
-			if err != nil {
-				return err
+			library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(
+				changed.directory,
+				code,
+				options,
+			)
+			if runtimeLibraryForSourceError != nil {
+				return runtimeLibraryForSourceError
 			}
 			return native.BuildWithRuntime(code, output, options, library)
 		case "mutant-drain-dropped":
 			changed := timerMutant(test, "node_fs_watch_impl.h", fsWatchDrain, fsWatchDrainMutant)
-			library, err := native_runtime.RuntimeLibraryForSource(changed.directory, code, options)
-			if err != nil {
-				return err
+			library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(
+				changed.directory,
+				code,
+				options,
+			)
+			if runtimeLibraryForSourceError != nil {
+				return runtimeLibraryForSourceError
 			}
 			return native.BuildWithRuntime(code, output, options, library)
 		case "mutant-add-error-drops-syscall":
 			changed := timerMutant(test, "node_fs_watch_impl.h", fsWatchAddErrorShape, fsWatchAddErrorMutant)
-			library, err := native_runtime.RuntimeLibraryForSource(changed.directory, code, options)
-			if err != nil {
-				return err
+			library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(
+				changed.directory,
+				code,
+				options,
+			)
+			if runtimeLibraryForSourceError != nil {
+				return runtimeLibraryForSourceError
 			}
 			return native.BuildWithRuntime(code, output, options, library)
 		}
 		if strings.HasPrefix(variant, "shared") {
-			data, err := os.ReadFile("testdata/fswatch/shared.c")
-			if err != nil {
-				return err
+			data, readError := os.ReadFile("testdata/fswatch/shared.c")
+			if readError != nil {
+				return readError
 			}
 			code = string(data)
 			changed := timerMutant(
@@ -364,9 +376,9 @@ func fsWatchProduct(test *testing.T, variant string, options native_runtime.Opti
 				"#define ADAMIC_H\n#define ADAMIC_FS_WATCH_TEST 1\n",
 			)
 			header := filepath.Join(changed.directory, "node_fs_watch_impl.h")
-			data, err = os.ReadFile(header)
-			if err != nil {
-				return err
+			data, readError = os.ReadFile(header)
+			if readError != nil {
+				return readError
 			}
 			switch variant {
 			case "shared-mutant-instances":
@@ -421,12 +433,16 @@ func fsWatchProduct(test *testing.T, variant string, options native_runtime.Opti
 				text = strings.Replace(text, "    free(batch);\n}", "    free(stale); free(batch);\n}", 1)
 				data = []byte(text)
 			}
-			if err := os.WriteFile(header, data, 0600); err != nil {
-				return err
+			if writeError := os.WriteFile(header, data, 0600); writeError != nil {
+				return writeError
 			}
-			library, err := native_runtime.RuntimeLibraryForSource(changed.directory, code, options)
-			if err != nil {
-				return err
+			library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(
+				changed.directory,
+				code,
+				options,
+			)
+			if runtimeLibraryForSourceError != nil {
+				return runtimeLibraryForSourceError
 			}
 			return native.BuildWithRuntime(code, output, options, library)
 		}
@@ -461,28 +477,28 @@ func TestProduct_FSWatchHarnessMutantDrainDropped(test *testing.T) {
 // fswatch-product-order.py writes. A product added without rerunning it reds this test.
 func TestFSWatchHarnessProductOrderIsCurrent(test *testing.T) {
 	test.Parallel()
-	script, err := filepath.Abs("../../cloud/fast-gate/fswatch-product-order.py")
-	if err != nil {
-		test.Fatal(err)
+	script, absolutePathError := filepath.Abs("../../cloud/fast-gate/fswatch-product-order.py")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	output, err := exec.CommandContext(ctx, "python3", script, "--check").CombinedOutput()
-	if err != nil {
-		test.Fatalf("fs.watch product generator: %v\n%s", err, output)
+	output, combinedOutputError := exec.CommandContext(ctx, "python3", script, "--check").CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("fs.watch product generator: %v\n%s", combinedOutputError, output)
 	}
 }
 
 // The child starts below a 64-descriptor limit; no machine-wide inotify settings change.
 func fsWatchSharedNode(test *testing.T, mode string) leakcheck.Run {
 	test.Helper()
-	script, err := filepath.Abs("testdata/fswatch/shared-node.cjs")
-	if err != nil {
-		test.Fatal(err)
+	script, absolutePathError := filepath.Abs("testdata/fswatch/shared-node.cjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	node, err := exec.LookPath("node")
-	if err != nil {
-		test.Fatal(err)
+	node, lookPathError := exec.LookPath("node")
+	if lookPathError != nil {
+		test.Fatal(lookPathError)
 	}
 	arguments := []string{node, script, mode}
 	if mode == "cap" || mode == "cap-failure" {

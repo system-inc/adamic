@@ -22,18 +22,19 @@ func TestCheckPureRefusesAnOperationNoReviewNames(test *testing.T) {
 	program := &ir.Program{Functions: []ir.Function{
 		{Name: "compute", Body: []ir.Statement{ir.Return{Value: madeUpExpression{Value: ir.NumberConstant{Value: 1}}}}},
 	}}
-	if err := CheckPure(
+	if checkPureError := CheckPure(
 		program,
 		0,
 		nil,
-	); err == nil || !strings.Contains(err.Error(), "impure: an operation no purity review names") {
-		test.Fatalf("want the made-up operation refused, got %v", err)
+	); checkPureError == nil ||
+		!strings.Contains(checkPureError.Error(), "impure: an operation no purity review names") {
+		test.Fatalf("want the made-up operation refused, got %v", checkPureError)
 	}
 	inert := &ir.Program{Functions: []ir.Function{{Name: "compute", Body: []ir.Statement{
 		ir.Return{Value: ir.Binary{Left: ir.NumberConstant{Value: 1}, Right: ir.NumberConstant{Value: 2}}},
 	}}}}
-	if err := CheckPure(inert, 0, nil); err != nil {
-		test.Fatalf("want an inert operation pure, got %v", err)
+	if checkPureError := CheckPure(inert, 0, nil); checkPureError != nil {
+		test.Fatalf("want an inert operation pure, got %v", checkPureError)
 	}
 }
 
@@ -48,8 +49,12 @@ func TestCheckPureInspectsAGeneratorStepsBody(test *testing.T) {
 		}}},
 		{Name: "numbers", Body: []ir.Statement{ir.WriteLine{Stream: ir.Stdout, Value: ir.StringConstant{Index: 0}}}},
 	}, Locals: []ir.Local{{Name: "iterator", Type: ir.Object, Function: 0}}}
-	if err := CheckPure(program, 0, nil); err == nil || !strings.Contains(err.Error(), "calls console") {
-		test.Fatalf("want the stepped body's console write refused, got %v", err)
+	if checkPureError := CheckPure(
+		program,
+		0,
+		nil,
+	); checkPureError == nil || !strings.Contains(checkPureError.Error(), "calls console") {
+		test.Fatalf("want the stepped body's console write refused, got %v", checkPureError)
 	}
 }
 
@@ -66,8 +71,12 @@ func TestCheckPureInspectsEveryBodyAGeneratorStepMayRun(test *testing.T) {
 		{Name: "numbers", Body: []ir.Statement{ir.Evaluate{Value: ir.NumberConstant{Value: 1}}}},
 		{Name: "noisy", Body: []ir.Statement{ir.WriteLine{Stream: ir.Stdout, Value: ir.StringConstant{Index: 0}}}},
 	}, Locals: []ir.Local{{Name: "iterator", Type: ir.Object, Function: 0}}}
-	if err := CheckPure(program, 0, nil); err == nil || !strings.Contains(err.Error(), "calls console") {
-		test.Fatalf("want the second stepped body's console write refused, got %v", err)
+	if checkPureError := CheckPure(
+		program,
+		0,
+		nil,
+	); checkPureError == nil || !strings.Contains(checkPureError.Error(), "calls console") {
+		test.Fatalf("want the second stepped body's console write refused, got %v", checkPureError)
 	}
 }
 
@@ -83,7 +92,11 @@ func TestCheckPureInspectsASpreadsGetters(test *testing.T) {
 		}},
 		{Name: "get value", Body: []ir.Statement{ir.WriteLine{Stream: ir.Stdout, Value: ir.StringConstant{Index: 0}}}},
 	}, Locals: []ir.Local{{Name: "extra", Type: ir.Object, Function: 0}}}
-	if err := CheckPure(program, 0, nil); err == nil || !strings.Contains(err.Error(), "calls console") {
-		test.Fatalf("want the spread's getter's console write refused, got %v", err)
+	if checkPureError := CheckPure(
+		program,
+		0,
+		nil,
+	); checkPureError == nil || !strings.Contains(checkPureError.Error(), "calls console") {
+		test.Fatalf("want the spread's getter's console write refused, got %v", checkPureError)
 	}
 }

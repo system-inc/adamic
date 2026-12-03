@@ -64,9 +64,9 @@ func TestJSONErrorsAgreeWithNode(test *testing.T) {
 					if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 						test.Skip("set ADAMIC_ORACLE_WASI=1")
 					}
-					program, err := lowered(test, filepath.Join(repository, fixture))
-					if err != nil {
-						test.Fatal(err)
+					program, loweredError := lowered(test, filepath.Join(repository, fixture))
+					if loweredError != nil {
+						test.Fatal(loweredError)
 					}
 					assertWASIRefusal(
 						test,
@@ -90,13 +90,13 @@ func TestJSONErrorsWrittenAfterConstruction(test *testing.T) {
 	for _, name := range jsonErrorWrites {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, jsonErrorRoot+name+".a"))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, jsonErrorRoot+name+".a"))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			truth := onNode(test, path)
 			text := "{\"name\":\"Changed\"}\n"
@@ -118,12 +118,12 @@ func TestJSONErrorsWrittenAfterConstruction(test *testing.T) {
 						got = onJavaScriptBackend(test, program)
 					case "counted":
 						binary := filepath.Join(test.TempDir(), "counted")
-						if err := native.Build(
+						if buildError := native.Build(
 							native.C(program),
 							binary,
 							native_runtime.Options{Count: true},
-						); err != nil {
-							test.Fatal(err)
+						); buildError != nil {
+							test.Fatal(buildError)
 						}
 						got = execute(test, binary)
 						// The counter's diagnostic footer is instrumentation, not the program's stderr.

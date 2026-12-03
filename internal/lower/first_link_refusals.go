@@ -23,18 +23,33 @@ func (l *lowering) firstLinkRefuse(module *ast.SourceFile) error {
 			name = "@ts-expect-error"
 		}
 		line, column := scanner.GetLineAndCharacterOfPosition(module, directive.Loc.Pos())
-		l.firstLinkRefusalGap(&Refused{Where: fmt.Sprintf("%s:%d:%d", l.program.FileName(module), line+1, column+1), What: name + " suppression directive", Fix: "remove it and fix the type error"})
+		l.firstLinkRefusalGap(&Refused{
+			Where: fmt.Sprintf("%s:%d:%d", l.program.FileName(module), line+1, column+1),
+			What:  name + " suppression directive",
+			Fix:   "remove it and fix the type error",
+		})
 	}
 	for _, pragma := range module.Pragmas {
 		if pragma.Name == "ts-nocheck" || pragma.Name == "ts-check" {
 			line, column := scanner.GetLineAndCharacterOfPosition(module, pragma.Pos())
-			l.firstLinkRefusalGap(&Refused{Where: fmt.Sprintf("%s:%d:%d", l.program.FileName(module), line+1, column+1), What: "@" + pragma.Name + " checking pragma", Fix: "remove it and fix any type errors"})
+			l.firstLinkRefusalGap(&Refused{
+				Where: fmt.Sprintf("%s:%d:%d", l.program.FileName(module), line+1, column+1),
+				What:  "@" + pragma.Name + " checking pragma",
+				Fix:   "remove it and fix any type errors",
+			})
 		}
 	}
 	// refuse's pre-checks, in its order.
-	for _, check := range []func(*ast.SourceFile) error{l.referenceRefusal, l.parallelPreflight, l.mergedFieldRulings, l.functionAnnotations, l.predicateFalseReads, l.firstLinkContracts} {
-		if err := l.firstLinkPrecheck(module, check); err != nil {
-			return err
+	for _, check := range []func(*ast.SourceFile) error{
+		l.referenceRefusal,
+		l.parallelPreflight,
+		l.mergedFieldRulings,
+		l.functionAnnotations,
+		l.predicateFalseReads,
+		l.firstLinkContracts,
+	} {
+		if firstLinkPrecheckError := l.firstLinkPrecheck(module, check); firstLinkPrecheckError != nil {
+			return firstLinkPrecheckError
 		}
 	}
 	return l.firstLinkRefusalWalk(module)
@@ -143,9 +158,9 @@ func (l *lowering) firstLinkRefusalWalk(module *ast.SourceFile) error {
 		pruned := false
 		// Each rule registers from its own file (refusal_rules.go); the first that refuses a node wins.
 		for _, rule := range refusalRules.rules {
-			prune, err := rule.check(l, node)
-			if err != nil {
-				stop = err
+			prune, checkError := rule.check(l, node)
+			if checkError != nil {
+				stop = checkError
 				break
 			}
 			if prune {
@@ -187,7 +202,16 @@ func (l *lowering) firstLinkRefusalWalk(module *ast.SourceFile) error {
 			// The unit trapped lies outside the statement the walk was in, so the rest of the statement went
 			// unjudged, and the statement is trapped whole.
 			if _, trapped := l.firstLinkTrappedAt(statement); !trapped {
-				l.firstLinkRecord(ir.Trap{Kind: "Gap", Reason: "the refusal walk left " + l.firstLinkUnitName(leaving) + ", which is outside this statement", Site: l.program.Where(statement), Unit: l.firstLinkUnitName(statement), Phase: "Refusal", Suspect: l.firstLinkSuspect || l.firstLinkRewriteSkipped || l.firstLinkJudgmentAbandoned}, statement)
+				l.firstLinkRecord(ir.Trap{
+					Kind: "Gap",
+					Reason: "the refusal walk left " +
+						l.firstLinkUnitName(leaving) +
+						", which is outside this statement",
+					Site:    l.program.Where(statement),
+					Unit:    l.firstLinkUnitName(statement),
+					Phase:   "Refusal",
+					Suspect: l.firstLinkSuspect || l.firstLinkRewriteSkipped || l.firstLinkJudgmentAbandoned,
+				}, statement)
 			}
 			leaving = nil
 		}

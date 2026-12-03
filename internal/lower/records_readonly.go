@@ -40,11 +40,19 @@ type readonlyDecision struct {
 // readonlyIndexType is whether t is an object whose only index signature is a readonly string one, with no
 // call or construct signature, and isn't an array, a tuple or a class instance.
 func (l *lowering) readonlyIndexType(t *checker.Type) bool {
-	if t == nil || t.Flags()&checker.TypeFlagsObject == 0 || l.isArrayType(t) || checker.IsTupleType(t) || isClassInstance(t) {
+	if t == nil ||
+		t.Flags()&checker.TypeFlagsObject == 0 ||
+		l.isArrayType(t) ||
+		checker.IsTupleType(t) ||
+		isClassInstance(t) {
 		return false
 	}
 	infos := l.checker.GetIndexInfosOfType(t)
-	return len(infos) == 1 && infos[0].KeyType().Flags() == checker.TypeFlagsString && infos[0].IsReadonly() && len(l.checker.GetSignaturesOfType(t, checker.SignatureKindCall)) == 0 && len(l.checker.GetSignaturesOfType(t, checker.SignatureKindConstruct)) == 0
+	return len(infos) == 1 &&
+		infos[0].KeyType().Flags() == checker.TypeFlagsString &&
+		infos[0].IsReadonly() &&
+		len(l.checker.GetSignaturesOfType(t, checker.SignatureKindCall)) == 0 &&
+		len(l.checker.GetSignaturesOfType(t, checker.SignatureKindConstruct)) == 0
 }
 
 // readonlyRecordType is whether t, a readonly string-index type, is held as a record: the program's first
@@ -71,8 +79,8 @@ func (l *lowering) readonlyDecisions() map[*checker.Type]readonlyDecision {
 	l.readonlyDeciding = true
 	defer func() { l.readonlyDeciding = false }()
 	decisions := map[*checker.Type]readonlyDecision{}
-	modules, err := l.moduleOrder(l.program.Files()[0])
-	if err != nil {
+	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	if moduleOrderError != nil {
 		l.readonlyKinds = decisions
 		return decisions
 	}
@@ -150,7 +158,15 @@ func (l *lowering) readonlyRecordReason(target *checker.Type, source *ast.Node) 
 		if decision.kind == readonlyRecord {
 			held = "a record"
 		}
-		return "; " + l.checker.TypeToString(member) + " is held as " + held + ", since " + l.program.Where(decision.site) + " puts a " + l.checker.TypeToString(decision.value) + " there first"
+		return "; " +
+			l.checker.TypeToString(member) +
+			" is held as " +
+			held +
+			", since " +
+			l.program.Where(decision.site) +
+			" puts a " +
+			l.checker.TypeToString(decision.value) +
+			" there first"
 	}
 	return ""
 }

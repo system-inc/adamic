@@ -69,7 +69,10 @@ func (l *lowering) numericKeyRead(property *ast.Node) (ir.Expression, error) {
 	if expression.Kind == ast.KindNumericLiteral {
 		return nil, nil
 	}
-	if member := l.enumMember(expression); member != nil && member.Parent != nil && member.Parent.Kind == ast.KindEnumDeclaration && ast.HasSyntacticModifier(member.Parent, ast.ModifierFlagsConst) {
+	if member := l.enumMember(expression); member != nil &&
+		member.Parent != nil &&
+		member.Parent.Kind == ast.KindEnumDeclaration &&
+		ast.HasSyntacticModifier(member.Parent, ast.ModifierFlagsConst) {
 		return nil, nil
 	}
 	return l.expression(expression)
@@ -103,7 +106,9 @@ func (l *lowering) numericKey(name *ast.Node) (string, bool) {
 		return "", false
 	}
 	// literalKeyName spells a negative integer too, which a read may name; a key of one keeps its stop here.
-	if value := reflect.ValueOf(key.AsLiteralType().Value()); value.Kind() != reflect.Float64 || value.Float() < 0 || value.Float() > 4294967294 {
+	if value := reflect.ValueOf(
+		key.AsLiteralType().Value(),
+	); value.Kind() != reflect.Float64 || value.Float() < 0 || value.Float() > 4294967294 {
 		return "", false
 	}
 	return literalKeyName(key)
@@ -155,11 +160,16 @@ func numericKeyBinding(literal *ast.Node) *ast.Node {
 		initializer = initializer.Parent
 	}
 	declaration := initializer.Parent
-	if declaration == nil || declaration.Kind != ast.KindVariableDeclaration || declaration.Initializer() != initializer || !ast.IsIdentifier(declaration.Name()) {
+	if declaration == nil ||
+		declaration.Kind != ast.KindVariableDeclaration ||
+		declaration.Initializer() != initializer ||
+		!ast.IsIdentifier(declaration.Name()) {
 		return nil
 	}
 	list := declaration.Parent
-	if list == nil || list.Kind != ast.KindVariableDeclarationList || list.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst {
+	if list == nil ||
+		list.Kind != ast.KindVariableDeclarationList ||
+		list.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst {
 		return nil
 	}
 	if ast.GetCombinedModifierFlags(declaration)&ast.ModifierFlagsExport != 0 {
@@ -192,8 +202,8 @@ func (l *lowering) numericKeyTableClosed(declaration *ast.Node) bool {
 // numericKeyReferencesKeyed is numericKeyTableClosed's walk: false at the first reference to symbol that
 // isn't a keyed lookup by a number.
 func (l *lowering) numericKeyReferencesKeyed(declaration *ast.Node, symbol *ast.Symbol) bool {
-	modules, err := l.moduleOrder(l.program.Files()[0])
-	if err != nil {
+	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	if moduleOrderError != nil {
 		// A program whose modules can't be ordered is one the walk can't read whole, so nothing is proven.
 		return false
 	}
@@ -204,7 +214,12 @@ func (l *lowering) numericKeyReferencesKeyed(declaration *ast.Node, symbol *ast.
 			return true
 		}
 		// tsc counts typeof table's name as an expression, not part of a type node, though nothing runs it.
-		if ast.IsIdentifier(node) && node != declaration.Name() && !ast.IsPartOfTypeNode(node) && !inTypeQuery(node) && l.numericKeyReference(node, symbol) && !l.numericKeyedLookup(node) {
+		if ast.IsIdentifier(node) &&
+			node != declaration.Name() &&
+			!ast.IsPartOfTypeNode(node) &&
+			!inTypeQuery(node) &&
+			l.numericKeyReference(node, symbol) &&
+			!l.numericKeyedLookup(node) {
 			keyed = false
 			return true
 		}
@@ -220,7 +235,9 @@ func (l *lowering) numericKeyReferencesKeyed(declaration *ast.Node, symbol *ast.
 // numericKeyReference reports whether node, an identifier, names symbol: read as a value, through a
 // shorthand property, or as an export specifier's local.
 func (l *lowering) numericKeyReference(node *ast.Node, symbol *ast.Symbol) bool {
-	if parent := node.Parent; parent != nil && parent.Kind == ast.KindExportSpecifier && l.checker.GetExportSpecifierLocalTargetSymbol(parent) == symbol {
+	if parent := node.Parent; parent != nil &&
+		parent.Kind == ast.KindExportSpecifier &&
+		l.checker.GetExportSpecifierLocalTargetSymbol(parent) == symbol {
 		return true
 	}
 	return l.valueSymbol(node) == symbol
@@ -233,10 +250,14 @@ func (l *lowering) numericKeyReference(node *ast.Node, symbol *ast.Symbol) bool 
 func (l *lowering) numericKeyedLookup(reference *ast.Node) bool {
 	object := numericKeyOuter(reference)
 	access := object.Parent
-	if access == nil || access.Kind != ast.KindElementAccessExpression || access.AsElementAccessExpression().Expression != object {
+	if access == nil ||
+		access.Kind != ast.KindElementAccessExpression ||
+		access.AsElementAccessExpression().Expression != object {
 		return false
 	}
-	for _, member := range flattenedMembers(l.checker.GetTypeAtLocation(access.AsElementAccessExpression().ArgumentExpression)) {
+	for _, member := range flattenedMembers(
+		l.checker.GetTypeAtLocation(access.AsElementAccessExpression().ArgumentExpression),
+	) {
 		if member.Flags()&checker.TypeFlagsNumberLike == 0 {
 			return false
 		}

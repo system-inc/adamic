@@ -15,11 +15,11 @@ import (
 // removed, and narrowed_number.ts lowers and goes red at clang again.
 func TestLogicalMaybeMismatchStops(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(
+	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/logical_maybe_mismatch/narrowed_number.ts"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	truth := onNode(test, path)
 	if truth.exitCode != 0 || string(truth.stdout) != "absent\n" {
@@ -31,9 +31,9 @@ func TestLogicalMaybeMismatchStops(test *testing.T) {
 			truth.stderr,
 		)
 	}
-	program, err := lowered(test, path)
+	program, loweredError := lowered(test, path)
 	want := "narrowed_number.ts:9:9: stage 0 can't lower a logical operand held as number | undefined where its result is held as boolean | undefined yet"
-	if err == nil {
+	if loweredError == nil {
 		// Built anyway, so a lost stop says what native makes of the program, clang's refusal at main.
 		got := releasedUncached(test, program)
 		test.Fatalf(
@@ -44,8 +44,8 @@ func TestLogicalMaybeMismatchStops(test *testing.T) {
 			got.stderr,
 		)
 	}
-	if !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("got %v, want a stop ending %q", err, want)
+	if !strings.HasSuffix(loweredError.Error(), want) {
+		test.Fatalf("got %v, want a stop ending %q", loweredError, want)
 	}
 }
 
@@ -62,9 +62,9 @@ func TestLogicalMaybeMismatchAgreesWithNode(test *testing.T) {
 		test.Run(filepath.Base(path), func(test *testing.T) {
 			test.Parallel()
 			loomViewsDAgrees(test, path)
-			program, err := lowered(test, repository+"/"+path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, repository+"/"+path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			_, binary := natively(test, program)
 			if report := leaks(test, program, binary); report != "" {

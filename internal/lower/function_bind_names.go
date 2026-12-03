@@ -103,7 +103,8 @@ func (l *lowering) boundNameReach() func(*ast.Node) ([]int, bool) {
 			callee := ast.SkipParentheses(call.Expression)
 			if callee.Kind == ast.KindPropertyAccessExpression && call.Arguments != nil {
 				host, member := callee.AsPropertyAccessExpression().Expression, callee.Name().Text()
-				if len(call.Arguments.Nodes) >= 2 && ((member == "defineProperty" && l.isLibraryGlobal(host, "Object")) || (member == "set" && l.isLibraryGlobal(host, "Reflect"))) {
+				if len(call.Arguments.Nodes) >= 2 && ((member == "defineProperty" &&
+					l.isLibraryGlobal(host, "Object")) || (member == "set" && l.isLibraryGlobal(host, "Reflect"))) {
 					receiver, key = call.Arguments.Nodes[0], call.Arguments.Nodes[1]
 				}
 				if member == "assign" && l.isLibraryGlobal(host, "Object") {
@@ -134,8 +135,8 @@ func (l *lowering) boundNameReach() func(*ast.Node) ([]int, bool) {
 	// holds only the roots: a defineProperty in an imported module writes the name as surely as one
 	// in the entry (Lower's must on #x909e6q, the same shape as readsStdoutHandle's on #0bxc4jh).
 	// Where moduleOrder refused, the program never lowers, and the answer fails closed.
-	modules, err := l.moduleOrder(l.entry)
-	if err != nil {
+	modules, moduleOrderError := l.moduleOrder(l.entry)
+	if moduleOrderError != nil {
 		unknown = true
 	}
 	for _, module := range modules {
@@ -149,7 +150,10 @@ func (l *lowering) boundNameReach() func(*ast.Node) ([]int, bool) {
 			return nil, false
 		}
 		entry := names[target.Name().Text()]
-		if entry == nil || entry.unreadable || l.boundMemberUnreadable(l.checker.GetTypeAtLocation(target.AsPropertyAccessExpression().Expression), target.Name().Text()) {
+		if entry == nil || entry.unreadable || l.boundMemberUnreadable(
+			l.checker.GetTypeAtLocation(target.AsPropertyAccessExpression().Expression),
+			target.Name().Text(),
+		) {
 			return nil, false
 		}
 		return entry.functions, true
@@ -176,7 +180,10 @@ func (l *lowering) boundAssignedFunction(receiver *ast.Node) ([]int, bool) {
 		return nil, false
 	}
 	assignment := access.Parent
-	if assignment == nil || assignment.Kind != ast.KindBinaryExpression || assignment.AsBinaryExpression().OperatorToken.Kind != ast.KindEqualsToken || assignment.AsBinaryExpression().Left != access {
+	if assignment == nil ||
+		assignment.Kind != ast.KindBinaryExpression ||
+		assignment.AsBinaryExpression().OperatorToken.Kind != ast.KindEqualsToken ||
+		assignment.AsBinaryExpression().Left != access {
 		return nil, false
 	}
 	written := ast.SkipParentheses(assignment.AsBinaryExpression().Right)
@@ -194,7 +201,9 @@ func (l *lowering) boundAssignedFunction(receiver *ast.Node) ([]int, bool) {
 	case ast.KindArrowFunction, ast.KindFunctionExpression:
 	case ast.KindIdentifier:
 		symbol := l.symbol(written)
-		if symbol == nil || len(symbol.Declarations) != 1 || symbol.Declarations[0].Kind != ast.KindFunctionDeclaration {
+		if symbol == nil ||
+			len(symbol.Declarations) != 1 ||
+			symbol.Declarations[0].Kind != ast.KindFunctionDeclaration {
 			return nil, false
 		}
 		target = symbol.Declarations[0]

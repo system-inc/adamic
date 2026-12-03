@@ -16,9 +16,9 @@ import (
 func TestAccessorDispatchAbsentAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/accessor_dispatch_absent"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {

@@ -60,9 +60,9 @@ const routedPerformanceMembers = "\treadonly timeOrigin: number;\n\tnow(): numbe
 // this pin once restated a flattened Performance tsc doesn't declare).
 func tscPerformanceDeclarations(test *testing.T) string {
 	test.Helper()
-	text, err := os.ReadFile("testdata/host_binding/performance_core_adapted.txt")
-	if err != nil {
-		test.Fatal(err)
+	text, readError := os.ReadFile("testdata/host_binding/performance_core_adapted.txt")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return string(text)
 }
@@ -74,9 +74,9 @@ func tscPerformanceDeclarations(test *testing.T) string {
 // registers, at `hooks.performanceTime = performance`. tscPerformanceGetter stands before it.
 func tscPerformanceHooks(test *testing.T) string {
 	test.Helper()
-	text, err := os.ReadFile("testdata/host_binding/performance_core_hooks.txt")
-	if err != nil {
-		test.Fatal(err)
+	text, readError := os.ReadFile("testdata/host_binding/performance_core_hooks.txt")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return string(text)
 }
@@ -116,13 +116,13 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 	// (a) performanceCore.ts's own declarations, as adapted, lower, and its now() is the host's:
 	// performance.now() is the model's now, the call Node's own global's lowers to.
 	test.Run("performanceCore.ts's shape", func(test *testing.T) {
-		program, err := lowerModules(test, map[string]string{
+		program, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": tscPerformanceDeclarations(test) +
 				"\nexport function now(): number {\n\treturn typeof performance === \"object\" ? performance.now() : 0;\n}\n",
 			"main.ts": routedPerformanceMain("now", "console.log(typeof now());"),
 		})
-		if err != nil {
-			test.Fatalf("want it to lower, got %v", err)
+		if lowerModulesError != nil {
+			test.Fatalf("want it to lower, got %v", lowerModulesError)
 		}
 		routed := false
 		find := func(value any) bool {
@@ -149,7 +149,7 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 			test.Fatal("the adapted text holds no read only timeOrigin")
 		}
 		source := unadapted + "\n" + routedPerformancePresent
-		_, err := lowerModules(test, map[string]string{
+		_, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": source,
 			"main.ts": routedPerformanceMain(
 				"present",
@@ -159,8 +159,8 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 		want := declarationPosition(test, source) +
 			": stage 0 can't lower the host binding performance, declared as Performance, whose field timeOrigin is writable where its model export node:perf_hooks.performance's is read only, yet"
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || !strings.HasSuffix(err.Error(), want) {
-			test.Errorf("got %v, want %s", err, want)
+		if !errors.As(lowerModulesError, &notYet) || !strings.HasSuffix(lowerModulesError.Error(), want) {
+			test.Errorf("got %v, want %s", lowerModulesError, want)
 		}
 	})
 
@@ -184,7 +184,7 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 			"the host binding performance, declared as Performance, which reaches node:perf_hooks.Performance.eventLoopUtilization of its model export node:perf_hooks.performance, a member no host registration names,"},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
-			_, err := lowerModules(test, map[string]string{
+			_, lowerModulesError := lowerModules(test, map[string]string{
 				"performanceCore.ts": routedPerformanceCore(probe.members, routedPerformancePresent),
 				"main.ts": routedPerformanceMain(
 					"present",
@@ -193,8 +193,8 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 			})
 			want := "performanceCore.ts:1:15: stage 0 can't lower " + probe.want + " yet"
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.HasSuffix(err.Error(), want) {
-				test.Errorf("got %v, want %s", err, want)
+			if !errors.As(lowerModulesError, &notYet) || !strings.HasSuffix(lowerModulesError.Error(), want) {
+				test.Errorf("got %v, want %s", lowerModulesError, want)
 			}
 		})
 	}
@@ -206,18 +206,18 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 	// can't be found and the declaration stops, failing closed (measured on Cloud at 45a05281, where every
 	// pin stopped here before main imported node:perf_hooks).
 	test.Run("no Node module in the program", func(test *testing.T) {
-		_, err := lowerModules(test, map[string]string{
+		_, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": routedPerformanceCore(routedPerformanceMembers, routedPerformancePresent),
 			"main.ts":            "import { present } from './performanceCore.ts';\nconsole.log(present() ? \"present\" : \"absent\");\n",
 		})
 		var notYet *NotYet
 		const want = "performanceCore.ts:1:15: stage 0 can't lower the host binding performance's model export node:perf_hooks.performance, which lowering can't find, yet"
-		if !errors.As(err, &notYet) || !strings.HasSuffix(err.Error(), want) {
-			test.Fatalf("got %v, want %q", err, want)
+		if !errors.As(lowerModulesError, &notYet) || !strings.HasSuffix(lowerModulesError.Error(), want) {
+			test.Fatalf("got %v, want %q", lowerModulesError, want)
 		}
 	})
 	test.Run("a later view writing now", func(test *testing.T) {
-		_, err := lowerModules(test, map[string]string{
+		_, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": routedPerformanceCore(
 				routedPerformanceMembers,
 				"export function rewrite(): void {\n\tif (typeof performance === \"object\") {\n\t\tconst time: { now: () => number } = performance;\n\t\ttime.now = (): number => 0;\n\t\tconsole.log(time.now() > 0 ? \"later\" : \"origin\");\n\t}\n}\n",
@@ -225,8 +225,8 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 			"main.ts": routedPerformanceMain("rewrite", "rewrite();"),
 		})
 		var notYet *NotYet
-		if !errors.As(err, &notYet) {
-			test.Errorf("got %v, want a not yet", err)
+		if !errors.As(lowerModulesError, &notYet) {
+			test.Errorf("got %v, want a not yet", lowerModulesError)
 		}
 	})
 
@@ -234,7 +234,7 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 	// legal read-only hop, then that seen as a writable view and now written. nodeHostObject's arm never
 	// sees Clock; what stops it is the whole-program storage check, and this pins that it does.
 	test.Run("a two-hop view writing now", func(test *testing.T) {
-		_, err := lowerModules(test, map[string]string{
+		_, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": routedPerformanceCore(
 				routedPerformanceMembers,
 				"interface Clock {\n\tnow(): number;\n}\nexport function rewrite(): void {\n\tif (typeof performance === \"object\") {\n\t\tconst clock: Clock = performance;\n\t\tconst time: { now: () => number } = clock;\n\t\ttime.now = (): number => 0;\n\t\tconsole.log(time.now() > 0 ? \"later\" : \"origin\");\n\t}\n}\n",
@@ -243,8 +243,8 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 		})
 		const want = "stage 0 can't lower writing performance host slots through a structural view yet"
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || !strings.Contains(err.Error(), want) {
-			test.Errorf("got %v, want %q", err, want)
+		if !errors.As(lowerModulesError, &notYet) || !strings.Contains(lowerModulesError.Error(), want) {
+			test.Errorf("got %v, want %q", lowerModulesError, want)
 		}
 	})
 
@@ -252,15 +252,15 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 	// never the host's. The registration feeds the view walk only; routing goes by the binding's symbol.
 	// Node prints own. Mutant m4 routes by the registered type, and this lowers a host now call.
 	test.Run("a program's own Performance literal", func(test *testing.T) {
-		program, err := lowerModules(test, map[string]string{
+		program, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": routedPerformanceCore(
 				routedPerformanceMembers,
 				"export function ownNow(): string {\n\tconst own: Performance = { timeOrigin: 0, now: (): number => 5, mark(name: string): void {}, measure(name: string, startMark?: string, endMark?: string): void {}, clearMarks(name?: string): void {}, clearMeasures(name?: string): void {} };\n\treturn own.now() === 5 ? \"own\" : \"host\";\n}\n",
 			),
 			"main.ts": routedPerformanceMain("ownNow", "console.log(ownNow());"),
 		})
-		if err != nil {
-			test.Fatalf("want it to lower, got %v", err)
+		if lowerModulesError != nil {
+			test.Fatalf("want it to lower, got %v", lowerModulesError)
 		}
 		host := false
 		find := func(value any) bool {
@@ -292,16 +292,16 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 			),
 			"main.ts": routedPerformanceMain("ownNow", "console.log(`${ownNow()}`);"),
 		} {
-			if err := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 		}
 		// Both are roots, since Program.Files holds only the roots it was given.
-		program, err := load.Load(
+		program, loadError := load.Load(
 			[]string{filepath.Join(directory, "main.ts"), filepath.Join(directory, "performanceCore.ts")},
 		)
-		if err != nil {
-			test.Fatal(err)
+		if loadError != nil {
+			test.Fatal(loadError)
 		}
 		var core *ast.SourceFile
 		for _, file := range program.Files() {
@@ -359,7 +359,7 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 	// names and types, so no road reaches nodeHostObject's arm today, and m1 is an equivalent mutant (see
 	// the top of this file). The arm stays as defense for the day a rule ahead of it changes.
 	test.Run("a later view reaching an unregistered member", func(test *testing.T) {
-		_, err := lowerModules(test, map[string]string{
+		_, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": routedPerformanceCore(
 				routedPerformanceMembers,
 				"export function view(): void {\n\tif (typeof performance === \"object\") {\n\t\tconst time: { now(): number; eventLoopUtilization?: () => number } = performance;\n\t\tconsole.log(time.now() > 0 ? \"later\" : \"origin\");\n\t}\n}\n",
@@ -368,8 +368,8 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 		})
 		const want = "performanceCore.ts:12:72: Adamic 0.1 refuses optional property eventLoopUtilization in { now(): number; eventLoopUtilization?: () => number; } absent from structural"
 		var refused *Refused
-		if !errors.As(err, &refused) || !strings.Contains(err.Error(), want) {
-			test.Errorf("got %v, want the hiding rule's refusal %q", err, want)
+		if !errors.As(lowerModulesError, &refused) || !strings.Contains(lowerModulesError.Error(), want) {
+			test.Errorf("got %v, want the hiding rule's refusal %q", lowerModulesError, want)
 		}
 	})
 }

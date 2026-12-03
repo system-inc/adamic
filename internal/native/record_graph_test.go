@@ -222,10 +222,10 @@ func recordGraphExecute(test *testing.T, binary, mode string) recordGraphRun {
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1")
 	var stdout, stderr strings.Builder
 	command.Stdout, command.Stderr = &stdout, &stderr
-	err := command.Run()
+	runError := command.Run()
 	// A binary that never ran says nothing about its row, and must not read as a red one.
 	if command.ProcessState == nil {
-		test.Fatalf("%s %s didn't run: %v", filepath.Base(binary), mode, err)
+		test.Fatalf("%s %s didn't run: %v", filepath.Base(binary), mode, runError)
 	}
 	return recordGraphRun{stdout.String(), stderr.String(), command.ProcessState.ExitCode()}
 }
@@ -248,9 +248,9 @@ func recordGraphRed(mode recordGraphMode, counted bool, run recordGraphRun) stri
 	}
 	var values [3]int
 	for index, group := range []int{1, 2, 3} {
-		value, err := strconv.Atoi(counts[group])
-		if err != nil {
-			return fmt.Sprintf("unreadable counts: %v", err)
+		value, parseError := strconv.Atoi(counts[group])
+		if parseError != nil {
+			return fmt.Sprintf("unreadable counts: %v", parseError)
 		}
 		values[index] = value
 	}
@@ -265,9 +265,9 @@ func recordGraphRed(mode recordGraphMode, counted bool, run recordGraphRun) stri
 	}
 	var died []int
 	for _, report := range recordGraphReport.FindAllStringSubmatch(run.stderr, -1) {
-		members, err := strconv.Atoi(report[1])
-		if err != nil {
-			return fmt.Sprintf("unreadable region report: %v", err)
+		members, parseError := strconv.Atoi(report[1])
+		if parseError != nil {
+			return fmt.Sprintf("unreadable region report: %v", parseError)
 		}
 		died = append(died, members)
 	}
@@ -279,13 +279,13 @@ func recordGraphRed(mode recordGraphMode, counted bool, run recordGraphRun) stri
 		if birth == nil {
 			return "no birth line"
 		}
-		made, err := strconv.Atoi(birth[1])
-		if err != nil {
-			return fmt.Sprintf("unreadable birth line: %v", err)
+		made, parseError := strconv.Atoi(birth[1])
+		if parseError != nil {
+			return fmt.Sprintf("unreadable birth line: %v", parseError)
 		}
-		merged, err := strconv.Atoi(birth[2])
-		if err != nil {
-			return fmt.Sprintf("unreadable birth line: %v", err)
+		merged, parseError := strconv.Atoi(birth[2])
+		if parseError != nil {
+			return fmt.Sprintf("unreadable birth line: %v", parseError)
 		}
 		if made-merged != 1 {
 			return fmt.Sprintf(
@@ -301,9 +301,9 @@ func recordGraphRed(mode recordGraphMode, counted bool, run recordGraphRun) stri
 		if moves == nil {
 			return "no moves line"
 		}
-		moved, err := strconv.Atoi(moves[1])
-		if err != nil {
-			return fmt.Sprintf("unreadable moves line: %v", err)
+		moved, parseError := strconv.Atoi(moves[1])
+		if parseError != nil {
+			return fmt.Sprintf("unreadable moves line: %v", parseError)
 		}
 		if moved != 0 {
 			return fmt.Sprintf("making and freeing a graph record moved %d values into graph storage, want 0", moved)
@@ -315,12 +315,16 @@ func recordGraphRed(mode recordGraphMode, counted bool, run recordGraphRun) stri
 func TestRecordGraph(test *testing.T) {
 	test.Parallel()
 	sanitized := filepath.Join(test.TempDir(), "sanitized")
-	if err := Build(recordGraphHarness, sanitized, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(recordGraphHarness, sanitized, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	counted := filepath.Join(test.TempDir(), "counted")
-	if err := Build(recordGraphHarness, counted, native_runtime.Options{Sanitize: true, Count: true}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(
+		recordGraphHarness,
+		counted,
+		native_runtime.Options{Sanitize: true, Count: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	for _, mode := range recordGraphModes {
 		test.Run(mode.name, func(test *testing.T) {
@@ -408,9 +412,9 @@ func recordGraphMutants(test *testing.T) string {
 		Toolchain: []string{buildcache.CompilerReport("clang")},
 	}
 	return buildcache.Product(test, inputs, func(directory string) error {
-		files, err := native_runtime.ReadRuntime(native_runtime.Sources, "c")
-		if err != nil {
-			return err
+		files, readRuntimeError := native_runtime.ReadRuntime(native_runtime.Sources, "c")
+		if readRuntimeError != nil {
+			return readRuntimeError
 		}
 		var sources []string
 		for _, file := range files {
@@ -418,9 +422,9 @@ func recordGraphMutants(test *testing.T) string {
 				sources = append(sources, file.Name)
 			}
 		}
-		scratch, err := os.MkdirTemp("", "adamic-record-graph-mutants-")
-		if err != nil {
-			return err
+		scratch, temporaryDirectoryError := os.MkdirTemp("", "adamic-record-graph-mutants-")
+		if temporaryDirectoryError != nil {
+			return temporaryDirectoryError
 		}
 		defer os.RemoveAll(scratch)
 		compile := func(within, source string) error {
@@ -431,34 +435,45 @@ func recordGraphMutants(test *testing.T) string {
 				"-o",
 				strings.TrimSuffix(source, ".c")+".o",
 			)
-			if output, err := runtimeMutantClang(within, arguments...).CombinedOutput(); err != nil {
-				return fmt.Errorf("compiling runtime %s: %w\n%s", source, err, output)
+			if output, combinedOutputError := runtimeMutantClang(
+				within,
+				arguments...,
+			).CombinedOutput(); combinedOutputError != nil {
+				return fmt.Errorf("compiling runtime %s: %w\n%s", source, combinedOutputError, output)
 			}
 			return nil
 		}
 		write := func(within string, files []native_runtime.RuntimeFile) error {
-			if err := os.MkdirAll(within, 0o755); err != nil {
-				return err
+			if createDirectoryError := os.MkdirAll(within, 0o755); createDirectoryError != nil {
+				return createDirectoryError
 			}
 			for _, file := range files {
-				if err := os.WriteFile(filepath.Join(within, file.Name), file.Contents, 0o644); err != nil {
-					return err
+				if writeError := os.WriteFile(
+					filepath.Join(within, file.Name),
+					file.Contents,
+					0o644,
+				); writeError != nil {
+					return writeError
 				}
 			}
 			return nil
 		}
 		unchanged := filepath.Join(scratch, "runtime")
-		if err := write(unchanged, files); err != nil {
-			return err
+		if writeError := write(unchanged, files); writeError != nil {
+			return writeError
 		}
-		if err := eachInParallel(
+		if eachInParallelError := eachInParallel(
 			len(sources),
 			func(index int) error { return compile(unchanged, sources[index]) },
-		); err != nil {
-			return err
+		); eachInParallelError != nil {
+			return eachInParallelError
 		}
-		if err := os.WriteFile(filepath.Join(scratch, "main.c"), []byte(recordGraphHarness), 0o644); err != nil {
-			return err
+		if writeError := os.WriteFile(
+			filepath.Join(scratch, "main.c"),
+			[]byte(recordGraphHarness),
+			0o644,
+		); writeError != nil {
+			return writeError
 		}
 		return eachInParallel(len(recordGraphMutations), func(index int) error {
 			mutant := recordGraphMutations[index]
@@ -480,11 +495,11 @@ func recordGraphMutants(test *testing.T) string {
 				}
 			}
 			within := filepath.Join(scratch, "mutant-"+strconv.Itoa(index))
-			if err := write(within, changed); err != nil {
-				return err
+			if writeError := write(within, changed); writeError != nil {
+				return writeError
 			}
-			if err := compile(within, "record.c"); err != nil {
-				return fmt.Errorf("mutant %s: %w", mutant.name, err)
+			if compileError := compile(within, "record.c"); compileError != nil {
+				return fmt.Errorf("mutant %s: %w", mutant.name, compileError)
 			}
 			arguments := append(
 				append(slices.Clone(flags), native_runtime.PrefixMaps(scratch, "/adamic-build")...),
@@ -503,8 +518,11 @@ func recordGraphMutants(test *testing.T) string {
 				}
 			}
 			arguments = append(arguments, "-lm")
-			if output, err := runtimeMutantClang(scratch, arguments...).CombinedOutput(); err != nil {
-				return fmt.Errorf("mutant %s must compile: %w\n%s", mutant.name, err, output)
+			if output, combinedOutputError := runtimeMutantClang(
+				scratch,
+				arguments...,
+			).CombinedOutput(); combinedOutputError != nil {
+				return fmt.Errorf("mutant %s must compile: %w\n%s", mutant.name, combinedOutputError, output)
 			}
 			return nil
 		})
@@ -519,9 +537,9 @@ func TestProduct_RecordGraphMutants(test *testing.T) {
 
 func TestRecordGraphMutants(test *testing.T) {
 	test.Parallel()
-	source, err := native_runtime.Sources.ReadFile("c/record.c")
-	if err != nil {
-		test.Fatal(err)
+	source, readFileError := native_runtime.Sources.ReadFile("c/record.c")
+	if readFileError != nil {
+		test.Fatal(readFileError)
 	}
 	product := recordGraphMutants(test)
 	for _, mutant := range recordGraphMutations {

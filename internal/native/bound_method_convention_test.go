@@ -58,12 +58,15 @@ int main(void) {
 	)
 	arguments = append(arguments, objects...)
 	arguments = append(arguments, "-lm")
-	if output, err := toolchain.Command(wasiCompiler(), arguments...).CombinedOutput(); err != nil {
-		test.Fatalf("WASI link: %v\n%s", err, output)
+	if output, combinedOutputError := toolchain.Command(
+		wasiCompiler(),
+		arguments...,
+	).CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("WASI link: %v\n%s", combinedOutputError, output)
 	}
-	repository, err := filepath.Abs("../..")
-	if err != nil {
-		test.Fatal(err)
+	repository, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	actual := observeWASI(
 		test,
@@ -89,13 +92,13 @@ func TestWASICountedBoundMethodConvention(test *testing.T) {
 	if os.Getenv("ADAMIC_TEST_WASI") != "1" {
 		test.Skip("set ADAMIC_TEST_WASI=1")
 	}
-	checked, err := load.Load([]string{filepath.Join("testdata", "bound_counted_method.a")})
-	if err != nil {
-		test.Fatal(err)
+	checked, loadError := load.Load([]string{filepath.Join("testdata", "bound_counted_method.a")})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.Lower(context.Background(), checked)
-	if err != nil {
-		test.Fatal(err)
+	program, lowerError := lower.Lower(context.Background(), checked)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
 	counted := false
 	for index, function := range program.Functions {
@@ -111,9 +114,9 @@ func TestWASICountedBoundMethodConvention(test *testing.T) {
 	}
 	code := C(program)
 	const expected = "number:7\nboolean:false\n"
-	repository, err := filepath.Abs("../..")
-	if err != nil {
-		test.Fatal(err)
+	repository, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	truth := observeWASI(
 		test,
@@ -127,22 +130,22 @@ func TestWASICountedBoundMethodConvention(test *testing.T) {
 		test.Fatalf("source Node: exit=%d stdout=%q stderr=%q", truth.exit, truth.stdout, truth.stderr)
 	}
 	binary := filepath.Join(test.TempDir(), "native")
-	if err := Build(code, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	actual := observeWASI(test, repository, binary)
 	if actual.exit != 0 || string(actual.stdout) != expected || len(actual.stderr) != 0 {
 		test.Fatalf("native bound method: exit=%d stdout=%q stderr=%q", actual.exit, actual.stdout, actual.stderr)
 	}
 	options := native_runtime.Options{Target: "wasm32-wasi"}
-	library, err := native_runtime.RuntimeLibraryForSource("", code, options)
-	if err != nil {
-		test.Fatal(err)
+	library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource("", code, options)
+	if runtimeLibraryForSourceError != nil {
+		test.Fatal(runtimeLibraryForSourceError)
 	}
 	directory := filepath.Dir(library)
-	closure, err := os.ReadFile(filepath.Join(directory, "closure.c"))
-	if err != nil {
-		test.Fatal(err)
+	closure, readError := os.ReadFile(filepath.Join(directory, "closure.c"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	// The counted arm, with #1k4z29h's null-code invariant ahead of its call: the mutant drops the arm whole.
 	const dispatch = "  if (self->bound_method_storage.counted) {\n   if (self->bound_method_storage.counted_code == NULL) adamic_invariant(\"a bound method has no code to call\");\n   return self->bound_method_storage.counted_code(self->cells[1]->value.reference, arguments, argument_count);\n  }\n"
@@ -160,14 +163,14 @@ func TestWASICountedBoundMethodConvention(test *testing.T) {
 			scratch := test.TempDir()
 			// Cached headers stamp the archive's features before their include guard.
 			// Copy them together so a nested include cannot turn the convention back on.
-			headers, err := filepath.Glob(filepath.Join(directory, "*.h"))
-			if err != nil {
-				test.Fatal(err)
+			headers, globError := filepath.Glob(filepath.Join(directory, "*.h"))
+			if globError != nil {
+				test.Fatal(globError)
 			}
 			for _, header := range headers {
-				contents, err := os.ReadFile(header)
-				if err != nil {
-					test.Fatal(err)
+				contents, readError := os.ReadFile(header)
+				if readError != nil {
+					test.Fatal(readError)
 				}
 				clean := strings.ReplaceAll(string(contents), "#define ADAMIC_CLOSURE_CONVENTION 1\n", "")
 				writeWASIFile(test, filepath.Join(scratch, filepath.Base(header)), clean)
@@ -177,8 +180,11 @@ func TestWASICountedBoundMethodConvention(test *testing.T) {
 			writeWASIFile(test, plain, runtimeSource)
 			flags := append(wasiFlags(os.Getenv("WASI_SYSROOT")), native_runtime.FeatureFlags(code)...)
 			flags = append(flags, "-UADAMIC_CLOSURE_CONVENTION", "-I", scratch, "-c", plain, "-o", object)
-			if output, err := toolchain.Command(wasiCompiler(), flags...).CombinedOutput(); err != nil {
-				test.Fatalf("plain runtime compile: %v\n%s", err, output)
+			if output, combinedOutputError := toolchain.Command(
+				wasiCompiler(),
+				flags...,
+			).CombinedOutput(); combinedOutputError != nil {
+				test.Fatalf("plain runtime compile: %v\n%s", combinedOutputError, output)
 			}
 			source, module := filepath.Join(scratch, "main.c"), filepath.Join(scratch, "main.wasm")
 			writeWASIFile(test, source, code)
@@ -194,8 +200,11 @@ func TestWASICountedBoundMethodConvention(test *testing.T) {
 				"-o",
 				module,
 			)
-			if output, err := toolchain.Command(wasiCompiler(), arguments...).CombinedOutput(); err != nil {
-				test.Fatalf("WASI link: %v\n%s", err, output)
+			if output, combinedOutputError := toolchain.Command(
+				wasiCompiler(),
+				arguments...,
+			).CombinedOutput(); combinedOutputError != nil {
+				test.Fatalf("WASI link: %v\n%s", combinedOutputError, output)
 			}
 			actual := observeWASI(
 				test,

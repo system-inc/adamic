@@ -18,9 +18,12 @@ func TestLatentPrepassesDiscardedMutant(test *testing.T) {
 	if mutant == source {
 		test.Fatal("mutant did not discard collectViewedElements error")
 	}
-	methods, err := latentErrorPrepasses("../../..", latentPrepassRead(test, "../../../internal/lower/lower.go"))
-	if err != nil {
-		test.Fatal(err)
+	methods, latentErrorPrepassesError := latentErrorPrepasses(
+		"../../..",
+		latentPrepassRead(test, "../../../internal/lower/lower.go"),
+	)
+	if latentErrorPrepassesError != nil {
+		test.Fatal(latentErrorPrepassesError)
 	}
 	gaps := latentDiscardedPrepassErrors(methods, map[string]string{path: mutant})
 	if !strings.Contains(strings.Join(gaps, "\n"), path+": production prepass collectViewedElements error discarded") {

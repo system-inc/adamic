@@ -129,7 +129,9 @@ func (l *lowering) walkViewedElements(modules []*ast.SourceFile) error {
 		ok, leave := nesting.enter(target)
 		defer leave()
 		if !ok {
-			stop = l.notYet(site, "a view of a type that reaches "+l.checker.TypeToString(target)+", which instantiates itself deeper at each step, so no walk over it ends")
+			stop = l.notYet(site, "a view of a type that reaches "+
+				l.checker.TypeToString(target)+
+				", which instantiates itself deeper at each step, so no walk over it ends")
 			return
 		}
 		switch {
@@ -150,7 +152,8 @@ func (l *lowering) walkViewedElements(modules []*ast.SourceFile) error {
 				key.viewed[element] = true
 				key.order = append(key.order, element)
 			}
-			if element.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 || l.mentionsTypeParameter(element, map[*checker.Type]bool{}) {
+			if element.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 ||
+				l.mentionsTypeParameter(element, map[*checker.Type]bool{}) {
 				key.every = true
 			}
 			hold(element, false)
@@ -159,7 +162,10 @@ func (l *lowering) walkViewedElements(modules []*ast.SourceFile) error {
 				hold(element, false)
 			}
 		case target.Flags()&checker.TypeFlagsObject != 0:
-			signatures := append(append([]*checker.Signature{}, l.checker.GetSignaturesOfType(target, checker.SignatureKindCall)...), l.checker.GetSignaturesOfType(target, checker.SignatureKindConstruct)...)
+			signatures := append(
+				append([]*checker.Signature{}, l.checker.GetSignaturesOfType(target, checker.SignatureKindCall)...),
+				l.checker.GetSignaturesOfType(target, checker.SignatureKindConstruct)...,
+			)
 			if len(signatures) != 0 {
 				// A callable's contract is a leaf, but a callable union arm's holds its parameters
 				// and result (view_unions_callable_members.go).
@@ -218,7 +224,10 @@ func (l *lowering) walkViewedElements(modules []*ast.SourceFile) error {
 // isn't assignable to Identifier.
 func (l *lowering) elementKeyed(element *checker.Type) bool {
 	key := l.elementKey
-	if key == nil || key.every || element.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 || l.mentionsTypeParameter(element, map[*checker.Type]bool{}) {
+	if key == nil ||
+		key.every ||
+		element.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 ||
+		l.mentionsTypeParameter(element, map[*checker.Type]bool{}) {
 		return true
 	}
 	if related, known := key.related[element]; known {
@@ -238,8 +247,11 @@ func (l *lowering) elementKeyed(element *checker.Type) bool {
 func (l *lowering) viewArrayElementCheck(node, source *ast.Node) (*ir.ViewElementCheck, error) {
 	// Road B's keyed reads first (overload_certificate_visit_nodes_reads.go): checked wherever they're
 	// lowered, by their element type, never by what the array reaches.
-	if check, err := l.overloadGuardedElementCheck(node, source); err != nil || check != nil {
-		return check, err
+	if check, overloadGuardedElementCheckError := l.overloadGuardedElementCheck(
+		node,
+		source,
+	); overloadGuardedElementCheckError != nil || check != nil {
+		return check, overloadGuardedElementCheckError
 	}
 	target := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(source)))
 	element := l.viewArrayElementType(target)
@@ -249,7 +261,11 @@ func (l *lowering) viewArrayElementCheck(node, source *ast.Node) (*ir.ViewElemen
 	element = l.concrete(element)
 	if element.Flags()&checker.TypeFlagsUnknown != 0 {
 		// An erased element needs a storage-aware read even when no checked view reaches it.
-		return &ir.ViewElementCheck{Where: l.program.Where(node), View: elementReadView(node, source), ViewType: "unknown"}, nil
+		return &ir.ViewElementCheck{
+			Where:    l.program.Where(node),
+			View:     elementReadView(node, source),
+			ViewType: "unknown",
+		}, nil
 	}
 	// The key is the element type, mutable array or readonly: filter, map and slice hand a viewed readonly
 	// array's own elements to a new mutable array, so a mutable array can hold viewed elements too (Lower's seam 1
@@ -259,22 +275,28 @@ func (l *lowering) viewArrayElementCheck(node, source *ast.Node) (*ir.ViewElemen
 		// No view holds an array, so nothing can demand a check, whatever the element type.
 		return nil, nil
 	}
-	check := &ir.ViewElementCheck{Where: l.program.Where(node), View: elementReadView(node, source), ViewType: l.checker.TypeToString(element)}
+	check := &ir.ViewElementCheck{
+		Where:    l.program.Where(node),
+		View:     elementReadView(node, source),
+		ViewType: l.checker.TypeToString(element),
+	}
 	if !l.elementKeyed(element) {
 		// An unrelated read is marked, so checkViewArrays reads it raw rather than stopping it as unchecked.
 		check.Unrelated = true
 		return check, nil
 	}
 	start, getters := len(l.result.ViewContracts), len(l.contractGetters)
-	id, err := l.viewContract(node, element)
+	id, viewContractError := l.viewContract(node, element)
 	// Recursive builders can discard an unavailable union arm. Do not retain
 	// producer targets whose reserved rows were discarded or reused by that build.
 	for candidate, target := range l.untaggedCallableTargets {
-		if int(candidate) > start && (int(candidate) > len(l.result.ViewContracts) || l.result.ViewContractTypes[int(target.Id())] != candidate || l.result.ViewContracts[candidate-1].Kind != ir.ViewCallable) {
+		if int(candidate) > start && (int(candidate) > len(l.result.ViewContracts) ||
+			l.result.ViewContractTypes[int(target.Id())] != candidate ||
+			l.result.ViewContracts[candidate-1].Kind != ir.ViewCallable) {
 			delete(l.untaggedCallableTargets, candidate)
 		}
 	}
-	if err != nil {
+	if viewContractError != nil {
 		// A tentative annotation must not stop an ordinary, unviewed array read.
 		// Missing annotations fail closed later if the operand reaches a view.
 		l.result.ViewContracts = l.result.ViewContracts[:start]
@@ -289,25 +311,38 @@ func (l *lowering) viewArrayElementCheck(node, source *ast.Node) (*ir.ViewElemen
 				delete(l.untaggedCallableTargets, id)
 			}
 		}
-		switch err.(type) {
+		switch viewContractError.(type) {
 		case *NotYet, *Refused:
 			return nil, nil
 		}
-		return nil, err
+		return nil, viewContractError
 	}
 	check.Contract = id
 	return check, nil
 }
 
 func (l *lowering) viewArrayIndex(node, source *ast.Node, read ir.ArrayIndex) (ir.Expression, error) {
-	check, err := l.viewArrayElementCheck(node, source)
-	if err == nil && check == nil {
+	check, viewArrayElementCheckError := l.viewArrayElementCheck(node, source)
+	if viewArrayElementCheckError == nil && check == nil {
 		l.recordViewArrayUse(node, read.Array, "index")
 	}
-	if err != nil || check == nil {
-		return read, err
+	if viewArrayElementCheckError != nil || check == nil {
+		return read, viewArrayElementCheckError
 	}
-	return ir.ViewElement{Array: read.Array, Index: read.Index, Relative: read.Relative, Contract: check.Contract, Where: check.Where, View: check.View, ViewType: check.ViewType, Of: read.Type(), Element: read.Element, Unrelated: check.Unrelated, Optional: read.Optional, Certified: check.Certified}, nil
+	return ir.ViewElement{
+		Array:     read.Array,
+		Index:     read.Index,
+		Relative:  read.Relative,
+		Contract:  check.Contract,
+		Where:     check.Where,
+		View:      check.View,
+		ViewType:  check.ViewType,
+		Of:        read.Type(),
+		Element:   read.Element,
+		Unrelated: check.Unrelated,
+		Optional:  read.Optional,
+		Certified: check.Certified,
+	}, nil
 }
 
 func elementContractCheckable(program *ir.Program, id ir.ViewContractID, seen map[ir.ViewContractID]bool) bool {
@@ -322,7 +357,9 @@ func elementContractCheckable(program *ir.Program, id ir.ViewContractID, seen ma
 	if contract.Kind == ir.ViewUnknown && contract.Unsupported == "unknown" {
 		return true
 	}
-	if contract.Unsupported != "" && !(contract.Kind == ir.ViewArray && contract.ArrayReadonly) && contract.Unsupported != "untagged object union" {
+	if contract.Unsupported != "" &&
+		!(contract.Kind == ir.ViewArray && contract.ArrayReadonly) &&
+		contract.Unsupported != "untagged object union" {
 		return false
 	}
 	switch contract.Kind {
@@ -381,7 +418,10 @@ func (l *lowering) checkViewArrays() error {
 	// Callable producers become known after descriptor construction. Retire an
 	// array's provisional stop once its element row is ready for checked loads.
 	for i, contract := range program.ViewContracts {
-		if contract.Kind == ir.ViewArray && contract.ArrayReadonly && contract.Unsupported == "array element contract" && elementContractCheckable(program, contract.Element, map[ir.ViewContractID]bool{}) {
+		if contract.Kind == ir.ViewArray &&
+			contract.ArrayReadonly &&
+			contract.Unsupported == "array element contract" &&
+			elementContractCheckable(program, contract.Element, map[ir.ViewContractID]bool{}) {
 			program.ViewContracts[i].Unsupported = ""
 		}
 	}
@@ -506,7 +546,10 @@ func (l *lowering) checkViewArrays() error {
 	var refused error
 	stop := func(where, member string) {
 		if refused == nil {
-			refused = &NotYet{Where: where, What: "a checked view's array read through " + member + " (not checked yet)"}
+			refused = &NotYet{
+				Where: where,
+				What:  "a checked view's array read through " + member + " (not checked yet)",
+			}
 		}
 	}
 	for _, cast := range program.ViewArrayCasts {
@@ -545,14 +588,21 @@ func (l *lowering) checkViewArrays() error {
 				// A NodeArray tuple position's read is checked whatever the array reaches (nodeArrayTupleRead),
 				// and so is road B's keyed read (overloadGuardedElementCheck), so only a contract no load can
 				// check, or storage that can't tell its nullish values apart, stops it.
-				if program.ViewLegacyNullArrays || !elementContractCheckable(program, value.Contract, map[ir.ViewContractID]bool{}) {
+				if program.ViewLegacyNullArrays ||
+					!elementContractCheckable(program, value.Contract, map[ir.ViewContractID]bool{}) {
 					stop(value.Where, road.member)
 				}
 				return node
 			}
 			element = value
 			array = value.Array
-			check = &ir.ViewElementCheck{Contract: value.Contract, Where: value.Where, View: value.View, ViewType: value.ViewType, Unrelated: value.Unrelated}
+			check = &ir.ViewElementCheck{
+				Contract:  value.Contract,
+				Where:     value.Where,
+				View:      value.View,
+				ViewType:  value.ViewType,
+				Unrelated: value.Unrelated,
+			}
 		case ir.ArrayPush:
 			array = value.Array
 		case ir.ArrayIndex:
@@ -573,7 +623,11 @@ func (l *lowering) checkViewArrays() error {
 		case ir.ForOf:
 			if value.Iterable.Type() == ir.Array {
 				array = value.Iterable
-				element = ir.ArrayIndex{Array: value.Iterable, Index: ir.NumberConstant{Value: -1}, Element: value.Element}
+				element = ir.ArrayIndex{
+					Array:   value.Iterable,
+					Index:   ir.NumberConstant{Value: -1},
+					Element: value.Element,
+				}
 				check = value.ElementCheck
 				if value.Pattern != nil {
 					road.handout = false
@@ -613,7 +667,8 @@ func (l *lowering) checkViewArrays() error {
 			if value.Method == "values" || value.Method == "entries" {
 				for _, arg := range value.Arguments {
 					if arg.Type() == ir.Array && demanded(arg) {
-						// Only an array let through the earlier Object.values/entries refusal reaches this stop; today none is.
+						// Only an array let through the earlier Object.values/entries refusal reaches this stop; today
+						// none is.
 						stop(program.Source, "Object."+value.Method)
 					}
 				}
@@ -647,7 +702,8 @@ func (l *lowering) checkViewArrays() error {
 		}
 		if check != nil && check.Certified {
 			// Road B's keyed handout is checked whatever the array reaches, as a Certified index read is above.
-			if program.ViewLegacyNullArrays || !elementContractCheckable(program, check.Contract, map[ir.ViewContractID]bool{}) {
+			if program.ViewLegacyNullArrays ||
+				!elementContractCheckable(program, check.Contract, map[ir.ViewContractID]bool{}) {
 				stop(check.Where, road.member)
 			}
 			return node
@@ -674,7 +730,13 @@ func (l *lowering) checkViewArrays() error {
 			}
 			switch value := node.(type) {
 			case ir.ViewElement:
-				return ir.ArrayIndex{Array: value.Array, Index: value.Index, Element: value.Element, Relative: value.Relative, Optional: value.Optional}
+				return ir.ArrayIndex{
+					Array:    value.Array,
+					Index:    value.Index,
+					Element:  value.Element,
+					Relative: value.Relative,
+					Optional: value.Optional,
+				}
 			case ir.ArrayVisit:
 				value.ElementCheck = nil
 				return value
@@ -691,7 +753,10 @@ func (l *lowering) checkViewArrays() error {
 		}
 		if check != nil && program.ViewLegacyNullArrays && (needed || check.Contract == 0) {
 			if refused == nil {
-				refused = &NotYet{Where: check.Where, What: "an array element read in a program with legacy nullable-pointer storage"}
+				refused = &NotYet{
+					Where: check.Where,
+					What:  "an array element read in a program with legacy nullable-pointer storage",
+				}
 			}
 		}
 		if needed && !road.handout && !road.noElement {
@@ -700,7 +765,10 @@ func (l *lowering) checkViewArrays() error {
 		if needed && road.handout && check == nil {
 			stop(program.Source, road.member)
 		}
-		if check != nil && needed && check.Contract != 0 && !elementContractCheckable(program, check.Contract, map[ir.ViewContractID]bool{}) {
+		if check != nil &&
+			needed &&
+			check.Contract != 0 &&
+			!elementContractCheckable(program, check.Contract, map[ir.ViewContractID]bool{}) {
 			stop(check.Where, road.member)
 		}
 		// Unknown elements admit anything, but still need a storage-aware load
@@ -709,7 +777,13 @@ func (l *lowering) checkViewArrays() error {
 			switch value := node.(type) {
 			case ir.ViewElement:
 				// The read put back as it was lowered, with the array's own element representation.
-				return ir.ArrayIndex{Array: value.Array, Index: value.Index, Element: value.Element, Relative: value.Relative, Optional: value.Optional}
+				return ir.ArrayIndex{
+					Array:    value.Array,
+					Index:    value.Index,
+					Element:  value.Element,
+					Relative: value.Relative,
+					Optional: value.Optional,
+				}
 			case ir.ArrayVisit:
 				value.ElementCheck = nil
 				return value
@@ -768,11 +842,17 @@ func (l *lowering) checkViewArrays() error {
 }
 
 func (l *lowering) recordViewArrayUse(node *ast.Node, array ir.Expression, member string) {
-	l.result.ViewArrayUses = append(l.result.ViewArrayUses, ir.ViewArrayUse{Array: array, Member: member, Where: l.program.Where(node)})
+	l.result.ViewArrayUses = append(
+		l.result.ViewArrayUses,
+		ir.ViewArrayUse{Array: array, Member: member, Where: l.program.Where(node)},
+	)
 }
 
 func (l *lowering) recordWholeViewArrayUse(node *ast.Node, array ir.Expression) {
-	l.result.ViewArrayUses = append(l.result.ViewArrayUses, ir.ViewArrayUse{Array: array, Member: "JSON.stringify", Where: l.program.Where(node), Whole: true})
+	l.result.ViewArrayUses = append(
+		l.result.ViewArrayUses,
+		ir.ViewArrayUse{Array: array, Member: "JSON.stringify", Where: l.program.Where(node), Whole: true},
+	)
 }
 
 // The static checker type is instantiated before this boundary, never keyed by
@@ -780,13 +860,18 @@ func (l *lowering) recordWholeViewArrayUse(node *ast.Node, array ir.Expression) 
 
 func (l *lowering) cast(node *ast.Node) (ir.Expression, error) {
 	start := len(l.result.ViewOrigins)
-	value, err := l.castValue(node)
-	if err != nil {
-		return nil, err
+	value, castValueError := l.castValue(node)
+	if castValueError != nil {
+		return nil, castValueError
 	}
 	target := l.concrete(l.checker.GetTypeAtLocation(node))
 	if l.viewMakesArrayWritable(target, map[*checker.Type]bool{}) {
-		l.result.ViewArrayCasts = append(l.result.ViewArrayCasts, ir.ViewArrayCast{Value: value, Where: l.program.Where(node), OriginStart: start, OriginEnd: len(l.result.ViewOrigins)})
+		l.result.ViewArrayCasts = append(l.result.ViewArrayCasts, ir.ViewArrayCast{
+			Value:       value,
+			Where:       l.program.Where(node),
+			OriginStart: start,
+			OriginEnd:   len(l.result.ViewOrigins),
+		})
 	}
 	return value, nil
 }
@@ -848,7 +933,8 @@ func (l *lowering) erasedWritableViewCast(node *ast.Node) error {
 		return nil
 	}
 	source := l.concrete(l.checker.GetTypeAtLocation(node.AsAsExpression().Expression))
-	if source.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsNonPrimitive) != 0 || l.isLibraryType(source, "ReadonlyArray") {
+	if source.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsNonPrimitive) != 0 ||
+		l.isLibraryType(source, "ReadonlyArray") {
 		return l.notYet(node, "a cast that makes a viewed readonly array writable")
 	}
 	return nil
@@ -867,8 +953,8 @@ func (l *lowering) noteViewArrayStorage(node *ast.Node, value ir.Expression) err
 	}
 	element := l.concrete(l.elementTypeOfArray(target))
 	if element.Flags()&checker.TypeFlagsUnknown != 0 {
-		if err := l.unknownArrayMutation(node); err != nil {
-			return err
+		if unknownArrayMutationError := l.unknownArrayMutation(node); unknownArrayMutationError != nil {
+			return unknownArrayMutationError
 		}
 	}
 	if literal, ok := value.(ir.ArrayLiteral); ok && literal.Element == ir.Union {
@@ -888,7 +974,9 @@ func (l *lowering) noteViewArrayStorage(node *ast.Node, value ir.Expression) err
 func (l *lowering) unknownArrayMutation(node *ast.Node) error {
 	source := node
 	parent := node.Parent
-	for parent != nil && (parent.Kind == ast.KindParenthesizedExpression || parent.Kind == ast.KindNonNullExpression || parent.Kind == ast.KindSatisfiesExpression) {
+	for parent != nil && (parent.Kind == ast.KindParenthesizedExpression ||
+		parent.Kind == ast.KindNonNullExpression ||
+		parent.Kind == ast.KindSatisfiesExpression) {
 		source, parent = parent, parent.Parent
 	}
 	if parent == nil {
@@ -899,8 +987,13 @@ func (l *lowering) unknownArrayMutation(node *ast.Node) error {
 	}
 	if parent.Kind == ast.KindCallExpression {
 		callee := ast.SkipParentheses(parent.AsCallExpression().Expression)
-		if callee.Kind == ast.KindPropertyAccessExpression && l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Array") && callee.Name().Text() != "isArray" {
-			return l.notYet(parent, "a checked view's array read through Array."+callee.Name().Text()+" (not checked yet)")
+		if callee.Kind == ast.KindPropertyAccessExpression &&
+			l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Array") &&
+			callee.Name().Text() != "isArray" {
+			return l.notYet(
+				parent,
+				"a checked view's array read through Array."+callee.Name().Text()+" (not checked yet)",
+			)
 		}
 	}
 	if parent.Kind == ast.KindElementAccessExpression {
@@ -940,7 +1033,11 @@ func (l *lowering) unknownArrayMutation(node *ast.Node) error {
 		}
 		if member == "values" {
 			call := parent.Parent
-			admitted = call != nil && call.Kind == ast.KindCallExpression && call.Parent != nil && call.Parent.Kind == ast.KindForOfStatement && viewArrayRoads[reflect.TypeFor[ir.ForOf]()].handout
+			admitted = call != nil &&
+				call.Kind == ast.KindCallExpression &&
+				call.Parent != nil &&
+				call.Parent.Kind == ast.KindForOfStatement &&
+				viewArrayRoads[reflect.TypeFor[ir.ForOf]()].handout
 		}
 		if viewArrayRoadOf(ir.ArrayVisit{Method: member}).handout {
 			admitted = true

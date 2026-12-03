@@ -38,8 +38,8 @@ var workerRuntime string
 func CheckSignature(ctx context.Context, program *load.Program) error {
 	types, release := program.Checker(ctx, program.Files()[0])
 	defer release()
-	_, _, err := checkedWorkerEnvironment(types, program)
-	return err
+	_, _, checkedWorkerEnvironmentError := checkedWorkerEnvironment(types, program)
+	return checkedWorkerEnvironmentError
 }
 
 func checkedWorkerEnvironment(types *checker.Checker, program *load.Program) ([]string, *checker.Type, error) {
@@ -53,7 +53,11 @@ func checkedWorkerEnvironment(types *checker.Checker, program *load.Program) ([]
 	}
 	found := "no exported handle"
 	refuse := func() error {
-		return fmt.Errorf("%s: refused: worker handle must be function handle(request: HttpRequest[, environment: Environment]): HttpResponse or async function handle(request: HttpRequest[, environment: Environment]): Promise<HttpResponse>, using the exact types from 'adamic/http'; Environment must be a program-declared interface of required readonly string properties; found %s\n  fix: import type { HttpRequest, HttpResponse } from 'adamic/http'; export a synchronous handle returning HttpResponse, or an async handle returning Promise<HttpResponse>; optionally add environment: Environment with required readonly string fields", program.FileName(entry), found)
+		return fmt.Errorf(
+			"%s: refused: worker handle must be function handle(request: HttpRequest[, environment: Environment]): HttpResponse or async function handle(request: HttpRequest[, environment: Environment]): Promise<HttpResponse>, using the exact types from 'adamic/http'; Environment must be a program-declared interface of required readonly string properties; found %s\n  fix: import type { HttpRequest, HttpResponse } from 'adamic/http'; export a synchronous handle returning HttpResponse, or an async handle returning Promise<HttpResponse>; optionally add environment: Environment with required readonly string fields",
+			program.FileName(entry),
+			found,
+		)
 	}
 	if exported == nil {
 		return nil, nil, refuse()
@@ -69,7 +73,9 @@ func checkedWorkerEnvironment(types *checker.Checker, program *load.Program) ([]
 		return nil, nil, refuse()
 	}
 	declaration := target.Declarations[0]
-	if declaration.Kind != ast.KindFunctionDeclaration || len(declaration.TypeParameters()) != 0 || (len(declaration.Parameters()) < 1 || len(declaration.Parameters()) > 2) {
+	if declaration.Kind != ast.KindFunctionDeclaration ||
+		len(declaration.TypeParameters()) != 0 ||
+		(len(declaration.Parameters()) < 1 || len(declaration.Parameters()) > 2) {
 		return nil, nil, refuse()
 	}
 	for _, node := range declaration.Parameters() {
@@ -106,7 +112,9 @@ func checkedWorkerEnvironment(types *checker.Checker, program *load.Program) ([]
 		}
 		result = arguments[0]
 	}
-	if len(signature.Parameters()) != len(declaration.Parameters()) || types.GetTypeOfSymbolAtLocation(signature.Parameters()[0], declaration) != requestType || result != responseType {
+	if len(signature.Parameters()) != len(declaration.Parameters()) ||
+		types.GetTypeOfSymbolAtLocation(signature.Parameters()[0], declaration) != requestType ||
+		result != responseType {
 		return nil, nil, refuse()
 	}
 	if len(signature.Parameters()) == 2 {
@@ -115,8 +123,8 @@ func checkedWorkerEnvironment(types *checker.Checker, program *load.Program) ([]
 			return nil, nil, environmentRefusal("environment", "generic interfaces are not supported")
 		}
 		environmentType := types.GetTypeOfSymbolAtLocation(signature.Parameters()[1], declaration)
-		fields, err := workerEnvironmentFields(types, environmentType)
-		return fields, environmentType, err
+		fields, workerEnvironmentFieldsError := workerEnvironmentFields(types, environmentType)
+		return fields, environmentType, workerEnvironmentFieldsError
 	}
 	return nil, nil, nil
 }
@@ -128,7 +136,10 @@ func workerLibraryPromise(proven *checker.Type) bool {
 		return false
 	}
 	symbol := proven.Symbol()
-	return symbol != nil && symbol.Name == "Promise" && len(symbol.Declarations) != 0 && load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0]))
+	return symbol != nil &&
+		symbol.Name == "Promise" &&
+		len(symbol.Declarations) != 0 &&
+		load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0]))
 }
 
 // refuseDroppedExports refuses each value export of the entry that lowering didn't keep. Lowering keeps
@@ -182,7 +193,14 @@ func refuseDroppedExports(program *load.Program, lowered *ir.Program) error {
 			site = name
 		}
 		line, column := scanner.GetLineAndCharacterOfPosition(source, scanner.GetTokenPosOfNode(site, source, false))
-		return fmt.Errorf("%s:%d:%d: refused: worker export %s is %s, and a Worker's module exports only functions and closures\n  fix: export a function that returns it, or stop exporting it", program.FileName(source), line+1, column+1, exported.Name, kind)
+		return fmt.Errorf(
+			"%s:%d:%d: refused: worker export %s is %s, and a Worker's module exports only functions and closures\n  fix: export a function that returns it, or stop exporting it",
+			program.FileName(source),
+			line+1,
+			column+1,
+			exported.Name,
+			kind,
+		)
 	}
 	return nil
 }
@@ -229,7 +247,11 @@ func asyncBridge(handlerImport string) (string, error) {
 func awaitHandlerCall(bridge string) (string, error) {
 	const needle = "output = handle(input);"
 	if count := strings.Count(bridge, needle); count != 1 {
-		return "", fmt.Errorf("worker: refused async bridge: expected exactly one %q, found %d; fix: restore the generated handler call", needle, count)
+		return "", fmt.Errorf(
+			"worker: refused async bridge: expected exactly one %q, found %d; fix: restore the generated handler call",
+			needle,
+			count,
+		)
 	}
 	return strings.Replace(bridge, needle, "output = await handle(input);", 1), nil
 }
@@ -244,12 +266,17 @@ func refuseAsyncWasm(program *load.Program, asyncHandle bool, names []string) er
 		return fmt.Errorf("worker: refused --wasm with async handle; fix: omit --wasm for an async handle")
 	}
 	for _, statement := range program.Files()[0].Statements.Nodes {
-		if statement.Kind != ast.KindFunctionDeclaration || statement.Name() == nil || !ast.HasSyntacticModifier(statement, ast.ModifierFlagsAsync) {
+		if statement.Kind != ast.KindFunctionDeclaration ||
+			statement.Name() == nil ||
+			!ast.HasSyntacticModifier(statement, ast.ModifierFlagsAsync) {
 			continue
 		}
 		for _, name := range names {
 			if statement.Name().Text() == name {
-				return fmt.Errorf("worker: refused Wasm function %q: async functions cannot cross the Wasm boundary; fix: keep it in JavaScript and omit it from --wasm", name)
+				return fmt.Errorf(
+					"worker: refused Wasm function %q: async functions cannot cross the Wasm boundary; fix: keep it in JavaScript and omit it from --wasm",
+					name,
+				)
 			}
 		}
 	}
@@ -294,29 +321,41 @@ func BuildWith(entry, output string, options Options) error {
 			}
 		}
 	}
-	if err := refuseAsyncWasm(program, asyncHandle, options.Wasm); err != nil {
-		return err
+	if refuseAsyncWasmError := refuseAsyncWasm(program, asyncHandle, options.Wasm); refuseAsyncWasmError != nil {
+		return refuseAsyncWasmError
 	}
 	if genericExport != "" {
-		return fmt.Errorf("worker: exported generic function %s is not yet supported; fix: export a concrete function", genericExport)
+		return fmt.Errorf(
+			"worker: exported generic function %s is not yet supported; fix: export a concrete function",
+			genericExport,
+		)
 	}
 	capabilitySites := map[ir.SourcePosition]bool{}
 	var environmentSymbol *ast.Symbol
 	if environmentType != nil {
 		environmentSymbol = environmentType.Symbol()
-		if err := lower.CheckWorkerEnvironment(program, types, environmentType, capabilitySites); err != nil {
-			return err
+		if checkWorkerEnvironmentError := lower.CheckWorkerEnvironment(
+			program,
+			types,
+			environmentType,
+			capabilitySites,
+		); checkWorkerEnvironmentError != nil {
+			return checkWorkerEnvironmentError
 		}
-	} else if err := lower.CheckWorkerCapabilities(program, types, capabilitySites); err != nil {
-		return err
+	} else if checkWorkerCapabilitiesError := lower.CheckWorkerCapabilities(
+		program,
+		types,
+		capabilitySites,
+	); checkWorkerCapabilitiesError != nil {
+		return checkWorkerCapabilitiesError
 	}
 	release()
 	lowered, err := lower.LowerWorker(context.Background(), program, environmentSymbol)
 	if err != nil {
 		return err
 	}
-	if err := refuseDroppedExports(program, lowered); err != nil {
-		return err
+	if refuseDroppedExportsError := refuseDroppedExports(program, lowered); refuseDroppedExportsError != nil {
+		return refuseDroppedExportsError
 	}
 	hasHandle := false
 	for _, exported := range lowered.Exports {
@@ -351,11 +390,19 @@ func BuildWith(entry, output string, options Options) error {
 	}
 	handler := imports + javascript.JavaScriptWith(lowered, backend)
 	name := strings.TrimSuffix(filepath.Base(entry), filepath.Ext(entry))
-	configuration := fmt.Sprintf("name = %s\nmain = \"worker.mjs\"\ncompatibility_date = \"2026-10-07\"\n", strconv.Quote(name))
+	configuration := fmt.Sprintf(
+		"name = %s\nmain = \"worker.mjs\"\ncompatibility_date = \"2026-10-07\"\n",
+		strconv.Quote(name),
+	)
 	if len(options.Wasm) != 0 {
 		configuration += "\n[[rules]]\ntype = \"CompiledWasm\"\nglobs = [\"**/*.wasm\"]\nfallthrough = false\n"
 	}
-	runtime := strings.Replace(workerRuntime, "/* UTF8_RUNTIME */", strings.Replace(utf8Runtime, "export function createUtf8", "function createUtf8", 1), 1)
+	runtime := strings.Replace(
+		workerRuntime,
+		"/* UTF8_RUNTIME */",
+		strings.Replace(utf8Runtime, "export function createUtf8", "function createUtf8", 1),
+		1,
+	)
 	const decoderStub = "// The JavaScript backend imports decodeJson. Its Workers implementation is a separate unit, so until it\n// lands a call panics, loudly, rather than decoding with code the oracle also runs.\nexport function decodeJson() {\n    panic('decodeJson: not yet available on Workers');\n}"
 	if strings.Count(runtime, decoderStub) != 1 {
 		return fmt.Errorf("worker: decodeJson runtime assembly marker missing")
@@ -373,12 +420,12 @@ func BuildWith(entry, output string, options Options) error {
 		{"wrangler.toml", configuration},
 	}
 	files = append(files, wasm...)
-	if err := os.MkdirAll(output, 0755); err != nil {
-		return err
+	if createDirectoryError := os.MkdirAll(output, 0755); createDirectoryError != nil {
+		return createDirectoryError
 	}
 	for _, file := range files {
-		if err := os.WriteFile(filepath.Join(output, file.name), []byte(file.text), 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(filepath.Join(output, file.name), []byte(file.text), 0644); writeError != nil {
+			return writeError
 		}
 	}
 	return nil

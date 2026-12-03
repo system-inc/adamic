@@ -31,8 +31,8 @@ int main(int argc, char **argv) {
 }
 `
 	binary := filepath.Join(test.TempDir(), "capacity")
-	if err := Build(source, binary, native_runtime.Options{Sanitize: true, Count: true}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(source, binary, native_runtime.Options{Sanitize: true, Count: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	for _, row := range []struct {
 		name                                string
@@ -40,10 +40,10 @@ int main(int argc, char **argv) {
 	}{{"0", 0, 4, 8, 1}, {"literal-0", 0, 0, 0, 0}, {"1", 1, 1, 2, 0}, {"4", 4, 4, 8, 0}, {"16", 16, 16, 32, 0}} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			stdout, stderr, err := recordRun(binary, fmt.Sprint(row.keys), fmt.Sprint(row.defaultSize))
+			stdout, stderr, recordRunError := recordRun(binary, fmt.Sprint(row.keys), fmt.Sprint(row.defaultSize))
 			want := fmt.Sprintf("%d %d\n0 0\n", row.entries, row.buckets)
-			if err != nil || stdout != want {
-				test.Fatalf("initial table: want %q, got %q: %v\n%s", want, stdout, err, stderr)
+			if recordRunError != nil || stdout != want {
+				test.Fatalf("initial table: want %q, got %q: %v\n%s", want, stdout, recordRunError, stderr)
 			}
 			recordCheckCounts(test, stderr)
 			if strings.Contains(stderr, "Sanitizer") {

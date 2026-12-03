@@ -49,11 +49,11 @@ int main(void) {
 }
 `
 	binary := filepath.Join(test.TempDir(), "object-callee")
-	if err := Build(harness, binary, native_runtime.Options{}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(harness, binary, native_runtime.Options{}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	stdout, stderr, err := recordOutput(exec.CommandContext(test.Context(), binary))
-	if err != nil || stdout != "" || stderr != "" {
-		test.Fatalf("callee lookup: %v\nstdout %q\nstderr %q", err, stdout, stderr)
+	stdout, stderr, recordOutputError := recordOutput(exec.CommandContext(test.Context(), binary))
+	if recordOutputError != nil || stdout != "" || stderr != "" {
+		test.Fatalf("callee lookup: %v\nstdout %q\nstderr %q", recordOutputError, stdout, stderr)
 	}
 }

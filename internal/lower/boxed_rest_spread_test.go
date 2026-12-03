@@ -21,12 +21,12 @@ const arr: A[] = [1, "two"];
 function target(first: A, ...rest: A[]): void {}
 target(0, ...arr);
 `
-	if err := os.WriteFile(path, []byte(source), 0644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	typeChecker, release := program.Checker(context.Background(), file)
@@ -79,23 +79,23 @@ func TestBoxedRestSpreadKeepsExistingStops(test *testing.T) {
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			source, err := os.ReadFile(
+			source, readError := os.ReadFile(
 				filepath.Join("..", "oracle", "testdata", "boxed_rest_spread", testCase.name+".a"),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			_, err = lowerSource(test, string(source))
+			_, lowerSourceError := lowerSource(test, string(source))
 			if testCase.refused {
 				var stop *Refused
-				if !errors.As(err, &stop) || !strings.HasPrefix(stop.What, testCase.reason) {
-					test.Fatalf("got %v, want Refused %q", err, testCase.reason)
+				if !errors.As(lowerSourceError, &stop) || !strings.HasPrefix(stop.What, testCase.reason) {
+					test.Fatalf("got %v, want Refused %q", lowerSourceError, testCase.reason)
 				}
 				return
 			}
 			var stop *NotYet
-			if !errors.As(err, &stop) || stop.What != testCase.reason {
-				test.Fatalf("got %v, want NotYet %q", err, testCase.reason)
+			if !errors.As(lowerSourceError, &stop) || stop.What != testCase.reason {
+				test.Fatalf("got %v, want NotYet %q", lowerSourceError, testCase.reason)
 			}
 		})
 	}
@@ -103,13 +103,13 @@ func TestBoxedRestSpreadKeepsExistingStops(test *testing.T) {
 
 func TestBoxedRestSpreadKeepsOneOperand(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSource(test, `type A = number | string;
+	program, lowerSourceError := lowerSource(test, `type A = number | string;
 function operand(): A[] { return [1, "two"]; }
 function target(...rest: A[]): string { return String(rest.length); }
 console.log(target("start", ...operand(), "end"));
 `)
-	if err != nil {
-		test.Fatal(err)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	for _, statement := range program.Main {
 		line, ok := statement.(ir.WriteLine)
@@ -136,25 +136,25 @@ func TestBoxedRestSpreadKeepsBrandedStops(test *testing.T) {
 	for _, name := range []string{"b01.ts", "b02.ts"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			source, err := os.ReadFile(filepath.Join("..", "oracle", "testdata", "boxed_rest_spread", name))
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile(filepath.Join("..", "oracle", "testdata", "boxed_rest_spread", name))
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			if name == "b02.ts" {
 				path := writeAgreementSource(test, "main.ts", string(source))
-				_, err = load.Load([]string{path})
+				_, loadError := load.Load([]string{path})
 				const want = "error TS2741: Property '\" __sortedArrayBrand\"' is missing in type '(string | number)[]' but required in type 'SortedArray<string | number>'."
-				if err == nil || !strings.Contains(err.Error(), "main.ts:8:8: "+want) {
-					test.Fatalf("got %v, want TS2741 at the branded rest spread", err)
+				if loadError == nil || !strings.Contains(loadError.Error(), "main.ts:8:8: "+want) {
+					test.Fatalf("got %v, want TS2741 at the branded rest spread", loadError)
 				}
 				return
 			}
-			_, err = lowerSourceAs(test, string(source), ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, string(source), ".ts")
 			var gap *NotYet
-			if !errors.As(err, &gap) ||
+			if !errors.As(lowerSourceAsError, &gap) ||
 				gap.What != "a call spreading elements that cannot be packed" ||
 				!strings.HasSuffix(gap.Where, "main.ts:8:8") {
-				test.Fatalf("got %v, want the existing NotYet at the branded operand", err)
+				test.Fatalf("got %v, want the existing NotYet at the branded operand", lowerSourceAsError)
 			}
 		})
 	}
@@ -169,9 +169,9 @@ function target(...rest: SortedArray<number | string>): void {}
 target(...spread);
 `
 	path := writeAgreementSource(test, "main.ts", source)
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	typeChecker, release := program.Checker(context.Background(), file)
@@ -212,9 +212,9 @@ function target(first: A, ...rest: A[]): void {}
 target(0, ...arr);
 `
 	path := writeAgreementSource(test, "main.ts", source)
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	typeChecker, release := program.Checker(context.Background(), file)

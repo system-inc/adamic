@@ -20,8 +20,8 @@ console.log(timers.setTimeout === undefined ? "none" : "some");
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, source, extension)
-			if err == nil {
+			_, lowerSourceAsError := lowerSourceAs(test, source, extension)
+			if lowerSourceAsError == nil {
 				return
 			}
 			for _, refusal := range []string{
@@ -29,8 +29,8 @@ console.log(timers.setTimeout === undefined ? "none" : "some");
 				"falls back to a constraint holding any",
 				"a generic method setTimeout",
 			} {
-				if strings.Contains(err.Error(), refusal) {
-					test.Fatalf("the provider's relation to the slot stopped: %v", err)
+				if strings.Contains(lowerSourceAsError.Error(), refusal) {
+					test.Fatalf("the provider's relation to the slot stopped: %v", lowerSourceAsError)
 				}
 			}
 		})
@@ -49,8 +49,8 @@ console.log(h.handle(new Cat()));
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			if _, err := lowerSourceAs(test, source, extension); err != nil {
-				test.Fatal(err)
+			if _, lowerSourceAsError := lowerSourceAs(test, source, extension); lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 		})
 	}
@@ -73,9 +73,10 @@ class Provider {
 const slot: Slot = new Provider();
 console.log("made");
 `
-	_, err := lowerSourceAs(test, source, ".ts")
-	if err == nil || !strings.Contains(err.Error(), "falls back to a constraint holding any") {
-		test.Fatalf("got %v, want the unfixed type parameter named as NotYet", err)
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError == nil ||
+		!strings.Contains(lowerSourceAsError.Error(), "falls back to a constraint holding any") {
+		test.Fatalf("got %v, want the unfixed type parameter named as NotYet", lowerSourceAsError)
 	}
 }
 
@@ -108,12 +109,13 @@ console.log(String(each(a, (node: Node): number => node.kind)));
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, source, extension)
-			if err == nil {
+			_, lowerSourceAsError := lowerSourceAs(test, source, extension)
+			if lowerSourceAsError == nil {
 				test.Fatal("lowered, but the cast views the table's functions through a written any")
 			}
-			if !strings.Contains(err.Error(), ":13:14: ") || !strings.Contains(err.Error(), "a member typed any") {
-				test.Fatalf("got %v, want the cast at 13:14 stopped for its written any", err)
+			if !strings.Contains(lowerSourceAsError.Error(), ":13:14: ") ||
+				!strings.Contains(lowerSourceAsError.Error(), "a member typed any") {
+				test.Fatalf("got %v, want the cast at 13:14 stopped for its written any", lowerSourceAsError)
 			}
 		})
 	}
@@ -146,11 +148,14 @@ console.log(String(each(a, (node: Node): number => node.kind)));
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, source, extension)
-			if err == nil ||
-				!strings.Contains(err.Error(), ":9:12: ") ||
-				!strings.Contains(err.Error(), "a generic function expression") {
-				test.Fatalf("got %v, want the dispatch admitted and the first generic entry, 9:12, stopping", err)
+			_, lowerSourceAsError := lowerSourceAs(test, source, extension)
+			if lowerSourceAsError == nil ||
+				!strings.Contains(lowerSourceAsError.Error(), ":9:12: ") ||
+				!strings.Contains(lowerSourceAsError.Error(), "a generic function expression") {
+				test.Fatalf(
+					"got %v, want the dispatch admitted and the first generic entry, 9:12, stopping",
+					lowerSourceAsError,
+				)
 			}
 		})
 	}

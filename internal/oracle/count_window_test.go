@@ -120,12 +120,12 @@ func TestCountWindow(test *testing.T) {
 		test.Run(c.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.a")
-			if err := os.WriteFile(path, []byte(c.source), 0600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(c.source), 0600); writeError != nil {
+				test.Fatal(writeError)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			truth := onNode(test, path)
 			got, _ := natively(test, program)
@@ -166,8 +166,8 @@ func TestCountWindow(test *testing.T) {
 				" count_window_after.frees - count_window_before.frees," +
 				" count_window_after.buffers - count_window_before.buffers); }" + code[end:]
 			binary := filepath.Join(test.TempDir(), "counted")
-			if err := native.Build(code, binary, native_runtime.Options{Count: true}); err != nil {
-				test.Fatal(err)
+			if buildError := native.Build(code, binary, native_runtime.Options{Count: true}); buildError != nil {
+				test.Fatal(buildError)
 			}
 			ran := execute(test, binary)
 			if ran.exitCode != truth.exitCode || string(ran.stdout) != string(truth.stdout) {
@@ -189,9 +189,9 @@ func TestCountWindow(test *testing.T) {
 				name string
 				want int
 			}{{"allocations", c.allocations}, {"frees", c.frees}, {"buffers", c.buffers}} {
-				measured, err := strconv.Atoi(string(windows[0][index+1]))
-				if err != nil {
-					test.Fatalf("%s %q: %v", column.name, windows[0][index+1], err)
+				measured, parseError := strconv.Atoi(string(windows[0][index+1]))
+				if parseError != nil {
+					test.Fatalf("%s %q: %v", column.name, windows[0][index+1], parseError)
 				}
 				test.Logf("%s %d", column.name, measured)
 				if column.want != countWindowUnpinned && measured != column.want {

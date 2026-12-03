@@ -34,8 +34,8 @@ func TestCycleRefusalOfAHolderMetWithNoNodeHasAWhere(test *testing.T) {
 					test.Errorf("slotsOf(%s) panicked with the holder met with no node: %v", name, recovered)
 				}
 			}()
-			if err := f.slotsOf(holder); !errors.As(err, &refused) {
-				test.Errorf("slotsOf(%s): got %v, want the cycle refusal", name, err)
+			if slotsOfError := f.slotsOf(holder); !errors.As(slotsOfError, &refused) {
+				test.Errorf("slotsOf(%s): got %v, want the cycle refusal", name, slotsOfError)
 			}
 		}()
 		if refused == nil {

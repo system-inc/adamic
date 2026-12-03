@@ -14,7 +14,7 @@ import (
 // code.
 func TestFirstLinkHelperOrphanedByABodyTrapIsStubbed(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLinkTS(
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(
 		test,
 		rangeTextRange+
 			rangeNodeArray+
@@ -24,7 +24,7 @@ func TestFirstLinkHelperOrphanedByABodyTrapIsStubbed(test *testing.T) {
 	firstLinkOneTrap(
 		test,
 		program,
-		err,
+		lowerFirstLinkTsError,
 		ir.Trap{Kind: "NotYet", Reason: "Math.random", Unit: "main.ts width", Phase: "Body"},
 	)
 	var stub ir.Statement
@@ -62,13 +62,13 @@ func TestFirstLinkRangeUnionStopInAHelperTrapsItsMaker(test *testing.T) {
 		[]ir.Statement{ir.Evaluate{Value: ir.Narrow{Value: ir.Read{Local: held, Of: ir.Union}, To: ir.Object}}},
 		built.result.Functions[helpers[0]].Body...,
 	)
-	if err := built.firstLinkPass(
+	if firstLinkPassError := built.firstLinkPass(
 		"checkRangeUnionReads",
 		false,
 		built.checkRangeUnionReads(),
 		built.checkRangeUnionReads,
-	); err != nil {
-		test.Fatalf("the pass: got %v, want its stop recorded and nil", err)
+	); firstLinkPassError != nil {
+		test.Fatalf("the pass: got %v, want its stop recorded and nil", firstLinkPassError)
 	}
 	rows := firstLinkLocalSites(&ir.Program{Traps: built.traps})
 	if len(rows) != 1 ||
@@ -92,10 +92,10 @@ func TestFirstLinkRangeUnionStopInAHelperTrapsItsMaker(test *testing.T) {
 // firstLinkEchoRows holds a first-link lowering to its rows: no Echo among them, no judgment abandoned, no stop met
 // again and passed over (TrapRepeatsPassedOver, #wavembw wall 12 A), and each row's unit and phase as want gives
 // them, in order.
-func firstLinkEchoRows(test *testing.T, program *ir.Program, err error, want [][2]string) {
+func firstLinkEchoRows(test *testing.T, program *ir.Program, sourceError error, want [][2]string) {
 	test.Helper()
-	if err != nil {
-		test.Fatal(err)
+	if sourceError != nil {
+		test.Fatal(sourceError)
 	}
 	rows := firstLinkLocalSites(program)
 	matches := len(rows) == len(want)
@@ -124,7 +124,7 @@ func firstLinkEchoRows(test *testing.T, program *ir.Program, err error, want [][
 // judgment; every construct held but the first dropped, and live's row goes missing.
 func TestFirstLinkUnlowerableInATrappedUnitIsPassedOver(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLink(
+	program, lowerFirstLinkError := lowerFirstLink(
 		test,
 		"function outer(): number {\n\tfunction inner(): number {\n\t\tconst box: { pick(x: number): number; pick(x: number, y: number): number } = { pick(x: number, y?: number): number { return y === undefined ? x : x + y; } };\n\t\treturn box.pick(1);\n\t}\n\treturn Math.random() + inner();\n}\nfunction live(): number {\n\tconst box: { pick(x: number): number; pick(x: number, y: number): number } = { pick(x: number, y?: number): number { return y === undefined ? x : x + y; } };\n\treturn box.pick(2);\n}\nconsole.log(`${outer() + live()}`);\n",
 		true,
@@ -132,7 +132,7 @@ func TestFirstLinkUnlowerableInATrappedUnitIsPassedOver(test *testing.T) {
 	firstLinkEchoRows(
 		test,
 		program,
-		err,
+		lowerFirstLinkError,
 		[][2]string{{"main.a outer", "Body"}, {"main.a live.box.pick", "unlowerable"}},
 	)
 }
@@ -147,10 +147,10 @@ func TestFirstLinkUnlowerableInATrappedUnitIsPassedOver(test *testing.T) {
 // comes back.
 func TestFirstLinkNestedFunctionOfABodyTrapIsStubbed(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLinkTS(test, stopWhereStatics(
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, stopWhereStatics(
 		"function outer(point: Point): number {\n    function copy(): Point {\n        return { ...point };\n    }\n    return copy().x + Math.random();\n}\nconsole.log(String(outer({ x: 1 }) + Counter.start()));\n",
 	), true)
-	firstLinkEchoRows(test, program, err, [][2]string{{"main.ts outer", "Body"}})
+	firstLinkEchoRows(test, program, lowerFirstLinkTsError, [][2]string{{"main.ts outer", "Body"}})
 	for _, function := range program.Functions {
 		if function.Name == "copy" && !firstLinkStubBody(function.Body) {
 			test.Errorf("copy's body: got %+v, want outer's stub", function.Body)
@@ -165,12 +165,12 @@ func TestFirstLinkNestedFunctionOfABodyTrapIsStubbed(test *testing.T) {
 // Mutant (first_link_echo_guards.mutants.md): loose_slots.go's pass-over dropped, and the Echo comes back.
 func TestFirstLinkCapturedVariableOfATrappedUnitIsPassedOver(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLinkTS(
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(
 		test,
 		"function trapped(b: unknown): number {\n\tconst read = (): unknown => b;\n\tb = read;\n\treturn Math.random();\n}\nconsole.log(`${trapped(0)}`);\n",
 		true,
 	)
-	firstLinkEchoRows(test, program, err, [][2]string{{"main.ts trapped", "Body"}})
+	firstLinkEchoRows(test, program, lowerFirstLinkTsError, [][2]string{{"main.ts trapped", "Body"}})
 }
 
 // The cycle finder's pass-over is for a variable a trapped unit declares, and never for one a live unit does, though
@@ -183,12 +183,17 @@ func TestFirstLinkCapturedVariableOfATrappedUnitIsPassedOver(test *testing.T) {
 // pass passes over and counts (a Gap before #wavembw wall 12 A).
 func TestFirstLinkLiveCapturedVariableIsStillJudged(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLinkTS(
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(
 		test,
 		"function live(c: unknown): number {\n\tconst read = (): unknown => c;\n\treturn read() === undefined ? 0 : 1;\n}\nfunction relay(d: unknown): number {\n\treturn live(d);\n}\nfunction trapped(b: unknown): number {\n\treturn relay(b) + Math.random();\n}\nconsole.log(`${relay(0) + trapped(0)}`);\n",
 		true,
 	)
-	firstLinkEchoRows(test, program, err, [][2]string{{"main.ts trapped", "Body"}, {"main.ts live", "findCycles"}})
+	firstLinkEchoRows(
+		test,
+		program,
+		lowerFirstLinkTsError,
+		[][2]string{{"main.ts trapped", "Body"}, {"main.ts live", "findCycles"}},
+	)
 }
 
 // looseHolder is a value with a loose field, data, so a literal spreading one into a Holder is an initialization
@@ -203,11 +208,11 @@ const looseHolder = "interface Holder {\n    readonly x: number;\n    data: unkn
 // Mutant (first_link_echo_guards.mutants.md): the initialization's pass-over dropped, and the Echo comes back.
 func TestFirstLinkLooseInitOfATrappedUnitIsPassedOver(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLinkTS(test, stopWhereStatics(
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, stopWhereStatics(
 		looseHolder+
 			"function copy(holder: Holder): Holder {\n    return { ...holder };\n}\nconsole.log(String(copy({ x: 1, data: 0 }).x + Counter.start()));\n",
 	), true)
-	firstLinkEchoRows(test, program, err, [][2]string{{"main.ts copy", "checkAccessorSpreads"}})
+	firstLinkEchoRows(test, program, lowerFirstLinkTsError, [][2]string{{"main.ts copy", "checkAccessorSpreads"}})
 }
 
 // The initialization's pass-over is for a literal a trapped unit makes, and never for one a live unit does, though
@@ -219,13 +224,18 @@ func TestFirstLinkLooseInitOfATrappedUnitIsPassedOver(test *testing.T) {
 // gathered pass passes over and counts (a Gap before #wavembw wall 12 A).
 func TestFirstLinkLiveLooseInitIsStillJudged(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLinkTS(
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(
 		test,
 		looseHolder+
 			"function copy(holder: Holder): Holder {\n    return { ...holder };\n}\nfunction trapped(): number {\n    return copy({ x: 2, data: 0 }).x + Math.random();\n}\nconsole.log(String(copy({ x: 1, data: 0 }).x + trapped()));\n",
 		true,
 	)
-	firstLinkEchoRows(test, program, err, [][2]string{{"main.ts trapped", "Body"}, {"main.ts copy", "findCycles"}})
+	firstLinkEchoRows(
+		test,
+		program,
+		lowerFirstLinkTsError,
+		[][2]string{{"main.ts trapped", "Body"}, {"main.ts copy", "findCycles"}},
+	)
 	if rows := firstLinkLocalSites(
 		program,
 	); len(rows) == 2 && !strings.HasPrefix(rows[1].Reason, "a spread into Holder") {
@@ -250,9 +260,14 @@ func firstLinkCatchBinding(name, tail string) string {
 // kept, and this pin holds that the loop still judges a live one.
 func TestFirstLinkLiveCatchBindingIsStillJudged(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLinkTS(test, firstLinkCatchBinding("live", "0")+
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, firstLinkCatchBinding("live", "0")+
 		"function trapped(): number {\n\treturn Math.random();\n}\nconsole.log(`${live() + trapped()}`);\n", true)
-	firstLinkEchoRows(test, program, err, [][2]string{{"main.ts trapped", "Body"}, {"main.ts live", "findCycles"}})
+	firstLinkEchoRows(
+		test,
+		program,
+		lowerFirstLinkTsError,
+		[][2]string{{"main.ts trapped", "Body"}, {"main.ts live", "findCycles"}},
+	)
 	if rows := firstLinkLocalSites(
 		program,
 	); len(rows) == 2 && !strings.HasPrefix(rows[1].Reason, "'e', a catch binding") {
@@ -275,8 +290,12 @@ func forwardedCycle(tail string) string {
 // Mutant (first-link-forwarded-frame.mutants.md): the forwarded closure's pass-over dropped, and the Echo comes back.
 func TestFirstLinkForwardedCallbackOfATrappedUnitIsPassedOver(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLinkTS(test, forwardedCycle(" + Math.random()")+"console.log(`${make()}`);\n", true)
-	firstLinkEchoRows(test, program, err, [][2]string{{"main.ts make", "Body"}})
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(
+		test,
+		forwardedCycle(" + Math.random()")+"console.log(`${make()}`);\n",
+		true,
+	)
+	firstLinkEchoRows(test, program, lowerFirstLinkTsError, [][2]string{{"main.ts make", "Body"}})
 }
 
 // A live forwarded callback still stops findCycles, which traps the callback, and the rerun passes over it: make is
@@ -286,12 +305,12 @@ func TestFirstLinkForwardedCallbackOfATrappedUnitIsPassedOver(test *testing.T) {
 // unit-wide stubbing (#wavembw): the trapped callback's frame is the stub, so the rerun has nothing to forward.
 func TestFirstLinkLiveForwardedCallbackIsStillJudged(test *testing.T) {
 	test.Parallel()
-	program, err := lowerFirstLinkTS(test, forwardedCycle("")+
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, forwardedCycle("")+
 		"function trapped(): number {\n\treturn Math.random();\n}\nconsole.log(`${make() + trapped()}`);\n", true)
 	firstLinkEchoRows(
 		test,
 		program,
-		err,
+		lowerFirstLinkTsError,
 		[][2]string{{"main.ts trapped", "Body"}, {"main.ts make.callback.anonymous_1", "findCycles"}},
 	)
 }

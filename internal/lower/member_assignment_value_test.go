@@ -107,17 +107,21 @@ func TestMemberAssignmentValueKeepsTheStatementFormsStop(test *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			_, statementErr := lowerSourceAs(test, statement, extension)
-			_, valuedErr := lowerSourceAs(test, valued, extension)
-			if statementErr == nil || valuedErr == nil {
-				test.Fatalf("want both stopped, got statement %v and value %v", statementErr, valuedErr)
+			_, statementError := lowerSourceAs(test, statement, extension)
+			_, valuedError := lowerSourceAs(test, valued, extension)
+			if statementError == nil || valuedError == nil {
+				test.Fatalf("want both stopped, got statement %v and value %v", statementError, valuedError)
 			}
-			words := func(err error) string { return err.Error()[strings.Index(err.Error(), " ")+1:] }
-			if !strings.Contains(statementErr.Error(), "optional") || words(statementErr) != words(valuedErr) {
+			words := func(
+				sourceError error,
+			) string {
+				return sourceError.Error()[strings.Index(sourceError.Error(), " ")+1:]
+			}
+			if !strings.Contains(statementError.Error(), "optional") || words(statementError) != words(valuedError) {
 				test.Fatalf(
 					"want the value stopped as the statement is, got statement %v and value %v",
-					statementErr,
-					valuedErr,
+					statementError,
+					valuedError,
 				)
 			}
 		})

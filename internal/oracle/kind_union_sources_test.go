@@ -36,13 +36,13 @@ func TestKindUnionSources(test *testing.T) {
 		"call.ts":     "a write of field through a kind-checked cast's union, where D carries kind 4 but its layout holds no field",
 		"same-tag.ts": "a write of field through a kind-checked cast's union, where OtherA carries kind 1 but its layout holds no field",
 	}
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	entries, err := os.ReadDir(filepath.Join(root, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(root, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -55,11 +55,11 @@ func TestKindUnionSources(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(root, directory, name)
 			stem := strings.TrimSuffix(path, ".ts")
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			switch {
 			case outputs[name] != "":
-				if err != nil {
-					test.Fatal(err)
+				if loweredError != nil {
+					test.Fatal(loweredError)
 				}
 				if got := readKindUnionOutcome(test, stem+".stop"); got != "lowers" {
 					test.Fatalf("sidecar = %q, want lowers", got)
@@ -86,8 +86,8 @@ func TestKindUnionSources(test *testing.T) {
 				}
 			case stops[name] != "":
 				var stop *lower.NotYet
-				if !errors.As(err, &stop) {
-					test.Fatalf("want NotYet, got %v", err)
+				if !errors.As(loweredError, &stop) {
+					test.Fatalf("want NotYet, got %v", loweredError)
 				}
 				where := strings.TrimPrefix(stop.Where, root+string(filepath.Separator))
 				want := readKindUnionOutcome(test, stem+".stop")
@@ -96,8 +96,8 @@ func TestKindUnionSources(test *testing.T) {
 				}
 			case refusals[name]:
 				var refused *lower.Refused
-				if !errors.As(err, &refused) {
-					test.Fatalf("want a refusal, got %v", err)
+				if !errors.As(loweredError, &refused) {
+					test.Fatalf("want a refusal, got %v", loweredError)
 				}
 				got := strings.TrimPrefix(refused.Error(), root+string(filepath.Separator))
 				if want := readKindUnionOutcome(test, stem+".refused"); got != want {
@@ -115,9 +115,9 @@ func TestKindUnionSources(test *testing.T) {
 
 func readKindUnionOutcome(test *testing.T, path string) string {
 	test.Helper()
-	contents, err := os.ReadFile(path)
-	if err != nil {
-		test.Fatal(err)
+	contents, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return strings.TrimSpace(string(contents))
 }

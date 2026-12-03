@@ -177,14 +177,14 @@ console.log(String(odd.text + 1));
 		}[probe.name]
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) {
-				test.Fatalf("want NotYet at the write, got %v", err)
+			if !errors.As(lowerSourceAsError, &notYet) {
+				test.Fatalf("want NotYet at the write, got %v", lowerSourceAsError)
 			}
 			for _, words := range want {
-				if !strings.Contains(err.Error(), words) {
-					test.Fatalf("want NotYet containing %q, got %v", words, err)
+				if !strings.Contains(lowerSourceAsError.Error(), words) {
+					test.Fatalf("want NotYet containing %q, got %v", words, lowerSourceAsError)
 				}
 			}
 		})
@@ -276,10 +276,10 @@ func TestKindUnionWriteDistinctTagBaseStillMeetsReach(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, row.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, row.want) {
-				test.Fatalf("want NotYet containing %q, got %v", row.want, err)
+			if !errors.As(lowerSourceAsError, &notYet) || !strings.Contains(notYet.What, row.want) {
+				test.Fatalf("want NotYet containing %q, got %v", row.want, lowerSourceAsError)
 			}
 		})
 	}
@@ -292,10 +292,10 @@ func TestKindUnionWriteJudgesInlineProofMembers(test *testing.T) {
     (node as { readonly kind: SyntaxKind.NumericLiteral; readonly pos: number; flags: number } | { readonly kind: SyntaxKind.StringLiteral; readonly pos: number; flags: number | undefined }).flags = 5;
 }
 `
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "but they declare flags as ") {
-		test.Fatalf("want the inline proof members to disagree on the slot, got %v", err)
+	if !errors.As(lowerSourceAsError, &notYet) || !strings.Contains(notYet.What, "but they declare flags as ") {
+		test.Fatalf("want the inline proof members to disagree on the slot, got %v", lowerSourceAsError)
 	}
 }
 
@@ -303,17 +303,17 @@ func TestKindUnionWriteJudgesInlineProofMembers(test *testing.T) {
 // narrows by the tag (head 1's refusal), so a named write through the union never reaches head 2's judgment there.
 func TestKindUnionWriteInAStopsAtTheCast(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(
+	_, lowerSourceAsError := lowerSourceAs(
 		test,
 		kindUnionWritesModel+
 			"function mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression).flags = 5; }\nmark(held);\n",
 		".a",
 	)
 	var refused *Refused
-	if !errors.As(err, &refused) ||
-		!strings.Contains(err.Error(), "node.kind !== SyntaxKind.") ||
-		strings.Contains(err.Error(), "a write of flags") {
-		test.Fatalf("want the cast's refusal, narrowing by the tag, got %v", err)
+	if !errors.As(lowerSourceAsError, &refused) ||
+		!strings.Contains(lowerSourceAsError.Error(), "node.kind !== SyntaxKind.") ||
+		strings.Contains(lowerSourceAsError.Error(), "a write of flags") {
+		test.Fatalf("want the cast's refusal, narrowing by the tag, got %v", lowerSourceAsError)
 	}
 }
 
@@ -340,11 +340,14 @@ function mark(node: Node): void { (node as PropertyAccessExpression | ElementAcc
 mark(odd);
 console.log(typeof odd.flags);
 `
-	_, err := lowerModules(test, map[string]string{"kinds.ts": kinds, "types.ts": types, "main.ts": main})
+	_, lowerModulesError := lowerModules(test, map[string]string{"kinds.ts": kinds, "types.ts": types, "main.ts": main})
 	var notYet *NotYet
-	if !errors.As(err, &notYet) ||
-		!strings.Contains(err.Error(), "Odd share kind SyntaxKind.PropertyAccessExpression but declare flags as") {
-		test.Fatalf("want NotYet naming Odd beside PropertyAccessExpression, got %v", err)
+	if !errors.As(lowerModulesError, &notYet) ||
+		!strings.Contains(
+			lowerModulesError.Error(),
+			"Odd share kind SyntaxKind.PropertyAccessExpression but declare flags as",
+		) {
+		test.Fatalf("want NotYet naming Odd beside PropertyAccessExpression, got %v", lowerModulesError)
 	}
 }
 
@@ -352,15 +355,16 @@ console.log(typeof odd.flags);
 // through a typed view is unchecked, so "one written type" never meets an any (Lower's should on head 2).
 func TestKindUnionWriteAnyCarrierIsRefused(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(
+	_, lowerSourceAsError := lowerSourceAs(
 		test,
 		kindUnionWritesModel+
 			"interface Loose extends Node { readonly kind: SyntaxKind.ElementAccessExpression; flags: any; operand: Node }\nfunction mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression).flags = 5; }\nmark(held);\n",
 		".ts",
 	)
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.Contains(err.Error(), "a member typed any (flags, declared)") {
-		test.Fatalf("want the any member's refusal, got %v", err)
+	if !errors.As(lowerSourceAsError, &refused) ||
+		!strings.Contains(lowerSourceAsError.Error(), "a member typed any (flags, declared)") {
+		test.Fatalf("want the any member's refusal, got %v", lowerSourceAsError)
 	}
 }
 
@@ -390,10 +394,10 @@ func judgeKindUnionReach(test *testing.T, rows []kindUnionReachRow) {
 				lowersAndAgreesWithNodeAs(test, source, ".ts")
 				return
 			}
-			_, err := lowerSourceAs(test, source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) {
-				test.Fatalf("want NotYet at the write, got %v", err)
+			if !errors.As(lowerSourceAsError, &notYet) {
+				test.Fatalf("want NotYet at the write, got %v", lowerSourceAsError)
 			}
 			if notYet.What != row.want {
 				test.Fatalf("want NotYet %q, got %q", row.want, notYet.What)
@@ -574,10 +578,10 @@ func TestKindUnionWriteReachOnLanguagesAttack(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, kindUnionWritesModel+kindUnionReachMark+probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, kindUnionWritesModel+kindUnionReachMark+probe.source, ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) {
-				test.Fatalf("want NotYet at the write, got %v", err)
+			if !errors.As(lowerSourceAsError, &notYet) {
+				test.Fatalf("want NotYet at the write, got %v", lowerSourceAsError)
 			}
 			if !strings.HasPrefix(notYet.What, opening) || !strings.Contains(notYet.What, probe.fragment) {
 				test.Fatalf("want NotYet opening %q and holding %q, got %q", opening, probe.fragment, notYet.What)
@@ -920,10 +924,10 @@ if (n.kind !== "c") {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) {
-				test.Fatalf("want NotYet at the write, got %v", err)
+			if !errors.As(lowerSourceAsError, &notYet) {
+				test.Fatalf("want NotYet at the write, got %v", lowerSourceAsError)
 			}
 			// The stale rows' holder.n is read narrowed across swap's write, so narrowedArmPropertyReadGap's stale
 			// arm (#8nj5pn4) answers first at that read, in the refusal pass, before the write's own judgment.
@@ -942,7 +946,9 @@ if (n.kind !== "c") {
 // its stop, the words are the whole proof's.
 func TestKindUnionWritePredicateLieNeverLowers(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, kindUnionOwnModel+kindUnionOwnMake+`function isAB(x: A | B | C): x is A | B {
+	_, lowerSourceAsError := lowerSourceAs(
+		test,
+		kindUnionOwnModel+kindUnionOwnMake+`function isAB(x: A | B | C): x is A | B {
   return x.f !== 0;
 }
 const n = make(1) as A | B | C;
@@ -950,12 +956,16 @@ if (isAB(n)) {
   n.f = 5;
   console.log(String(n.f + 1));
 }
-`, ".ts")
-	if err == nil {
+`,
+		".ts",
+	)
+	if lowerSourceAsError == nil {
 		test.Fatal("k04 lowered: a lying predicate's narrowing was trusted")
 	}
 	var notYet *NotYet
-	if errors.As(err, &notYet) && strings.HasPrefix(notYet.What, "a write of f ") && notYet.What != kindUnionOwnWhole {
+	if errors.As(lowerSourceAsError, &notYet) &&
+		strings.HasPrefix(notYet.What, "a write of f ") &&
+		notYet.What != kindUnionOwnWhole {
 		test.Fatalf("want the write judged by the whole proof, %q, got %q", kindUnionOwnWhole, notYet.What)
 	}
 }
@@ -1009,10 +1019,10 @@ if (at !== undefined && at.kind !== "c") {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) {
-				test.Fatalf("want NotYet at the write, got %v", err)
+			if !errors.As(lowerSourceAsError, &notYet) {
+				test.Fatalf("want NotYet at the write, got %v", lowerSourceAsError)
 			}
 			if !strings.HasPrefix(notYet.What, "a write of f through a kind-checked cast's union, where ") ||
 				strings.Contains(notYet.What, "but they declare f as") {
@@ -1098,12 +1108,13 @@ if (n.kind !== "c") {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
-			if err == nil {
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError == nil {
 				test.Fatalf("lowered, want the rewrite stopped at %s", probe.at)
 			}
-			if message := err.Error(); !strings.Contains(message, probe.at) || !strings.Contains(message, probe.words) {
-				test.Fatalf("want %q at %s, got %v", probe.words, probe.at, err)
+			if message := lowerSourceAsError.Error(); !strings.Contains(message, probe.at) ||
+				!strings.Contains(message, probe.words) {
+				test.Fatalf("want %q at %s, got %v", probe.words, probe.at, lowerSourceAsError)
 			}
 		})
 	}
@@ -1114,7 +1125,7 @@ if (n.kind !== "c") {
 // though: Adamic refuses var outright, which this pins, so the count is a guard the program can't exercise.
 func TestKindUnionWriteVarRedeclarationIsRefused(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, kindUnionOwnModel+kindUnionOwnMake+`function bump(p: A | B | C): void {
+	_, lowerSourceAsError := lowerSourceAs(test, kindUnionOwnModel+kindUnionOwnMake+`function bump(p: A | B | C): void {
   var p = make(1) as A | B | C;
   if (p.kind !== "c") {
     p.f = 5;
@@ -1124,9 +1135,9 @@ func TestKindUnionWriteVarRedeclarationIsRefused(test *testing.T) {
 bump(make(0) as A | B | C);
 `, ".ts")
 	var refused *Refused
-	if !errors.As(err, &refused) ||
-		!strings.Contains(err.Error(), "main.ts:11:3: ") ||
-		!strings.Contains(err.Error(), "refuses var") {
-		test.Fatalf("want var refused at 11:3, got %v", err)
+	if !errors.As(lowerSourceAsError, &refused) ||
+		!strings.Contains(lowerSourceAsError.Error(), "main.ts:11:3: ") ||
+		!strings.Contains(lowerSourceAsError.Error(), "refuses var") {
+		test.Fatalf("want var refused at 11:3, got %v", lowerSourceAsError)
 	}
 }

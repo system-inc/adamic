@@ -40,8 +40,8 @@ func TestIterableBuiltinsLower(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			if _, err := lowerSource(test, probe.source); err != nil {
-				test.Fatalf("want it to lower, got %v", err)
+			if _, lowerSourceError := lowerSource(test, probe.source); lowerSourceError != nil {
+				test.Fatalf("want it to lower, got %v", lowerSourceError)
 			}
 		})
 	}
@@ -82,10 +82,10 @@ func TestIterableBuiltinsStopOffTheirRoad(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
+			_, lowerSourceError := lowerSource(test, probe.source)
 			var gap *NotYet
-			if !errors.As(err, &gap) || !strings.Contains(gap.What, probe.reason) {
-				test.Fatalf("got %v, want a NotYet saying %q", err, probe.reason)
+			if !errors.As(lowerSourceError, &gap) || !strings.Contains(gap.What, probe.reason) {
+				test.Fatalf("got %v, want a NotYet saying %q", lowerSourceError, probe.reason)
 			}
 		})
 	}
@@ -97,12 +97,12 @@ func TestIterableBuiltinsStopOffTheirRoad(test *testing.T) {
 // internal/oracle/testdata/iterable_builtins/mutants.md is the oracle's side of this.
 func TestIterableBuiltinDispatchReadsTheHeapKind(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSource(
+	program, lowerSourceError := lowerSource(
 		test,
 		iterableViewWords+iterableBuiltinLongest+"console.log(longest(words) + longest(['x', 'yy']));",
 	)
-	if err != nil {
-		test.Fatal(err)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	mapTests, arrayTests, iterators := 0, 0, 0
 	inspect := func(node any) bool {

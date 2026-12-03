@@ -55,8 +55,8 @@ func visitNodesReadStops(test *testing.T, source, before string) {
 	}
 	program := lowerAgreementEntry(test, path)
 	generated := filepath.Join(test.TempDir(), "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	backend := runAgreementNode(test, generated)
 	if backend.code != 70 ||
@@ -140,11 +140,11 @@ console.log(firstOf(checked).text);
 // relates to Identifier neither way and only the clause keys it. Mutant: GenericClause, the clause dropped.
 func TestVisitNodesReadsKeyATypeParameter(test *testing.T) {
 	test.Parallel()
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", visitNodesReadsProgram(
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", visitNodesReadsProgram(
 		"function firstOf<T>(nodes: readonly T[]): T {\n    return nodes[0]!;\n}\nconsole.log(firstOf(checked).text);\n",
 	))})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	checked, release := program.Checker(context.Background(), program.Files()[0])
 	test.Cleanup(release)
@@ -222,7 +222,7 @@ func TestVisitNodesReadsLowerBesideAWritableKind(test *testing.T) {
 // claim, and the call stops in the missed key's words.
 func TestVisitNodesReadsServeAGenericCall(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSourceAs(test, visitNodesProgram(
+	program, lowerSourceAsError := lowerSourceAs(test, visitNodesProgram(
 		visitNodesImplementation,
 		`function visitAll<T extends Node>(nodes: NodeArray<Node>, test: (node: Node) => node is T): NodeArray<T> {
     return visitNodes(nodes, same, test);
@@ -230,8 +230,8 @@ func TestVisitNodesReadsServeAGenericCall(test *testing.T) {
 console.log(texts(visitAll(list, isIdentifier)));
 `,
 	), ".ts")
-	if err != nil {
-		test.Fatalf("want the generic call served by its reads, got %v", err)
+	if lowerSourceAsError != nil {
+		test.Fatalf("want the generic call served by its reads, got %v", lowerSourceAsError)
 	}
 	visitNodesNatives(test, program, "a;b;\n")
 }
@@ -503,11 +503,11 @@ interface Tagged {
 const tagged: readonly (Identifier | (Identifier & Tagged))[] = checked;
 console.log(String(tagged.length) + tagged[0]!.text);
 `)
-	if _, err := lowerSourceAs(test, source, ".ts"); err != nil {
+	if _, lowerSourceAsError := lowerSourceAs(test, source, ".ts"); lowerSourceAsError != nil {
 		var notYet *NotYet
 		var refused *Refused
-		if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-			test.Fatalf("want a stop or a checked read, got %v", err)
+		if !errors.As(lowerSourceAsError, &notYet) && !errors.As(lowerSourceAsError, &refused) {
+			test.Fatalf("want a stop or a checked read, got %v", lowerSourceAsError)
 		}
 		return
 	}

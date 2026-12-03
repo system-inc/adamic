@@ -44,8 +44,8 @@ func TestViewCastMemberSlotsLower(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			if _, err := lowerSourceAs(test, probe.source, ".ts"); err != nil {
-				test.Fatal(err)
+			if _, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts"); lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 		})
 	}
@@ -95,13 +95,13 @@ func TestViewCastSlotsStayRefused(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var refused *Refused
 			var notYet *NotYet
-			if err == nil ||
-				!errors.As(err, &refused) && !errors.As(err, &notYet) ||
-				!strings.Contains(err.Error(), probe.want) {
-				test.Fatalf("want a refusal naming %q, got %v", probe.want, err)
+			if lowerSourceAsError == nil ||
+				!errors.As(lowerSourceAsError, &refused) && !errors.As(lowerSourceAsError, &notYet) ||
+				!strings.Contains(lowerSourceAsError.Error(), probe.want) {
+				test.Fatalf("want a refusal naming %q, got %v", probe.want, lowerSourceAsError)
 			}
 		})
 	}
@@ -125,22 +125,24 @@ const viewCastUnbuiltPrelude = "enum Kind { Root, Doc, Tag, Param, Prop, Name, C
 // refuses the cast again.
 func TestViewCastSlotsBehindAnUnbuiltFieldLower(test *testing.T) {
 	test.Parallel()
-	if _, err := lowerSourceAs(
+	if _, lowerSourceAsError := lowerSourceAs(
 		test,
 		viewCastUnbuiltPrelude+"function owner(node: Node): Kind { const tag = node as Tag; return tag.parent.kind; }",
 		".ts",
-	); err != nil {
-		test.Fatal(err)
+	); lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
-	_, err := lowerSourceAs(
+	_, lowerSourceAsError := lowerSourceAs(
 		test,
 		viewCastUnbuiltPrelude+
 			"function holder(node: Node): number { const tag = node as Tag; const extra = tag.parent.extra; return extra === undefined ? 0 : extra.size; }",
 		".ts",
 	)
 	var notYet *NotYet
-	if err == nil || !errors.As(err, &notYet) || !strings.Contains(err.Error(), "whose contract isn't built") {
-		test.Fatalf("want the unbuilt field's read NotYet, got %v", err)
+	if lowerSourceAsError == nil ||
+		!errors.As(lowerSourceAsError, &notYet) ||
+		!strings.Contains(lowerSourceAsError.Error(), "whose contract isn't built") {
+		test.Fatalf("want the unbuilt field's read NotYet, got %v", lowerSourceAsError)
 	}
 }
 
@@ -151,15 +153,15 @@ func TestViewCastSlotsBehindAnUnbuiltFieldLower(test *testing.T) {
 // field whatever its contract, lowers it and this one with it.
 func TestViewCastSlotsUnderAnotherIdentityStayRefused(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, viewCastEnumPrelude+
+	_, lowerSourceAsError := lowerSourceAs(test, viewCastEnumPrelude+
 		"interface Callable<K extends Kind> extends Node { readonly kind: K; (value: number): number; } "+
 		"interface GenericTag extends Node { readonly kind: Kind.Param | Kind.Prop; readonly parent: Callable<Kind.Doc>; } "+
 		"function f(node: Node): Kind { return (node as GenericTag).parent.kind; }", ".ts")
 	var refused *Refused
 	var notYet *NotYet
-	if err == nil ||
-		!errors.As(err, &refused) && !errors.As(err, &notYet) ||
-		!strings.Contains(err.Error(), "enum member slot Kind.Doc") {
-		test.Fatalf("want a refusal naming %q, got %v", "enum member slot Kind.Doc", err)
+	if lowerSourceAsError == nil ||
+		!errors.As(lowerSourceAsError, &refused) && !errors.As(lowerSourceAsError, &notYet) ||
+		!strings.Contains(lowerSourceAsError.Error(), "enum member slot Kind.Doc") {
+		test.Fatalf("want a refusal naming %q, got %v", "enum member slot Kind.Doc", lowerSourceAsError)
 	}
 }

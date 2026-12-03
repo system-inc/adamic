@@ -41,26 +41,32 @@ int main(void) {
 		}
 		test.Run(name, func(test *testing.T) {
 			binary := buildHarnessWithLibrary(test, harness, flags, compiler, archive)
-			stdout, stderr, err := recordRun(binary)
-			exit, exited := err.(*exec.ExitError)
+			stdout, stderr, recordRunError := recordRun(binary)
+			exit, exited := recordRunError.(*exec.ExitError)
 			matches := exited && exit.ExitCode() == 70 && stdout == "" && stderr == want
 			if !mutant {
 				if !matches {
-					test.Fatalf("want exit 70 and %q, got %v\nstdout %q\nstderr %s", want, err, stdout, stderr)
+					test.Fatalf(
+						"want exit 70 and %q, got %v\nstdout %q\nstderr %s",
+						want,
+						recordRunError,
+						stdout,
+						stderr,
+					)
 				}
 				return
 			}
-			if matches || err == nil {
+			if matches || recordRunError == nil {
 				test.Fatalf(
 					"receiver kind mutant must fail other than the pin's exit 70, got %v\nstdout %q\nstderr %s",
-					err,
+					recordRunError,
 					stdout,
 					stderr,
 				)
 			}
 			test.Logf(
 				"receiver kind mutant compiled; the exit-70 pin rejected it: %v %s",
-				err,
+				recordRunError,
 				firstSanitizerLine(stderr),
 			)
 		})

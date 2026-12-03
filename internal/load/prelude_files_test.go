@@ -22,9 +22,9 @@ func TestThePreludeIsThreeFiles(test *testing.T) {
 	}
 
 	// On disk: every prelude file beside load's source is one of the three.
-	onDisk, err := filepath.Glob("prelude*.d.ts")
-	if err != nil {
-		test.Fatal(err)
+	onDisk, globError := filepath.Glob("prelude*.d.ts")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	want := make([]string, 0, len(named))
 	for file := range named {
@@ -39,9 +39,9 @@ func TestThePreludeIsThreeFiles(test *testing.T) {
 	// Served: each file's bytes at its path, and nothing at a path in the directory nobody names.
 	view := &sourceFS{FS: osvfs.FS()}
 	for file, path := range named {
-		data, err := os.ReadFile(file)
-		if err != nil {
-			test.Fatal(err)
+		data, readError := os.ReadFile(file)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		source, served := view.ReadFile(path)
 		if !served || source != string(data) || !view.FileExists(path) {
@@ -56,8 +56,8 @@ func TestThePreludeIsThreeFiles(test *testing.T) {
 	// In a program: the prelude and the standalone console, or the prelude and Node's, and never a program's own
 	// file, even one in a directory of the prelude directory's name.
 	directory := filepath.Join(test.TempDir(), "adamic-prelude")
-	if err := os.Mkdir(directory, 0o755); err != nil {
-		test.Fatal(err)
+	if createDirectoryError := os.Mkdir(directory, 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
 	for _, row := range []struct {
 		source string
@@ -67,12 +67,12 @@ func TestThePreludeIsThreeFiles(test *testing.T) {
 		{"import 'node:process';\nconsole.log('node');\n", []string{string(preludePath), string(preludeNodePath)}},
 	} {
 		entry := filepath.Join(directory, "main.a")
-		if err := os.WriteFile(entry, []byte(row.source), 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(entry, []byte(row.source), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
-		program, err := Load([]string{entry})
-		if err != nil {
-			test.Fatal(err)
+		program, loadError := Load([]string{entry})
+		if loadError != nil {
+			test.Fatal(loadError)
 		}
 		held := []string{}
 		for _, file := range program.compiler.GetSourceFiles() {

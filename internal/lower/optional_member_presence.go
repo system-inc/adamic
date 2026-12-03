@@ -58,7 +58,10 @@ type optionalPresenceRead struct {
 // (methodValueStop), so the record is as wide as the exemption; a read recorded twice is judged once.
 func (l *lowering) recordOptionalPresenceRead(node *ast.Node) {
 	access := node.AsPropertyAccessExpression()
-	l.optionalPresenceReads = append(l.optionalPresenceReads, optionalPresenceRead{node: node, where: l.program.Where(node), name: l.fieldName(access.Name())})
+	l.optionalPresenceReads = append(
+		l.optionalPresenceReads,
+		optionalPresenceRead{node: node, where: l.program.Where(node), name: l.fieldName(access.Name())},
+	)
 }
 
 // optionalPresenceKey finds a recorded read's ir.Property again: its ViewWhere and its Name.
@@ -87,7 +90,8 @@ func (l *lowering) optionalMemberPresenceTest(node *ast.Node) bool {
 		return false
 	}
 	for _, declaration := range symbol.Declarations {
-		if declaration.Kind != ast.KindMethodSignature && declaration.Kind != ast.KindPropertySignature || !ast.HasQuestionToken(declaration) {
+		if declaration.Kind != ast.KindMethodSignature && declaration.Kind != ast.KindPropertySignature ||
+			!ast.HasQuestionToken(declaration) {
 			return false
 		}
 		file := ast.GetSourceFileOfNode(declaration)
@@ -95,7 +99,10 @@ func (l *lowering) optionalMemberPresenceTest(node *ast.Node) bool {
 			return false
 		}
 	}
-	return len(l.checker.GetSignaturesOfType(l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(symbol)), checker.SignatureKindCall)) > 0
+	return len(l.checker.GetSignaturesOfType(
+		l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(symbol)),
+		checker.SignatureKindCall,
+	)) > 0
 }
 
 // objectPrototypeName reports whether a plain object literal inherits a member named name. Which names
@@ -163,7 +170,8 @@ func (l *lowering) checkOptionalMemberPresence() error {
 		judged[key] = true
 		tested := "a presence test of optional member " + read.name
 		if l.objectPrototypeName(read.name) {
-			return l.notYet(read.node, tested+", a name Object.prototype holds too, which Node finds on an object without its own where native reads own slots alone")
+			return l.notYet(read.node, tested+
+				", a name Object.prototype holds too, which Node finds on an object without its own where native reads own slots alone")
 		}
 		var dispatched []presenceReach
 		for _, note := range l.dispatchedPresenceReads {
@@ -183,8 +191,12 @@ func (l *lowering) checkOptionalMemberPresence() error {
 				// Only the proved RegExp allocations bypass the own-slot judgment.
 				allocations.Sites = withoutRegExpPresenceSite(allocations.Sites)
 			}
-			if err := l.judgePresenceReceiver(read, tested, presenceReachOf(receiverGraph, allocations, nil, read.name)); err != nil {
-				return err
+			if judgePresenceReceiverError := l.judgePresenceReceiver(
+				read,
+				tested,
+				presenceReachOf(receiverGraph, allocations, nil, read.name),
+			); judgePresenceReceiverError != nil {
+				return judgePresenceReceiverError
 			}
 		case len(found[key]) == 0 && len(dispatched) > 0:
 			// finishAccessors made the read a dispatcher's call (#4gpbn7w's road): it calls a getter of the
@@ -193,8 +205,12 @@ func (l *lowering) checkOptionalMemberPresence() error {
 			// was decided by, where a class instance passes only when the dispatcher calls its getter
 			// (Compiler's and Lower's ruling on shape 1).
 			for _, receiver := range dispatched {
-				if err := l.judgePresenceReceiver(read, tested, receiver); err != nil {
-					return err
+				if judgePresenceReceiverError := l.judgePresenceReceiver(
+					read,
+					tested,
+					receiver,
+				); judgePresenceReceiverError != nil {
+					return judgePresenceReceiverError
 				}
 			}
 		default:
@@ -229,7 +245,12 @@ type presenceSite struct {
 
 // presenceReachOf reads allocations, in graph's numbering, as a presenceReach; owners, when a dispatcher
 // took the read, is the accessor owners it was decided by.
-func presenceReachOf(graph *allocationFlowGraph, allocations ir.AllocationSet, owners map[int]map[string]bool, name string) presenceReach {
+func presenceReachOf(
+	graph *allocationFlowGraph,
+	allocations ir.AllocationSet,
+	owners map[int]map[string]bool,
+	name string,
+) presenceReach {
 	reach := presenceReach{unknown: allocations.Unknown, reasons: allocations.Reasons}
 	if allocations.Unknown {
 		return reach
@@ -237,7 +258,13 @@ func presenceReachOf(graph *allocationFlowGraph, allocations ir.AllocationSet, o
 	records := graph.projectionIndex().records
 	for _, site := range allocations.Sites {
 		literal, isLiteral := records[site]
-		reach.sites = append(reach.sites, presenceSite{literal: isLiteral, class: literal.Class, spread: literal.Spread != nil, record: literal.Record, getterOwned: owners[site][name]})
+		reach.sites = append(reach.sites, presenceSite{
+			literal:     isLiteral,
+			class:       literal.Class,
+			spread:      literal.Spread != nil,
+			record:      literal.Record,
+			getterOwned: owners[site][name],
+		})
 	}
 	return reach
 }
@@ -248,14 +275,20 @@ func presenceReachOf(graph *allocationFlowGraph, allocations ir.AllocationSet, o
 // would find on the prototype first.
 func (l *lowering) judgePresenceReceiver(read optionalPresenceRead, tested string, reach presenceReach) error {
 	if reach.unknown {
-		return l.notYet(read.node, tested+" whose receiver may hold a value the program didn't build as a plain object literal ("+strings.Join(reach.reasons, "; ")+")")
+		return l.notYet(read.node, tested+
+			" whose receiver may hold a value the program didn't build as a plain object literal ("+
+			strings.Join(reach.reasons, "; ")+
+			")")
 	}
 	for _, site := range reach.sites {
 		switch {
 		case !site.literal:
 			return l.notYet(read.node, tested+" whose receiver may be an allocation that isn't an object literal")
 		case site.class != 0 && (!site.getterOwned || l.classChainHasMethod(site.class, read.name)):
-			return l.notYet(read.node, tested+" whose receiver may be a class instance, whose method lives on its prototype, not an own slot")
+			return l.notYet(
+				read.node,
+				tested+" whose receiver may be a class instance, whose method lives on its prototype, not an own slot",
+			)
 		case site.spread:
 			return l.notYet(read.node, tested+" whose receiver may be an object a spread made")
 		case site.record:

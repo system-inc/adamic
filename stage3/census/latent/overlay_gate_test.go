@@ -21,9 +21,9 @@ func latentCensusOverlayBinary(test *testing.T) string {
 	flags := append(buildcache.ReproducibleGoFlags(), "-tags=census_overlay")
 	// The unoverlaid compiler supplies the Go input closure. The measurements,
 	// tests and generator inputs that are outside that closure are keyed below.
-	inputs, err := buildcache.GoInputs(binary, "./internal/lower", flags, nil)
-	if err != nil {
-		test.Fatal(err)
+	inputs, goInputsError := buildcache.GoInputs(binary, "./internal/lower", flags, nil)
+	if goInputsError != nil {
+		test.Fatal(goInputsError)
 	}
 	inputs.Toolchain = append(inputs.Toolchain, buildcache.Tool("python3", "--version"))
 	for _, pattern := range []string{
@@ -31,18 +31,18 @@ func latentCensusOverlayBinary(test *testing.T) string {
 		"refusalrewrite/*.go", "refusalrewrite/cmd/*.go", "replay/main.go.txt",
 		"statecopy/*.go", "statementrewrite/*.go", "timing/timing.go",
 	} {
-		files, err := filepath.Glob(pattern)
-		if err != nil || len(files) == 0 {
-			test.Fatalf("overlay inputs %q: %v, found %d files", pattern, err, len(files))
+		files, globError := filepath.Glob(pattern)
+		if globError != nil || len(files) == 0 {
+			test.Fatalf("overlay inputs %q: %v, found %d files", pattern, globError, len(files))
 		}
 		for _, file := range files {
 			inputs.Files = append(inputs.Files, filepath.ToSlash(filepath.Join("stage3/census/latent", file)))
 		}
 	}
 	scratch := test.TempDir()
-	root, err := filepath.Abs("../../..")
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs("../../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	directory := buildcache.Product(test, inputs, func(directory string) error {
 		generate := toolchain.CommandContextIn(
@@ -53,8 +53,8 @@ func latentCensusOverlayBinary(test *testing.T) string {
 			root,
 			scratch,
 		)
-		if output, err := generate.CombinedOutput(); err != nil {
-			return fmt.Errorf("generate census overlay: %w\n%s", err, output)
+		if output, combinedOutputError := generate.CombinedOutput(); combinedOutputError != nil {
+			return fmt.Errorf("generate census overlay: %w\n%s", combinedOutputError, output)
 		}
 		args := append([]string{"test", "-c"}, flags...)
 		args = append(
@@ -65,8 +65,8 @@ func latentCensusOverlayBinary(test *testing.T) string {
 			"./stage3/census/latent",
 		)
 		compile := toolchain.CommandContextIn(test.Context(), root, "go", args...)
-		if output, err := compile.CombinedOutput(); err != nil {
-			return fmt.Errorf("compile census overlay tests: %w\n%s", err, output)
+		if output, combinedOutputError := compile.CombinedOutput(); combinedOutputError != nil {
+			return fmt.Errorf("compile census overlay tests: %w\n%s", combinedOutputError, output)
 		}
 		return nil
 	})
@@ -96,9 +96,9 @@ func TestLatentCensusOverlayGateHcxsh1k(test *testing.T) {
 		"-test.v",
 		"-test.run=^("+strings.Join(tests, "|")+")$",
 	)
-	output, err := run.CombinedOutput()
-	if err != nil {
-		test.Fatalf("census overlay tests: %v\n%s", err, output)
+	output, combinedOutputError := run.CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("census overlay tests: %v\n%s", combinedOutputError, output)
 	}
 	for _, testCase := range tests {
 		if !strings.Contains(string(output), "--- PASS: "+testCase+" (") {

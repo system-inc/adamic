@@ -17,8 +17,8 @@ func TestCyclesNestingControlLowers(test *testing.T) {
 		test.Run("box"+extension, func(test *testing.T) {
 			test.Parallel()
 			source := "interface Box<T> { readonly next: Box<T> | undefined; readonly v: T; }\nconst o: Box<number> = { next: undefined, v: 1 };\nconsole.log(String(o.v));\n"
-			if _, err := lowerSourceAs(test, source, extension); err != nil {
-				test.Fatalf("got %v, want it lowered", err)
+			if _, lowerSourceAsError := lowerSourceAs(test, source, extension); lowerSourceAsError != nil {
+				test.Fatalf("got %v, want it lowered", lowerSourceAsError)
 			}
 		})
 	}

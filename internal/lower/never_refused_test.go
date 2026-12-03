@@ -43,10 +43,10 @@ func TestNeverConstructsAreRefused(test *testing.T) {
 		} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				var refused *Refused
-				if !errors.As(err, &refused) || refused.What != probe.what || refused.Fix == "" {
-					test.Fatalf("Never construct must be Refused with its fix: %v", err)
+				if !errors.As(lowerSourceAsError, &refused) || refused.What != probe.what || refused.Fix == "" {
+					test.Fatalf("Never construct must be Refused with its fix: %v", lowerSourceAsError)
 				}
 			})
 		}
@@ -69,15 +69,15 @@ func TestNeverArrayLengthWriteForms(test *testing.T) {
 		} {
 			test.Run(receiver+write, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(
+				_, lowerSourceAsError := lowerSourceAs(
 					test,
 					fmt.Sprintf("function resize(xs: %s): void { %s; }", receiver, write),
 					".ts",
 				)
 				var refused *Refused
-				if !errors.As(err, &refused) ||
+				if !errors.As(lowerSourceAsError, &refused) ||
 					!strings.HasPrefix(refused.What, "assigning a non-tuple array's length") {
-					test.Fatalf("array length write must be Refused: %v", err)
+					test.Fatalf("array length write must be Refused: %v", lowerSourceAsError)
 				}
 			})
 		}
@@ -97,8 +97,8 @@ func TestNeverConstructControlsStillLower(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(source+extension, func(test *testing.T) {
 				test.Parallel()
-				if _, err := lowerSourceAs(test, source, extension); err != nil {
-					test.Fatal(err)
+				if _, lowerSourceAsError := lowerSourceAs(test, source, extension); lowerSourceAsError != nil {
+					test.Fatal(lowerSourceAsError)
 				}
 			})
 		}
@@ -116,10 +116,10 @@ func TestNeverControlsKeepCheckerDiagnostics(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.code+extension+probe.source, func(test *testing.T) {
 				test.Parallel()
-				_, err := load.Load([]string{writeAgreementSource(test, "main"+extension, probe.source)})
+				_, loadError := load.Load([]string{writeAgreementSource(test, "main"+extension, probe.source)})
 				var checked *load.CheckError
-				if !errors.As(err, &checked) || !strings.Contains(err.Error(), probe.code) {
-					test.Fatalf("keep checker diagnostic %s: %v", probe.code, err)
+				if !errors.As(loadError, &checked) || !strings.Contains(loadError.Error(), probe.code) {
+					test.Fatalf("keep checker diagnostic %s: %v", probe.code, loadError)
 				}
 			})
 		}
@@ -193,7 +193,7 @@ func TestNeverRefusalMutantsAreCaught(test *testing.T) {
 			binary := neverRefusalMutantBinary(test, probe)
 			ctx, cancel := context.WithTimeout(test.Context(), 5*time.Minute)
 			defer cancel()
-			stdout, stderr, err := childguard.Capture(ctx, exec.CommandContext(
+			stdout, stderr, captureError := childguard.Capture(ctx, exec.CommandContext(
 				ctx,
 				binary,
 				"-test.run",
@@ -202,10 +202,15 @@ func TestNeverRefusalMutantsAreCaught(test *testing.T) {
 				"-test.v",
 			))
 			var exited *exec.ExitError
-			if !errors.As(err, &exited) ||
+			if !errors.As(captureError, &exited) ||
 				exited.ExitCode() != 1 ||
 				!strings.Contains(string(stdout), "Never construct must be Refused with its fix") {
-				test.Fatalf("refusal mutant must fail its pin: err=%v stdout=%s stderr=%s", err, stdout, stderr)
+				test.Fatalf(
+					"refusal mutant must fail its pin: err=%v stdout=%s stderr=%s",
+					captureError,
+					stdout,
+					stderr,
+				)
 			}
 			test.Logf("%s mutant caught: %s", probe.name, stdout)
 		})
@@ -227,10 +232,10 @@ func TestNeverArrayLengthUnsupportedTargetsStayNotYet(test *testing.T) {
 		} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				var notYet *NotYet
-				if !errors.As(err, &notYet) || notYet.What != probe.what {
-					test.Fatalf("unsupported length target must keep NotYet %q: %v", probe.what, err)
+				if !errors.As(lowerSourceAsError, &notYet) || notYet.What != probe.what {
+					test.Fatalf("unsupported length target must keep NotYet %q: %v", probe.what, lowerSourceAsError)
 				}
 			})
 		}

@@ -258,10 +258,11 @@ console.log(choose(0, 0));
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var pending *NotYet
-			if !errors.As(err, &pending) || pending.What != "a case whose type differs from the switch's" {
-				test.Fatalf("want the existing case type stop, got %v", err)
+			if !errors.As(lowerSourceAsError, &pending) ||
+				pending.What != "a case whose type differs from the switch's" {
+				test.Fatalf("want the existing case type stop, got %v", lowerSourceAsError)
 			}
 		})
 	}

@@ -16,9 +16,14 @@ import (
 // lookup work: no Go build or go run is needed to fetch a settled product.
 func scanAllProduct(test *testing.T, instrumented bool) string {
 	test.Helper()
-	inputs, err := buildcache.GoInputs("scan-all-probe", "./internal/lower", buildcache.ReproducibleGoFlags(), nil)
-	if err != nil {
-		test.Fatal(err)
+	inputs, goInputsError := buildcache.GoInputs(
+		"scan-all-probe",
+		"./internal/lower",
+		buildcache.ReproducibleGoFlags(),
+		nil,
+	)
+	if goInputsError != nil {
+		test.Fatal(goInputsError)
 	}
 	inputs.Files = append(inputs.Files,
 		"stage3/census/scan-all/products_test.go",
@@ -33,39 +38,39 @@ func scanAllProduct(test *testing.T, instrumented bool) string {
 	}
 	inputs.Toolchain = append(inputs.Toolchain, buildcache.Tool("python3", "--version"))
 	directory := buildcache.Product(test, inputs, func(directory string) error {
-		root, err := filepath.Abs("../../..")
-		if err != nil {
-			return err
+		root, absolutePathError := filepath.Abs("../../..")
+		if absolutePathError != nil {
+			return absolutePathError
 		}
-		scratch, err := os.MkdirTemp("", "scan-all-build-")
-		if err != nil {
-			return err
+		scratch, temporaryDirectoryError := os.MkdirTemp("", "scan-all-build-")
+		if temporaryDirectoryError != nil {
+			return temporaryDirectoryError
 		}
 		defer os.RemoveAll(scratch)
 		run := func(name string, arguments ...string) error {
 			command := toolchain.CommandIn(root, name, arguments...)
-			output, err := command.CombinedOutput()
-			if err != nil {
-				return fmt.Errorf("%s %v: %w\n%s", name, arguments, err, output)
+			output, combinedOutputError := command.CombinedOutput()
+			if combinedOutputError != nil {
+				return fmt.Errorf("%s %v: %w\n%s", name, arguments, combinedOutputError, output)
 			}
 			return nil
 		}
 		overlay := filepath.Join(scratch, "overlay.json")
 		main := "stage3/census/scan-all/production/main.go"
 		if instrumented {
-			if err := run("python3", "stage3/census/scan-all/make_overlay.py", scratch); err != nil {
-				return err
+			if runError := run("python3", "stage3/census/scan-all/make_overlay.py", scratch); runError != nil {
+				return runError
 			}
 			main = "stage3/census/scan-all/tool/main.go"
 		} else {
-			content, err := json.Marshal(map[string]any{"Replace": map[string]string{
+			content, encodeError := json.Marshal(map[string]any{"Replace": map[string]string{
 				filepath.Join(root, main): filepath.Join(root, "stage3/census/scan-all/production.go.txt"),
 			}})
-			if err != nil {
-				return err
+			if encodeError != nil {
+				return encodeError
 			}
-			if err := os.WriteFile(overlay, content, 0600); err != nil {
-				return err
+			if writeError := os.WriteFile(overlay, content, 0600); writeError != nil {
+				return writeError
 			}
 		}
 		arguments := append([]string{"build"}, buildcache.ReproducibleGoFlags()...)

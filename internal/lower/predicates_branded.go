@@ -57,9 +57,9 @@ func (l *lowering) brandedSupertypeViews(node *ast.Node, source, target *checker
 	if err, done := proofs.brandedViews[key]; done {
 		return predicateFailureCopy(err)
 	}
-	err := l.registerBrandedSupertypeViews(node, source, target)
-	proofs.brandedViews[key] = err
-	return predicateFailureCopy(err)
+	registerBrandedSupertypeViewsError := l.registerBrandedSupertypeViews(node, source, target)
+	proofs.brandedViews[key] = registerBrandedSupertypeViewsError
+	return predicateFailureCopy(registerBrandedSupertypeViewsError)
 }
 
 // brandedMembership is whether target's membership check, as predicateMembership builds it, holds a
@@ -85,7 +85,10 @@ func (l *lowering) brandedMembership(target *checker.Type, visited map[*checker.
 	if base, _ := l.brandedRefinement(target); base != nil {
 		return true
 	}
-	return target.Flags()&checker.TypeFlagsObject != 0 && !isClassInstance(target) && l.fieldLiteral(target, "kind") == nil && l.brandedSupertype(target)
+	return target.Flags()&checker.TypeFlagsObject != 0 &&
+		!isClassInstance(target) &&
+		l.fieldLiteral(target, "kind") == nil &&
+		l.brandedSupertype(target)
 }
 
 // brandedRefinement splits a branded base with refined parts, tsc's NamedDeclaration & { name:
@@ -97,7 +100,9 @@ func (l *lowering) brandedMembership(target *checker.Type, visited map[*checker.
 // field or a merged kind that's one literal isn't this road: the last is the tag's, and the others are
 // cases the ruling doesn't cover, so they keep the family's stop.
 func (l *lowering) brandedRefinement(target *checker.Type) (*checker.Type, []string) {
-	if target.Flags()&checker.TypeFlagsIntersection == 0 || !l.plainObjectIntersection(target) || l.fieldLiteral(target, "kind") != nil {
+	if target.Flags()&checker.TypeFlagsIntersection == 0 ||
+		!l.plainObjectIntersection(target) ||
+		l.fieldLiteral(target, "kind") != nil {
 		return nil, nil
 	}
 	var base *checker.Type
@@ -113,11 +118,16 @@ func (l *lowering) brandedRefinement(target *checker.Type) (*checker.Type, []str
 			base = part
 			continue
 		}
-		if l.checker.GetPropertyOfType(part, "kind") != nil || len(l.checker.GetIndexInfosOfType(part)) != 0 || len(l.checker.GetSignaturesOfType(part, checker.SignatureKindCall)) != 0 || len(l.checker.GetSignaturesOfType(part, checker.SignatureKindConstruct)) != 0 {
+		if l.checker.GetPropertyOfType(part, "kind") != nil ||
+			len(l.checker.GetIndexInfosOfType(part)) != 0 ||
+			len(l.checker.GetSignaturesOfType(part, checker.SignatureKindCall)) != 0 ||
+			len(l.checker.GetSignaturesOfType(part, checker.SignatureKindConstruct)) != 0 {
 			return nil, nil
 		}
 		for _, property := range l.checker.GetPropertiesOfType(part) {
-			if property.Flags&(ast.SymbolFlagsOptional|ast.SymbolFlagsMethod|ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor) != 0 || checker.IsKnownSymbol(property) || phantomField(l.checker.GetTypeOfSymbol(property)) {
+			if property.Flags&(ast.SymbolFlagsOptional|ast.SymbolFlagsMethod|ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor) != 0 ||
+				checker.IsKnownSymbol(property) ||
+				phantomField(l.checker.GetTypeOfSymbol(property)) {
 				return nil, nil
 			}
 			if !slices.Contains(fields, property.Name) {
@@ -144,20 +154,34 @@ func (l *lowering) brandedRefinement(target *checker.Type) (*checker.Type, []str
 // 2 says. The intersection's own view is registered too, since a true-side read is keyed by the
 // intersection's id, which the base's view doesn't serve (brandedIntersectionReceiver aliases only a meet
 // with the base's supertypes, and a required refinement of an optional field isn't one).
-func (l *lowering) brandedRefinementMembership(node *ast.Node, value ir.Expression, source, target, base *checker.Type, fields []string, local func(string, ir.Type) int, depth int) ([]ir.Statement, ir.Expression, error) {
+func (l *lowering) brandedRefinementMembership(
+	node *ast.Node,
+	value ir.Expression,
+	source, target, base *checker.Type,
+	fields []string,
+	local func(string, ir.Type) int,
+	depth int,
+) ([]ir.Statement, ir.Expression, error) {
 	family := func(field, why string) error {
-		return l.notYet(node, "checked predicate overload target "+l.checker.TypeToString(target)+", whose refined field "+field+" "+why)
+		return l.notYet(
+			node,
+			"checked predicate overload target "+l.checker.TypeToString(target)+", whose refined field "+field+" "+why,
+		)
 	}
 	for _, field := range fields {
 		if l.accessorName(field) {
-			return nil, nil, l.notYet(node, "a checked predicate target "+l.checker.TypeToString(target)+" whose refined field "+field+" a getter may answer")
+			return nil, nil, l.notYet(node, "a checked predicate target "+
+				l.checker.TypeToString(target)+
+				" whose refined field "+
+				field+
+				" a getter may answer")
 		}
 	}
-	if err := l.brandedSupertypeViews(node, source, base); err != nil {
-		return nil, nil, err
+	if brandedSupertypeViewsError := l.brandedSupertypeViews(node, source, base); brandedSupertypeViewsError != nil {
+		return nil, nil, brandedSupertypeViewsError
 	}
-	if _, err := l.view(node, nil, source, target); err != nil {
-		return nil, nil, err
+	if _, viewError := l.view(node, nil, source, target); viewError != nil {
+		return nil, nil, viewError
 	}
 	l.viewSources[len(l.viewSources)-1].narrows = true
 	var setup []ir.Statement
@@ -175,10 +199,24 @@ func (l *lowering) brandedRefinementMembership(node *ast.Node, value ir.Expressi
 		if !known || slotless(held) {
 			return nil, nil, family(field, "has no held representation")
 		}
-		read := ir.Property{Object: value, Name: field, Of: held, View: "predicate argument." + field, ViewType: l.checker.TypeToString(refined)}
-		statements, test, err := l.predicateMembership(node, read, refined, refined, local, depth+1, false)
-		if err != nil {
-			return nil, nil, family(field, "has no check: "+err.Error())
+		read := ir.Property{
+			Object:   value,
+			Name:     field,
+			Of:       held,
+			View:     "predicate argument." + field,
+			ViewType: l.checker.TypeToString(refined),
+		}
+		statements, test, predicateMembershipError := l.predicateMembership(
+			node,
+			read,
+			refined,
+			refined,
+			local,
+			depth+1,
+			false,
+		)
+		if predicateMembershipError != nil {
+			return nil, nil, family(field, "has no check: "+predicateMembershipError.Error())
 		}
 		setup = append(setup, statements...)
 		result = ir.Binary{Operator: ir.And, Left: result, Right: test}
@@ -188,12 +226,16 @@ func (l *lowering) brandedRefinementMembership(node *ast.Node, value ir.Expressi
 
 func (l *lowering) registerBrandedSupertypeViews(node *ast.Node, source, target *checker.Type) error {
 	if classes := l.brandedClasses(target); len(classes) != 0 {
-		return l.notYet(node, "a checked predicate target "+l.checker.TypeToString(target)+" that class "+l.checker.TypeToString(classes[0])+" is assignable to")
+		return l.notYet(node, "a checked predicate target "+
+			l.checker.TypeToString(target)+
+			" that class "+
+			l.checker.TypeToString(classes[0])+
+			" is assignable to")
 	}
 	// The claim's source is what the view vouches for through a wider type, and the value enters the view
 	// wherever a read is narrowed to S, as a tag-proven predicate's view does (view_widened.go).
-	if _, err := l.view(node, nil, source, target); err != nil {
-		return err
+	if _, viewError := l.view(node, nil, source, target); viewError != nil {
+		return viewError
 	}
 	l.viewSources[len(l.viewSources)-1].narrows = true
 	return nil
@@ -232,12 +274,14 @@ func (l *lowering) judgeBrandedCalls(scope *ast.Node) error {
 		if found != nil {
 			return true
 		}
-		if n != scope && (n.Kind == ast.KindFunctionDeclaration || n.Kind == ast.KindClassDeclaration || n.Kind == ast.KindClassExpression) {
+		if n != scope && (n.Kind == ast.KindFunctionDeclaration ||
+			n.Kind == ast.KindClassDeclaration ||
+			n.Kind == ast.KindClassExpression) {
 			return false
 		}
 		if n.Kind == ast.KindCallExpression {
-			if err := l.brandedCall(n); err != nil {
-				found = err
+			if brandedCallError := l.brandedCall(n); brandedCallError != nil {
+				found = brandedCallError
 				return true
 			}
 		}
@@ -283,13 +327,18 @@ func (l *lowering) brandedCall(call *ast.Node) error {
 		return nil
 	}
 	if parameter := l.unknownInstance(l.concrete(claim.Type())); parameter != nil {
-		return l.notYet(call, "a checked predicate claim of "+l.checker.TypeToString(l.concrete(claim.Type()))+", over "+l.checker.TypeToString(parameter)+", which this body is lowered without knowing")
+		return l.notYet(call, "a checked predicate claim of "+
+			l.checker.TypeToString(l.concrete(claim.Type()))+
+			", over "+
+			l.checker.TypeToString(parameter)+
+			", which this body is lowered without knowing")
 	}
 	if !l.brandedMembership(claim.Type(), map[*checker.Type]bool{}) {
 		return nil
 	}
 	target := l.checker.TypeToString(l.concrete(claim.Type()))
-	if claim.Kind() != checker.TypePredicateKindIdentifier && claim.Kind() != checker.TypePredicateKindAssertsIdentifier {
+	if claim.Kind() != checker.TypePredicateKindIdentifier &&
+		claim.Kind() != checker.TypePredicateKindAssertsIdentifier {
 		return l.notYet(call, "a checked predicate target "+target+" claimed of this")
 	}
 	index := int(claim.ParameterIndex())
@@ -302,7 +351,12 @@ func (l *lowering) brandedCall(call *ast.Node) error {
 			return l.notYet(call, "a checked predicate target "+target+" claimed of a spread argument")
 		}
 	}
-	return l.brandedNarrowing(call, arguments[index], claim.Type(), claim.Kind() == checker.TypePredicateKindAssertsIdentifier)
+	return l.brandedNarrowing(
+		call,
+		arguments[index],
+		claim.Type(),
+		claim.Kind() == checker.TypePredicateKindAssertsIdentifier,
+	)
 }
 
 // unknownInstance is a type parameter claim still holds once concreted, which the body it's judged in
@@ -347,9 +401,12 @@ func (l *lowering) brandedNarrowedRead(call, argument *ast.Node) *checker.Type {
 		}
 		switch {
 		case parent.Kind == ast.KindParenthesizedExpression:
-		case parent.Kind == ast.KindPrefixUnaryExpression && parent.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken:
+		case parent.Kind == ast.KindPrefixUnaryExpression &&
+			parent.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken:
 			negated = !negated
-		case parent.Kind == ast.KindBinaryExpression && parent.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken && !negated:
+		case parent.Kind == ast.KindBinaryExpression &&
+			parent.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken &&
+			!negated:
 			if parent.AsBinaryExpression().Left == node {
 				regions = []*ast.Node{parent.AsBinaryExpression().Right}
 			}
@@ -367,7 +424,10 @@ func (l *lowering) brandedNarrowedRead(call, argument *ast.Node) *checker.Type {
 				return nil
 			}
 			regions = []*ast.Node{region}
-		case parent.Kind == ast.KindExpressionStatement && !negated && parent.Parent != nil && parent.Parent.Kind == ast.KindBlock:
+		case parent.Kind == ast.KindExpressionStatement &&
+			!negated &&
+			parent.Parent != nil &&
+			parent.Parent.Kind == ast.KindBlock:
 			statements := parent.Parent.AsBlock().Statements.Nodes
 			for position, statement := range statements {
 				if statement == parent {
@@ -388,7 +448,9 @@ func (l *lowering) brandedNarrowedRead(call, argument *ast.Node) *checker.Type {
 		if found != nil {
 			return true
 		}
-		if (n.Kind == ast.KindIdentifier || n.Kind == ast.KindPropertyAccessExpression || n.Kind == ast.KindThisKeyword) && predicateMatchingReference(l.checker, argument, n) {
+		if (n.Kind == ast.KindIdentifier ||
+			n.Kind == ast.KindPropertyAccessExpression ||
+			n.Kind == ast.KindThisKeyword) && predicateMatchingReference(l.checker, argument, n) {
 			found = l.checker.GetTypeAtLocation(n)
 			return true
 		}
@@ -468,7 +530,11 @@ func (l *lowering) brandedNarrowing(node, argument *ast.Node, claim *checker.Typ
 			}
 			for _, member := range members {
 				if stop == nil && !l.checker.IsTypeAssignableTo(arm, member) {
-					stop = l.notYet(node, "a checked predicate target "+l.checker.TypeToString(arm)+" that narrows "+l.checker.TypeToString(member)+", which isn't its supertype")
+					stop = l.notYet(node, "a checked predicate target "+
+						l.checker.TypeToString(arm)+
+						" that narrows "+
+						l.checker.TypeToString(member)+
+						", which isn't its supertype")
 				}
 			}
 		}
@@ -484,7 +550,11 @@ func (l *lowering) brandedNarrowing(node, argument *ast.Node, claim *checker.Typ
 		if stop != nil {
 			return stop
 		}
-		return l.notYet(node, "a checked predicate target "+l.checker.TypeToString(instance)+" over a generic argument "+l.checker.TypeToString(declared)+", with no read of it on the true side")
+		return l.notYet(node, "a checked predicate target "+
+			l.checker.TypeToString(instance)+
+			" over a generic argument "+
+			l.checker.TypeToString(declared)+
+			", with no read of it on the true side")
 	}
 	// (b) is the checker's own identity of two types, never a comparison of their members: a union written
 	// in another order, or reduced another way, is equal by structure and can still have dropped a member
@@ -504,7 +574,12 @@ func (l *lowering) brandedNarrowing(node, argument *ast.Node, claim *checker.Typ
 		if stop != nil {
 			return stop
 		}
-		return l.notYet(node, "a checked predicate target "+l.checker.TypeToString(instance)+" over a generic argument "+l.checker.TypeToString(declared)+", read on the true side as "+l.checker.TypeToString(read))
+		return l.notYet(node, "a checked predicate target "+
+			l.checker.TypeToString(instance)+
+			" over a generic argument "+
+			l.checker.TypeToString(declared)+
+			", read on the true side as "+
+			l.checker.TypeToString(read))
 	}
 	return nil
 }
@@ -620,7 +695,10 @@ func (l *lowering) brandedChainCall(call, argument *ast.Node) bool {
 // narrower type.
 func (l *lowering) brandedChainUse(use, top *ast.Node, declared *checker.Type) bool {
 	call := use.Parent
-	if call == nil || call.Kind != ast.KindCallExpression || call.AsCallExpression().Expression == use || brandedChainTop(call) != top {
+	if call == nil ||
+		call.Kind != ast.KindCallExpression ||
+		call.AsCallExpression().Expression == use ||
+		brandedChainTop(call) != top {
 		return false
 	}
 	index := -1
@@ -644,7 +722,8 @@ func (l *lowering) brandedChainUse(use, top *ast.Node, declared *checker.Type) b
 	if l.checker.GetTypeOfSymbol(signature.Parameters()[index]).Id() != declared.Id() {
 		return false
 	}
-	return l.checkedFunctionTypeClaim(signature.Declaration().Type()) || l.predicateCallVouched(signature.Declaration(), claim)
+	return l.checkedFunctionTypeClaim(signature.Declaration().Type()) ||
+		l.predicateCallVouched(signature.Declaration(), claim)
 }
 
 // brandedChainTop is the outermost expression a chain of `||` and `&&` makes around node, through
@@ -723,12 +802,16 @@ func (l *lowering) brandedIntersection(read, target *checker.Type) bool {
 // Language, Nov 2). A member with an index signature, or a call or construct signature, never counts:
 // neither is a property, and either could route a read through target's id raw (Compiler, Nov 2).
 func (l *lowering) brandedSupertypeMember(member, target *checker.Type) bool {
-	if !l.checker.IsTypeAssignableTo(target, member) || len(l.checker.GetIndexInfosOfType(member)) != 0 || len(l.checker.GetSignaturesOfType(member, checker.SignatureKindCall)) != 0 || len(l.checker.GetSignaturesOfType(member, checker.SignatureKindConstruct)) != 0 {
+	if !l.checker.IsTypeAssignableTo(target, member) ||
+		len(l.checker.GetIndexInfosOfType(member)) != 0 ||
+		len(l.checker.GetSignaturesOfType(member, checker.SignatureKindCall)) != 0 ||
+		len(l.checker.GetSignaturesOfType(member, checker.SignatureKindConstruct)) != 0 {
 		return false
 	}
 	for _, property := range l.checker.GetPropertiesOfType(member) {
 		own := l.checker.GetPropertyOfType(target, property.Name)
-		if own == nil || !l.checker.IsTypeAssignableTo(l.checker.GetTypeOfSymbol(own), l.checker.GetTypeOfSymbol(property)) {
+		if own == nil ||
+			!l.checker.IsTypeAssignableTo(l.checker.GetTypeOfSymbol(own), l.checker.GetTypeOfSymbol(property)) {
 			return false
 		}
 	}
@@ -747,7 +830,11 @@ func (l *lowering) brandedIntersectionReceiver(receiver *checker.Type) *checker.
 		return receiver
 	}
 	for _, member := range receiver.Types() {
-		if member.Flags()&checker.TypeFlagsObject != 0 && !isClassInstance(member) && l.fieldLiteral(member, "kind") == nil && l.brandedSupertype(member) && l.brandedIntersection(receiver, member) {
+		if member.Flags()&checker.TypeFlagsObject != 0 &&
+			!isClassInstance(member) &&
+			l.fieldLiteral(member, "kind") == nil &&
+			l.brandedSupertype(member) &&
+			l.brandedIntersection(receiver, member) {
 			return member
 		}
 	}
@@ -843,7 +930,9 @@ func (l *lowering) programFiles() []*ast.SourceFile {
 			if specifier == nil {
 				continue
 			}
-			if target := l.checker.GetSymbolAtLocation(specifier); target != nil && len(target.Declarations) > 0 && target.Declarations[0].Kind == ast.KindSourceFile {
+			if target := l.checker.GetSymbolAtLocation(
+				specifier,
+			); target != nil && len(target.Declarations) > 0 && target.Declarations[0].Kind == ast.KindSourceFile {
 				visit(target.Declarations[0].AsSourceFile())
 			}
 		}

@@ -36,9 +36,9 @@ var (
 // holds exactly the two lists' programs and lie.ts, so a program added gets a row.
 func TestSlotWritesThroughAViewAgreeWithNode(test *testing.T) {
 	test.Parallel()
-	entries, err := os.ReadDir(filepath.Join(repository, slotWritesDirectory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, slotWritesDirectory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	var found []string
 	for _, entry := range entries {
@@ -72,17 +72,17 @@ func slotWritesAgree(test *testing.T, names []string) {
 	for _, name := range names {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, slotWritesDirectory, name))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, slotWritesDirectory, name))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if truth.exitCode != 0 || len(truth.stdout) == 0 || len(truth.stderr) != 0 {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("want it lowered, got %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("want it lowered, got %v", loweredError)
 			}
 			sanitized, _ := nativelyUncached(test, program)
 			for backend, got := range map[string]run{
@@ -103,20 +103,20 @@ func slotWritesAgree(test *testing.T, names []string) {
 // program at the write, at compile time, in the helper's words, never a stop at run time. Node runs on.
 func TestSlotWriteLieIsRefusedAtTheWrite(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, slotWritesDirectory, "lie.ts"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, slotWritesDirectory, "lie.ts"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	if node := onNode(test, path); node.exitCode != 0 || string(node.stdout) != "writing\nafter\n" {
 		test.Fatalf("source on Node must run on: exit %d stdout %q", node.exitCode, node.stdout)
 	}
-	_, err = lowered(test, path)
+	_, loweredError := lowered(test, path)
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) {
-		test.Fatalf("want NotYet at the write, got %v", err)
+	if !errors.As(loweredError, &notYet) {
+		test.Fatalf("want NotYet at the write, got %v", loweredError)
 	}
 	want := "a write to optional field name through a checked view, where a value reaching it is built as { kind: number; pos: number; name: number; }, whose name is number, not string | undefined"
 	if notYet.What != want || !strings.HasSuffix(notYet.Where, "lie.ts:8:78") {
-		test.Fatalf("want NotYet at lie.ts:8:78, %q, got %v", want, err)
+		test.Fatalf("want NotYet at lie.ts:8:78, %q, got %v", want, loweredError)
 	}
 }

@@ -104,9 +104,9 @@ func TestContainerFitBoundsGrowingGenerics(test *testing.T) {
 				";\ndeclare const target: " +
 				probe.target +
 				";\n"
-			program, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)

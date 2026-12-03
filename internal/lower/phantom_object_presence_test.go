@@ -76,9 +76,9 @@ func TestPhantomObjectPresenceLanguage(test *testing.T) {
 					prior := "main.a:3:53: Adamic 0.1 refuses a type predicate whose return is not proven (true return narrows to Node, not TaggedNode); inline the check where you use it, or return a discriminant comparison on the unmodified parameter (adamic/no-type-predicate)"
 					phantomObjectPresenceWant(test, err, prior)
 					path := writeAgreementSource(test, "main.a", row.source)
-					program, loadErr := load.Load([]string{path})
-					if loadErr != nil {
-						test.Fatal(loadErr)
+					program, loadError := load.Load([]string{path})
+					if loadError != nil {
+						test.Fatal(loadError)
 					}
 					checked, release := program.Checker(context.Background(), program.Files()[0])
 					defer release()
@@ -116,11 +116,11 @@ func TestPhantomObjectPresenceRealMember(test *testing.T) {
 
 const phantomObjectPresenceFix = "a phantom brand is never present at run time, so test the value's real fields, or test it as its base type (rulings.md:31)"
 
-func phantomObjectPresenceWant(test *testing.T, err error, want string) {
+func phantomObjectPresenceWant(test *testing.T, sourceError error, want string) {
 	test.Helper()
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("want %s, got %v", want, err)
+	if !errors.As(sourceError, &refused) || !strings.HasSuffix(sourceError.Error(), want) {
+		test.Fatalf("want %s, got %v", want, sourceError)
 	}
 }
 
@@ -215,7 +215,7 @@ func TestPhantomObjectPresenceObservations(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(row.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, row.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
 				want := "main" +
 					extension +
 					":" +
@@ -224,7 +224,7 @@ func TestPhantomObjectPresenceObservations(test *testing.T) {
 					row.road +
 					"); " +
 					phantomObjectPresenceFix
-				phantomObjectPresenceWant(test, err, want)
+				phantomObjectPresenceWant(test, lowerSourceAsError, want)
 			})
 		}
 	}
@@ -363,8 +363,8 @@ func TestPhantomObjectReadsAreRefused(test *testing.T) {
 		for _, extension := range []string{".ts", ".a"} {
 			test.Run(row.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, phantomObjectTaggedSource+row.body, extension)
-				phantomObjectPresenceWant(test, err, "main"+
+				_, lowerSourceAsError := lowerSourceAs(test, phantomObjectTaggedSource+row.body, extension)
+				phantomObjectPresenceWant(test, lowerSourceAsError, "main"+
 					extension+
 					":"+
 					row.where+
@@ -387,8 +387,8 @@ func TestPhantomObjectPrototypeKeys(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, phantomObjectTaggedSource+row.body, ".ts")
-			phantomObjectPresenceWant(test, err, "main.ts:"+
+			_, lowerSourceAsError := lowerSourceAs(test, phantomObjectTaggedSource+row.body, ".ts")
+			phantomObjectPresenceWant(test, lowerSourceAsError, "main.ts:"+
 				row.where+
 				": Adamic 0.1 refuses an observation of TaggedNode's phantom member __tagged (hasOwnProperty); "+
 				phantomObjectPresenceFix)
@@ -458,9 +458,9 @@ func TestPhantomObjectPresenceHeldElsewhere(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, phantomObjectTaggedSource+row.body, ".ts")
-			if err == nil || !strings.HasSuffix(err.Error(), row.want) {
-				test.Fatalf("want %s, got %v", row.want, err)
+			_, lowerSourceAsError := lowerSourceAs(test, phantomObjectTaggedSource+row.body, ".ts")
+			if lowerSourceAsError == nil || !strings.HasSuffix(lowerSourceAsError.Error(), row.want) {
+				test.Fatalf("want %s, got %v", row.want, lowerSourceAsError)
 			}
 		})
 	}
@@ -493,8 +493,8 @@ func TestPhantomObjectNestedAssignmentRead(test *testing.T) {
 		for _, extension := range []string{".ts", ".a"} {
 			test.Run(row.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, row.source, extension)
-				phantomObjectPresenceWant(test, err, "main"+
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
+				phantomObjectPresenceWant(test, lowerSourceAsError, "main"+
 					extension+
 					":"+
 					row.where+

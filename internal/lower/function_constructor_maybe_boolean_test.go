@@ -47,11 +47,11 @@ func TestFunctionConstructorMaybeBooleanUndefinedWriteStops(test *testing.T) {
 	test.Parallel()
 	source := functionConstructorFlagProgram(functionConstructorRequiredFlag, functionConstructorFlagWrites,
 		"value.flag = undefined;\nconsole.log(String(value.flag));\n")
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	const want = "writing undefined or null into a checked field, whose checked write can't change the representation its slot holds"
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || notYet.What != want {
-		test.Fatalf("want NotYet %q, got %v", want, err)
+	if !errors.As(lowerSourceAsError, &notYet) || notYet.What != want {
+		test.Fatalf("want NotYet %q, got %v", want, lowerSourceAsError)
 	}
 }
 
@@ -66,12 +66,12 @@ func TestFunctionConstructorMaybeBooleanReadBeforeWriteRefused(test *testing.T) 
 	if node.code != 0 || string(node.stdout) != "7\n" {
 		test.Fatalf("Node: exit %d stdout %q, want exit 0 and stdout %q", node.code, node.stdout, "7\n")
 	}
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	const what = "a cast the runtime can't check: a cast from (this: S, kind: number) => void to any, where any has no type to check"
 	const fix = "type it: give the value its type where it's made, and cast from that type (adamic/no-explicit-any)"
 	var refused *Refused
-	if !errors.As(err, &refused) || refused.What != what || refused.Fix != fix {
-		test.Fatalf("want refusal %q with fix %q, got %v", what, fix, err)
+	if !errors.As(lowerSourceAsError, &refused) || refused.What != what || refused.Fix != fix {
+		test.Fatalf("want refusal %q with fix %q, got %v", what, fix, lowerSourceAsError)
 	}
 }
 
@@ -133,8 +133,8 @@ console.log(String(written.flag));
 	}
 	program := lowerAgreementEntry(test, path)
 	generated := filepath.Join(test.TempDir(), "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	backend := runAgreementNode(test, generated)
 	const panicText = "adamic: panic: field read failed: skipped.flag is not initialized; expected boolean | undefined, found missing\n"
@@ -163,10 +163,10 @@ console.log(String(written.flag));
 
 func requireFunctionConstructorFieldStop(test *testing.T, source, fieldType string) {
 	test.Helper()
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	want := "a function constructor field of type " + fieldType
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || notYet.What != want {
-		test.Fatalf("want NotYet %q, got %v", want, err)
+	if !errors.As(lowerSourceAsError, &notYet) || notYet.What != want {
+		test.Fatalf("want NotYet %q, got %v", want, lowerSourceAsError)
 	}
 }

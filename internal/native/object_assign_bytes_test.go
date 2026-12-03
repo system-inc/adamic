@@ -13,9 +13,9 @@ const assignByteStore = "  adamic_object_field_types(target)[adamic_slot_index(t
 
 func objectAssignBytesBinary(test *testing.T, mutant string) string {
 	test.Helper()
-	library, err := os.ReadFile("../native_runtime/c/library_object.c")
-	if err != nil {
-		test.Fatal(err)
+	library, readError := os.ReadFile("../native_runtime/c/library_object.c")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	source := string(library)
 	start := strings.Index(source, "void adamic_object_assign(")
@@ -40,19 +40,23 @@ func objectAssignBytesBinary(test *testing.T, mutant string) string {
 		source = strings.Replace(source, assignByteStore, replacement, 1)
 	}
 	source = strings.ReplaceAll(source, "adamic_object_assign(", "probe_adamic_object_assign(")
-	provider, err := os.ReadFile("../native_runtime/c/json_objects.c")
-	if err != nil {
-		test.Fatal(err)
+	provider, readError := os.ReadFile("../native_runtime/c/json_objects.c")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	source += "\n" +
 		strings.ReplaceAll(string(provider), "adamic_json_stringify_objects(", "probe_adamic_json_stringify_objects(")
-	harness, err := os.ReadFile("testdata/object-assign-bytes/harness.c")
-	if err != nil {
-		test.Fatal(err)
+	harness, readError := os.ReadFile("testdata/object-assign-bytes/harness.c")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	binary := filepath.Join(test.TempDir(), "assign-bytes")
-	if err := Build(source+"\n"+string(harness), binary, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(
+		source+"\n"+string(harness),
+		binary,
+		native_runtime.Options{Sanitize: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	return binary
 }

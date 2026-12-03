@@ -18,7 +18,13 @@ func (l *lowering) isArrayPredicateCall(node *ast.Node) bool {
 	}
 	call := node.AsCallExpression()
 	callee := ast.SkipParentheses(call.Expression)
-	return call.QuestionDotToken == nil && len(call.Arguments.Nodes) == 1 && callee.Kind == ast.KindPropertyAccessExpression && callee.AsPropertyAccessExpression().QuestionDotToken == nil && callee.Name().Text() == "isArray" && l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Array") && l.arrayPredicateMember(callee)
+	return call.QuestionDotToken == nil &&
+		len(call.Arguments.Nodes) == 1 &&
+		callee.Kind == ast.KindPropertyAccessExpression &&
+		callee.AsPropertyAccessExpression().QuestionDotToken == nil &&
+		callee.Name().Text() == "isArray" &&
+		l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Array") &&
+		l.arrayPredicateMember(callee)
 }
 
 // The prelude's readonly unknown[] overload merges into the library's isArray, so the builtin is
@@ -53,9 +59,9 @@ func (l *lowering) arrayIsArray(node *ast.Node) (ir.Expression, bool, error) {
 	if !l.admitArrayPredicate(argument, l.checker.GetTypeAtLocation(argument)) && !l.exactObject(argument, 0) {
 		return nil, true, l.notYet(argument, "Array.isArray on a tuple or an erased object/any/unknown view")
 	}
-	value, err := l.expression(argument)
-	if err != nil {
-		return nil, true, err
+	value, expressionError := l.expression(argument)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	return ir.ArrayIsArray{Value: fit(value, ir.Union)}, true, nil
 }
@@ -131,7 +137,8 @@ func (l *lowering) arrayPredicateArms(proven *checker.Type, arms *[]*checker.Typ
 	if proven.Flags()&checker.TypeFlagsUnknown != 0 {
 		return true
 	}
-	if proven.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsTypeParameter|checker.TypeFlagsIntersection) != 0 || checker.IsTupleType(proven) {
+	if proven.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsTypeParameter|checker.TypeFlagsIntersection) != 0 ||
+		checker.IsTupleType(proven) {
 		return false
 	}
 	if _, _, known := l.nodeArrayLayoutOf(proven); known {
@@ -140,7 +147,9 @@ func (l *lowering) arrayPredicateArms(proven *checker.Type, arms *[]*checker.Typ
 	if l.isArrayType(proven) {
 		return true
 	}
-	if proven.Flags()&checker.TypeFlagsObject == 0 || isClassInstance(proven) || l.isLibraryType(proven, "Uint8Array", "Int32Array", "Float64Array") {
+	if proven.Flags()&checker.TypeFlagsObject == 0 ||
+		isClassInstance(proven) ||
+		l.isLibraryType(proven, "Uint8Array", "Int32Array", "Float64Array") {
 		return true
 	}
 	if !l.arrayExcludedArm(proven) && !l.arrayExcludedIndexArm(proven) {
@@ -187,7 +196,10 @@ func (l *lowering) arrayExcludedArm(proven *checker.Type) bool {
 // proven, which has that property, is no array.
 func (l *lowering) requiresPropertyOutside(proven *checker.Type, names map[string]bool) bool {
 	for _, property := range l.checker.GetPropertiesOfType(proven) {
-		if property.Flags&ast.SymbolFlagsOptional == 0 && property.Name != "length" && !numericPropertyName(property.Name) && !names[property.Name] {
+		if property.Flags&ast.SymbolFlagsOptional == 0 &&
+			property.Name != "length" &&
+			!numericPropertyName(property.Name) &&
+			!names[property.Name] {
 			return true
 		}
 	}
@@ -199,13 +211,13 @@ func (l *lowering) requiresPropertyOutside(proven *checker.Type, names map[strin
 // The premise, in Adamic's words: at an index-only arm, every value assignable to it without a hatch has every property
 // readable as the index's value type. Every array-stored type has callable members (its methods), and condition 2 keeps
 // every callable out of that value type. So no array-stored value reaches the arm except through a hatch, and condition
-// 4's view check covers the hatch. That makes :260's "a kept arm that no array could be" hold by the index instead of by
-// a property. Language's attack on the premise (#gcec0bx) found it stronger: tsc gives an implicit index signature only
-// to an object literal's type, never to Array, ReadonlyArray or a tuple, so every array-stored type fails a string index
-// (TS2322), even `[]` and `readonly never[]`, and its callable members are a second wall. It also found why the index
-// must be a string's: a number-only index arm takes an array tsc-clean (`const asArm: NumberOnly = ["a"]`, her i01),
-// since a number index constrains only numeric keys, and a symbol-only or template-pattern-only arm is no string index
-// either (her i05 and i02). The arm is
+// 4's view check covers the hatch. That makes :260's "a kept arm that no array could be" hold by the index instead of
+// by a property. Language's attack on the premise (#gcec0bx) found it stronger: tsc gives an implicit index signature
+// only to an object literal's type, never to Array, ReadonlyArray or a tuple, so every array-stored type fails a string
+// index (TS2322), even `[]` and `readonly never[]`, and its callable members are a second wall. It also found why the
+// index must be a string's: a number-only index arm takes an array tsc-clean (`const asArm: NumberOnly = ["a"]`, her
+// i01), since a number index constrains only numeric keys, and a symbol-only or template-pattern-only arm is no string
+// index either (her i05 and i02). The arm is
 // admitted only when all four hold, and any other keeps the stop and its words:
 //  1. proven isn't stored as an array, and has no property, exactly one index signature, and that one a string's: a
 //     number, symbol or template-pattern index alone fails, and so does one beside the string's; and no call or
@@ -225,7 +237,10 @@ func (l *lowering) arrayExcludedIndexArm(proven *checker.Type) bool {
 		return false
 	}
 	infos := l.checker.GetIndexInfosOfType(proven)
-	if len(infos) != 1 || infos[0].KeyType().Flags() != checker.TypeFlagsString || len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) != 0 || len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0 {
+	if len(infos) != 1 ||
+		infos[0].KeyType().Flags() != checker.TypeFlagsString ||
+		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) != 0 ||
+		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0 {
 		return false
 	}
 	if !l.indexValueAdmitsNoCallable(infos[0].ValueType(), map[*checker.Type]bool{}) {
@@ -241,8 +256,8 @@ func (l *lowering) arrayExcludedIndexArm(proven *checker.Type) bool {
 // indexed access or a conditional at its base constraint, so one with no constraint, or whose constraint fails, fails;
 // keyof, a template literal and a string mapping are strings or keys whatever they're instantiated with, and pass.
 // An object member passes only when no function is one: no call or construct signature, not lib's Function, not
-// empty, since every function is assignable to {}, and not a type lib's Function is assignable to, as { length: number }
-// is (Diagnostics' ruling on #gcec0bx, the premise's second wall). Its properties aren't walked further: the index
+// empty, since every function is assignable to {}, and not a type lib's Function is assignable to, as { length: number
+// } is (Diagnostics' ruling on #gcec0bx, the premise's second wall). Its properties aren't walked further: the index
 // value is what every property of the arm reads as, and the question is only whether that type can be a function.
 // seen ends a value type that refers to itself (the JSON union holds itself): a member met again was judged where it
 // was first met.
@@ -269,7 +284,9 @@ func (l *lowering) indexValueAdmitsNoCallable(value *checker.Type, seen map[*che
 		constraint := l.checker.GetBaseConstraintOfType(value)
 		return constraint != nil && constraint != value && l.indexValueAdmitsNoCallable(constraint, seen)
 	case flags&checker.TypeFlagsObject != 0:
-		if len(l.checker.GetSignaturesOfType(value, checker.SignatureKindCall)) != 0 || len(l.checker.GetSignaturesOfType(value, checker.SignatureKindConstruct)) != 0 || l.isLibraryType(value, "Function", "CallableFunction", "NewableFunction") {
+		if len(l.checker.GetSignaturesOfType(value, checker.SignatureKindCall)) != 0 ||
+			len(l.checker.GetSignaturesOfType(value, checker.SignatureKindConstruct)) != 0 ||
+			l.isLibraryType(value, "Function", "CallableFunction", "NewableFunction") {
 			return false
 		}
 		for _, info := range l.checker.GetIndexInfosOfType(value) {
@@ -307,8 +324,8 @@ func (l *lowering) libraryFunctionType() *checker.Type {
 // numericPropertyName is whether name reads as a number, an index an array may hold an element at: `0`, `"1"`,
 // and, failing closed, any spelling ParseFloat takes (`1.5`, `1e3`, `NaN`, `Infinity`).
 func numericPropertyName(name string) bool {
-	_, err := strconv.ParseFloat(name, 64)
-	return err == nil || errors.Is(err, strconv.ErrRange)
+	_, parseError := strconv.ParseFloat(name, 64)
+	return parseError == nil || errors.Is(parseError, strconv.ErrRange)
 }
 
 // arrayStored is whether a value of proven is stored as an array: an array or a tuple, a phantom extension of one
@@ -442,7 +459,9 @@ func (l *lowering) arrayStoredPropertyNames() map[string]bool {
 			// Object.assign builds its target at an intersection no declaration names, an array's with pos and end
 			// when its target is one, as enum_tag_closed_kind.go's build sites count it.
 			callee := ast.SkipParentheses(node.AsCallExpression().Expression)
-			if callee.Kind == ast.KindPropertyAccessExpression && callee.Name().Text() == "assign" && l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Object") {
+			if callee.Kind == ast.KindPropertyAccessExpression &&
+				callee.Name().Text() == "assign" &&
+				l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Object") {
 				collect(l.checker.GetTypeAtLocation(node))
 			}
 		}
@@ -506,7 +525,8 @@ func (l *lowering) libraryExtensions() []*ast.Node {
 // array satisfies rules an array out.
 func (l *lowering) parametersMayHoldArrays(proven *checker.Type, names map[string]bool) bool {
 	for _, member := range proven.Types() {
-		if member.Flags()&checker.TypeFlagsTypeParameter != 0 && !l.constraintMayHoldArray(l.checker.GetBaseConstraintOfType(member), names, map[*checker.Type]bool{}) {
+		if member.Flags()&checker.TypeFlagsTypeParameter != 0 &&
+			!l.constraintMayHoldArray(l.checker.GetBaseConstraintOfType(member), names, map[*checker.Type]bool{}) {
 			return false
 		}
 	}
@@ -521,7 +541,11 @@ func (l *lowering) parametersMayHoldArrays(proven *checker.Type, names map[strin
 // has a property every value of it has and no array has. Anything else, a primitive, a literal, keyof, a template
 // literal or never, may not, since no array is one. seen ends a constraint that refers to itself, failing closed: one
 // met again may hold an array.
-func (l *lowering) constraintMayHoldArray(constraint *checker.Type, names map[string]bool, seen map[*checker.Type]bool) bool {
+func (l *lowering) constraintMayHoldArray(
+	constraint *checker.Type,
+	names map[string]bool,
+	seen map[*checker.Type]bool,
+) bool {
 	if constraint == nil || seen[constraint] {
 		return true
 	}
@@ -565,9 +589,10 @@ type arrayArmSite struct {
 // checkArrayArmViews holds each arm a lowered Array.isArray, or a narrowed read checked by the array brand, leans on
 // (arrayArmSites) against every checked view the program made, once lowering is done: a view reaching the arm
 // (viewsReaching), over a source that may hold a value stored as an array, puts such a value behind the arm with
-// nothing read, so the brand would call it no array where Node calls it one. That site is NotYet. A source may hold one when it names none, or any member of it is erased (any, unknown, a type
-// parameter, object), an intersection, or an object type other than a class instance (a tuple, an array, an
-// interface an array satisfies, or one a view of its own stands behind), failing closed.
+// nothing read, so the brand would call it no array where Node calls it one. That site is NotYet. A source may hold one
+// when it names none, or any member of it is erased (any, unknown, a type parameter, object), an intersection, or an
+// object type other than a class instance (a tuple, an array, an interface an array satisfies, or one a view of its own
+// stands behind), failing closed.
 func (l *lowering) checkArrayArmViews() error {
 	for _, site := range l.arrayArmSites {
 		if l.firstLinkSkips(site.node) {
@@ -589,7 +614,15 @@ func (l *lowering) checkArrayArmViews() error {
 				if view.target != nil {
 					target = l.checker.TypeToString(view.target)
 				}
-				return l.notYet(site.node, "Array.isArray over "+l.checker.TypeToString(arm)+", which the checked view of "+target+" over "+source+" at "+where+" can hold an array behind, unread")
+				return l.notYet(site.node, "Array.isArray over "+
+					l.checker.TypeToString(arm)+
+					", which the checked view of "+
+					target+
+					" over "+
+					source+
+					" at "+
+					where+
+					" can hold an array behind, unread")
 			}
 		}
 	}

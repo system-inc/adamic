@@ -58,22 +58,22 @@ func standIns(root string) []Row {
 // ranging over a map of them, unsorted; the checkout's root kept in a C as it's spelled here.
 func TestARowsFileIsTheSameBytesInAnyOrderAndCheckout(test *testing.T) {
 	test.Parallel()
-	here, _, err := Rows(standIns("/checkouts/one/adamic"), "/checkouts/one/adamic")
-	if err != nil {
-		test.Fatal(err)
+	here, _, rowsError := Rows(standIns("/checkouts/one/adamic"), "/checkouts/one/adamic")
+	if rowsError != nil {
+		test.Fatal(rowsError)
 	}
 	reversed := standIns("/checkouts/one/adamic")
 	slices.Reverse(reversed)
-	again, _, err := Rows(reversed, "/checkouts/one/adamic")
-	if err != nil {
-		test.Fatal(err)
+	again, _, rowsError := Rows(reversed, "/checkouts/one/adamic")
+	if rowsError != nil {
+		test.Fatal(rowsError)
 	}
 	if !bytes.Equal(here, again) {
 		test.Errorf("one shard's rows, handed in another order, wrote other bytes:\n%s\n%s", here, again)
 	}
-	elsewhere, _, err := Rows(standIns("/elsewhere/adamic"), "/elsewhere/adamic")
-	if err != nil {
-		test.Fatal(err)
+	elsewhere, _, rowsError := Rows(standIns("/elsewhere/adamic"), "/elsewhere/adamic")
+	if rowsError != nil {
+		test.Fatal(rowsError)
 	}
 	if !bytes.Equal(here, elsewhere) {
 		test.Errorf("one shard's rows, in another checkout, wrote other bytes:\n%s\n%s", here, elsewhere)
@@ -87,13 +87,13 @@ func TestARowsFileIsTheSameBytesInAnyOrderAndCheckout(test *testing.T) {
 func TestARowComesBackFromItsRowsFileWhole(test *testing.T) {
 	test.Parallel()
 	rows := standIns("/checkouts/one/adamic")
-	encoded, sets, err := Rows(rows, "/checkouts/one/adamic")
-	if err != nil {
-		test.Fatal(err)
+	encoded, sets, rowsError := Rows(rows, "/checkouts/one/adamic")
+	if rowsError != nil {
+		test.Fatal(rowsError)
 	}
-	read, readSets, err := readRows(encoded, "/elsewhere/adamic")
-	if err != nil {
-		test.Fatal(err)
+	read, readSets, readRowsError := readRows(encoded, "/elsewhere/adamic")
+	if readRowsError != nil {
+		test.Fatal(readRowsError)
 	}
 	if !reflect.DeepEqual(sets, readSets) {
 		test.Errorf("Rows gave the feature sets %q, and its file holds %q", sets, readSets)
@@ -129,7 +129,7 @@ func TestRowsRefusesWhatWouldNotReadBack(test *testing.T) {
 		"a C holding the mark": {[]Row{{Key: "a.a", C: "x" + repositoryMark, Run: Plain}}, "/adamic"},
 		"a relative checkout":  {[]Row{{Key: "a.a", Run: Plain}}, "adamic"},
 	} {
-		if _, _, err := Rows(each.rows, each.repository); err == nil {
+		if _, _, rowsError := Rows(each.rows, each.repository); rowsError == nil {
 			test.Errorf("%s: Rows wrote it", name)
 		}
 	}

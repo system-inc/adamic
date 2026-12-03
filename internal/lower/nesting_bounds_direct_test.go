@@ -18,20 +18,20 @@ import (
 func nestingBoundsProgram(test *testing.T, source string) (*lowering, []*ast.SourceFile, map[string]*checker.Type) {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "main.ts")
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
 	test.Cleanup(release)
 	l := &lowering{program: program, checker: checked, entry: file}
-	modules, err := l.moduleOrder(file)
-	if err != nil {
-		test.Fatal(err)
+	modules, moduleOrderError := l.moduleOrder(file)
+	if moduleOrderError != nil {
+		test.Fatal(moduleOrderError)
 	}
 	parameters := map[string]*checker.Type{}
 	for _, statement := range file.Statements.Nodes {
@@ -65,10 +65,11 @@ const id: Id = { kind: 1, text: "a" };
 const n: N = id;
 if (isId(n)) { console.log(n.text); }
 `)
-	err := l.collectViewedElements(modules)
+	collectViewedElementsError := l.collectViewedElements(modules)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "instantiates itself deeper at each step") {
-		test.Fatalf("got %v, want the view pre-pass's own stop at its bound", err)
+	if !errors.As(collectViewedElementsError, &notYet) ||
+		!strings.Contains(notYet.What, "instantiates itself deeper at each step") {
+		test.Fatalf("got %v, want the view pre-pass's own stop at its bound", collectViewedElementsError)
 	}
 }
 

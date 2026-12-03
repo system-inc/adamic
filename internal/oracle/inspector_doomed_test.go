@@ -23,11 +23,11 @@ const inspectorDoomedPostTrap = `node:inspector.Session.post was reached through
 
 func TestInspectorDoomedSourceWitnessMatchesNode(test *testing.T) {
 	test.Parallel()
-	data, err := os.ReadFile(
+	data, readError := os.ReadFile(
 		filepath.Join(repository, "internal/oracle/testdata/node_inspector_doomed.node-witness.json"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var witness struct {
 		Fixture string `json:"fixture"`
@@ -35,8 +35,8 @@ func TestInspectorDoomedSourceWitnessMatchesNode(test *testing.T) {
 		Stderr  string `json:"stderr"`
 		Exit    int    `json:"exit_code"`
 	}
-	if err := json.Unmarshal(data, &witness); err != nil {
-		test.Fatal(err)
+	if decodeError := json.Unmarshal(data, &witness); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	if witness.Fixture != inspectorDoomedFixture {
 		test.Fatal("witness fixture mismatch")
@@ -49,9 +49,9 @@ func TestInspectorDoomedSourceWitnessMatchesNode(test *testing.T) {
 }
 func TestInspectorDoomedRequiresThrowBeforeTrap(test *testing.T) {
 	test.Parallel()
-	p, err := lowered(test, filepath.Join(repository, inspectorDoomedFixture))
-	if err != nil {
-		test.Fatal(err)
+	p, loweredError := lowered(test, filepath.Join(repository, inspectorDoomedFixture))
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	want := run{stdout: []byte("ERR_INSPECTOR_NOT_AVAILABLE\n")}
 	sanitized, _ := nativelyUncached(test, p)
@@ -74,9 +74,9 @@ func TestInspectorDoomedRequiresThrowBeforeTrap(test *testing.T) {
 }
 func TestInspectorDoomedBrokenAxiomStopsLoudly(test *testing.T) {
 	test.Parallel()
-	p, err := lowered(test, filepath.Join(repository, inspectorDoomedFixture))
-	if err != nil {
-		test.Fatal(err)
+	p, loweredError := lowered(test, filepath.Join(repository, inspectorDoomedFixture))
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	if !slices.Contains(p.Strings, inspectorDoomedConstructorTrap) {
 		test.Fatal("constructor trap text changed")
@@ -104,7 +104,7 @@ func TestInspectorDoomedReadBehavior(test *testing.T) {
 	for _, name := range []string{"d1", "d1-control", "hoisted", "hoisted-uncaught"} {
 		test.Run(name, func(test *testing.T) {
 			path := filepath.Join(repository, "internal/lower/testdata/inspector_doomed", name+".ts")
-			p, err := lowered(test, path)
+			p, loweredError := lowered(test, path)
 			if name == "d1-control" || (!dropped && name == "d1") {
 				truth := onSliceNode(test, path)
 				if why := disagreement(
@@ -114,13 +114,13 @@ func TestInspectorDoomedReadBehavior(test *testing.T) {
 					test.Fatalf("escaped source Node: %s: %#v", why, truth)
 				}
 				var stop *lower.NotYet
-				if !errors.As(err, &stop) || stop.What != "reading session" {
-					test.Fatalf("d1 must preserve its ordinary named read refusal: %v", err)
+				if !errors.As(loweredError, &stop) || stop.What != "reading session" {
+					test.Fatalf("d1 must preserve its ordinary named read refusal: %v", loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			want := run{stdout: []byte("early\n")}
 			if dropped {
@@ -196,44 +196,51 @@ func inspectorDoomedOracleChild(test *testing.T, binary, pin string, environment
 	defer cancel()
 	cmd := exec.CommandContext(ctx, binary, "-test.run", "^"+pin+"$", "-test.count=1", "-test.v")
 	cmd.Env = append(os.Environ(), environment...)
-	stdout, stderr, err := childguard.Capture(ctx, cmd)
+	stdout, stderr, captureError := childguard.Capture(ctx, cmd)
 	if len(stderr) != 0 {
 		test.Logf("child stderr: %s", stderr)
 	}
-	return string(stdout), err
+	return string(stdout), captureError
 }
 func TestInspectorDoomedAxiomMutantIsCaught(test *testing.T) {
 	test.Parallel()
 	binary := inspectorDoomedOracleMutant(test, "Axiom")
-	out, err := inspectorDoomedOracleChild(test, binary, "TestInspectorDoomedRequiresThrowBeforeTrap", nil)
+	out, inspectorDoomedOracleChildError := inspectorDoomedOracleChild(
+		test,
+		binary,
+		"TestInspectorDoomedRequiresThrowBeforeTrap",
+		nil,
+	)
 	var exited *exec.ExitError
 	const line = "inspector require must throw before a doomed use"
-	if !errors.As(err, &exited) || exited.ExitCode() != 1 || !strings.Contains(out, line) {
-		test.Fatalf("broken axiom not caught: %v %s", err, out)
+	if !errors.As(inspectorDoomedOracleChildError, &exited) || exited.ExitCode() != 1 || !strings.Contains(out, line) {
+		test.Fatalf("broken axiom not caught: %v %s", inspectorDoomedOracleChildError, out)
 	}
 	test.Log("TestInspectorDoomedRequiresThrowBeforeTrap goes red: " + line)
-	out, err = inspectorDoomedOracleChild(
+	out, inspectorDoomedOracleChildError = inspectorDoomedOracleChild(
 		test,
 		binary,
 		"TestInspectorDoomedBrokenAxiomStopsLoudly",
 		[]string{"ADAMIC_INSPECTOR_AXIOM_BROKEN=1", "ADAMIC_TEST_WASI=1", "ADAMIC_ORACLE_WASI=1"},
 	)
-	if err != nil || !strings.Contains(out, "trap exit=70 stdout=empty") {
-		test.Fatalf("broken axiom must reach exact trap: %v %s", err, out)
+	if inspectorDoomedOracleChildError != nil || !strings.Contains(out, "trap exit=70 stdout=empty") {
+		test.Fatalf("broken axiom must reach exact trap: %v %s", inspectorDoomedOracleChildError, out)
 	}
 	test.Log(out)
 }
 func TestInspectorDoomedReadDropOracleMutantIsCaught(test *testing.T) {
 	test.Parallel()
 	binary := inspectorDoomedOracleMutant(test, "ReadDropOracle")
-	out, err := inspectorDoomedOracleChild(
+	out, inspectorDoomedOracleChildError := inspectorDoomedOracleChild(
 		test,
 		binary,
 		"TestInspectorDoomedReadBehavior",
 		[]string{"ADAMIC_INSPECTOR_READ_DROPPED=1", "ADAMIC_TEST_WASI=1", "ADAMIC_ORACLE_WASI=1"},
 	)
-	if err != nil || !strings.Contains(out, "d1 trap exit=70") || !strings.Contains(out, "hoisted trap exit=70") {
-		test.Fatalf("dropping read must reach both exact traps: %v %s", err, out)
+	if inspectorDoomedOracleChildError != nil ||
+		!strings.Contains(out, "d1 trap exit=70") ||
+		!strings.Contains(out, "hoisted trap exit=70") {
+		test.Fatalf("dropping read must reach both exact traps: %v %s", inspectorDoomedOracleChildError, out)
 	}
 	test.Log(out)
 }

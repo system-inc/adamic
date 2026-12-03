@@ -17,9 +17,9 @@ import (
 // gameConfiguration is bench/game/programs.json, read and checked the way -game reads it.
 func gameConfiguration(test *testing.T) gameFile {
 	test.Helper()
-	file, err := loadGame(filepath.Join("game", "programs.json"))
-	if err != nil {
-		test.Fatal(err)
+	file, loadGameError := loadGame(filepath.Join("game", "programs.json"))
+	if loadGameError != nil {
+		test.Fatal(loadGameError)
 	}
 	return file
 }
@@ -33,17 +33,17 @@ func TestTheGameConfigurationNamesOnlyVendoredFilesThatExist(test *testing.T) {
 	vendored := map[string]bool{}
 	for _, listed := range file.Vendored {
 		vendored[listed.Path] = true
-		if _, err := os.Stat(filepath.Join("game", filepath.FromSlash(listed.Path))); err != nil {
-			test.Errorf("programs.json vendors %s, which isn't there: %v", listed.Path, err)
+		if _, statError := os.Stat(filepath.Join("game", filepath.FromSlash(listed.Path))); statError != nil {
+			test.Errorf("programs.json vendors %s, which isn't there: %v", listed.Path, statError)
 		}
 	}
 	for _, benchmark := range file.Programs {
-		if _, err := benchSource(".", benchmark.Adamic); err != nil {
-			test.Errorf("%s: %v", benchmark.Name, err)
+		if _, benchSourceError := benchSource(".", benchmark.Adamic); benchSourceError != nil {
+			test.Errorf("%s: %v", benchmark.Name, benchSourceError)
 		}
 		if benchmark.Input != nil {
-			if _, err := benchSource(".", benchmark.Input.Generator); err != nil {
-				test.Errorf("%s's input: %v", benchmark.Name, err)
+			if _, benchSourceError := benchSource(".", benchmark.Input.Generator); benchSourceError != nil {
+				test.Errorf("%s's input: %v", benchmark.Name, benchSourceError)
 			}
 		}
 		if !vendored[benchmark.Name+"/LICENSE"] {
@@ -59,9 +59,9 @@ func TestTheGameConfigurationNamesOnlyVendoredFilesThatExist(test *testing.T) {
 		test.Error("the game's root LICENSE isn't vendored")
 	}
 	ours := []string{"README.md", "programs.json", "go.mod", "go.sum", ".gitattributes"}
-	err := filepath.WalkDir("game", func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir("game", func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		relative := filepath.ToSlash(strings.TrimPrefix(path, "game"+string(filepath.Separator)))
 		if entry.IsDir() {
@@ -78,8 +78,8 @@ func TestTheGameConfigurationNamesOnlyVendoredFilesThatExist(test *testing.T) {
 		}
 		return nil
 	})
-	if err != nil {
-		test.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 }
 
@@ -93,9 +93,9 @@ func TestVendoredFilesAreTheArchivesBytes(test *testing.T) {
 		test.Fatal("programs.json vendors nothing")
 	}
 	for _, listed := range file.Vendored {
-		contents, err := os.ReadFile(filepath.Join("game", filepath.FromSlash(listed.Path)))
-		if err != nil {
-			test.Error(err)
+		contents, readError := os.ReadFile(filepath.Join("game", filepath.FromSlash(listed.Path)))
+		if readError != nil {
+			test.Error(readError)
 			continue
 		}
 		sum := sha256.Sum256(contents)
@@ -147,9 +147,9 @@ func TestEveryEntryIsBuiltAsTheGameBuiltIt(test *testing.T) {
 			}
 		}
 	}
-	manifest, err := os.ReadFile(filepath.Join("game", "rust-deps", "Cargo.toml"))
-	if err != nil {
-		test.Fatal(err)
+	manifest, readError := os.ReadFile(filepath.Join("game", "rust-deps", "Cargo.toml"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	pinned := map[string]string{}
 	for _, match := range regexp.MustCompile(`(?m)^([a-z0-9_-]+) = "=([0-9.]+)"$`).FindAllStringSubmatch(
@@ -357,12 +357,13 @@ func TestAOneThreadRowIsNeverHeadlinedAgainstSeveralThreads(test *testing.T) {
 			}},
 		},
 	}
-	if err := file.validate(); err == nil || !strings.Contains(err.Error(), "one thread basis") {
-		test.Errorf("an entry running several threads on the one thread basis read %v; want it refused", err)
+	if validateError := file.validate(); validateError == nil ||
+		!strings.Contains(validateError.Error(), "one thread basis") {
+		test.Errorf("an entry running several threads on the one thread basis read %v; want it refused", validateError)
 	}
 	file.Programs[0].Entries[0].Threads = oneThread
-	if err := file.validate(); err != nil {
-		test.Errorf("the same entry running one thread was refused: %v", err)
+	if validateError := file.validate(); validateError != nil {
+		test.Errorf("the same entry running one thread was refused: %v", validateError)
 	}
 }
 
@@ -512,8 +513,8 @@ func TestCrateLibraryPicksThePinnedVersionByItsDependencyFile(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
 	write := func(name, contents string) {
-		if err := os.WriteFile(filepath.Join(directory, name), []byte(contents), 0644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(directory, name), []byte(contents), 0644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	write("libfutures-aaaa.rlib", "")
@@ -536,29 +537,29 @@ func TestCrateLibraryPicksThePinnedVersionByItsDependencyFile(test *testing.T) {
 		"tokio_threadpool-dddd.d",
 		"/target/release/deps/tokio_threadpool-dddd.d: /registry/src/index.crates.io-1/tokio-threadpool-0.1.18/src/lib.rs\n",
 	)
-	if got, err := crateLibrary(
+	if got, crateLibraryError := crateLibrary(
 		directory,
 		"futures",
 		"0.1.31",
-	); err != nil || got != filepath.Join(directory, "libfutures-aaaa.rlib") {
-		test.Errorf("futures 0.1.31 read %q, %v; want libfutures-aaaa.rlib", got, err)
+	); crateLibraryError != nil || got != filepath.Join(directory, "libfutures-aaaa.rlib") {
+		test.Errorf("futures 0.1.31 read %q, %v; want libfutures-aaaa.rlib", got, crateLibraryError)
 	}
-	if got, err := crateLibrary(
+	if got, crateLibraryError := crateLibrary(
 		directory,
 		"tokio-threadpool",
 		"0.1.18",
-	); err != nil || got != filepath.Join(directory, "libtokio_threadpool-dddd.rlib") {
-		test.Errorf("tokio-threadpool 0.1.18 read %q, %v; want libtokio_threadpool-dddd.rlib", got, err)
+	); crateLibraryError != nil || got != filepath.Join(directory, "libtokio_threadpool-dddd.rlib") {
+		test.Errorf("tokio-threadpool 0.1.18 read %q, %v; want libtokio_threadpool-dddd.rlib", got, crateLibraryError)
 	}
-	if got, err := crateLibrary(
+	if got, crateLibraryError := crateLibrary(
 		directory,
 		"futures",
 		"0.2.0",
-	); err == nil || !strings.Contains(err.Error(), "0 of the 2") {
+	); crateLibraryError == nil || !strings.Contains(crateLibraryError.Error(), "0 of the 2") {
 		test.Errorf(
 			"futures 0.2.0, which isn't there, read %q, %v; want it refused, naming 0 of the 2 candidates",
 			got,
-			err,
+			crateLibraryError,
 		)
 	}
 }
@@ -594,9 +595,9 @@ func TestPcreReachesTheEntriesThatLinkIt(test *testing.T) {
 	linking := 0
 	for _, benchmark := range file.Programs {
 		for _, entry := range benchmark.Entries {
-			source, err := os.ReadFile(filepath.Join("game", filepath.FromSlash(entry.File)))
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile(filepath.Join("game", filepath.FromSlash(entry.File)))
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			links := strings.Contains(string(source), `"github.com/GRbit/go-pcre"`) ||
 				slices.Contains(entry.Crates, "pcre2-sys")

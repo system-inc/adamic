@@ -17,9 +17,9 @@ import (
 // built it goes red here and joins the answers.
 func toPrimitiveFixture(test *testing.T, name string) string {
 	test.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/to_primitive", name))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/to_primitive", name))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }
@@ -99,9 +99,9 @@ func TestToPrimitiveAnswersAgreeWithNode(test *testing.T) {
 					truth.stderr,
 				)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("String of an unknown must lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("String of an unknown must lower: %v", loweredError)
 			}
 			native, binary := natively(test, program)
 			for name, got := range map[string]run{
@@ -155,15 +155,15 @@ func TestToPrimitiveCyclesStopUntilTheLink(test *testing.T) {
 	for _, pin := range toPrimitiveLooseStops {
 		test.Run(pin.file, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowered(test, toPrimitiveFixture(test, pin.file))
+			_, loweredError := lowered(test, toPrimitiveFixture(test, pin.file))
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) {
-				test.Fatalf("got %v, want the loose-slot stop, a NotYet, until #yeep0sx", err)
+			if !errors.As(loweredError, &notYet) {
+				test.Fatalf("got %v, want the loose-slot stop, a NotYet, until #yeep0sx", loweredError)
 			}
 			if !strings.HasSuffix(notYet.Where, pin.file+pin.at) || notYet.What != pin.what {
 				test.Fatalf("got %s: %s, want %s%s: %s", notYet.Where, notYet.What, pin.file, pin.at, pin.what)
 			}
-			test.Logf("stop: %v", err)
+			test.Logf("stop: %v", loweredError)
 		})
 	}
 }
@@ -198,9 +198,9 @@ func TestToPrimitiveStopsAlikeOnBothBackends(test *testing.T) {
 			if truth := onNode(test, path); disagreement(run{stdout: []byte(probe.node)}, truth) != "" {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("String of an unknown must lower and stop at run time: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("String of an unknown must lower and stop at run time: %v", loweredError)
 			}
 			want := run{
 				stdout:   []byte("before\n"),

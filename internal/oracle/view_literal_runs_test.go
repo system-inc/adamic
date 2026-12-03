@@ -18,9 +18,9 @@ const viewLiteralRunsDirectory = "internal/oracle/testdata/view_literal_runs/"
 
 func viewLiteralRunsFixture(test *testing.T, name string) string {
 	test.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, viewLiteralRunsDirectory+name))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, viewLiteralRunsDirectory+name))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }
@@ -57,9 +57,9 @@ func TestViewLiteralRunsHonestReadsAgreeWithNode(test *testing.T) {
 	); truth.exitCode != 0 || string(truth.stdout) != node {
 		test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	program, err := lowered(test, viewLiteralRunsFixture(test, "honest.ts"))
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, viewLiteralRunsFixture(test, "honest.ts"))
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	viewLiteralRunsEmitted(test, program)
 	loomViewsDAgrees(test, viewLiteralRunsDirectory+"honest.ts")
@@ -87,9 +87,9 @@ func TestViewLiteralRunsStopAtTheRead(test *testing.T) {
 			); truth.exitCode != 0 || string(truth.stdout) != "other\nnode:fs "+stop.found+"\n" {
 				test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			viewLiteralRunsEmitted(test, program)
 			want := run{exitCode: 70, stdout: []byte("other\n"), stderr: []byte(

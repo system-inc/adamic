@@ -66,19 +66,19 @@ func TestStoredGeneratorsLower(test *testing.T) {
 	for _, name := range storedGeneratorFixtures {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			loaded, err := load.Load([]string{"../oracle/testdata/generators/" + name})
-			if err != nil {
-				test.Fatalf("Load: %v", err)
+			loaded, loadError := load.Load([]string{"../oracle/testdata/generators/" + name})
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
-			program, err := Lower(context.Background(), loaded)
-			if err != nil {
-				test.Fatal(err)
+			program, lowerError := Lower(context.Background(), loaded)
+			if lowerError != nil {
+				test.Fatal(lowerError)
 			}
 			if moved := storedGeneratorMoves(program); len(moved) == 0 {
 				test.Error("no stored generator moved into a consumer")
 			}
-			if err := checkGeneratorRoads(program); err != nil {
-				test.Errorf("the lowered program's roads: %v", err)
+			if checkGeneratorRoadsError := checkGeneratorRoads(program); checkGeneratorRoadsError != nil {
+				test.Errorf("the lowered program's roads: %v", checkGeneratorRoadsError)
 			}
 		})
 	}
@@ -114,9 +114,9 @@ func TestStoredGeneratorsLower(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSource(test, probe.source)
-			if err != nil {
-				test.Fatalf("want it to lower, got %v", err)
+			program, lowerSourceError := lowerSource(test, probe.source)
+			if lowerSourceError != nil {
+				test.Fatalf("want it to lower, got %v", lowerSourceError)
 			}
 			if moved := storedGeneratorMoves(program); len(moved) != 1 {
 				test.Errorf("%d stored generators moved into a consumer, want 1", len(moved))
@@ -215,10 +215,10 @@ func TestStoredGeneratorRoadsAreNotYet(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
+			_, lowerSourceError := lowerSource(test, probe.source)
 			var gap *NotYet
-			if !errors.As(err, &gap) || !strings.Contains(gap.What, storedGeneratorWords) {
-				test.Fatalf("got %v, want a NotYet saying %q", err, storedGeneratorWords)
+			if !errors.As(lowerSourceError, &gap) || !strings.Contains(gap.What, storedGeneratorWords) {
+				test.Fatalf("got %v, want a NotYet saying %q", lowerSourceError, storedGeneratorWords)
 			}
 		})
 	}
@@ -233,10 +233,10 @@ func TestStoredGeneratorRoadsAreNotYet(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
+			_, lowerSourceError := lowerSource(test, probe.source)
 			var gap *NotYet
-			if !errors.As(err, &gap) || !strings.Contains(gap.What, before) {
-				test.Fatalf("got %v, want a NotYet saying %q", err, before)
+			if !errors.As(lowerSourceError, &gap) || !strings.Contains(gap.What, before) {
+				test.Fatalf("got %v, want a NotYet saying %q", lowerSourceError, before)
 			}
 		})
 	}
@@ -249,16 +249,16 @@ func TestStoredGeneratorRoadsAreNotYet(test *testing.T) {
 // control passes.
 func TestStoredGeneratorLocalIsReadOnlyByItsMoves(test *testing.T) {
 	test.Parallel()
-	loaded, err := load.Load([]string{"../oracle/testdata/generators/stored_for_of.a"})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{"../oracle/testdata/generators/stored_for_of.a"})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
-	program, err := Lower(context.Background(), loaded)
-	if err != nil {
-		test.Fatal(err)
+	program, lowerError := Lower(context.Background(), loaded)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
-	if err := checkGeneratorRoads(program); err != nil {
-		test.Fatalf("the lowered program: %v", err)
+	if checkGeneratorRoadsError := checkGeneratorRoads(program); checkGeneratorRoadsError != nil {
+		test.Fatalf("the lowered program: %v", checkGeneratorRoadsError)
 	}
 	stored := -1
 	for local := range storedGeneratorMoves(program) {
@@ -271,7 +271,12 @@ func TestStoredGeneratorLocalIsReadOnlyByItsMoves(test *testing.T) {
 		program.Main,
 		ir.Evaluate{Value: ir.GeneratorDone{Generator: ir.Read{Local: stored, Of: ir.Generator}}},
 	)
-	if err := checkGeneratorRoads(program); err == nil || !strings.Contains(err.Error(), "moves into a consumer") {
-		test.Fatalf("a stored generator's local stepped directly: got %v, want the backstop's compiler bug", err)
+	if checkGeneratorRoadsError := checkGeneratorRoads(
+		program,
+	); checkGeneratorRoadsError == nil || !strings.Contains(checkGeneratorRoadsError.Error(), "moves into a consumer") {
+		test.Fatalf(
+			"a stored generator's local stepped directly: got %v, want the backstop's compiler bug",
+			checkGeneratorRoadsError,
+		)
 	}
 }

@@ -36,9 +36,9 @@ func TestNeverFrameMarkerRoads(test *testing.T) {
 				// Supply the library for the proof without changing the original bytes.
 				inputs = append(inputs, writeAgreementSource(test, "node-types.ts", "import 'node:process';\n"))
 			}
-			program, err := load.Load(inputs)
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load(inputs)
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			entry := program.Files()[0]
 			checked, release := program.Checker(context.Background(), entry)

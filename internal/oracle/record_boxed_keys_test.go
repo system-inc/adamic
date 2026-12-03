@@ -13,17 +13,17 @@ func TestRecordBoxedKeysAgainstNode(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join("testdata", "record_boxed_keys", name+".ts"))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join("testdata", "record_boxed_keys", name+".ts"))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if truth.exitCode != 0 {
 				test.Fatalf("Node stopped: %+v", truth)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			native, binary := natively(test, program)
 			for backend, got := range map[string]run{
@@ -46,17 +46,17 @@ func TestRecordBoxedKeyPrototypeMiss(test *testing.T) {
 	for _, name := range []string{"p4-prototype-miss", "p4-unboxed-twin"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join("testdata", "record_boxed_keys", name+".ts"))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join("testdata", "record_boxed_keys", name+".ts"))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if truth.exitCode != 0 || string(truth.stdout) != "function\n" {
 				test.Fatalf("Node prototype baseline: %+v", truth)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			native, _ := natively(test, program)
 			for backend, got := range map[string]run{
@@ -82,16 +82,16 @@ func TestRecordBoxedKeyNarrowedAwayStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join("testdata", "record_boxed_keys", probe.name+".ts"))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join("testdata", "record_boxed_keys", probe.name+".ts"))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			if node := onNode(test, path); disagreement(run{stdout: []byte(probe.output)}, node) != "" {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", node.exitCode, node.stdout, node.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			want := run{exitCode: 70, stderr: []byte(
 				"adamic: panic: union member where the checker narrowed it away: a call since the narrowing put it back\n",

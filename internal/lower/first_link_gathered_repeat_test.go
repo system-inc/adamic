@@ -31,13 +31,13 @@ func TestFirstLinkGatheredRepeatIsPassedOver(test *testing.T) {
 		return &firstLinkFindings{stops: []error{shared, &NotYet{Where: inOther, What: "a stop in other"}}, rerun: true}
 	}
 	rows := len(built.traps)
-	if err := built.firstLinkPass(
+	if firstLinkPassError := built.firstLinkPass(
 		"findCycles",
 		false,
 		&firstLinkFindings{stops: []error{shared}, rerun: true},
 		run,
-	); err != nil {
-		test.Fatalf("the pass: got %v, want its stops recorded and nil", err)
+	); firstLinkPassError != nil {
+		test.Fatalf("the pass: got %v, want its stops recorded and nil", firstLinkPassError)
 	}
 	recorded := built.traps[rows:]
 	if runs != 2 ||
@@ -83,11 +83,11 @@ func TestFirstLinkGatheredNewWordsAtARecordedSiteAreRecorded(test *testing.T) {
 		}
 	}
 	rows := len(built.traps)
-	if err := built.firstLinkPass("findCycles", false, &firstLinkFindings{
+	if firstLinkPassError := built.firstLinkPass("findCycles", false, &firstLinkFindings{
 		stops: []error{&NotYet{Where: inWidth, What: "a dynamic-shape object in a graph program"}},
 		rerun: true,
-	}, run); err != nil {
-		test.Fatalf("the pass: got %v, want its stops recorded and nil", err)
+	}, run); firstLinkPassError != nil {
+		test.Fatalf("the pass: got %v, want its stops recorded and nil", firstLinkPassError)
 	}
 	recorded := built.traps[rows:]
 	if runs != 2 ||

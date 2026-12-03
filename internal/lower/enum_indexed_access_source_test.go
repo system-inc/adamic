@@ -77,14 +77,14 @@ console.log(String(missing<SyntaxNode>(E.C, false).kind));
 // refusedIntoEnumSlot reports whether err is the refusal of an unproven value written into a numeric enum slot, at
 // where, whose slot is printed as exactly members, in any order, since the checker prints a union's members by
 // their ids.
-func refusedIntoEnumSlot(err error, where string, members ...string) bool {
+func refusedIntoEnumSlot(candidateError error, where string, members ...string) bool {
 	var refused *Refused
-	if !errors.As(err, &refused) {
+	if !errors.As(candidateError, &refused) {
 		return false
 	}
 	// Where may name the file by its whole path, so the message is read from where's own name on.
 	path, slot, found := strings.Cut(
-		err.Error(),
+		candidateError.Error(),
 		where+": Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot ",
 	)
 	if !found || path != "" && !strings.HasSuffix(path, "/") {
@@ -105,9 +105,9 @@ func refusedIntoEnumSlot(err error, where string, members ...string) bool {
 // withAccessChecker loads source and hands judge a lowering over its checker, with the file's statements.
 func withAccessChecker(test *testing.T, source string, judge func(l *lowering, statements []*ast.Node)) {
 	test.Helper()
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	typeChecker, release := program.Checker(context.Background(), file)
@@ -129,12 +129,12 @@ func namedStatement(statements []*ast.Node, kind ast.Kind, name string) *ast.Nod
 // after the refusal pass, and never at the unproven value refusal the read lifts.
 func passesTheRefusalPass(test *testing.T, source, want string) {
 	test.Helper()
-	_, err := lowerSource(test, source)
+	_, lowerSourceError := lowerSource(test, source)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) ||
-		!strings.HasSuffix(err.Error(), want) ||
-		strings.Contains(err.Error(), "enum member slot") {
-		test.Fatalf("got %v, want the not yet ending %q", err, want)
+	if !errors.As(lowerSourceError, &notYet) ||
+		!strings.HasSuffix(lowerSourceError.Error(), want) ||
+		strings.Contains(lowerSourceError.Error(), "enum member slot") {
+		test.Fatalf("got %v, want the not yet ending %q", lowerSourceError, want)
 	}
 }
 
@@ -260,10 +260,11 @@ func TestIndexedAccessSourceIntoMemberSlotIsRefusedAsItsConstraint(test *testing
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			source := "enum E { A, B, C }\n" + probe.signature + "\n\treturn value;\n}\n"
-			_, err := lowerSource(test, source)
+			_, lowerSourceError := lowerSource(test, source)
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), memberSlotRefusal) {
-				test.Fatalf("got %v, want a refusal ending %q", err, memberSlotRefusal)
+			if !errors.As(lowerSourceError, &refused) ||
+				!strings.HasSuffix(lowerSourceError.Error(), memberSlotRefusal) {
+				test.Fatalf("got %v, want a refusal ending %q", lowerSourceError, memberSlotRefusal)
 			}
 		})
 	}
@@ -290,15 +291,15 @@ function finishUpdate<T extends SyntaxNode>(updated: Mutable<T>, original: T): T
 	return update(updated, original);
 }
 `
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
 	// Its first stop is the writable view, owed its own ruling on #38kdd4d (stage3/adapt/99-memory-factory-update-view),
 	// never the enum member slot: the mapped template's kind is read, and Mutable<T> seen as T is what stays.
-	if !errors.As(err, &refused) || !strings.Contains(
-		err.Error(),
+	if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(
+		lowerSourceAsError.Error(),
 		"main.ts:11:16: Adamic 0.1 refuses a value of type Mutable<T> seen as T, a type parameter whose constraint SyntaxNode can be written",
 	) {
-		test.Fatalf("got %v, want the refusal of Mutable<T> seen as T at main.ts:11:16", err)
+		test.Fatalf("got %v, want the refusal of Mutable<T> seen as T at main.ts:11:16", lowerSourceAsError)
 	}
 }
 
@@ -308,8 +309,8 @@ function finishUpdate<T extends SyntaxNode>(updated: Mutable<T>, original: T): T
 func TestIndexedAccessSourceWithGenericConstraintStaysRefused(test *testing.T) {
 	test.Parallel()
 	source := "enum E { A, B, C }\nfunction token<K extends E>(kind: K): K {\n\treturn kind;\n}\nfunction make<U extends E, T extends { kind: U }>(kind: T[\"kind\"]) {\n\treturn token(kind);\n}\n"
-	if _, err := lowerSource(test, source); !refusedIntoEnumSlot(err, "main.a:6:15", "E") {
-		test.Fatalf("got %v, want the unproven value refusal at main.a:6:15 into the slot E", err)
+	if _, lowerSourceError := lowerSource(test, source); !refusedIntoEnumSlot(lowerSourceError, "main.a:6:15", "E") {
+		test.Fatalf("got %v, want the unproven value refusal at main.a:6:15 into the slot E", lowerSourceError)
 	}
 }
 
@@ -319,8 +320,8 @@ func TestIndexedAccessSourceWithGenericConstraintStaysRefused(test *testing.T) {
 func TestIndexedAccessSourceOverAnObjectStaysRefused(test *testing.T) {
 	test.Parallel()
 	source := "enum E { A, B, C }\ninterface SyntaxNode {\n\treadonly kind: E;\n}\nfunction token<K extends E>(kind: K): K {\n\treturn kind;\n}\nfunction make<P extends \"kind\">(kind: SyntaxNode[P]) {\n\treturn token(kind);\n}\n"
-	if _, err := lowerSource(test, source); !refusedIntoEnumSlot(err, "main.a:9:15", "E") {
-		test.Fatalf("got %v, want the unproven value refusal at main.a:9:15 into the slot E", err)
+	if _, lowerSourceError := lowerSource(test, source); !refusedIntoEnumSlot(lowerSourceError, "main.a:9:15", "E") {
+		test.Fatalf("got %v, want the unproven value refusal at main.a:9:15 into the slot E", lowerSourceError)
 	}
 }
 
@@ -351,14 +352,14 @@ func TestIndexedAccessHeadLiesStayRefused(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			if _, err := lowerSourceAs(
+			if _, lowerSourceAsError := lowerSourceAs(
 				test,
 				probe.source,
 				".ts",
-			); !refusedIntoEnumSlot(err, probe.where, probe.slot...) {
+			); !refusedIntoEnumSlot(lowerSourceAsError, probe.where, probe.slot...) {
 				test.Fatalf(
 					"got %v, want the unproven value refusal at %s into the slot %s",
-					err,
+					lowerSourceAsError,
 					probe.where,
 					strings.Join(probe.slot, " | "),
 				)

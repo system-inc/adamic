@@ -67,10 +67,10 @@ func TestOptionalWideningClassRefused(test *testing.T) {
 					":" +
 					row.where +
 					": Adamic 0.1 refuses optional property y in { x: number; y?: number; } absent from structural source Base, which can hide fields; declare y on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"
-				_, err := lowerSourceAs(test, row.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
 				var refused *Refused
-				if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-					test.Errorf("want %s, got %v", want, err)
+				if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+					test.Errorf("want %s, got %v", want, lowerSourceAsError)
 				}
 				// Main does not lower class expressions. These fixed copies use the
 				// equivalent named declaration as well as declaring y on Base.
@@ -91,38 +91,38 @@ func TestOptionalWideningClassOtherModule(test *testing.T) {
 			source := "import { Base, Derived } from './classes" +
 				extension +
 				"';\nconst view: Base = new Derived();\nconst wider: { x: number; y?: number } = view;\nconsole.log(typeof wider.y);\n"
-			if err := os.WriteFile(
+			if writeError := os.WriteFile(
 				classes,
 				[]byte("export class Base { x = 1 }\nexport class Derived extends Base { y = 'w' }\n"),
 				0600,
-			); err != nil {
-				test.Fatal(err)
+			); writeError != nil {
+				test.Fatal(writeError)
 			}
-			if err := os.WriteFile(main, []byte(source), 0600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(main, []byte(source), 0600); writeError != nil {
+				test.Fatal(writeError)
 			}
-			program, err := load.Load([]string{main})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{main})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
-			_, err = Lower(context.Background(), program)
+			_, lowerError := Lower(context.Background(), program)
 			want := "main" +
 				extension +
 				":3:42: Adamic 0.1 refuses optional property y in { x: number; y?: number; } absent from structural source Base, which can hide fields; declare y on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-				test.Errorf("want %s, got %v", want, err)
+			if !errors.As(lowerError, &refused) || !strings.HasSuffix(lowerError.Error(), want) {
+				test.Errorf("want %s, got %v", want, lowerError)
 			}
-			if err := os.WriteFile(
+			if writeError := os.WriteFile(
 				classes,
 				[]byte("export class Base { x = 1; y = 'w' }\nexport class Derived extends Base {}\n"),
 				0600,
-			); err != nil {
-				test.Fatal(err)
+			); writeError != nil {
+				test.Fatal(writeError)
 			}
 			source = strings.Replace(source, "y?: number", "y: string", 1)
-			if err := os.WriteFile(main, []byte(source), 0600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(main, []byte(source), 0600); writeError != nil {
+				test.Fatal(writeError)
 			}
 			agreeEntry(test, main, nil, 0, nil, nil)
 		})
@@ -134,11 +134,11 @@ func TestOptionalWideningClassOtherModule(test *testing.T) {
 func TestOptionalWideningClassLibraryError(test *testing.T) {
 	test.Parallel()
 	source := "const error = new Error('e');\nconst view: { message: string; x?: number } = error;\nconsole.log(String(view.x));\n"
-	_, err := lowerSource(test, source)
+	_, lowerSourceError := lowerSource(test, source)
 	var refused *Refused
 	want := "main.a:2:47: Adamic 0.1 refuses optional property x in { message: string; x?: number; } absent from structural source Error, which can hide fields; declare x on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"
-	if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("want %s, got %v", want, err)
+	if !errors.As(lowerSourceError, &refused) || !strings.HasSuffix(lowerSourceError.Error(), want) {
+		test.Fatalf("want %s, got %v", want, lowerSourceError)
 	}
 	lowersAndAgreesWithNode(
 		test,
@@ -165,9 +165,9 @@ func TestOptionalWideningClassMixinConstraint(test *testing.T) {
 		"main.a",
 		"class Base { x = 1 }\nfunction m(B: typeof Base) { return class extends B { z = 2 } }\nconsole.log('constraint');\n",
 	)
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	checked, release := program.Checker(context.Background(), program.Files()[0])
 	defer release()
@@ -205,11 +205,11 @@ func TestOptionalWideningClassMixinConstraint(test *testing.T) {
 func TestOptionalWideningClassLibraryStats(test *testing.T) {
 	test.Parallel()
 	source := "import { statSync } from 'node:fs';\nconst stats = statSync('.');\nconst view: { size: number; x?: number } = stats;\nconsole.log(typeof view.x);\n"
-	_, err := lowerSource(test, source)
+	_, lowerSourceError := lowerSource(test, source)
 	var refused *Refused
 	want := "main.a:3:44: Adamic 0.1 refuses optional property x in { size: number; x?: number; } absent from structural source Stats, which can hide fields; declare x on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"
-	if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("want %s, got %v", want, err)
+	if !errors.As(lowerSourceError, &refused) || !strings.HasSuffix(lowerSourceError.Error(), want) {
+		test.Fatalf("want %s, got %v", want, lowerSourceError)
 	}
 	lowersAndAgreesWithNode(
 		test,
@@ -225,13 +225,13 @@ func TestOptionalWideningClassRequiresNominalAncestry(test *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, source, extension)
+			_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 			var refused *Refused
 			want := "main" +
 				extension +
 				":3:20: Adamic 0.1 refuses a value without nominal ancestry seen as Base; construct that class or a subclass; use an interface for structural values (adamic/nominal-class)"
-			if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-				test.Fatalf("want %s, got %v", want, err)
+			if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+				test.Fatalf("want %s, got %v", want, lowerSourceAsError)
 			}
 		})
 	}

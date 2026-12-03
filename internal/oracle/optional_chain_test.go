@@ -39,9 +39,9 @@ func TestOptionalChainsAgreeWithNode(test *testing.T) {
 		test.Run(program.name, func(test *testing.T) {
 			test.Parallel()
 			relative := "internal/oracle/testdata/optional_chain/" + program.name
-			path, err := filepath.Abs(filepath.Join(repository, relative))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, relative))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			if node := onNode(test, path); string(node.stdout) != program.want || node.exitCode != 0 {
 				test.Fatalf("Node: exit %d, stdout %q, want exit 0 and %q", node.exitCode, node.stdout, program.want)
@@ -66,11 +66,11 @@ func TestOptionalChainAssertionsKeepTheirChecks(test *testing.T) {
 	} {
 		test.Run(program.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/optional_chain/asserted/"+program.name),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			if node := onNode(test, path); node.exitCode == 0 ||
 				string(node.stdout) != program.stdout ||
@@ -83,9 +83,9 @@ func TestOptionalChainAssertionsKeepTheirChecks(test *testing.T) {
 					program.stdout,
 				)
 			}
-			compiled, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			compiled, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			native, _ := natively(test, compiled)
 			for name, got := range map[string]run{

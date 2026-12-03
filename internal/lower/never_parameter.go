@@ -15,11 +15,17 @@ import (
 // class_inheritance.go:193 and :194 and the refusal of bivariant method
 // parameter views at invariance.go:1743.
 func neverParameter(parameter *ast.Node, proven *checker.Type) bool {
-	if parameter == nil || parameter.Kind != ast.KindParameter || proven == nil || proven.Flags()&checker.TypeFlagsNever == 0 {
+	if parameter == nil ||
+		parameter.Kind != ast.KindParameter ||
+		proven == nil ||
+		proven.Flags()&checker.TypeFlagsNever == 0 {
 		return false
 	}
 	declared := parameter.AsParameterDeclaration()
-	return ast.IsIdentifier(parameter.Name()) && declared.Initializer == nil && declared.QuestionToken == nil && declared.DotDotDotToken == nil
+	return ast.IsIdentifier(parameter.Name()) &&
+		declared.Initializer == nil &&
+		declared.QuestionToken == nil &&
+		declared.DotDotDotToken == nil
 }
 
 // directOnlyNeverFunction leaves the original signature stop in place if the
@@ -29,19 +35,25 @@ func neverParameter(parameter *ast.Node, proven *checker.Type) bool {
 // Worker emits them (internal/worker/worker.go:330), and its bridge calls
 // only handle, which must have the Worker handler signature.
 func (l *lowering) directOnlyNeverFunction(declaration *ast.Node) bool {
-	if declaration.Kind != ast.KindFunctionDeclaration || declaration.Name() == nil || len(declaration.TypeParameters()) != 0 {
+	if declaration.Kind != ast.KindFunctionDeclaration ||
+		declaration.Name() == nil ||
+		len(declaration.TypeParameters()) != 0 {
 		return false
 	}
 	symbol := l.symbol(declaration.Name())
 	if symbol == nil || len(symbol.Declarations) != 1 || l.neverRestImplementation(symbol) != declaration {
 		return false
 	}
-	if declaration.Parent.Kind == ast.KindModuleBlock && ast.HasSyntacticModifier(declaration, ast.ModifierFlagsExport) && l.namespaceHasValue(declaration.Parent.Parent) {
+	if declaration.Parent.Kind == ast.KindModuleBlock &&
+		ast.HasSyntacticModifier(declaration, ast.ModifierFlagsExport) &&
+		l.namespaceHasValue(declaration.Parent.Parent) {
 		return false
 	}
 	for _, reference := range l.neverRestState().references[symbol] {
 		use := reference
-		if parent := reference.Parent; parent != nil && parent.Kind == ast.KindPropertyAccessExpression && parent.Name() == reference {
+		if parent := reference.Parent; parent != nil &&
+			parent.Kind == ast.KindPropertyAccessExpression &&
+			parent.Name() == reference {
 			if !l.namespaceMember(parent) {
 				return false
 			}
@@ -51,7 +63,10 @@ func (l *lowering) directOnlyNeverFunction(declaration *ast.Node) bool {
 			use = use.Parent
 		}
 		call := use.Parent
-		if call == nil || call.Kind != ast.KindCallExpression || call.AsCallExpression().Expression != use || call.Flags&ast.NodeFlagsOptionalChain != 0 {
+		if call == nil ||
+			call.Kind != ast.KindCallExpression ||
+			call.AsCallExpression().Expression != use ||
+			call.Flags&ast.NodeFlagsOptionalChain != 0 {
 			if !l.neverFrameMarkerReference(use) {
 				return false
 			}
@@ -140,7 +155,12 @@ func (l *lowering) neverFrameMarker(node *ast.Node, from *ast.Symbol, roads neve
 	return false
 }
 
-func (l *lowering) neverFrameParameter(call *ast.CallExpression, position int, from *ast.Symbol, roads neverFrameRoads) bool {
+func (l *lowering) neverFrameParameter(
+	call *ast.CallExpression,
+	position int,
+	from *ast.Symbol,
+	roads neverFrameRoads,
+) bool {
 	callee := ast.SkipParentheses(call.Expression)
 	if !ast.IsIdentifier(callee) && (callee.Kind != ast.KindPropertyAccessExpression || !l.namespaceMember(callee)) {
 		return false
@@ -158,7 +178,9 @@ func (l *lowering) neverFrameParameter(call *ast.CallExpression, position int, f
 			implementation = declaration
 		}
 	}
-	if implementation == nil || !neverRestProgramFile(ast.GetSourceFileOfNode(implementation)) || neverRestThisParameter(implementation) {
+	if implementation == nil ||
+		!neverRestProgramFile(ast.GetSourceFileOfNode(implementation)) ||
+		neverRestThisParameter(implementation) {
 		return false
 	}
 	parameters := implementation.Parameters()
@@ -180,7 +202,11 @@ func (l *lowering) neverFrameParameter(call *ast.CallExpression, position int, f
 	return visited || l.neverFrameParameterUses(implementation, parameter.Name(), binding, roads)
 }
 
-func (l *lowering) neverFrameParameterUses(implementation, name *ast.Node, binding *ast.Symbol, roads neverFrameRoads) bool {
+func (l *lowering) neverFrameParameterUses(
+	implementation, name *ast.Node,
+	binding *ast.Symbol,
+	roads neverFrameRoads,
+) bool {
 	var offRoad func(*ast.Node, bool) bool
 	offRoad = func(node *ast.Node, captured bool) bool {
 		if ast.IsPartOfTypeNode(node) {
@@ -241,8 +267,8 @@ func (l *lowering) checkNeverArguments(call *ast.CallExpression, function int) e
 		if l.enumNeverTrapped(argument) {
 			continue
 		}
-		making, err := l.neverRead(argument)
-		if err != nil || making == nil {
+		making, neverReadError := l.neverRead(argument)
+		if neverReadError != nil || making == nil {
 			return l.notYet(argument, condition)
 		}
 	}

@@ -29,9 +29,9 @@ func TestFreshLiteralCyclesAreCollected(test *testing.T) {
 		test.Run(probe.file, func(test *testing.T) {
 			test.Parallel()
 			relative := "internal/oracle/testdata/fresh_literal_reach/" + probe.file
-			path, err := filepath.Abs(filepath.Join(repository, relative))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, relative))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			if truth := onNode(test, path); truth.exitCode != 0 || string(truth.stdout) != probe.node {
 				test.Fatalf("source Node: exit %d, stdout %q, want %q", truth.exitCode, truth.stdout, probe.node)
@@ -50,19 +50,21 @@ func TestFreshLiteralToJSONReachStops(test *testing.T) {
 	for _, file := range []string{"json_cast_to_json.ts", "json_variable_to_json.ts"} {
 		test.Run(file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/fresh_literal_reach", file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/fresh_literal_reach", file),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			if truth := onNode(test, path); truth.exitCode != 0 || string(truth.stdout) != "\"custom\"\n" {
 				test.Fatalf("source Node: exit %d, stdout %q, want %q", truth.exitCode, truth.stdout, "\"custom\"\n")
 			}
-			_, err = lowered(test, path)
+			_, loweredError := lowered(test, path)
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) ||
-				!strings.Contains(err.Error(), file) ||
-				!strings.Contains(err.Error(), "which has a toJSON member") {
-				test.Fatalf("want NotYet naming the toJSON member, got %v", err)
+			if !errors.As(loweredError, &notYet) ||
+				!strings.Contains(loweredError.Error(), file) ||
+				!strings.Contains(loweredError.Error(), "which has a toJSON member") {
+				test.Fatalf("want NotYet naming the toJSON member, got %v", loweredError)
 			}
 		})
 	}

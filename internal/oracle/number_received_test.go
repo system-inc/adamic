@@ -20,13 +20,15 @@ func TestNumberReceivedOnWASI(test *testing.T) {
 	}
 	// Absolute, as reviewEach and runWASIFixtures hand their programs over: the cache keys a source by its path
 	// relative to its own directory, which a relative path under ../.. can't give.
-	path, err := filepath.Abs(filepath.Join(reviewRoot, "agree", "fxspptb_oct8_nodehost_fs_numeric_error.a"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(reviewRoot, "agree", "fxspptb_oct8_nodehost_fs_numeric_error.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	binary := filepath.Join(test.TempDir(), "program.wasm")
 	if reason := buildWASI(test, native.C(program), binary); reason != "" {

@@ -32,18 +32,24 @@ func TestEnumTagDecomposedIsRefused(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(name+extension, func(test *testing.T) {
 				test.Parallel()
-				path, err := filepath.Abs(
+				path, absolutePathError := filepath.Abs(
 					filepath.Join(repository, "internal/oracle/testdata/enum_tag_decomposed", name+extension),
 				)
-				if err != nil {
-					test.Fatal(err)
+				if absolutePathError != nil {
+					test.Fatal(absolutePathError)
 				}
-				_, err = lowered(test, path)
+				_, loweredError := lowered(test, path)
 				var refused *lower.Refused
-				if !errors.As(err, &refused) ||
-					!strings.Contains(err.Error(), "enum member slot") ||
-					!strings.Contains(err.Error(), name+extension+":"+position+":") {
-					test.Fatalf("want an enum member slot refused at %s%s:%s, got %v", name, extension, position, err)
+				if !errors.As(loweredError, &refused) ||
+					!strings.Contains(loweredError.Error(), "enum member slot") ||
+					!strings.Contains(loweredError.Error(), name+extension+":"+position+":") {
+					test.Fatalf(
+						"want an enum member slot refused at %s%s:%s, got %v",
+						name,
+						extension,
+						position,
+						loweredError,
+					)
 				}
 			})
 		}
@@ -67,15 +73,15 @@ func TestEnumTagDecomposedControlsAgreeWithNode(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(name+extension, func(test *testing.T) {
 				test.Parallel()
-				path, err := filepath.Abs(
+				path, absolutePathError := filepath.Abs(
 					filepath.Join(repository, "internal/oracle/testdata/enum_tag_decomposed", name+extension),
 				)
-				if err != nil {
-					test.Fatal(err)
+				if absolutePathError != nil {
+					test.Fatal(absolutePathError)
 				}
-				program, err := lowered(test, path)
-				if err != nil {
-					test.Fatal(err)
+				program, loweredError := lowered(test, path)
+				if loweredError != nil {
+					test.Fatal(loweredError)
 				}
 				truth := onNode(test, path)
 				if truth.exitCode != 0 || string(truth.stdout) != stdout {

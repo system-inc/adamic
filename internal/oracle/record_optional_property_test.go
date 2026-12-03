@@ -38,41 +38,44 @@ func TestRecordOptionalProperty(test *testing.T) {
 	} {
 		test.Run(testCase.file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/record_optional_property", testCase.file),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if truth.exitCode != 0 || string(truth.stdout) != testCase.stdout || len(truth.stderr) != 0 {
 				test.Fatalf("Node: exit %d stdout %q stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			switch {
 			case testCase.prototype != "":
 				var refusal *lower.Refused
-				if !errors.As(err, &refusal) ||
+				if !errors.As(loweredError, &refusal) ||
 					refusal.What != "record key "+testCase.prototype+" names an Object.prototype member" ||
 					refusal.Fix != "use own keys" {
-					test.Fatalf("want the own-key refusal, got %v", err)
+					test.Fatalf("want the own-key refusal, got %v", loweredError)
 				}
 				return
 			case testCase.notYet != "":
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || notYet.What != testCase.notYet || notYet.Where != path+testCase.at {
-					test.Fatalf("want NotYet %q at %s, got %v", testCase.notYet, path+testCase.at, err)
+				if !errors.As(loweredError, &notYet) ||
+					notYet.What != testCase.notYet ||
+					notYet.Where != path+testCase.at {
+					test.Fatalf("want NotYet %q at %s, got %v", testCase.notYet, path+testCase.at, loweredError)
 				}
 				return
 			case testCase.file == "stop_index.ts":
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || !strings.Contains(err.Error(), "optional record indexing") {
-					test.Fatalf("want optional record indexing NotYet, got %v", err)
+				if !errors.As(loweredError, &notYet) ||
+					!strings.Contains(loweredError.Error(), "optional record indexing") {
+					test.Fatalf("want optional record indexing NotYet, got %v", loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			for _, backend := range []struct {
 				name string
@@ -110,15 +113,15 @@ func TestRecordOptionalProperty(test *testing.T) {
 func TestRecordOptionalPropertyCheckedNarrow(test *testing.T) {
 	test.Parallel()
 	const message = "optional record read of a value that isn't a record: the receiver's null and undefined test didn't run"
-	path, err := filepath.Abs(
+	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/record_optional_property/null_receiver.ts"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 
 	narrows := 0

@@ -74,13 +74,13 @@ func TestUncheckableCastsStayRefused(test *testing.T) {
 			// In .a the fix names the forms .a accepts: it narrows by the tag, since a member cast is refused
 			// there too (#m8dvvmf). In .ts each refusal names its own cause and that cause's fix (castStop,
 			// pinned by TestCastStopNamesItsCause), and every one stays a refusal.
-			_, err := lowerSourceAs(test, probe.source, ".a")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".a")
 			var refused *Refused
-			if !errors.As(err, &refused) ||
-				!strings.Contains(err.Error(), "adamic/no-unchecked-cast") ||
-				!strings.Contains(err.Error(), "narrow a discriminated union by its tag") ||
-				!strings.Contains(err.Error(), "nominal class ancestry") {
-				test.Fatalf(".a: want unchecked-cast refusal and accepted forms, got %v", err)
+			if !errors.As(lowerSourceAsError, &refused) ||
+				!strings.Contains(lowerSourceAsError.Error(), "adamic/no-unchecked-cast") ||
+				!strings.Contains(lowerSourceAsError.Error(), "narrow a discriminated union by its tag") ||
+				!strings.Contains(lowerSourceAsError.Error(), "nominal class ancestry") {
+				test.Fatalf(".a: want unchecked-cast refusal and accepted forms, got %v", lowerSourceAsError)
 			}
 			// Two class casts are NotYet in .ts, since instanceof decides each at run time (Adamic's principle
 			// on #b5w3ycg, Nov 22), and so is a union of tuples cast to one by its length (#53amvnn);
@@ -88,9 +88,10 @@ func TestUncheckableCastsStayRefused(test *testing.T) {
 			if probe.name == "unrelated class" || probe.name == "structural class" || probe.name == "tuple length" {
 				return
 			}
-			_, err = lowerSourceAs(test, probe.source, ".ts")
-			if !errors.As(err, &refused) || !strings.Contains(err.Error(), "adamic/no-unchecked-cast") {
-				test.Fatalf(".ts: want an unchecked-cast refusal, got %v", err)
+			_, lowerSourceAsError = lowerSourceAs(test, probe.source, ".ts")
+			if !errors.As(lowerSourceAsError, &refused) ||
+				!strings.Contains(lowerSourceAsError.Error(), "adamic/no-unchecked-cast") {
+				test.Fatalf(".ts: want an unchecked-cast refusal, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -114,13 +115,13 @@ func TestOptionalOnlyCastsCrossOnTheirView(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			if _, err := lowerSourceAs(test, probe.source, ".ts"); err != nil {
-				test.Fatalf(".ts: want the cast to cross on its view, got %v", err)
+			if _, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts"); lowerSourceAsError != nil {
+				test.Fatalf(".ts: want the cast to cross on its view, got %v", lowerSourceAsError)
 			}
-			_, err := lowerSourceAs(test, probe.source, ".a")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".a")
 			var refused *Refused
-			if !errors.As(err, &refused) {
-				test.Fatalf(".a: want a refusal, got %v", err)
+			if !errors.As(lowerSourceAsError, &refused) {
+				test.Fatalf(".a: want a refusal, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -178,9 +179,9 @@ func TestCheckedCastProofAndElision(test *testing.T) {
 			case "enum member", "invariant mutable payload", "sub-union":
 				extension = ".ts"
 			}
-			program, err := lowerSourceAs(test, probe.source, extension)
-			if err != nil {
-				test.Fatal(err)
+			program, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			checks := 0
 			for _, function := range program.Functions {

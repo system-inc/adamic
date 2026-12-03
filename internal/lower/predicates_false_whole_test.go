@@ -143,8 +143,8 @@ console.log(String(forward(block)));
 	}
 	program := lowerAgreementEntry(test, path)
 	generated := filepath.Join(test.TempDir(), "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	js := runAgreementNode(test, generated)
 	code, stdout, stderr := brandedNative(test, program)
@@ -256,11 +256,11 @@ use(wide);
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, falseWholePrelude+probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, falseWholePrelude+probe.source, ".ts")
 			var pending *NotYet
-			if !errors.As(err, &pending) ||
-				!strings.Contains(err.Error(), "checked predicate membership over an open tag domain") {
-				test.Fatalf("want NotYet over an open tag domain, got %v", err)
+			if !errors.As(lowerSourceAsError, &pending) ||
+				!strings.Contains(lowerSourceAsError.Error(), "checked predicate membership over an open tag domain") {
+				test.Fatalf("want NotYet over an open tag domain, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -336,9 +336,9 @@ function use(value: Block | Expression | Callable): void {
 
 func falseWholeFixture(test *testing.T, source string) (*lowering, *ast.CallExpression) {
 	test.Helper()
-	loaded, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatal(err)
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := loaded.Files()[0]
 	c, release := loaded.Checker(context.Background(), file)

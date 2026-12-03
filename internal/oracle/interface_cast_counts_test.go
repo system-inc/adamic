@@ -79,9 +79,9 @@ func interfaceCastCounted(test *testing.T, path string) (string, func() string) 
 	command := exec.Command(buildcache.AdamicBuiltElsewhere(test), "c", path)
 	command.Dir = repository
 
-	source, err := command.Output()
-	if err != nil {
-		test.Fatalf("default compiler for %s: %v", path, err)
+	source, outputError := command.Output()
+	if outputError != nil {
+		test.Fatalf("default compiler for %s: %v", path, outputError)
 	}
 	// wrong-kind.ts's cast fails, as it's meant to, with its counts written as it stops.
 	exit := 0

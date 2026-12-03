@@ -78,9 +78,9 @@ var sourceSlotKindClasses = map[string]struct{ class, why string }{
 func TestEveryNamedReadIsClassedForSourceSlots(test *testing.T) {
 	test.Parallel()
 	// Reads: internal/ir/*.go
-	paths, err := filepath.Glob("../ir/*.go")
-	if err != nil {
-		test.Fatal(err)
+	paths, globError := filepath.Glob("../ir/*.go")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	files := token.NewFileSet()
 	type field struct {
@@ -93,9 +93,9 @@ func TestEveryNamedReadIsClassedForSourceSlots(test *testing.T) {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(files, path, nil, 0)
-		if err != nil {
-			test.Fatal(err)
+		file, parseFileError := parser.ParseFile(files, path, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		ast.Inspect(file, func(node ast.Node) bool {
 			switch node := node.(type) {

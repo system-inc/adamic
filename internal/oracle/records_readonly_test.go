@@ -40,25 +40,25 @@ func TestReadonlyRecordViews(test *testing.T) {
 			if node.exitCode != 0 || string(node.stdout) != view.node {
 				test.Fatalf("Node: %s", optionsBaseShown(node))
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			switch {
 			case view.notYet != "":
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) ||
+				if !errors.As(loweredError, &notYet) ||
 					!strings.Contains(notYet.What, view.notYet) ||
 					!strings.HasPrefix(notYet.Where, path+view.at) {
-					test.Fatalf("want NotYet naming %q at %s, got %v", view.notYet, view.at, err)
+					test.Fatalf("want NotYet naming %q at %s, got %v", view.notYet, view.at, loweredError)
 				}
 				return
 			case view.refused != "":
 				var refused *lower.Refused
-				if !errors.As(err, &refused) || !strings.Contains(err.Error(), view.refused) {
-					test.Fatalf("want refused %q, got %v", view.refused, err)
+				if !errors.As(loweredError, &refused) || !strings.Contains(loweredError.Error(), view.refused) {
+					test.Fatalf("want refused %q, got %v", view.refused, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("must lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("must lower: %v", loweredError)
 			}
 			native, sanitized := natively(test, program)
 			for backend, got := range map[string]run{
@@ -88,10 +88,10 @@ func TestReadonlyRecordViews(test *testing.T) {
 func TestReadonlyRecordViewShared(test *testing.T) {
 	test.Parallel()
 	path := optionsBasePath(test, "readonly_share.a")
-	_, err := lowered(test, path)
+	_, loweredError := lowered(test, path)
 	var refused *lower.Refused
-	if !errors.As(err, &refused) {
-		test.Fatalf("want the task's write to the captured record refused, got %v", err)
+	if !errors.As(loweredError, &refused) {
+		test.Fatalf("want the task's write to the captured record refused, got %v", loweredError)
 	}
-	test.Logf("refused: %v", err)
+	test.Logf("refused: %v", loweredError)
 }

@@ -34,9 +34,9 @@ var classHolderReaders = map[string]string{
 // dropped from spreadGetters' relation.
 func TestSpreadGettersHolderReadersAreListed(test *testing.T) {
 	test.Parallel()
-	entries, err := os.ReadDir(".")
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(".")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	callers, readers := map[string]bool{}, map[string]bool{}
 	relations, related := 0, 0
@@ -46,9 +46,9 @@ func TestSpreadGettersHolderReadersAreListed(test *testing.T) {
 		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(files, name, nil, 0)
-		if err != nil {
-			test.Fatal(err)
+		file, parseFileError := parser.ParseFile(files, name, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		for _, declaration := range file.Decls {
 			function, isFunction := declaration.(*ast.FuncDecl)

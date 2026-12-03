@@ -32,9 +32,9 @@ import (
 func TestGenericBodyKeepsTypeParameterRigid(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/generic_body_rigid"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -45,26 +45,26 @@ func TestGenericBodyKeepsTypeParameterRigid(test *testing.T) {
 		test.Run(entry.Name(), func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(directory, entry.Name())
-			absolute, err := filepath.Abs(filepath.Join(repository, path))
-			if err != nil {
-				test.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			expected, err := os.ReadFile(absolute + ".stop")
-			if err != nil {
-				test.Fatal(err)
+			expected, readError := os.ReadFile(absolute + ".stop")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			program, err := lowered(test, absolute)
+			program, loweredError := lowered(test, absolute)
 			if stop := strings.TrimSpace(string(expected)); stop != "lowers" {
-				if err == nil {
+				if loweredError == nil {
 					test.Fatalf("%s lowered, want %q", entry.Name(), stop)
 				}
-				if got := pinnedStop(err, strings.TrimSuffix(absolute, path)); got != stop {
+				if got := pinnedStop(loweredError, strings.TrimSuffix(absolute, path)); got != stop {
 					test.Fatalf("stop: got %q, want %q", got, stop)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("Lower: %s", pinnedStop(err, strings.TrimSuffix(absolute, path)))
+			if loweredError != nil {
+				test.Fatalf("Lower: %s", pinnedStop(loweredError, strings.TrimSuffix(absolute, path)))
 			}
 			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
@@ -104,18 +104,18 @@ var ruleTag = regexp.MustCompile(`\(([a-z]+(?:[/-][a-z]+)*)\)$`)
 
 // pinnedStop is a stop as a pin holds it: its wall, where it stops with root taken off, and the rule's
 // tag when it names one.
-func pinnedStop(err error, root string) string {
+func pinnedStop(loweredError error, root string) string {
 	var refused *lower.Refused
 	var notYet *lower.NotYet
 	switch {
-	case errors.As(err, &refused):
+	case errors.As(loweredError, &refused):
 		stop := "Refused " + strings.TrimPrefix(refused.Where, root)
 		if tag := ruleTag.FindStringSubmatch(refused.Fix); tag != nil {
 			stop += " " + tag[1]
 		}
 		return stop
-	case errors.As(err, &notYet):
+	case errors.As(loweredError, &notYet):
 		return "NotYet " + strings.TrimPrefix(notYet.Where, root)
 	}
-	return "Other " + strings.ReplaceAll(err.Error(), root, "")
+	return "Other " + strings.ReplaceAll(loweredError.Error(), root, "")
 }

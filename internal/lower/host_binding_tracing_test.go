@@ -61,9 +61,9 @@ func TestHostBindingTracingProcessIsItsOwnRow(test *testing.T) {
 	test.Parallel()
 	test.Run("tracing.ts's process", func(test *testing.T) {
 		test.Parallel()
-		program, err := lowerModules(test, tracingModules("tracing.ts"))
-		if err != nil {
-			test.Fatalf("want tracing.ts's process to lower by its row, got %v", err)
+		program, lowerModulesError := lowerModules(test, tracingModules("tracing.ts"))
+		if lowerModulesError != nil {
+			test.Fatalf("want tracing.ts's process to lower by its row, got %v", lowerModulesError)
 		}
 		if !pidRouted(program) {
 			test.Error("process.pid didn't lower to the host's pid")
@@ -75,9 +75,9 @@ func TestHostBindingTracingProcessIsItsOwnRow(test *testing.T) {
 		modules["core.ts"] = processDeclaration +
 			"export function nodeLike(): boolean {\n\treturn typeof process !== \"undefined\" && !!process.nextTick;\n}\n"
 		modules["main.ts"] = "import 'node:process';\nimport { nodeLike } from './core.ts';\nimport { traceName } from './tracing.ts';\nconsole.log(String(nodeLike()));\nconsole.log(traceName());\n"
-		program, err := lowerModules(test, modules)
-		if err != nil {
-			test.Fatalf("want each process to lower by its own file's row, got %v", err)
+		program, lowerModulesError := lowerModules(test, modules)
+		if lowerModulesError != nil {
+			test.Fatalf("want each process to lower by its own file's row, got %v", lowerModulesError)
 		}
 		if !pidRouted(program) {
 			test.Error("tracing.ts's process.pid didn't lower to the host's pid")
@@ -98,27 +98,27 @@ func TestHostBindingTracingWritablePidStops(test *testing.T) {
 		test.Parallel()
 		modules := tracingModules("tracing.ts")
 		modules["tracing.ts"] = tracingPid + writable
-		_, err := lowerModules(test, modules)
+		_, lowerModulesError := lowerModules(test, modules)
 		const want = "tracing.ts:4:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values"
 		var refused *Refused
-		if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-			test.Errorf("got %v, want %s", err, want)
+		if !errors.As(lowerModulesError, &refused) || !strings.HasSuffix(lowerModulesError.Error(), want) {
+			test.Errorf("got %v, want %s", lowerModulesError, want)
 		}
 	})
 	test.Run("the model's read only pid", func(test *testing.T) {
 		test.Parallel()
 		directory := test.TempDir()
 		file := filepath.Join(directory, "tracing.ts")
-		if err := os.WriteFile(
+		if writeError := os.WriteFile(
 			file,
 			[]byte("import 'node:process';\n"+writable+"console.log(typeof process);\n"),
 			0o644,
-		); err != nil {
-			test.Fatal(err)
+		); writeError != nil {
+			test.Fatal(writeError)
 		}
-		program, err := load.Load([]string{file})
-		if err != nil {
-			test.Fatal(err)
+		program, loadError := load.Load([]string{file})
+		if loadError != nil {
+			test.Fatal(loadError)
 		}
 		tracing := program.Files()[0]
 		checked, release := program.Checker(test.Context(), tracing)
@@ -131,11 +131,11 @@ func TestHostBindingTracingWritablePidStops(test *testing.T) {
 		}
 		const want = "whose field pid is writable where its model export node:process.process's is read only,"
 		var notYet *NotYet
-		if err := l.hostBindingModelRefusal(
+		if hostBindingModelRefusalError := l.hostBindingModelRefusal(
 			declaration,
 			*row,
-		); !errors.As(err, &notYet) || !strings.Contains(notYet.What, want) {
-			test.Errorf("got %v, want a stop containing %q", err, want)
+		); !errors.As(hostBindingModelRefusalError, &notYet) || !strings.Contains(notYet.What, want) {
+			test.Errorf("got %v, want a stop containing %q", hostBindingModelRefusalError, want)
 		}
 	})
 }

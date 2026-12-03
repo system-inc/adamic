@@ -29,12 +29,12 @@ console.log(String(early));
 			where := fmt.Sprintf("main.ts:1:%d:", strings.Index(probe.source, probe.read)+1)
 			first := ""
 			for run := range 50 {
-				_, err := lowerSourceAs(test, probe.source, ".ts")
-				if err == nil {
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+				if lowerSourceAsError == nil {
 					test.Fatal("lowered, want the read before initialization stopped")
 				}
 				// Each run lowers in its own scratch directory, so the stop is compared from the file name on.
-				stop := err.Error()
+				stop := lowerSourceAsError.Error()
 				if at := strings.Index(stop, "main.ts:"); at >= 0 {
 					stop = stop[at:]
 				}

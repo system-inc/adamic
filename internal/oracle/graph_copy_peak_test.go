@@ -31,12 +31,12 @@ var graphCopyPeak = regexp.MustCompile(`peak (\d+)`)
 func graphCopyRun(test *testing.T, source string) (peak int) {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "main.a")
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	truth := onNode(test, path)
 	got, _ := natively(test, program)
@@ -44,8 +44,8 @@ func graphCopyRun(test *testing.T, source string) (peak int) {
 		test.Fatalf("native: %s; Node %q; native %q; stderr %q", difference, truth.stdout, got.stdout, got.stderr)
 	}
 	counted := filepath.Join(test.TempDir(), "counted")
-	if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	ran := execute(test, counted)
 	if report := leakcheck.Unbalanced(
@@ -57,9 +57,9 @@ func graphCopyRun(test *testing.T, source string) (peak int) {
 	if match == nil {
 		test.Fatalf("no counts line: %s", ran.stderr)
 	}
-	peak, err = strconv.Atoi(string(match[1]))
-	if err != nil {
-		test.Fatal(err)
+	peak, parseError := strconv.Atoi(string(match[1]))
+	if parseError != nil {
+		test.Fatal(parseError)
 	}
 	return peak
 }

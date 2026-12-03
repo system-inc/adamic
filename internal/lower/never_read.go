@@ -61,7 +61,9 @@ func (l *lowering) neverRead(node *ast.Node) (*neverMaking, error) {
 			return &neverMaking{}, nil
 		}
 	}
-	if !l.neverReadPosition(node) || l.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsNever == 0 || l.enumNeverTrapped(node) {
+	if !l.neverReadPosition(node) ||
+		l.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsNever == 0 ||
+		l.enumNeverTrapped(node) {
 		return nil, nil
 	}
 	return l.neverJudged(node)
@@ -77,8 +79,8 @@ func (l *lowering) enumNeverReadGap(node *ast.Node) error {
 	if !l.neverReadPosition(node) {
 		return nil
 	}
-	_, err := l.neverJudged(node)
-	return err
+	_, neverJudgedError := l.neverJudged(node)
+	return neverJudgedError
 }
 
 // enumNeverTrapped is whether value() lowers node as enum_never.go's trap: a numeric enum's never read
@@ -152,14 +154,18 @@ func (l *lowering) neverReadPosition(node *ast.Node) bool {
 		return false
 	}
 	shorthand := node.Parent != nil && node.Parent.Kind == ast.KindShorthandPropertyAssignment
-	if !shorthand && (!l.isExpression(node) || ast.IsDeclarationName(node)) || ast.IsRightSideOfPropertyAccess(node) || ast.IsAssignmentTarget(node) {
+	if !shorthand && (!l.isExpression(node) || ast.IsDeclarationName(node)) ||
+		ast.IsRightSideOfPropertyAccess(node) ||
+		ast.IsAssignmentTarget(node) {
 		return false
 	}
 	callee := node
 	for callee.Parent != nil && callee.Parent.Kind == ast.KindParenthesizedExpression {
 		callee = callee.Parent
 	}
-	return callee.Parent == nil || callee.Parent.Kind != ast.KindCallExpression || callee.Parent.AsCallExpression().Expression != callee
+	return callee.Parent == nil ||
+		callee.Parent.Kind != ast.KindCallExpression ||
+		callee.Parent.AsCallExpression().Expression != callee
 }
 
 // neverMakingAlong walks the read's flow back from flow to where its declared type holds, as the
@@ -171,7 +177,13 @@ func (l *lowering) neverReadPosition(node *ast.Node) bool {
 // nullishObservationOf walks one; a loop, a function's start and anything else end the walk with
 // nothing, and so does an earliest step that doesn't mention the reference, an aliased condition,
 // whose test ran where the alias was made.
-func (l *lowering) neverMakingAlong(read *ast.Node, declared *checker.Type, flow *ast.FlowNode, joins int, seen map[*ast.FlowNode]*neverMaking) *neverMaking {
+func (l *lowering) neverMakingAlong(
+	read *ast.Node,
+	declared *checker.Type,
+	flow *ast.FlowNode,
+	joins int,
+	seen map[*ast.FlowNode]*neverMaking,
+) *neverMaking {
 	var previous *ast.FlowNode
 	var madeNever *neverStep
 	asked := false // Whether the step past which the type stops being never was asked for, placed or not.
@@ -233,7 +245,13 @@ func (l *lowering) neverMakingAlong(read *ast.Node, declared *checker.Type, flow
 }
 
 // neverMakingJoined is the making every way into a join reaches, the same earliest step on each, or nil.
-func (l *lowering) neverMakingJoined(read *ast.Node, declared *checker.Type, join *ast.FlowNode, joins int, seen map[*ast.FlowNode]*neverMaking) *neverMaking {
+func (l *lowering) neverMakingJoined(
+	read *ast.Node,
+	declared *checker.Type,
+	join *ast.FlowNode,
+	joins int,
+	seen map[*ast.FlowNode]*neverMaking,
+) *neverMaking {
 	if found, walked := seen[join]; walked {
 		return found
 	}
@@ -247,7 +265,8 @@ func (l *lowering) neverMakingJoined(read *ast.Node, declared *checker.Type, joi
 			continue
 		}
 		found := l.neverMakingAlong(read, declared, list.Flow, joins+1, seen)
-		if found == nil || common != nil && (found.placeholder != common.placeholder || found.earliest.node != common.earliest.node) {
+		if found == nil ||
+			common != nil && (found.placeholder != common.placeholder || found.earliest.node != common.earliest.node) {
 			return nil
 		}
 		if common == nil {
@@ -270,7 +289,10 @@ func (l *lowering) neverStepAt(read *ast.Node, flow *ast.FlowNode) *neverStep {
 	case flow.Flags&ast.FlowFlagsCondition != 0:
 		step = &neverStep{node: flow.Node, kind: "the check"}
 	case flow.Flags&ast.FlowFlagsSwitchClause != 0:
-		step = &neverStep{node: flow.Node.AsFlowSwitchClauseData().SwitchStatement.AsSwitchStatement().Expression, kind: "the switch on"}
+		step = &neverStep{
+			node: flow.Node.AsFlowSwitchClauseData().SwitchStatement.AsSwitchStatement().Expression,
+			kind: "the switch on",
+		}
 	case flow.Flags&ast.FlowFlagsCall != 0:
 		step = &neverStep{node: flow.Node, kind: "the call"}
 	default:
@@ -288,12 +310,25 @@ func (l *lowering) neverStepAt(read *ast.Node, flow *ast.FlowNode) *neverStep {
 func (l *lowering) neverAssignmentStep(target *ast.Node) (*neverStep, *ast.Node) {
 	if target.Kind == ast.KindVariableDeclaration {
 		if initializer := target.AsVariableDeclaration().Initializer; initializer != nil {
-			return &neverStep{node: target, from: target.End(), observed: target.Name(), kind: "the assignment"}, initializer
+			return &neverStep{
+				node:     target,
+				from:     target.End(),
+				observed: target.Name(),
+				kind:     "the assignment",
+			}, initializer
 		}
 		return nil, nil
 	}
-	if parent := target.Parent; parent != nil && parent.Kind == ast.KindBinaryExpression && parent.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken && parent.AsBinaryExpression().Left == target {
-		return &neverStep{node: parent, from: parent.End(), observed: target, kind: "the assignment"}, parent.AsBinaryExpression().Right
+	if parent := target.Parent; parent != nil &&
+		parent.Kind == ast.KindBinaryExpression &&
+		parent.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken &&
+		parent.AsBinaryExpression().Left == target {
+		return &neverStep{
+			node:     parent,
+			from:     parent.End(),
+			observed: target,
+			kind:     "the assignment",
+		}, parent.AsBinaryExpression().Right
 	}
 	return nil, nil
 }
@@ -321,7 +356,9 @@ func (l *lowering) neverPlaceWrittenBetween(read *ast.Node, from int, observed *
 			name = reference.Name().Text()
 		case ast.KindElementAccessExpression:
 			key := ast.SkipParentheses(reference.AsElementAccessExpression().ArgumentExpression)
-			if key.Kind != ast.KindStringLiteral && key.Kind != ast.KindNoSubstitutionTemplateLiteral && key.Kind != ast.KindNumericLiteral {
+			if key.Kind != ast.KindStringLiteral &&
+				key.Kind != ast.KindNoSubstitutionTemplateLiteral &&
+				key.Kind != ast.KindNumericLiteral {
 				return true
 			}
 			name = key.Text()
@@ -330,7 +367,9 @@ func (l *lowering) neverPlaceWrittenBetween(read *ast.Node, from int, observed *
 		default:
 			return true
 		}
-		if l.propertyWritesOf().accessors || l.accessorName(name) || l.propertyWriteMayRunBetween(read, name, numeric, from, observed, l.elementReadsBetween(from, read)) {
+		if l.propertyWritesOf().accessors ||
+			l.accessorName(name) ||
+			l.propertyWriteMayRunBetween(read, name, numeric, from, observed, l.elementReadsBetween(from, read)) {
 			return true
 		}
 		reference = reference.Expression()
@@ -388,7 +427,9 @@ func (l *lowering) enumSwitchScrutineeGap(scrutinee *ast.Node) error {
 		}
 	}
 	making := l.neverMakingAlong(node, declared, data.FlowNode, 0, map[*ast.FlowNode]*neverMaking{})
-	if making == nil || making.placeholder || l.neverPlaceWrittenBetween(node, making.earliest.from, making.earliest.observed) {
+	if making == nil ||
+		making.placeholder ||
+		l.neverPlaceWrittenBetween(node, making.earliest.from, making.earliest.observed) {
 		return stop
 	}
 	return nil
@@ -405,13 +446,13 @@ func (l *lowering) neverReadEvaluated(node *ast.Node) (ir.Expression, error) {
 	case ast.KindPropertyAccessExpression:
 		return l.discardedValue(node.Expression())
 	case ast.KindElementAccessExpression:
-		receiver, err := l.discardedValue(node.Expression())
-		if err != nil {
-			return nil, err
+		receiver, discardedValueError := l.discardedValue(node.Expression())
+		if discardedValueError != nil {
+			return nil, discardedValueError
 		}
-		key, err := l.discardedValue(node.AsElementAccessExpression().ArgumentExpression)
-		if err != nil {
-			return nil, err
+		key, discardedValueError := l.discardedValue(node.AsElementAccessExpression().ArgumentExpression)
+		if discardedValueError != nil {
+			return nil, discardedValueError
 		}
 		return ir.Comma{Left: receiver, Right: key}, nil
 	}
@@ -433,9 +474,17 @@ func (l *lowering) neverReadTrap(node *ast.Node, evaluated ir.Expression, making
 		}
 	}
 	of := l.neverCheckReturns(node, otherwise)
-	message := "unreachable read of " + strings.Join(strings.Fields(sourceExpression(node)), " ") + " at " + l.program.Where(node)
+	message := "unreachable read of " +
+		strings.Join(strings.Fields(sourceExpression(node)), " ") +
+		" at " +
+		l.program.Where(node)
 	if making.madeNever.node != nil {
-		message += ", never after " + making.madeNever.kind + " " + strings.Join(strings.Fields(sourceExpression(making.madeNever.node)), " ") + " at " + l.program.Where(making.madeNever.node)
+		message += ", never after " +
+			making.madeNever.kind +
+			" " +
+			strings.Join(strings.Fields(sourceExpression(making.madeNever.node)), " ") +
+			" at " +
+			l.program.Where(making.madeNever.node)
 	}
 	function := len(l.result.Functions)
 	l.result.Functions = append(l.result.Functions, ir.Function{

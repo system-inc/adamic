@@ -26,9 +26,9 @@ import (
 // reachProgram lowers source as main.ts and numbers its allocation sites.
 func reachProgram(test *testing.T, source string) *ir.Program {
 	test.Helper()
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatalf("lowering: %v", err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("lowering: %v", lowerSourceAsError)
 	}
 	assignAllocationSites(program)
 	return program
@@ -37,9 +37,9 @@ func reachProgram(test *testing.T, source string) *ir.Program {
 // reachModules lowers several modules from main.ts and numbers their allocation sites.
 func reachModules(test *testing.T, modules map[string]string) *ir.Program {
 	test.Helper()
-	program, err := lowerModules(test, modules)
-	if err != nil {
-		test.Fatalf("lowering: %v", err)
+	program, lowerModulesError := lowerModules(test, modules)
+	if lowerModulesError != nil {
+		test.Fatalf("lowering: %v", lowerModulesError)
 	}
 	assignAllocationSites(program)
 	return program
@@ -341,7 +341,7 @@ func TestReachNarrowedReadHandsOnItsValue(test *testing.T) {
 	for _, extension := range []string{".ts", ".a"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(test, reachBox+`function first(): Box | undefined {
+			program, lowerSourceAsError := lowerSourceAs(test, reachBox+`function first(): Box | undefined {
 	return { tag: 'narrowed' };
 }
 function sure(): Box {
@@ -354,8 +354,8 @@ function sure(): Box {
 const held = sure();
 console.log(held.tag);
 `, extension)
-			if err != nil {
-				test.Fatalf("lowering: %v", err)
+			if lowerSourceAsError != nil {
+				test.Fatalf("lowering: %v", lowerSourceAsError)
 			}
 			assignAllocationSites(program)
 			if !irHolds(program, func(node any) bool { _, defined := node.(ir.Defined); return defined }) {
@@ -493,16 +493,17 @@ func TestReachLateReferenceIsACompilerBug(test *testing.T) {
 	lowering := &lowering{result: program}
 	graph := lowering.flowGraph(program)
 	wantSites(test, graph.ReachingAllocations(ir.Read{Local: 0, Of: ir.Object}), -1)
-	if err := checkFlowLiveness(program, lowering.flowDead); err != nil {
-		test.Fatalf("nothing names replace yet, but the check says %v", err)
+	if checkFlowLivenessError := checkFlowLiveness(program, lowering.flowDead); checkFlowLivenessError != nil {
+		test.Fatalf("nothing names replace yet, but the check says %v", checkFlowLivenessError)
 	}
 	program.Main = append(
 		program.Main,
 		ir.Evaluate{Value: ir.Call{Function: 0, Arguments: []ir.Expression{ir.ObjectLiteral{GraphTypes: []int{-2}}}}},
 	)
-	err := checkFlowLiveness(program, lowering.flowDead)
-	if err == nil || err.Error() != "lower: compiler bug: function 0 was named after the flow graph was built" {
-		test.Fatalf("got %v, want the compiler bug naming function 0", err)
+	checkFlowLivenessError := checkFlowLiveness(program, lowering.flowDead)
+	if checkFlowLivenessError == nil ||
+		checkFlowLivenessError.Error() != "lower: compiler bug: function 0 was named after the flow graph was built" {
+		test.Fatalf("got %v, want the compiler bug naming function 0", checkFlowLivenessError)
 	}
 }
 
@@ -514,9 +515,9 @@ func TestReachLateReferenceIsACompilerBug(test *testing.T) {
 // Mutant 11: host_member_write.go's graph built by newAllocationFlowGraph again.
 func TestEveryLoweringGraphNotesItsDead(test *testing.T) {
 	test.Parallel()
-	files, err := filepath.Glob("*.go")
-	if err != nil {
-		test.Fatal(err)
+	files, globError := filepath.Glob("*.go")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	callers := map[string]map[string]bool{
 		"newAllocationFlowGraph":     {"flowGraph": true},
@@ -528,9 +529,9 @@ func TestEveryLoweringGraphNotesItsDead(test *testing.T) {
 		if strings.HasSuffix(file, "_test.go") {
 			continue
 		}
-		parsed, err := parser.ParseFile(set, file, nil, 0)
-		if err != nil {
-			test.Fatal(err)
+		parsed, parseFileError := parser.ParseFile(set, file, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		for _, declaration := range parsed.Decls {
 			function, isFunction := declaration.(*ast.FuncDecl)
@@ -816,9 +817,9 @@ func TestFunctionReferenceFieldsAreEveryFunctionField(test *testing.T) {
 		`Function|Direct|Comparator|Factory|Constructor|Method|Getter|Setter|Entry|Parent|Closure|Thunk|Target|Forward`,
 	)
 	// Reads: internal/ir/*.go
-	paths, err := filepath.Glob("../ir/*.go")
-	if err != nil {
-		test.Fatal(err)
+	paths, globError := filepath.Glob("../ir/*.go")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	structs := map[string]*ast.StructType{}
 	// defined is each of the ir package's named types that isn't a struct, an interface or a function
@@ -829,9 +830,9 @@ func TestFunctionReferenceFieldsAreEveryFunctionField(test *testing.T) {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
-		if err != nil {
-			test.Fatal(err)
+		file, parseFileError := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		for _, declaration := range file.Decls {
 			switch declaration := declaration.(type) {

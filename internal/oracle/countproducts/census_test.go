@@ -34,9 +34,9 @@ func TestProduct_CountProductsCensusExports(test *testing.T) {
 // repositoryRoot is the tree this package sits in, three directories up.
 func repositoryRoot(test *testing.T) string {
 	test.Helper()
-	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs(filepath.Join("..", "..", ".."))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return root
 }
@@ -46,7 +46,7 @@ func repositoryRoot(test *testing.T) string {
 // TestTheMeasuringImportsNothingThatLowers holds. go list, as internal/native_runtime/compiler_free's guard reads it.
 func dependencies(test *testing.T) []string {
 	test.Helper()
-	listed, err := toolchain.CommandIn(
+	listed, outputError := toolchain.CommandIn(
 		repositoryRoot(test),
 		"go",
 		"list",
@@ -55,8 +55,8 @@ func dependencies(test *testing.T) []string {
 		"{{.ImportPath}}",
 		"./internal/oracle/countproducts",
 	).Output()
-	if err != nil {
-		test.Fatalf("go list -deps ./internal/oracle/countproducts: %v", err)
+	if outputError != nil {
+		test.Fatalf("go list -deps ./internal/oracle/countproducts: %v", outputError)
 	}
 	found := strings.Fields(string(listed))
 	if !slices.Contains(found, importPath) {
@@ -90,9 +90,9 @@ func recipeSlice(test *testing.T) []string {
 func censusOf(test *testing.T, entries []string) []string {
 	test.Helper()
 	root := repositoryRoot(test)
-	exports, tree, _, err := leancensus.Imports(censusExports(test))
-	if err != nil {
-		test.Fatal(err)
+	exports, tree, _, importsError := leancensus.Imports(censusExports(test))
+	if importsError != nil {
+		test.Fatal(importsError)
 	}
 	census := leancensus.Census{
 		Root: root, Directory: filepath.Join(root, "internal", "oracle", "countproducts"), ImportPath: importPath,
@@ -101,9 +101,9 @@ func censusOf(test *testing.T, entries []string) []string {
 		Slice:    recipeSlice(test),
 		Exports:  exports, Tree: tree, TestsBuildLean: false,
 	}
-	findings, err := census.Findings()
-	if err != nil {
-		test.Fatal(err)
+	findings, findingsError := census.Findings()
+	if findingsError != nil {
+		test.Fatal(findingsError)
 	}
 	return findings
 }
@@ -154,14 +154,14 @@ func unfollowedEntries(test *testing.T, root string, entries []string) []string 
 	}
 	var findings []string
 	for _, name := range listed.GoFiles {
-		file, err := parser.ParseFile(
+		file, parseFileError := parser.ParseFile(
 			token.NewFileSet(),
 			filepath.Join(directory, name),
 			nil,
 			parser.SkipObjectResolution,
 		)
-		if err != nil {
-			test.Fatal(err)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		for _, declaration := range file.Decls {
 			function, ok := declaration.(*ast.FuncDecl)

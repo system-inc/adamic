@@ -51,14 +51,20 @@ func (l *lowering) dictionaryView(node *ast.Node, source, target *checker.Type) 
 			return false
 		}
 	}
-	if present.Flags()&checker.TypeFlagsObject == 0 || isClassInstance(present) || len(l.checker.GetPropertiesOfType(present)) != 0 {
+	if present.Flags()&checker.TypeFlagsObject == 0 ||
+		isClassInstance(present) ||
+		len(l.checker.GetPropertiesOfType(present)) != 0 {
 		return false
 	}
 	infos := l.checker.GetIndexInfosOfType(present)
-	if len(infos) != 1 || infos[0].KeyType().Flags() != checker.TypeFlagsString || infos[0].ValueType().Flags() != checker.TypeFlagsUnknown {
+	if len(infos) != 1 ||
+		infos[0].KeyType().Flags() != checker.TypeFlagsString ||
+		infos[0].ValueType().Flags() != checker.TypeFlagsUnknown {
 		return false
 	}
-	if len(l.checker.GetSignaturesOfType(present, checker.SignatureKindCall)) != 0 || len(l.checker.GetSignaturesOfType(present, checker.SignatureKindConstruct)) != 0 || l.recordElement(present) == nil {
+	if len(l.checker.GetSignaturesOfType(present, checker.SignatureKindCall)) != 0 ||
+		len(l.checker.GetSignaturesOfType(present, checker.SignatureKindConstruct)) != 0 ||
+		l.recordElement(present) == nil {
 		return false
 	}
 	if from, known := l.representation(source); !known || from != ir.Union {
@@ -133,7 +139,8 @@ func (l *lowering) dictionaryViewUse(node *ast.Node) bool {
 		if read.Parent == nil {
 			return false
 		}
-		return read.Parent.Kind != ast.KindDeleteExpression && (read.Parent.Kind != ast.KindCallExpression || read.Parent.AsCallExpression().Expression != read)
+		return read.Parent.Kind != ast.KindDeleteExpression &&
+			(read.Parent.Kind != ast.KindCallExpression || read.Parent.AsCallExpression().Expression != read)
 	case ast.KindForInStatement:
 		return parent.AsForInOrOfStatement().Expression == outer
 	case ast.KindBinaryExpression:
@@ -168,7 +175,8 @@ func (l *lowering) dictionaryViewUse(node *ast.Node) bool {
 
 // dictionaryViewOuter is node with the parentheses and non-null assertions around it, each the same use as node.
 func dictionaryViewOuter(node *ast.Node) *ast.Node {
-	for node.Parent != nil && (node.Parent.Kind == ast.KindParenthesizedExpression || node.Parent.Kind == ast.KindNonNullExpression) {
+	for node.Parent != nil &&
+		(node.Parent.Kind == ast.KindParenthesizedExpression || node.Parent.Kind == ast.KindNonNullExpression) {
 		node = node.Parent
 	}
 	return node
@@ -196,7 +204,8 @@ func dictionaryViewCondition(node *ast.Node) bool {
 		return parent.AsConditionalExpression().Condition == outer
 	case ast.KindBinaryExpression:
 		operator := parent.AsBinaryExpression().OperatorToken.Kind
-		return (operator == ast.KindAmpersandAmpersandToken || operator == ast.KindBarBarToken) && dictionaryViewCondition(parent)
+		return (operator == ast.KindAmpersandAmpersandToken || operator == ast.KindBarBarToken) &&
+			dictionaryViewCondition(parent)
 	}
 	return false
 }
@@ -205,7 +214,8 @@ func dictionaryViewCondition(node *ast.Node) bool {
 // of which reads its first argument's own keys and writes nothing.
 func (l *lowering) dictionaryViewOwnKeyCall(call *ast.Node) bool {
 	callee := ast.SkipParentheses(call.AsCallExpression().Expression)
-	if callee.Kind != ast.KindPropertyAccessExpression || !l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Object") {
+	if callee.Kind != ast.KindPropertyAccessExpression ||
+		!l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Object") {
 		return false
 	}
 	return callee.Name().Text() == "hasOwn" || callee.Name().Text() == "keys"
@@ -216,7 +226,10 @@ func (l *lowering) dictionaryViewOwnKeyCall(call *ast.Node) bool {
 // nested in it, which captures the view (dictionaryViewReads). An export specifier's name resolves to the const, as
 // l.symbol resolves an alias, and is a use dictionaryViewUse doesn't name.
 func (l *lowering) dictionaryViewConst(declaration *ast.Node) bool {
-	if !ast.IsIdentifier(declaration.Name()) || declaration.Parent == nil || declaration.Parent.Flags&ast.NodeFlagsConst == 0 || ast.GetCombinedModifierFlags(declaration)&ast.ModifierFlagsExport != 0 {
+	if !ast.IsIdentifier(declaration.Name()) ||
+		declaration.Parent == nil ||
+		declaration.Parent.Flags&ast.NodeFlagsConst == 0 ||
+		ast.GetCombinedModifierFlags(declaration)&ast.ModifierFlagsExport != 0 {
 		return false
 	}
 	own := l.symbol(declaration.Name())
@@ -227,7 +240,10 @@ func (l *lowering) dictionaryViewConst(declaration *ast.Node) bool {
 	for scope.Parent != nil && scope.Kind != ast.KindSourceFile && !ast.IsFunctionLike(scope) {
 		scope = scope.Parent
 	}
-	return l.dictionaryViewHeld(declaration, func() bool { return l.dictionaryViewReads(scope, declaration.Name(), own, false) })
+	return l.dictionaryViewHeld(
+		declaration,
+		func() bool { return l.dictionaryViewReads(scope, declaration.Name(), own, false) },
+	)
 }
 
 // dictionaryViewParameter is whether the view given at position to call goes into a parameter whose every use
@@ -261,7 +277,9 @@ func (l *lowering) dictionaryViewParameter(call *ast.Node, position int) bool {
 			implementation = declaration
 		}
 	}
-	if implementation == nil || !neverRestProgramFile(ast.GetSourceFileOfNode(implementation)) || neverRestThisParameter(implementation) {
+	if implementation == nil ||
+		!neverRestProgramFile(ast.GetSourceFileOfNode(implementation)) ||
+		neverRestThisParameter(implementation) {
 		return false
 	}
 	parameters := implementation.Parameters()
@@ -269,14 +287,19 @@ func (l *lowering) dictionaryViewParameter(call *ast.Node, position int) bool {
 		return false
 	}
 	parameter := parameters[position]
-	if parameter.AsParameterDeclaration().DotDotDotToken != nil || parameter.AsParameterDeclaration().Initializer != nil || !ast.IsIdentifier(parameter.Name()) {
+	if parameter.AsParameterDeclaration().DotDotDotToken != nil ||
+		parameter.AsParameterDeclaration().Initializer != nil ||
+		!ast.IsIdentifier(parameter.Name()) {
 		return false
 	}
 	own := l.symbol(parameter.Name())
 	if own == nil {
 		return false
 	}
-	return l.dictionaryViewHeld(parameter, func() bool { return l.dictionaryViewReads(implementation, parameter.Name(), own, true) })
+	return l.dictionaryViewHeld(
+		parameter,
+		func() bool { return l.dictionaryViewReads(implementation, parameter.Name(), own, true) },
+	)
 }
 
 // dictionaryViewHeld answers a const's or a parameter's question once, by its declaration. It holds false while it's
@@ -304,7 +327,9 @@ func (l *lowering) dictionaryViewReads(scope, name *ast.Node, own *ast.Symbol, p
 			return true
 		}
 		if ast.IsIdentifier(node) {
-			if parameter && node.Text() == "arguments" && (node.Parent == nil || node.Parent.Kind != ast.KindPropertyAccessExpression || node.Parent.AsPropertyAccessExpression().Name() != node) {
+			if parameter && node.Text() == "arguments" && (node.Parent == nil ||
+				node.Parent.Kind != ast.KindPropertyAccessExpression ||
+				node.Parent.AsPropertyAccessExpression().Name() != node) {
 				return false
 			}
 			if node == name || l.neverRestReferent(node) != own {
@@ -334,20 +359,33 @@ func (l *lowering) dictionaryViewReads(scope, name *ast.Node, own *ast.Symbol, p
 func (l *lowering) dictionaryViewValue(node *ast.Node) (ir.Expression, error) {
 	as := node.AsAsExpression()
 	source := l.concrete(l.checker.GetTypeAtLocation(as.Expression))
-	value, err := l.expression(as.Expression)
-	if err != nil {
-		return nil, err
+	value, expressionError := l.expression(as.Expression)
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	if value.Type() != ir.Union {
-		return nil, l.notYet(node, "a checked dictionary view of "+l.checker.TypeToString(l.concrete(l.checker.GetTypeAtLocation(node)))+" over a value of "+l.checker.TypeToString(source)+" held as other than a union")
+		return nil, l.notYet(node, "a checked dictionary view of "+
+			l.checker.TypeToString(l.concrete(l.checker.GetTypeAtLocation(node)))+
+			" over a value of "+
+			l.checker.TypeToString(source)+
+			" held as other than a union")
 	}
 	b := l.libraryArrayBuilder([]ir.Expression{value})
 	held := b.read(b.parameters[0])
 	if l.includesUndefined(source) {
-		b.body = append(b.body, ir.If{Condition: ir.IsUndefined{Value: held}, Then: []ir.Statement{ir.Return{Value: ir.Undefined{Of: ir.Record}}}})
+		b.body = append(b.body, ir.If{
+			Condition: ir.IsUndefined{Value: held},
+			Then:      []ir.Statement{ir.Return{Value: ir.Undefined{Of: ir.Record}}},
+		})
 	}
 	// The mutants (cast_stop.mutants.md): drop the two tests, an unchecked narrow, and oracle's
 	// TestDictionaryViewStops goes red on its literal and class rows; drop ReferencesMessage alone,
 	// and on its number and boolean rows.
-	return b.finish("dictionary_view", ir.Narrow{Value: held, To: ir.Record, Checked: true, Message: ir.DictionaryViewRecordStop, ReferencesMessage: ir.DictionaryViewReferencesStop}), nil
+	return b.finish("dictionary_view", ir.Narrow{
+		Value:             held,
+		To:                ir.Record,
+		Checked:           true,
+		Message:           ir.DictionaryViewRecordStop,
+		ReferencesMessage: ir.DictionaryViewReferencesStop,
+	}), nil
 }

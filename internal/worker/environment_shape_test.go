@@ -53,35 +53,41 @@ func TestWorkerEnvironmentShapeStops(test *testing.T) {
 	} {
 		test.Run(pin.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := load.Load([]string{filepath.Join("testdata/environment_shape", pin.name+".a")})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{filepath.Join("testdata/environment_shape", pin.name+".a")})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			types, release := program.Checker(context.Background(), program.Files()[0])
-			_, environment, err := checkedWorkerEnvironment(types, program)
-			if err != nil {
+			_, environment, checkedWorkerEnvironmentError := checkedWorkerEnvironment(types, program)
+			if checkedWorkerEnvironmentError != nil {
 				release()
-				test.Fatal(err)
+				test.Fatal(checkedWorkerEnvironmentError)
 			}
-			err = lower.CheckWorkerEnvironment(program, types, environment, nil)
+			checkWorkerEnvironmentError := lower.CheckWorkerEnvironment(program, types, environment, nil)
 			release()
 			var notyet *lower.NotYet
 			var refused *lower.Refused
-			valid := (pin.kind == "notyet" && errors.As(err, &notyet)) ||
-				(pin.kind == "refused" && errors.As(err, &refused))
-			if !valid || !strings.Contains(err.Error(), pin.form) {
+			valid := (pin.kind == "notyet" && errors.As(checkWorkerEnvironmentError, &notyet)) ||
+				(pin.kind == "refused" && errors.As(checkWorkerEnvironmentError, &refused))
+			if !valid || !strings.Contains(checkWorkerEnvironmentError.Error(), pin.form) {
 				// The class-field mutant must also pass ordinary lowering, not merely
 				// another preflight. Print that outcome at this pin's catch line.
-				if pin.name == "class_field" && err == nil {
+				if pin.name == "class_field" && checkWorkerEnvironmentError == nil {
 					_, ordinary := lower.Lower(context.Background(), program)
 					test.Logf("class-field road ordinary lowering: %v", ordinary)
 				}
-				test.Fatalf("environment boundary %s want %s naming %q, got %v", pin.name, pin.kind, pin.form, err)
+				test.Fatalf(
+					"environment boundary %s want %s naming %q, got %v",
+					pin.name,
+					pin.kind,
+					pin.form,
+					checkWorkerEnvironmentError,
+				)
 			}
 			if notyet != nil && !strings.Contains(notyet.What, "waits on a bridge that passes Workers' own env") {
-				test.Fatalf("environment lifting condition missing: %v", err)
+				test.Fatalf("environment lifting condition missing: %v", checkWorkerEnvironmentError)
 			}
-			test.Log(err)
+			test.Log(checkWorkerEnvironmentError)
 		})
 	}
 }
@@ -100,8 +106,8 @@ func TestWorkerEnvironmentFieldReadRoads(test *testing.T) {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
 			out := filepath.Join(test.TempDir(), "worker")
-			if err := Build(filepath.Join("testdata/environment_shape", name+".a"), out); err != nil {
-				test.Fatalf("environment field read build: %v", err)
+			if buildError := Build(filepath.Join("testdata/environment_shape", name+".a"), out); buildError != nil {
+				test.Fatalf("environment field read build: %v", buildError)
 			}
 			script := `import assert from 'node:assert/strict';const {default:w}=await import(process.argv[1]);const r=await w.fetch(new Request('https://test/ok'),{ZONE:'z',GREETING:'hi',EXTRA:'secret'});assert.equal(r.status,200);assert.equal(await r.text(),process.argv[2]);`
 			want := "/ok"
@@ -117,8 +123,8 @@ func TestWorkerEnvironmentFieldReadRoads(test *testing.T) {
 				filepath.Join(out, "worker.mjs"),
 				want,
 			)
-			if report, err := cmd.CombinedOutput(); err != nil {
-				test.Fatalf("environment field read execution: %v\n%s", err, report)
+			if report, combinedOutputError := cmd.CombinedOutput(); combinedOutputError != nil {
+				test.Fatalf("environment field read execution: %v\n%s", combinedOutputError, report)
 			}
 		})
 	}
@@ -128,47 +134,47 @@ func TestWorkerEnvironmentShapeRefusalWritesNothing(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"keys", "class_field", "parameter_write"} {
 		out := filepath.Join(test.TempDir(), "worker")
-		if err := Build(filepath.Join("testdata/environment_shape", name+".a"), out); err == nil {
+		if buildError := Build(filepath.Join("testdata/environment_shape", name+".a"), out); buildError == nil {
 			test.Fatalf("environment %s build admitted", name)
 		}
 		// Build's no-output contract is shared with the signature and bridge checks.
-		if _, err := os.Stat(out); !os.IsNotExist(err) {
-			test.Fatalf("environment refusal wrote output: %v", err)
+		if _, statError := os.Stat(out); !os.IsNotExist(statError) {
+			test.Fatalf("environment refusal wrote output: %v", statError)
 		}
 	}
 }
 
 func TestWorkerEnvironmentMissingTypeIsCompilerBug(test *testing.T) {
 	test.Parallel()
-	program, err := load.Load([]string{filepath.Join("testdata/environment_shape", "class_field.a")})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{filepath.Join("testdata/environment_shape", "class_field.a")})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	types, release := program.Checker(context.Background(), program.Files()[0])
 	defer release()
-	err = lower.CheckWorkerEnvironment(program, types, nil, nil)
+	checkWorkerEnvironmentError := lower.CheckWorkerEnvironment(program, types, nil, nil)
 	const want = "worker: compiler bug: two-parameter handle has no checked environment type"
-	if err == nil || err.Error() != want {
-		test.Fatalf("missing checked environment: got %v, want %s", err, want)
+	if checkWorkerEnvironmentError == nil || checkWorkerEnvironmentError.Error() != want {
+		test.Fatalf("missing checked environment: got %v, want %s", checkWorkerEnvironmentError, want)
 	}
 }
 
 func TestWorkerEnvironmentEmptyShapeStops(test *testing.T) {
 	test.Parallel()
 	out := filepath.Join(test.TempDir(), "worker")
-	err := Build(filepath.Join("testdata/environment_shape", "empty_keys.a"), out)
+	buildError := Build(filepath.Join("testdata/environment_shape", "empty_keys.a"), out)
 	var stop *lower.NotYet
-	if !errors.As(err, &stop) ||
+	if !errors.As(buildError, &stop) ||
 		!strings.HasPrefix(stop.What, "worker environment ") ||
 		!strings.Contains(stop.What, "Object.keys") ||
 		!strings.Contains(stop.What, "waits on a bridge that passes Workers' own env") {
 		test.Fatalf(
 			"empty environment observation: want boundary NotYet naming Object.keys and its lifting condition, got %v",
-			err,
+			buildError,
 		)
 	}
-	if _, err := os.Stat(out); !os.IsNotExist(err) {
-		test.Fatalf("empty environment observation wrote output: %v", err)
+	if _, statError := os.Stat(out); !os.IsNotExist(statError) {
+		test.Fatalf("empty environment observation wrote output: %v", statError)
 	}
 	test.Log(stop)
 }
@@ -190,14 +196,19 @@ func TestWorkerEnvironmentDestructuringNeighborStops(test *testing.T) {
 		test.Run(pin.name, func(test *testing.T) {
 			test.Parallel()
 			out := filepath.Join(test.TempDir(), "worker")
-			err := Build(filepath.Join("testdata/environment_shape", pin.name+".a"), out)
-			if err == nil || !strings.Contains(err.Error(), pin.words) {
-				test.Fatalf("environment destructuring %s: want the stop naming %q, got %v", pin.name, pin.words, err)
+			buildError := Build(filepath.Join("testdata/environment_shape", pin.name+".a"), out)
+			if buildError == nil || !strings.Contains(buildError.Error(), pin.words) {
+				test.Fatalf(
+					"environment destructuring %s: want the stop naming %q, got %v",
+					pin.name,
+					pin.words,
+					buildError,
+				)
 			}
-			if _, statErr := os.Stat(out); !os.IsNotExist(statErr) {
-				test.Fatalf("environment destructuring %s wrote output: %v", pin.name, statErr)
+			if _, statError := os.Stat(out); !os.IsNotExist(statError) {
+				test.Fatalf("environment destructuring %s wrote output: %v", pin.name, statError)
 			}
-			test.Log(err)
+			test.Log(buildError)
 		})
 	}
 }

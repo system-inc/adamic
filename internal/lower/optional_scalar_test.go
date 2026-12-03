@@ -31,13 +31,13 @@ func TestOptionalScalarReadLowers(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			source, err := os.ReadFile("../oracle/testdata/optional_scalar/" + name + ".ts")
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile("../oracle/testdata/optional_scalar/" + name + ".ts")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			program, err := lowerSourceAs(test, string(source), ".ts")
-			if err != nil {
-				test.Fatalf("want it lowered, got %v", err)
+			program, lowerSourceAsError := lowerSourceAs(test, string(source), ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatalf("want it lowered, got %v", lowerSourceAsError)
 			}
 			checked := slices.IndexFunc(
 				program.Strings,

@@ -55,9 +55,9 @@ func TestUnionFieldStorage(test *testing.T) {
 		"instanceof_map.ts":  "instanceof against a value that isn't a declared class",
 		"reference_write.ts": "a write through a union of \"string\" into a slot that holds ReadonlyMap<string, string> in B",
 	}
-	all, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	all, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	// The programs are the .ts files; a .stop or .pending beside one is its expected-outcome sidecar
 	// (cloud/submit-gates.py's pending row), read there and not here.
@@ -77,33 +77,33 @@ func TestUnionFieldStorage(test *testing.T) {
 			if !isKnown {
 				test.Fatalf("%s has no expected outcome", entry.Name())
 			}
-			path, err := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if entry.Name() == "reference_write.ts" {
 				var refused *lower.Refused
-				if !errors.As(err, &refused) ||
+				if !errors.As(loweredError, &refused) ||
 					refused.What != stop ||
 					refused.Fix != "narrow to one member before writing, so the value fits the slot it lands in; a discriminant is written only after narrowing (union-write)" {
-					test.Fatalf("write refusal changed: %v", err)
+					test.Fatalf("write refusal changed: %v", loweredError)
 				}
 				return
 			}
 			if stop != "" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || notYet.What != stop {
-					test.Fatalf("want NotYet %q, got %v", stop, err)
+				if !errors.As(loweredError, &notYet) || notYet.What != stop {
+					test.Fatalf("want NotYet %q, got %v", stop, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			if entry.Name() == "narrowed_reread_lie.ts" {
 				if string(truth.stdout) != "[object Map]\n" {
@@ -169,9 +169,9 @@ func requireUnionFieldStorageKindCheck(test *testing.T, program *ir.Program) {
 func TestUnionFieldStorageUnexpectedKind(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(repository, "internal/oracle/testdata/union_field_storage/option_type.ts")
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	for index, function := range program.Functions {
 		if function.Name != "checked_union_reference_field" {
@@ -207,16 +207,16 @@ func TestUnionFieldStorageUnexpectedKind(test *testing.T) {
 // The focused UnionFieldStorage run exercises plain native binaries only.
 func TestSanitizedMatchingUnionField(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(
+	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/union_field_storage/agree_control.ts"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	truth := onNode(test, path)
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	got, _ := natively(test, program)
 	if difference := disagreement(truth, got); difference != "" {

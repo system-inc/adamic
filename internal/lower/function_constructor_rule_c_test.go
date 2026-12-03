@@ -83,16 +83,16 @@ const allocator: Allocator = { getConstructor: () => F as any };
 				test.Fatal("Node must print intercepted and exit 0")
 			}
 
-			program, err := lowerSourceAs(test, source, ".ts")
-			if err == nil {
+			program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+			if lowerSourceAsError == nil {
 				agreeEntry(test, path, program, 0, nil, nil)
 				code, out, errs := brandedNative(test, program)
 				test.Fatalf("Adamic lowered the setter fixture. Native: exit %d stdout %q stderr %q", code, out, errs)
 			}
-			test.Logf("Adamic: %v", err)
+			test.Logf("Adamic: %v", lowerSourceAsError)
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), row.want) {
-				test.Fatalf("want refusal %q, got %v", row.want, err)
+			if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), row.want) {
+				test.Fatalf("want refusal %q, got %v", row.want, lowerSourceAsError)
 			}
 		})
 	}
@@ -112,12 +112,12 @@ console.log(strict.label);
 	if node.code != 0 || string(node.stdout) != "undefined\n" {
 		test.Fatalf("Node: exit %d stdout %q stderr %q", node.code, node.stdout, node.stderr)
 	}
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	const what = "a cast the runtime can't check: an `as unknown as` pair from S to Strict proves nothing about the value"
 	const fix = "write a checked view, a cast to Strict from the value's own type, or a phantom brand's mint (adamic/no-unchecked-cast)"
 	var refused *Refused
-	if !errors.As(err, &refused) || refused.What != what || refused.Fix != fix {
-		test.Fatalf("want refusal %q with fix %q, got %v", what, fix, err)
+	if !errors.As(lowerSourceAsError, &refused) || refused.What != what || refused.Fix != fix {
+		test.Fatalf("want refusal %q with fix %q, got %v", what, fix, lowerSourceAsError)
 	}
 }
 
@@ -148,16 +148,16 @@ func TestFunctionConstructorRuleCOrdinaryFunctionWriteStops(test *testing.T) {
 interface S { flag: boolean | undefined }
 function G(this: S): void { this.flag = undefined; }
 `
-	_, err := lowerSourceAs(test, source, ".ts")
-	requireFunctionConstructorRuleCNotYet(test, err, "this outside a method")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	requireFunctionConstructorRuleCNotYet(test, lowerSourceAsError, "this outside a method")
 
 	program, check, _ := viewedElementsProgram(test, writeAgreementSource(test, "main.ts", source))
 	l := viewedElementsLowering(program, check, nil)
 	declaration := program.Files()[0].Statements.Nodes[1]
 	statement := declaration.Body().AsBlock().Statements.Nodes[0]
 	target := statement.AsExpressionStatement().Expression.AsBinaryExpression().Left
-	if _, err := l.judgeViewAccess(target, true); err != nil {
-		test.Fatal(err)
+	if _, judgeViewAccessError := l.judgeViewAccess(target, true); judgeViewAccessError != nil {
+		test.Fatal(judgeViewAccessError)
 	}
 	l.loweredStatements = map[*ast.Node]bool{statement: true}
 	requireFunctionConstructorRuleCNotYet(test, l.checkSourceSlotPending(), functionConstructorRuleCStop)
@@ -167,14 +167,14 @@ const functionConstructorRuleCStop = "writing undefined or null into a checked f
 
 func requireFunctionConstructorRuleCStop(test *testing.T, source string) {
 	test.Helper()
-	_, err := lowerSourceAs(test, source, ".ts")
-	requireFunctionConstructorRuleCNotYet(test, err, functionConstructorRuleCStop)
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	requireFunctionConstructorRuleCNotYet(test, lowerSourceAsError, functionConstructorRuleCStop)
 }
 
-func requireFunctionConstructorRuleCNotYet(test *testing.T, err error, want string) {
+func requireFunctionConstructorRuleCNotYet(test *testing.T, sourceError error, want string) {
 	test.Helper()
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || notYet.What != want {
-		test.Fatalf("want NotYet %q, got %v", want, err)
+	if !errors.As(sourceError, &notYet) || notYet.What != want {
+		test.Fatalf("want NotYet %q, got %v", want, sourceError)
 	}
 }

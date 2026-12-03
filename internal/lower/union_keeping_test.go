@@ -47,15 +47,18 @@ const viewed: { readonly kind: 'v'; readonly v: Weak<Box> } | { readonly kind: '
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
 				source := unionKeepingPrelude + row.source
-				_, err := lowerSourceAs(test, source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 				var ny *NotYet
-				if !errors.As(err, &ny) ||
-					!strings.Contains(err.Error(), "one keeps something weakly that the other keeps strongly") {
-					test.Fatalf("%s: got %v, want retention NotYet at assignment", row.types, err)
+				if !errors.As(lowerSourceAsError, &ny) ||
+					!strings.Contains(
+						lowerSourceAsError.Error(),
+						"one keeps something weakly that the other keeps strongly",
+					) {
+					test.Fatalf("%s: got %v, want retention NotYet at assignment", row.types, lowerSourceAsError)
 				}
 				line := strings.Count(source[:strings.Index(source, "const viewed:")], "\n") + 1
 				if !strings.Contains(ny.Where, fmt.Sprintf("main%s:%d:", extension, line)) {
-					test.Fatalf("%s: got %v, want assignment on line %d", row.types, err, line)
+					test.Fatalf("%s: got %v, want assignment on line %d", row.types, lowerSourceAsError, line)
 				}
 			})
 		}
@@ -176,7 +179,7 @@ func TestUnionKeepingGrow(test *testing.T) {
 		test.Run(extension, func(test *testing.T) {
 			// Load the growing types without asking the checker to relate them: this
 			// pins the keeping walk's bound, independently of the view pre-pass.
-			program, err := load.Load([]string{writeAgreementSource(
+			program, loadError := load.Load([]string{writeAgreementSource(
 				test,
 				"main"+extension,
 				`interface Grow<T> { readonly next?: Grow<Grow<T>>; readonly v: T }
@@ -186,8 +189,8 @@ type To = { readonly kind: 'grow'; readonly value: Twin<number> } | { readonly k
 declare const from: From;
 declare const to: To;`,
 			)})
-			if err != nil {
-				test.Fatal(err)
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			checked, release := program.Checker(test.Context(), program.Files()[0])
 			defer release()
@@ -250,15 +253,15 @@ if (viewed !== undefined && viewed.kind === 'b') console.log(viewed.label);
 `, "Weak<A> | Weak<B>", "Weak<A> | B"},
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
-				_, err := lowerSourceAs(test, row.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
 				var ny *NotYet
-				if !errors.As(err, &ny) {
-					test.Fatalf("%s -> %s: got %v, want NotYet", row.from, row.to, err)
+				if !errors.As(lowerSourceAsError, &ny) {
+					test.Fatalf("%s -> %s: got %v, want NotYet", row.from, row.to, lowerSourceAsError)
 				}
 				// Below the top pair the member rule must stop the field view. The
 				// top pair itself stays exempt; its program keeps the existing
 				// mixed-representation NotYet before the view is read.
-				program, err := load.Load(
+				program, loadError := load.Load(
 					[]string{writeAgreementSource(test, "types"+extension, `import type { Weak } from 'adamic';
 interface A { readonly kind: 'a'; readonly label: string }
 interface B { readonly kind: 'b'; readonly label: string }
@@ -268,8 +271,8 @@ type To = `+row.to+`;
 declare const from: From;
 declare const to: To;`)},
 				)
-				if err != nil {
-					test.Fatal(err)
+				if loadError != nil {
+					test.Fatal(loadError)
 				}
 				checked, release := program.Checker(test.Context(), program.Files()[0])
 				defer release()
@@ -354,13 +357,13 @@ console.log(got.kind === "v" ? got.v?.label ?? "none" : "w");
 `, ":7:30"},
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
-				_, err := lowerSourceAs(test, row.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
 				var ny *NotYet
 				want := "main" + extension + row.where
-				if !errors.As(err, &ny) ||
+				if !errors.As(lowerSourceAsError, &ny) ||
 					!strings.HasSuffix(ny.Where, want) ||
 					!strings.Contains(ny.What, "one keeps something weakly that the other keeps strongly") {
-					test.Fatalf("got %v, want retention NotYet at %s", err, want)
+					test.Fatalf("got %v, want retention NotYet at %s", lowerSourceAsError, want)
 				}
 			})
 		}
@@ -398,11 +401,11 @@ if (viewed.kind === 'v') console.log(typeof viewed.f());
 			},
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
-				_, err := lowerSourceAs(test, row.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
 				var ny *NotYet
 				want := "main" + extension + ":6:24"
-				if !errors.As(err, &ny) || !strings.HasSuffix(ny.Where, want) {
-					test.Fatalf("%s: got %v, want NotYet at %s", row.types, err, want)
+				if !errors.As(lowerSourceAsError, &ny) || !strings.HasSuffix(ny.Where, want) {
+					test.Fatalf("%s: got %v, want NotYet at %s", row.types, lowerSourceAsError, want)
 				}
 			})
 		}
@@ -446,7 +449,7 @@ func TestUnionKeepingCallableGrow(test *testing.T) {
 		test.Run(extension, func(test *testing.T) {
 			// Load the growing types without asking the checker to relate them: this
 			// pins the keeping walk's bound, independently of the view pre-pass.
-			program, err := load.Load([]string{writeAgreementSource(
+			program, loadError := load.Load([]string{writeAgreementSource(
 				test,
 				"main"+extension,
 				`interface G<T> { readonly kind: 'g'; readonly f: (x: G<G<T>> | { readonly kind: 'n' }) => void }
@@ -456,8 +459,8 @@ type To = Twin<number> | { readonly kind: 'n' };
 declare const from: From;
 declare const to: To;`,
 			)})
-			if err != nil {
-				test.Fatal(err)
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			checked, release := program.Checker(test.Context(), program.Files()[0])
 			defer release()
@@ -492,7 +495,7 @@ func TestUnionKeepingFunctionMemberStop(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
-			_, err := lowerSourceAs(test, `type Box = { readonly kind: 'box'; readonly label: string };
+			_, lowerSourceAsError := lowerSourceAs(test, `type Box = { readonly kind: 'box'; readonly label: string };
 type A = ((x: number | string) => string) | Box;
 type Viewed = ((x: number) => string) | Box;
 function read(x: number | string): string { const kind = typeof x; console.log(kind); return kind; }
@@ -503,10 +506,10 @@ if (typeof v === 'function') v(1);
 `, extension)
 			var ny *NotYet
 			want := "main" + extension + ":7:19"
-			if !errors.As(err, &ny) || !strings.HasSuffix(ny.Where, want) {
+			if !errors.As(lowerSourceAsError, &ny) || !strings.HasSuffix(ny.Where, want) {
 				test.Fatalf(
 					"((x: number | string) => string) | Box -> ((x: number) => string) | Box: got %v, want NotYet at %s",
-					err,
+					lowerSourceAsError,
 					want,
 				)
 			}
@@ -519,7 +522,7 @@ func TestUnionKeepingFunctionMemberResultStop(test *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			// The top-level scalar-result view also stops at 1:61, so this follows the same rule.
-			_, err := lowerSourceAs(test, `type Box = { readonly kind: 'box'; readonly label: string };
+			_, lowerSourceAsError := lowerSourceAs(test, `type Box = { readonly kind: 'box'; readonly label: string };
 type A = (() => number) | Box;
 type Viewed = (() => number | string) | Box;
 function read(): number { return 1; }
@@ -530,10 +533,10 @@ if (typeof v === 'function') console.log(typeof v());
 `, extension)
 			var ny *NotYet
 			want := "main" + extension + ":7:19"
-			if !errors.As(err, &ny) || !strings.HasSuffix(ny.Where, want) {
+			if !errors.As(lowerSourceAsError, &ny) || !strings.HasSuffix(ny.Where, want) {
 				test.Fatalf(
 					"(() => number) | Box -> (() => number | string) | Box: got %v, want NotYet at %s",
-					err,
+					lowerSourceAsError,
 					want,
 				)
 			}
@@ -563,9 +566,9 @@ declare const to: Twin;`,
 	for name, source := range shapes {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(name+extension, func(test *testing.T) {
-				program, err := load.Load([]string{writeAgreementSource(test, "main"+extension, source)})
-				if err != nil {
-					test.Fatal(err)
+				program, loadError := load.Load([]string{writeAgreementSource(test, "main"+extension, source)})
+				if loadError != nil {
+					test.Fatal(loadError)
 				}
 				checked, release := program.Checker(test.Context(), program.Files()[0])
 				defer release()
@@ -607,7 +610,7 @@ func TestUnionKeepingMethodPropertyStop(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
-			_, err := lowerSourceAs(test, `import type { Weak } from 'adamic';
+			_, lowerSourceAsError := lowerSourceAs(test, `import type { Weak } from 'adamic';
 class Box {
   readonly label: string;
   constructor(label: string) { this.label = label; }
@@ -622,8 +625,10 @@ run({ kind: 'v', f(x: number | string): string { return typeof x === 'number' ? 
 			var ny *NotYet
 			want := "main" + extension + ":8:117"
 			wantWhat := `a { readonly kind: "v"; f(x: string | number): string; } | { readonly kind: "w"; readonly w: number; } seen as a { readonly kind: "v"; readonly f: (x: number) => string; } | { readonly kind: "w"; readonly w: number; }`
-			if !errors.As(err, &ny) || !strings.HasSuffix(ny.Where, want) || !strings.HasPrefix(ny.What, wantWhat) {
-				test.Fatalf("got %v, want %s: stage 0 can't lower %s yet", err, want, wantWhat)
+			if !errors.As(lowerSourceAsError, &ny) ||
+				!strings.HasSuffix(ny.Where, want) ||
+				!strings.HasPrefix(ny.What, wantWhat) {
+				test.Fatalf("got %v, want %s: stage 0 can't lower %s yet", lowerSourceAsError, want, wantWhat)
 			}
 		})
 	}
@@ -633,7 +638,7 @@ func TestUnionKeepingClassMethodPropertyStop(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
-			_, err := lowerSourceAs(test, `import type { Weak } from 'adamic';
+			_, lowerSourceAsError := lowerSourceAs(test, `import type { Weak } from 'adamic';
 class Box {
   readonly label: string;
   constructor(label: string) { this.label = label; }
@@ -651,8 +656,10 @@ run(new M());
 			// 10:35 caught it later before.
 			want := "main" + extension + ":9:117"
 			wantWhat := `a { readonly kind: "v"; f(x: string | number): string; } | { readonly kind: "w"; readonly w: number; } seen as a { readonly kind: "v"; readonly f: (x: number) => string; } | { readonly kind: "w"; readonly w: number; }`
-			if !errors.As(err, &ny) || !strings.HasSuffix(ny.Where, want) || !strings.HasPrefix(ny.What, wantWhat) {
-				test.Fatalf("got %v, want %s: stage 0 can't lower %s yet", err, want, wantWhat)
+			if !errors.As(lowerSourceAsError, &ny) ||
+				!strings.HasSuffix(ny.Where, want) ||
+				!strings.HasPrefix(ny.What, wantWhat) {
+				test.Fatalf("got %v, want %s: stage 0 can't lower %s yet", lowerSourceAsError, want, wantWhat)
 			}
 		})
 	}
@@ -722,9 +729,9 @@ interface B { readonly kind: 'b'; readonly count: number }
 					";\ndeclare const to: " +
 					row.to +
 					";\n"
-				program, err := load.Load([]string{writeAgreementSource(test, "main"+extension, source)})
-				if err != nil {
-					test.Fatal(err)
+				program, loadError := load.Load([]string{writeAgreementSource(test, "main"+extension, source)})
+				if loadError != nil {
+					test.Fatal(loadError)
 				}
 				checked, release := program.Checker(test.Context(), program.Files()[0])
 				defer release()
@@ -849,12 +856,18 @@ see(new Getter());
 `, ":6:88", `a Getter | { readonly kind: "w"; } seen as a { readonly kind: "v"; readonly v: Weak<Box>; } | { readonly kind: "w"; }`},
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
-				_, err := lowerSourceAs(test, row.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
 				var ny *NotYet
-				if !errors.As(err, &ny) ||
+				if !errors.As(lowerSourceAsError, &ny) ||
 					!strings.HasSuffix(ny.Where, "main"+extension+row.where) ||
 					!strings.HasPrefix(ny.What, row.what) {
-					test.Fatalf("got %v, want NotYet at main%s%s for %s", err, extension, row.where, row.what)
+					test.Fatalf(
+						"got %v, want NotYet at main%s%s for %s",
+						lowerSourceAsError,
+						extension,
+						row.where,
+						row.what,
+					)
 				}
 			})
 		}
@@ -865,7 +878,7 @@ func TestUnionKeepingSeveralCallableGuardStop(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
-			_, err := lowerSourceAs(test, `import type { Weak } from 'adamic';
+			_, lowerSourceAsError := lowerSourceAs(test, `import type { Weak } from 'adamic';
 class Box {
   readonly label: string;
   constructor(label: string) { this.label = label; }
@@ -886,10 +899,10 @@ run(f);
 			if extension == ".ts" {
 				where, rule = ":11:19", "adamic/no-void-widening"
 			}
-			if !errors.As(err, &refused) ||
+			if !errors.As(lowerSourceAsError, &refused) ||
 				!strings.HasSuffix(refused.Where, "main"+extension+where) ||
-				!strings.Contains(err.Error(), rule) {
-				test.Fatalf("r6 guard: got %v, want %s refusal at main%s%s", err, rule, extension, where)
+				!strings.Contains(lowerSourceAsError.Error(), rule) {
+				test.Fatalf("r6 guard: got %v, want %s refusal at main%s%s", lowerSourceAsError, rule, extension, where)
 			}
 		})
 	}
@@ -899,7 +912,7 @@ func TestUnionKeepingMissingPropertyWideningStops(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
-			_, err := lowerSourceAs(test, `import type { Weak } from 'adamic';
+			_, lowerSourceAsError := lowerSourceAs(test, `import type { Weak } from 'adamic';
 interface Box { readonly label: string }
 const owner: Box = { label: 'label' };
 function see(a: { readonly kind: 'v'; readonly x: Box }): void {
@@ -910,11 +923,15 @@ function see(a: { readonly kind: 'v'; readonly x: Box }): void {
 see({ kind: 'v', x: owner });
 `, extension)
 			var refused *Refused
-			if !errors.As(err, &refused) ||
+			if !errors.As(lowerSourceAsError, &refused) ||
 				!strings.HasSuffix(refused.Where, "main"+extension+":6:61") ||
 				!strings.Contains(refused.What, "optional property x in") ||
 				!strings.Contains(refused.What, "absent from structural source") {
-				test.Fatalf("w01: got %v, want missing optional x refused at main%s:6:61", err, extension)
+				test.Fatalf(
+					"w01: got %v, want missing optional x refused at main%s:6:61",
+					lowerSourceAsError,
+					extension,
+				)
 			}
 		})
 	}
@@ -929,7 +946,7 @@ func TestUnionKeepingMethodViewPropertySourceStop(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
-			_, err := lowerSourceAs(test, `import type { Weak } from 'adamic';
+			_, lowerSourceAsError := lowerSourceAs(test, `import type { Weak } from 'adamic';
 interface Box { readonly label: string }
 type Strong = { readonly kind: 'v'; readonly v: Box } | { readonly kind: 'w'; readonly w: number };
 type Weakly = { readonly kind: 'v'; readonly v: Weak<Box> } | { readonly kind: 'w'; readonly w: number };
@@ -943,16 +960,16 @@ if (viewed.kind === 'read') console.log(viewed.read(make()));
 `, extension)
 			var ny *NotYet
 			want := "main" + extension + ":10:24"
-			if !errors.As(err, &ny) || !strings.HasSuffix(ny.Where, want) {
+			if !errors.As(lowerSourceAsError, &ny) || !strings.HasSuffix(ny.Where, want) {
 				test.Fatalf(
 					"Held's read: (x: Weakly) => string seen as read(x: Strong): got %v, want NotYet at %s",
-					err,
+					lowerSourceAsError,
 					want,
 				)
 			}
 		})
 		test.Run("reverse"+extension, func(test *testing.T) {
-			_, err := lowerSourceAs(test, `import type { Weak } from 'adamic';
+			_, lowerSourceAsError := lowerSourceAs(test, `import type { Weak } from 'adamic';
 interface Box { readonly label: string }
 type Strong = { readonly kind: 'v'; readonly v: Box } | { readonly kind: 'w'; readonly w: number };
 type Weakly = { readonly kind: 'v'; readonly v: Weak<Box> } | { readonly kind: 'w'; readonly w: number };
@@ -965,9 +982,12 @@ function hold(): Held { return { kind: 'read', read }; }
 const viewed: Viewed = hold();
 if (viewed.kind === 'read') console.log(viewed.read(make()));
 `, extension)
-			if err == nil ||
-				!strings.Contains(err.Error(), "refuses a function taking Strong seen as one taking Weakly") {
-				test.Fatalf("reverse: got %v, want the method-bivariance refusal", err)
+			if lowerSourceAsError == nil ||
+				!strings.Contains(
+					lowerSourceAsError.Error(),
+					"refuses a function taking Strong seen as one taking Weakly",
+				) {
+				test.Fatalf("reverse: got %v, want the method-bivariance refusal", lowerSourceAsError)
 			}
 		})
 	}
@@ -978,7 +998,7 @@ func TestUnionKeepingPromiseTypeArgumentsStop(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
-			_, err := lowerSourceAs(test, `import type { Weak } from 'adamic';
+			_, lowerSourceAsError := lowerSourceAs(test, `import type { Weak } from 'adamic';
 interface Box { readonly label: string }
 type Strong = { readonly kind: 'v'; readonly v: Box } | { readonly kind: 'w'; readonly w: number };
 type Weakly = { readonly kind: 'v'; readonly v: Weak<Box> } | { readonly kind: 'w'; readonly w: number };
@@ -997,8 +1017,8 @@ await main();
 `, extension)
 			var ny *NotYet
 			want := "main" + extension + ":10:44"
-			if !errors.As(err, &ny) || !strings.HasSuffix(ny.Where, want) {
-				test.Fatalf("t2: got %v, want NotYet at %s", err, want)
+			if !errors.As(lowerSourceAsError, &ny) || !strings.HasSuffix(ny.Where, want) {
+				test.Fatalf("t2: got %v, want NotYet at %s", lowerSourceAsError, want)
 			}
 		})
 	}
@@ -1040,11 +1060,11 @@ await main();
 `, ":10:"},
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
-				_, err := lowerSourceAs(test, row.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
 				var ny *NotYet
 				want := "main" + extension + row.line
-				if !errors.As(err, &ny) || !strings.Contains(ny.Where, want) {
-					test.Fatalf("%s: got %v, want NotYet on line %s", row.name, err, want)
+				if !errors.As(lowerSourceAsError, &ny) || !strings.Contains(ny.Where, want) {
+					test.Fatalf("%s: got %v, want NotYet on line %s", row.name, lowerSourceAsError, want)
 				}
 			})
 		}
@@ -1145,20 +1165,34 @@ viewed.then((x) => { console.log(show(x)); });
 `, ":8:37", shapeFitPromiseStop, false},
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
-				_, err := lowerSourceAs(test, row.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
 				var ny *NotYet
 				var refused *Refused
 				want := "main" + extension + row.where
 				if row.refused {
-					if !errors.As(err, &refused) ||
+					if !errors.As(lowerSourceAsError, &refused) ||
 						!strings.HasSuffix(refused.Where, want) ||
 						!strings.Contains(refused.What, row.words) {
-						test.Fatalf("%s: got %v, want refused at %s saying %q", row.name, err, want, row.words)
+						test.Fatalf(
+							"%s: got %v, want refused at %s saying %q",
+							row.name,
+							lowerSourceAsError,
+							want,
+							row.words,
+						)
 					}
 					return
 				}
-				if !errors.As(err, &ny) || !strings.HasSuffix(ny.Where, want) || !strings.Contains(ny.What, row.words) {
-					test.Fatalf("%s: got %v, want a NotYet at %s saying %q", row.name, err, want, row.words)
+				if !errors.As(lowerSourceAsError, &ny) ||
+					!strings.HasSuffix(ny.Where, want) ||
+					!strings.Contains(ny.What, row.words) {
+					test.Fatalf(
+						"%s: got %v, want a NotYet at %s saying %q",
+						row.name,
+						lowerSourceAsError,
+						want,
+						row.words,
+					)
 				}
 			})
 		}

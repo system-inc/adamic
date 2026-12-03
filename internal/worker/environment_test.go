@@ -149,23 +149,23 @@ func TestWorkerEnvironmentContract(test *testing.T) {
 					"): "+
 					result+
 					" { return {status:200,headers:[],body:request.path}; }")
-				program, err := load.Load([]string{path})
-				if err != nil {
-					test.Fatal(err)
+				program, loadError := load.Load([]string{path})
+				if loadError != nil {
+					test.Fatal(loadError)
 				}
 				types, release := program.Checker(context.Background(), program.Files()[0])
-				_, _, err = checkedWorkerEnvironment(types, program)
+				_, _, checkedWorkerEnvironmentError := checkedWorkerEnvironment(types, program)
 				release()
-				if (err == nil) != (c.reason == "") {
-					test.Fatalf("environment contract accepted=%t: %v", c.reason == "", err)
+				if (checkedWorkerEnvironmentError == nil) != (c.reason == "") {
+					test.Fatalf("environment contract accepted=%t: %v", c.reason == "", checkedWorkerEnvironmentError)
 				}
 				if c.reason != "" {
 					want := fmt.Sprintf("worker: refused environment field %q: %s", c.field, c.reason) + fix
-					if err.Error() != want {
-						test.Fatalf("environment diagnostic: got %v; want %s", err, want)
+					if checkedWorkerEnvironmentError.Error() != want {
+						test.Fatalf("environment diagnostic: got %v; want %s", checkedWorkerEnvironmentError, want)
 					}
 				}
-				test.Logf("async=%t: %v", async, err)
+				test.Logf("async=%t: %v", async, checkedWorkerEnvironmentError)
 			}
 		})
 	}
@@ -183,17 +183,18 @@ func TestWorkerEnvironmentParameterExclusions(test *testing.T) {
 	} {
 		p := filepath.Join(test.TempDir(), "entry.a")
 		write(test, p, prefix+source)
-		program, err := load.Load([]string{p})
-		if err != nil {
-			test.Fatal(err)
+		program, loadError := load.Load([]string{p})
+		if loadError != nil {
+			test.Fatal(loadError)
 		}
-		if err = CheckSignature(
+		var checkSignatureError error
+		if checkSignatureError = CheckSignature(
 			context.Background(),
 			program,
-		); err == nil || !strings.Contains(err.Error(), "environment: Environment") {
-			test.Fatalf("environment parameter exclusion: %v", err)
+		); checkSignatureError == nil || !strings.Contains(checkSignatureError.Error(), "environment: Environment") {
+			test.Fatalf("environment parameter exclusion: %v", checkSignatureError)
 		}
-		test.Log(err)
+		test.Log(checkSignatureError)
 	}
 }
 
@@ -205,22 +206,22 @@ func TestWorkerEnvironmentFieldOrder(test *testing.T) {
 		path,
 		"import type {HttpRequest,HttpResponse} from 'adamic/http'; interface Environment {readonly ZONE:string;readonly GREETING:string} export function handle(request:HttpRequest, environment:Environment):HttpResponse{return {status:200,headers:[],body:request.path}}",
 	)
-	p, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	p, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	types, release := p.Checker(context.Background(), p.Files()[0])
 	defer release()
-	fields, _, err := checkedWorkerEnvironment(types, p)
-	if err != nil {
-		test.Fatal(err)
+	fields, _, checkedWorkerEnvironmentError := checkedWorkerEnvironment(types, p)
+	if checkedWorkerEnvironmentError != nil {
+		test.Fatal(checkedWorkerEnvironmentError)
 	}
 	if !reflect.DeepEqual(fields, []string{"ZONE", "GREETING"}) {
 		test.Fatalf("environment declaration order: %v", fields)
 	}
-	bridge, err := environmentBridge("./handler.mjs", fields, false)
-	if err != nil {
-		test.Fatal(err)
+	bridge, environmentBridgeError := environmentBridge("./handler.mjs", fields, false)
+	if environmentBridgeError != nil {
+		test.Fatal(environmentBridgeError)
 	}
 	if !strings.Contains(bridge, `const environmentFields = ["ZONE", "GREETING"];`) {
 		test.Fatal("environment names not emitted in declaration order")
@@ -229,9 +230,9 @@ func TestWorkerEnvironmentFieldOrder(test *testing.T) {
 
 func environmentBridgeNode(test *testing.T, async bool, names []string, handler, script string) {
 	test.Helper()
-	bridge, err := environmentBridge("./handler.mjs", names, async)
-	if err != nil {
-		test.Fatal(err)
+	bridge, environmentBridgeError := environmentBridge("./handler.mjs", names, async)
+	if environmentBridgeError != nil {
+		test.Fatal(environmentBridgeError)
 	}
 	dir := test.TempDir()
 	write(test, filepath.Join(dir, "worker.mjs"), bridge)
@@ -245,8 +246,8 @@ func environmentBridgeNode(test *testing.T, async bool, names []string, handler,
 		script,
 		filepath.Join(dir, "worker.mjs"),
 	)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		test.Fatalf("environment bridge: %v\n%s", err, out)
+	if out, combinedOutputError := cmd.CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("environment bridge: %v\n%s", combinedOutputError, out)
 	}
 }
 func TestEnvironmentBridgeProjectsDeclaredNames(test *testing.T) {
@@ -276,14 +277,14 @@ func TestEnvironmentBridgeRejectsBindingsPrivately(test *testing.T) {
 
 func TestOneParameterAsyncBridgeTextIsUnchanged(test *testing.T) {
 	test.Parallel()
-	before, err := os.ReadFile("testdata/sync-bridge.mjs")
-	if err != nil {
-		test.Fatal(err)
+	before, readError := os.ReadFile("testdata/sync-bridge.mjs")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	want := strings.Replace(string(before), "output = handle(input);", "output = await handle(input);", 1)
-	got, err := asyncBridge("./handler.mjs")
-	if err != nil || got != want {
-		test.Fatalf("one-parameter async bridge bytes changed: %v", err)
+	got, asyncBridgeError := asyncBridge("./handler.mjs")
+	if asyncBridgeError != nil || got != want {
+		test.Fatalf("one-parameter async bridge bytes changed: %v", asyncBridgeError)
 	}
 }
 
@@ -298,18 +299,25 @@ func TestInitializeWasmBridgeRequiresExactlyOneExport(test *testing.T) {
 	} {
 		test.Run(c.name, func(test *testing.T) {
 			test.Parallel()
-			text, err := initializeWasmBridge(c.text)
+			text, initializeWasmBridgeError := initializeWasmBridge(c.text)
 			want := fmt.Sprintf(
 				"worker: refused Wasm bridge: expected exactly one %q, found %d; fix: restore the generated bridge export",
 				"export default {",
 				c.count,
 			)
-			if err == nil || err.Error() != want || text != "" {
-				test.Fatalf("Wasm bridge needle must fail closed: got %q, %v; want %s", text, err, want)
+			if initializeWasmBridgeError == nil || initializeWasmBridgeError.Error() != want || text != "" {
+				test.Fatalf(
+					"Wasm bridge needle must fail closed: got %q, %v; want %s",
+					text,
+					initializeWasmBridgeError,
+					want,
+				)
 			}
 		})
 	}
-	if text, err := wasmBridge("./handler.mjs"); err != nil || strings.Count(text, "initializeCrossing();") != 1 {
-		test.Fatalf("valid Wasm bridge: %q, %v", text, err)
+	if text, wasmBridgeError := wasmBridge(
+		"./handler.mjs",
+	); wasmBridgeError != nil || strings.Count(text, "initializeCrossing();") != 1 {
+		test.Fatalf("valid Wasm bridge: %q, %v", text, wasmBridgeError)
 	}
 }

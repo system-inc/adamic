@@ -10,13 +10,15 @@ import (
 
 func TestNodeFSStatsOptionalCallNullishMutant(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/node_fs_stats_optional_call.a"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/node_fs_stats_optional_call.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	how := inputRun{directory: filepath.Dir(path)}
 	truth := onNodeWith(test, how, path)
@@ -58,13 +60,15 @@ func TestNodeFSStatsOptionalCallNullishMutant(test *testing.T) {
 
 func TestLibraryOptionalIntrinsicNullGuardMutant(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/library_optional_intrinsic_null.a"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/library_optional_intrinsic_null.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	how := inputRun{directory: filepath.Dir(path)}
 	truth := onNodeWith(test, how, path)

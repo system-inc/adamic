@@ -85,14 +85,14 @@ func TestSpreadAccessorNames(test *testing.T) {
 // (spread_accessor_reads.mutants.md): the check dropped reds this test.
 func TestSpreadAccessorReadChecksTheKind(t *testing.T) {
 	t.Parallel()
-	program, err := lowerSourceAs(
+	program, lowerSourceAsError := lowerSourceAs(
 		t,
 		spreadAccessorPrelude+
 			"class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nconst built: Source = new Sized();\nconst copy: Source = { ...built };\nconsole.log(typeof copy.weight);\n",
 		".ts",
 	)
-	if err != nil {
-		t.Fatal(err)
+	if lowerSourceAsError != nil {
+		t.Fatal(lowerSourceAsError)
 	}
 	helper := slices.IndexFunc(
 		program.Functions,
@@ -169,14 +169,14 @@ func TestSpreadAccessorReadChecksTheKind(t *testing.T) {
 // answering true for every read, the wide gate, reds this test.
 func TestSpreadAccessorReadKeepsMainsRead(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSourceAs(
+	program, lowerSourceAsError := lowerSourceAs(
 		test,
 		spreadAccessorPrelude+
 			"class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nconst built: Source = new Sized();\nconst copy: Source = { ...built };\nconst plain: Source = { label: \"l\", weight: 3 };\nconsole.log(typeof plain.weight);\nconsole.log(typeof copy.weight);\n",
 		".ts",
 	)
-	if err != nil {
-		test.Fatal(err)
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	keyed, properties := 0, 0
 	count := func(node any) bool {

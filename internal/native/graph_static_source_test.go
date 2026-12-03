@@ -34,8 +34,8 @@ int main(int count, char **arguments) {
 `
 	source := graphHarness[:strings.Index(graphHarness, "__attribute__")] + main
 	binary := filepath.Join(test.TempDir(), "static-source")
-	if err := native.Build(source, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(source, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	for mode, want := range map[string]string{
 		"graph":   "compiler bug: graph adoption needs a new allocation",
@@ -43,9 +43,9 @@ int main(int count, char **arguments) {
 	} {
 		command := exec.Command(binary, mode)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1")
-		output, err := command.CombinedOutput()
-		if err == nil || !strings.Contains(string(output), want) {
-			test.Fatalf("%s: want %q: %v\n%s", mode, want, err, output)
+		output, combinedOutputError := command.CombinedOutput()
+		if combinedOutputError == nil || !strings.Contains(string(output), want) {
+			test.Fatalf("%s: want %q: %v\n%s", mode, want, combinedOutputError, output)
 		}
 		if strings.Contains(string(output), "Sanitizer") {
 			test.Fatalf("%s stopped by a sanitizer, not by name:\n%s", mode, output)

@@ -26,9 +26,9 @@ import (
 // under $PWD again (both red on the copy); the inside-the-tree refusal taken out (the inside case sources clean).
 func TestSandboxedJobKeepsTheKitOutsideTheTree(test *testing.T) {
 	test.Parallel()
-	script, err := filepath.Abs("sandboxed-job.sh")
-	if err != nil {
-		test.Fatal(err)
+	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	for _, testCase := range []struct {
 		name    string
@@ -55,12 +55,12 @@ func TestSandboxedJobKeepsTheKitOutsideTheTree(test *testing.T) {
 				"tree",
 			), filepath.Join(directory, "outside"), filepath.Join(directory, "typescript")
 			for _, made := range []string{tree, outside, source} {
-				if err := os.Mkdir(made, 0o755); err != nil {
-					test.Fatal(err)
+				if createDirectoryError := os.Mkdir(made, 0o755); createDirectoryError != nil {
+					test.Fatal(createDirectoryError)
 				}
 			}
-			if err := os.WriteFile(filepath.Join(source, "pin"), []byte("x\n"), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(filepath.Join(source, "pin"), []byte("x\n"), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 			scratch := testCase.scratch(tree, outside)
 			sourced := `. "$SANDBOXED_JOB_SCRIPT" || { echo "sourced=failed"; exit 0; }
@@ -97,10 +97,10 @@ printf 'cache=%s\ncopy=%s\n' "$ADAMIC_BUILD_CACHE_DIR" "$ADAMIC_TYPESCRIPT_SOURC
 				kept = append(kept, "LOOM_JOB_SCRATCH="+scratch)
 			}
 			command.Env = kept
-			output, err := command.CombinedOutput()
+			output, combinedOutputError := command.CombinedOutput()
 			said := string(output)
-			if err != nil {
-				test.Fatalf("bash: %v\n%s", err, said)
+			if combinedOutputError != nil {
+				test.Fatalf("bash: %v\n%s", combinedOutputError, said)
 			}
 			if testCase.refused != "" {
 				if !strings.Contains(said, "sourced=failed") || !strings.Contains(said, testCase.refused) {
@@ -111,9 +111,9 @@ printf 'cache=%s\ncopy=%s\n' "$ADAMIC_BUILD_CACHE_DIR" "$ADAMIC_TYPESCRIPT_SOURC
 			if !strings.Contains(said, "sourced=ok") {
 				test.Fatalf("want the source to pass, got:\n%s", said)
 			}
-			realTree, err := filepath.EvalSymlinks(tree)
-			if err != nil {
-				test.Fatal(err)
+			realTree, resolveSymlinksError := filepath.EvalSymlinks(tree)
+			if resolveSymlinksError != nil {
+				test.Fatal(resolveSymlinksError)
 			}
 			for _, key := range []string{"cache", "copy"} {
 				value := ""
@@ -125,9 +125,9 @@ printf 'cache=%s\ncopy=%s\n' "$ADAMIC_BUILD_CACHE_DIR" "$ADAMIC_TYPESCRIPT_SOURC
 				if value == "" {
 					test.Fatalf("want a %s line, got:\n%s", key, said)
 				}
-				resolved, err := filepath.EvalSymlinks(value)
-				if err != nil {
-					test.Fatalf("the %s %s wasn't made: %v", key, value, err)
+				resolved, resolveSymlinksError := filepath.EvalSymlinks(value)
+				if resolveSymlinksError != nil {
+					test.Fatalf("the %s %s wasn't made: %v", key, value, resolveSymlinksError)
 				}
 				if resolved == realTree || strings.HasPrefix(resolved, realTree+string(filepath.Separator)) {
 					test.Errorf("the %s %s is inside the tree %s", key, value, tree)
@@ -151,9 +151,9 @@ printf 'cache=%s\ncopy=%s\n' "$ADAMIC_BUILD_CACHE_DIR" "$ADAMIC_TYPESCRIPT_SOURC
 // Mutant: the GOTMPDIR export dropped (the scratch case red, its WORK under TMPDIR).
 func TestSandboxedJobGivesGoTheScratchToWorkIn(test *testing.T) {
 	test.Parallel()
-	script, err := filepath.Abs("sandboxed-job.sh")
-	if err != nil {
-		test.Fatal(err)
+	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	for _, testCase := range []struct {
 		name    string
@@ -167,8 +167,8 @@ func TestSandboxedJobGivesGoTheScratchToWorkIn(test *testing.T) {
 			directory := test.TempDir()
 			tree, outside := filepath.Join(directory, "tree"), filepath.Join(directory, "outside")
 			for _, made := range []string{tree, outside} {
-				if err := os.Mkdir(made, 0o755); err != nil {
-					test.Fatal(err)
+				if createDirectoryError := os.Mkdir(made, 0o755); createDirectoryError != nil {
+					test.Fatal(createDirectoryError)
 				}
 			}
 			module := map[string]string{
@@ -176,8 +176,8 @@ func TestSandboxedJobGivesGoTheScratchToWorkIn(test *testing.T) {
 				"main.go": "package main\n\nfunc main() {}\n",
 			}
 			for name, content := range module {
-				if err := os.WriteFile(filepath.Join(tree, name), []byte(content), 0o644); err != nil {
-					test.Fatal(err)
+				if writeError := os.WriteFile(filepath.Join(tree, name), []byte(content), 0o644); writeError != nil {
+					test.Fatal(writeError)
 				}
 			}
 			scratch, temporary := filepath.Join(outside, "scratch"), filepath.Join(outside, "tmp")
@@ -220,10 +220,10 @@ go build -work -o "$TMPDIR/probe" .
 				kept = append(kept, "LOOM_JOB_SCRATCH="+scratch)
 			}
 			command.Env = kept
-			output, err := command.CombinedOutput()
+			output, combinedOutputError := command.CombinedOutput()
 			said := string(output)
-			if err != nil {
-				test.Fatalf("bash: %v\n%s", err, said)
+			if combinedOutputError != nil {
+				test.Fatalf("bash: %v\n%s", combinedOutputError, said)
 			}
 			work := ""
 			for _, line := range strings.Split(said, "\n") {
@@ -235,17 +235,17 @@ go build -work -o "$TMPDIR/probe" .
 				test.Fatalf("want go's WORK= line, got:\n%s", said)
 			}
 			// -work keeps the directory, so it resolves, and test.TempDir's cleanup takes it with the rest
-			resolved, err := filepath.EvalSymlinks(work)
-			if err != nil {
-				test.Fatalf("go's work directory %s wasn't kept: %v", work, err)
+			resolved, resolveSymlinksError := filepath.EvalSymlinks(work)
+			if resolveSymlinksError != nil {
+				test.Fatalf("go's work directory %s wasn't kept: %v", work, resolveSymlinksError)
 			}
 			want := temporary
 			if testCase.scratch {
 				want = scratch
 			}
-			resolvedWant, err := filepath.EvalSymlinks(want)
-			if err != nil {
-				test.Fatal(err)
+			resolvedWant, resolveSymlinksError := filepath.EvalSymlinks(want)
+			if resolveSymlinksError != nil {
+				test.Fatal(resolveSymlinksError)
 			}
 			if !strings.HasPrefix(resolved, resolvedWant+string(filepath.Separator)) {
 				test.Errorf("go worked in %s, want it under %s:\n%s", work, want, said)
@@ -272,9 +272,9 @@ go build -work -o "$TMPDIR/probe" .
 // XDG_CACHE_HOME export dropped (red on both scratch cases, whose user cache would be HOME's on /tmp).
 func TestSandboxedJobGivesTheScratchItsTemporaryDirectory(test *testing.T) {
 	test.Parallel()
-	script, err := filepath.Abs("sandboxed-job.sh")
-	if err != nil {
-		test.Fatal(err)
+	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	for _, testCase := range []struct {
 		name string
@@ -293,20 +293,20 @@ func TestSandboxedJobGivesTheScratchItsTemporaryDirectory(test *testing.T) {
 			directory := test.TempDir()
 			tree, outside := filepath.Join(directory, "tree"), filepath.Join(directory, "outside")
 			for _, made := range []string{tree, outside} {
-				if err := os.Mkdir(made, 0o755); err != nil {
-					test.Fatal(err)
+				if createDirectoryError := os.Mkdir(made, 0o755); createDirectoryError != nil {
+					test.Fatal(createDirectoryError)
 				}
 			}
 			scratch, temporary := filepath.Join(outside, "scratch"), filepath.Join(outside, "tmp")
 			if testCase.linked {
 				inside := filepath.Join(tree, "inside")
 				for _, made := range []string{inside, scratch} {
-					if err := os.Mkdir(made, 0o755); err != nil {
-						test.Fatal(err)
+					if createDirectoryError := os.Mkdir(made, 0o755); createDirectoryError != nil {
+						test.Fatal(createDirectoryError)
 					}
 				}
-				if err := os.Symlink(inside, filepath.Join(scratch, "tmp")); err != nil {
-					test.Fatal(err)
+				if symlinkError := os.Symlink(inside, filepath.Join(scratch, "tmp")); symlinkError != nil {
+					test.Fatal(symlinkError)
 				}
 			}
 			command := toolchain.Command("bash", "-c", `umask 022
@@ -340,10 +340,10 @@ printf 'xdg=%s\n' "${XDG_CACHE_HOME-unset}"
 				kept = append(kept, "LOOM_JOB_SCRATCH="+scratch)
 			}
 			command.Env = kept
-			output, err := command.CombinedOutput()
+			output, combinedOutputError := command.CombinedOutput()
 			said := string(output)
-			if err != nil {
-				test.Fatalf("bash: %v\n%s", err, said)
+			if combinedOutputError != nil {
+				test.Fatalf("bash: %v\n%s", combinedOutputError, said)
 			}
 			values := map[string]string{}
 			for _, line := range strings.Split(said, "\n") {
@@ -379,21 +379,21 @@ printf 'xdg=%s\n' "${XDG_CACHE_HOME-unset}"
 			if testCase.scratch && !testCase.linked {
 				want = filepath.Join(scratch, "tmp")
 			}
-			resolvedWant, err := filepath.EvalSymlinks(want)
-			if err != nil {
-				test.Fatalf("the TMPDIR wanted, %s, wasn't made: %v\n%s", want, err, said)
+			resolvedWant, resolveSymlinksError := filepath.EvalSymlinks(want)
+			if resolveSymlinksError != nil {
+				test.Fatalf("the TMPDIR wanted, %s, wasn't made: %v\n%s", want, resolveSymlinksError, said)
 			}
-			resolved, err := filepath.EvalSymlinks(values["tmpdir"])
-			if err != nil {
-				test.Fatalf("TMPDIR %s wasn't made: %v\n%s", values["tmpdir"], err, said)
+			resolved, resolveSymlinksError := filepath.EvalSymlinks(values["tmpdir"])
+			if resolveSymlinksError != nil {
+				test.Fatalf("TMPDIR %s wasn't made: %v\n%s", values["tmpdir"], resolveSymlinksError, said)
 			}
 			if resolved != resolvedWant {
 				test.Errorf("TMPDIR is %s, want %s:\n%s", values["tmpdir"], want, said)
 			}
 			// mktemp -d keeps the directory, so it resolves, and test.TempDir's cleanup takes it with the rest
-			resolvedMade, err := filepath.EvalSymlinks(values["made"])
-			if err != nil {
-				test.Fatalf("mktemp -d's %s wasn't kept: %v\n%s", values["made"], err, said)
+			resolvedMade, resolveSymlinksError := filepath.EvalSymlinks(values["made"])
+			if resolveSymlinksError != nil {
+				test.Fatalf("mktemp -d's %s wasn't kept: %v\n%s", values["made"], resolveSymlinksError, said)
 			}
 			if !strings.HasPrefix(resolvedMade, resolvedWant+string(filepath.Separator)) {
 				test.Errorf("mktemp -d made %s, want it under %s:\n%s", values["made"], want, said)
@@ -404,9 +404,9 @@ printf 'xdg=%s\n' "${XDG_CACHE_HOME-unset}"
 				}
 				// The refusal comes before any chmod, so the directory inside the tree keeps its own mode.
 				if testCase.linked {
-					info, err := os.Stat(filepath.Join(tree, "inside"))
-					if err != nil {
-						test.Fatal(err)
+					info, statError := os.Stat(filepath.Join(tree, "inside"))
+					if statError != nil {
+						test.Fatal(statError)
 					}
 					if info.Mode().Perm() != 0o755 {
 						test.Errorf("the tree's inside is %v after the source, want 0755 left alone", info.Mode())
@@ -420,9 +420,9 @@ printf 'xdg=%s\n' "${XDG_CACHE_HOME-unset}"
 			if !testCase.scratch {
 				return
 			}
-			info, err := os.Stat(want)
-			if err != nil {
-				test.Fatal(err)
+			info, statError := os.Stat(want)
+			if statError != nil {
+				test.Fatal(statError)
 			}
 			if !info.IsDir() || info.Mode().Perm() != 0o700 {
 				test.Errorf("the scratch's tmp %s is %v, want a directory of mode 0700", want, info.Mode())
@@ -440,9 +440,9 @@ printf 'xdg=%s\n' "${XDG_CACHE_HOME-unset}"
 // Mutant: the `-timeout 0` taken out of sandboxed_products' go test (the stand-in's arguments name no timeout, red here).
 func TestSandboxedProductsGivesGoNoClockButTheJobs(test *testing.T) {
 	test.Parallel()
-	script, err := filepath.Abs("sandboxed-job.sh")
-	if err != nil {
-		test.Fatal(err)
+	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	directory := test.TempDir()
 	tree, bin := filepath.Join(directory, "tree"), filepath.Join(directory, "bin")
@@ -451,21 +451,21 @@ func TestSandboxedProductsGivesGoNoClockButTheJobs(test *testing.T) {
 		filepath.Join(tree, "internal", "oracle"),
 		bin,
 	} {
-		if err := os.MkdirAll(made, 0o755); err != nil {
-			test.Fatal(err)
+		if createDirectoryError := os.MkdirAll(made, 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
 	}
-	if err := os.WriteFile(
+	if writeError := os.WriteFile(
 		filepath.Join(tree, "cloud", "fast-gate", "compiler-dependencies.json"),
 		[]byte(`{"packages":{}}`+"\n"),
 		0o644,
-	); err != nil {
-		test.Fatal(err)
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
 	said := filepath.Join(directory, "go-arguments")
 	stand := "#!/bin/sh\ncase \" $* \" in *\" -list \"*) echo TestProduct_Oracle; exit 0 ;; esac\nprintf '%s\\n' \"$@\" > \"$GO_ARGUMENTS\"\n"
-	if err := os.WriteFile(filepath.Join(bin, "go"), []byte(stand), 0o755); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(filepath.Join(bin, "go"), []byte(stand), 0o755); writeError != nil {
+		test.Fatal(writeError)
 	}
 	// The TypeScript copy is the image's road, not this test's: it stands in as done.
 	sourced := `. "$SANDBOXED_JOB_SCRIPT" || exit 1
@@ -495,12 +495,12 @@ sandboxed_products ./internal/oracle
 	}
 	command.Env = append(kept, "PATH="+bin+":"+path, "TMPDIR="+filepath.Join(directory, "tmp"), "GO_ARGUMENTS="+said,
 		"SANDBOXED_JOB_SCRIPT="+script)
-	if output, err := command.CombinedOutput(); err != nil {
-		test.Fatalf("sandboxed_products: %v\n%s", err, output)
+	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("sandboxed_products: %v\n%s", combinedOutputError, output)
 	}
-	data, err := os.ReadFile(said)
-	if err != nil {
-		test.Fatalf("the stand-in go was never run: %v", err)
+	data, readError := os.ReadFile(said)
+	if readError != nil {
+		test.Fatalf("the stand-in go was never run: %v", readError)
 	}
 	arguments := strings.Split(strings.TrimSpace(string(data)), "\n")
 	for index, argument := range arguments {
@@ -531,9 +531,9 @@ sandboxed_products ./internal/oracle
 // 1)`, red on the order).
 func TestSandboxedProductsSettlesInWaves(test *testing.T) {
 	test.Parallel()
-	script, err := filepath.Abs("sandboxed-job.sh")
-	if err != nil {
-		test.Fatal(err)
+	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	waits := map[string][]string{
 		"app TestProduct_App":        {"lib TestProduct_Lib", "oracles TestProduct_Oracle"},
@@ -579,8 +579,8 @@ func TestSandboxedProductsSettlesInWaves(test *testing.T) {
 				filepath.Join(tree, "oracles"),
 				bin,
 			} {
-				if err := os.MkdirAll(made, 0o755); err != nil {
-					test.Fatal(err)
+				if createDirectoryError := os.MkdirAll(made, 0o755); createDirectoryError != nil {
+					test.Fatal(createDirectoryError)
 				}
 			}
 			order := map[string][]string{}
@@ -590,9 +590,9 @@ func TestSandboxedProductsSettlesInWaves(test *testing.T) {
 			if testCase.cycle {
 				order["lib TestProduct_Lib"] = []string{"app TestProduct_AppLate"}
 			}
-			orderData, err := json.Marshal(map[string]any{"version": 1, "waits": order})
-			if err != nil {
-				test.Fatal(err)
+			orderData, encodeError := json.Marshal(map[string]any{"version": 1, "waits": order})
+			if encodeError != nil {
+				test.Fatal(encodeError)
 			}
 			// oracles lists a test nothing waits on, which never runs: a package reached by a wait brings only the
 			// tests waited on.
@@ -605,8 +605,8 @@ func TestSandboxedProductsSettlesInWaves(test *testing.T) {
 				{filepath.Join(tree, "cloud", "fast-gate", "product-order.json"), string(orderData)},
 				{filepath.Join(directory, "listing"), listing},
 			} {
-				if err := os.WriteFile(file[0], []byte(file[1]), 0o644); err != nil {
-					test.Fatal(err)
+				if writeError := os.WriteFile(file[0], []byte(file[1]), 0o644); writeError != nil {
+					test.Fatal(writeError)
 				}
 			}
 			// The package is go test's last argument, ./<path>/. A listing ends with go's own ok line, as go's does.
@@ -628,8 +628,8 @@ done
 echo "$package $expression" >> "$GO_RUNS"
 [ "$package" != "$GO_FAILS" ]
 `
-			if err := os.WriteFile(filepath.Join(bin, "go"), []byte(stand), 0o755); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(filepath.Join(bin, "go"), []byte(stand), 0o755); writeError != nil {
+				test.Fatal(writeError)
 			}
 			// The TypeScript copy is the image's road, not this test's: it stands in as done.
 			command := toolchain.Command("bash", "-c", `. "$SANDBOXED_JOB_SCRIPT" || exit 1
@@ -666,10 +666,10 @@ if sandboxed_products ./app; then echo "settled=ok"; fi
 				"GO_RUNS="+runs,
 				"GO_FAILS="+testCase.fails,
 			)
-			output, err := command.CombinedOutput()
+			output, combinedOutputError := command.CombinedOutput()
 			said := string(output)
-			if err != nil {
-				test.Fatalf("bash: %v\n%s", err, said)
+			if combinedOutputError != nil {
+				test.Fatalf("bash: %v\n%s", combinedOutputError, said)
 			}
 			if settled := strings.Contains(said, "settled=ok"); settled != testCase.settled {
 				test.Fatalf("want sandboxed_products to return 0 %v, got:\n%s", testCase.settled, said)
@@ -677,9 +677,9 @@ if sandboxed_products ./app; then echo "settled=ok"; fi
 			if !strings.Contains(said, testCase.said) {
 				test.Errorf("want %q said, got:\n%s", testCase.said, said)
 			}
-			data, err := os.ReadFile(runs)
-			if err != nil && !os.IsNotExist(err) {
-				test.Fatal(err)
+			data, readError := os.ReadFile(runs)
+			if readError != nil && !os.IsNotExist(readError) {
+				test.Fatal(readError)
 			}
 			var ran []string
 			if text := strings.TrimSpace(string(data)); text != "" {
@@ -704,9 +704,9 @@ if sandboxed_products ./app; then echo "settled=ok"; fi
 // Mutant: the old refusal put back (`[ ! -e .git ] || sandboxedJobFail ... || return 1`), red on the repository case.
 func TestSandboxedGitLeavesARepositoryAsItIs(test *testing.T) {
 	test.Parallel()
-	script, err := filepath.Abs("sandboxed-job.sh")
-	if err != nil {
-		test.Fatal(err)
+	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	for _, repository := range []bool{true, false} {
 		test.Run(map[bool]string{
@@ -716,15 +716,15 @@ func TestSandboxedGitLeavesARepositoryAsItIs(test *testing.T) {
 			test.Parallel()
 			directory := test.TempDir()
 			tree := filepath.Join(directory, "tree")
-			if err := os.MkdirAll(tree, 0o755); err != nil {
-				test.Fatal(err)
+			if createDirectoryError := os.MkdirAll(tree, 0o755); createDirectoryError != nil {
+				test.Fatal(createDirectoryError)
 			}
-			if err := os.WriteFile(
+			if writeError := os.WriteFile(
 				filepath.Join(tree, "go.mod"),
 				[]byte("module example.invalid/tree\n"),
 				0o644,
-			); err != nil {
-				test.Fatal(err)
+			); writeError != nil {
+				test.Fatal(writeError)
 			}
 			git := func(arguments ...string) string {
 				command := toolchain.Command("git", append([]string{
@@ -740,9 +740,9 @@ func TestSandboxedGitLeavesARepositoryAsItIs(test *testing.T) {
 				if command.Err != nil {
 					test.Fatal(command.Err)
 				}
-				output, err := command.CombinedOutput()
-				if err != nil {
-					test.Fatalf("git %v: %v\n%s", arguments, err, output)
+				output, combinedOutputError := command.CombinedOutput()
+				if combinedOutputError != nil {
+					test.Fatalf("git %v: %v\n%s", arguments, combinedOutputError, output)
 				}
 				return strings.TrimSpace(string(output))
 			}
@@ -771,10 +771,10 @@ sandboxed_git && echo "sandboxed_git=ok"`)
 				}
 			}
 			command.Env = append(kept, "TMPDIR="+filepath.Join(directory, "tmp"), "SANDBOXED_JOB_SCRIPT="+script)
-			output, err := command.CombinedOutput()
+			output, combinedOutputError := command.CombinedOutput()
 			said := string(output)
-			if err != nil || !strings.Contains(said, "sandboxed_git=ok") {
-				test.Fatalf("want sandboxed_git to return 0, got %v:\n%s", err, said)
+			if combinedOutputError != nil || !strings.Contains(said, "sandboxed_git=ok") {
+				test.Fatalf("want sandboxed_git to return 0, got %v:\n%s", combinedOutputError, said)
 			}
 			if repository {
 				if now := git("rev-parse", "HEAD"); now != head {
@@ -815,9 +815,9 @@ sandboxed_git && echo "sandboxed_git=ok"`)
 // no mutant that leaves that check reaches the assertion, which holds the shape lay.sh's repository has).
 func TestSandboxedRepositoriesProvesEachPin(test *testing.T) {
 	test.Parallel()
-	script, err := filepath.Abs("sandboxed-job.sh")
-	if err != nil {
-		test.Fatal(err)
+	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	for _, testCase := range []struct {
 		name string
@@ -884,10 +884,10 @@ sandboxed_repositories $SANDBOXED_REPOSITORIES_PATHS && echo "again=ok"
 			}
 			command.Env = append(kept, "TMPDIR="+filepath.Join(directory, "tmp"), "SANDBOXED_JOB_SCRIPT="+script,
 				"SANDBOXED_REPOSITORIES_PATHS="+testCase.paths)
-			output, err := command.CombinedOutput()
+			output, combinedOutputError := command.CombinedOutput()
 			said := string(output)
-			if err != nil {
-				test.Fatalf("bash: %v\n%s", err, said)
+			if combinedOutputError != nil {
+				test.Fatalf("bash: %v\n%s", combinedOutputError, said)
 			}
 			if testCase.refused != nil {
 				if strings.Contains(said, "laid=ok") {
@@ -950,9 +950,9 @@ sandboxed_repositories $SANDBOXED_REPOSITORIES_PATHS && echo "again=ok"
 // Mutant: the gap's `exit 3` made `return 1` (red on both gaps: the caller's `|| exit 1` ends the job with 1).
 func TestSandboxedRepositoriesSaysAKeeperLaidTreeIsTheBoxsGap(test *testing.T) {
 	test.Parallel()
-	script, err := filepath.Abs("sandboxed-job.sh")
-	if err != nil {
-		test.Fatal(err)
+	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	const gap = "GAP sandboxed: this tree carries no runner's manifest (.tracked)"
 	for _, testCase := range []struct {
@@ -967,21 +967,21 @@ func TestSandboxedRepositoriesSaysAKeeperLaidTreeIsTheBoxsGap(test *testing.T) {
 	}{
 		{"a keeper's worktree, sub an empty directory and no .tracked", func(test *testing.T, directory, tree string) {
 			for _, gone := range []string{filepath.Join(tree, ".tracked"), filepath.Join(tree, "sub")} {
-				if err := os.RemoveAll(gone); err != nil {
-					test.Fatal(err)
+				if removeError := os.RemoveAll(gone); removeError != nil {
+					test.Fatal(removeError)
 				}
 			}
-			if err := os.Mkdir(filepath.Join(tree, "sub"), 0o755); err != nil {
-				test.Fatal(err)
+			if createDirectoryError := os.Mkdir(filepath.Join(tree, "sub"), 0o755); createDirectoryError != nil {
+				test.Fatal(createDirectoryError)
 			}
 		}, false, 3, gap},
 		{"a .tracked that is a link to the manifest", func(test *testing.T, directory, tree string) {
 			aside := filepath.Join(directory, "manifest")
-			if err := os.Rename(filepath.Join(tree, ".tracked"), aside); err != nil {
-				test.Fatal(err)
+			if renameError := os.Rename(filepath.Join(tree, ".tracked"), aside); renameError != nil {
+				test.Fatal(renameError)
 			}
-			if err := os.Symlink(aside, filepath.Join(tree, ".tracked")); err != nil {
-				test.Fatal(err)
+			if symlinkError := os.Symlink(aside, filepath.Join(tree, ".tracked")); symlinkError != nil {
+				test.Fatal(symlinkError)
 			}
 		}, false, 3, gap},
 		{"no .tracked, its submodules already repositories at their pins", nil, true, 0,
@@ -1026,13 +1026,13 @@ echo "returned=ok"
 			}
 			command.Env = append(kept, "TMPDIR="+filepath.Join(directory, "tmp"), "SANDBOXED_JOB_SCRIPT="+script,
 				"SANDBOXED_REPOSITORIES_LAID_FIRST="+laidFirst)
-			output, err := command.CombinedOutput()
+			output, combinedOutputError := command.CombinedOutput()
 			said := string(output)
 			exit := 0
-			if err != nil {
+			if combinedOutputError != nil {
 				var exitError *exec.ExitError
-				if !errors.As(err, &exitError) {
-					test.Fatalf("bash: %v\n%s", err, said)
+				if !errors.As(combinedOutputError, &exitError) {
+					test.Fatalf("bash: %v\n%s", combinedOutputError, said)
 				}
 				exit = exitError.ExitCode()
 			}
@@ -1065,8 +1065,8 @@ echo "returned=ok"
 			if strings.Contains(said, "returned=ok") {
 				test.Errorf("want nothing after the gap, got:\n%s", said)
 			}
-			if _, err := os.Lstat(filepath.Join(tree, "sub", ".git")); !os.IsNotExist(err) {
-				test.Errorf("want nothing written under sub, but its .git reads as there or unreadable (%v)", err)
+			if _, statError := os.Lstat(filepath.Join(tree, "sub", ".git")); !os.IsNotExist(statError) {
+				test.Errorf("want nothing written under sub, but its .git reads as there or unreadable (%v)", statError)
 			}
 		})
 	}
@@ -1089,8 +1089,8 @@ func layStandInTree(test *testing.T, directory string) (string, standInPins) {
 		"inner",
 	), filepath.Join(directory, "origin"), filepath.Join(directory, "tree")
 	for _, made := range []string{inner, origin, tree} {
-		if err := os.MkdirAll(made, 0o755); err != nil {
-			test.Fatal(err)
+		if createDirectoryError := os.MkdirAll(made, 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
 		standInGit(test, made, "init", "-q")
 	}
@@ -1124,8 +1124,8 @@ func layStandInTree(test *testing.T, directory string) (string, standInPins) {
 	standInGit(test, origin, "add", "a.txt")
 	standInGit(test, origin, "commit", "-q", "-m", "the pin")
 	pins.sub = standInGit(test, origin, "rev-parse", "HEAD")
-	if err := os.Remove(attributes); err != nil {
-		test.Fatal(err)
+	if removeError := os.Remove(attributes); removeError != nil {
+		test.Fatal(removeError)
 	}
 	// The tree's own commit, its index read from it, and .tracked out of its git status, as the runner's tipExclude has
 	// it
@@ -1155,11 +1155,11 @@ func writeTracked(test *testing.T, tree, path, repository, head, commit string) 
 	for name, content := range map[string][]byte{"HEAD": []byte(head + "\n"),
 		"commit": standInGitBytes(test, repository, "cat-file", "commit", commit),
 		"files":  standInGitBytes(test, repository, "ls-tree", "-r", "-z", "--full-tree", commit)} {
-		if err := os.MkdirAll(at, 0o755); err != nil {
-			test.Fatal(err)
+		if createDirectoryError := os.MkdirAll(at, 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(filepath.Join(at, name), content, 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(at, name), content, 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 }
@@ -1169,8 +1169,8 @@ func writeTracked(test *testing.T, tree, path, repository, head, commit string) 
 // The archive holds no member for its root, and needn't hold one for a member's directory, so each is made here.
 func unpackStandInArchive(test *testing.T, repository, commit, directory string) {
 	test.Helper()
-	if err := os.MkdirAll(directory, 0o755); err != nil {
-		test.Fatal(err)
+	if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
 	reader := tar.NewReader(bytes.NewReader(standInGitBytes(test, repository, "archive", "--format=tar", commit)))
 	for {
@@ -1208,15 +1208,15 @@ func unpackStandInArchive(test *testing.T, repository, commit, directory string)
 // writeStandInFile writes one file of the stand-in, its directory made first.
 func writeStandInFile(test *testing.T, path, content string, mode os.FileMode) {
 	test.Helper()
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		test.Fatal(err)
+	if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
-	if err := os.WriteFile(path, []byte(content), mode); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(content), mode); writeError != nil {
+		test.Fatal(writeError)
 	}
 	// WriteFile keeps the mode of a file that was there, so an executable bit is set as asked
-	if err := os.Chmod(path, mode); err != nil {
-		test.Fatal(err)
+	if changeModeError := os.Chmod(path, mode); changeModeError != nil {
+		test.Fatal(changeModeError)
 	}
 }
 
@@ -1239,9 +1239,9 @@ func standInGitBytes(test *testing.T, directory string, arguments ...string) []b
 	}
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	output, err := command.Output()
-	if err != nil {
-		test.Fatalf("git %v in %s: %v\n%s", arguments, directory, err, stderr.String())
+	output, outputError := command.Output()
+	if outputError != nil {
+		test.Fatalf("git %v in %s: %v\n%s", arguments, directory, outputError, stderr.String())
 	}
 	return output
 }
@@ -1263,9 +1263,9 @@ func standInGitBytes(test *testing.T, directory string, arguments ...string) []b
 // (`os.path.join(lays, repository, commit + '.json')`, red on the whole lay and on the old path's).
 func TestSandboxedJobTakesTheNodesLaidModulesOnlyWhole(test *testing.T) {
 	test.Parallel()
-	script, err := filepath.Abs("sandboxed-job.sh")
-	if err != nil {
-		test.Fatal(err)
+	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	const commit = "0123456789abcdef0123456789abcdef01234567"
 	const goFlags = "-buildvcs=false -trimpath -mod=readonly"
@@ -1301,47 +1301,47 @@ func TestSandboxedJobTakesTheNodesLaidModulesOnlyWhole(test *testing.T) {
 			return layOf(test, "adamic", commit, laid+"-elsewhere", goSums)
 		}, nil, false, "the lay names the cache"},
 		{"a go.sum that differs", nil, func(test *testing.T, tree string) {
-			if err := os.WriteFile(
+			if writeError := os.WriteFile(
 				filepath.Join(tree, "cohere", "go.sum"),
 				[]byte("example.invalid/b v1.0.1 h1:c=\n"),
 				0o644,
-			); err != nil {
-				test.Fatal(err)
+			); writeError != nil {
+				test.Fatal(writeError)
 			}
 		}, false, "cohere/go.sum differs"},
 		{"a go.work.sum that differs", nil, func(test *testing.T, tree string) {
-			if err := os.WriteFile(
+			if writeError := os.WriteFile(
 				filepath.Join(tree, "go.work.sum"),
 				[]byte("example.invalid/w v1.0.1 h1:x=\n"),
 				0o644,
-			); err != nil {
-				test.Fatal(err)
+			); writeError != nil {
+				test.Fatal(writeError)
 			}
 		}, false, "go.work.sum differs"},
 		{"a go.sum the lay doesn't name", nil, func(test *testing.T, tree string) {
-			if err := os.MkdirAll(filepath.Join(tree, "tools"), 0o755); err != nil {
-				test.Fatal(err)
+			if createDirectoryError := os.MkdirAll(filepath.Join(tree, "tools"), 0o755); createDirectoryError != nil {
+				test.Fatal(createDirectoryError)
 			}
-			if err := os.WriteFile(
+			if writeError := os.WriteFile(
 				filepath.Join(tree, "tools", "go.sum"),
 				[]byte("example.invalid/c v1.0.0 h1:c=\n"),
 				0o644,
-			); err != nil {
-				test.Fatal(err)
+			); writeError != nil {
+				test.Fatal(writeError)
 			}
 		}, false, "tools/go.sum is in the tree alone"},
 		{"a go.work.sum the lay doesn't name", nil, func(test *testing.T, tree string) {
-			if err := os.WriteFile(
+			if writeError := os.WriteFile(
 				filepath.Join(tree, "cohere", "go.work.sum"),
 				[]byte("example.invalid/v v1.0.0 h1:v=\n"),
 				0o644,
-			); err != nil {
-				test.Fatal(err)
+			); writeError != nil {
+				test.Fatal(writeError)
 			}
 		}, false, "cohere/go.work.sum is in the tree alone"},
 		{"a go.sum the tree lacks", nil, func(test *testing.T, tree string) {
-			if err := os.Remove(filepath.Join(tree, "cohere", "go.sum")); err != nil {
-				test.Fatal(err)
+			if removeError := os.Remove(filepath.Join(tree, "cohere", "go.sum")); removeError != nil {
+				test.Fatal(removeError)
 			}
 		}, false, "cohere/go.sum is in the lay alone"},
 		{
@@ -1358,15 +1358,15 @@ func TestSandboxedJobTakesTheNodesLaidModulesOnlyWhole(test *testing.T) {
 			func(*testing.T, string, []map[string]string) []byte { return nil },
 			func(test *testing.T, tree string) {
 				old := filepath.Join(filepath.Dir(tree), "lays", "adamic")
-				if err := os.Mkdir(old, 0o755); err != nil {
-					test.Fatal(err)
+				if createDirectoryError := os.Mkdir(old, 0o755); createDirectoryError != nil {
+					test.Fatal(createDirectoryError)
 				}
-				if err := os.WriteFile(
+				if writeError := os.WriteFile(
 					filepath.Join(old, commit+".json"),
 					[]byte(`{"repository":"adamic",`),
 					0o444,
-				); err != nil {
-					test.Fatal(err)
+				); writeError != nil {
+					test.Fatal(writeError)
 				}
 			},
 			false,
@@ -1387,20 +1387,20 @@ func TestSandboxedJobTakesTheNodesLaidModulesOnlyWhole(test *testing.T) {
 				laid,
 				image,
 			} {
-				if err := os.MkdirAll(made, 0o755); err != nil {
-					test.Fatal(err)
+				if createDirectoryError := os.MkdirAll(made, 0o755); createDirectoryError != nil {
+					test.Fatal(createDirectoryError)
 				}
 			}
 			// lays/ as the cache makes it, 0711: a job opens its own lay by name and lists nothing
-			if err := os.Mkdir(lays, 0o711); err != nil {
-				test.Fatal(err)
+			if createDirectoryError := os.Mkdir(lays, 0o711); createDirectoryError != nil {
+				test.Fatal(createDirectoryError)
 			}
 			nameDigest := sha256.Sum256([]byte("adamic\n" + commit))
 			layPath := filepath.Join(lays, hex.EncodeToString(nameDigest[:])+".json")
 			goSums := []map[string]string{}
 			for _, path := range []string{"cohere/go.sum", "go.sum", "go.work.sum"} {
-				if err := os.WriteFile(filepath.Join(tree, path), []byte(sums[path]), 0o644); err != nil {
-					test.Fatal(err)
+				if writeError := os.WriteFile(filepath.Join(tree, path), []byte(sums[path]), 0o644); writeError != nil {
+					test.Fatal(writeError)
 				}
 				digest := sha256.Sum256([]byte(sums[path]))
 				goSums = append(goSums, map[string]string{"path": path, "sha256": hex.EncodeToString(digest[:])})
@@ -1411,8 +1411,8 @@ func TestSandboxedJobTakesTheNodesLaidModulesOnlyWhole(test *testing.T) {
 				filepath.Join(tree, ".git", "modules", "cohere", "go.sum"),
 				filepath.Join(tree, "cohere", ".git", "go.sum"),
 			} {
-				if err := os.WriteFile(decoy, []byte("not the tree's\n"), 0o644); err != nil {
-					test.Fatal(err)
+				if writeError := os.WriteFile(decoy, []byte("not the tree's\n"), 0o644); writeError != nil {
+					test.Fatal(writeError)
 				}
 			}
 			if testCase.tree != nil {
@@ -1423,8 +1423,8 @@ func TestSandboxedJobTakesTheNodesLaidModulesOnlyWhole(test *testing.T) {
 				lay = testCase.lay(test, laid, goSums)
 			}
 			if lay != nil {
-				if err := os.WriteFile(layPath, lay, 0o444); err != nil {
-					test.Fatal(err)
+				if writeError := os.WriteFile(layPath, lay, 0o444); writeError != nil {
+					test.Fatal(writeError)
 				}
 			}
 			command := toolchain.Command("bash", "-c", `. "$SANDBOXED_JOB_SCRIPT" || { echo "sourced=failed"; exit 0; }
@@ -1462,10 +1462,10 @@ printf 'gomodcache=%s\ngoproxy=%s\ngosumdb=%s\ngoflags=%s\n' "$GOMODCACHE" "$GOP
 				"GOSUMDB=off",
 				"GOFLAGS="+goFlags,
 			)
-			output, err := command.CombinedOutput()
+			output, combinedOutputError := command.CombinedOutput()
 			said := string(output)
-			if err != nil || !strings.Contains(said, "sourced=ok") {
-				test.Fatalf("want the source to pass, got %v:\n%s", err, said)
+			if combinedOutputError != nil || !strings.Contains(said, "sourced=ok") {
+				test.Fatalf("want the source to pass, got %v:\n%s", combinedOutputError, said)
 			}
 			values := map[string]string{}
 			for _, line := range strings.Split(said, "\n") {
@@ -1502,12 +1502,12 @@ printf 'gomodcache=%s\ngoproxy=%s\ngosumdb=%s\ngoflags=%s\n' "$GOMODCACHE" "$GOP
 // layOf is a lay file as loom-node's cache proxy writes one.
 func layOf(test *testing.T, repository, commit, gomodcache string, goSums []map[string]string) []byte {
 	test.Helper()
-	data, err := json.Marshal(
+	data, encodeError := json.Marshal(
 		map[string]any{"repository": repository, "commit": commit, "gomodcache": gomodcache, "goSums": goSums,
 			"modules": 214, "laidAt": 1763337600000},
 	)
-	if err != nil {
-		test.Fatal(err)
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	return data
 }

@@ -43,15 +43,15 @@ func judgeSourceSlotPending(test *testing.T, rows []sourceSlotPendingRow) {
 				lowersAndAgreesWithNodeAs(test, row.source, ".ts")
 				return
 			}
-			_, err := lowerSourceAs(test, row.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
 			var notYet *NotYet
 			var refused *Refused
-			if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-				test.Fatalf("want a stop %q, got %v", row.want, err)
+			if !errors.As(lowerSourceAsError, &notYet) && !errors.As(lowerSourceAsError, &refused) {
+				test.Fatalf("want a stop %q, got %v", row.want, lowerSourceAsError)
 			}
-			at := strings.Index(err.Error(), "main.ts:")
-			if at < 0 || err.Error()[at:] != row.want {
-				test.Fatalf("want NotYet %q, got %q", row.want, err.Error())
+			at := strings.Index(lowerSourceAsError.Error(), "main.ts:")
+			if at < 0 || lowerSourceAsError.Error()[at:] != row.want {
+				test.Fatalf("want NotYet %q, got %q", row.want, lowerSourceAsError.Error())
 			}
 		})
 	}

@@ -46,28 +46,28 @@ const enumerationReachGauge = "export interface Inner { readonly value: number }
 func enumerationReachLower(test *testing.T, extension, held, main string) (string, *ir.Program, error) {
 	test.Helper()
 	directory := test.TempDir()
-	if err := os.WriteFile(filepath.Join(directory, "held"+extension), []byte(held), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(filepath.Join(directory, "held"+extension), []byte(held), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	path := filepath.Join(directory, "main"+extension)
-	if err := os.WriteFile(path, []byte(main), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(main), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	checked, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	checked, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
-	program, err := Lower(context.Background(), checked)
-	return path, program, err
+	program, lowerError := Lower(context.Background(), checked)
+	return path, program, lowerError
 }
 
 // enumerationReachAgrees lowers a row that must lower, and holds it to Node on the JavaScript backend
 // and to stdout natively.
 func enumerationReachAgrees(test *testing.T, name, held, main, stdout string) {
 	test.Helper()
-	path, program, err := enumerationReachLower(test, ".a", held, main)
-	if err != nil {
-		test.Fatalf("enumeration reach row %s was refused: %v", name, err)
+	path, program, enumerationReachLowerError := enumerationReachLower(test, ".a", held, main)
+	if enumerationReachLowerError != nil {
+		test.Fatalf("enumeration reach row %s was refused: %v", name, enumerationReachLowerError)
 	}
 	agreeEntry(test, path, program, 0, nil, nil)
 	if code, out, errs := brandedNative(test, program); code != 0 || out != stdout {
@@ -91,10 +91,16 @@ func enumerationReachRefused(test *testing.T, name, held, main string) {
 // enumerationReachRefusedAs holds a row in files of the given extension to the accessor refusal's words.
 func enumerationReachRefusedAs(test *testing.T, name, extension, held, main string) {
 	test.Helper()
-	_, _, err := enumerationReachLower(test, extension, held, main)
+	_, _, enumerationReachLowerError := enumerationReachLower(test, extension, held, main)
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.Contains(err.Error(), enumerationReachRefusal) {
-		test.Fatalf("enumeration reach row %s was admitted, want %q, got %v", name, enumerationReachRefusal, err)
+	if !errors.As(enumerationReachLowerError, &refused) ||
+		!strings.Contains(enumerationReachLowerError.Error(), enumerationReachRefusal) {
+		test.Fatalf(
+			"enumeration reach row %s was admitted, want %q, got %v",
+			name,
+			enumerationReachRefusal,
+			enumerationReachLowerError,
+		)
 	}
 }
 
@@ -132,9 +138,9 @@ console.log(String(new Temperature().celsius));
 func TestEnumerationReachUnrelatedEncodeLowers(test *testing.T) {
 	test.Parallel()
 	const main = "import { encodeJson } from 'adamic';\nimport { Temperature } from './held.a';\ninterface Point { x: number; y: number }\nconst reading: Point = { x: 3, y: 4 };\nconsole.log(encodeJson<Point>(reading));\nconsole.log(String(new Temperature().celsius));\n"
-	_, program, err := enumerationReachLower(test, ".a", enumerationReachTemperature, main)
-	if err != nil {
-		test.Fatalf("enumeration reach row unrelated encode was refused: %v", err)
+	_, program, enumerationReachLowerError := enumerationReachLower(test, ".a", enumerationReachTemperature, main)
+	if enumerationReachLowerError != nil {
+		test.Fatalf("enumeration reach row unrelated encode was refused: %v", enumerationReachLowerError)
 	}
 	if code, out, errs := brandedNative(test, program); code != 0 || out != "{\"x\":3,\"y\":4}\n27\n" {
 		test.Fatalf("enumeration reach row unrelated encode natively: exit=%d stdout=%q stderr=%q", code, out, errs)

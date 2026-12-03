@@ -14,8 +14,8 @@ interface AdamicJsonRecoveryObject { [key: string]: AdamicJsonRecoveryValue | un
 func jsonObjectArmFixture(test *testing.T, body string) string {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "main.ts")
-	if err := os.WriteFile(path, []byte(jsonObjectArmTypes+body), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(jsonObjectArmTypes+body), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return path
 }
@@ -49,9 +49,9 @@ func checkJSONObjectArmAgreement(test *testing.T, path, stdout string) {
 	if node.exitCode != 0 || string(node.stdout) != stdout || len(node.stderr) != 0 {
 		test.Fatalf("Node: exit %d stdout %q stderr %q", node.exitCode, node.stdout, node.stderr)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	native, _ := natively(test, program)
 	for backend, result := range map[string]run{"native": native, "JavaScript": onJavaScriptBackend(test, program)} {
@@ -94,9 +94,9 @@ console.log("cast returned");
 	if node.exitCode != 0 || string(node.stdout) != "casting\ncast returned\n" || len(node.stderr) != 0 {
 		test.Fatalf("Node: exit %d stdout %q stderr %q", node.exitCode, node.stdout, node.stderr)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	native, _ := natively(test, program)
 	const stderr = "adamic: panic: cast failed: this AdamicJsonRecoveryValue | undefined is not a AdamicJsonRecoveryObject\n"

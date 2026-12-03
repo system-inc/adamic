@@ -15,13 +15,13 @@ import (
 
 func TestRecordBoxedKeyEvaluatesOnce(test *testing.T) {
 	test.Parallel()
-	source, err := os.ReadFile("../oracle/testdata/record_boxed_keys/p3-once.ts")
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile("../oracle/testdata/record_boxed_keys/p3-once.ts")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	program, err := lowerSourceAs(test, string(source), ".ts")
-	if err != nil {
-		test.Fatal(err)
+	program, lowerSourceAsError := lowerSourceAs(test, string(source), ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	main := fmt.Sprintf("%#v", program.Main)
 	if calls := strings.Count(main, "ir.Call{"); calls != 1 {
@@ -45,14 +45,14 @@ func TestRecordBoxedKeyKeepsNonReadStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			source, err := os.ReadFile(filepath.Join("../oracle/testdata/record_boxed_keys", probe.name+".ts"))
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile(filepath.Join("../oracle/testdata/record_boxed_keys", probe.name+".ts"))
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			_, err = lowerSourceAs(test, string(source), ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, string(source), ".ts")
 			var stop *NotYet
-			if !errors.As(err, &stop) || stop.What != probe.reason {
-				test.Fatalf("want the original stop %q, got %v", probe.reason, err)
+			if !errors.As(lowerSourceAsError, &stop) || stop.What != probe.reason {
+				test.Fatalf("want the original stop %q, got %v", probe.reason, lowerSourceAsError)
 			}
 		})
 	}
@@ -69,9 +69,9 @@ function keys(
     objectKey: string | number | object, symbolKey: string | number | symbol
 ): void {}
 `)
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
@@ -87,13 +87,13 @@ function keys(
 
 func TestRecordBoxedKeyChecksStringNarrowing(test *testing.T) {
 	test.Parallel()
-	source, err := os.ReadFile("../oracle/testdata/record_boxed_keys/s01-narrowed-local.ts")
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile("../oracle/testdata/record_boxed_keys/s01-narrowed-local.ts")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	program, err := lowerSourceAs(test, string(source), ".ts")
-	if err != nil {
-		test.Fatal(err)
+	program, lowerSourceAsError := lowerSourceAs(test, string(source), ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	const message = "union member where the checker narrowed it away: a call since the narrowing put it back"
 	want := fmt.Sprintf("To:%d, Checked:true, Message:%q", ir.String, message)
@@ -104,15 +104,15 @@ func TestRecordBoxedKeyChecksStringNarrowing(test *testing.T) {
 
 func TestRecordBoxedKeyRejectsIntersectionArm(test *testing.T) {
 	test.Parallel()
-	source, err := os.ReadFile("../oracle/testdata/record_boxed_keys/w03-intersection-arm.ts")
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile("../oracle/testdata/record_boxed_keys/w03-intersection-arm.ts")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	_, err = lowerSourceAs(test, string(source), ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, string(source), ".ts")
 	var stop *NotYet
-	if !errors.As(err, &stop) ||
+	if !errors.As(lowerSourceAsError, &stop) ||
 		stop.What != "a record key other than string or number" ||
 		!strings.HasSuffix(stop.Where, ":2:78") {
-		test.Fatalf("want the original record key stop at the index expression, got %v", err)
+		test.Fatalf("want the original record key stop at the index expression, got %v", lowerSourceAsError)
 	}
 }

@@ -16,9 +16,9 @@ import (
 func TestIntersectionViewsAgreeWithNode(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/intersection_views"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -77,16 +77,16 @@ func TestIntersectionViewsStopAtTheRead(test *testing.T) {
 	} {
 		test.Run(stop.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, directory+stop.name))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, directory+stop.name))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			if truth := onNode(test, path); truth.exitCode != 0 || string(truth.stdout) != stop.node {
 				test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			want := run{
 				exitCode: 70,
@@ -156,9 +156,11 @@ func TestIntersectionViewWidenedReadIsChecked(test *testing.T) {
 	} {
 		test.Run(probe.file, func(test *testing.T) {
 			test.Parallel()
-			source, err := os.ReadFile(filepath.Join(repository, "internal/oracle/testdata/reland_refused", probe.file))
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile(
+				filepath.Join(repository, "internal/oracle/testdata/reland_refused", probe.file),
+			)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			lines := strings.Split(string(source), "\n")
 			if len(lines) < 4 || lines[1] != declared || lines[3] != lying {
@@ -177,15 +179,15 @@ func TestIntersectionViewWidenedReadIsChecked(test *testing.T) {
 				test.Fatalf("%s has %d casts to Lit, want 1", probe.file, casts)
 			}
 			path := filepath.Join(test.TempDir(), probe.file)
-			if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 			if truth := onNode(test, path); disagreement(run{stdout: []byte(probe.node)}, truth) != "" {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("want the widened read lowered as a checked read, got %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("want the widened read lowered as a checked read, got %v", loweredError)
 			}
 			stopsAtFieldRead(
 				test,
@@ -206,15 +208,15 @@ func TestIntersectionDirectEntryChecksAtTheRead(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "cast.ts")
 	source := "interface Node { readonly kind: number; readonly pos: number; }\ntype Lit = Node & { readonly kind: 9; readonly text: string; };\nfunction show(n: Node): void { if (n.kind === 9) { const l = n as Lit; console.log(l.text); } }\nshow({ kind: 9, pos: 1 });\n"
-	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	if truth := onNode(test, path); disagreement(run{stdout: []byte("undefined\n")}, truth) != "" {
 		test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatalf("want the cast lowered with its view, got %v", err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("want the cast lowered with its view, got %v", loweredError)
 	}
 	stopsAtFieldRead(test, program, "", "field read failed: l.text is not initialized; expected string, found missing")
 }
@@ -227,15 +229,15 @@ func TestIntersectionPredicateEntryChecksAtTheRead(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "predicate.ts")
 	source := "interface Node { readonly kind: number; readonly pos: number; }\ntype Lit = Node & { readonly kind: 9; readonly text: string; };\nfunction isLit(n: Node): n is Lit { return n.kind === 9; }\nfunction show(n: Node): void { if (isLit(n)) { console.log(n.text); } }\nshow({ kind: 9, pos: 1 });\n"
-	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	if truth := onNode(test, path); disagreement(run{stdout: []byte("undefined\n")}, truth) != "" {
 		test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatalf("want the predicate lowered with its view, got %v", err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("want the predicate lowered with its view, got %v", loweredError)
 	}
 	stopsAtFieldRead(test, program, "", "field read failed: n.text is not initialized; expected string, found missing")
 }

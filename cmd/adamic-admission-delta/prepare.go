@@ -25,30 +25,34 @@ func prepareCheckout(root, tree string) error {
 
 // provisionCheckout is prepareCheckout with the tool lookup and the copy given, so a test can take npm away on a box
 // that has one, and lose an entry in the copy.
-func provisionCheckout(root, tree string, tool func(name string) (string, error), copyTree func(source, target string) error) error {
+func provisionCheckout(
+	root, tree string,
+	tool func(name string) (string, error),
+	copyTree func(source, target string) error,
+) error {
 	api := filepath.Join(tree, "stage3", "api")
-	if _, err := os.Stat(filepath.Join(api, "package-lock.json")); os.IsNotExist(err) {
+	if _, statError := os.Stat(filepath.Join(api, "package-lock.json")); os.IsNotExist(statError) {
 		return nil
-	} else if err != nil {
-		return err
+	} else if statError != nil {
+		return statError
 	}
 	laid := filepath.Join(root, "stage3", "api", "node_modules")
-	pin, unused, err := laidInstall(root, api, tool)
-	if err != nil {
-		return err
+	pin, unused, laidInstallError := laidInstall(root, api, tool)
+	if laidInstallError != nil {
+		return laidInstallError
 	}
 	if unused == "" {
 		// A copy, never a link to root's: correctPreparedNodeTypes rewrites @types/node in place, and root's install
 		// is the proof job's own. The copy is deliberately unbounded, since node_modules is small, while npm keeps
 		// its 90 s limit.
-		if err := copyTree(laid, filepath.Join(api, "node_modules")); err != nil {
-			return fmt.Errorf("provision stage3/api: copy %s: %w", laid, err)
+		if copyTreeError := copyTree(laid, filepath.Join(api, "node_modules")); copyTreeError != nil {
+			return fmt.Errorf("provision stage3/api: copy %s: %w", laid, copyTreeError)
 		}
 		// The checkout's own apply.py reads the copy before anything corrects it, against the checkout's own
 		// lockfile and pin, so a copy that lost an entry, a mode or a link fails here rather than checking types.
-		copied, err := packagesDigest(tree, tool)
-		if err != nil {
-			return fmt.Errorf("provision stage3/api: the copy of %s: %w", laid, err)
+		copied, packagesDigestError := packagesDigest(tree, tool)
+		if packagesDigestError != nil {
+			return fmt.Errorf("provision stage3/api: the copy of %s: %w", laid, packagesDigestError)
 		}
 		if copied != pin {
 			return fmt.Errorf("provision stage3/api: the copy of %s hashes to %s, not the pin %s", laid, copied, pin)
@@ -56,17 +60,22 @@ func provisionCheckout(root, tree string, tool func(name string) (string, error)
 	} else {
 		// npm is the gates' own, found as a build's tools are (ADAMIC_TOOLS, then PATH), since a house box's default
 		// PATH has none (Pupa, #sa5ptyj); execute runs it under toolchain.Env, whose PATH also finds the node it needs.
-		npm, err := tool("npm")
-		if err != nil {
-			return fmt.Errorf("provision stage3/api: %w; the install laid at %s was not used: %s", err, laid, unused)
+		npm, toolError := tool("npm")
+		if toolError != nil {
+			return fmt.Errorf(
+				"provision stage3/api: %w; the install laid at %s was not used: %s",
+				toolError,
+				laid,
+				unused,
+			)
 		}
 		install := execute(api, 90*time.Second, npm, "ci", "--ignore-scripts")
 		if install.Exit != 0 || install.Error != "" {
 			return fmt.Errorf("provision stage3/api: %s %s", install.Error, install.Stderr)
 		}
 	}
-	if err := verifyNodeTypes(api); err != nil {
-		return err
+	if verifyNodeTypesError := verifyNodeTypes(api); verifyNodeTypesError != nil {
+		return verifyNodeTypesError
 	}
 	return correctPreparedNodeTypes(api)
 }
@@ -74,31 +83,36 @@ func provisionCheckout(root, tree string, tool func(name string) (string, error)
 // laidInstall reads api's pin and says why the install laid at <root>/stage3/api/node_modules is not the one it pins,
 // or "" when root's own apply.py digests it to that pin. A reason sends the checkout to npm; only a failed read of the
 // checkout's own files is an error.
-func laidInstall(root, api string, tool func(name string) (string, error)) (pin, unused string, err error) {
-	pinned, err := os.ReadFile(filepath.Join(api, "node_modules.sha256"))
-	if os.IsNotExist(err) {
+func laidInstall(
+	root, api string,
+	tool func(name string) (string, error),
+) (pin, unused string, laidInstallError error) {
+	pinned, readError := os.ReadFile(filepath.Join(api, "node_modules.sha256"))
+	if os.IsNotExist(readError) {
 		return "", "this checkout pins no install (it has no stage3/api/node_modules.sha256)", nil
-	} else if err != nil {
-		return "", "", err
+	} else if readError != nil {
+		return "", "", readError
 	}
 	pin = strings.TrimSpace(string(pinned))
 	laid := filepath.Join(root, "stage3", "api")
-	if _, err := os.Stat(filepath.Join(laid, "node_modules")); os.IsNotExist(err) {
+	if _, statError := os.Stat(filepath.Join(laid, "node_modules")); os.IsNotExist(statError) {
 		return pin, "it is absent", nil
-	} else if err != nil {
-		return pin, err.Error(), nil
+	} else if statError != nil {
+		return pin, statError.Error(), nil
 	}
 	// A fast precheck only, saving a digest that can't match: equal lockfiles still leave the pin to the digest.
-	lockfile, err := os.ReadFile(filepath.Join(api, "package-lock.json"))
-	if err != nil {
-		return "", "", err
+	lockfile, readError := os.ReadFile(filepath.Join(api, "package-lock.json"))
+	if readError != nil {
+		return "", "", readError
 	}
-	if laidLockfile, err := os.ReadFile(filepath.Join(laid, "package-lock.json")); err != nil || !bytes.Equal(laidLockfile, lockfile) {
+	if laidLockfile, readError := os.ReadFile(
+		filepath.Join(laid, "package-lock.json"),
+	); readError != nil || !bytes.Equal(laidLockfile, lockfile) {
 		return pin, "its package-lock.json is not this checkout's", nil
 	}
-	digest, err := packagesDigest(root, tool)
-	if err != nil {
-		return pin, err.Error(), nil
+	digest, packagesDigestError := packagesDigest(root, tool)
+	if packagesDigestError != nil {
+		return pin, packagesDigestError.Error(), nil
 	}
 	if digest != pin {
 		return pin, fmt.Sprintf("digest %s is not the pin %s", digest, pin), nil
@@ -110,9 +124,9 @@ func laidInstall(root, api string, tool func(name string) (string, error)) (pin,
 // also refuses an install that is not <tree>'s own lockfile's. The digest lives in apply.py alone, never in a Go
 // copy that could drift from it.
 func packagesDigest(tree string, tool func(name string) (string, error)) (string, error) {
-	python, err := tool("python3")
-	if err != nil {
-		return "", err
+	python, toolError := tool("python3")
+	if toolError != nil {
+		return "", toolError
 	}
 	script := filepath.Join(tree, "stage3", "apply.py")
 	digest := execute(tree, 60*time.Second, python, script, "--packages-digest")
@@ -129,28 +143,28 @@ func packagesDigest(tree string, tool func(name string) (string, error)) (string
 // correctPreparedNodeTypes rewrites the copy's @types/node: Loom's door lays the install as read-only hard links to
 // the box's one install (#t7b148j, J-2yma76w), and the digest reads only a file's executable bit, so the pin holds.
 func copyInstall(source, target string) error {
-	resolved, err := filepath.EvalSymlinks(source)
-	if err != nil {
-		return err
+	resolved, resolveSymlinksError := filepath.EvalSymlinks(source)
+	if resolveSymlinksError != nil {
+		return resolveSymlinksError
 	}
-	return filepath.WalkDir(resolved, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	return filepath.WalkDir(resolved, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
-		relative, err := filepath.Rel(resolved, path)
-		if err != nil {
-			return err
+		relative, relativePathError := filepath.Rel(resolved, path)
+		if relativePathError != nil {
+			return relativePathError
 		}
 		destination := filepath.Join(target, relative)
-		info, err := entry.Info()
-		if err != nil {
-			return err
+		info, infoError := entry.Info()
+		if infoError != nil {
+			return infoError
 		}
 		switch {
 		case entry.Type()&fs.ModeSymlink != 0:
-			link, err := os.Readlink(path)
-			if err != nil {
-				return err
+			link, readLinkError := os.Readlink(path)
+			if readLinkError != nil {
+				return readLinkError
 			}
 			return os.Symlink(link, destination)
 		case entry.IsDir():
@@ -164,64 +178,64 @@ func copyInstall(source, target string) error {
 }
 
 func copyFile(source, target string, mode fs.FileMode) error {
-	from, err := os.Open(source)
-	if err != nil {
-		return err
+	from, openError := os.Open(source)
+	if openError != nil {
+		return openError
 	}
 	defer from.Close()
-	to, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
-	if err != nil {
-		return err
+	to, openError := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
+	if openError != nil {
+		return openError
 	}
-	if _, err := io.Copy(to, from); err != nil {
+	if _, copyError := io.Copy(to, from); copyError != nil {
 		to.Close()
-		return err
+		return copyError
 	}
-	if err := to.Close(); err != nil {
-		return err
+	if closeError := to.Close(); closeError != nil {
+		return closeError
 	}
 	// OpenFile's mode passes through the umask, and the executable bit is in the pin's digest.
 	return os.Chmod(target, mode)
 }
 func verifyNodeTypes(api string) error {
 	path := filepath.Join(api, "node_modules", "@types", "node", "package.json")
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return err
+	data, readError := os.ReadFile(path)
+	if readError != nil {
+		return readError
 	}
 	var pin struct {
 		Name    string
 		Version string
 	}
-	if err = json.Unmarshal(data, &pin); err != nil {
-		return err
+	if decodeError := json.Unmarshal(data, &pin); decodeError != nil {
+		return decodeError
 	}
 	if pin.Name != "@types/node" || pin.Version != "25.3.3" {
 		return fmt.Errorf("want @types/node 25.3.3, found %s %s", pin.Name, pin.Version)
 	}
-	_, err = os.Stat(filepath.Join(filepath.Dir(path), "index.d.ts"))
-	return err
+	_, statError := os.Stat(filepath.Join(filepath.Dir(path), "index.d.ts"))
+	return statError
 }
 
 // Either road lays the untouched publication first. The stock checker then sees the
 // same host corrections as Adamic's bundled checker, never a second row list.
 func correctPreparedNodeTypes(api string) error {
-	files, err := load.NodeHostAxiomFiles()
-	if err != nil {
-		return err
+	files, nodeHostAxiomFilesError := load.NodeHostAxiomFiles()
+	if nodeHostAxiomFilesError != nil {
+		return nodeHostAxiomFilesError
 	}
 	for _, file := range files {
 		name := filepath.Join(api, "node_modules", "@types", "node", filepath.FromSlash(file))
-		published, err := os.ReadFile(name)
-		if err != nil {
-			return err
+		published, readError := os.ReadFile(name)
+		if readError != nil {
+			return readError
 		}
-		corrected, err := load.CorrectNodeHostAxioms(file, string(published))
-		if err != nil {
-			return err
+		corrected, correctNodeHostAxiomsError := load.CorrectNodeHostAxioms(file, string(published))
+		if correctNodeHostAxiomsError != nil {
+			return correctNodeHostAxiomsError
 		}
-		if err := os.WriteFile(name, []byte(corrected), 0600); err != nil {
-			return err
+		if writeError := os.WriteFile(name, []byte(corrected), 0600); writeError != nil {
+			return writeError
 		}
 	}
 	return nil

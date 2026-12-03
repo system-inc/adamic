@@ -21,9 +21,9 @@ const objectAssignCallableRefusal = "Adamic 0.1 refuses Object.assign with the c
 func TestObjectAssignCallableSourceIsRefused(test *testing.T) {
 	test.Parallel()
 	directory := "testdata/object_assign_callable"
-	entries, err := os.ReadDir(directory)
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(directory)
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	fixtures := 0
 	for _, entry := range entries {
@@ -33,9 +33,9 @@ func TestObjectAssignCallableSourceIsRefused(test *testing.T) {
 		fixtures++
 		test.Run(entry.Name(), func(test *testing.T) {
 			test.Parallel()
-			source, err := os.ReadFile(filepath.Join(directory, entry.Name()))
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile(filepath.Join(directory, entry.Name()))
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			line := 0
 			for index, text := range strings.Split(string(source), "\n") {
@@ -43,12 +43,12 @@ func TestObjectAssignCallableSourceIsRefused(test *testing.T) {
 					line = index + 1
 				}
 			}
-			_, err = lowerModules(test, map[string]string{"main.ts": string(source)})
+			_, lowerModulesError := lowerModules(test, map[string]string{"main.ts": string(source)})
 			var refused *Refused
-			if !errors.As(err, &refused) ||
-				!strings.Contains(err.Error(), fmt.Sprintf("main.ts:%d:", line)) ||
-				!strings.Contains(err.Error(), objectAssignCallableRefusal) {
-				test.Errorf("got %v, want main.ts:%d: %s...", err, line, objectAssignCallableRefusal)
+			if !errors.As(lowerModulesError, &refused) ||
+				!strings.Contains(lowerModulesError.Error(), fmt.Sprintf("main.ts:%d:", line)) ||
+				!strings.Contains(lowerModulesError.Error(), objectAssignCallableRefusal) {
+				test.Errorf("got %v, want main.ts:%d: %s...", lowerModulesError, line, objectAssignCallableRefusal)
 			}
 		})
 	}
@@ -65,17 +65,17 @@ func TestObjectAssignClassCopiesStayRefused(test *testing.T) {
 	for _, name := range []string{"class-dog.ts", "class-box.ts"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			source, err := os.ReadFile(filepath.Join("testdata/object_assign_callable", name))
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile(filepath.Join("testdata/object_assign_callable", name))
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			_, err = lowerModules(test, map[string]string{"main.ts": string(source)})
+			_, lowerModulesError := lowerModules(test, map[string]string{"main.ts": string(source)})
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.Contains(
-				err.Error(),
+			if !errors.As(lowerModulesError, &refused) || !strings.Contains(
+				lowerModulesError.Error(),
 				"Adamic 0.1 refuses Object.assign; each source must have its complete shape proven",
 			) {
-				test.Errorf("got %v, want the widened-source refusal", err)
+				test.Errorf("got %v, want the widened-source refusal", lowerModulesError)
 			}
 		})
 	}
@@ -110,32 +110,33 @@ func TestObjectAssignCallableSourceRoads(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerModules(test, map[string]string{"main.ts": prelude + probe.source})
+			_, lowerModulesError := lowerModules(test, map[string]string{"main.ts": prelude + probe.source})
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.Contains(err.Error(), objectAssignCallableRefusal) {
-				test.Errorf("got %v, want %s...", err, objectAssignCallableRefusal)
+			if !errors.As(lowerModulesError, &refused) ||
+				!strings.Contains(lowerModulesError.Error(), objectAssignCallableRefusal) {
+				test.Errorf("got %v, want %s...", lowerModulesError, objectAssignCallableRefusal)
 			}
 		})
 	}
 	test.Run("a spread whose element types aren't known", func(test *testing.T) {
 		test.Parallel()
 		// A class extending Array<Receiver> holds functions, and its own type has no type arguments to read.
-		_, err := lowerModules(test, map[string]string{"main.ts": prelude +
+		_, lowerModulesError := lowerModules(test, map[string]string{"main.ts": prelude +
 			"class Receivers extends Array<Receiver> {}\nconst many = new Receivers();\nconst r = Object.assign(h, ...many);\n"})
 		var refused *Refused
-		if !errors.As(err, &refused) || !strings.Contains(
-			err.Error(),
+		if !errors.As(lowerModulesError, &refused) || !strings.Contains(
+			lowerModulesError.Error(),
 			"Adamic 0.1 refuses Object.assign with a spread source whose element types aren't known",
 		) {
-			test.Errorf("got %v, want the unread spread's refusal", err)
+			test.Errorf("got %v, want the unread spread's refusal", lowerModulesError)
 		}
 	})
 	test.Run("a plain source", func(test *testing.T) {
 		test.Parallel()
-		if _, err := lowerModules(test, map[string]string{
+		if _, lowerModulesError := lowerModules(test, map[string]string{
 			"main.ts": "const h = { value: 1 };\nconst r = Object.assign(h, { value: 2 });\nconsole.log(String(r.value));\n",
-		}); err != nil {
-			test.Errorf("want it to lower, got %v", err)
+		}); lowerModulesError != nil {
+			test.Errorf("want it to lower, got %v", lowerModulesError)
 		}
 	})
 }

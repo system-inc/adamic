@@ -73,9 +73,10 @@ func TestAddedUnionWithANullableObjectStaysNotYet(test *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, source, extension)
-			if err == nil || !strings.Contains(err.Error(), "a BinaryExpression with a string and") {
-				test.Fatalf("want combine's NotYet, got %v", err)
+			_, lowerSourceAsError := lowerSourceAs(test, source, extension)
+			if lowerSourceAsError == nil ||
+				!strings.Contains(lowerSourceAsError.Error(), "a BinaryExpression with a string and") {
+				test.Fatalf("want combine's NotYet, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -104,9 +105,10 @@ func TestAddedUnionUnknownArmsStayNotYet(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
-				if err == nil || !strings.Contains(err.Error(), "a BinaryExpression with a string and") {
-					test.Fatalf("want combine's NotYet, got %v", err)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
+				if lowerSourceAsError == nil ||
+					!strings.Contains(lowerSourceAsError.Error(), "a BinaryExpression with a string and") {
+					test.Fatalf("want combine's NotYet, got %v", lowerSourceAsError)
 				}
 			})
 		}
@@ -149,12 +151,12 @@ func TestAddedUnionStoppingClassesStayNotYet(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
-			if err == nil || !strings.Contains(
-				err.Error(),
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError == nil || !strings.Contains(
+				lowerSourceAsError.Error(),
 				"a BinaryExpression with a union of differently held members and a string",
 			) {
-				test.Fatalf("want combine's NotYet, got %v", err)
+				test.Fatalf("want combine's NotYet, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -165,10 +167,13 @@ func TestAddedUnionStoppingClassesStayNotYet(test *testing.T) {
 func TestAddedUnionPlusAssignStaysNotYet(test *testing.T) {
 	test.Parallel()
 	const source = "class Money { valueOf(): number { return 5; } }\nfunction pick(flag: boolean): Money | string { return flag ? new Money() : 's'; }\nlet s = '';\ns += pick(true);\nconsole.log(s);\n"
-	_, err := lowerSourceAs(test, source, ".ts")
-	if err == nil ||
-		!strings.Contains(err.Error(), "a BinaryExpression with a string and a union of differently held members") {
-		test.Fatalf("want combine's NotYet, got %v", err)
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError == nil ||
+		!strings.Contains(
+			lowerSourceAsError.Error(),
+			"a BinaryExpression with a string and a union of differently held members",
+		) {
+		test.Fatalf("want combine's NotYet, got %v", lowerSourceAsError)
 	}
 }
 
@@ -256,19 +261,23 @@ func TestAddedUnionOtherArraysStayNotYet(test *testing.T) {
 				" { return flag ? " +
 				probe.value +
 				" : 's'; }\nconsole.log('' + pick(true));\n"
-			_, err := lowerSourceAs(test, source, ".ts")
-			if err == nil || !strings.Contains(err.Error(), "a BinaryExpression with a string and") {
-				test.Fatalf("want combine's NotYet, got %v", err)
+			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+			if lowerSourceAsError == nil ||
+				!strings.Contains(lowerSourceAsError.Error(), "a BinaryExpression with a string and") {
+				test.Fatalf("want combine's NotYet, got %v", lowerSourceAsError)
 			}
 		})
 	}
 	test.Run("plus assign", func(test *testing.T) {
 		test.Parallel()
 		const source = "function pick(flag: boolean): string | string[] { return flag ? ['a'] : 's'; }\nlet s = '';\ns += pick(true);\nconsole.log(s);\n"
-		_, err := lowerSourceAs(test, source, ".ts")
-		if err == nil ||
-			!strings.Contains(err.Error(), "a BinaryExpression with a string and a union of differently held members") {
-			test.Fatalf("want combine's NotYet, got %v", err)
+		_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+		if lowerSourceAsError == nil ||
+			!strings.Contains(
+				lowerSourceAsError.Error(),
+				"a BinaryExpression with a string and a union of differently held members",
+			) {
+			test.Fatalf("want combine's NotYet, got %v", lowerSourceAsError)
 		}
 	})
 }

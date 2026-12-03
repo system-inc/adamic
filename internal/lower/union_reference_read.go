@@ -22,12 +22,22 @@ type unionReferenceRead struct {
 	set      bool
 }
 
-func (l *lowering) lowerUnionReferenceRead(node *ast.Node, object ir.Expression, name, differs string) (ir.Expression, error) {
-	message := "a field read through a union whose members store ." + name + " in different representations (" + differs + ")"
+func (l *lowering) lowerUnionReferenceRead(
+	node *ast.Node,
+	object ir.Expression,
+	name, differs string,
+) (ir.Expression, error) {
+	message := "a field read through a union whose members store ." +
+		name +
+		" in different representations (" +
+		differs +
+		")"
 	if l.questionDot(node) {
 		return nil, l.notYet(node, message)
 	}
-	receiver := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(node.AsPropertyAccessExpression().Expression)))
+	receiver := l.checker.GetNonNullableType(
+		l.concrete(l.checker.GetTypeAtLocation(node.AsPropertyAccessExpression().Expression)),
+	)
 	kinds := []int{}
 	seen := map[ir.Type]bool{}
 	byKind := map[int]ir.Type{}
@@ -75,8 +85,8 @@ func (l *lowering) lowerUnionReferenceRead(node *ast.Node, object ir.Expression,
 			return nil, l.notYet(node, message+": no checked heap-kind branch for a typed-array reference")
 		}
 	}
-	result, err := l.typeOf(node)
-	if err != nil || !result.IsReference() || len(kinds) < 2 {
+	result, typeOfError := l.typeOf(node)
+	if typeOfError != nil || !result.IsReference() || len(kinds) < 2 {
 		return nil, l.notYet(node, message)
 	}
 
@@ -90,7 +100,9 @@ func (l *lowering) lowerUnionReferenceRead(node *ast.Node, object ir.Expression,
 	// holds the Union's heap pointer. The kind guard precedes any typed return.
 	b := l.libraryArrayBuilder([]ir.Expression{object})
 	held := b.read(b.parameters[0]).(ir.Read)
-	value := b.read(b.declare("reference", ir.Property{Object: held, Name: name, Of: ir.Union, Readiness: sourceExpression(node)}))
+	value := b.read(
+		b.declare("reference", ir.Property{Object: held, Name: name, Of: ir.Union, Readiness: sourceExpression(node)}),
+	)
 	kind := b.read(b.declare("kind", ir.UnknownKind{Value: value}))
 	var matches ir.Expression
 	for _, allowed := range kinds {
@@ -103,15 +115,25 @@ func (l *lowering) lowerUnionReferenceRead(node *ast.Node, object ir.Expression,
 	}
 	expression := recordReadExpression(node)
 	expected := l.checker.TypeToString(observed)
-	found := ir.Conditional{Condition: ir.IsNull{Value: value}, WhenTrue: ir.StringConstant{Index: l.constant("null")}, WhenNot: ir.TypeOf{Value: value}, Of: ir.String}
+	found := ir.Conditional{
+		Condition: ir.IsNull{Value: value},
+		WhenTrue:  ir.StringConstant{Index: l.constant("null")},
+		WhenNot:   ir.TypeOf{Value: value},
+		Of:        ir.String,
+	}
 	failure := ir.Concat{Parts: []ir.Expression{
-		ir.StringConstant{Index: l.constant("field read failed: " + expression + " is not a " + expected + "; expected " + expected + ", found ")},
+		ir.StringConstant{Index: l.constant(
+			"field read failed: " + expression + " is not a " + expected + "; expected " + expected + ", found ",
+		)},
 		found,
 	}}
 	b.body = append(b.body, ir.If{Condition: ir.Unary{Operator: ir.Not, Operand: matches}, Then: []ir.Statement{
 		ir.Panic{Message: failure},
 	}})
-	l.unionReferenceReads = append(l.unionReferenceReads, unionReferenceRead{node: node, receiver: held, name: name, message: message, byKind: byKind, set: set})
+	l.unionReferenceReads = append(
+		l.unionReferenceReads,
+		unionReferenceRead{node: node, receiver: held, name: name, message: message, byKind: byKind, set: set},
+	)
 	if result != ir.Union {
 		value = ir.Narrow{Value: value, To: result}
 	}
@@ -199,7 +221,11 @@ func (l *lowering) checkUnionReferenceReads() error {
 			}
 			reference := false
 			for _, field := range literal.Fields {
-				if field.Name == read.name && !field.Absent && !field.Uninitialized && !field.Unset && field.Value.Type().IsReference() {
+				if field.Name == read.name &&
+					!field.Absent &&
+					!field.Uninitialized &&
+					!field.Unset &&
+					field.Value.Type().IsReference() {
 					reference = read.acceptsStorage(graph, field.Value)
 				}
 			}

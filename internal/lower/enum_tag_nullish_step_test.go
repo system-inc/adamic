@@ -47,8 +47,8 @@ func TestEnumTagNullishStepLowers(test *testing.T) {
 			test.Parallel()
 			source := kindPredicateTypes + accessHolder + nullishStepHolder + probe.source
 			for _, extension := range []string{".ts", ".a"} {
-				if _, err := lowerSourceAs(test, source, extension); err != nil {
-					test.Fatalf("%s: want it lowered, got %v", extension, err)
+				if _, lowerSourceAsError := lowerSourceAs(test, source, extension); lowerSourceAsError != nil {
+					test.Fatalf("%s: want it lowered, got %v", extension, lowerSourceAsError)
 				}
 			}
 			program := lowersAndAgreesWithNodeAs(test, source, ".ts")
@@ -87,9 +87,13 @@ func TestEnumTagNullishStepRefusals(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, kindPredicateTypes+accessHolder+nullishStepHolder+probe.source, ".a")
-			if err == nil || !strings.Contains(err.Error(), kindPredicateRefusal) {
-				test.Fatalf("want %q, got %v", kindPredicateRefusal, err)
+			_, lowerSourceAsError := lowerSourceAs(
+				test,
+				kindPredicateTypes+accessHolder+nullishStepHolder+probe.source,
+				".a",
+			)
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), kindPredicateRefusal) {
+				test.Fatalf("want %q, got %v", kindPredicateRefusal, lowerSourceAsError)
 			}
 		})
 	}
@@ -113,9 +117,9 @@ function show(node: Holder): string {
 const b: Body = { kind: Kind.Body, text: 'b', body: 'hello' };
 console.log(show({ name: b }));
 `
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatalf("want it lowered, got %v", err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("want it lowered, got %v", lowerSourceAsError)
 	}
 	const message = "undefined where the checker narrowed it away: a call since the narrowing put it back"
 	if code, stdout, stderr := brandedNative(

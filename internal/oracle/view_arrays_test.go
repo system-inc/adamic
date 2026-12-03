@@ -82,31 +82,32 @@ func TestViewArrays(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs("testdata/views_v3/" + name + ".ts")
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs("testdata/views_v3/" + name + ".ts")
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			node := onNode(test, path)
 			if node.exitCode != 0 {
 				test.Fatalf("source Node failed: %#v", node)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			// A narrowing cast of a viewed array is no road to an unchecked Identifier read. To a
 			// mutable array it's the writable cast NotYet (cast-object and its twins), and to a
 			// readonly one it's NotYet: views v3's per-read element check decides it at each read, so a write
 			// through another alias is caught where it's read (Compiler's ruling on #53amvnn, Nov 23).
 			if name == "narrowing-cast" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) ||
+				if !errors.As(loweredError, &notYet) ||
 					notYet.What != "a checked view of the readonly array readonly Identifier[]'s elements over readonly Node[]" {
-					test.Fatalf("want the uncheckable cast refusal, got %v", err)
+					test.Fatalf("want the uncheckable cast refusal, got %v", loweredError)
 				}
 				return
 			}
 			if name == "guard-mutable-param" {
 				var refused *lower.Refused
-				if !errors.As(err, &refused) || !strings.Contains(refused.Error(), "adamic/invariant-mutable") {
-					test.Fatalf("want existing mutable-storage invariant, got %v", err)
+				if !errors.As(loweredError, &refused) ||
+					!strings.Contains(refused.Error(), "adamic/invariant-mutable") {
+					test.Fatalf("want existing mutable-storage invariant, got %v", loweredError)
 				}
 				return
 			}
@@ -121,8 +122,8 @@ func TestViewArrays(test *testing.T) {
 				name == "spread" ||
 				name == "concat" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) {
-					test.Fatalf("want NotYet at reader, got %v", err)
+				if !errors.As(loweredError, &notYet) {
+					test.Fatalf("want NotYet at reader, got %v", loweredError)
 				}
 				if strings.HasPrefix(name, "cast-") &&
 					notYet.What != "a cast that makes a viewed readonly array writable" {
@@ -133,8 +134,8 @@ func TestViewArrays(test *testing.T) {
 				}
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			lying := strings.HasSuffix(name, "-lie") || name == "per-read" || name == "object-wide" || name == "generic"
 			sanitized, binary := nativelyUncached(test, program)
@@ -251,9 +252,9 @@ func TestViewArrays(test *testing.T) {
 // before IR exists. Keep Node's success and the earlier checker stop explicit.
 func TestViewArrayConsole(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs("testdata/views_v3/console.ts")
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs("testdata/views_v3/console.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	if got := executeWith(
 		test,
@@ -265,10 +266,10 @@ func TestViewArrayConsole(test *testing.T) {
 	); got.exitCode != 0 {
 		test.Fatalf("source Node: %#v", got)
 	}
-	_, err = load.Load([]string{path})
+	_, loadError := load.Load([]string{path})
 	var rejected *load.CheckError
-	if !errors.As(err, &rejected) || !strings.Contains(err.Error(), "TS2345") {
-		test.Fatalf("want prelude's string-only console check, got %v", err)
+	if !errors.As(loadError, &rejected) || !strings.Contains(loadError.Error(), "TS2345") {
+		test.Fatalf("want prelude's string-only console check, got %v", loadError)
 	}
 }
 

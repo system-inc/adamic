@@ -59,13 +59,13 @@ func inheritedIgnoresBuild(
 	options native_runtime.Options,
 ) string {
 	test.Helper()
-	header, err := fs.ReadFile(native_runtime.Sources, "c/inherited_signals_impl.h")
-	if err != nil {
-		test.Fatal(err)
+	header, readFileError := fs.ReadFile(native_runtime.Sources, "c/inherited_signals_impl.h")
+	if readFileError != nil {
+		test.Fatal(readFileError)
 	}
-	harness, err := os.ReadFile(filepath.Join("testdata", "inherited_ignores.c"))
-	if err != nil {
-		test.Fatal(err)
+	harness, readError := os.ReadFile(filepath.Join("testdata", "inherited_ignores.c"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	text := string(header)
 	if before != "" {
@@ -79,8 +79,8 @@ func inheritedIgnoresBuild(
 		test.Fatal("inherited_ignores.c must include inherited_signals_impl.h once")
 	}
 	binary := filepath.Join(directory, name)
-	if err := Build(strings.Replace(string(harness), include, text, 1), binary, options); err != nil {
-		test.Fatalf("%s: %v", name, err)
+	if buildError := Build(strings.Replace(string(harness), include, text, 1), binary, options); buildError != nil {
+		test.Fatalf("%s: %v", name, buildError)
 	}
 	return binary
 }
@@ -94,9 +94,9 @@ func inheritedIgnoresRun(test *testing.T, binary, status string) inheritedIgnore
 	test.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	output, err := exec.CommandContext(ctx, binary, status).CombinedOutput()
-	if err != nil {
-		test.Fatalf("%s %s: %v\n%s", filepath.Base(binary), status, err, output)
+	output, combinedOutputError := exec.CommandContext(ctx, binary, status).CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("%s %s: %v\n%s", filepath.Base(binary), status, combinedOutputError, output)
 	}
 	lines := strings.Split(strings.TrimSuffix(string(output), "\n"), "\n")
 	if len(lines) != 3 ||
@@ -108,17 +108,17 @@ func inheritedIgnoresRun(test *testing.T, binary, status string) inheritedIgnore
 	numbers := func(line, prefix string) []int {
 		var result []int
 		for _, field := range strings.Fields(strings.TrimPrefix(line, prefix)) {
-			number, err := strconv.Atoi(field)
-			if err != nil {
-				test.Fatalf("%q: %v", line, err)
+			number, parseError := strconv.Atoi(field)
+			if parseError != nil {
+				test.Fatalf("%q: %v", line, parseError)
 			}
 			result = append(result, number)
 		}
 		return result
 	}
-	calls, err := strconv.Atoi(strings.TrimPrefix(lines[2], "calls "))
-	if err != nil {
-		test.Fatal(err)
+	calls, parseError := strconv.Atoi(strings.TrimPrefix(lines[2], "calls "))
+	if parseError != nil {
+		test.Fatal(parseError)
 	}
 	return inheritedIgnoresResult{numbers(lines[0], "ignored before:"), numbers(lines[1], "ignored after:"), calls}
 }
@@ -145,8 +145,8 @@ func inheritedIgnoresCases() []inheritedIgnoresCase {
 	file := func(name, contents string) func(*testing.T, string, []int) string {
 		return func(test *testing.T, directory string, _ []int) string {
 			path := filepath.Join(directory, name)
-			if err := os.WriteFile(path, []byte(contents), 0600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(contents), 0600); writeError != nil {
+				test.Fatal(writeError)
 			}
 			return path
 		}

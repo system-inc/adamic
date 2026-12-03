@@ -38,8 +38,8 @@ func TestUpgradeInstallsBesideTheOldAndMovesTheLink(test *testing.T) {
 		settings, previous := installedRelease(test, releases)
 		link := filepath.Join(settings.linkDirectory, "adamic")
 		if !linked {
-			if err := os.Remove(link); err != nil {
-				test.Fatal(err)
+			if removeError := os.Remove(link); removeError != nil {
+				test.Fatal(removeError)
 			}
 		}
 		installed := filepath.Join(settings.root, "0.7.2", "adamic")
@@ -55,17 +55,23 @@ func TestUpgradeInstallsBesideTheOldAndMovesTheLink(test *testing.T) {
 				want,
 			)
 		}
-		if got, err := os.ReadFile(installed); err != nil || !bytes.Equal(got, release) {
-			test.Errorf("linked %v: %s holds %q (%v), want the release's bytes", linked, installed, got, err)
+		if got, readError := os.ReadFile(installed); readError != nil || !bytes.Equal(got, release) {
+			test.Errorf("linked %v: %s holds %q (%v), want the release's bytes", linked, installed, got, readError)
 		}
-		if information, err := os.Stat(installed); err != nil || information.Mode().Perm() != 0o755 {
-			test.Errorf("linked %v: %s is %v (%v), want mode 0755", linked, installed, information, err)
+		if information, statError := os.Stat(installed); statError != nil || information.Mode().Perm() != 0o755 {
+			test.Errorf("linked %v: %s is %v (%v), want mode 0755", linked, installed, information, statError)
 		}
 		if got := linkTarget(test, link); got != installed {
 			test.Errorf("linked %v: %s names %s, want %s", linked, link, got, installed)
 		}
-		if got, err := os.ReadFile(previous); err != nil || !bytes.Equal(got, releaseScript("0.7.1", "")) {
-			test.Errorf("linked %v: 0.7.1 at %s is %q (%v), want it kept for a rollback", linked, previous, got, err)
+		if got, readError := os.ReadFile(previous); readError != nil || !bytes.Equal(got, releaseScript("0.7.1", "")) {
+			test.Errorf(
+				"linked %v: 0.7.1 at %s is %q (%v), want it kept for a rollback",
+				linked,
+				previous,
+				got,
+				readError,
+			)
 		}
 		assertNames(test, settings.root, "0.7.1", "0.7.2")
 		assertNames(test, filepath.Join(settings.root, "0.7.2"), "adamic")
@@ -154,7 +160,7 @@ func TestUpgradeRefusesADownloadItCannotCheck(test *testing.T) {
 				testCase.want,
 			)
 		}
-		if _, err := os.Stat(marker); err == nil {
+		if _, statError := os.Stat(marker); statError == nil {
 			test.Errorf("%s: the unchecked download was run", testCase.name)
 		}
 		assertUnchanged(test, settings, previous)
@@ -320,12 +326,12 @@ func TestUpgradeRefusesToReplaceAFileAtTheLink(test *testing.T) {
 		"/releases/download/v0.7.2/SHA256SUMS":      releaseSums(upgradeAsset, release),
 	}))
 	link := filepath.Join(settings.linkDirectory, "adamic")
-	if err := os.Remove(link); err != nil {
-		test.Fatal(err)
+	if removeError := os.Remove(link); removeError != nil {
+		test.Fatal(removeError)
 	}
 	someone := []byte("someone's own adamic\n")
-	if err := os.WriteFile(link, someone, 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(link, someone, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	code, output, diagnostic := runUpgrade(settings)
 	want := link + " is a file, not a link"
@@ -338,12 +344,12 @@ func TestUpgradeRefusesToReplaceAFileAtTheLink(test *testing.T) {
 			want,
 		)
 	}
-	information, err := os.Lstat(link)
-	if err != nil || !information.Mode().IsRegular() {
-		test.Fatalf("%s is %v (%v), want the regular file left there", link, information, err)
+	information, statError := os.Lstat(link)
+	if statError != nil || !information.Mode().IsRegular() {
+		test.Fatalf("%s is %v (%v), want the regular file left there", link, information, statError)
 	}
-	if got, err := os.ReadFile(link); err != nil || !bytes.Equal(got, someone) {
-		test.Errorf("%s holds %q (%v), want %q untouched", link, got, err, someone)
+	if got, readError := os.ReadFile(link); readError != nil || !bytes.Equal(got, someone) {
+		test.Errorf("%s holds %q (%v), want %q untouched", link, got, readError, someone)
 	}
 	assertNames(test, settings.root, "0.7.1")
 	assertNames(test, settings.linkDirectory, "adamic")
@@ -368,11 +374,11 @@ func TestUpgradeKeepsTheSameBinaryAndRefusesAnother(test *testing.T) {
 	} {
 		settings, previous := installedRelease(test, releases)
 		installed := filepath.Join(settings.root, "0.7.2", "adamic")
-		if err := os.MkdirAll(filepath.Dir(installed), 0o755); err != nil {
-			test.Fatal(err)
+		if createDirectoryError := os.MkdirAll(filepath.Dir(installed), 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(installed, testCase.existing, 0o755); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(installed, testCase.existing, 0o755); writeError != nil {
+			test.Fatal(writeError)
 		}
 		code, _, diagnostic := runUpgrade(settings)
 		if code != testCase.code {
@@ -384,13 +390,13 @@ func TestUpgradeKeepsTheSameBinaryAndRefusesAnother(test *testing.T) {
 				testCase.code,
 			)
 		}
-		if got, err := os.ReadFile(installed); err != nil || !bytes.Equal(got, testCase.existing) {
+		if got, readError := os.ReadFile(installed); readError != nil || !bytes.Equal(got, testCase.existing) {
 			test.Errorf(
 				"%q already installed: %s holds %q (%v), want it left as it was",
 				testCase.existing,
 				installed,
 				got,
-				err,
+				readError,
 			)
 		}
 		link := filepath.Join(settings.linkDirectory, "adamic")
@@ -461,14 +467,14 @@ func TestUpgradeInstallsAnExactVersion(test *testing.T) {
 	if code != 0 || output != want || diagnostic != "" {
 		test.Fatalf("got exit %d, stdout %q, stderr %q; want exit 0 and stdout %q", code, output, diagnostic, want)
 	}
-	if got, err := os.ReadFile(installed); err != nil || !bytes.Equal(got, release) {
-		test.Errorf("%s holds %q (%v), want the release's bytes", installed, got, err)
+	if got, readError := os.ReadFile(installed); readError != nil || !bytes.Equal(got, release) {
+		test.Errorf("%s holds %q (%v), want the release's bytes", installed, got, readError)
 	}
 	if got := linkTarget(test, link); got != installed {
 		test.Errorf("%s names %s, want %s", link, got, installed)
 	}
-	if _, err := os.Stat(previous); err != nil {
-		test.Errorf("0.7.1 at %s is gone (%v), want it kept", previous, err)
+	if _, statError := os.Stat(previous); statError != nil {
+		test.Errorf("0.7.1 at %s is gone (%v), want it kept", previous, statError)
 	}
 	assertNames(test, settings.root, "0.7.0", "0.7.1")
 	assertNames(test, settings.linkDirectory, "adamic")
@@ -556,17 +562,17 @@ func installedRelease(test *testing.T, releases string) (upgradeSettings, string
 		architecture:    upgradeArchitecture,
 	}
 	previous := filepath.Join(settings.root, "0.7.1", "adamic")
-	if err := os.MkdirAll(filepath.Dir(previous), 0o755); err != nil {
-		test.Fatal(err)
+	if createDirectoryError := os.MkdirAll(filepath.Dir(previous), 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
-	if err := os.WriteFile(previous, releaseScript("0.7.1", ""), 0o755); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(previous, releaseScript("0.7.1", ""), 0o755); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if err := os.MkdirAll(settings.linkDirectory, 0o755); err != nil {
-		test.Fatal(err)
+	if createDirectoryError := os.MkdirAll(settings.linkDirectory, 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
-	if err := os.Symlink(previous, filepath.Join(settings.linkDirectory, "adamic")); err != nil {
-		test.Fatal(err)
+	if symlinkError := os.Symlink(previous, filepath.Join(settings.linkDirectory, "adamic")); symlinkError != nil {
+		test.Fatal(symlinkError)
 	}
 	return settings, previous
 }
@@ -587,9 +593,9 @@ func assertUnchanged(test *testing.T, settings upgradeSettings, previous string)
 // that isn't there holds nothing.
 func assertNames(test *testing.T, directory string, want ...string) {
 	test.Helper()
-	entries, err := os.ReadDir(directory)
-	if err != nil && !os.IsNotExist(err) {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(directory)
+	if readDirectoryError != nil && !os.IsNotExist(readDirectoryError) {
+		test.Fatal(readDirectoryError)
 	}
 	names := []string{}
 	for _, entry := range entries {
@@ -606,9 +612,9 @@ func assertNames(test *testing.T, directory string, want ...string) {
 // linkTarget is what a link names.
 func linkTarget(test *testing.T, link string) string {
 	test.Helper()
-	target, err := os.Readlink(link)
-	if err != nil {
-		test.Fatalf("%s isn't a link: %v", link, err)
+	target, readLinkError := os.Readlink(link)
+	if readLinkError != nil {
+		test.Fatalf("%s isn't a link: %v", link, readLinkError)
 	}
 	return target
 }

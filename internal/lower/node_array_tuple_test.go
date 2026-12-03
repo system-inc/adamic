@@ -98,9 +98,9 @@ func TestNodeArrayTuplePositionReads(test *testing.T) {
 	} {
 		test.Run(form.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(test, nodeArrayTupleHeader+form.source, ".ts")
-			if err != nil {
-				test.Fatalf("lowering: %v", err)
+			program, lowerSourceAsError := lowerSourceAs(test, nodeArrayTupleHeader+form.source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatalf("lowering: %v", lowerSourceAsError)
 			}
 			checked := []string{}
 			visit := func(node any) bool {
@@ -144,7 +144,11 @@ func TestNodeArrayTupleUndecidedStops(test *testing.T) {
 	} {
 		test.Run(form.name, func(test *testing.T) {
 			test.Parallel()
-			if _, err := lowerSourceAs(test, nodeArrayTupleHeader+form.source, ".ts"); err == nil {
+			if _, lowerSourceAsError := lowerSourceAs(
+				test,
+				nodeArrayTupleHeader+form.source,
+				".ts",
+			); lowerSourceAsError == nil {
 				test.Fatal("lowered, want a stop")
 			}
 		})

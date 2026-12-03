@@ -42,9 +42,11 @@ func TestOptionalScalarRead(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/optional_scalar", probe.name))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/optional_scalar", probe.name),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			node := onNode(test, path)
 			if string(node.stdout) != probe.node {
@@ -56,9 +58,9 @@ func TestOptionalScalarRead(test *testing.T) {
 					probe.node,
 				)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			sanitized, binary := nativelyUncached(test, program)
 			if probe.panic == "" {

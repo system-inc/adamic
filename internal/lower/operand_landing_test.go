@@ -115,11 +115,11 @@ func TestOperandLandingRefused(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				want := "main" + extension + probe.where + probe.words
 				var refused *Refused
-				if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-					test.Fatalf("got %v, want a refusal ending %q", err, want)
+				if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+					test.Fatalf("got %v, want a refusal ending %q", lowerSourceAsError, want)
 				}
 			})
 		}
@@ -138,11 +138,11 @@ func TestOperandLandingDeclaredMutableRefused(test *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, source, extension)
+			_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 			want := operandLandingInvariant("string[]", "string[]", "string", "never")
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-				test.Fatalf("got %v, want a refusal ending %q", err, want)
+			if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+				test.Fatalf("got %v, want a refusal ending %q", lowerSourceAsError, want)
 			}
 		})
 	}
@@ -182,9 +182,9 @@ func TestOperandLandingLowerControls(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
-				if err == nil || !strings.Contains(err.Error(), probe.words) {
-					test.Fatalf("got %v, want it stopped in %q", err, probe.words)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
+				if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), probe.words) {
+					test.Fatalf("got %v, want it stopped in %q", lowerSourceAsError, probe.words)
 				}
 			})
 		}

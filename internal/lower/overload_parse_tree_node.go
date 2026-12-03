@@ -72,16 +72,26 @@ func (l *lowering) overloadNodeTest(implementation, overload *ast.Node) (predica
 			continue
 		}
 		// An optional test's type is the function or undefined, which has no call signature of its own.
-		signatures := l.checker.GetSignaturesOfType(l.withoutUndefined(l.censusCallableParameterType(l.symbol(parameter.Name()))), checker.SignatureKindCall)
+		signatures := l.checker.GetSignaturesOfType(
+			l.withoutUndefined(l.censusCallableParameterType(l.symbol(parameter.Name()))),
+			checker.SignatureKindCall,
+		)
 		if len(signatures) != 1 {
 			continue
 		}
 		claim := predicateOfSignature(l.checker, signatures[0])
-		if claim == nil || claim.Kind() != checker.TypePredicateKindIdentifier || claim.Type() == nil || claim.ParameterIndex() < 0 || !l.censusRelated(claim.Type(), promised) {
+		if claim == nil ||
+			claim.Kind() != checker.TypePredicateKindIdentifier ||
+			claim.Type() == nil ||
+			claim.ParameterIndex() < 0 ||
+			!l.censusRelated(claim.Type(), promised) {
 			continue
 		}
 		actual := served[index]
-		if !ast.IsIdentifier(actual.Name()) || actual.AsParameterDeclaration().Initializer != nil || actual.AsParameterDeclaration().DotDotDotToken != nil || l.predicateOverloadAssigned(implementation, l.symbol(actual.Name())) {
+		if !ast.IsIdentifier(actual.Name()) ||
+			actual.AsParameterDeclaration().Initializer != nil ||
+			actual.AsParameterDeclaration().DotDotDotToken != nil ||
+			l.predicateOverloadAssigned(implementation, l.symbol(actual.Name())) {
 			continue
 		}
 		if found {
@@ -105,7 +115,12 @@ func (l *lowering) overloadNodeTest(implementation, overload *ast.Node) (predica
 // default would replace an argument the caller passed, so any parameter with one fails, as does a body
 // reading arguments, through which sloppy code writes a parameter by its position.
 func (l *lowering) overloadNodeTestProof(implementation, overload *ast.Node) bool {
-	if implementation == nil || implementation.Kind != ast.KindFunctionDeclaration || implementation.Body() == nil || len(implementation.TypeParameters()) != 0 || ast.HasSyntacticModifier(implementation, ast.ModifierFlagsAsync) || generatorDeclaration(implementation) {
+	if implementation == nil ||
+		implementation.Kind != ast.KindFunctionDeclaration ||
+		implementation.Body() == nil ||
+		len(implementation.TypeParameters()) != 0 ||
+		ast.HasSyntacticModifier(implementation, ast.ModifierFlagsAsync) ||
+		generatorDeclaration(implementation) {
 		return false
 	}
 	test, found := l.overloadNodeTest(implementation, overload)
@@ -199,8 +214,11 @@ func (l *lowering) overloadNodeTestProof(implementation, overload *ast.Node) boo
 			if writtenAt[index] <= position {
 				return false // Written first, it's no longer the argument the overload typed.
 			}
-			given, _, rest, err := l.censusOverloadParameter(declared, index)
-			return err == nil && !rest && given != nil && l.censusRelated(given, promised) // (a)
+			given, _, rest, censusOverloadParameterError := l.censusOverloadParameter(declared, index)
+			return censusOverloadParameterError == nil &&
+				!rest &&
+				given != nil &&
+				l.censusRelated(given, promised) // (a)
 		}
 		if expression.Kind != ast.KindConditionalExpression {
 			return false
@@ -214,19 +232,26 @@ func (l *lowering) overloadNodeTestProof(implementation, overload *ast.Node) boo
 		// parameter or local no nested function writes (predicateOverloadBinding, and nestedWrites, which
 		// reads the same writes through valueSymbol).
 		local := l.valueSymbol(value)
-		if local == nil || len(local.Declarations) != 1 || nestedWrites[local] || !l.predicateOverloadBinding(implementation, local) {
+		if local == nil ||
+			len(local.Declarations) != 1 ||
+			nestedWrites[local] ||
+			!l.predicateOverloadBinding(implementation, local) {
 			return false
 		}
 		condition := ast.SkipParentheses(conditional.Condition)
-		if condition.Kind == ast.KindBinaryExpression && condition.AsBinaryExpression().OperatorToken.Kind == ast.KindBarBarToken {
+		if condition.Kind == ast.KindBinaryExpression &&
+			condition.AsBinaryExpression().OperatorToken.Kind == ast.KindBarBarToken {
 			// !test || test(x): under the premise the test is a function, so !test is false.
 			absent := ast.SkipParentheses(condition.AsBinaryExpression().Left)
-			if absent.Kind != ast.KindPrefixUnaryExpression || absent.AsPrefixUnaryExpression().Operator != ast.KindExclamationToken || parameterOf(absent.AsPrefixUnaryExpression().Operand) != test.parameter {
+			if absent.Kind != ast.KindPrefixUnaryExpression ||
+				absent.AsPrefixUnaryExpression().Operator != ast.KindExclamationToken ||
+				parameterOf(absent.AsPrefixUnaryExpression().Operand) != test.parameter {
 				return false
 			}
 			condition = ast.SkipParentheses(condition.AsBinaryExpression().Right)
 		}
-		return condition.Kind == ast.KindCallExpression && l.predicateOverloadCallTests(implementation, condition, []predicateOverloadCallback{test}, local) // (b)
+		return condition.Kind == ast.KindCallExpression &&
+			l.predicateOverloadCallTests(implementation, condition, []predicateOverloadCallback{test}, local) // (b)
 	}
 	proven := true
 	var returns func(node *ast.Node, position int, looped bool)
@@ -254,17 +279,22 @@ func (l *lowering) overloadNodeTestProof(implementation, overload *ast.Node) boo
 // once per overload as overloadArrayCertified judges certificate A: an overload not yet judged, when its
 // body passes the proof, is judged by running its set's census, which records the acceptance.
 func (l *lowering) overloadNodeTestCertified(overload *ast.Node) (bool, error) {
-	if overload == nil || overload.Kind != ast.KindFunctionDeclaration || overload.Body() != nil || overload.Name() == nil {
+	if overload == nil ||
+		overload.Kind != ast.KindFunctionDeclaration ||
+		overload.Body() != nil ||
+		overload.Name() == nil {
 		return false, nil
 	}
 	if certified, judged := l.overloadNodeTests[overload]; judged {
 		return certified, nil
 	}
 	certified := false
-	if implementation := l.censusImplementation(overload); implementation != nil && l.overloadNodeTestProof(implementation, overload) {
+	if implementation := l.censusImplementation(
+		overload,
+	); implementation != nil && l.overloadNodeTestProof(implementation, overload) {
 		// Its own verdict, never its set's, as overloadCertified reads it (#4czdn4q).
-		if err := l.overloadVerdict(overload); err != nil {
-			return false, err
+		if overloadVerdictError := l.overloadVerdict(overload); overloadVerdictError != nil {
+			return false, overloadVerdictError
 		}
 		certified = l.overloadNodeTests[overload]
 	}
@@ -290,7 +320,9 @@ func (l *lowering) overloadNodeTestRoadOf(node *ast.Node, resolved *checker.Sign
 		return overloadNodeTestRefused
 	}
 	arguments := node.AsCallExpression().Arguments.Nodes
-	if test.parameter < len(arguments) && arguments[test.parameter].Kind != ast.KindSpreadElement && !l.censusHasUndefined(l.concrete(l.checker.GetTypeAtLocation(arguments[test.parameter]))) {
+	if test.parameter < len(arguments) &&
+		arguments[test.parameter].Kind != ast.KindSpreadElement &&
+		!l.censusHasUndefined(l.concrete(l.checker.GetTypeAtLocation(arguments[test.parameter]))) {
 		return overloadNodeTestErased // 1: the test is passed, and predicateArguments holds it to its claim.
 	}
 	instance := l.concrete(l.checker.GetReturnTypeOfSignature(resolved))
@@ -299,7 +331,9 @@ func (l *lowering) overloadNodeTestRoadOf(node *ast.Node, resolved *checker.Sign
 		return overloadNodeTestErased // 2: the instance narrows nothing the implementation's result doesn't hold.
 	}
 	// 3: a .a file never holds a hidden check (rulings.md:127), so there it's Refused.
-	if l.checkedAssertionSource(implementation) && l.checkedAssertionSource(overload) && l.overloadResultCheckable(instance, map[*checker.Type]bool{}) {
+	if l.checkedAssertionSource(implementation) &&
+		l.checkedAssertionSource(overload) &&
+		l.overloadResultCheckable(instance, map[*checker.Type]bool{}) {
 		return overloadNodeTestChecked
 	}
 	return overloadNodeTestRefused
@@ -316,7 +350,11 @@ func (l *lowering) overloadNodeTestCall(node *ast.Node, resolved *checker.Signat
 	if l.overloadNodeTestRoadOf(node, resolved) != overloadNodeTestRefused {
 		return nil
 	}
-	return &Refused{Where: l.program.Where(node), What: "a call to an overload whose result is honest only for a proven node test, made without one", Fix: "pass the node test that proves the result's type"}
+	return &Refused{
+		Where: l.program.Where(node),
+		What:  "a call to an overload whose result is honest only for a proven node test, made without one",
+		Fix:   "pass the node test that proves the result's type",
+	}
 }
 
 // overloadNodeTestChecked is whether node, a call resolved to resolved, is one whose result the node-test

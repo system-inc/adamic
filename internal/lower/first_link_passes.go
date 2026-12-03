@@ -51,9 +51,9 @@ type firstLinkMainRange struct {
 // relation budget is read after each of its runs, the first included, and once more before each run again,
 // and a pass that finds it spent is abandoned and never runs again (firstLinkBudgetSpent). The held stops
 // come here before the budget's baseline is read, so it isn't read for them.
-func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func() error) error {
+func (l *lowering) firstLinkPass(name string, rewrites bool, sourceError error, run func() error) error {
 	if !l.firstLinkTraps {
-		return err
+		return sourceError
 	}
 	// spent abandons the pass, its row made here, in firstLinkPass's own body, so the row carries the pass's
 	// name as every other row this pass makes does (firstlinkphases reads a phase only where it can).
@@ -61,7 +61,13 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 		if !l.firstLinkBudgetSpent() {
 			return false
 		}
-		row, _ := l.firstLinkRow(nil, errors.New("the checker's relation budget is spent: "+l.firstLinkOverflow), name, nil, nil)
+		row, _ := l.firstLinkRow(
+			nil,
+			errors.New("the checker's relation budget is spent: "+l.firstLinkOverflow),
+			name,
+			nil,
+			nil,
+		)
 		l.firstLinkRecord(row, nil)
 		l.firstLinkRewriteSkip(name, rewrites)
 		l.firstLinkJudgmentAbandon(name, rewrites, row)
@@ -74,9 +80,9 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 		if spent() {
 			return nil
 		}
-		stops, rerun := []error{err}, true
+		stops, rerun := []error{sourceError}, true
 		var gathered *firstLinkFindings
-		isGathered := errors.As(err, &gathered)
+		isGathered := errors.As(sourceError, &gathered)
 		if isGathered {
 			stops, rerun = gathered.stops, gathered.rerun
 		}
@@ -157,7 +163,7 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, err error, run func
 		if spent() {
 			return nil
 		}
-		err = run()
+		sourceError = run()
 	}
 }
 
@@ -252,9 +258,9 @@ func (l *lowering) firstLinkBudgetSpent() bool {
 	return l.firstLinkOverflow != ""
 }
 
-// firstLinkOverflowNow is RelationOverflow's text for the lowering's checker now, or a test's stand-in's: the lowering's
-// own firstLinkOverflowCheck, or relationOverflowStandIn for every lowering. It's the lowering's one read of the
-// relation budget, in a first link and in countTypeTargets' asks in any lowering (countTypeBudgetSpent).
+// firstLinkOverflowNow is RelationOverflow's text for the lowering's checker now, or a test's stand-in's: the
+// lowering's own firstLinkOverflowCheck, or relationOverflowStandIn for every lowering. It's the lowering's one read of
+// the relation budget, in a first link and in countTypeTargets' asks in any lowering (countTypeBudgetSpent).
 func (l *lowering) firstLinkOverflowNow() string {
 	if l.firstLinkOverflowCheck != nil {
 		return l.firstLinkOverflowCheck()
@@ -267,8 +273,8 @@ func (l *lowering) firstLinkOverflowNow() string {
 
 // relationOverflowStandIn, set only by tests, stands in for RelationOverflow in firstLinkOverflowNow for every lowering
 // the package makes while it's set, so a pin plants a budget spent partway through a whole lowering, which a lowering's
-// own firstLinkOverflowCheck, set once the lowering is made, can't (#wavembw). Tests that set it aren't parallel, and no
-// parallel test runs beside a sequential one. It's nil outside those tests.
+// own firstLinkOverflowCheck, set once the lowering is made, can't (#wavembw). Tests that set it aren't parallel, and
+// no parallel test runs beside a sequential one. It's nil outside those tests.
 var relationOverflowStandIn atomic.Pointer[func() string]
 
 // firstLinkRewriteSkip notes that a pass that rewrites the IR skipped its work past a stop.
@@ -290,7 +296,10 @@ func (l *lowering) firstLinkRepeatPassedOver(name, site, words string) {
 			return
 		}
 	}
-	l.result.TrapRepeatsPassedOver = append(l.result.TrapRepeatsPassedOver, ir.TrapRepeatPassedOver{Pass: name, Site: site, Words: words, Count: 1})
+	l.result.TrapRepeatsPassedOver = append(
+		l.result.TrapRepeatsPassedOver,
+		ir.TrapRepeatPassedOver{Pass: name, Site: site, Words: words, Count: 1},
+	)
 }
 
 // firstLinkJudgmentAbandon notes that a pass that only judges the IR gave up past row, its stop: a Gap, an
@@ -304,15 +313,18 @@ func (l *lowering) firstLinkJudgmentAbandon(name string, rewrites bool, row ir.T
 		why = "Echo"
 	}
 	l.firstLinkJudgmentAbandoned = true
-	l.result.TrapJudgmentsAbandoned = append(l.result.TrapJudgmentsAbandoned, ir.TrapJudgmentAbandoned{Pass: name, Site: row.Site, Why: why})
+	l.result.TrapJudgmentsAbandoned = append(
+		l.result.TrapJudgmentsAbandoned,
+		ir.TrapJudgmentAbandoned{Pass: name, Site: row.Site, Why: why},
+	)
 }
 
 // firstLinkPassUnit places a whole-program pass's stop, by its Where, in the unit it lies in. A unit
 // trapped already is placed too, so its stop is an Echo. A top-level statement whose IR can't be found
 // in Main can't be trapped there, so its stop is unplaced.
 func (l *lowering) firstLinkPassUnit(where string) *ast.Node {
-	modules, err := l.moduleOrder(l.entry)
-	if err != nil {
+	modules, moduleOrderError := l.moduleOrder(l.entry)
+	if moduleOrderError != nil {
 		return nil
 	}
 	for _, module := range modules {
@@ -412,16 +424,26 @@ func (l *lowering) firstLinkHeldStops() {
 			if l.firstLinkSkipsAt(firstLinkStopSite(stop)) {
 				continue
 			}
-			if err := l.firstLinkPass("unlowerable", false, stop, nil); err != nil && kept == nil {
-				kept = err
+			if firstLinkPassError := l.firstLinkPass(
+				"unlowerable",
+				false,
+				stop,
+				nil,
+			); firstLinkPassError != nil && kept == nil {
+				kept = firstLinkPassError
 			}
 		}
 		l.unlowerable = kept
 	}
 	var held []error
 	for _, failure := range l.asyncPayloadFailures {
-		if err := l.firstLinkPass("asyncPayloadFailures", false, failure, nil); err != nil {
-			held = append(held, err)
+		if firstLinkPassError := l.firstLinkPass(
+			"asyncPayloadFailures",
+			false,
+			failure,
+			nil,
+		); firstLinkPassError != nil {
+			held = append(held, firstLinkPassError)
 		}
 	}
 	l.asyncPayloadFailures = held

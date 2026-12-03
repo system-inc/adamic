@@ -28,14 +28,14 @@ func optionalReceiverAgrees(test *testing.T, fixture string) {
 			if backend == "wasi" && os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 				test.Skip("set ADAMIC_ORACLE_WASI=1 to run the WASI oracle")
 			}
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata", fixture))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata", fixture))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			want := onNode(test, path)
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			var got run
 			switch backend {

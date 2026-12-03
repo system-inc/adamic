@@ -38,14 +38,14 @@ func (l *lowering) firstLinkBody(index int, declaration *ast.Node, pending signe
 		return nil
 	}
 	from := len(l.result.Functions)
-	stub, trapped, err := l.firstLinkCatch("Body", declaration, func() error {
+	stub, trapped, firstLinkCatchError := l.firstLinkCatch("Body", declaration, func() error {
 		return l.lowerBody(index, declaration, pending.this, pending.defaults, pending.patterns)
 	})
 	l.firstLinkNoteHelpers(from, declaration)
 	if trapped {
 		l.firstLinkStubPlaced(declaration, stub)
 		l.result.Functions[index].Body = []ir.Statement{stub}
-		return err
+		return firstLinkCatchError
 	}
 	if stub, trappedSince := l.firstLinkTrappedAt(declaration); trappedSince {
 		l.result.Functions[index].Body = []ir.Statement{stub}
@@ -57,7 +57,7 @@ func (l *lowering) firstLinkBody(index int, declaration *ast.Node, pending signe
 			}
 		}
 	}
-	return err
+	return firstLinkCatchError
 }
 
 // firstLinkStubPlaced stubs, for a unit that just trapped, every function lowered so far from a declaration inside
@@ -86,9 +86,9 @@ func (l *lowering) firstLinkStubPlaced(unit *ast.Node, stub ir.Panic) {
 // firstLinkStatements lowers a module's top-level statements as statements does, each on its own, so a
 // statement that stops lowers as its trap and the statements before it still lower.
 func (l *lowering) firstLinkStatements(module *ast.SourceFile) ([]ir.Statement, error) {
-	lowered, err := l.nestedDeclarations(module.Statements.Nodes)
-	if err != nil {
-		return nil, err
+	lowered, nestedDeclarationsError := l.nestedDeclarations(module.Statements.Nodes)
+	if nestedDeclarationsError != nil {
+		return nil, nestedDeclarationsError
 	}
 	// lowerWithElementKey appends this module's body to Main as it stands, so each statement's IR starts
 	// where Main ends now, past what the statements before it lowered to (firstLinkMainAt).
@@ -97,9 +97,9 @@ func (l *lowering) firstLinkStatements(module *ast.SourceFile) ([]ir.Statement, 
 		l.firstLinkMain = map[*ast.Node]firstLinkMainRange{}
 	}
 	for _, node := range module.Statements.Nodes {
-		statements, err := l.firstLinkStatement(node)
-		if err != nil {
-			return nil, err
+		statements, firstLinkStatementError := l.firstLinkStatement(node)
+		if firstLinkStatementError != nil {
+			return nil, firstLinkStatementError
 		}
 		l.firstLinkMain[node] = firstLinkMainRange{start: ahead + len(lowered), length: len(statements)}
 		lowered = append(lowered, statements...)
@@ -118,24 +118,24 @@ func (l *lowering) firstLinkStatement(node *ast.Node) ([]ir.Statement, error) {
 	}
 	var statements []ir.Statement
 	from := len(l.result.Functions)
-	stub, trapped, err := l.firstLinkCatch("Statement", node, func() error {
-		var err error
-		statements, err = l.statement(node)
-		return err
+	stub, trapped, firstLinkCatchError := l.firstLinkCatch("Statement", node, func() error {
+		var statementError error
+		statements, statementError = l.statement(node)
+		return statementError
 	})
 	l.firstLinkNoteHelpers(from, node)
 	if trapped {
 		l.firstLinkStubPlaced(node, stub)
 		return []ir.Statement{stub}, nil
 	}
-	return statements, err
+	return statements, firstLinkCatchError
 }
 
 // firstLinkSignature writes the signature of a module function as declareModule does. When that stops, it
 // records the trap, makes the trap the function's body, and names the function in signatureTraps, so every
 // reference to it stops where it's met (signatureTrap) and declareModule never lowers its body.
 func (l *lowering) firstLinkSignature(index int, declaration *ast.Node) error {
-	stub, trapped, err := l.firstLinkCatch("Signature", declaration, func() error {
+	stub, trapped, firstLinkCatchError := l.firstLinkCatch("Signature", declaration, func() error {
 		return l.signature(index, declaration, -1)
 	})
 	if trapped {
@@ -146,7 +146,7 @@ func (l *lowering) firstLinkSignature(index int, declaration *ast.Node) error {
 		l.signatureTraps[l.symbol(declaration.Name())] = firstLinkMessage(l.traps[len(l.traps)-1])
 		l.result.Functions[index].Body = []ir.Statement{stub}
 	}
-	return err
+	return firstLinkCatchError
 }
 
 // firstLinkStatics makes a class's statics as declareModule does. When that stops, the class's statement
@@ -157,11 +157,11 @@ func (l *lowering) firstLinkStatics(statement *ast.Node) error {
 	if _, trapped := l.firstLinkTrappedAt(statement); trapped {
 		return nil
 	}
-	_, _, err := l.firstLinkCatch("Statics", statement, func() error {
-		_, err := l.staticInstance(statement)
-		return err
+	_, _, firstLinkCatchError := l.firstLinkCatch("Statics", statement, func() error {
+		_, staticInstanceError := l.staticInstance(statement)
+		return staticInstanceError
 	})
-	return err
+	return firstLinkCatchError
 }
 
 // signatureTrap is the NotYet a reference to a module function whose signature trapped stops with, so the
@@ -177,20 +177,24 @@ func (l *lowering) signatureTrap(node *ast.Node, symbol *ast.Symbol) error {
 // firstLinkCatch runs one step of a unit's lowering. When it stops, by a NotYet, a Refused, any other error
 // or a Go panic, it records the row with phase, traps unit, and returns its stub. A context's cancellation
 // or deadline is returned, as main would return it.
-func (l *lowering) firstLinkCatch(phase string, unit *ast.Node, run func() error) (stub ir.Panic, trapped bool, err error) {
+func (l *lowering) firstLinkCatch(
+	phase string,
+	unit *ast.Node,
+	run func() error,
+) (stub ir.Panic, trapped bool, firstLinkCatchError error) {
 	// The lowering puts these back when it returns an error, but not when it panics.
 	outer, outerThis, outerIndex, outerClosures := l.function, l.this, l.functionIndex, l.closures
 	defer func() {
 		recovered := recover()
-		if recovered == nil && err == nil {
+		if recovered == nil && firstLinkCatchError == nil {
 			return
 		}
-		row, stopped := l.firstLinkRow(recovered, err, phase, unit, unit)
+		row, stopped := l.firstLinkRow(recovered, firstLinkCatchError, phase, unit, unit)
 		if !stopped {
 			return
 		}
 		l.function, l.this, l.functionIndex, l.closures = outer, outerThis, outerIndex, outerClosures
-		stub, trapped, err = l.firstLinkRecord(row, unit), true, nil
+		stub, trapped, firstLinkCatchError = l.firstLinkRecord(row, unit), true, nil
 	}()
 	return ir.Panic{}, false, run()
 }
@@ -200,8 +204,11 @@ func (l *lowering) firstLinkCatch(phase string, unit *ast.Node, run func() error
 // among them, is a stop of kind "Error" in a first-link lowering, a wall the run names rather than one that
 // ends it. A panic or such an error carries no site of its own, so it's at site. A context's cancellation or
 // deadline is no stop, and no row, so the caller returns it.
-func (l *lowering) firstLinkRow(recovered any, err error, phase string, site, unit *ast.Node) (ir.Trap, bool) {
-	row := ir.Trap{Phase: phase, Suspect: l.firstLinkSuspect || l.firstLinkRewriteSkipped || l.firstLinkJudgmentAbandoned || l.firstLinkRepeatPassed}
+func (l *lowering) firstLinkRow(recovered any, sourceError error, phase string, site, unit *ast.Node) (ir.Trap, bool) {
+	row := ir.Trap{Phase: phase, Suspect: l.firstLinkSuspect ||
+		l.firstLinkRewriteSkipped ||
+		l.firstLinkJudgmentAbandoned ||
+		l.firstLinkRepeatPassed}
 	var notYet *NotYet
 	var refused *Refused
 	switch {
@@ -210,14 +217,16 @@ func (l *lowering) firstLinkRow(recovered any, err error, phase string, site, un
 		if site != nil {
 			row.Site = l.program.Where(site)
 		}
-	case errors.As(err, &notYet):
+	case errors.As(sourceError, &notYet):
 		row.Kind, row.Reason, row.Site = "NotYet", notYet.What, notYet.Where
-	case errors.As(err, &refused):
+	case errors.As(sourceError, &refused):
 		row.Kind, row.Reason, row.Fix, row.Site = "Refused", refused.What, refused.Fix, refused.Where
-	case err == nil || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded):
+	case sourceError == nil ||
+		errors.Is(sourceError, context.Canceled) ||
+		errors.Is(sourceError, context.DeadlineExceeded):
 		return ir.Trap{}, false
 	default:
-		row.Kind, row.Reason = "Error", err.Error()
+		row.Kind, row.Reason = "Error", sourceError.Error()
 		if site != nil {
 			row.Site = l.program.Where(site)
 		}

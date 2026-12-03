@@ -150,12 +150,17 @@ func TestNeverReadAcrossAWriteIsNotYet(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
-			if want := neverReadWhere(test, probe.source, probe.read); !errors.As(err, &notYet) ||
+			if want := neverReadWhere(test, probe.source, probe.read); !errors.As(lowerSourceAsError, &notYet) ||
 				!strings.HasSuffix(notYet.Where, want) ||
 				(probe.what != "" && notYet.What != probe.what) {
-				test.Fatalf("got %v, want a not yet at %s with words %q when specified", err, want, probe.what)
+				test.Fatalf(
+					"got %v, want a not yet at %s with words %q when specified",
+					lowerSourceAsError,
+					want,
+					probe.what,
+				)
 			}
 		})
 	}
@@ -188,9 +193,9 @@ func TestNeverReadWithNothingBetweenTraps(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(test, probe.source, ".ts")
-			if err != nil {
-				test.Fatalf("want it to lower, got %v", err)
+			program, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatalf("want it to lower, got %v", lowerSourceAsError)
 			}
 			if !neverReadTraps(program) {
 				test.Fatal("want the never read trapped, and no never_read function panics")
@@ -236,15 +241,15 @@ func TestNeverReadTscShapesStopAtTheCondition(test *testing.T) {
 		for _, extension := range []string{".ts", ".a"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				var notYet *NotYet
 				if want := strings.Replace(
 					neverReadWhere(test, probe.source, probe.read),
 					"main.ts",
 					"main"+extension,
 					1,
-				); !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, want) {
-					test.Fatalf("got %v, want a not yet at %s", err, want)
+				); !errors.As(lowerSourceAsError, &notYet) || !strings.HasSuffix(notYet.Where, want) {
+					test.Fatalf("got %v, want a not yet at %s", lowerSourceAsError, want)
 				}
 			})
 		}
@@ -322,15 +327,17 @@ func TestNeverReadOwnFunctionEdges(test *testing.T) {
 		for _, extension := range []string{".ts", ".a"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				var notYet *NotYet
 				if want := strings.Replace(
 					neverReadWhere(test, probe.source, probe.read),
 					"main.ts",
 					"main"+extension,
 					1,
-				); !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, want) || notYet.What != probe.what {
-					test.Fatalf("got %v, want a not yet at %s saying %q", err, want, probe.what)
+				); !errors.As(lowerSourceAsError, &notYet) ||
+					!strings.HasSuffix(notYet.Where, want) ||
+					notYet.What != probe.what {
+					test.Fatalf("got %v, want a not yet at %s saying %q", lowerSourceAsError, want, probe.what)
 				}
 			})
 		}
@@ -345,9 +352,9 @@ func TestNeverReadOwnFunctionEdges(test *testing.T) {
 		for _, extension := range []string{".ts", ".a"} {
 			test.Run(control.name+extension, func(test *testing.T) {
 				test.Parallel()
-				program, err := lowerSourceAs(test, control.source, extension)
-				if err != nil {
-					test.Fatalf("want it to lower, got %v", err)
+				program, lowerSourceAsError := lowerSourceAs(test, control.source, extension)
+				if lowerSourceAsError != nil {
+					test.Fatalf("want it to lower, got %v", lowerSourceAsError)
 				}
 				if neverReadTraps(program) != control.traps {
 					test.Fatalf("trapped %v, want %v", neverReadTraps(program), control.traps)
@@ -386,15 +393,15 @@ func TestNeverReadOwnFunctionPremises(test *testing.T) {
 		for _, extension := range []string{".ts", ".a"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				var refused *Refused
 				if want := strings.Replace(
 					neverReadWhere(test, probe.source, probe.at),
 					"main.ts",
 					"main"+extension,
 					1,
-				); !errors.As(err, &refused) || !strings.HasSuffix(refused.Where, want) {
-					test.Fatalf("got %v, want a refusal at %s", err, want)
+				); !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(refused.Where, want) {
+					test.Fatalf("got %v, want a refusal at %s", lowerSourceAsError, want)
 				}
 			})
 		}
@@ -403,16 +410,16 @@ func TestNeverReadOwnFunctionPremises(test *testing.T) {
 		{"getter", "../oracle/testdata/never_read/getter.ts", "never_read"},
 		{"open_enum", "../oracle/testdata/never_read/enum_in_range.ts", "enum_never"},
 	} {
-		source, err := os.ReadFile(probe.path)
-		if err != nil {
-			test.Fatal(err)
+		source, readError := os.ReadFile(probe.path)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		for _, extension := range []string{".ts", ".a"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				program, err := lowerSourceAs(test, string(source), extension)
-				if err != nil {
-					test.Fatalf("want it to lower, got %v", err)
+				program, lowerSourceAsError := lowerSourceAs(test, string(source), extension)
+				if lowerSourceAsError != nil {
+					test.Fatalf("want it to lower, got %v", lowerSourceAsError)
 				}
 				traps := map[string]bool{}
 				for _, function := range program.Functions {

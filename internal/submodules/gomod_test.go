@@ -145,9 +145,9 @@ func TestGoModReplacementsReadEveryShapeGoAccepts(test *testing.T) {
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			got, err := GoModReplacements([]byte(testCase.content))
-			if err != nil {
-				test.Fatalf("GoModReplacements: %v\n%s", err, testCase.content)
+			got, goModReplacementsError := GoModReplacements([]byte(testCase.content))
+			if goModReplacementsError != nil {
+				test.Fatalf("GoModReplacements: %v\n%s", goModReplacementsError, testCase.content)
 			}
 			if !slices.Equal(got, testCase.want) {
 				test.Fatalf("GoModReplacements reads %+v, want %+v, of\n%s", got, testCase.want, testCase.content)
@@ -181,17 +181,17 @@ func TestReplacementDirectoryFindsTheShimInBothLayouts(test *testing.T) {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			name := filepath.Join(test.TempDir(), "go.mod")
-			if err := os.WriteFile(name, []byte(testCase.content), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(name, []byte(testCase.content), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
-			replacements, err := ReadGoModReplacements(name)
-			if err != nil {
-				test.Fatal(err)
+			replacements, readGoModReplacementsError := ReadGoModReplacements(name)
+			if readGoModReplacementsError != nil {
+				test.Fatal(readGoModReplacementsError)
 			}
 			for module, want := range testCase.want {
-				got, err := ReplacementDirectory(replacements, module)
-				if err != nil {
-					test.Fatalf("ReplacementDirectory(%s): %v", module, err)
+				got, replacementDirectoryError := ReplacementDirectory(replacements, module)
+				if replacementDirectoryError != nil {
+					test.Fatalf("ReplacementDirectory(%s): %v", module, replacementDirectoryError)
 				}
 				if got != want {
 					test.Errorf("ReplacementDirectory(%s) is %q, want %q", module, got, want)
@@ -207,10 +207,10 @@ func TestReplacementDirectoryFindsTheShimInBothLayouts(test *testing.T) {
 // shim's parent found by its parser); the first of two versions kept (no refusal).
 func TestReplacementDirectoryRefusesWhatNamesNoOneDirectory(test *testing.T) {
 	test.Parallel()
-	replacements, err := GoModReplacements([]byte(goModToday +
+	replacements, goModReplacementsError := GoModReplacements([]byte(goModToday +
 		"\nreplace example.com/twice => ../twice\nreplace example.com/twice v1.0.0 => ../twice-one\nreplace example.com/fork => example.com/forked v1.2.3\n"))
-	if err != nil {
-		test.Fatal(err)
+	if goModReplacementsError != nil {
+		test.Fatal(goModReplacementsError)
 	}
 	for _, testCase := range []struct{ module, says string }{
 		{
@@ -220,32 +220,41 @@ func TestReplacementDirectoryRefusesWhatNamesNoOneDirectory(test *testing.T) {
 		{"example.com/twice", "example.com/twice is replaced 2 times, by version"},
 		{"example.com/fork", "replaced by the module example.com/forked v1.2.3, not a directory"},
 	} {
-		got, err := ReplacementDirectory(replacements, testCase.module)
-		if err == nil {
+		got, replacementDirectoryError := ReplacementDirectory(replacements, testCase.module)
+		if replacementDirectoryError == nil {
 			test.Fatalf("ReplacementDirectory(%s) is %q, want a refusal", testCase.module, got)
 		}
-		if !strings.Contains(err.Error(), testCase.says) {
+		if !strings.Contains(replacementDirectoryError.Error(), testCase.says) {
 			test.Errorf(
 				"ReplacementDirectory(%s) refuses with %q, which doesn't say %q",
 				testCase.module,
-				err,
+				replacementDirectoryError,
 				testCase.says,
 			)
 		}
 	}
-	if _, err := ReplacementDirectory(
+	if _, replacementDirectoryError := ReplacementDirectory(
 		nil,
 		"example.com/a",
-	); err == nil || !strings.Contains(err.Error(), "the go.mod has none") {
-		test.Errorf("a lookup in a go.mod with no replace says %v, want that it has none", err)
+	); replacementDirectoryError == nil || !strings.Contains(replacementDirectoryError.Error(), "the go.mod has none") {
+		test.Errorf("a lookup in a go.mod with no replace says %v, want that it has none", replacementDirectoryError)
 	}
 	name := filepath.Join(test.TempDir(), "go.mod")
-	if err := os.WriteFile(name, []byte(goModHead+"\nreplace example.com/a => ../a extra words\n"), 0o644); err != nil {
-		test.Fatal(err)
-	}
-	if got, err := ReadGoModReplacements(
+	if writeError := os.WriteFile(
 		name,
-	); err == nil || !strings.Contains(err.Error(), name+": line 5: a replace go doesn't read") {
-		test.Errorf("an unreadable replace reads %+v, %v, want a refusal naming the file and line 5", got, err)
+		[]byte(goModHead+"\nreplace example.com/a => ../a extra words\n"),
+		0o644,
+	); writeError != nil {
+		test.Fatal(writeError)
+	}
+	if got, readGoModReplacementsError := ReadGoModReplacements(
+		name,
+	); readGoModReplacementsError == nil ||
+		!strings.Contains(readGoModReplacementsError.Error(), name+": line 5: a replace go doesn't read") {
+		test.Errorf(
+			"an unreadable replace reads %+v, %v, want a refusal naming the file and line 5",
+			got,
+			readGoModReplacementsError,
+		)
 	}
 }

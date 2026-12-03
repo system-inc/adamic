@@ -55,19 +55,19 @@ func TestNestedIterableCalleeLowers(test *testing.T) {
 	for _, name := range nestedCalleeFixtures {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			loaded, err := load.Load([]string{"../oracle/testdata/generators/" + name})
-			if err != nil {
-				test.Fatalf("Load: %v", err)
+			loaded, loadError := load.Load([]string{"../oracle/testdata/generators/" + name})
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
-			program, err := Lower(context.Background(), loaded)
-			if err != nil {
-				test.Fatal(err)
+			program, lowerError := Lower(context.Background(), loaded)
+			if lowerError != nil {
+				test.Fatal(lowerError)
 			}
 			if handed := nestedCalleeHandings(program); handed == 0 {
 				test.Error("no generator handed to a nested callee through a CallClosure")
 			}
-			if err := checkGeneratorRoads(program); err != nil {
-				test.Errorf("the lowered program's roads: %v", err)
+			if checkGeneratorRoadsError := checkGeneratorRoads(program); checkGeneratorRoadsError != nil {
+				test.Errorf("the lowered program's roads: %v", checkGeneratorRoadsError)
 			}
 		})
 	}
@@ -105,9 +105,9 @@ func TestNestedIterableCalleeLowers(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSource(test, probe.source)
-			if err != nil {
-				test.Fatalf("want it to lower, got %v", err)
+			program, lowerSourceError := lowerSource(test, probe.source)
+			if lowerSourceError != nil {
+				test.Fatalf("want it to lower, got %v", lowerSourceError)
 			}
 			if handed := nestedCalleeHandings(program); handed == 0 {
 				test.Error("no generator handed to a nested callee through a CallClosure")
@@ -188,10 +188,10 @@ func TestNestedIterableCalleeRoadsAreNotYet(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
+			_, lowerSourceError := lowerSource(test, probe.source)
 			var gap *NotYet
-			if !errors.As(err, &gap) || !strings.Contains(gap.What, probe.reason) {
-				test.Fatalf("got %v, want a NotYet saying %q", err, probe.reason)
+			if !errors.As(lowerSourceError, &gap) || !strings.Contains(gap.What, probe.reason) {
+				test.Fatalf("got %v, want a NotYet saying %q", lowerSourceError, probe.reason)
 			}
 		})
 	}
@@ -244,9 +244,9 @@ func TestNestedIterableCalleeIsExactlyOneBody(test *testing.T) {
 				_, one = iterableCallTarget(program, row.call)
 				return one, nil
 			}
-			one, err := answer()
-			if err != nil || one != row.one {
-				test.Fatalf("one body %t (%v), want %t", one, err, row.one)
+			one, answerError := answer()
+			if answerError != nil || one != row.one {
+				test.Fatalf("one body %t (%v), want %t", one, answerError, row.one)
 			}
 		})
 	}
@@ -261,7 +261,7 @@ func TestNestedIterableCalleeIsExactlyOneBody(test *testing.T) {
 // read by the shared graph, and the shared rows go red.
 func TestOnlyCalledDirectlyIsTheViewProofsAlone(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSource(test, `function host(seed: number): number {
+	program, lowerSourceError := lowerSource(test, `function host(seed: number): number {
 	function inc(n: number): number {
 		return n + seed;
 	}
@@ -279,8 +279,8 @@ func TestOnlyCalledDirectlyIsTheViewProofsAlone(test *testing.T) {
 }
 console.log(String(host(1)));
 `)
-	if err != nil {
-		test.Fatal(err)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	named := map[string]int{}
 	for index, function := range program.Functions {

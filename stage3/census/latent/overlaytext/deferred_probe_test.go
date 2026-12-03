@@ -14,13 +14,13 @@ import (
 // ordinary-package guard keeps its isolation boundary and overlay wiring live.
 func TestLatentDeferredProbeSnapshotBoundaryHcxsh1k(test *testing.T) {
 	test.Parallel()
-	source, err := os.ReadFile("../lower.go.txt")
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile("../lower.go.txt")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	file, err := parser.ParseFile(token.NewFileSet(), "lower.go.txt", source, 0)
-	if err != nil {
-		test.Fatal(err)
+	file, parseFileError := parser.ParseFile(token.NewFileSet(), "lower.go.txt", source, 0)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
 	probes, snapshots, resets := 0, 0, 0
 	for _, declaration := range file.Decls {
@@ -67,9 +67,9 @@ func TestLatentDeferredProbeSnapshotBoundaryHcxsh1k(test *testing.T) {
 			resets,
 		)
 	}
-	script, err := os.ReadFile("../make_overlay.py")
-	if err != nil {
-		test.Fatal(err)
+	script, readError := os.ReadFile("../make_overlay.py")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if strings.Count(string(script), "(territory / 'deferred_probe_test.go.txt').read_text()") != 1 {
 		test.Fatal("compiled predicate-registration guard is absent from the overlay")

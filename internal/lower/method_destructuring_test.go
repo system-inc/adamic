@@ -33,7 +33,7 @@ func TestMethodDestructuringFix(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				want := "main" +
 					extension +
 					probe.where +
@@ -45,8 +45,8 @@ func TestMethodDestructuringFix(test *testing.T) {
 					probe.member +
 					": (...) => T) instead of a method"
 				var refused *Refused
-				if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-					test.Fatalf("got %v, want the complete refusal ending %q", err, want)
+				if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+					test.Fatalf("got %v, want the complete refusal ending %q", lowerSourceAsError, want)
 				}
 			})
 		}
@@ -100,11 +100,14 @@ func TestThisReadingMethodInFunctionPropertyDoesNotLower(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				var refused *Refused
 				var later *NotYet
-				if !errors.As(err, &refused) && !errors.As(err, &later) {
-					test.Fatalf("this-reading method behind a function-typed property must stop, got %v", err)
+				if !errors.As(lowerSourceAsError, &refused) && !errors.As(lowerSourceAsError, &later) {
+					test.Fatalf(
+						"this-reading method behind a function-typed property must stop, got %v",
+						lowerSourceAsError,
+					)
 				}
 			})
 		}
@@ -134,16 +137,18 @@ func TestMethodDestructuringProviderRefusals(test *testing.T) {
 		test.Run(pin.file, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join("..", "oracle", "testdata", "method_destructuring", pin.file+".ts")
-			source, err := os.ReadFile(path)
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile(path)
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			_, err = lowerSourceAs(test, string(source), ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, string(source), ".ts")
 			if pin.member == "" {
 				var gap *NotYet
 				want := "Object.assign on a shape not proven by a plain literal or its const binding"
-				if !errors.As(err, &gap) || gap.What != want || !strings.HasSuffix(gap.Where, "main.ts"+pin.location) {
-					test.Fatalf("got %v, want %q at %s", err, want, pin.location)
+				if !errors.As(lowerSourceAsError, &gap) ||
+					gap.What != want ||
+					!strings.HasSuffix(gap.Where, "main.ts"+pin.location) {
+					test.Fatalf("got %v, want %q at %s", lowerSourceAsError, want, pin.location)
 				}
 				return
 			}
@@ -155,11 +160,11 @@ func TestMethodDestructuringProviderRefusals(test *testing.T) {
 				" reads this, declare it as a function-typed property (" +
 				pin.member +
 				": (...) => T) instead of a method"
-			if !errors.As(err, &refused) || refused.What != "a method in object destructuring" ||
+			if !errors.As(lowerSourceAsError, &refused) || refused.What != "a method in object destructuring" ||
 				refused.Fix != wantFix || !strings.HasSuffix(refused.Where, "main.ts"+pin.location) {
 				test.Fatalf(
 					"got %v, want the method refusal for %s at %s with fix %q",
-					err,
+					lowerSourceAsError,
 					pin.member,
 					pin.location,
 					wantFix,
@@ -213,12 +218,12 @@ call(m, a);`)
 func methodProofForTest(test *testing.T, source string) (*destructuredMethodProof, *ast.SourceFile) {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "main.ts")
-	if err := os.WriteFile(path, []byte(source), 0644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	entry := program.Files()[0]
 	checker, release := program.Checker(context.Background(), entry)

@@ -61,9 +61,9 @@ func countSampled(key string) bool {
 // countsShared is what every row's digest reads besides the row's own: the harness (countproducts.Harness), the
 // runtime's sources and the counted build's flags, none of them spelled by the machine.
 var countsShared = sync.OnceValues(func() (string, error) {
-	runtime, err := native_runtime.RuntimeSourceDigest()
-	if err != nil {
-		return "", err
+	runtime, runtimeSourceDigestError := native_runtime.RuntimeSourceDigest()
+	if runtimeSourceDigestError != nil {
+		return "", runtimeSourceDigestError
 	}
 	return cacheKey(
 		countproducts.Harness,
@@ -77,9 +77,9 @@ var countsShared = sync.OnceValues(func() (string, error) {
 // path is a temporary directory, so the source file's path becomes <source> and the repository's becomes <repository>.
 func countPortable(test *testing.T, source string, absolute string) string {
 	test.Helper()
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	if absolute != "" {
 		source = strings.ReplaceAll(source, absolute, "<source>")
@@ -94,37 +94,37 @@ func countPortable(test *testing.T, source string, absolute string) string {
 var countInputs = sync.OnceValues(func() (string, error) {
 	parts := []string{"count-inputs-v1"}
 	for _, name := range []string{"reading", "walking"} {
-		err := filepath.WalkDir(filepath.Join(
+		walkError := filepath.WalkDir(filepath.Join(
 			repository,
 			"internal",
 			"oracle",
 			"testdata",
 			name,
-		), func(path string, entry os.DirEntry, err error) error {
-			if err != nil {
-				return err
+		), func(path string, entry os.DirEntry, pathError error) error {
+			if pathError != nil {
+				return pathError
 			}
-			relative, err := filepath.Rel(repository, path)
-			if err != nil {
-				return err
+			relative, relativePathError := filepath.Rel(repository, path)
+			if relativePathError != nil {
+				return relativePathError
 			}
-			info, err := os.Lstat(path)
-			if err != nil {
-				return err
+			info, statError := os.Lstat(path)
+			if statError != nil {
+				return statError
 			}
 			switch {
 			case info.Mode()&os.ModeSymlink != 0:
-				target, err := os.Readlink(path)
-				if err != nil {
-					return err
+				target, readLinkError := os.Readlink(path)
+				if readLinkError != nil {
+					return readLinkError
 				}
 				parts = append(parts, "link "+filepath.ToSlash(relative)+" "+target)
 			case info.IsDir():
 				parts = append(parts, "directory "+filepath.ToSlash(relative))
 			default:
-				contents, err := os.ReadFile(path)
-				if err != nil {
-					return err
+				contents, readError := os.ReadFile(path)
+				if readError != nil {
+					return readError
 				}
 				parts = append(parts, fmt.Sprintf(
 					"file %s executable %v %x",
@@ -135,8 +135,8 @@ var countInputs = sync.OnceValues(func() (string, error) {
 			}
 			return nil
 		})
-		if err != nil {
-			return "", err
+		if walkError != nil {
+			return "", walkError
 		}
 	}
 	return cacheKey(parts...), nil
@@ -145,9 +145,9 @@ var countInputs = sync.OnceValues(func() (string, error) {
 // countDigest is the digest of the row keyed key that runs runs, as its last column holds it.
 func countDigest(test *testing.T, key string, runs string) string {
 	test.Helper()
-	shared, err := countsShared()
-	if err != nil {
-		test.Fatal(err)
+	shared, countsSharedError := countsShared()
+	if countsSharedError != nil {
+		test.Fatal(countsSharedError)
 	}
 	return cacheKey(shared, key, runs)[:16]
 }
@@ -187,25 +187,25 @@ func counted(
 	writes bool,
 ) (string, func() string) {
 	test.Helper()
-	absolute, err := filepath.Abs(filepath.Join(repository, path))
-	if err != nil {
-		test.Fatal(err)
+	absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	// Name sources before lowering: a diagnostic string's encoded length also
 	// carries its path, so replacing paths in the emitted C is too late.
-	loaded, err := load.LoadDisplayed([]string{absolute}, func(name string) string {
+	loaded, loadDisplayedError := load.LoadDisplayed([]string{absolute}, func(name string) string {
 		if name == absolute {
 			// The extension selects the checked TypeScript assertion frontend.
 			return "<source>" + filepath.Ext(name)
 		}
 		return countPortable(test, name, "")
 	})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	if loadDisplayedError != nil {
+		test.Fatalf("Load: %v", loadDisplayedError)
 	}
-	program, err := lower.Lower(context.Background(), loaded)
-	if err != nil {
-		test.Fatalf("Lower: %v", err)
+	program, lowerError := lower.Lower(context.Background(), loaded)
+	if lowerError != nil {
+		test.Fatalf("Lower: %v", lowerError)
 	}
 	source := native.C(program)
 	runs := fmt.Sprintf(
@@ -217,9 +217,9 @@ func counted(
 		countPortable(test, source, absolute),
 	)
 	if input {
-		inputs, err := countInputs()
-		if err != nil {
-			test.Fatal(err)
+		inputs, countInputsError := countInputs()
+		if countInputsError != nil {
+			test.Fatal(countInputsError)
 		}
 		runs = "inputs " + inputs + "\n" + runs
 	}
@@ -247,9 +247,9 @@ func countedRow(
 	if !input {
 		return countproducts.Row{Key: path, C: source, Run: countproducts.Plain, ParallelMap: emitsParallelMap(source)}
 	}
-	inputs, err := countInputs()
-	if err != nil {
-		test.Fatal(err)
+	inputs, countInputsError := countInputs()
+	if countInputsError != nil {
+		test.Fatal(countInputsError)
 	}
 	return countproducts.Row{
 		Key:        path,
@@ -320,21 +320,25 @@ func countedRun(
 // runtimeproducts' supplier (native_runtime.RuntimeLibraryForSource).
 func countMeasuredHere(test *testing.T, row countproducts.Row) string {
 	test.Helper()
-	compiler, err := toolchain.Path(native_runtime.CompilerName(native_runtime.Options{Count: true}))
-	if err != nil {
-		test.Fatal(err)
+	compiler, pathError := toolchain.Path(native_runtime.CompilerName(native_runtime.Options{Count: true}))
+	if pathError != nil {
+		test.Fatal(pathError)
 	}
-	library, err := native_runtime.RuntimeLibraryForSource("", row.C, native_runtime.Options{Count: true})
-	if err != nil {
-		test.Fatal(err)
+	library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(
+		"",
+		row.C,
+		native_runtime.Options{Count: true},
+	)
+	if runtimeLibraryForSourceError != nil {
+		test.Fatal(runtimeLibraryForSourceError)
 	}
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	measured, err := countproducts.Measure(row, compiler, root, filepath.Dir(library))
-	if err != nil {
-		test.Fatal(err)
+	measured, measureError := countproducts.Measure(row, compiler, root, filepath.Dir(library))
+	if measureError != nil {
+		test.Fatal(measureError)
 	}
 	return measured
 }
@@ -419,13 +423,13 @@ func countMeasurements(test *testing.T, shard int) map[string]string {
 	}
 	measured := map[string]string{}
 	if len(rows) > 0 {
-		root, err := filepath.Abs(repository)
-		if err != nil {
-			test.Fatal(err)
+		root, absolutePathError := filepath.Abs(repository)
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		encoded, sets, err := countproducts.Rows(rows, root)
-		if err != nil {
-			test.Fatal(err)
+		encoded, sets, rowsError := countproducts.Rows(rows, root)
+		if rowsError != nil {
+			test.Fatal(rowsError)
 		}
 		file := countRowsFile(test, shard, encoded)
 		archives := make([]string, len(sets))
@@ -453,9 +457,9 @@ func countInShard(key string, shard int) bool {
 func TestACountRowsChangeMovesExactlyItsShard(test *testing.T) {
 	test.Parallel()
 	keys := countKeys()
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	files := func(changed string) [countProductShards][]byte {
 		test.Helper()
@@ -475,9 +479,9 @@ func TestACountRowsChangeMovesExactlyItsShard(test *testing.T) {
 			if len(rows) == 0 {
 				continue
 			}
-			file, _, err := countproducts.Rows(rows, root)
-			if err != nil {
-				test.Fatal(err)
+			file, _, rowsError := countproducts.Rows(rows, root)
+			if rowsError != nil {
+				test.Fatal(rowsError)
 			}
 			encoded[shard] = file
 		}
@@ -534,9 +538,13 @@ func countArchive(test *testing.T, set []string) string {
 	for _, feature := range set {
 		fmt.Fprintf(&source, "#define %s 1\n", feature)
 	}
-	library, err := native_runtime.RuntimeLibraryForSource("", source.String(), native_runtime.Options{Count: true})
-	if err != nil {
-		test.Fatal(err)
+	library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(
+		"",
+		source.String(),
+		native_runtime.Options{Count: true},
+	)
+	if runtimeLibraryForSourceError != nil {
+		test.Fatal(runtimeLibraryForSourceError)
 	}
 	return filepath.Dir(library)
 }
@@ -555,9 +563,9 @@ type keptCount struct {
 // the row runs into the key.
 func countKeptMeasurements(test *testing.T, shard int, kept []keptCount) map[string]string {
 	test.Helper()
-	compiler, err := toolchain.Path("clang")
-	if err != nil {
-		test.Fatal(err)
+	compiler, pathError := toolchain.Path("clang")
+	if pathError != nil {
+		test.Fatal(pathError)
 	}
 	inputs := buildcache.Inputs{
 		Name:      "count-measurements kept",
@@ -579,9 +587,9 @@ func countKeptMeasurements(test *testing.T, shard int, kept []keptCount) map[str
 // countMeasurementsIn is the rows a product's rows.tsv holds, by key: a line each, its key, a tab and its row.
 func countMeasurementsIn(test *testing.T, directory string) map[string]string {
 	test.Helper()
-	contents, err := os.ReadFile(filepath.Join(directory, "rows.tsv"))
-	if err != nil {
-		test.Fatal(err)
+	contents, readError := os.ReadFile(filepath.Join(directory, "rows.tsv"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	measured := map[string]string{}
 	for _, line := range strings.Split(strings.TrimSuffix(string(contents), "\n"), "\n") {
@@ -710,9 +718,9 @@ func TestACountRowsFileIsTheSameBytesTwice(test *testing.T) {
 	for _, each := range countCases() {
 		cases[each.key] = each
 	}
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	readied := func(order []string) []byte {
 		test.Helper()
@@ -729,9 +737,9 @@ func TestACountRowsFileIsTheSameBytesTwice(test *testing.T) {
 			}
 			rows = append(rows, row.(countproducts.Row))
 		}
-		encoded, _, err := countproducts.Rows(rows, root)
-		if err != nil {
-			test.Fatal(err)
+		encoded, _, rowsError := countproducts.Rows(rows, root)
+		if rowsError != nil {
+			test.Fatal(rowsError)
 		}
 		return encoded
 	}
@@ -775,9 +783,9 @@ func runCountsShard(test *testing.T, shard int) {
 				measuredCounts.Store(each.key, measure())
 				return
 			}
-			recorded, err := recordedCounts()
-			if err != nil {
-				test.Fatalf("%v: record the counts with -update-counts", err)
+			recorded, recordedCountsError := recordedCounts()
+			if recordedCountsError != nil {
+				test.Fatalf("%v: record the counts with -update-counts", recordedCountsError)
 			}
 			want := recorded[each.key]
 			if probing && each.key == planted {
@@ -850,12 +858,12 @@ func TestCountsAreRecordedTable(test *testing.T) {
 		}
 		return
 	}
-	keys, err := predicateCountKeys()
-	if err != nil {
-		test.Fatal(err)
+	keys, predicateCountKeysError := predicateCountKeys()
+	if predicateCountKeysError != nil {
+		test.Fatal(predicateCountKeysError)
 	}
-	if _, err := readCountRows(countsDirectory, "predicates", keys); err != nil {
-		test.Fatal(err)
+	if _, readCountRowsError := readCountRows(countsDirectory, "predicates", keys); readCountRowsError != nil {
+		test.Fatal(readCountRowsError)
 	}
 }
 
@@ -869,9 +877,9 @@ func writeCounts() error {
 			rows[key] = row.(string)
 			measured++
 		} else {
-			row, err := readCountRow(countsDirectory, "runtime", key)
-			if err != nil {
-				return err
+			row, readCountRowError := readCountRow(countsDirectory, "runtime", key)
+			if readCountRowError != nil {
+				return readCountRowError
 			}
 			rows[key] = row
 		}
@@ -881,18 +889,18 @@ func writeCounts() error {
 			"-update-counts measured no runtime record: select the shards with -run TestCountsAreRecorded, unanchored",
 		)
 	}
-	keys, err := predicateCountKeys()
-	if err != nil {
-		return err
+	keys, predicateCountKeysError := predicateCountKeys()
+	if predicateCountKeysError != nil {
+		return predicateCountKeysError
 	}
 	predicates := map[string]string{}
 	for _, key := range keys {
 		if row, ok := measuredPredicateCounts.Load(key); ok {
 			predicates[key] = row.(string)
 		} else {
-			row, err := readCountRow(countsDirectory, "predicates", key)
-			if err != nil {
-				return err
+			row, readCountRowError := readCountRow(countsDirectory, "predicates", key)
+			if readCountRowError != nil {
+				return readCountRowError
 			}
 			predicates[key] = row
 		}

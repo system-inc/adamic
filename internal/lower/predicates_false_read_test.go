@@ -129,12 +129,12 @@ function some<T>(array: readonly T[] | undefined, predicate?: (value: T) => bool
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "uses.ts")
-			if err := os.WriteFile(path, []byte(prefix+probe.body), 0644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(prefix+probe.body), 0644); writeError != nil {
+				test.Fatal(writeError)
 			}
-			program, err := load.Load([]string{path})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)

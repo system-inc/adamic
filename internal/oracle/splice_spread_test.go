@@ -24,9 +24,9 @@ import (
 func TestSpliceSpread(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/splice_spread"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -36,27 +36,27 @@ func TestSpliceSpread(test *testing.T) {
 		programs++
 		test.Run(entry.Name(), func(test *testing.T) {
 			test.Parallel()
-			absolute, err := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
-			if err != nil {
-				test.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
 				test.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
 			}
-			program, err := lowered(test, absolute)
+			program, loweredError := lowered(test, absolute)
 			if entry.Name() == "stop_representation.ts" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || !strings.Contains(
-					err.Error(),
+				if !errors.As(loweredError, &notYet) || !strings.Contains(
+					loweredError.Error(),
 					"a function value of type () => number seen as { readonly name: string; }, an object type without a call signature",
 				) {
-					test.Fatalf("want each function stopped where it's seen as an object, got %v", err)
+					test.Fatalf("want each function stopped where it's seen as an object, got %v", loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			spliced := false
 			for _, function := range program.Functions {

@@ -31,21 +31,21 @@ func TestNullishMemberIntoWritableTypeParameterUnion(test *testing.T) {
 func TestUndefinedAbsentFromWritableTypeParameterUnion(test *testing.T) {
 	test.Parallel()
 	source := "function f<T extends { value: number }>(x: T): T | null {\n\treturn undefined;\n}\nf({ value: 1 });\n"
-	_, err := load.Load([]string{writeAgreementSource(test, "main.a", source)})
+	_, loadError := load.Load([]string{writeAgreementSource(test, "main.a", source)})
 	want := "main.a:2:2: error TS2322: Type 'undefined' is not assignable to type 'T | null'."
-	if err == nil || !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("got %v, want an error ending %q", err, want)
+	if loadError == nil || !strings.HasSuffix(loadError.Error(), want) {
+		test.Fatalf("got %v, want an error ending %q", loadError, want)
 	}
 }
 
 func TestWritableTypeParameterUnionStillRefusesWidening(test *testing.T) {
 	test.Parallel()
 	source := "function f<T extends { value: number }, Narrow extends T>(x: Narrow): T | undefined {\n\treturn x;\n}\nf({ value: 1 });\n"
-	_, err := lowerSource(test, source)
+	_, lowerSourceError := lowerSource(test, source)
 	want := "main.a:2:9: Adamic 0.1 refuses a value of type Narrow seen as T, a type parameter whose constraint { value: number; } can be written, so it can write what Narrow can't hold; take it as Narrow, or constrain T to something readonly, which can't write (adamic/invariant-mutable)"
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("got %v, want a refusal ending %q", err, want)
+	if !errors.As(lowerSourceError, &refused) || !strings.HasSuffix(lowerSourceError.Error(), want) {
+		test.Fatalf("got %v, want a refusal ending %q", lowerSourceError, want)
 	}
 }
 
@@ -66,9 +66,9 @@ func TestUndefinedMemberIntoOpenNumericEnumUnion(test *testing.T) {
 func TestArbitraryNumberIntoOptionalOpenNumericEnum(test *testing.T) {
 	test.Parallel()
 	const source = "enum E { A = 1 }\nfunction f(flag: boolean): E | undefined {\n\treturn flag ? E.A : 7;\n}\nf(false);\n"
-	_, err := load.Load([]string{writeAgreementSource(test, "main.a", source)})
+	_, loadError := load.Load([]string{writeAgreementSource(test, "main.a", source)})
 	want := "main.a:3:22: error TS2322: Type '7' is not assignable to type 'E'."
-	if err == nil || !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("got %v, want an error ending %q", err, want)
+	if loadError == nil || !strings.HasSuffix(loadError.Error(), want) {
+		test.Fatalf("got %v, want an error ending %q", loadError, want)
 	}
 }

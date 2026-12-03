@@ -18,8 +18,8 @@ func TestTheTripleTable(test *testing.T) {
 		{"darwin", "amd64"}: "x86_64-apple-macosx",
 	}
 	for platform, triple := range want {
-		if got, err := Triple(platform[0], platform[1]); err != nil || got != triple {
-			test.Errorf("Triple(%s, %s) is %q, %v; want %s", platform[0], platform[1], got, err, triple)
+		if got, tripleError := Triple(platform[0], platform[1]); tripleError != nil || got != triple {
+			test.Errorf("Triple(%s, %s) is %q, %v; want %s", platform[0], platform[1], got, tripleError, triple)
 		}
 		if goos, goarch, found := TriplePlatform(triple); !found || goos != platform[0] || goarch != platform[1] {
 			test.Errorf(
@@ -37,9 +37,10 @@ func TestTheTripleTable(test *testing.T) {
 		test.Errorf("the table holds %d rows, want the %d above", len(triples), len(want))
 	}
 	for _, platform := range [][2]string{{"windows", "amd64"}, {"linux", "riscv64"}, {"darwin", "386"}, {"", ""}} {
-		_, err := Triple(platform[0], platform[1])
-		if err == nil || !strings.Contains(err.Error(), "no native target for "+platform[0]+"/"+platform[1]+":") {
-			test.Errorf("Triple(%q, %q): %v, want a refusal naming the pair", platform[0], platform[1], err)
+		_, tripleError := Triple(platform[0], platform[1])
+		if tripleError == nil ||
+			!strings.Contains(tripleError.Error(), "no native target for "+platform[0]+"/"+platform[1]+":") {
+			test.Errorf("Triple(%q, %q): %v, want a refusal naming the pair", platform[0], platform[1], tripleError)
 		}
 	}
 	if _, _, found := TriplePlatform("riscv64-linux-gnu"); found {
@@ -64,9 +65,9 @@ func TestCgosCompilersNameTheBuildsTriple(test *testing.T) {
 	if environment := values(Env()); environment["CC"] != "clang --target=x86_64-linux-gnu" {
 		test.Errorf("the caller's linux/amd64: CC=%q", environment["CC"])
 	}
-	host, err := Triple(runtime.GOOS, runtime.GOARCH)
-	if err != nil {
-		test.Skipf("this host has no native target: %v", err)
+	host, tripleError := Triple(runtime.GOOS, runtime.GOARCH)
+	if tripleError != nil {
+		test.Skipf("this host has no native target: %v", tripleError)
 	}
 	if c, cPlusPlus := Compilers(
 		[]string{"GOOS=", "GOARCH="},

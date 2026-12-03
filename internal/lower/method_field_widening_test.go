@@ -48,18 +48,19 @@ func TestMethodSeenAsWritableFieldIsRefused(test *testing.T) {
 		} {
 			test.Run(extension+"/"+row.name, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, row.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
 				if row.want == "" {
-					if err != nil && strings.Contains(err.Error(), "becomes a writable field") {
-						test.Fatalf("refused as a method field: %v", err)
+					if lowerSourceAsError != nil &&
+						strings.Contains(lowerSourceAsError.Error(), "becomes a writable field") {
+						test.Fatalf("refused as a method field: %v", lowerSourceAsError)
 					}
 					return
 				}
-				if err == nil ||
-					!strings.Contains(err.Error(), "/main"+extension+":"+row.where+": ") ||
-					!strings.Contains(err.Error(), what) ||
-					!strings.Contains(err.Error(), row.want) {
-					test.Errorf("got %v, want main%s:%s: ...%s", err, extension, row.where, row.want)
+				if lowerSourceAsError == nil ||
+					!strings.Contains(lowerSourceAsError.Error(), "/main"+extension+":"+row.where+": ") ||
+					!strings.Contains(lowerSourceAsError.Error(), what) ||
+					!strings.Contains(lowerSourceAsError.Error(), row.want) {
+					test.Errorf("got %v, want main%s:%s: ...%s", lowerSourceAsError, extension, row.where, row.want)
 				}
 			})
 		}
@@ -76,11 +77,11 @@ func TestHostMethodSeenAsWritableFieldStops(test *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, source, extension)
+			_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 			var notYet *NotYet
 			var refused *Refused
-			if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-				test.Fatalf("a host method written through a writable field view must stop, got %v", err)
+			if !errors.As(lowerSourceAsError, &notYet) && !errors.As(lowerSourceAsError, &refused) {
+				test.Fatalf("a host method written through a writable field view must stop, got %v", lowerSourceAsError)
 			}
 		})
 	}

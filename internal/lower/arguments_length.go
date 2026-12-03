@@ -31,8 +31,8 @@ func (l *lowering) argumentsObjectRefusal(node *ast.Node) error {
 	if node.Kind == ast.KindIdentifier && node.Text() == "arguments" {
 		// JavaScript's arguments object, not a variable the program named arguments.
 		if symbol := l.checker.GetSymbolAtLocation(node); symbol != nil && len(symbol.Declarations) == 0 {
-			if err := l.argumentsRefusal(node); err != nil {
-				return err
+			if argumentsRefusalError := l.argumentsRefusal(node); argumentsRefusalError != nil {
+				return argumentsRefusalError
 			}
 		}
 	}
@@ -47,7 +47,11 @@ func (l *lowering) argumentsRefusal(node *ast.Node) error {
 	for owner := node.Parent; owner != nil; owner = owner.Parent {
 		if ast.IsFunctionLike(owner) {
 			if owner.Kind == ast.KindArrowFunction {
-				return &Refused{Where: l.program.Where(node), What: "arguments inside an arrow function", Fix: "read arguments.length in the enclosing non-arrow function and capture that number"}
+				return &Refused{
+					Where: l.program.Where(node),
+					What:  "arguments inside an arrow function",
+					Fix:   "read arguments.length in the enclosing non-arrow function and capture that number",
+				}
 			}
 			break
 		}
@@ -64,9 +68,17 @@ func (l *lowering) argumentsRefusal(node *ast.Node) error {
 		if !ast.IsAssignmentTarget(length) {
 			return nil
 		}
-		return &Refused{Where: l.program.Where(node), What: "writing arguments.length", Fix: "keep the count read-only; write an explicit local number instead"}
+		return &Refused{
+			Where: l.program.Where(node),
+			What:  "writing arguments.length",
+			Fix:   "keep the count read-only; write an explicit local number instead",
+		}
 	}
-	return &Refused{Where: l.program.Where(node), What: "arguments other than a read of arguments.length", Fix: "name the parameters, or take a rest parameter; only arguments.length may be read"}
+	return &Refused{
+		Where: l.program.Where(node),
+		What:  "arguments other than a read of arguments.length",
+		Fix:   "name the parameters, or take a rest parameter; only arguments.length may be read",
+	}
 }
 
 func (l *lowering) readArgumentsCount() ir.Expression {
@@ -76,7 +88,10 @@ func (l *lowering) readArgumentsCount() ir.Expression {
 	l.function.ReadsArguments = true
 	if l.function.ArgumentsCount == 0 {
 		local := len(l.result.Locals)
-		l.result.Locals = append(l.result.Locals, ir.Local{Name: "argument_count", Type: ir.Number, Function: l.functionIndex})
+		l.result.Locals = append(
+			l.result.Locals,
+			ir.Local{Name: "argument_count", Type: ir.Number, Function: l.functionIndex},
+		)
 		l.function.ArgumentsCount = local + 1
 	}
 	return ir.Read{Local: l.function.ArgumentsCount - 1, Of: ir.Number}
@@ -88,7 +103,11 @@ func (l *lowering) callArguments(nodes []*ast.Node) ([]ir.Expression, []bool, er
 	return l.callArgumentsFor(nodes, nil, -1)
 }
 
-func (l *lowering) callArgumentsFor(nodes []*ast.Node, call *ast.CallExpression, function int) ([]ir.Expression, []bool, error) {
+func (l *lowering) callArgumentsFor(
+	nodes []*ast.Node,
+	call *ast.CallExpression,
+	function int,
+) ([]ir.Expression, []bool, error) {
 	arguments := []ir.Expression{}
 	boxedRest := -1
 	spread := make([]bool, len(nodes))
@@ -104,13 +123,18 @@ func (l *lowering) callArgumentsFor(nodes []*ast.Node, call *ast.CallExpression,
 				for position, provenElement := range elements {
 					of, known := l.representation(provenElement)
 					if !known || slotless(of) || position > 0 && of != element {
-						return nil, nil, l.notYet(node, "a call spreading a tuple with differently represented elements")
+						return nil, nil, l.notYet(
+							node,
+							"a call spreading a tuple with differently represented elements",
+						)
 					}
 					element = of
 				}
-				values, nested, err := l.callArguments(ast.SkipParentheses(value).AsArrayLiteralExpression().Elements.Nodes)
-				if err != nil {
-					return nil, nil, err
+				values, nested, callArgumentsError := l.callArguments(
+					ast.SkipParentheses(value).AsArrayLiteralExpression().Elements.Nodes,
+				)
+				if callArgumentsError != nil {
+					return nil, nil, callArgumentsError
 				}
 				arguments = append(arguments, ir.ArrayLiteral{Element: element, Elements: values, Spread: nested})
 				spread[index], anySpread = true, true
@@ -137,9 +161,9 @@ func (l *lowering) callArgumentsFor(nodes []*ast.Node, call *ast.CallExpression,
 			}
 			spread[index], anySpread = true, true
 		}
-		lowered, err := l.expression(value)
-		if err != nil {
-			return nil, nil, err
+		lowered, expressionError := l.expression(value)
+		if expressionError != nil {
+			return nil, nil, expressionError
 		}
 		arguments = append(arguments, lowered)
 	}
@@ -251,15 +275,17 @@ func (l *lowering) resolveCountTypes(modules []*ast.SourceFile) error {
 	}
 	l.resolveStructuralMethodThunks(modules)
 	// Once per pair of identity classes of targets and records, not per pair of types (count_types_classes.go).
-	if err := l.countTypeTargets(types); err != nil {
-		return err
+	if countTypeTargetsError := l.countTypeTargets(types); countTypeTargetsError != nil {
+		return countTypeTargetsError
 	}
 	// Reader facts must remain separate from padding a virtual C signature.
 	for changed := true; changed; {
 		changed = false
 		for index := range l.result.Functions {
 			function := &l.result.Functions[index]
-			if function.ForwardsArguments != 0 && !function.ReadsArguments && l.result.Functions[function.ForwardsArguments-1].ReadsArguments {
+			if function.ForwardsArguments != 0 &&
+				!function.ReadsArguments &&
+				l.result.Functions[function.ForwardsArguments-1].ReadsArguments {
 				function.ReadsArguments = true
 				changed = true
 			}
@@ -273,11 +299,16 @@ func (l *lowering) resolveCountTypes(modules []*ast.SourceFile) error {
 		changed = false
 		for index := range l.result.Functions {
 			function := &l.result.Functions[index]
-			if function.ForwardsArguments == 0 || function.ArgumentsCount != 0 || l.result.Functions[function.ForwardsArguments-1].ArgumentsCount == 0 {
+			if function.ForwardsArguments == 0 ||
+				function.ArgumentsCount != 0 ||
+				l.result.Functions[function.ForwardsArguments-1].ArgumentsCount == 0 {
 				continue
 			}
 			local := len(l.result.Locals)
-			l.result.Locals = append(l.result.Locals, ir.Local{Name: "argument_count", Type: ir.Number, Function: index})
+			l.result.Locals = append(
+				l.result.Locals,
+				ir.Local{Name: "argument_count", Type: ir.Number, Function: index},
+			)
 			function.ArgumentsCount = local + 1
 			changed = true
 		}
@@ -294,7 +325,10 @@ func (l *lowering) resolveCountTypes(modules []*ast.SourceFile) error {
 			for _, target := range targets {
 				if l.result.Functions[target].ArgumentsCount == 0 {
 					local := len(l.result.Locals)
-					l.result.Locals = append(l.result.Locals, ir.Local{Name: "argument_count", Type: ir.Number, Function: target})
+					l.result.Locals = append(
+						l.result.Locals,
+						ir.Local{Name: "argument_count", Type: ir.Number, Function: target},
+					)
 					l.result.Functions[target].ArgumentsCount = local + 1
 					changed = true
 				}
@@ -336,7 +370,14 @@ func (l *lowering) fitCallArguments(function int, arguments []ir.Expression, spr
 // receiver, have no node and aren't judged. slots are the callee's parameters before its rest, and
 // rest its rest's element, or 0 for none: a function's from its locals (functionSlots), a function
 // value's from its one signature (signatureSlots). Stopping here fails closed.
-func (l *lowering) spreadPackFit(nodes []*ast.Node, arguments []ir.Expression, spread []bool, skip int, slots []ir.Type, rest ir.Type) error {
+func (l *lowering) spreadPackFit(
+	nodes []*ast.Node,
+	arguments []ir.Expression,
+	spread []bool,
+	skip int,
+	slots []ir.Type,
+	rest ir.Type,
+) error {
 	if len(spread) == 0 {
 		return nil
 	}
@@ -381,7 +422,12 @@ func (l *lowering) spreadPackFit(nodes []*ast.Node, arguments []ir.Expression, s
 		to := landing[0]
 		for _, slot := range landing {
 			if slot != to {
-				return l.notYet(nodes[index-skip], "a call with a spread "+doing+" where the callee's slots read as a "+typeName(to)+" and a "+typeName(slot))
+				return l.notYet(nodes[index-skip], "a call with a spread "+
+					doing+
+					" where the callee's slots read as a "+
+					typeName(to)+
+					" and a "+
+					typeName(slot))
 			}
 		}
 		stop := "a call with a spread " + doing + " where the callee reads a " + typeName(to)
@@ -392,9 +438,16 @@ func (l *lowering) spreadPackFit(nodes []*ast.Node, arguments []ir.Expression, s
 			}
 			continue
 		}
-		converted, err := l.spreadConverted(nodes[index-skip], nodes[index-skip], argument, held, to, stop)
-		if err != nil {
-			return err
+		converted, spreadConvertedError := l.spreadConverted(
+			nodes[index-skip],
+			nodes[index-skip],
+			argument,
+			held,
+			to,
+			stop,
+		)
+		if spreadConvertedError != nil {
+			return spreadConvertedError
 		}
 		// spreadPacks and checkClosureSpreadLayouts read a spread's elements through spreadElement, which
 		// takes an ir.ArrayLiteral's Element and anything else's from the checker's type of the spread's
@@ -439,13 +492,19 @@ func (l *lowering) signatureSlots(node *ast.Node, signature *checker.Signature) 
 				element, known = l.representation(elements[0])
 			}
 			if !known {
-				return nil, 0, l.notYet(node, "a call with a spread through a function value whose rest element has no representation")
+				return nil, 0, l.notYet(
+					node,
+					"a call with a spread through a function value whose rest element has no representation",
+				)
 			}
 			return slots, element, nil
 		}
 		takes, known := l.representation(proven)
 		if !known {
-			return nil, 0, l.notYet(node, "a call with a spread through a function value whose parameter has no representation")
+			return nil, 0, l.notYet(
+				node,
+				"a call with a spread through a function value whose parameter has no representation",
+			)
 		}
 		if declaration != nil && declaration.AsParameterDeclaration().Initializer != nil {
 			takes = ir.Maybe(takes)
@@ -560,7 +619,11 @@ func (l *lowering) checkClosureSpreadLayouts() error {
 				}
 			}
 			if unknown {
-				return l.notYet(site.nodes[index], "a call with a spread through a function value whose targets aren't bounded, so its layout may read anything where the call packs a "+typeName(held))
+				return l.notYet(
+					site.nodes[index],
+					"a call with a spread through a function value whose targets aren't bounded, so its layout may read anything where the call packs a "+
+						typeName(held),
+				)
 			}
 			for _, tail := range tails {
 				if (tail == ir.Weak || held == ir.Weak) && tail != held {
@@ -569,7 +632,13 @@ func (l *lowering) checkClosureSpreadLayouts() error {
 			}
 			for _, slot := range landing {
 				if !packedAlike(slot, held) {
-					return l.notYet(site.nodes[index], "a call with a spread through a function value whose layout reads a "+typeName(slot)+" where the call packs a "+typeName(held))
+					return l.notYet(
+						site.nodes[index],
+						"a call with a spread through a function value whose layout reads a "+
+							typeName(slot)+
+							" where the call packs a "+
+							typeName(held),
+					)
 				}
 			}
 		}
@@ -612,17 +681,25 @@ func (l *lowering) resolveStructuralMethodThunks(modules []*ast.SourceFile) {
 					access := callee.AsPropertyAccessExpression()
 					receiver := l.concrete(l.checker.GetTypeAtLocation(access.Expression))
 					method := l.checker.GetSymbolAtLocation(callee)
-					nativeMethod := method != nil && len(method.Declarations) > 0 && method.Declarations[0].Kind == ast.KindMethodDeclaration && access.QuestionDotToken == nil
+					nativeMethod := method != nil &&
+						len(method.Declarations) > 0 &&
+						method.Declarations[0].Kind == ast.KindMethodDeclaration &&
+						access.QuestionDotToken == nil
 					if !nativeMethod {
 						for index, function := range l.result.Functions {
-							if !function.Receiver || function.MethodName != access.Name().Text() || len(function.Parameters) == 0 {
+							if !function.Receiver ||
+								function.MethodName != access.Name().Text() ||
+								len(function.Parameters) == 0 {
 								continue
 							}
 							local := function.Parameters[0]
 							actuals := append([]*checker.Type{l.localTypes[local]}, l.localAlso[local]...)
 							actuals = append(actuals, actualReceivers[index]...)
 							for _, actual := range actuals {
-								if actual == nil || finder.template(receiver) || finder.template(actual) || l.checker.IsTypeAssignableTo(actual, receiver) {
+								if actual == nil ||
+									finder.template(receiver) ||
+									finder.template(actual) ||
+									l.checker.IsTypeAssignableTo(actual, receiver) {
 									l.result.StructuralMethodThunks[index] = true
 								}
 							}

@@ -49,9 +49,9 @@ func TestArrayArmCastLowersInTS(test *testing.T) {
 	for _, probe := range arrayArmProbes {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(test, probe.source, ".ts")
-			if err != nil {
-				test.Fatal(err)
+			program, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			helpers := 0
 			for _, function := range program.Functions {
@@ -73,12 +73,12 @@ func TestArrayArmCastIsRefusedInA(test *testing.T) {
 	for _, probe := range arrayArmProbes {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".a")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".a")
 			var refused *Refused
-			if !errors.As(err, &refused) ||
+			if !errors.As(lowerSourceAsError, &refused) ||
 				!strings.Contains(refused.What, "in .a whose checks no proof erases") ||
 				!strings.Contains(refused.Fix, "narrow it, as .a writes !: "+probe.narrowing+", ") {
-				test.Fatalf("want .a's downcast refusal naming %q, got %v", probe.narrowing, err)
+				test.Fatalf("want .a's downcast refusal naming %q, got %v", probe.narrowing, lowerSourceAsError)
 			}
 		})
 	}
@@ -130,13 +130,13 @@ func TestArrayArmCastStaysNotYet(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) {
-				test.Fatalf("want NotYet, got %v", err)
+			if !errors.As(lowerSourceAsError, &notYet) {
+				test.Fatalf("want NotYet, got %v", lowerSourceAsError)
 			}
 			if probe.arm && !strings.Contains(notYet.What, "which needs Array.isArray to tell") {
-				test.Fatalf("want castArrayArm's words, got %v", err)
+				test.Fatalf("want castArrayArm's words, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -178,12 +178,12 @@ func TestArrayArmOperandFitIsExemptOnlyWhereProved(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.ts")
-			if err := os.WriteFile(path, []byte(probe.source), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(probe.source), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
-			loaded, err := load.Load([]string{path})
-			if err != nil {
-				test.Fatal(err)
+			loaded, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			checked, release := loaded.Checker(context.Background(), loaded.Files()[0])
 			test.Cleanup(release)
@@ -234,12 +234,12 @@ func TestArrayArmOperandFitIsExemptOnlyWhereProved(test *testing.T) {
 func TestArrayArmCastBesideAViewOverATupleStaysNotYet(test *testing.T) {
 	test.Parallel()
 	source := "interface Named { readonly name: string }\nconst pair: [number, number] = [1, 2];\ninterface Other { readonly name: string; readonly kind: 'o' }\nfunction hold(): [number, number] | Other { return pair; }\nconst u = hold();\nconst viewed = u as Named;\nfunction side(value: Named | readonly string[]): Named { return value as Named; }\nconsole.log(side(viewed).name);\n"
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, ":7:65") || !strings.HasPrefix(
+	if !errors.As(lowerSourceAsError, &notYet) || !strings.HasSuffix(notYet.Where, ":7:65") || !strings.HasPrefix(
 		notYet.What,
 		"Array.isArray over Named, which the checked view of Named over Other | [number, number] at ",
 	) || !strings.HasSuffix(notYet.What, ":6:16 can hold an array behind, unread") {
-		test.Fatalf("want checkArrayArmViews' NotYet at the cast (:7:65), got %v", err)
+		test.Fatalf("want checkArrayArmViews' NotYet at the cast (:7:65), got %v", lowerSourceAsError)
 	}
 }

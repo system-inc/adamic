@@ -13,21 +13,21 @@ import (
 
 func TestDateISOStringRuntimeMutantsAreCaught(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/date_iso_string.a"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/date_iso_string.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	truth := onNode(test, path)
 	if truth.exitCode != 0 || len(truth.stderr) != 0 {
 		test.Fatalf("Node fixture: %+v", truth)
 	}
-	original, err := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/date.c"))
-	if err != nil {
-		test.Fatal(err)
+	original, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/date.c"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	for _, mutant := range []struct {
 		name, before, after string
@@ -61,8 +61,8 @@ func TestDateISOStringRuntimeMutantsAreCaught(test *testing.T) {
 			code := strings.ReplaceAll(native.C(program), "adamic_date_to_iso_string(", "mutant_date_to_iso_string(")
 			code = strings.Replace(code, `#include "adamic.h"`, `#include "adamic.h"`+"\n"+source, 1)
 			binary := filepath.Join(test.TempDir(), "mutant")
-			if err := native.Build(code, binary, native_runtime.Options{Sanitize: true}); err != nil {
-				test.Fatal(err)
+			if buildError := native.Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+				test.Fatal(buildError)
 			}
 			got := execute(test, binary)
 			if got.exitCode != 0 || len(got.stderr) != 0 {

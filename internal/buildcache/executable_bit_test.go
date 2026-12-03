@@ -16,15 +16,15 @@ import (
 // Mutant: executableAsGit reading info.Mode()&0o111, so gitValue says true where git says 100644.
 // Not parallel: repositories is the process's.
 func TestAGroupExecutableFileIsValuedAsGitRecordsIt(test *testing.T) {
-	root, err := filepath.EvalSymlinks(test.TempDir())
-	if err != nil {
-		test.Fatal(err)
+	root, resolveSymlinksError := filepath.EvalSymlinks(test.TempDir())
+	if resolveSymlinksError != nil {
+		test.Fatal(resolveSymlinksError)
 	}
 	write(test, root, "group.sh", "echo group\n")
 	write(test, root, "owner.sh", "echo owner\n")
 	for name, mode := range map[string]os.FileMode{"group.sh": 0o654, "owner.sh": 0o744} {
-		if err := os.Chmod(filepath.Join(root, name), mode); err != nil {
-			test.Fatal(err)
+		if changeModeError := os.Chmod(filepath.Join(root, name), mode); changeModeError != nil {
+			test.Fatal(changeModeError)
 		}
 	}
 	gitIn(test, root, "init", "-q")
@@ -46,16 +46,16 @@ func TestAGroupExecutableFileIsValuedAsGitRecordsIt(test *testing.T) {
 			test.Fatalf("git doesn't record %s as %s, so this test's premise is wrong:\n%s", name, mode, listed)
 		}
 		path := filepath.Join(root, name)
-		info, err := os.Stat(path)
-		if err != nil {
-			test.Fatal(err)
+		info, statError := os.Stat(path)
+		if statError != nil {
+			test.Fatal(statError)
 		}
 		if _, _, clean := cleanObject(root, path, info); clean {
 			test.Fatalf("%s, edited, was taken as clean, so the hashed side isn't what's tested", name)
 		}
-		got, err := gitValue(root, path, info)
-		if err != nil {
-			test.Fatal(err)
+		got, gitValueError := gitValue(root, path, info)
+		if gitValueError != nil {
+			test.Fatal(gitValueError)
 		}
 		if !strings.HasPrefix(got, map[bool]string{true: "true ", false: "false "}[want]) {
 			test.Errorf("gitValue of %s (git records %s) is %q", name, mode, got)
@@ -69,12 +69,12 @@ func TestAGroupExecutableFileIsValuedAsGitRecordsIt(test *testing.T) {
 		test.Helper()
 		directory := filepath.Join(test.TempDir(), "product")
 		write(test, directory, "run.sh", "echo run\n")
-		if err := os.Chmod(filepath.Join(directory, "run.sh"), mode); err != nil {
-			test.Fatal(err)
+		if changeModeError := os.Chmod(filepath.Join(directory, "run.sh"), mode); changeModeError != nil {
+			test.Fatal(changeModeError)
 		}
-		value, err := productDigest(directory)
-		if err != nil {
-			test.Fatal(err)
+		value, productDigestError := productDigest(directory)
+		if productDigestError != nil {
+			test.Fatal(productDigestError)
 		}
 		return value
 	}
@@ -91,9 +91,9 @@ func TestAGroupExecutableFileIsValuedAsGitRecordsIt(test *testing.T) {
 func gitOutput(test *testing.T, directory string, arguments ...string) string {
 	test.Helper()
 	command := toolchain.GitCommand(append([]string{"-C", directory}, arguments...)...)
-	output, err := command.Output()
-	if err != nil {
-		test.Fatalf("git %v: %v", arguments, err)
+	output, outputError := command.Output()
+	if outputError != nil {
+		test.Fatalf("git %v: %v", arguments, outputError)
 	}
 	return string(output)
 }

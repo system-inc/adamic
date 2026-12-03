@@ -24,17 +24,19 @@ func init() {
 // source with Node on each backend, including WASI when explicitly enabled.
 func TestYieldResultUnwrapAgrees(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/generators/yield_result_unwrap.ts"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/generators/yield_result_unwrap.ts"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	truth := onNode(test, path)
 	if diff := disagreement(run{stdout: []byte("x\nx\n")}, truth); diff != "" {
 		test.Fatal(diff)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	for _, backend := range []string{"native", "sanitized", "javascript", "wasi"} {
 		test.Run(backend, func(test *testing.T) {
@@ -61,22 +63,22 @@ func TestYieldResultUnwrapAgrees(test *testing.T) {
 
 func TestYieldResultUnwrapRefused(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(
+	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/yield_result_unwrap_refused/hazard.ts"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	truth := onNode(test, path)
 	if diff := disagreement(run{stdout: []byte("true\n")}, truth); diff != "" {
 		test.Fatal(diff)
 	}
-	_, err = lowered(test, path)
+	_, loweredError := lowered(test, path)
 	var gap *lower.NotYet
 	want := path +
 		":22:16: stage 0 can't lower a Map or Set interface implemented by a value that isn't a Map or Set yet"
-	if !errors.As(err, &gap) || err.Error() != want {
-		test.Fatalf("want %s, got %v", want, err)
+	if !errors.As(loweredError, &gap) || loweredError.Error() != want {
+		test.Fatalf("want %s, got %v", want, loweredError)
 	}
 }
 
@@ -87,19 +89,19 @@ func TestYieldResultUnwrapRefused(test *testing.T) {
 // can reach a map stops it again.
 func TestYieldResultUnwrapOwnSymbolAgrees(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(
+	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/yield_result_unwrap_refused/own_symbol.ts"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	truth := onNode(test, path)
 	if diff := disagreement(run{stdout: []byte("1\n")}, truth); diff != "" {
 		test.Fatal(diff)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	sanitized, _ := natively(test, program)
 	for backend, got := range map[string]run{
@@ -117,21 +119,21 @@ func TestYieldResultUnwrapOwnSymbolAgrees(test *testing.T) {
 // and compare its result rather than merely accepting any terminating outcome.
 func TestYieldResultUnwrapRecursive(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(
+	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/yield_result_unwrap_refused/recursive.ts"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	truth := onNode(test, path)
 	if diff := disagreement(run{stdout: []byte("1\n")}, truth); diff != "" {
 		test.Fatal(diff)
 	}
 	started := time.Now()
-	program, err := lowered(test, path)
+	program, loweredError := lowered(test, path)
 	test.Logf("recursive compile: %s", time.Since(started))
-	if err != nil {
-		test.Fatal(err)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	if diff := disagreement(truth, onJavaScriptBackend(test, program)); diff != "" {
 		test.Fatal(diff)

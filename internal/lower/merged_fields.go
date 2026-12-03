@@ -50,13 +50,17 @@ func initializedClassMember(field *ast.Symbol) bool {
 		if parent.Kind != ast.KindClassDeclaration && parent.Kind != ast.KindClassExpression {
 			continue
 		}
-		if ast.HasSyntacticModifier(declaration, ast.ModifierFlagsAmbient|ast.ModifierFlagsAbstract|ast.ModifierFlagsStatic) {
+		if ast.HasSyntacticModifier(
+			declaration,
+			ast.ModifierFlagsAmbient|ast.ModifierFlagsAbstract|ast.ModifierFlagsStatic,
+		) {
 			continue
 		}
 		switch declaration.Kind {
 		case ast.KindPropertyDeclaration:
 			property := declaration.AsPropertyDeclaration()
-			if property.Initializer != nil || (declaration.PostfixToken() == nil || declaration.PostfixToken().Kind != ast.KindExclamationToken) {
+			if property.Initializer != nil ||
+				(declaration.PostfixToken() == nil || declaration.PostfixToken().Kind != ast.KindExclamationToken) {
 				return true
 			}
 		case ast.KindMethodDeclaration, ast.KindGetAccessor, ast.KindSetAccessor:
@@ -215,7 +219,11 @@ func missingMergedSlot(class *ast.Node, name string, known bool) string {
 			", whose slot could hold a reference to another object, and a merged slot can't hold one yet, since a cycle through it would never be freed; declare " +
 			name + " on class " + class.Name().Text() + " itself"
 	}
-	return "accessing " + name + " from the interface merge of class " + class.Name().Text() + " without a known slot representation"
+	return "accessing " +
+		name +
+		" from the interface merge of class " +
+		class.Name().Text() +
+		" without a known slot representation"
 }
 
 // mergedFieldAccess uses the receiver's layout to identify a merge even
@@ -259,7 +267,10 @@ func (l *lowering) mergedFieldRead(node *ast.Node) error {
 		key := ast.SkipParentheses(access.ArgumentExpression)
 		if key.Kind == ast.KindStringLiteral {
 			receiver = access.Expression
-			field = l.checker.GetPropertyOfType(l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(access.Expression)), key.Text())
+			field = l.checker.GetPropertyOfType(
+				l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(access.Expression)),
+				key.Text(),
+			)
 		}
 	}
 	slot := l.mergedFieldAccess(receiver, field)
@@ -292,14 +303,17 @@ func (l *lowering) mergedRequiredContract(node *ast.Node, field *ast.Symbol) err
 	// This module scan precedes rule 800. An unbuilt Node host member needs its
 	// own NotYet, not a checked-view contract for storage we do not build. A nil
 	// answer keeps the contract proof for implemented host and program members.
-	if err := l.nodeLibraryRefusal(node); err != nil {
-		return err
+	if nodeLibraryRefusalError := l.nodeLibraryRefusal(node); nodeLibraryRefusalError != nil {
+		return nodeLibraryRefusalError
 	}
 	if root, _ := l.inspectorDoomedUse(node); root != nil {
 		return nil // Syntax only: actual lowering records the guarded obligation.
 	}
-	if _, err := l.strictViewContract(node, l.checker.GetTypeOfSymbol(field)); err != nil {
-		return err
+	if _, strictViewContractError := l.strictViewContract(
+		node,
+		l.checker.GetTypeOfSymbol(field),
+	); strictViewContractError != nil {
+		return strictViewContractError
 	}
 	// A bare name has no view and no source, so it keeps the record guard's stop.
 	l.markCheckedField(field.Name, field.Name, false)
@@ -317,22 +331,33 @@ func (l *lowering) mergedComputedRead(node *ast.Node) (ir.Expression, bool, erro
 	if key.Kind != ast.KindStringLiteral || !l.result.CheckedFields[key.Text()] {
 		return nil, false, nil
 	}
-	field := l.checker.GetPropertyOfType(l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(access.Expression)), key.Text())
+	field := l.checker.GetPropertyOfType(
+		l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(access.Expression)),
+		key.Text(),
+	)
 	class := l.mergedFieldAccess(access.Expression, field).merge
 	if class == nil {
 		return nil, false, nil
 	}
-	object, err := l.expression(access.Expression)
-	if err != nil {
-		return nil, true, err
+	object, expressionError := l.expression(access.Expression)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	declared := l.checker.GetTypeOfSymbol(field)
 	of, known := l.representation(declared)
 	if !known {
 		return nil, true, l.notYet(node, "a merged field without runtime storage")
 	}
-	return ir.Property{Object: object, Name: field.Name, Of: of, Optional: l.questionDot(node),
-		View: mergedFieldView(node, class), ViewType: l.checker.TypeToString(declared), ViewWhere: l.program.Where(node),
-		ViewTypeID: int(declared.Id()), ViewContract: l.result.ViewContractTypes[int(declared.Id())],
-		ViewReceiverTypeID: int(l.checker.GetTypeAtLocation(access.Expression).Id())}, true, nil
+	return ir.Property{
+		Object:             object,
+		Name:               field.Name,
+		Of:                 of,
+		Optional:           l.questionDot(node),
+		View:               mergedFieldView(node, class),
+		ViewType:           l.checker.TypeToString(declared),
+		ViewWhere:          l.program.Where(node),
+		ViewTypeID:         int(declared.Id()),
+		ViewContract:       l.result.ViewContractTypes[int(declared.Id())],
+		ViewReceiverTypeID: int(l.checker.GetTypeAtLocation(access.Expression).Id()),
+	}, true, nil
 }

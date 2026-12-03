@@ -62,10 +62,15 @@ func (l *lowering) nodeArrayLayoutOf(proven *checker.Type) (ArrayLayout, *checke
 		if !known {
 			return ArrayLayout{}, nil, false
 		}
-		extras = append(extras, FieldContract{Name: property.Name, DeclaredType: l.checker.TypeToString(declared), Of: of, Optional: property.Flags&ast.SymbolFlagsOptional != 0})
+		extras = append(extras, FieldContract{
+			Name:         property.Name,
+			DeclaredType: l.checker.TypeToString(declared),
+			Of:           of,
+			Optional:     property.Flags&ast.SymbolFlagsOptional != 0,
+		})
 	}
-	layout, err := NodeArrayLayout(held, extras)
-	return layout, element, err == nil
+	layout, nodeArrayLayoutError := NodeArrayLayout(held, extras)
+	return layout, element, nodeArrayLayoutError == nil
 }
 
 func (l *lowering) nodeArrayCast(node *ast.Node) bool {
@@ -79,7 +84,10 @@ func (l *lowering) nodeArrayCast(node *ast.Node) bool {
 	}
 	actual := l.elementTypeOfArray(l.checker.GetTypeAtLocation(as.Expression))
 	// Mutable array elements keep their representation and their full element contract.
-	return actual != nil && l.castAssignable(actual, element) && l.castAssignable(element, l.checker.GetWidenedType(actual)) && l.sameKeeping(actual, element, map[[2]*checker.Type]bool{})
+	return actual != nil &&
+		l.castAssignable(actual, element) &&
+		l.castAssignable(element, l.checker.GetWidenedType(actual)) &&
+		l.sameKeeping(actual, element, map[[2]*checker.Type]bool{})
 }
 
 // graphNodeArraySite is one NodeArray literal: where, and its NodeArray type.
@@ -92,9 +100,9 @@ func (l *lowering) constructNodeArray(node *ast.Node) (ir.Expression, error) {
 	arrayType := l.concrete(l.checker.GetTypeAtLocation(node))
 	layout, element, _ := l.nodeArrayLayoutOf(arrayType)
 	l.graphNodeArrays = append(l.graphNodeArrays, graphNodeArraySite{node: node, array: arrayType})
-	value, err := l.arrayLiteral(ast.SkipParentheses(node.AsAsExpression().Expression))
-	if err != nil {
-		return nil, err
+	value, arrayLiteralError := l.arrayLiteral(ast.SkipParentheses(node.AsAsExpression().Expression))
+	if arrayLiteralError != nil {
+		return nil, arrayLiteralError
 	}
 	literal, known := value.(ir.ArrayLiteral)
 	if !known {
@@ -124,15 +132,20 @@ func (l *lowering) nodeArrayProperty(node *ast.Node, object ir.Expression, name 
 	if !known {
 		return nil, false, nil
 	}
-	field, err := layout.Read(name)
-	if err != nil {
+	field, readError := layout.Read(name)
+	if readError != nil {
 		return nil, true, l.notYet(node, "a NodeArray field outside its fixed metadata layout")
 	}
 	declared := l.checker.GetTypeOfSymbol(l.checker.GetSymbolAtLocation(node.Name()))
 	value := ir.DynamicProperty{Object: fit(object, ir.Union), Name: name}
-	checked, err := l.unsetSpecialization(node, value, declared, "field '"+name+"', factory 'NodeArray allocation'")
+	checked, unsetSpecializationError := l.unsetSpecialization(
+		node,
+		value,
+		declared,
+		"field '"+name+"', factory 'NodeArray allocation'",
+	)
 	_ = field // Layout membership is proved independently of observed presence.
-	return checked, true, err
+	return checked, true, unsetSpecializationError
 }
 
 // nodeArrayTupleParts is NodeArray<E> & readonly [T1..Tn] taken apart: the NodeArray part, its element E, and
@@ -177,7 +190,10 @@ func (l *lowering) nodeArrayTuple(proven *checker.Type) (nodeArrayTupleParts, bo
 			others = append(others, part)
 		}
 	}
-	if tuple == nil || parts.nodeArray == nil || !tuple.TargetTupleType().IsReadonly() || checker.TupleType_combinedFlags(tuple.TargetTupleType())&checker.ElementFlagsNonRequired != 0 {
+	if tuple == nil ||
+		parts.nodeArray == nil ||
+		!tuple.TargetTupleType().IsReadonly() ||
+		checker.TupleType_combinedFlags(tuple.TargetTupleType())&checker.ElementFlagsNonRequired != 0 {
 		return nodeArrayTupleParts{}, false
 	}
 	for _, member := range others {
@@ -196,7 +212,9 @@ func (l *lowering) nodeArrayTuple(proven *checker.Type) (nodeArrayTupleParts, bo
 	}
 	for _, position := range arguments[:count] {
 		position = l.concrete(position)
-		if !l.checker.IsTypeAssignableTo(position, element) || l.includesUndefined(position) || l.includesNull(position) {
+		if !l.checker.IsTypeAssignableTo(position, element) ||
+			l.includesUndefined(position) ||
+			l.includesNull(position) {
 			return nodeArrayTupleParts{}, false
 		}
 		if of, known := l.representation(position); !known || of != held {
@@ -218,15 +236,24 @@ func (l *lowering) nodeArrayImpliedMember(nodeArray, member *checker.Type) bool 
 	if member.Flags()&checker.TypeFlagsObject == 0 || checker.IsTupleType(member) {
 		return false
 	}
-	if len(l.checker.GetSignaturesOfType(member, checker.SignatureKindCall)) != 0 || len(l.checker.GetSignaturesOfType(member, checker.SignatureKindConstruct)) != 0 || len(l.checker.GetIndexInfosOfType(member)) != 0 {
+	if len(l.checker.GetSignaturesOfType(member, checker.SignatureKindCall)) != 0 ||
+		len(l.checker.GetSignaturesOfType(member, checker.SignatureKindConstruct)) != 0 ||
+		len(l.checker.GetIndexInfosOfType(member)) != 0 {
 		return false
 	}
 	for _, property := range l.checker.GetPropertiesOfType(member) {
 		own := l.checker.GetPropertyOfType(nodeArray, property.Name)
-		if own == nil || property.Flags&ast.SymbolFlagsOptional != own.Flags&ast.SymbolFlagsOptional || !l.checker.IsReadonlySymbol(property) || !l.checker.IsReadonlySymbol(own) {
+		if own == nil ||
+			property.Flags&ast.SymbolFlagsOptional != own.Flags&ast.SymbolFlagsOptional ||
+			!l.checker.IsReadonlySymbol(property) ||
+			!l.checker.IsReadonlySymbol(own) {
 			return false
 		}
-		if !checker.Checker_isTypeIdenticalTo(l.checker, l.checker.GetTypeOfSymbol(property), l.checker.GetTypeOfSymbol(own)) {
+		if !checker.Checker_isTypeIdenticalTo(
+			l.checker,
+			l.checker.GetTypeOfSymbol(property),
+			l.checker.GetTypeOfSymbol(own),
+		) {
 			return false
 		}
 	}
@@ -249,7 +276,11 @@ func (l *lowering) nodeArrayImpliedMember(nodeArray, member *checker.Type) bool 
 //     position, dominates it with no call and no write between. A length test alone never skips this check.
 //
 // Any other read, a computed index, a position the tuple part doesn't hold or an optional one, stops.
-func (l *lowering) nodeArrayTupleRead(node *ast.Node, object ir.Expression, optional bool) (ir.Expression, bool, error) {
+func (l *lowering) nodeArrayTupleRead(
+	node *ast.Node,
+	object ir.Expression,
+	optional bool,
+) (ir.Expression, bool, error) {
 	access := node.AsElementAccessExpression()
 	receiver := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(access.Expression)))
 	parts, isTuple := l.nodeArrayTuple(receiver)
@@ -258,25 +289,48 @@ func (l *lowering) nodeArrayTupleRead(node *ast.Node, object ir.Expression, opti
 	}
 	key := ast.SkipParentheses(access.ArgumentExpression)
 	if optional || key.Kind != ast.KindNumericLiteral {
-		return nil, true, l.notYet(node, "a read of "+l.checker.TypeToString(receiver)+" other than at a literal position")
+		return nil, true, l.notYet(
+			node,
+			"a read of "+l.checker.TypeToString(receiver)+" other than at a literal position",
+		)
 	}
-	position, err := strconv.Atoi(key.Text())
-	if err != nil || position < 0 || position >= len(parts.positions) {
-		return nil, true, l.notYet(node, "a read of "+l.checker.TypeToString(receiver)+" at a position its tuple part doesn't hold")
+	position, parseError := strconv.Atoi(key.Text())
+	if parseError != nil || position < 0 || position >= len(parts.positions) {
+		return nil, true, l.notYet(
+			node,
+			"a read of "+l.checker.TypeToString(receiver)+" at a position its tuple part doesn't hold",
+		)
 	}
 	held, _ := l.representation(parts.element)
 	read := ir.ArrayIndex{Array: object, Index: ir.NumberConstant{Value: float64(position)}, Element: held}
 	at := parts.positions[position]
-	if l.nodeArrayPositionProven(node, access.Expression, receiver, position, at, checker.Checker_isTypeIdenticalTo(l.checker, at, parts.element)) {
+	if l.nodeArrayPositionProven(
+		node,
+		access.Expression,
+		receiver,
+		position,
+		at,
+		checker.Checker_isTypeIdenticalTo(l.checker, at, parts.element),
+	) {
 		return read, true, nil
 	}
-	id, err := l.viewContract(node, at)
-	if err != nil {
-		return nil, true, err
+	id, viewContractError := l.viewContract(node, at)
+	if viewContractError != nil {
+		return nil, true, viewContractError
 	}
 	view := sourceExpression(node) + " at " + l.program.Where(node)
 	expected := l.checker.TypeToString(at)
-	checked := ir.ViewElement{Array: object, Index: read.Index, Contract: id, Where: l.program.Where(node), View: view, ViewType: expected, Of: held, Element: held, Position: true}
+	checked := ir.ViewElement{
+		Array:    object,
+		Index:    read.Index,
+		Contract: id,
+		Where:    l.program.Where(node),
+		View:     view,
+		ViewType: expected,
+		Of:       held,
+		Element:  held,
+		Position: true,
+	}
 	// The check hands out undefined where the alias shortened the array, which is no Ti either. Where the read is a
 	// property read's receiver, Node throws there, so the stop says Node's TypeError, as defined's does.
 	absent := "element read failed: " + view + " is not a " + expected + "; expected " + expected + ", found undefined"
@@ -284,7 +338,10 @@ func (l *lowering) nodeArrayTupleRead(node *ast.Node, object ir.Expression, opti
 	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
 		outer = outer.Parent
 	}
-	if parent := outer.Parent; parent != nil && parent.Kind == ast.KindPropertyAccessExpression && parent.AsPropertyAccessExpression().Expression == outer && !l.questionDot(parent) {
+	if parent := outer.Parent; parent != nil &&
+		parent.Kind == ast.KindPropertyAccessExpression &&
+		parent.AsPropertyAccessExpression().Expression == outer &&
+		!l.questionDot(parent) {
 		absent = "TypeError: Cannot read properties of undefined (reading '" + parent.Name().Text() + "')"
 	}
 	return ir.Defined{Value: checked, Message: absent}, true, nil
@@ -297,7 +354,13 @@ func (l *lowering) nodeArrayTupleRead(node *ast.Node, object ir.Expression, opti
 // proves the position when it's a call of a predicate claiming intersection for receiver itself, or, where the
 // position's type is E (same), a length test covering it, or, where it's narrower, a test of that position's
 // kind against its literal. receiver must be a name; any other receiver is never proven.
-func (l *lowering) nodeArrayPositionProven(read, receiver *ast.Node, intersection *checker.Type, position int, at *checker.Type, same bool) bool {
+func (l *lowering) nodeArrayPositionProven(
+	read, receiver *ast.Node,
+	intersection *checker.Type,
+	position int,
+	at *checker.Type,
+	same bool,
+) bool {
 	receiver = ast.SkipParentheses(receiver)
 	if receiver.Kind != ast.KindIdentifier {
 		return false
@@ -319,10 +382,15 @@ func (l *lowering) nodeArrayPositionProven(read, receiver *ast.Node, intersectio
 				return false
 			}
 			claim := predicateOfSignature(l.checker, signature)
-			if claim == nil || claim.Kind() != checker.TypePredicateKindIdentifier || claim.Type() == nil || claim.ParameterIndex() < 0 || int(claim.ParameterIndex()) >= len(call.Arguments.Nodes) {
+			if claim == nil ||
+				claim.Kind() != checker.TypePredicateKindIdentifier ||
+				claim.Type() == nil ||
+				claim.ParameterIndex() < 0 ||
+				int(claim.ParameterIndex()) >= len(call.Arguments.Nodes) {
 				return false
 			}
-			return names(call.Arguments.Nodes[claim.ParameterIndex()]) && checker.Checker_isTypeIdenticalTo(l.checker, l.concrete(claim.Type()), intersection)
+			return names(call.Arguments.Nodes[claim.ParameterIndex()]) &&
+				checker.Checker_isTypeIdenticalTo(l.checker, l.concrete(claim.Type()), intersection)
 		}
 		if conjunct.Kind != ast.KindBinaryExpression {
 			return false
@@ -341,8 +409,8 @@ func (l *lowering) nodeArrayPositionProven(read, receiver *ast.Node, intersectio
 			if field.Name().Text() != "length" || !names(field.Expression) || right.Kind != ast.KindNumericLiteral {
 				return false
 			}
-			bound, err := strconv.ParseFloat(right.Text(), 64)
-			if err != nil {
+			bound, parseError := strconv.ParseFloat(right.Text(), 64)
+			if parseError != nil {
 				return false
 			}
 			switch operator {
@@ -354,11 +422,15 @@ func (l *lowering) nodeArrayPositionProven(read, receiver *ast.Node, intersectio
 			return false
 		}
 		tag := l.fieldLiteral(at, "kind")
-		if tag == nil || field.Name().Text() != "kind" || (operator != ast.KindEqualsEqualsEqualsToken && operator != ast.KindEqualsEqualsToken) {
+		if tag == nil ||
+			field.Name().Text() != "kind" ||
+			(operator != ast.KindEqualsEqualsEqualsToken && operator != ast.KindEqualsEqualsToken) {
 			return false
 		}
 		element := ast.SkipParentheses(field.Expression)
-		if element.Kind != ast.KindElementAccessExpression || l.questionDot(element) || !names(element.AsElementAccessExpression().Expression) {
+		if element.Kind != ast.KindElementAccessExpression ||
+			l.questionDot(element) ||
+			!names(element.AsElementAccessExpression().Expression) {
 			return false
 		}
 		index := ast.SkipParentheses(element.AsElementAccessExpression().ArgumentExpression)
@@ -366,7 +438,9 @@ func (l *lowering) nodeArrayPositionProven(read, receiver *ast.Node, intersectio
 			return false
 		}
 		compared := l.checker.GetTypeAtLocation(right)
-		return compared.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsBooleanLiteral) != 0 && l.checker.IsTypeAssignableTo(compared, tag) && l.checker.IsTypeAssignableTo(tag, compared)
+		return compared.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsBooleanLiteral) != 0 &&
+			l.checker.IsTypeAssignableTo(compared, tag) &&
+			l.checker.IsTypeAssignableTo(tag, compared)
 	}
 	untouched := func(from int) bool {
 		if l.codeBetween(from, read, nil) {
@@ -374,7 +448,9 @@ func (l *lowering) nodeArrayPositionProven(read, receiver *ast.Node, intersectio
 		}
 		assigned := false
 		l.visitBetween(from, read, func(node *ast.Node) {
-			if node.Kind == ast.KindBinaryExpression && ast.IsAssignmentOperator(node.AsBinaryExpression().OperatorToken.Kind) && names(node.AsBinaryExpression().Left) {
+			if node.Kind == ast.KindBinaryExpression &&
+				ast.IsAssignmentOperator(node.AsBinaryExpression().OperatorToken.Kind) &&
+				names(node.AsBinaryExpression().Left) {
 				assigned = true
 			}
 		})
@@ -383,7 +459,8 @@ func (l *lowering) nodeArrayPositionProven(read, receiver *ast.Node, intersectio
 	var conjuncts func(test *ast.Node) []*ast.Node
 	conjuncts = func(test *ast.Node) []*ast.Node {
 		test = ast.SkipParentheses(test)
-		if test.Kind == ast.KindBinaryExpression && test.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken {
+		if test.Kind == ast.KindBinaryExpression &&
+			test.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken {
 			return append(conjuncts(test.AsBinaryExpression().Left), conjuncts(test.AsBinaryExpression().Right)...)
 		}
 		return []*ast.Node{test}
@@ -409,11 +486,14 @@ func (l *lowering) nodeArrayPositionProven(read, receiver *ast.Node, intersectio
 				return true
 			}
 		case ast.KindBinaryExpression:
-			if binary := parent.AsBinaryExpression(); binary.OperatorToken.Kind == ast.KindAmpersandAmpersandToken && child == binary.Right && provenBy(binary.Left) {
+			if binary := parent.AsBinaryExpression(); binary.OperatorToken.Kind == ast.KindAmpersandAmpersandToken &&
+				child == binary.Right &&
+				provenBy(binary.Left) {
 				return true
 			}
 		case ast.KindConditionalExpression:
-			if conditional := parent.AsConditionalExpression(); child == conditional.WhenTrue && provenBy(conditional.Condition) {
+			if conditional := parent.AsConditionalExpression(); child == conditional.WhenTrue &&
+				provenBy(conditional.Condition) {
 				return true
 			}
 		}
@@ -427,29 +507,56 @@ func (l *lowering) nodeArrayPositionProven(read, receiver *ast.Node, intersectio
 // proof of every Ti, which nodeArrayTupleRead takes in place of a position's check only where nothing runs between
 // it and the read. A source not held as an array, or a position whose own membership needs statements ahead of
 // the length test, stops.
-func (l *lowering) nodeArrayTupleMembership(node *ast.Node, value ir.Expression, source *checker.Type, parts nodeArrayTupleParts, local func(string, ir.Type) int, depth int) ([]ir.Statement, ir.Expression, error) {
+func (l *lowering) nodeArrayTupleMembership(
+	node *ast.Node,
+	value ir.Expression,
+	source *checker.Type,
+	parts nodeArrayTupleParts,
+	local func(string, ir.Type) int,
+	depth int,
+) ([]ir.Statement, ir.Expression, error) {
 	_, element, known := l.nodeArrayLayoutOf(source)
 	if !known && l.isArrayType(source) {
 		element, known = l.elementTypeOfArray(source), true
 	}
 	if value.Type() != ir.Array || !known || element == nil {
-		return nil, nil, l.notYet(node, "a predicate narrowing "+l.checker.TypeToString(source)+" to "+l.checker.TypeToString(parts.nodeArray)+" and a readonly tuple, from a value not held as an array")
+		return nil, nil, l.notYet(node, "a predicate narrowing "+
+			l.checker.TypeToString(source)+
+			" to "+
+			l.checker.TypeToString(parts.nodeArray)+
+			" and a readonly tuple, from a value not held as an array")
 	}
 	held, known := l.representation(element)
 	if expected, _ := l.representation(parts.element); !known || held != expected {
-		return nil, nil, l.notYet(node, "a predicate narrowing "+l.checker.TypeToString(source)+" to a NodeArray and a readonly tuple whose element is held otherwise")
+		return nil, nil, l.notYet(node, "a predicate narrowing "+
+			l.checker.TypeToString(source)+
+			" to a NodeArray and a readonly tuple whose element is held otherwise")
 	}
-	var test ir.Expression = ir.Binary{Operator: ir.And, Left: censusCondition(value), Right: ir.Binary{Operator: ir.Equal, Left: ir.Length{Array: value}, Right: ir.NumberConstant{Value: float64(len(parts.positions))}}}
+	var test ir.Expression = ir.Binary{Operator: ir.And, Left: censusCondition(value), Right: ir.Binary{
+		Operator: ir.Equal,
+		Left:     ir.Length{Array: value},
+		Right:    ir.NumberConstant{Value: float64(len(parts.positions))},
+	}}
 	for position, at := range parts.positions {
 		if checker.Checker_isTypeIdenticalTo(l.checker, l.concrete(element), at) {
 			continue
 		}
-		statements, member, err := l.predicateMembership(node, ir.ArrayIndex{Array: value, Index: ir.NumberConstant{Value: float64(position)}, Element: held}, element, at, local, depth+1, false)
-		if err != nil {
-			return nil, nil, err
+		statements, member, predicateMembershipError := l.predicateMembership(
+			node,
+			ir.ArrayIndex{Array: value, Index: ir.NumberConstant{Value: float64(position)}, Element: held},
+			element,
+			at,
+			local,
+			depth+1,
+			false,
+		)
+		if predicateMembershipError != nil {
+			return nil, nil, predicateMembershipError
 		}
 		if len(statements) != 0 {
-			return nil, nil, l.notYet(node, "a predicate narrowing to a NodeArray and a readonly tuple whose position "+strconv.Itoa(position)+" needs statements to test")
+			return nil, nil, l.notYet(node, "a predicate narrowing to a NodeArray and a readonly tuple whose position "+
+				strconv.Itoa(position)+
+				" needs statements to test")
 		}
 		test = ir.Binary{Operator: ir.And, Left: test, Right: member}
 	}

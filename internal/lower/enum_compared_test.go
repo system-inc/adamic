@@ -16,12 +16,12 @@ func TestEnumComparedMemberLowers(test *testing.T) {
 	for _, name := range []string{"case_chain", "or_and", "and_chain", "conditional"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			source, err := os.ReadFile("../oracle/testdata/enum_compared/" + name + ".a")
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile("../oracle/testdata/enum_compared/" + name + ".a")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			if _, err := lowerSourceAs(test, string(source), ".a"); err != nil {
-				test.Fatalf("want it lowered, got %v", err)
+			if _, lowerSourceAsError := lowerSourceAs(test, string(source), ".a"); lowerSourceAsError != nil {
+				test.Fatalf("want it lowered, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -43,17 +43,17 @@ func TestEnumComparedMemberStopsAreRefused(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			source, err := os.ReadFile("../oracle/testdata/enum_compared/" + name + ".a")
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile("../oracle/testdata/enum_compared/" + name + ".a")
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			want += "compare with this literal and return that constant, or widen the slot to the whole numeric enum or number (adamic/enum-literal)"
-			if _, err := lowerSourceAs(
+			if _, lowerSourceAsError := lowerSourceAs(
 				test,
 				string(source),
 				".a",
-			); err == nil || !strings.HasSuffix(err.Error(), want) {
-				test.Fatalf("want %q, got %v", want, err)
+			); lowerSourceAsError == nil || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+				test.Fatalf("want %q, got %v", want, lowerSourceAsError)
 			}
 		})
 	}

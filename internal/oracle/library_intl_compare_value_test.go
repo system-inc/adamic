@@ -23,9 +23,9 @@ import (
 func TestIntlCollatorCompareValueStopsArePinned(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/intl_collator_compare_value"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -36,13 +36,13 @@ func TestIntlCollatorCompareValueStopsArePinned(test *testing.T) {
 		test.Run(entry.Name(), func(test *testing.T) {
 			test.Parallel()
 			path := directory + "/" + entry.Name()
-			absolute, err := filepath.Abs(filepath.Join(repository, path))
-			if err != nil {
-				test.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			expected, err := os.ReadFile(absolute + ".stop")
-			if err != nil {
-				test.Fatal(err)
+			expected, readError := os.ReadFile(absolute + ".stop")
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			stop, before, _ := strings.Cut(string(expected), "\n")
 			switch {
@@ -61,9 +61,9 @@ func TestIntlCollatorCompareValueStopsArePinned(test *testing.T) {
 						before,
 					)
 				}
-				program, err := lowered(test, absolute)
-				if err != nil {
-					test.Fatalf("the program must lower and stop at run time: %v", err)
+				program, loweredError := lowered(test, absolute)
+				if loweredError != nil {
+					test.Fatalf("the program must lower and stop at run time: %v", loweredError)
 				}
 				want := run{
 					stdout:   []byte(before),
@@ -88,10 +88,10 @@ func TestIntlCollatorCompareValueStopsArePinned(test *testing.T) {
 					}
 				}
 			default:
-				_, err := lowered(test, absolute)
+				_, loweredError := lowered(test, absolute)
 				got := "lowers"
-				if err != nil {
-					got = strings.ReplaceAll(err.Error(), strings.TrimSuffix(absolute, path), "")
+				if loweredError != nil {
+					got = strings.ReplaceAll(loweredError.Error(), strings.TrimSuffix(absolute, path), "")
 				}
 				if stop == "record" {
 					test.Fatalf("stop not recorded yet; measured %q", got)

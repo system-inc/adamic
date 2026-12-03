@@ -45,9 +45,9 @@ func (l *lowering) optionalMethodCall(node *ast.Node) (optionalMethod, bool, err
 		}
 		return optionalMethod{}, false, nil
 	}
-	lowered, err := l.callClosure(node)
-	if err != nil {
-		return optionalMethod{}, true, err
+	lowered, callClosureError := l.callClosure(node)
+	if callClosureError != nil {
+		return optionalMethod{}, true, callClosureError
 	}
 	call, isCall := lowered.(ir.CallClosure)
 	if !isCall {
@@ -92,11 +92,14 @@ func (l *lowering) optionalMethodSignature(node *ast.Node) *checker.Signature {
 		return nil
 	}
 	for _, declaration := range method.Declarations {
-		if (declaration.Kind != ast.KindMethodSignature && declaration.Kind != ast.KindPropertySignature) || !ast.HasQuestionToken(declaration) || load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
+		if (declaration.Kind != ast.KindMethodSignature && declaration.Kind != ast.KindPropertySignature) ||
+			!ast.HasQuestionToken(declaration) ||
+			load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 			return nil
 		}
 	}
-	if len(method.Declarations) > 1 && l.unionFieldStorageDiffers(l.checker.GetTypeAtLocation(receiver), call.Expression.Name().Text()) != "" {
+	if len(method.Declarations) > 1 &&
+		l.unionFieldStorageDiffers(l.checker.GetTypeAtLocation(receiver), call.Expression.Name().Text()) != "" {
 		// Members of the union that store the method in different representations can't be read at one
 		// (#svtsk2x), so the call keeps optionalCall's stop.
 		return nil
@@ -140,7 +143,8 @@ func (l *lowering) optionalValueSignature(node *ast.Node) *checker.Signature {
 		return nil
 	}
 	present := l.checker.GetNonNullableType(declared)
-	if present.Flags()&checker.TypeFlagsUnion != 0 || len(l.checker.GetSignaturesOfType(present, checker.SignatureKindConstruct)) != 0 {
+	if present.Flags()&checker.TypeFlagsUnion != 0 ||
+		len(l.checker.GetSignaturesOfType(present, checker.SignatureKindConstruct)) != 0 {
 		return nil
 	}
 	signatures := l.checker.GetSignaturesOfType(present, checker.SignatureKindCall)
@@ -154,12 +158,16 @@ func (l *lowering) optionalValueSignature(node *ast.Node) *checker.Signature {
 // as callClosure lowers it, held as a plain function value and marked Optional, with its result's
 // undefined given a place (optionalMethodResult) and a void callback's call made a void call.
 func (l *lowering) optionalValueCall(node *ast.Node, signature *checker.Signature) (optionalMethod, bool, error) {
-	lowered, err := l.callClosure(node)
-	if err != nil {
-		return optionalMethod{}, true, err
+	lowered, callClosureError := l.callClosure(node)
+	if callClosureError != nil {
+		return optionalMethod{}, true, callClosureError
 	}
 	call, isCall := lowered.(ir.CallClosure)
-	if !isCall || call.Bound || call.Direct > 0 || call.Closure.Type() != ir.Closure || !optionalMethodResult(call.Returns) {
+	if !isCall ||
+		call.Bound ||
+		call.Direct > 0 ||
+		call.Closure.Type() != ir.Closure ||
+		!optionalMethodResult(call.Returns) {
 		return optionalMethod{}, true, l.notYet(node, optionalCallNotYet)
 	}
 	if _, _, isMethod := ir.MethodCallee(call.Closure); isMethod {

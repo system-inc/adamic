@@ -11,9 +11,9 @@ import (
 // Shards partition non-diff inputs by path, keeping every changed input whole.
 // Partial runs have their own verdict so they cannot stand in for a full gate.
 func selectCorpora(corpora []corpus, filter, shard string) ([]corpus, bool, error) {
-	index, count, err := parseShard(shard)
-	if err != nil {
-		return nil, false, err
+	index, count, parseShardError := parseShard(shard)
+	if parseShardError != nil {
+		return nil, false, parseShardError
 	}
 	known := map[string]bool{}
 	for _, c := range corpora {
@@ -58,12 +58,12 @@ func parseShard(shard string) (int, int, error) {
 	if len(parts) != 2 {
 		return 0, 0, fmt.Errorf("shard must be i/N, with 1 <= i <= N")
 	}
-	index, err := strconv.Atoi(parts[0])
-	if err != nil {
+	index, parseError := strconv.Atoi(parts[0])
+	if parseError != nil {
 		return 0, 0, fmt.Errorf("invalid shard %q", shard)
 	}
-	count, err := strconv.Atoi(parts[1])
-	if err != nil || count < 1 || index < 1 || index > count {
+	count, parseError := strconv.Atoi(parts[1])
+	if parseError != nil || count < 1 || index < 1 || index > count {
 		return 0, 0, fmt.Errorf("invalid shard %q", shard)
 	}
 	return index, count, nil

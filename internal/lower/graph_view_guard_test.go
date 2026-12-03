@@ -79,18 +79,18 @@ interface ViewsUntagged { readonly held: UntaggedA }
 // type parameter's type and declaration by name.
 func graphViewGuardLowering(test *testing.T) (*lowering, map[string]*checker.Type, map[string]*ast.Node) {
 	test.Helper()
-	loaded, err := load.Load(
+	loaded, loadError := load.Load(
 		[]string{writeAgreementSource(test, "main.ts", graphViewGuardDeclarations+graphReviewCycle+"\n")},
 	)
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
 	test.Cleanup(release)
-	lowered, err := lowerChecked(loaded, check, entry, nil, false, false)
-	if err != nil {
-		test.Fatal(err)
+	lowered, lowerCheckedError := lowerChecked(loaded, check, entry, nil, false, false)
+	if lowerCheckedError != nil {
+		test.Fatal(lowerCheckedError)
 	}
 	// The guard runs only where graph types are found, so the views below are judged in a graph program.
 	if len(lowered.result.GraphTypes) == 0 {
@@ -135,16 +135,16 @@ func judgeGraphViewGuardRows(
 			test.Fatalf("%s: a type isn't declared", row.name)
 		}
 		lowered.viewSources = []viewSource{view}
-		err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
+		viewPairGuardError := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
 		if row.want == "" {
-			if err != nil {
-				test.Errorf("%s: got %v, want the view to pass the guard", row.name, err)
+			if viewPairGuardError != nil {
+				test.Errorf("%s: got %v, want the view to pass the guard", row.name, viewPairGuardError)
 			}
 			continue
 		}
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || notYet.What != row.want {
-			test.Errorf("%s: got %v, want NotYet %q", row.name, err, row.want)
+		if !errors.As(viewPairGuardError, &notYet) || notYet.What != row.want {
+			test.Errorf("%s: got %v, want NotYet %q", row.name, viewPairGuardError, row.want)
 		}
 	}
 }
@@ -225,10 +225,14 @@ func TestGraphViewGuardDeclaredGenericPairIsNotYet(test *testing.T) {
 // (#ef727kr): a source program's Node as Identifier lowers, and the same pair set directly passes.
 func TestGraphViewGuardRelatedPairsPassThrough(test *testing.T) {
 	test.Parallel()
-	if _, err := lowerSourceAs(test, interfaceCastSource+
-		graphReviewCycle+
-		`console.log(identifier({kind:'identifier',pos:0,name:'ok'} as Identifier).name);`, ".ts"); err != nil {
-		test.Fatalf("a related view in a graph program: %v", err)
+	if _, lowerSourceAsError := lowerSourceAs(
+		test,
+		interfaceCastSource+
+			graphReviewCycle+
+			`console.log(identifier({kind:'identifier',pos:0,name:'ok'} as Identifier).name);`,
+		".ts",
+	); lowerSourceAsError != nil {
+		test.Fatalf("a related view in a graph program: %v", lowerSourceAsError)
 	}
 	lowered, types, nodes := graphViewGuardLowering(test)
 	judgeGraphViewGuardRows(test, lowered, types, nodes, []graphViewGuardRow{
@@ -339,10 +343,10 @@ func TestGraphViewGuardRoads(test *testing.T) {
 		lowered.viewSources = []viewSource{
 			{source: types[row.source], target: types[row.target], node: nodes[row.target]},
 		}
-		err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
+		viewPairGuardError := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || !strings.Contains(notYet.What, row.want) {
-			test.Errorf("%s: got %v, want NotYet holding %q", row.name, err, row.want)
+		if !errors.As(viewPairGuardError, &notYet) || !strings.Contains(notYet.What, row.want) {
+			test.Errorf("%s: got %v, want NotYet holding %q", row.name, viewPairGuardError, row.want)
 		}
 	}
 }
@@ -375,13 +379,14 @@ func TestGraphViewGuardIdentityAndArms(test *testing.T) {
 // (in_narrowed_write.go), pinned by internal/oracle's TestInNarrowedWritesArePinned.
 func TestGraphViewGuardLeansOnInRefusal(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, `interface A { readonly a: number } interface B { readonly b: number }
+	_, lowerSourceAsError := lowerSourceAs(test, `interface A { readonly a: number } interface B { readonly b: number }
 function read(value: A | B): number { return 'a' in value ? value.a : value.b; }
 console.log(String(read({ a: 1 })));
 `, ".ts")
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.Contains(refused.What, "in that narrows a union of object types") {
-		test.Fatalf("got %v, want the refusal of in over a union of object types", err)
+	if !errors.As(lowerSourceAsError, &refused) ||
+		!strings.Contains(refused.What, "in that narrows a union of object types") {
+		test.Fatalf("got %v, want the refusal of in over a union of object types", lowerSourceAsError)
 	}
 }
 
@@ -414,10 +419,13 @@ func TestGraphHostViewIsNotYet(test *testing.T) {
 		if types[row.source] == nil || types[row.target] == nil {
 			test.Fatalf("%s: a type isn't declared", row.name)
 		}
-		err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).graphAdoptionBoundary()
+		graphAdoptionBoundaryError := (&cycleFinder{
+			l:     lowered,
+			where: map[*checker.Type]*ast.Node{},
+		}).graphAdoptionBoundary()
 		if row.want == "" {
-			if err != nil {
-				test.Errorf("%s: got %v, want the boundary to pass", row.name, err)
+			if graphAdoptionBoundaryError != nil {
+				test.Errorf("%s: got %v, want the boundary to pass", row.name, graphAdoptionBoundaryError)
 			}
 			continue
 		}
@@ -426,10 +434,15 @@ func TestGraphHostViewIsNotYet(test *testing.T) {
 		if row.source == "U" {
 			held = "U, a type parameter that could be a host object's type, in a graph program"
 		}
-		if !errors.As(err, &notYet) ||
+		if !errors.As(graphAdoptionBoundaryError, &notYet) ||
 			!strings.HasPrefix(notYet.What, row.want) ||
 			!strings.Contains(notYet.What, held) {
-			test.Errorf("%s: got %v, want the host view stop, starting %q", row.name, err, row.want)
+			test.Errorf(
+				"%s: got %v, want the host view stop, starting %q",
+				row.name,
+				graphAdoptionBoundaryError,
+				row.want,
+			)
 		}
 	}
 }
@@ -447,12 +460,19 @@ func TestGraphDynamicShapeWithoutSiteIsRefused(test *testing.T) {
 		lowered.result.Main,
 		ir.Evaluate{Value: ir.DynamicProperty{Object: ir.Undefined{}, Name: "late"}},
 	)
-	err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).graphAdoptionBoundary()
+	graphAdoptionBoundaryError := (&cycleFinder{
+		l:     lowered,
+		where: map[*checker.Type]*ast.Node{},
+	}).graphAdoptionBoundary()
 	var refused *Refused
-	if !errors.As(err, &refused) ||
+	if !errors.As(graphAdoptionBoundaryError, &refused) ||
 		refused.What != "a dynamic-shape object in a graph program" ||
 		refused.Where != lowered.result.Source {
-		test.Fatalf("got %v, want the dynamic-shape refusal at the program %q", err, lowered.result.Source)
+		test.Fatalf(
+			"got %v, want the dynamic-shape refusal at the program %q",
+			graphAdoptionBoundaryError,
+			lowered.result.Source,
+		)
 	}
 }
 
@@ -489,16 +509,16 @@ func TestGraphViewGuardUntaggedArms(test *testing.T) {
 		lowered.viewSources = []viewSource{
 			{source: types[row.source], target: types[row.target], node: nodes[row.target], untagged: row.untagged},
 		}
-		err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
+		viewPairGuardError := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
 		if row.want == nil {
-			if err != nil {
-				test.Errorf("%s: got %v, want the guard to pass", row.name, err)
+			if viewPairGuardError != nil {
+				test.Errorf("%s: got %v, want the guard to pass", row.name, viewPairGuardError)
 			}
 			continue
 		}
 		var notYet *NotYet
-		if !errors.As(err, &notYet) {
-			test.Errorf("%s: got %v, want NotYet", row.name, err)
+		if !errors.As(viewPairGuardError, &notYet) {
+			test.Errorf("%s: got %v, want NotYet", row.name, viewPairGuardError)
 			continue
 		}
 		for _, want := range row.want {

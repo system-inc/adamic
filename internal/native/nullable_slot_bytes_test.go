@@ -41,14 +41,14 @@ func TestAbsentNullableFieldMetadata(test *testing.T) {
 				test.Fatal("the absent field's value was evaluated")
 			}
 			binary := filepath.Join(test.TempDir(), "absent")
-			if err := Build(code, binary, native_runtime.Options{Sanitize: true}); err != nil {
-				test.Fatal(err)
+			if buildError := Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+				test.Fatal(buildError)
 			}
-			if output, err := exec.CommandContext(
+			if output, combinedOutputError := exec.CommandContext(
 				test.Context(),
 				binary,
-			).CombinedOutput(); err != nil || len(output) != 0 {
-				test.Fatalf("reserved field: %v, output %q", err, output)
+			).CombinedOutput(); combinedOutputError != nil || len(output) != 0 {
+				test.Fatalf("reserved field: %v, output %q", combinedOutputError, output)
 			}
 		})
 	}

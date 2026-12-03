@@ -58,8 +58,8 @@ func TestCollectionViewsLower(test *testing.T) {
 			if extension == "" {
 				extension = ".a"
 			}
-			if _, err := lowerSourceAs(test, probe.source, extension); err != nil {
-				test.Fatalf("want it to lower, got %v", err)
+			if _, lowerSourceAsError := lowerSourceAs(test, probe.source, extension); lowerSourceAsError != nil {
+				test.Fatalf("want it to lower, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -107,10 +107,10 @@ func TestCollectionViewsStopOffTheirRoad(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
+			_, lowerSourceError := lowerSource(test, probe.source)
 			var gap *NotYet
-			if !errors.As(err, &gap) || !strings.Contains(gap.What, probe.reason) {
-				test.Fatalf("got %v, want a NotYet saying %q", err, probe.reason)
+			if !errors.As(lowerSourceError, &gap) || !strings.Contains(gap.What, probe.reason) {
+				test.Fatalf("got %v, want a NotYet saying %q", lowerSourceError, probe.reason)
 			}
 		})
 	}
@@ -123,9 +123,12 @@ func TestCollectionViewsStopOffTheirRoad(test *testing.T) {
 // here as well as in set_through_map_view.a.
 func TestCollectionViewForEachTakesItsOrigins(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSource(test, collectionViewDrain+"console.log(drain(new Set<string>([`a${'b'}`])));")
-	if err != nil {
-		test.Fatal(err)
+	program, lowerSourceError := lowerSource(
+		test,
+		collectionViewDrain+"console.log(drain(new Set<string>([`a${'b'}`])));",
+	)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	guards, setVisits, clears, reads := 0, 0, 0, 0
 	inspect := func(node any) bool {

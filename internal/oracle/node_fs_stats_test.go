@@ -28,9 +28,9 @@ func init() {
 
 func statsFieldPath(test *testing.T, name string) string {
 	test.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/stats_fields", name))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/stats_fields", name))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }
@@ -45,9 +45,9 @@ func TestStatsFieldByKeyAnswers(test *testing.T) {
 	if difference := disagreement(run{stdout: []byte("directory true\nmode number\n")}, truth); difference != "" {
 		test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	nativeRun, _ := natively(test, program)
 	for name, got := range map[string]run{
@@ -69,9 +69,9 @@ func TestStatsFieldByKeyStopsOnWASI(test *testing.T) {
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
-	program, err := lowered(test, statsFieldPath(test, "keyed_mode.a"))
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, statsFieldPath(test, "keyed_mode.a"))
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	got := onWASI(test, native.C(program))
 	want := reflectGetStop(test, "directory true\n", "StatsField", "mode")
@@ -90,9 +90,9 @@ func TestWASIStatsModeWithoutItsRefusalIsTypeOnly(test *testing.T) {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
 	path := statsFieldPath(test, "mode.a")
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	code := native.C(program)
 	if strings.Count(code, "adamic_fs_file_stats_mode(") != 1 {

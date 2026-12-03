@@ -77,11 +77,11 @@ func TestFreshAssignmentValueRefused(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				want := "main" + extension + probe.where + freshAssignmentInvariant
 				var refused *Refused
-				if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-					test.Fatalf("got %v, want a refusal ending %q", err, want)
+				if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+					test.Fatalf("got %v, want a refusal ending %q", lowerSourceAsError, want)
 				}
 			})
 		}
@@ -123,13 +123,13 @@ func TestFreshAssignmentLanguageAttacksStayStopped(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				var refused *Refused
 				var notYet *NotYet
-				if !errors.As(err, &refused) && !errors.As(err, &notYet) {
-					test.Fatalf("want it stopped, got %v", err)
+				if !errors.As(lowerSourceAsError, &refused) && !errors.As(lowerSourceAsError, &notYet) {
+					test.Fatalf("want it stopped, got %v", lowerSourceAsError)
 				}
-				test.Logf("%s stops: %v", probe.name+extension, err)
+				test.Logf("%s stops: %v", probe.name+extension, lowerSourceAsError)
 			})
 		}
 	}

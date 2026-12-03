@@ -21,9 +21,9 @@ import (
 func TestRecordSpreadFromMissingAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/record_spread_missing"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -54,20 +54,20 @@ func TestRecordSpreadFromMissingAgreesWithNode(test *testing.T) {
 // in writeEvent's JSON.stringify(args) at 28:37 is reached only after the spread on line 21 has lowered.
 func recordSpreadFromMissingStopsAtJSON(test *testing.T, relative string) {
 	test.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, relative))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, relative))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	if node := onNode(test, path); node.exitCode != 0 {
 		test.Fatalf("Node: %#v", node)
 	}
-	_, err = lowered(test, path)
+	_, loweredError := lowered(test, path)
 	// The stop's position and wall are what show the spread lowered. Its words are JSON.stringify's own,
 	// which change as that wall's stops are reordered (main's moved from object references to recursive
 	// array types at 28:37 while #bzrdem0 was in line), so only the position and the wall are pinned.
 	const want = "tracing_write_stack_event.ts:28:37: stage 0 can't lower JSON.stringify "
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(err.Error(), want) {
-		test.Errorf("got %v, want the spread lowered and JSON.stringify to stop at %s", err, want)
+	if !errors.As(loweredError, &notYet) || !strings.Contains(loweredError.Error(), want) {
+		test.Errorf("got %v, want the spread lowered and JSON.stringify to stop at %s", loweredError, want)
 	}
 }

@@ -23,7 +23,9 @@ func (l *lowering) inspectorProgramHasRequire() bool {
 		l.inspectorRequireKnown = true
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
-			if node.Kind == ast.KindCallExpression && nodeInspectorRequireThrows(node) && l.nodeCommonJSRequireRoot(node) == node {
+			if node.Kind == ast.KindCallExpression &&
+				nodeInspectorRequireThrows(node) &&
+				l.nodeCommonJSRequireRoot(node) == node {
 				return true
 			}
 			return node.ForEachChild(visit)
@@ -53,7 +55,10 @@ func (l *lowering) inspectorDoomedBinding(node *ast.Node, seen map[*ast.Symbol]b
 	seen[symbol] = true
 	defer delete(seen, symbol)
 	declaration := symbol.Declarations[0]
-	if declaration.Kind != ast.KindVariableDeclaration || !ast.IsIdentifier(declaration.Name()) || declaration.Parent == nil || declaration.Parent.Kind != ast.KindVariableDeclarationList {
+	if declaration.Kind != ast.KindVariableDeclaration ||
+		!ast.IsIdentifier(declaration.Name()) ||
+		declaration.Parent == nil ||
+		declaration.Parent.Kind != ast.KindVariableDeclarationList {
 		return nil, false
 	}
 	list := declaration.Parent
@@ -63,7 +68,9 @@ func (l *lowering) inspectorDoomedBinding(node *ast.Node, seen map[*ast.Symbol]b
 			return nil, false
 		}
 		initializer = ast.SkipOuterExpressions(initializer, ast.OEKAll)
-		if initializer.Kind == ast.KindCallExpression && l.nodeLibraryMember(initializer) == nodeRequireMember && nodeInspectorRequireThrows(initializer) {
+		if initializer.Kind == ast.KindCallExpression &&
+			l.nodeLibraryMember(initializer) == nodeRequireMember &&
+			nodeInspectorRequireThrows(initializer) {
 			return l.nodeCommonJSRequireRoot(initializer), false
 		}
 		if root := inspectorReceiverRoot(initializer); root != nil {
@@ -72,7 +79,11 @@ func (l *lowering) inspectorDoomedBinding(node *ast.Node, seen map[*ast.Symbol]b
 		return nil, false
 	}
 	function := ast.GetContainingFunction(declaration)
-	if list.Flags&ast.NodeFlagsLet == 0 || ast.IsAssignmentTarget(list) || function == nil || function.Body() == nil || ast.HasSyntacticModifier(list.Parent, ast.ModifierFlagsExport) {
+	if list.Flags&ast.NodeFlagsLet == 0 ||
+		ast.IsAssignmentTarget(list) ||
+		function == nil ||
+		function.Body() == nil ||
+		ast.HasSyntacticModifier(list.Parent, ast.ModifierFlagsExport) {
 		return nil, false
 	}
 	// A bare declaration writes undefined only when its declared type includes it.
@@ -84,7 +95,10 @@ func (l *lowering) inspectorDoomedBinding(node *ast.Node, seen map[*ast.Symbol]b
 	// A derived value is judged by its type; const-rooted chains still throw.
 	classify := func(value *ast.Node) bool {
 		if root := inspectorReceiverRoot(value); root != nil {
-			if doomed, viaLet := l.inspectorDoomedBinding(root, seen); doomed != nil && (!viaLet || ast.IsIdentifier(ast.SkipOuterExpressions(value, ast.OEKAll))) {
+			if doomed, viaLet := l.inspectorDoomedBinding(
+				root,
+				seen,
+			); doomed != nil && (!viaLet || ast.IsIdentifier(ast.SkipOuterExpressions(value, ast.OEKAll))) {
 				require = doomed
 				return true
 			}
@@ -100,7 +114,9 @@ func (l *lowering) inspectorDoomedBinding(node *ast.Node, seen map[*ast.Symbol]b
 		if !valid {
 			return true
 		}
-		if reference.Kind == ast.KindIdentifier && reference != declaration.Name() && ast.IsAssignmentTarget(reference) {
+		if reference.Kind == ast.KindIdentifier &&
+			reference != declaration.Name() &&
+			ast.IsAssignmentTarget(reference) {
 			targetSymbol := l.symbol(reference)
 			// Shorthand names have property symbols; the assignment writes their value
 			// symbol, as in the existing realpath reference walk.
@@ -117,7 +133,11 @@ func (l *lowering) inspectorDoomedBinding(node *ast.Node, seen map[*ast.Symbol]b
 				target = target.Parent
 			}
 			assignment := target.Parent
-			if assignment == nil || assignment.Kind != ast.KindBinaryExpression || assignment.AsBinaryExpression().Left != target || assignment.AsBinaryExpression().OperatorToken.Kind != ast.KindEqualsToken || ast.IsAssignmentTarget(assignment) {
+			if assignment == nil ||
+				assignment.Kind != ast.KindBinaryExpression ||
+				assignment.AsBinaryExpression().Left != target ||
+				assignment.AsBinaryExpression().OperatorToken.Kind != ast.KindEqualsToken ||
+				ast.IsAssignmentTarget(assignment) {
 				valid = false
 			} else {
 				valid = classify(assignment.AsBinaryExpression().Right)
@@ -189,7 +209,8 @@ func (l *lowering) inspectorDoomedUse(node *ast.Node) (root, require *ast.Node) 
 	default:
 		return nil, nil
 	}
-	if !strings.HasPrefix(l.nodeLibraryMember(node), "node:inspector.") || nodeLibraryMemberImplemented(l.nodeLibrarySymbol(node)) {
+	if !strings.HasPrefix(l.nodeLibraryMember(node), "node:inspector.") ||
+		nodeLibraryMemberImplemented(l.nodeLibrarySymbol(node)) {
 		return nil, nil
 	}
 	root = inspectorReceiverRoot(node)
@@ -232,7 +253,10 @@ func (l *lowering) inspectorDoomedUse(node *ast.Node) (root, require *ast.Node) 
 // member operation. Calls/new stay themselves; the trap cover walk visits the
 // callee property beneath them, so every recorded key is an exact AST descendant.
 func inspectorContractNode(node *ast.Node) *ast.Node {
-	if node != nil && node.Parent != nil && node.Parent.Kind == ast.KindPropertyAccessExpression && node.Parent.Name() == node {
+	if node != nil &&
+		node.Parent != nil &&
+		node.Parent.Kind == ast.KindPropertyAccessExpression &&
+		node.Parent.Name() == node {
 		return node.Parent
 	}
 	return node
@@ -270,9 +294,9 @@ func (l *lowering) inspectorDoomedValue(node *ast.Node) (ir.Expression, bool, er
 	if root == nil {
 		return nil, false, nil
 	}
-	read, err := l.expression(root)
-	if err != nil {
-		return nil, true, err
+	read, expressionError := l.expression(root)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	of := ir.Object
 	if held, known := l.representation(l.checker.GetTypeAtLocation(node)); known {
@@ -280,11 +304,19 @@ func (l *lowering) inspectorDoomedValue(node *ast.Node) (ir.Expression, bool, er
 	}
 	// The read retains hatches; the diagnostic names only the binding identifier.
 	name := inspectorReceiverRoot(root)
-	message := l.nodeLibraryMember(node) + " was reached through " + name.Text() + ", whose require(\"" + nodeCommonJSRequireArgument(require).Text() + "\") throws on every host Adamic targets"
+	message := l.nodeLibraryMember(node) +
+		" was reached through " +
+		name.Text() +
+		", whose require(\"" +
+		nodeCommonJSRequireArgument(require).Text() +
+		"\") throws on every host Adamic targets"
 	// A fresh string slot identifies this actual construction, not just its text.
 	index := len(l.result.Strings)
 	l.result.Strings = append(l.result.Strings, message)
-	value := ir.Effects{Body: []ir.Statement{ir.Evaluate{Value: read}, ir.Panic{Message: ir.StringConstant{Index: index}}}, Result: unreachablePlaceholder(of)}
+	value := ir.Effects{
+		Body:   []ir.Statement{ir.Evaluate{Value: read}, ir.Panic{Message: ir.StringConstant{Index: index}}},
+		Result: unreachablePlaceholder(of),
+	}
 	// The trap dominates the entire expression, including callbacks in arguments
 	// which are never constructed. Separately declared callbacks are not children.
 	var cover ast.Visitor
@@ -325,7 +357,10 @@ func (l *lowering) checkInspectorDoomedContracts() error {
 			continue
 		}
 		if marker == 0 || !present[marker] {
-			return fmt.Errorf("compiler bug: skipped inspector contract without its doomed-use Panic at %s", l.program.Where(node))
+			return fmt.Errorf(
+				"compiler bug: skipped inspector contract without its doomed-use Panic at %s",
+				l.program.Where(node),
+			)
 		}
 	}
 	return nil

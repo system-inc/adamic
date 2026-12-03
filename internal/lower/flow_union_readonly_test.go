@@ -39,10 +39,10 @@ console.log(String(seen.flags) + ' ' + String(holder.flow.flags) + ' ' + call.no
 
 func TestFlowUnionReadonlyArmsRelate(test *testing.T) {
 	test.Parallel()
-	if _, err := lowerSource(test, flowUnionArms+flowUnionProgram); err != nil {
+	if _, lowerSourceError := lowerSource(test, flowUnionArms+flowUnionProgram); lowerSourceError != nil {
 		test.Fatalf(
 			"a FlowCall seen as the union, with node readonly on every arm, should relate and lower, got %v",
-			err,
+			lowerSourceError,
 		)
 	}
 }
@@ -53,14 +53,14 @@ func TestFlowUnionReadonlyArmsRelate(test *testing.T) {
 func TestFlowUnionWritableArmsRefused(test *testing.T) {
 	test.Parallel()
 	writable := strings.ReplaceAll(flowUnionArms, "readonly node", "node")
-	_, err := lowerSource(test, writable+flowUnionProgram)
+	_, lowerSourceError := lowerSource(test, writable+flowUnionProgram)
 	var refusal *Refused
-	if !errors.As(err, &refusal) ||
+	if !errors.As(lowerSourceError, &refusal) ||
 		!strings.Contains(refusal.What, "FlowCall seen as") ||
 		!strings.Contains(refusal.What, "can write") {
 		test.Fatalf(
 			"with node writable on every arm, a FlowCall seen as the union should be refused as a view that can write, got %v",
-			err,
+			lowerSourceError,
 		)
 	}
 	test.Logf("refused as expected: %s at %s", refusal.What, refusal.Where)
@@ -81,8 +81,8 @@ func TestFlowUnionUnreachableSeesLabel(test *testing.T) {
 const seen: FlowNode = unreachable;
 console.log(String(seen.flags));
 `
-	if _, err := lowerSource(test, program); err != nil {
-		test.Logf("FlowUnreachable seen as the union: %v", err)
+	if _, lowerSourceError := lowerSource(test, program); lowerSourceError != nil {
+		test.Logf("FlowUnreachable seen as the union: %v", lowerSourceError)
 		return
 	}
 	test.Log("FlowUnreachable seen as the union lowers")
@@ -102,8 +102,8 @@ func TestFlowUnionDowncastToLabel(test *testing.T) {
 const label: FlowLabel = { flags: 2, node: undefined, antecedent: undefined };
 console.log(String(antecedents(label)));
 `
-	if _, err := lowerSource(test, program); err != nil {
-		test.Logf("the union cast to FlowLabel: %v", err)
+	if _, lowerSourceError := lowerSource(test, program); lowerSourceError != nil {
+		test.Logf("the union cast to FlowLabel: %v", lowerSourceError)
 		return
 	}
 	test.Log("the union cast to FlowLabel lowers")

@@ -14,9 +14,11 @@ import (
 // over an implementation returning the plain node types. Its overload is at line 64.
 func overloadKindExtractIntersectionSource(test *testing.T) string {
 	test.Helper()
-	source, err := os.ReadFile(filepath.Join("testdata", "overload_kind_extract", "transform_named_evaluation.ts"))
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile(
+		filepath.Join("testdata", "overload_kind_extract", "transform_named_evaluation.ts"),
+	)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return string(source)
 }
@@ -25,14 +27,14 @@ func overloadKindExtractIntersectionSource(test *testing.T) string {
 // (#0kkpw2e set 2, ruling (c)), at the first call that resolves to it, line 110 (#4czdn4q).
 func TestOverloadKindExtractIntersectionIsNotYet(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, overloadKindExtractIntersectionSource(test), ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, overloadKindExtractIntersectionSource(test), ".ts")
 	var notYet *NotYet
-	if !errors.As(err, &notYet) ||
+	if !errors.As(lowerSourceAsError, &notYet) ||
 		notYet.What != "an overload result Extract over intersection members the implementation's result doesn't serve" ||
 		!strings.HasSuffix(notYet.Where, "main.ts:110:12") {
 		test.Fatalf(
 			"want the call at main.ts:110:12 to the overload not yet lowered as an Extract over intersection members, got %v",
-			err,
+			lowerSourceAsError,
 		)
 	}
 }
@@ -41,13 +43,16 @@ func TestOverloadKindExtractIntersectionIsNotYet(test *testing.T) {
 // a hidden gap. Mutant: the branch taken in .a too, and this row reds.
 func TestOverloadKindExtractIntersectionStaysRefusedInA(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, overloadKindExtractIntersectionSource(test), ".a")
-	overloadKindExtractRefused(test, err, "transformNamedEvaluation")
+	_, lowerSourceAsError := lowerSourceAs(test, overloadKindExtractIntersectionSource(test), ".a")
+	overloadKindExtractRefused(test, lowerSourceAsError, "transformNamedEvaluation")
 	if !strings.HasSuffix(
-		err.Error(),
+		lowerSourceAsError.Error(),
 		"cannot be served by implementation result BinaryExpression | PropertyAssignment | VariableDeclaration; make the implementation result covariant with every overload result",
 	) {
-		test.Fatalf("want the covariance refusal over the implementation's three plain node types, got %v", err)
+		test.Fatalf(
+			"want the covariance refusal over the implementation's three plain node types, got %v",
+			lowerSourceAsError,
+		)
 	}
 }
 
@@ -55,7 +60,7 @@ func TestOverloadKindExtractIntersectionStaysRefusedInA(test *testing.T) {
 // (overloadResultCheckable reads no intersection), stays the covariance refusal in .ts.
 func TestOverloadKindExtractIntersectionControlStaysRefused(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, `enum SyntaxKind {
+	_, lowerSourceAsError := lowerSourceAs(test, `enum SyntaxKind {
     Unknown = 0,
     Alpha = 1,
     Beta = 2,
@@ -84,5 +89,5 @@ function rebuild(node: Shape) {
 const beta: Beta = { kind: SyntaxKind.Beta, beta: 2 };
 console.log(String(rebuild(beta).kind));
 `, ".ts")
-	overloadKindExtractRefused(test, err, "rebuild")
+	overloadKindExtractRefused(test, lowerSourceAsError, "rebuild")
 }

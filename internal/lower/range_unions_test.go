@@ -305,12 +305,12 @@ func TestEveryOperandIsClassedForRangeUnions(test *testing.T) {
 func rangeProgram(test *testing.T, source string) (*load.Program, *checker.Checker, map[string]*ast.Node) {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "main.ts")
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	checked, release := program.Checker(context.Background(), program.Files()[0])
 	test.Cleanup(release)
@@ -406,9 +406,9 @@ func TestRangeUnionFieldReadDispatches(test *testing.T) {
 		walk(program.Main, inspect)
 		return made, unasked
 	}
-	program, err := lowerSourceAs(test, rangeTextRange+rangeNodeArray+width, ".ts")
-	if err != nil {
-		test.Fatalf("with a NodeArray: got %v, want it lowered", err)
+	program, lowerSourceAsError := lowerSourceAs(test, rangeTextRange+rangeNodeArray+width, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("with a NodeArray: got %v, want it lowered", lowerSourceAsError)
 	}
 	if made, unasked := helpers(program); made != 2 || unasked != 0 {
 		test.Errorf(
@@ -417,7 +417,7 @@ func TestRangeUnionFieldReadDispatches(test *testing.T) {
 			unasked,
 		)
 	}
-	_, err = lowerSourceAs(
+	_, lowerSourceAsError = lowerSourceAs(
 		test,
 		rangeTextRange+
 			rangeNodeArray+
@@ -425,14 +425,14 @@ func TestRangeUnionFieldReadDispatches(test *testing.T) {
 		".ts",
 	)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) ||
+	if !errors.As(lowerSourceAsError, &notYet) ||
 		!strings.Contains(notYet.Where, "main.ts:4:") ||
 		!strings.Contains(notYet.What, "a read of field pos through a range type held as a union") {
-		test.Errorf("an optional chain: got %v, want the range field read's stop at main.ts:4", err)
+		test.Errorf("an optional chain: got %v, want the range field read's stop at main.ts:4", lowerSourceAsError)
 	}
-	plain, err := lowerSourceAs(test, rangeTextRange+width, ".ts")
-	if err != nil {
-		test.Fatalf("without a NodeArray: got %v, want it lowered", err)
+	plain, lowerSourceAsError := lowerSourceAs(test, rangeTextRange+width, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("without a NodeArray: got %v, want it lowered", lowerSourceAsError)
 	}
 	if made, _ := helpers(plain); made != 0 {
 		test.Errorf("without a NodeArray: %d range_field_read helpers, want none", made)
@@ -461,18 +461,18 @@ func TestRangeUnionNarrowStops(test *testing.T) {
 		}
 		return l.checkRangeUnionReads()
 	}
-	stops := func(name string, err error) {
+	stops := func(name string, narrowedError error) {
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || !strings.Contains(
+		if !errors.As(narrowedError, &notYet) || !strings.Contains(
 			notYet.What,
 			"a narrow of a union taken unasked in the program's body, whose operand may be a range type's value",
 		) {
-			test.Errorf("%s: got %v, want the narrow's stop", name, err)
+			test.Errorf("%s: got %v, want the narrow's stop", name, narrowedError)
 		}
 	}
 	stops("a range local", narrowed(checked.GetTypeAtLocation(parameters["range"])))
-	if err := narrowed(checked.GetTypeAtLocation(parameters["node"])); err != nil {
-		test.Errorf("a Node local: got %v, want nil", err)
+	if narrowedError := narrowed(checked.GetTypeAtLocation(parameters["node"])); narrowedError != nil {
+		test.Errorf("a Node local: got %v, want nil", narrowedError)
 	}
 	stops("an untyped local nothing writes", narrowed(nil))
 }
@@ -484,13 +484,13 @@ func TestRangeUnionNarrowStops(test *testing.T) {
 // scratch-ha1, the in test classed as stopping again, stops it at the in test.
 func TestRangeUnionInTestOfANodeArrayLowers(test *testing.T) {
 	test.Parallel()
-	if _, err := lowerSourceAs(
+	if _, lowerSourceAsError := lowerSourceAs(
 		test,
 		rangeTextRange+
 			rangeNodeArray+
 			"export function width(range: TextRange): number { return range.end - range.pos; }\nexport function has(nodes: NodeArray<Node>): boolean { return 'pos' in nodes; }\nconsole.log('ok');\n",
 		".ts",
-	); err != nil {
-		test.Fatalf("got %v, want a NodeArray's in test lowered", err)
+	); lowerSourceAsError != nil {
+		test.Fatalf("got %v, want a NodeArray's in test lowered", lowerSourceAsError)
 	}
 }

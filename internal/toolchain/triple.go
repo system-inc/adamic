@@ -8,7 +8,8 @@ import (
 
 // triples are the native targets, one row for each platform a native build is for: a build's goos and goarch, and the
 // triple clang is handed for them (--target), Debian's spelling on linux and Apple's on macOS (#5xsd2ha). A platform
-// with no row has no native build. Here, in the package both native and cgo's compilers read, so the table has one home.
+// with no row has no native build. Here, in the package both native and cgo's compilers read, so the table has one
+// home.
 var triples = [...]struct{ goos, goarch, triple string }{
 	{"linux", "amd64", "x86_64-linux-gnu"},
 	{"linux", "arm64", "aarch64-linux-gnu"},
@@ -24,7 +25,11 @@ func Triple(goos, goarch string) (string, error) {
 			return row.triple, nil
 		}
 	}
-	return "", fmt.Errorf("no native target for %s/%s: a native build is for linux/amd64, linux/arm64, darwin/arm64 or darwin/amd64", goos, goarch)
+	return "", fmt.Errorf(
+		"no native target for %s/%s: a native build is for linux/amd64, linux/arm64, darwin/arm64 or darwin/amd64",
+		goos,
+		goarch,
+	)
 }
 
 // TriplePlatform is the goos and goarch whose row holds triple, and whether one does.
@@ -70,8 +75,8 @@ func Platform(environment []string) (goos string, goarch string) {
 // it would have compiled for the box (#5xsd2ha). A platform with no row (js and wasip1, whose builds run no cgo) names
 // clang and clang++ alone.
 func Compilers(environment []string) (string, string) {
-	triple, err := Triple(Platform(environment))
-	if err != nil {
+	triple, tripleError := Triple(Platform(environment))
+	if tripleError != nil {
 		return cCompiler, cPlusPlusCompiler
 	}
 	return cCompiler + " --target=" + triple, cPlusPlusCompiler + " --target=" + triple

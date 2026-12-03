@@ -16,16 +16,26 @@ import (
 // once its unit is trapped, logging each instance: its index, whether functionNodes holds it, and its body.
 func firstLinkInstanceStubs(test *testing.T, source, name string) {
 	test.Helper()
-	loaded, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
 	test.Cleanup(release)
-	built, err := lowerCheckedWithCycleTypes(loaded, check, entry, nil, false, false, ModuleFormatEcmaScript, true, nil)
-	if err != nil {
-		test.Fatalf("lowering: %v", err)
+	built, lowerCheckedWithCycleTypesError := lowerCheckedWithCycleTypes(
+		loaded,
+		check,
+		entry,
+		nil,
+		false,
+		false,
+		ModuleFormatEcmaScript,
+		true,
+		nil,
+	)
+	if lowerCheckedWithCycleTypesError != nil {
+		test.Fatalf("lowering: %v", lowerCheckedWithCycleTypesError)
 	}
 	for _, row := range built.traps {
 		test.Logf("trap: %+v", row)

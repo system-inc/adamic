@@ -73,10 +73,10 @@ func TestOverloadProofProvesConcatenate(test *testing.T) {
 // overloadProofRefused lowers source as extension and wants the named overload refused at its declaration.
 func overloadProofRefused(test *testing.T, source, extension, what string) {
 	test.Helper()
-	_, err := lowerSourceAs(test, source, extension)
+	_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.Contains(refused.What, what) {
-		test.Fatalf("want %q refused, got %v", what, err)
+	if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(refused.What, what) {
+		test.Fatalf("want %q refused, got %v", what, lowerSourceAsError)
 	}
 }
 
@@ -198,12 +198,12 @@ name(1);
 				return
 			}
 			if where := overloadProofCalls[probe.name]; where != "" {
-				_, err := lowerSourceAs(test, probe.source, probe.extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, probe.extension)
 				var refused *Refused
-				if !errors.As(err, &refused) ||
+				if !errors.As(lowerSourceAsError, &refused) ||
 					!strings.Contains(refused.What, probe.what) ||
 					!strings.HasSuffix(refused.Where, where) {
-					test.Fatalf("want %q refused at %s, got %v", probe.what, where, err)
+					test.Fatalf("want %q refused at %s, got %v", probe.what, where, lowerSourceAsError)
 				}
 				return
 			}
@@ -281,9 +281,9 @@ func TestOverloadVoidPromiseReadStaysRefused(test *testing.T) {
 		"const got = write(\"ab\", log);\nconsole.log(String(got));",
 		1,
 	)
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.Contains(refused.What, "a read of a void value") {
-		test.Fatalf("want the void read refused, got %v", err)
+	if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(refused.What, "a read of a void value") {
+		test.Fatalf("want the void read refused, got %v", lowerSourceAsError)
 	}
 }

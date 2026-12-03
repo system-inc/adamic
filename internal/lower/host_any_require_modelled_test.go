@@ -91,26 +91,26 @@ func TestHostAnyModelledRequireForms(test *testing.T) {
 // Evidence paths belong to the repository, not this package's working directory.
 func hostAnyRequireEvidence(test *testing.T, cell string) {
 	test.Helper()
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	paths := regexp.MustCompile(`(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+\.(?:ts|a)\b`).FindAllString(cell, -1)
 	if len(paths) == 0 {
 		test.Fatal("require's Modelled row names no fixture paths")
 	}
 	for _, path := range paths {
-		if info, err := os.Stat(filepath.Join(root, filepath.FromSlash(path))); err != nil || info.IsDir() {
-			test.Fatalf("require's Modelled fixture %s does not name a repository file: %v", path, err)
+		if info, statError := os.Stat(filepath.Join(root, filepath.FromSlash(path))); statError != nil || info.IsDir() {
+			test.Fatalf("require's Modelled fixture %s does not name a repository file: %v", path, statError)
 		}
 	}
 	for path, names := range map[string][]string{
 		"internal/oracle/backend_divergences_test.go": {`"installed-layout"`, `"no-javascript-plugins"`},
 		"internal/oracle/installed_layout_test.go":    {"func TestInstalledLayoutIsNodes("},
 	} {
-		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
-		if err != nil {
-			test.Fatal(err)
+		data, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		for _, name := range names {
 			if !strings.Contains(cell, strings.Trim(name, `"`)) && name != "func TestInstalledLayoutIsNodes(" {

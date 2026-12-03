@@ -49,19 +49,19 @@ func TestArrayPredicateIndexArmAgrees(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/array_predicate_index_arm", row.name+".a"),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			want := onNode(test, path)
 			if disagreement(run{stdout: []byte(row.output)}, want) != "" {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", want.exitCode, want.stdout, want.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			machine, _ := natively(test, program)
 			for backend, got := range map[string]run{

@@ -18,22 +18,26 @@ import (
 // must stop at exit 70 with stdout before the stop being want and stderr naming the overload's check.
 func overloadCheckStops(test *testing.T, source, want string, checks ...string) {
 	test.Helper()
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatalf("want it lowered with the call's result check, got %v", err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("want it lowered with the call's result check, got %v", lowerSourceAsError)
 	}
 	directory := test.TempDir()
 	binary := filepath.Join(directory, "native")
-	if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(
+		native.C(program),
+		binary,
+		native_runtime.Options{Sanitize: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
-	runner, err := filepath.Abs("../../oracle/node.mjs")
-	if err != nil {
-		test.Fatal(err)
+	runner, absolutePathError := filepath.Abs("../../oracle/node.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	generated := filepath.Join(directory, "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	for _, command := range []*exec.Cmd{
 		exec.Command(binary),
@@ -43,10 +47,10 @@ func overloadCheckStops(test *testing.T, source, want string, checks ...string) 
 		var out, errs bytes.Buffer
 		command.Stdout, command.Stderr = &out, &errs
 		code := 0
-		if err := command.Run(); err != nil {
+		if runError := command.Run(); runError != nil {
 			var exit *exec.ExitError
-			if !errors.As(err, &exit) {
-				test.Fatal(err)
+			if !errors.As(runError, &exit) {
+				test.Fatal(runError)
 			}
 			code = exit.ExitCode()
 		}
@@ -111,9 +115,9 @@ func TestOverloadLiteralResultLieStopsAtTheCall(test *testing.T) {
 		"overload 1 of canDecorate result at ",
 		": expected true",
 	)
-	program, err := lowerSourceAs(test, strings.Replace(overloadLiteralShape, "BODY", "false", 1), ".ts")
-	if err != nil {
-		test.Fatal(err)
+	program, lowerSourceAsError := lowerSourceAs(test, strings.Replace(overloadLiteralShape, "BODY", "false", 1), ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	if counts := program.OverloadResultChecks; counts.Checked != 1 || counts.Erased != 0 {
 		test.Fatalf("want the one read result checked, got %+v", counts)
@@ -345,9 +349,13 @@ func TestOverloadNarrowAsAValueStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, set+probe.use, ".ts")
-			if err == nil || !strings.Contains(err.Error(), probe.stop) {
-				test.Fatalf("want the stop %q where the overload set is read as a value, got %v", probe.stop, err)
+			_, lowerSourceAsError := lowerSourceAs(test, set+probe.use, ".ts")
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), probe.stop) {
+				test.Fatalf(
+					"want the stop %q where the overload set is read as a value, got %v",
+					probe.stop,
+					lowerSourceAsError,
+				)
 			}
 		})
 	}
@@ -411,25 +419,25 @@ console.log("done");
 func TestOverloadNarrowTagStops(test *testing.T) {
 	test.Parallel()
 	source := "function tag(strings: TemplateStringsArray): 1;\nfunction tag(strings: TemplateStringsArray, ...values: number[]): number;\nfunction tag(strings: TemplateStringsArray, ...values: number[]): number { return 2; }\nconst one: 1 = tag`a`;\nconsole.log(String(one));\n"
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var notYet *NotYet
 	var refused *Refused
-	if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-		test.Fatalf("want a stop at the tagged template, got %v", err)
+	if !errors.As(lowerSourceAsError, &notYet) && !errors.As(lowerSourceAsError, &refused) {
+		test.Fatalf("want a stop at the tagged template, got %v", lowerSourceAsError)
 	}
-	test.Logf("tagged template stops: %v", err)
+	test.Logf("tagged template stops: %v", lowerSourceAsError)
 }
 
 // In .a the narrow overload stays refused at its declaration: a .a file never holds a hidden check.
 func TestOverloadNarrowResultStaysRefusedInA(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, strings.Replace(overloadLiteralShape, "BODY", "true", 1), ".a")
+	_, lowerSourceAsError := lowerSourceAs(test, strings.Replace(overloadLiteralShape, "BODY", "true", 1), ".a")
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.Contains(
+	if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(
 		refused.What,
 		"overload 1 of canDecorate result true cannot be served by implementation result boolean",
 	) {
-		test.Fatalf("want overload 1 refused at its declaration, got %v", err)
+		test.Fatalf("want overload 1 refused at its declaration, got %v", lowerSourceAsError)
 	}
 }
 
@@ -451,10 +459,10 @@ func TestOverloadUncheckableResultStaysRefused(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.Contains(refused.What, probe.what) {
-				test.Fatalf("want %q, got %v", probe.what, err)
+			if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(refused.What, probe.what) {
+				test.Fatalf("want %q, got %v", probe.what, lowerSourceAsError)
 			}
 		})
 	}

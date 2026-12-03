@@ -19,7 +19,7 @@ func TestEnumKeyPlaceholderFieldByRoad(test *testing.T) {
 
 	test.Run("numeric road stops", func(test *testing.T) {
 		test.Parallel()
-		_, err := lowerSourceAs(test, `function read(): number {
+		_, lowerSourceAsError := lowerSourceAs(test, `function read(): number {
     const table = { [Pending.Low]: undefined! as number };
     return table[250];
 }
@@ -27,21 +27,27 @@ enum Pending { Low = 250 }
 console.log(String(read()));
 `, ".ts")
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || notYet.What != stop || !strings.Contains(notYet.Where, "main.ts:2:") {
-			test.Fatalf("want NotYet %q on line 2, got %v", stop, err)
+		if !errors.As(lowerSourceAsError, &notYet) ||
+			notYet.What != stop ||
+			!strings.Contains(notYet.Where, "main.ts:2:") {
+			test.Fatalf("want NotYet %q on line 2, got %v", stop, lowerSourceAsError)
 		}
 	})
 
 	test.Run("road 2 keeps its read", func(test *testing.T) {
 		test.Parallel()
-		program, err := lowerSourceAs(test, `enum PollingInterval { High = 2000, Medium = 500, Low = 250 }
+		program, lowerSourceAsError := lowerSourceAs(
+			test,
+			`enum PollingInterval { High = 2000, Medium = 500, Low = 250 }
 function make() {
     return { [PollingInterval.Low]: undefined! as number, [PollingInterval.Medium]: 64 };
 }
 console.log(Object.keys(make()).join(","));
-`, ".ts")
-		if err != nil {
-			test.Fatal(err)
+`,
+			".ts",
+		)
+		if lowerSourceAsError != nil {
+			test.Fatal(lowerSourceAsError)
 		}
 		found := false
 		for _, function := range program.Functions {

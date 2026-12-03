@@ -21,14 +21,14 @@ const firstLinkBudgetSpentPlanted = "main.a:1:1: a relation the pin marked as ov
 // holds no overflow, so a pin drives its passes through firstLinkPass with the budget planted where it says.
 func firstLinkBudgetLowering(test *testing.T) (*lowering, string) {
 	test.Helper()
-	loaded, err := load.Load([]string{writeAgreementSource(test, "main.a", firstLinkTwoFunctions)})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.a", firstLinkTwoFunctions)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
 	test.Cleanup(release)
-	built, err := lowerWithElementKey(
+	built, lowerWithElementKeyError := lowerWithElementKey(
 		&viewElementKey{},
 		loaded,
 		check,
@@ -40,8 +40,8 @@ func firstLinkBudgetLowering(test *testing.T) (*lowering, string) {
 		true,
 		nil,
 	)
-	if err != nil {
-		test.Fatal(err)
+	if lowerWithElementKeyError != nil {
+		test.Fatal(lowerWithElementKeyError)
 	}
 	if !built.firstLinkBudgetRead || built.firstLinkOverflow != "" || len(built.result.TrapJudgmentsAbandoned) != 0 {
 		test.Fatalf(
@@ -129,8 +129,13 @@ func TestFirstLinkPassNeverRunsPastASpentRelationBudget(test *testing.T) {
 		test.Fatalf("TrapJudgmentsAbandoned: got %+v, want %+v", got, want)
 	}
 	ran := false
-	if err := built.firstLinkPass("checkAfter", false, nil, func() error { ran = true; return nil }); err != nil {
-		test.Fatalf("the pass after: got %v, want it abandoned and nil", err)
+	if firstLinkPassError := built.firstLinkPass(
+		"checkAfter",
+		false,
+		nil,
+		func() error { ran = true; return nil },
+	); firstLinkPassError != nil {
+		test.Fatalf("the pass after: got %v, want it abandoned and nil", firstLinkPassError)
 	}
 	if ran || len(built.traps) != rows+3 {
 		test.Fatalf("the pass after: ran %t, rows %+v, want it never run and one row more", ran, built.traps[rows:])
@@ -159,16 +164,16 @@ func TestFirstLinkSpentBudgetIsNamedOnThePassThatSpentIt(test *testing.T) {
 	built.firstLinkOverflowCheck = func() string { return firstLinkBudgetSpentPlanted }
 	runs := 0
 	run := func() error { runs++; return nil }
-	if err := built.firstLinkPass("checkQuiet", false, nil, run); err != nil {
-		test.Fatalf("the quiet pass: got %v, want it abandoned and nil", err)
+	if firstLinkPassError := built.firstLinkPass("checkQuiet", false, nil, run); firstLinkPassError != nil {
+		test.Fatalf("the quiet pass: got %v, want it abandoned and nil", firstLinkPassError)
 	}
-	if err := built.firstLinkPass(
+	if firstLinkPassError := built.firstLinkPass(
 		"checkNext",
 		false,
 		&NotYet{Where: inFirst, What: "a stop in first"},
 		run,
-	); err != nil {
-		test.Fatalf("the pass after: got %v, want it abandoned and nil", err)
+	); firstLinkPassError != nil {
+		test.Fatalf("the pass after: got %v, want it abandoned and nil", firstLinkPassError)
 	}
 	if runs != 0 {
 		test.Fatalf("a pass ran again %d times past the spent budget, want none", runs)
@@ -199,11 +204,11 @@ func TestFirstLinkSpentBudgetIsNamedOnThePassThatSpentIt(test *testing.T) {
 func TestFirstLinkBudgetSpentAtTheBaselineAbandonsEveryPass(test *testing.T) {
 	test.Parallel()
 	ctx := context.Background()
-	checked, err := load.Load(
+	checked, loadError := load.Load(
 		[]string{writeAgreementSource(test, "main.a", "const total: number = 1 + 2;\nconsole.log(String(total));\n")},
 	)
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	typeChecker, release := checked.Checker(ctx, checked.Files()[0])
 	defer release()
@@ -212,9 +217,9 @@ func TestFirstLinkBudgetSpentAtTheBaselineAbandonsEveryPass(test *testing.T) {
 	if overflow == "" {
 		test.Fatal("the planted mark isn't read as an overflow")
 	}
-	program, err := LowerWithOptions(ctx, checked, Options{FirstLinkTraps: true})
-	if err != nil {
-		test.Fatalf("a first-link lowering with an overflow marked: %v, want its rows", err)
+	program, lowerWithOptionsError := LowerWithOptions(ctx, checked, Options{FirstLinkTraps: true})
+	if lowerWithOptionsError != nil {
+		test.Fatalf("a first-link lowering with an overflow marked: %v, want its rows", lowerWithOptionsError)
 	}
 	passes, rewrites := firstLinkLowerPasses(test)
 	rows := program.Traps
@@ -256,9 +261,9 @@ func TestFirstLinkBudgetSpentAtTheBaselineAbandonsEveryPass(test *testing.T) {
 // which of them rewrite.
 func firstLinkLowerPasses(test *testing.T) ([]string, map[string]bool) {
 	test.Helper()
-	file, err := parser.ParseFile(token.NewFileSet(), "lower.go", nil, 0)
-	if err != nil {
-		test.Fatal(err)
+	file, parseFileError := parser.ParseFile(token.NewFileSet(), "lower.go", nil, 0)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
 	var passes []string
 	rewrites := map[string]bool{}
@@ -281,9 +286,9 @@ func firstLinkLowerPasses(test *testing.T) ([]string, map[string]bool) {
 			if !isLiteral || !isIdent {
 				test.Fatalf("a firstLinkPass call whose name or rewrites isn't written out: %#v", call)
 			}
-			name, err := strconv.Unquote(literal.Value)
-			if err != nil {
-				test.Fatal(err)
+			name, unquoteError := strconv.Unquote(literal.Value)
+			if unquoteError != nil {
+				test.Fatal(unquoteError)
 			}
 			passes = append(passes, name)
 			rewrites[name] = flag.Name == "true"

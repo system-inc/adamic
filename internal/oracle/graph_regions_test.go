@@ -102,17 +102,17 @@ func graphOracleWitness(test *testing.T, path string) {
 
 func graphOracleWitnessWithLayout(test *testing.T, path string, million bool) {
 	test.Helper()
-	absolute, err := filepath.Abs(filepath.Join(repository, path))
-	if err != nil {
-		test.Fatal(err)
+	absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	truth := onNode(test, absolute)
 	if truth.exitCode != 0 {
 		test.Fatalf("Node: %d %s", truth.exitCode, truth.stderr)
 	}
-	program, err := lowered(test, absolute)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, absolute)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	actual, binary := natively(test, program)
 	if difference := disagreement(truth, actual); difference != "" {
@@ -126,8 +126,8 @@ func graphOracleWitnessWithLayout(test *testing.T, path string, million bool) {
 	}
 	code := native.C(program)
 	countedBinary := filepath.Join(test.TempDir(), "counted")
-	if err := native.Build(code, countedBinary, native_runtime.Options{Count: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(code, countedBinary, native_runtime.Options{Count: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	name, arguments := pinnedStack(countedBinary)
 	var countedResult run
@@ -158,9 +158,9 @@ func graphOracleCounts(test *testing.T, path string) {
 	if *updateCounts {
 		measuredCounts.Store(path, row)
 	} else {
-		rows, err := recordedCounts()
-		if err != nil {
-			test.Fatal(err)
+		rows, recordedCountsError := recordedCounts()
+		if recordedCountsError != nil {
+			test.Fatal(recordedCountsError)
 		}
 		if row != rows[path] {
 			test.Fatalf("counts changed: got %s; recorded %s", row, rows[path])
@@ -226,14 +226,15 @@ func TestGraphOracleGraphRegionsRecordEntriesStop(test *testing.T) {
 	} {
 		test.Run(filepath.Base(path), func(test *testing.T) {
 			test.Parallel()
-			absolute, err := filepath.Abs(filepath.Join(repository, path))
-			if err != nil {
-				test.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			_, err = lowered(test, absolute)
+			_, loweredError := lowered(test, absolute)
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "a record's entries in a graph program") {
-				test.Fatalf("got %v, want a record's entries stopped in a graph program", err)
+			if !errors.As(loweredError, &notYet) ||
+				!strings.Contains(notYet.What, "a record's entries in a graph program") {
+				test.Fatalf("got %v, want a record's entries stopped in a graph program", loweredError)
 			}
 		})
 	}

@@ -21,9 +21,9 @@ import (
 func TestSpreadStagedOverride(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/spread_staged_override"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	if len(entries) != 7 {
 		test.Fatalf("found %d programs, want 7", len(entries))
@@ -31,17 +31,17 @@ func TestSpreadStagedOverride(test *testing.T) {
 	for _, entry := range entries {
 		test.Run(entry.Name(), func(test *testing.T) {
 			test.Parallel()
-			absolute, err := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
-			if err != nil {
-				test.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, absolute)
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			program, loweredError := lowered(test, absolute)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			sanitized, _ := natively(test, program)
 			for _, backend := range []struct {

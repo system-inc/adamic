@@ -36,10 +36,13 @@ func TestNullableBareLookupStaysNotYet(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
-				if err == nil ||
-					!strings.Contains(err.Error(), "a nullable object lookup without separate null/undefined tags") {
-					test.Fatalf("want the nullable lookup's NotYet, got %v", err)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
+				if lowerSourceAsError == nil ||
+					!strings.Contains(
+						lowerSourceAsError.Error(),
+						"a nullable object lookup without separate null/undefined tags",
+					) {
+					test.Fatalf("want the nullable lookup's NotYet, got %v", lowerSourceAsError)
 				}
 			})
 		}

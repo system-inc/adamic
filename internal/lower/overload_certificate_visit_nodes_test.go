@@ -169,18 +169,22 @@ func visitNodesNatives(test *testing.T, program *ir.Program, want string) {
 	test.Helper()
 	for _, sanitize := range []bool{false, true} {
 		binary := filepath.Join(test.TempDir(), "native")
-		if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: sanitize}); err != nil {
-			test.Fatal(err)
+		if buildError := native.Build(
+			native.C(program),
+			binary,
+			native_runtime.Options{Sanitize: sanitize},
+		); buildError != nil {
+			test.Fatal(buildError)
 		}
 		command := exec.Command(binary)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
 		var out, errs bytes.Buffer
 		command.Stdout, command.Stderr = &out, &errs
 		code := 0
-		if err := command.Run(); err != nil {
+		if runError := command.Run(); runError != nil {
 			var exit *exec.ExitError
-			if !errors.As(err, &exit) {
-				test.Fatal(err)
+			if !errors.As(runError, &exit) {
+				test.Fatal(runError)
 			}
 			code = exit.ExitCode()
 		}
@@ -200,18 +204,18 @@ func visitNodesNatives(test *testing.T, program *ir.Program, want string) {
 // visitNodesStops fails t unless source stops lowering, NotYet or Refused, with words in what it says.
 func visitNodesStops(test *testing.T, source, words string) {
 	test.Helper()
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	what := ""
 	var notYet *NotYet
 	var refused *Refused
 	switch {
-	case errors.As(err, &notYet):
+	case errors.As(lowerSourceAsError, &notYet):
 		what = notYet.What
-	case errors.As(err, &refused):
+	case errors.As(lowerSourceAsError, &refused):
 		what = refused.What
 	}
 	if !strings.Contains(what, words) {
-		test.Fatalf("want a stop saying %q, got %v", words, err)
+		test.Fatalf("want a stop saying %q, got %v", words, lowerSourceAsError)
 	}
 }
 
@@ -230,15 +234,15 @@ func TestVisitNodesCertificateLowers(test *testing.T) {
 // overloadCertificateSameHeld's NodeArray arm dropped, and every call is NotYet at the storage condition.
 func TestVisitNodesCertificateStorage(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSourceAs(
+	program, lowerSourceAsError := lowerSourceAs(
 		test,
 		visitNodesProgram(visitNodesImplementation, `const kept = visitNodes(list, renamed, isIdentifier);
 console.log(String(kept.length) + " " + texts(kept));
 `),
 		".ts",
 	)
-	if err != nil {
-		test.Fatalf("want the direct call's storage matched, got %v", err)
+	if lowerSourceAsError != nil {
+		test.Fatalf("want the direct call's storage matched, got %v", lowerSourceAsError)
 	}
 	visitNodesNatives(test, program, "2 a2;b2;\n")
 }
@@ -336,8 +340,8 @@ console.log(texts(visitNodes(mixed, same, isIdentifierLie)));
 	}
 	program := lowerAgreementEntry(test, path)
 	generated := filepath.Join(test.TempDir(), "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	backend := runAgreementNode(test, generated)
 	if backend.code != 70 ||

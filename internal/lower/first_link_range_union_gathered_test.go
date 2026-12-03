@@ -46,8 +46,8 @@ func TestFirstLinkRangeUnionReadsGatherEveryFinding(test *testing.T) {
 		func(width, other int, helpers []int) []int { return []int{helpers[0], other} },
 	)
 	rows := len(built.traps)
-	if err := built.firstLinkPass("checkRangeUnionReads", false, run(), run); err != nil {
-		test.Fatalf("the pass: got %v, want its stops recorded and nil", err)
+	if firstLinkPassError := built.firstLinkPass("checkRangeUnionReads", false, run(), run); firstLinkPassError != nil {
+		test.Fatalf("the pass: got %v, want its stops recorded and nil", firstLinkPassError)
 	}
 	recorded := firstLinkLocalSites(&ir.Program{Traps: built.traps[rows:]})
 	if *runs != 2 || len(recorded) != 2 || recorded[0].Suspect || !recorded[1].Suspect {
@@ -85,8 +85,8 @@ func TestFirstLinkRangeUnionRepeatInALiveHelperIsCounted(test *testing.T) {
 		Returns:   shared.Returns,
 	}}}, built.result.Functions[other].Body...)
 	rows := len(built.traps)
-	if err := built.firstLinkPass("checkRangeUnionReads", false, run(), run); err != nil {
-		test.Fatalf("the pass: got %v, want its stop recorded and nil", err)
+	if firstLinkPassError := built.firstLinkPass("checkRangeUnionReads", false, run(), run); firstLinkPassError != nil {
+		test.Fatalf("the pass: got %v, want its stop recorded and nil", firstLinkPassError)
 	}
 	recorded := firstLinkLocalSites(&ir.Program{Traps: built.traps[rows:]})
 	if *runs != 2 || len(recorded) != 1 || recorded[0].Unit != "main.ts width" || recorded[0].Kind != "NotYet" {
@@ -119,14 +119,26 @@ func TestRangeUnionReadsStopAtTheFirstOutsideAFirstLink(test *testing.T) {
 		func(width, other int, helpers []int) []int { return []int{helpers[0], other} },
 	)
 	var gathered *firstLinkFindings
-	if err := built.checkRangeUnionReads(); !errors.As(err, &gathered) || len(gathered.stops) != 2 {
-		test.Fatalf("a first link: got %T %v, want two findings gathered", err, err)
+	if checkRangeUnionReadsError := built.checkRangeUnionReads(); !errors.As(checkRangeUnionReadsError, &gathered) ||
+		len(gathered.stops) != 2 {
+		test.Fatalf(
+			"a first link: got %T %v, want two findings gathered",
+			checkRangeUnionReadsError,
+			checkRangeUnionReadsError,
+		)
 	}
 	built.firstLinkTraps = false
-	err := built.checkRangeUnionReads()
+	checkRangeUnionReadsError := built.checkRangeUnionReads()
 	var notYet *NotYet
 	var stillGathered *firstLinkFindings
-	if errors.As(err, &stillGathered) || !errors.As(err, &notYet) || err.Error() != gathered.stops[0].Error() {
-		test.Fatalf("outside a first link: got %T %v, want the first finding alone, %v", err, err, gathered.stops[0])
+	if errors.As(checkRangeUnionReadsError, &stillGathered) ||
+		!errors.As(checkRangeUnionReadsError, &notYet) ||
+		checkRangeUnionReadsError.Error() != gathered.stops[0].Error() {
+		test.Fatalf(
+			"outside a first link: got %T %v, want the first finding alone, %v",
+			checkRangeUnionReadsError,
+			checkRangeUnionReadsError,
+			gathered.stops[0],
+		)
 	}
 }

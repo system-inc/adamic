@@ -91,10 +91,10 @@ func TestGraphUnknownWriters(test *testing.T) {
 // graphFlowWritersStop lowers source and fails unless it's NotYet with words.
 func graphFlowWritersStop(test *testing.T, source, words string) {
 	test.Helper()
-	_, err := lowerSource(test, source)
+	_, lowerSourceError := lowerSource(test, source)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || notYet.What != words {
-		test.Fatalf("got %v, want NotYet: %s", err, words)
+	if !errors.As(lowerSourceError, &notYet) || notYet.What != words {
+		test.Fatalf("got %v, want NotYet: %s", lowerSourceError, words)
 	}
 }
 
@@ -120,7 +120,7 @@ console.log(head.next === head ? 'head' : 'fresh');
 // record whatever lowers today. Mutant 1 lowers it, if it reaches graphFlows.
 func TestGraphFlowCatchBindingStops(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSource(test, `class Cell {
+	_, lowerSourceError := lowerSource(test, `class Cell {
 	next: Cell | undefined = undefined;
 }
 const head = new Cell();
@@ -137,11 +137,11 @@ console.log(head.next === head ? 'head' : 'caught');
 	var notYet *NotYet
 	var refused *Refused
 	switch {
-	case errors.As(err, &notYet):
+	case errors.As(lowerSourceError, &notYet):
 		test.Logf("p2 is NotYet: %s", notYet.What)
-	case errors.As(err, &refused):
+	case errors.As(lowerSourceError, &refused):
 		test.Logf("p2 is refused: %s", refused.What)
 	default:
-		test.Fatalf("got %v, want it stopped: a graph value a catch binding takes is planned nowhere", err)
+		test.Fatalf("got %v, want it stopped: a graph value a catch binding takes is planned nowhere", lowerSourceError)
 	}
 }

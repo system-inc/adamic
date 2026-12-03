@@ -24,19 +24,23 @@ func TestWeakHeapStopsComeFromTheirPass(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join("..", "oracle", "testdata", "records_weak_read", "heaps_"+probe.name+".ts"),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			loaded, err := load.Load([]string{path})
-			if err != nil {
-				test.Fatalf("Load: %v", err)
+			loaded, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
-			program, err := LowerWithOptions(context.Background(), loaded, Options{FirstLinkTraps: true})
-			if err != nil {
-				test.Fatalf("LowerWithOptions: %v", err)
+			program, lowerWithOptionsError := LowerWithOptions(
+				context.Background(),
+				loaded,
+				Options{FirstLinkTraps: true},
+			)
+			if lowerWithOptionsError != nil {
+				test.Fatalf("LowerWithOptions: %v", lowerWithOptionsError)
 			}
 			for _, trap := range program.Traps {
 				if trap.Kind == "NotYet" &&

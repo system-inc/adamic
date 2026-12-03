@@ -80,7 +80,14 @@ func (t nativeType) references() []*definition {
 }
 
 func cleanType(s string) string {
-	for _, qualifier := range []string{"_Nonnull", "_Nullable", "_Null_unspecified", "const ", "volatile ", "__kindof "} {
+	for _, qualifier := range []string{
+		"_Nonnull",
+		"_Nullable",
+		"_Null_unspecified",
+		"const ",
+		"volatile ",
+		"__kindof ",
+	} {
 		s = strings.ReplaceAll(s, qualifier, "")
 	}
 	return strings.TrimSpace(s)
@@ -96,12 +103,23 @@ func (g *generator) getModule(path string) *module {
 func (g *generator) addImport(m *module, own string, d *definition) {
 	if d != nil && d.output.Module != own {
 		if other, exists := m.imports[d.output.Name]; exists && other != d.output.Module {
-			g.importError = fmt.Errorf("module %s imports %s from both %s and %s", own, d.output.Name, other, d.output.Module)
+			g.importError = fmt.Errorf(
+				"module %s imports %s from both %s and %s",
+				own,
+				d.output.Name,
+				other,
+				d.output.Module,
+			)
 			return
 		}
 		for _, local := range g.types {
 			if local.output.Module == own && local.output.Name == d.output.Name {
-				g.importError = fmt.Errorf("module %s imports %s from %s but already exports that name", own, d.output.Name, d.output.Module)
+				g.importError = fmt.Errorf(
+					"module %s imports %s from %s but already exports that name",
+					own,
+					d.output.Name,
+					d.output.Module,
+				)
 				return
 			}
 		}
@@ -122,15 +140,16 @@ func (g *generator) text(l location) (string, error) {
 	if !l.Valid {
 		return "", fmt.Errorf("attribute has no source range")
 	}
-	name, err := filepath.Abs(l.File)
-	if err != nil {
-		return "", err
+	name, absolutePathError := filepath.Abs(l.File)
+	if absolutePathError != nil {
+		return "", absolutePathError
 	}
 	source, ok := g.sources[name]
 	if !ok {
-		source, err = g.configuration.ReadSource(name)
-		if err != nil {
-			return "", err
+		var readSourceError error
+		source, readSourceError = g.configuration.ReadSource(name)
+		if readSourceError != nil {
+			return "", readSourceError
 		}
 		g.sources[name] = source
 	}
@@ -140,7 +159,10 @@ func (g *generator) text(l location) (string, error) {
 	end := l.Offset
 	// A macro's name takes digits after its first character
 	// (DEPRECATED_IN_MAC_OS_X_VERSION_10_0_AND_LATER).
-	for end < len(source) && (source[end] >= 'a' && source[end] <= 'z' || source[end] >= 'A' && source[end] <= 'Z' || source[end] == '_' || end > l.Offset && source[end] >= '0' && source[end] <= '9') {
+	for end < len(source) && (source[end] >= 'a' && source[end] <= 'z' ||
+		source[end] >= 'A' && source[end] <= 'Z' ||
+		source[end] == '_' ||
+		end > l.Offset && source[end] >= '0' && source[end] <= '9') {
 		end++
 	}
 	for end < len(source) && (source[end] == ' ' || source[end] == '\t') {
@@ -208,7 +230,7 @@ func (g *generator) unavailableByName(macro string) bool {
 // isn't bound on the platform: "unavailable on macos", or "deprecated on macos", since Apple's
 // deprecation is its "don't use" and the bindings leave those out (docs/apple.md), or "" when it is
 // bound.
-func (g *generator) attributes(n *node) (swift string, refined bool, gone string, err error) {
+func (g *generator) attributes(n *node) (swift string, refined bool, gone string, attributesError error) {
 	unavailable, deprecated := false, false
 	defer func() {
 		switch {
@@ -229,8 +251,8 @@ func (g *generator) attributes(n *node) (swift string, refined bool, gone string
 			deprecated = true
 		case "SwiftNameAttr", "AvailabilityAttr":
 			var text string
-			text, err = g.text(child.Begin)
-			if err != nil {
+			text, attributesError = g.text(child.Begin)
+			if attributesError != nil {
 				return
 			}
 			left := strings.IndexByte(text, '(')
@@ -248,13 +270,13 @@ func (g *generator) attributes(n *node) (swift string, refined bool, gone string
 				deprecated = deprecated || g.deprecatedIn(text, child.Begin.File)
 			}
 			if left < 0 || right <= left {
-				err = fmt.Errorf("cannot read attribute %q", text)
+				attributesError = fmt.Errorf("cannot read attribute %q", text)
 				return
 			}
 			arguments := text[left+1 : right]
 			if child.Kind == "SwiftNameAttr" {
 				if strings.HasPrefix(arguments, "\"") {
-					swift, err = strconv.Unquote(arguments)
+					swift, attributesError = strconv.Unquote(arguments)
 				} else {
 					swift = strings.TrimSpace(arguments)
 				}
@@ -262,8 +284,13 @@ func (g *generator) attributes(n *node) (swift string, refined bool, gone string
 				upper := strings.ToUpper(text)
 				if strings.Contains(upper, "UNAVAILABLE") {
 					platform := g.configuration.Platform
-					for _, part := range strings.FieldsFunc(strings.ToLower(arguments), func(c rune) bool { return c == ',' || c == ' ' || c == '\t' || c == '(' || c == ')' }) {
-						if part == platform || platform == "macos" && part == "macosx" || platform == "visionos" && part == "xros" {
+					for _, part := range strings.FieldsFunc(
+						strings.ToLower(arguments),
+						func(c rune) bool { return c == ',' || c == ' ' || c == '\t' || c == '(' || c == ')' },
+					) {
+						if part == platform ||
+							platform == "macos" && part == "macosx" ||
+							platform == "visionos" && part == "xros" {
 							unavailable = true
 						}
 					}
@@ -274,7 +301,7 @@ func (g *generator) attributes(n *node) (swift string, refined bool, gone string
 					// SCREEN_CAPTURE_OBSOLETE(10.5,14.0,15.0)): expand it from its #define.
 					expanded, found := g.expandMacro(text, child.Begin.File)
 					if !found || !strings.Contains(expanded, "availability(") {
-						err = fmt.Errorf("unrecognized availability attribute %q", text)
+						attributesError = fmt.Errorf("unrecognized availability attribute %q", text)
 						return
 					}
 					unavailable = unavailable || g.unavailableIn(expanded)
@@ -324,7 +351,9 @@ func (g *generator) expandMacro(use, file string) (string, bool) {
 	}
 	name := use[:left]
 	arguments := strings.Split(use[left+1:len(use)-1], ",")
-	definition := regexp.MustCompile(`(?m)^[ \t]*#[ \t]*define[ \t]+` + regexp.QuoteMeta(name) + `\(([^)]*)\)((?:[^\n]*\\\n)*[^\n]*)`)
+	definition := regexp.MustCompile(
+		`(?m)^[ \t]*#[ \t]*define[ \t]+` + regexp.QuoteMeta(name) + `\(([^)]*)\)((?:[^\n]*\\\n)*[^\n]*)`,
+	)
 	files := []string{file}
 	for _, framework := range g.configuration.Frameworks {
 		entries, _ := os.ReadDir(framework.Headers)
@@ -335,8 +364,8 @@ func (g *generator) expandMacro(use, file string) (string, bool) {
 		}
 	}
 	for _, candidate := range files {
-		source, err := g.configuration.ReadSource(candidate)
-		if err != nil {
+		source, readSourceError := g.configuration.ReadSource(candidate)
+		if readSourceError != nil {
 			continue
 		}
 		match := definition.FindSubmatch(source)
@@ -358,12 +387,21 @@ func (g *generator) expandMacro(use, file string) (string, bool) {
 }
 
 func (g *generator) description(n *node, kind naming.Kind, parent string) (naming.Declaration, string, error) {
-	swift, refined, gone, err := g.attributes(n)
-	return naming.Declaration{Kind: kind, Name: n.Name, Parent: parent, Framework: n.Framework, SwiftName: swift, RefinedForSwift: refined}, gone, err
+	swift, refined, gone, attributesError := g.attributes(n)
+	return naming.Declaration{
+		Kind:            kind,
+		Name:            n.Name,
+		Parent:          parent,
+		Framework:       n.Framework,
+		SwiftName:       swift,
+		RefinedForSwift: refined,
+	}, gone, attributesError
 }
 func (g *generator) skipped(n *node, reason string) {
 	path := "apple/" + strings.ToLower(n.Framework) + "/unsupported"
-	g.getModule(path).comments = append(g.getModule(path).comments, "// Skipped "+n.Name+": "+strings.ReplaceAll(reason, "\n", " ")+".")
+	g.getModule(
+		path,
+	).comments = append(g.getModule(path).comments, "// Skipped "+n.Name+": "+strings.ReplaceAll(reason, "\n", " ")+".")
 }
 func enumValue(n *node) (string, bool) {
 	if n.Kind == "ConstantExpr" && n.Value != "" {
@@ -387,9 +425,9 @@ func (g *generator) inventory() error {
 		switch n.Kind {
 		case "ObjCInterfaceDecl", "ObjCProtocolDecl":
 			if len(n.Children) == 0 {
-				source, err := g.sourceRange(n)
-				if err != nil {
-					return err
+				source, sourceRangeError := g.sourceRange(n)
+				if sourceRangeError != nil {
+					return sourceRangeError
 				}
 				if !strings.Contains(source, "@end") {
 					continue
@@ -429,9 +467,9 @@ func (g *generator) inventory() error {
 		default:
 			continue
 		}
-		d, gone, err := g.description(n, kind, "")
-		if err != nil {
-			return err
+		d, gone, descriptionError := g.description(n, kind, "")
+		if descriptionError != nil {
+			return descriptionError
 		}
 		if gone != "" {
 			g.skipped(n, gone)
@@ -447,9 +485,9 @@ func (g *generator) inventory() error {
 			case d.Kind == naming.Class && old.declaration.Kind == naming.Protocol:
 				delete(g.types, key)
 				protocolSwiftName(&old.declaration)
-				renamed, err := naming.Name(old.declaration)
-				if err != nil {
-					return err
+				renamed, nameError := naming.Name(old.declaration)
+				if nameError != nil {
+					return nameError
 				}
 				old.output = renamed
 				g.types[protocolKey(n.Name)] = old
@@ -460,9 +498,9 @@ func (g *generator) inventory() error {
 		if key != n.Name {
 			protocolSwiftName(&d)
 		}
-		out, err := naming.Name(d)
-		if err != nil {
-			return err
+		out, nameError := naming.Name(d)
+		if nameError != nil {
+			return nameError
 		}
 		if old := g.types[key]; old != nil {
 			if len(n.Children) <= len(old.node.Children) {
@@ -480,16 +518,21 @@ func (g *generator) inventory() error {
 		}
 		siblings := []naming.Enumerator{}
 		for _, child := range children(def.node, "EnumConstantDecl") {
-			swift, _, gone, err := g.attributes(child)
-			if err != nil {
-				return err
+			swift, _, gone, attributesError := g.attributes(child)
+			if attributesError != nil {
+				return attributesError
 			}
 			if strings.HasPrefix(gone, "deprecated") {
 				// Listed, as every declaration left out for its deprecation is.
 				child.Framework = def.node.Framework
 				g.skipped(child, gone)
 			}
-			siblings = append(siblings, naming.Enumerator{Name: child.Name, SwiftName: swift, Unavailable: gone != "", Deprecated: has(child, "DeprecatedAttr")})
+			siblings = append(siblings, naming.Enumerator{
+				Name:        child.Name,
+				SwiftName:   swift,
+				Unavailable: gone != "",
+				Deprecated:  has(child, "DeprecatedAttr"),
+			})
 		}
 		next := big.NewInt(0)
 		for i, child := range children(def.node, "EnumConstantDecl") {
@@ -508,15 +551,19 @@ func (g *generator) inventory() error {
 			// enumeration's values are signed.
 			bound := ""
 			if def.options {
-				parsed, err := strconv.ParseUint(current, 10, 64)
-				if err != nil {
-					return fmt.Errorf("%s: bridge option table requires unsigned 64-bit values: %w", child.Name, err)
+				parsed, parseError := strconv.ParseUint(current, 10, 64)
+				if parseError != nil {
+					return fmt.Errorf(
+						"%s: bridge option table requires unsigned 64-bit values: %w",
+						child.Name,
+						parseError,
+					)
 				}
 				bound = strconv.FormatUint(parsed, 10)
 			} else {
-				parsed, err := strconv.ParseInt(current, 10, 64)
-				if err != nil {
-					return fmt.Errorf("%s: bridge enum table requires signed 64-bit values: %w", child.Name, err)
+				parsed, parseError := strconv.ParseInt(current, 10, 64)
+				if parseError != nil {
+					return fmt.Errorf("%s: bridge enum table requires signed 64-bit values: %w", child.Name, parseError)
 				}
 				bound = strconv.FormatInt(parsed, 10)
 			}
@@ -524,10 +571,18 @@ func (g *generator) inventory() error {
 			if def.options {
 				kind = naming.OptionConstant
 			}
-			d := naming.Declaration{Kind: kind, Name: child.Name, Parent: def.node.Name, ParentSwiftName: def.output.SwiftName, Framework: def.node.Framework, SwiftName: siblings[i].SwiftName, Enumerators: siblings}
-			out, err := naming.Name(d)
-			if err != nil {
-				return err
+			d := naming.Declaration{
+				Kind:            kind,
+				Name:            child.Name,
+				Parent:          def.node.Name,
+				ParentSwiftName: def.output.SwiftName,
+				Framework:       def.node.Framework,
+				SwiftName:       siblings[i].SwiftName,
+				Enumerators:     siblings,
+			}
+			out, nameError := naming.Name(d)
+			if nameError != nil {
+				return nameError
 			}
 			def.members = append(def.members, out.Name)
 			def.values = append(def.values, bound)
@@ -657,7 +712,9 @@ func (g *generator) native(t writtenType, parent string, result bool) (nativeTyp
 		// An enumeration over NSUInteger crosses in the bridge's long, and an option set over
 		// unsigned long long (NSEventMask) in its unsigned long: the same register and bits, since
 		// every case's value is held by the check file.
-		if underlying != want && !(tag == "enum" && underlying == "unsigned long") && !(tag == "options" && underlying == "unsigned long long") {
+		if underlying != want &&
+			!(tag == "enum" && underlying == "unsigned long") &&
+			!(tag == "options" && underlying == "unsigned long long") {
 			return mapped, fmt.Errorf("enum width/sign %s cannot cross as %s", underlying, want)
 		}
 		if result {
@@ -747,12 +804,15 @@ func (g *generator) block(written, parent string) (nativeType, error) {
 		if cleanType(parameter) == "void" && i == 0 {
 			break
 		}
-		member, err := g.native(writtenType{Qual: parameter}, parent, false)
-		if err != nil {
-			return mapped, fmt.Errorf("block parameter: %w", err)
+		member, nativeError := g.native(writtenType{Qual: parameter}, parent, false)
+		if nativeError != nil {
+			return mapped, fmt.Errorf("block parameter: %w", nativeError)
 		}
 		switch {
-		case member.tag == "void", member.tag == "action", member.tag == "rectangle", strings.HasPrefix(member.tag, "block("), strings.HasPrefix(member.tag, "enum("), strings.HasPrefix(member.tag, "options("):
+		case member.tag == "void", member.tag == "action", member.tag == "rectangle", strings.HasPrefix(
+			member.tag,
+			"block(",
+		), strings.HasPrefix(member.tag, "enum("), strings.HasPrefix(member.tag, "options("):
 			return mapped, fmt.Errorf("a block can't take a %s yet", member.tag)
 		}
 		mapped.members = append(mapped.members, member)
@@ -856,15 +916,16 @@ func (g *generator) sourceRange(n *node) (string, error) {
 	if !n.Begin.Valid || !n.End.Valid || n.Begin.File != n.End.File {
 		return "", nil
 	}
-	name, err := filepath.Abs(n.Begin.File)
-	if err != nil {
-		return "", err
+	name, absolutePathError := filepath.Abs(n.Begin.File)
+	if absolutePathError != nil {
+		return "", absolutePathError
 	}
 	source, ok := g.sources[name]
 	if !ok {
-		source, err = g.configuration.ReadSource(name)
-		if err != nil {
-			return "", err
+		var readSourceError error
+		source, readSourceError = g.configuration.ReadSource(name)
+		if readSourceError != nil {
+			return "", readSourceError
 		}
 		g.sources[name] = source
 	}
@@ -878,9 +939,9 @@ func (g *generator) sourceRange(n *node) (string, error) {
 // JSON omits protocol @optional state. Read markers before the member, outside
 // comments and strings, rather than promising an optional method is present.
 func (g *generator) protocolOptional(owner, member *node) (bool, error) {
-	source, err := g.sourceRange(owner)
-	if err != nil {
-		return false, err
+	source, sourceRangeError := g.sourceRange(owner)
+	if sourceRangeError != nil {
+		return false, sourceRangeError
 	}
 	offset := member.Begin.Offset - owner.Begin.Offset
 	if !member.Begin.Valid || member.Begin.File != owner.Begin.File || offset < 0 || offset > len(source) {

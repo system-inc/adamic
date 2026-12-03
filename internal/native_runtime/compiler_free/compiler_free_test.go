@@ -29,11 +29,11 @@ var compilerPackages = []string{
 // (compiler_free.mutant.md): a blank import of internal/ir in options.go, which this names.
 func TestTheRuntimeImportsNoCompilerPackage(test *testing.T) {
 	test.Parallel()
-	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs(filepath.Join("..", "..", ".."))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	listed, err := toolchain.CommandIn(
+	listed, outputError := toolchain.CommandIn(
 		root,
 		"go",
 		"list",
@@ -42,8 +42,8 @@ func TestTheRuntimeImportsNoCompilerPackage(test *testing.T) {
 		"{{.ImportPath}}",
 		"./internal/native_runtime",
 	).Output()
-	if err != nil {
-		test.Fatalf("go list -deps ./internal/native_runtime: %v", err)
+	if outputError != nil {
+		test.Fatalf("go list -deps ./internal/native_runtime: %v", outputError)
 	}
 	dependencies := strings.Fields(string(listed))
 	if !slices.Contains(dependencies, "github.com/system-inc/adamic/internal/native_runtime") {

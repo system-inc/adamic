@@ -10,26 +10,28 @@ import (
 
 func TestInspectorBareLetInitializationAgrees(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/inspector_bare_let.a"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/inspector_bare_let.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	capturedUnionRuns(test, path, program, "undefined\nfalse\nReferenceError\nundefined\n")
 }
 
 func TestInspectorDoomedLetAgrees(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/inspector_doomed_let.a"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/inspector_doomed_let.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	capturedUnionRuns(test, path, program, "disabled\n")
 	if os.Getenv("ADAMIC_ORACLE_WASI") == "1" {
@@ -41,13 +43,15 @@ func TestInspectorDoomedLetAgrees(test *testing.T) {
 
 func TestInspectorLetNonNullCheckPrecedesTrap(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/lower/testdata/inspector_doomed/non_null_let.ts"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/lower/testdata/inspector_doomed/non_null_let.ts"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	message := ""
 	for _, s := range program.Strings {

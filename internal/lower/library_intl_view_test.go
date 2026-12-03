@@ -35,24 +35,28 @@ console.log(String(mv.size));
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, collator+probe.source, ".ts")
-			test.Logf("%s stops at: %v", probe.name, err)
-			if err == nil ||
-				!strings.Contains(err.Error(), "which reaches Collator.compare, a member no host registration names") {
-				test.Fatalf("want the host view stop naming Collator.compare, got %v", err)
+			_, lowerSourceAsError := lowerSourceAs(test, collator+probe.source, ".ts")
+			test.Logf("%s stops at: %v", probe.name, lowerSourceAsError)
+			if lowerSourceAsError == nil ||
+				!strings.Contains(
+					lowerSourceAsError.Error(),
+					"which reaches Collator.compare, a member no host registration names",
+				) {
+				test.Fatalf("want the host view stop naming Collator.compare, got %v", lowerSourceAsError)
 			}
 		})
 	}
 	test.Run("itself", func(test *testing.T) {
 		test.Parallel()
-		_, err := lowerSourceAs(
+		_, lowerSourceAsError := lowerSourceAs(
 			test,
 			collator+"const same: Intl.Collator = c;\nconsole.log(String(same.compare(\"a\", \"b\")));\n",
 			".ts",
 		)
-		test.Logf("itself stops at: %v", err)
-		if err != nil && strings.Contains(err.Error(), "a member no host registration names") {
-			test.Fatalf("a collator seen as itself reached the host view stop: %v", err)
+		test.Logf("itself stops at: %v", lowerSourceAsError)
+		if lowerSourceAsError != nil &&
+			strings.Contains(lowerSourceAsError.Error(), "a member no host registration names") {
+			test.Fatalf("a collator seen as itself reached the host view stop: %v", lowerSourceAsError)
 		}
 	})
 }

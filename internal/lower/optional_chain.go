@@ -119,7 +119,8 @@ func (l *lowering) optionalChainEntry(node *ast.Node) bool {
 	if root.Kind == ast.KindCallExpression && root.Expression().Kind != ast.KindIdentifier {
 		return false
 	}
-	if node.Expression() == root && (node.Kind == ast.KindCallExpression || (node.Kind == ast.KindElementAccessExpression && root.Kind == ast.KindPropertyAccessExpression)) {
+	if node.Expression() == root && (node.Kind == ast.KindCallExpression ||
+		(node.Kind == ast.KindElementAccessExpression && root.Kind == ast.KindPropertyAccessExpression)) {
 		return false
 	}
 	if node.Kind == ast.KindElementAccessExpression {
@@ -132,7 +133,9 @@ func (l *lowering) optionalChainEntry(node *ast.Node) bool {
 		}
 	}
 	receiver := root.Expression()
-	if skipped := ast.SkipParentheses(receiver); skipped.Kind == ast.KindPropertyAccessExpression && l.optionalChainMethodRead(skipped) {
+	if skipped := ast.SkipParentheses(
+		receiver,
+	); skipped.Kind == ast.KindPropertyAccessExpression && l.optionalChainMethodRead(skipped) {
 		return false
 	}
 	for step := node; step != receiver; step = step.Expression() {
@@ -183,12 +186,14 @@ func (l *lowering) optionalChain(node *ast.Node) (ir.Expression, error) {
 	}
 	root := optionalChainRoot(node)
 	receiver := root.Expression()
-	value, err := l.expression(receiver)
-	if err != nil {
-		return nil, err
+	value, expressionError := l.expression(receiver)
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	held := value.Type()
-	if !held.IsReference() || held == ir.Weak || (held == ir.Union && !l.nullableObjectUnion(l.checker.GetTypeAtLocation(receiver))) {
+	if !held.IsReference() ||
+		held == ir.Weak ||
+		(held == ir.Union && !l.nullableObjectUnion(l.checker.GetTypeAtLocation(receiver))) {
 		// A number or a boolean that may be missing is a pair whose present half a step would have to
 		// unwrap; a union other than a nullable object's has no one representation for its steps.
 		return nil, l.optionalChainNotYet(node)
@@ -198,7 +203,10 @@ func (l *lowering) optionalChain(node *ast.Node) (ir.Expression, error) {
 		function = l.functionIndex
 	}
 	local := len(l.result.Locals)
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: "optional_chain_receiver", Type: held, Function: function, ExpressionAssigned: true})
+	l.result.Locals = append(
+		l.result.Locals,
+		ir.Local{Name: "optional_chain_receiver", Type: held, Function: function, ExpressionAssigned: true},
+	)
 	read := ir.Read{Local: local, Of: held}
 	narrowed := ir.Expression(read)
 	if held == ir.Union {
@@ -207,11 +215,11 @@ func (l *lowering) optionalChain(node *ast.Node) (ir.Expression, error) {
 	}
 	index := len(l.optionalChains)
 	l.optionalChains = append(l.optionalChains, optionalChainBinding{root: root, receiver: receiver, read: narrowed})
-	rest, err := l.unparenthesizedValue(node)
+	rest, unparenthesizedValueError := l.unparenthesizedValue(node)
 	uses := l.optionalChains[index].uses
 	l.optionalChains = l.optionalChains[:index]
-	if err != nil {
-		return nil, err
+	if unparenthesizedValueError != nil {
+		return nil, unparenthesizedValueError
 	}
 	if uses != 1 {
 		// A step read its receiver by another road than the binding, which would evaluate it again, or
@@ -219,7 +227,10 @@ func (l *lowering) optionalChain(node *ast.Node) (ir.Expression, error) {
 		return nil, l.optionalChainNotYet(node)
 	}
 	body := []ir.Statement{ir.Declare{Local: local, Value: value}}
-	present := ir.Unary{Operator: ir.Not, Operand: ir.Binary{Operator: ir.Or, Left: ir.IsUndefined{Value: read}, Right: ir.IsNull{Value: read}}}
+	present := ir.Unary{
+		Operator: ir.Not,
+		Operand:  ir.Binary{Operator: ir.Or, Left: ir.IsUndefined{Value: read}, Right: ir.IsNull{Value: read}},
+	}
 	if l.optionalChainVoid(node) {
 		body = append(body, ir.If{Condition: present, Then: []ir.Statement{ir.Evaluate{Value: rest}}})
 		return ir.Effects{Body: body, Result: ir.Undefined{}}, nil
@@ -230,7 +241,10 @@ func (l *lowering) optionalChain(node *ast.Node) (ir.Expression, error) {
 	if !known || rest.Type() == ir.Weak || (of != rest.Type() && of != ir.Maybe(rest.Type()) && of != ir.Union) {
 		return nil, l.optionalChainNotYet(node)
 	}
-	return ir.Effects{Body: body, Result: ir.Conditional{Condition: present, WhenTrue: fit(rest, of), WhenNot: fit(ir.Undefined{}, of), Of: of}}, nil
+	return ir.Effects{
+		Body:   body,
+		Result: ir.Conditional{Condition: present, WhenTrue: fit(rest, of), WhenNot: fit(ir.Undefined{}, of), Of: of},
+	}, nil
 }
 
 // optionalChainNotYet is the stop a chain optionalChain can't take keeps, in the words it stopped with
@@ -260,7 +274,9 @@ func optionalChainSuspends(node *ast.Node) bool {
 		if ast.IsFunctionLike(child) {
 			return false
 		}
-		return child.Kind == ast.KindAwaitExpression || child.Kind == ast.KindYieldExpression || child.ForEachChild(suspends)
+		return child.Kind == ast.KindAwaitExpression ||
+			child.Kind == ast.KindYieldExpression ||
+			child.ForEachChild(suspends)
 	}
 	return suspends(node)
 }
@@ -354,11 +370,17 @@ func (l *lowering) optionalSize(collection ir.Expression) ir.Expression {
 		function = l.functionIndex
 	}
 	local := len(l.result.Locals)
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: "optional_size_receiver", Type: ir.Map, Function: function, ExpressionAssigned: true})
+	l.result.Locals = append(
+		l.result.Locals,
+		ir.Local{Name: "optional_size_receiver", Type: ir.Map, Function: function, ExpressionAssigned: true},
+	)
 	read := ir.Read{Local: local, Of: ir.Map}
 	of := ir.MaybeNumber
 	return ir.Effects{Body: []ir.Statement{ir.Declare{Local: local, Value: collection}}, Result: ir.Conditional{
-		Condition: ir.Unary{Operator: ir.Not, Operand: ir.Binary{Operator: ir.Or, Left: ir.IsUndefined{Value: read}, Right: ir.IsNull{Value: read}}},
-		WhenTrue:  fit(ir.MapSize{Map: read}, of), WhenNot: fit(ir.Undefined{}, of), Of: of,
+		Condition: ir.Unary{
+			Operator: ir.Not,
+			Operand:  ir.Binary{Operator: ir.Or, Left: ir.IsUndefined{Value: read}, Right: ir.IsNull{Value: read}},
+		},
+		WhenTrue: fit(ir.MapSize{Map: read}, of), WhenNot: fit(ir.Undefined{}, of), Of: of,
 	}}
 }

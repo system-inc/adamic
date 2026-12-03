@@ -25,13 +25,13 @@ func TestBindReceiverWordsNameWhatTheReceiverIs(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var later *NotYet
-			if !errors.As(err, &later) || later.What != probe.words {
-				test.Fatalf("got %v, want the NotYet %q", err, probe.words)
+			if !errors.As(lowerSourceAsError, &later) || later.What != probe.words {
+				test.Fatalf("got %v, want the NotYet %q", lowerSourceAsError, probe.words)
 			}
-			if strings.Contains(err.Error(), "assigned receiver") {
-				test.Fatalf("the old words are back: %v", err)
+			if strings.Contains(lowerSourceAsError.Error(), "assigned receiver") {
+				test.Fatalf("the old words are back: %v", lowerSourceAsError)
 			}
 		})
 	}

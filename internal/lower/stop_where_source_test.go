@@ -212,9 +212,9 @@ var stopWhereAllowed = []struct {
 // Mutant: checkRangeUnionReads' Where put back to l.result.Source; this goes red.
 func TestJudgingPassStopsNameTheirWhereThroughStopWhere(test *testing.T) {
 	test.Parallel()
-	entries, err := os.ReadDir(".")
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(".")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	type declared struct {
 		key  string
@@ -230,13 +230,13 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(test *testing.T) {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
 			continue
 		}
-		source, err := os.ReadFile(entry.Name())
-		if err != nil {
-			test.Fatal(err)
+		source, readError := os.ReadFile(entry.Name())
+		if readError != nil {
+			test.Fatal(readError)
 		}
-		file, err := parser.ParseFile(files, entry.Name(), source, 0)
-		if err != nil {
-			test.Fatal(err)
+		file, parseFileError := parser.ParseFile(files, entry.Name(), source, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		sources[entry.Name()] = source
 		if entry.Name() == "lower.go" {
@@ -244,9 +244,9 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(test *testing.T) {
 		}
 		imports[file] = map[string]bool{}
 		for _, spec := range file.Imports {
-			path, err := strconv.Unquote(spec.Path.Value)
-			if err != nil {
-				test.Fatal(err)
+			path, unquoteError := strconv.Unquote(spec.Path.Value)
+			if unquoteError != nil {
+				test.Fatal(unquoteError)
 			}
 			name := path[strings.LastIndexByte(path, '/')+1:]
 			if spec.Name != nil {

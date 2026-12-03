@@ -25,8 +25,10 @@ func TestInspectorDoomedAbsentGateSkipsMemberLookups(test *testing.T) {
 	if root, require := l.inspectorRecordBuiltUse(member); root != nil || require != nil {
 		test.Fatal("the absent gate reached the recorder")
 	}
-	if value, handled, err := l.inspectorDoomedValue(member); value != nil || handled || err != nil {
-		test.Fatalf("the absent gate reached the trap builder: %v %v %v", value, handled, err)
+	if value, handled, inspectorDoomedValueError := l.inspectorDoomedValue(
+		member,
+	); value != nil || handled || inspectorDoomedValueError != nil {
+		test.Fatalf("the absent gate reached the trap builder: %v %v %v", value, handled, inspectorDoomedValueError)
 	}
 	if len(l.inspectorSkippedContracts) != 0 {
 		test.Fatal("the absent gate recorded a member")
@@ -41,20 +43,20 @@ func TestInspectorDoomedGateSeesImportedModule(test *testing.T) {
 		"main.ts":   `import { run } from './second.js'; run();`,
 		"second.ts": `import 'node:process'; export function run():void { const inspector:typeof import('inspector')=require('inspector'); const session=new inspector.Session(); session.post('Profiler.enable'); }`,
 	} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(source), 0600); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(dir, name), []byte(source), 0600); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	program, err := load.Load([]string{entry})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{entry})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	if len(program.Files()) != 1 {
 		test.Fatal("the second module must not be a named root")
 	}
-	p, err := Lower(test.Context(), program)
-	if err != nil {
-		test.Fatalf("inspector require in a second module: %v", err)
+	p, lowerError := Lower(test.Context(), program)
+	if lowerError != nil {
+		test.Fatalf("inspector require in a second module: %v", lowerError)
 	}
 	const message = `node:inspector.Session.post was reached through session, whose require("inspector") throws on every host Adamic targets`
 	if !slices.Contains(p.Strings, message) {

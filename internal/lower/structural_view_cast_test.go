@@ -39,17 +39,26 @@ func TestStructuralViewCastNeverAnswersNil(test *testing.T) {
 		},
 	} {
 		test.Run(row.name, func(test *testing.T) {
-			got, err := lowered.structuralViewCast(node, row.value, source, target)
+			got, structuralViewCastError := lowered.structuralViewCast(node, row.value, source, target)
 			var notYet *NotYet
-			if got != nil || !errors.As(err, &notYet) || notYet.What != row.want {
-				test.Fatalf("got value %v and error %v; want no value and NotYet %q", got, err, row.want)
+			if got != nil || !errors.As(structuralViewCastError, &notYet) || notYet.What != row.want {
+				test.Fatalf(
+					"got value %v and error %v; want no value and NotYet %q",
+					got,
+					structuralViewCastError,
+					row.want,
+				)
 			}
 		})
 	}
 	// The pair the other way, Derived over Base, isn't a downcast castProof would prove, so it stops too, never nil.
-	got, err := lowered.structuralViewCast(node, ir.Read{Of: ir.Object}, target, source)
+	got, structuralViewCastError := lowered.structuralViewCast(node, ir.Read{Of: ir.Object}, target, source)
 	var notYet *NotYet
-	if got != nil || !errors.As(err, &notYet) {
-		test.Fatalf("an unproven pair: got value %v and error %v; want no value and a NotYet", got, err)
+	if got != nil || !errors.As(structuralViewCastError, &notYet) {
+		test.Fatalf(
+			"an unproven pair: got value %v and error %v; want no value and a NotYet",
+			got,
+			structuralViewCastError,
+		)
 	}
 }

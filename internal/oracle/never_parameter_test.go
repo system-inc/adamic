@@ -87,9 +87,11 @@ func TestNeverParameterRuling(test *testing.T) {
 		test.Run(pin.name, func(test *testing.T) {
 			test.Parallel()
 			file := pin.name + ".ts"
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/never_parameter", file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/never_parameter", file),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			checkerStop := strings.HasPrefix(pin.reason, "error TS")
 			var truth run
@@ -111,26 +113,35 @@ func TestNeverParameterRuling(test *testing.T) {
 			if checkerStop {
 				// The original stack-hook fixtures have no Node import.
 				// Their twins below pin the lowering refusals with Node types.
-				_, err := load.Load([]string{path})
+				_, loadError := load.Load([]string{path})
 				var check *load.CheckError
-				if !errors.As(err, &check) || !strings.Contains(err.Error(), file+":"+pin.location+": "+pin.reason) {
-					test.Fatalf("want a checker stop at %s:%s with %q, got %v", file, pin.location, pin.reason, err)
+				if !errors.As(loadError, &check) ||
+					!strings.Contains(loadError.Error(), file+":"+pin.location+": "+pin.reason) {
+					test.Fatalf(
+						"want a checker stop at %s:%s with %q, got %v",
+						file,
+						pin.location,
+						pin.reason,
+						loadError,
+					)
 				}
 				return
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if pin.location != "" {
 				var refused *lower.Refused
 				var notYet *lower.NotYet
-				if err == nil || !strings.Contains(err.Error(), file+":"+pin.location+":") ||
-					!strings.Contains(err.Error(), pin.reason) ||
-					pin.refused && !errors.As(err, &refused) || !pin.refused && !errors.As(err, &notYet) {
-					test.Fatalf("want a stop at %s:%s with %q, got %v", file, pin.location, pin.reason, err)
+				if loweredError == nil ||
+					!strings.Contains(loweredError.Error(), file+":"+pin.location+":") ||
+					!strings.Contains(loweredError.Error(), pin.reason) ||
+					pin.refused && !errors.As(loweredError, &refused) ||
+					!pin.refused && !errors.As(loweredError, &notYet) {
+					test.Fatalf("want a stop at %s:%s with %q, got %v", file, pin.location, pin.reason, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			if pin.name == "n04" {
 				var bodyTrap, callerTrap bool

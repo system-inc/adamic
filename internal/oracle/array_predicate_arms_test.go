@@ -27,19 +27,19 @@ func TestArrayPredicateArmsAgree(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/array_predicate_arms", row.name+".a"),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			want := onNode(test, path)
 			if disagreement(run{stdout: []byte(row.output)}, want) != "" {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", want.exitCode, want.stdout, want.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			machine, _ := natively(test, program)
 			for backend, got := range map[string]run{
@@ -69,20 +69,20 @@ func TestArrayPredicateTupleBesideMapRefused(test *testing.T) {
 	for _, name := range []string{"tuple_beside_map", "readonly_tuple_beside_map"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/array_union_refused", name+".a"),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			if node := onNode(test, path); disagreement(run{stdout: []byte("true\n")}, node) != "" {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", node.exitCode, node.stdout, node.stderr)
 			}
-			_, err = lowered(test, path)
+			_, loweredError := lowered(test, path)
 			var refused *lower.NotYet
 			const reason = "Array.isArray on a tuple or an erased object/any/unknown view"
-			if !errors.As(err, &refused) || refused.What != reason || refused.Where != path+":5:34" {
-				test.Fatalf("want NotYet %q at :5:34, got %v", reason, err)
+			if !errors.As(loweredError, &refused) || refused.What != reason || refused.Where != path+":5:34" {
+				test.Fatalf("want NotYet %q at :5:34, got %v", reason, loweredError)
 			}
 		})
 	}

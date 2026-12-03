@@ -37,12 +37,12 @@ function probe<B extends Builder, S extends { readonly length: number }, U, E ex
 console.log("probe");
 `
 	path := filepath.Join(test.TempDir(), "main.ts")
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
@@ -138,14 +138,14 @@ func TestAndLeftKeepsPrimitiveArms(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, row.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
 			var refused *Refused
 			var notYet *NotYet
-			if !errors.As(err, &refused) && !errors.As(err, &notYet) {
-				test.Fatalf("want a stop, got %v", err)
+			if !errors.As(lowerSourceAsError, &refused) && !errors.As(lowerSourceAsError, &notYet) {
+				test.Fatalf("want a stop, got %v", lowerSourceAsError)
 			}
-			if !strings.HasSuffix(err.Error(), row.want) {
-				test.Fatalf("want a stop ending %q, got %v", row.want, err)
+			if !strings.HasSuffix(lowerSourceAsError.Error(), row.want) {
+				test.Fatalf("want a stop ending %q, got %v", row.want, lowerSourceAsError)
 			}
 		})
 	}

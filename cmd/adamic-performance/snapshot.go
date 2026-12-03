@@ -161,16 +161,16 @@ func (list programs) MarshalJSON() ([]byte, error) {
 // UnmarshalJSON reads the object of programs in the order it holds them (readOrderedObject).
 func (list *programs) UnmarshalJSON(data []byte) error {
 	read := programs{}
-	err := readOrderedObject(data, func(name string, decoder *json.Decoder) error {
+	readOrderedObjectError := readOrderedObject(data, func(name string, decoder *json.Decoder) error {
 		var value program
-		if err := decoder.Decode(&value); err != nil {
-			return err
+		if decodeError := decoder.Decode(&value); decodeError != nil {
+			return decodeError
 		}
 		read = append(read, namedProgram{Name: name, Program: value})
 		return nil
 	})
-	if err != nil {
-		return err
+	if readOrderedObjectError != nil {
+		return readOrderedObjectError
 	}
 	*list = read
 	return nil
@@ -203,16 +203,16 @@ func (list executions) MarshalJSON() ([]byte, error) {
 // UnmarshalJSON reads the object of executions in the order it holds them (readOrderedObject).
 func (list *executions) UnmarshalJSON(data []byte) error {
 	read := executions{}
-	err := readOrderedObject(data, func(name string, decoder *json.Decoder) error {
+	readOrderedObjectError := readOrderedObject(data, func(name string, decoder *json.Decoder) error {
 		var value execution
-		if err := decoder.Decode(&value); err != nil {
-			return err
+		if decodeError := decoder.Decode(&value); decodeError != nil {
+			return decodeError
 		}
 		read = append(read, namedExecution{Name: name, Execution: value})
 		return nil
 	})
-	if err != nil {
-		return err
+	if readOrderedObjectError != nil {
+		return readOrderedObjectError
 	}
 	*list = read
 	return nil
@@ -228,13 +228,13 @@ func orderedObject(count int, entry func(index int) (string, any)) ([]byte, erro
 			buffer.WriteByte(',')
 		}
 		key, value := entry(index)
-		name, err := encodeCompact(key)
-		if err != nil {
-			return nil, err
+		name, encodeCompactError := encodeCompact(key)
+		if encodeCompactError != nil {
+			return nil, encodeCompactError
 		}
-		encoded, err := encodeCompact(value)
-		if err != nil {
-			return nil, err
+		encoded, encodeCompactError := encodeCompact(value)
+		if encodeCompactError != nil {
+			return nil, encodeCompactError
 		}
 		buffer.Write(name)
 		buffer.WriteByte(':')
@@ -250,14 +250,14 @@ func orderedObject(count int, entry func(index int) (string, any)) ([]byte, erro
 func readOrderedObject(data []byte, read func(name string, decoder *json.Decoder) error) error {
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
-	if token, err := decoder.Token(); err != nil || token != json.Delim('{') {
+	if token, tokenError := decoder.Token(); tokenError != nil || token != json.Delim('{') {
 		return fmt.Errorf("programs isn't an object")
 	}
 	seen := map[string]bool{}
 	for decoder.More() {
-		token, err := decoder.Token()
-		if err != nil {
-			return err
+		token, tokenError := decoder.Token()
+		if tokenError != nil {
+			return tokenError
 		}
 		name, isName := token.(string)
 		if !isName {
@@ -267,12 +267,12 @@ func readOrderedObject(data []byte, read func(name string, decoder *json.Decoder
 			return fmt.Errorf("the program %q is named twice", name)
 		}
 		seen[name] = true
-		if err := read(name, decoder); err != nil {
-			return fmt.Errorf("program %q: %w", name, err)
+		if readError := read(name, decoder); readError != nil {
+			return fmt.Errorf("program %q: %w", name, readError)
 		}
 	}
-	_, err := decoder.Token()
-	return err
+	_, tokenError := decoder.Token()
+	return tokenError
 }
 
 // encodeCompact is value as JSON with < > and & as they are: encoding/json's default escapes them, and generatedPath
@@ -281,8 +281,8 @@ func encodeCompact(value any) ([]byte, error) {
 	var buffer bytes.Buffer
 	encoder := json.NewEncoder(&buffer)
 	encoder.SetEscapeHTML(false)
-	if err := encoder.Encode(value); err != nil {
-		return nil, err
+	if encodeError := encoder.Encode(value); encodeError != nil {
+		return nil, encodeError
 	}
 	return bytes.TrimSuffix(buffer.Bytes(), []byte("\n")), nil
 }
@@ -294,8 +294,8 @@ func encodeSnapshot(value snapshot) ([]byte, error) {
 	encoder := json.NewEncoder(&buffer)
 	encoder.SetEscapeHTML(false)
 	encoder.SetIndent("", "\t")
-	if err := encoder.Encode(value); err != nil {
-		return nil, err
+	if encodeError := encoder.Encode(value); encodeError != nil {
+		return nil, encodeError
 	}
 	return buffer.Bytes(), nil
 }
@@ -306,10 +306,10 @@ func decodeSnapshot(data []byte) (snapshot, error) {
 	decoder := json.NewDecoder(bytes.NewReader(stripLineComments(data)))
 	decoder.DisallowUnknownFields()
 	var value snapshot
-	if err := decoder.Decode(&value); err != nil {
-		return snapshot{}, err
+	if decodeError := decoder.Decode(&value); decodeError != nil {
+		return snapshot{}, decodeError
 	}
-	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
+	if _, tokenError := decoder.Token(); !errors.Is(tokenError, io.EOF) {
 		return snapshot{}, errors.New("something follows the snapshot's object")
 	}
 	if value.Schema != schemaVersion {

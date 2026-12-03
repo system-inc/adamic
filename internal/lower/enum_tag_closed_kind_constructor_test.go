@@ -90,12 +90,12 @@ func TestClosedKindFunctionConstructorNarrowing(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			if _, err := lowerSourceAs(
+			if _, lowerSourceAsError := lowerSourceAs(
 				test,
 				probe.source,
 				".ts",
-			); err == nil || !strings.Contains(err.Error(), probe.stop) {
-				test.Fatalf("want a stop holding %q, got %v", probe.stop, err)
+			); lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), probe.stop) {
+				test.Fatalf("want a stop holding %q, got %v", probe.stop, lowerSourceAsError)
 			}
 		})
 	}
@@ -122,12 +122,13 @@ func TestClosedKindFunctionConstructorNewStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, closedKindConstructorTypes+probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, closedKindConstructorTypes+probe.source, ".ts")
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.Contains(err.Error(), "refuses a cast the runtime can't check") {
+			if !errors.As(lowerSourceAsError, &refused) ||
+				!strings.Contains(lowerSourceAsError.Error(), "refuses a cast the runtime can't check") {
 				test.Fatalf(
 					"a new of a function constructor must stop at the cast that reaches it, got %v: K(S) counts it a hatch only while it doesn't lower, or once it's born as a checked view",
-					err,
+					lowerSourceAsError,
 				)
 			}
 		})
@@ -167,12 +168,16 @@ func TestClosedKindFunctionConstructorUsesUnderAnotherName(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			main := writeAgreementSource(test, "main.ts", closedKindConstructorTypes+probe.use)
-			if err := os.WriteFile(filepath.Join(filepath.Dir(main), "lib.ts"), []byte(probe.lib), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(
+				filepath.Join(filepath.Dir(main), "lib.ts"),
+				[]byte(probe.lib),
+				0o644,
+			); writeError != nil {
+				test.Fatal(writeError)
 			}
-			loaded, err := load.Load([]string{main})
-			if err != nil {
-				test.Fatalf("Load: %v", err)
+			loaded, loadError := load.Load([]string{main})
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
 			checked, release := loaded.Checker(context.Background(), loaded.Files()[0])
 			defer release()

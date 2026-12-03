@@ -25,8 +25,15 @@ func (l *lowering) viewContract(node *ast.Node, target *checker.Type) (ir.ViewCo
 		return id, nil
 	}
 	family := l.unsupportedViewFamily(target)
-	if of, known := l.viewRepresentation(target); target.Flags()&checker.TypeFlagsUnion != 0 && (!interfaceScalar(target) || !known || of == ir.Union) {
-		return viewUnionContractHook(l, node, target, func(child *checker.Type) (ir.ViewContractID, error) { return l.viewContract(node, child) })
+	if of, known := l.viewRepresentation(
+		target,
+	); target.Flags()&checker.TypeFlagsUnion != 0 && (!interfaceScalar(target) || !known || of == ir.Union) {
+		return viewUnionContractHook(
+			l,
+			node,
+			target,
+			func(child *checker.Type) (ir.ViewContractID, error) { return l.viewContract(node, child) },
+		)
 	}
 	if l.isArrayType(target) || checker.IsTupleType(target) {
 		return l.unionAggregateContract(node, target)
@@ -38,11 +45,11 @@ func (l *lowering) viewContract(node *ast.Node, target *checker.Type) (ir.ViewCo
 		if target.Flags()&checker.TypeFlagsIntersection != 0 {
 			l.intersectionViewDepth++
 		}
-		id, err := l.strictViewContract(node, target)
+		id, strictViewContractError := l.strictViewContract(node, target)
 		if target.Flags()&checker.TypeFlagsIntersection != 0 {
 			l.intersectionViewDepth--
 		}
-		if err == nil {
+		if strictViewContractError == nil {
 			return id, nil
 		}
 		family = "representation conversion"
@@ -76,10 +83,10 @@ const unbuiltFieldFamily = "field contract not built: "
 // never its place, so a demanded read of the field is NotYet in words of its own and the object
 // keeps its contract. Only a NotYet is the field's to hold; any other error is the object's, given
 // back.
-func (l *lowering) unbuiltFieldContract(field *checker.Type, err error) (ir.ViewContractID, error) {
+func (l *lowering) unbuiltFieldContract(field *checker.Type, buildError error) (ir.ViewContractID, error) {
 	var notYet *NotYet
-	if !errors.As(err, &notYet) {
-		return 0, err
+	if !errors.As(buildError, &notYet) {
+		return 0, buildError
 	}
 	return l.unsupportedViewContract(field, unbuiltFieldFamily+notYet.What), nil
 }
@@ -113,7 +120,9 @@ func (l *lowering) unsupportedViewFamily(target *checker.Type) string {
 		return "collection"
 	case checker.IsTupleType(target):
 		return "tuple"
-	case flags&checker.TypeFlagsObject != 0 && len(l.checker.GetIndexInfosOfType(target)) != 0 && !l.isArrayType(target):
+	case flags&checker.TypeFlagsObject != 0 &&
+		len(l.checker.GetIndexInfosOfType(target)) != 0 &&
+		!l.isArrayType(target):
 		return "dictionary"
 	}
 
@@ -125,7 +134,8 @@ func (l *lowering) unsupportedViewFamily(target *checker.Type) string {
 const intersectionViewDepthBound = 8
 
 // intersectionPastDepthBound is the family of an intersection nested past intersectionViewDepthBound.
-var intersectionPastDepthBound = "intersection nested past the depth bound of " + strconv.Itoa(intersectionViewDepthBound)
+var intersectionPastDepthBound = "intersection nested past the depth bound of " +
+	strconv.Itoa(intersectionViewDepthBound)
 
 // An intersection of plain object types is described by its resolved properties, each with its
 // refined type: the checker gives true for boolean & true and Identifier for DeclarationName &
@@ -150,7 +160,10 @@ func (l *lowering) plainObjectIntersection(target *checker.Type) bool {
 		return false
 	}
 	for _, member := range target.Types() {
-		if member.Flags()&checker.TypeFlagsObject == 0 || l.isArrayType(member) || l.callableViewContract(member) || l.unsupportedViewFamily(member) != "" {
+		if member.Flags()&checker.TypeFlagsObject == 0 ||
+			l.isArrayType(member) ||
+			l.callableViewContract(member) ||
+			l.unsupportedViewFamily(member) != "" {
 			return false
 		}
 	}
@@ -162,8 +175,8 @@ func (l *lowering) plainObjectIntersection(target *checker.Type) bool {
 func (l *lowering) checkLazyViewReads() error {
 	l.certifyUntaggedCallableProducers()
 	l.completeUntaggedRecursiveContracts()
-	if err := l.checkViewArrays(); err != nil {
-		return err
+	if checkViewArraysError := l.checkViewArrays(); checkViewArraysError != nil {
+		return checkViewArraysError
 	}
 	return l.judgeCheckedViewReads(nil)
 }
@@ -212,9 +225,19 @@ func (l *lowering) judgeCheckedViewReads(only func(ir.Property) bool) error {
 		// wherever its receiver may hold a viewed allocation, as the field's read is: no contract says what
 		// its slot may take (#rgrtt32). A widened judgment (only) judges reads alone.
 		if write, isWrite := node.(ir.SetProperty); isWrite {
-			if only == nil && write.ViewReceiverTypeID != 0 && program.CheckedField(write.ViewReceiverTypeID, write.Name) {
-				if why, unbuilt := strings.CutPrefix(viewFieldFamily(program, write.ViewReceiverTypeID, write.Name, unsupportedFields), unbuiltFieldFamily); unbuilt && demanded(write.Object) {
-					refused = &NotYet{Where: l.writeSiteWhere(write.Site), What: "a write through a checked view to field " + write.Name + " whose contract isn't built: " + why}
+			if only == nil &&
+				write.ViewReceiverTypeID != 0 &&
+				program.CheckedField(write.ViewReceiverTypeID, write.Name) {
+				if why, unbuilt := strings.CutPrefix(
+					viewFieldFamily(program, write.ViewReceiverTypeID, write.Name, unsupportedFields),
+					unbuiltFieldFamily,
+				); unbuilt && demanded(write.Object) {
+					refused = &NotYet{Where: l.writeSiteWhere(
+						write.Site,
+					), What: "a write through a checked view to field " +
+						write.Name +
+						" whose contract isn't built: " +
+						why}
 					return false
 				}
 			}
@@ -229,8 +252,11 @@ func (l *lowering) judgeCheckedViewReads(only func(ir.Property) bool) error {
 			if viewReadOf(program, read) != viewReadChecks || only != nil && !only(read) {
 				return true
 			}
-			if err := l.callableProducerViewRefusal(graph, read); err != nil {
-				refused = err
+			if callableProducerViewRefusalError := l.callableProducerViewRefusal(
+				graph,
+				read,
+			); callableProducerViewRefusalError != nil {
+				refused = callableProducerViewRefusalError
 				return false
 			}
 			receiver, typeID, field, where = read.Object, read.ViewTypeID, read.Name, read.ViewWhere
@@ -255,12 +281,16 @@ func (l *lowering) judgeCheckedViewReads(only func(ir.Property) bool) error {
 			return true
 		}
 		if demanded(receiver) {
-			if mutableViewArrayContract(program, contract, map[ir.ViewContractID]bool{}) || contract == 0 && mutableArrayFields[field] {
+			if mutableViewArrayContract(program, contract, map[ir.ViewContractID]bool{}) ||
+				contract == 0 && mutableArrayFields[field] {
 				refused = &NotYet{Where: where, What: "a checked view of mutable array field " + field}
 				return false
 			}
 			if strings.Contains(family, "array element") {
-				refused = &NotYet{Where: where, What: "a checked view array field " + field + " whose element contract is not checked yet"}
+				refused = &NotYet{
+					Where: where,
+					What:  "a checked view array field " + field + " whose element contract is not checked yet",
+				}
 				return false
 			}
 			if family == intersectionPastDepthBound {
@@ -270,22 +300,34 @@ func (l *lowering) judgeCheckedViewReads(only func(ir.Property) bool) error {
 			// Only the field's own contract says the field is callable: a family found through its receiver or
 			// by its name says nothing of this field, and keeps the refusal below.
 			if ownFamily == "callable" {
-				refused = &NotYet{Where: where, What: "a callable field " + field + " read through a checked view, which needs a check at the call (rulings.md:27)"}
+				refused = &NotYet{Where: where, What: "a callable field " +
+					field +
+					" read through a checked view, which needs a check at the call (rulings.md:27)"}
 				return false
 			}
 			// A field whose own contract is a class instance asks the read to check the value's class, which
 			// stage 0 doesn't build yet: a program that holds a real instance there runs on Node, so it's owed,
 			// never refused (#bfvq5hd, Language's u05; the Oct 19 principle).
 			if ownFamily == "nominal class" {
-				refused = &NotYet{Where: where, What: "a class instance field " + field + " of class " + program.ViewContracts[contract-1].Name +
-					" read through a checked view, which needs a check of the value's class at the read"}
+				refused = &NotYet{
+					Where: where,
+					What: "a class instance field " + field + " of class " + program.ViewContracts[contract-1].Name +
+						" read through a checked view, which needs a check of the value's class at the read",
+				}
 				return false
 			}
 			if why, unbuilt := strings.CutPrefix(family, unbuiltFieldFamily); unbuilt {
-				refused = &NotYet{Where: where, What: "a checked view read of field " + field + " whose contract isn't built: " + why}
+				refused = &NotYet{
+					Where: where,
+					What:  "a checked view read of field " + field + " whose contract isn't built: " + why,
+				}
 				return false
 			}
-			refused = &Refused{Where: where, What: "checked view read of field " + field + " with unsupported " + family + " contract", Fix: "prove or implement the " + family + " contract before reading this field"}
+			refused = &Refused{
+				Where: where,
+				What:  "checked view read of field " + field + " with unsupported " + family + " contract",
+				Fix:   "prove or implement the " + family + " contract before reading this field",
+			}
 		}
 		return true
 	}
@@ -320,7 +362,10 @@ func viewFieldFamily(program *ir.Program, receiverTypeID int, name string, unsup
 // source itself passes false, because a source no cast reached is the type the
 // checker says it is, as an honest literal spread into a copy that is later
 // cast (snapshot-maybe-number.ts) is.
-func (l *lowering) viewedAllocations(program *ir.Program, throughSpreads bool) (*allocationFlowGraph, map[int]bool, bool) {
+func (l *lowering) viewedAllocations(
+	program *ir.Program,
+	throughSpreads bool,
+) (*allocationFlowGraph, map[int]bool, bool) {
 	// Numbering the program's own IR is counted, so a run again of findCycles, whose checkLazyViewReads may
 	// number it here, drops what an earlier run numbered (findCyclesFromStart).
 	if assignAllocationSites(program) && program == l.result {
@@ -341,7 +386,11 @@ func (graph *allocationFlowGraph) viewedFrom(origins []ir.Expression, throughSpr
 // viewedFromNoting is viewedFrom, handing note, when it's given, each value whose reach is Unknown and
 // so makes the answer Unknown, with its reasons, in the order the walk meets them. A test asks it so a
 // program-wide Unknown names its cause (record_slot_views_test.go); viewedFrom gives nil.
-func (graph *allocationFlowGraph) viewedFromNoting(origins []ir.Expression, throughSpreads bool, note func(ir.Expression, []string)) (map[int]bool, bool) {
+func (graph *allocationFlowGraph) viewedFromNoting(
+	origins []ir.Expression,
+	throughSpreads bool,
+	note func(ir.Expression, []string),
+) (map[int]bool, bool) {
 	viewed := map[int]bool{}
 	unknown := false
 	queue := []int{}
@@ -442,40 +491,68 @@ func unemittableCheckedViewRead(program *ir.Program, only ...func(ir.Property) b
 			// has no contract for a callable that may be missing (readUnionViewAt's).
 			// ir.MethodCallee, so a narrowed callee's read is judged too and never reaches the emitters'
 			// compiler-bug panic for an optional call through a checked view (#6na4x1b).
-			if read, _, isMethod := ir.MethodCallee(call.Closure); isMethod && read.View != "" && viewReadOf(program, read) == viewReadChecks && judged(read) {
-				refused = &NotYet{Where: read.ViewWhere, What: "a checked view read of optional field " + read.Name + " of callable type " + read.ViewType}
+			if read, _, isMethod := ir.MethodCallee(
+				call.Closure,
+			); isMethod && read.View != "" && viewReadOf(program, read) == viewReadChecks && judged(read) {
+				refused = &NotYet{
+					Where: read.ViewWhere,
+					What:  "a checked view read of optional field " + read.Name + " of callable type " + read.ViewType,
+				}
 				return false
 			}
 			return true
 		}
 		read, isProperty := node.(ir.Property)
-		if !isProperty || read.View == "" || read.Method && !read.Absent || viewReadOf(program, read) != viewReadChecks || !judged(read) {
+		if !isProperty ||
+			read.View == "" ||
+			read.Method && !read.Absent ||
+			viewReadOf(program, read) != viewReadChecks ||
+			!judged(read) {
 			return true
 		}
 		contract := emittedViewContract(program, read)
 		if contract > 0 && int(contract) <= len(program.ViewContracts) {
 			descriptor := program.ViewContracts[contract-1]
-			if descriptor.Kind == ir.ViewUnion || descriptor.FixedTuple || descriptor.Kind == ir.ViewCallable && descriptor.ProducerCertified {
+			if descriptor.Kind == ir.ViewUnion ||
+				descriptor.FixedTuple ||
+				descriptor.Kind == ir.ViewCallable && descriptor.ProducerCertified {
 				if (read.Optional || read.Absent) && (descriptor.Of == ir.Closure || read.Of == ir.Closure) {
-					refused = &NotYet{Where: read.ViewWhere, What: "a checked view read of optional field " + read.Name + " of callable type " + read.ViewType}
+					refused = &NotYet{Where: read.ViewWhere, What: "a checked view read of optional field " +
+						read.Name +
+						" of callable type " +
+						read.ViewType}
 					return false
 				}
 				if read.Absent && !descriptor.Undefined {
-					refused = &NotYet{Where: read.ViewWhere, What: "a checked view read of optional field " + read.Name + " whose type " + read.ViewType + " doesn't hold undefined"}
+					refused = &NotYet{Where: read.ViewWhere, What: "a checked view read of optional field " +
+						read.Name +
+						" whose type " +
+						read.ViewType +
+						" doesn't hold undefined"}
 					return false
 				}
 				return true
 			}
 		}
 		if read.Absent {
-			refused = &NotYet{Where: read.ViewWhere, What: "a checked view read of optional field " + read.Name + " of type " + read.ViewType + " outside a union view contract"}
+			refused = &NotYet{Where: read.ViewWhere, What: "a checked view read of optional field " +
+				read.Name +
+				" of type " +
+				read.ViewType +
+				" outside a union view contract"}
 			return false
 		}
 		switch read.Of {
 		case ir.Number, ir.Boolean, ir.String, ir.Object, ir.Array, ir.Map:
 			return true
 		}
-		refused = &NotYet{Where: read.ViewWhere, What: "a checked view read of field " + read.Name + " of type " + read.ViewType + ", which is a " + typeName(read.Of) + " outside a union view contract"}
+		refused = &NotYet{Where: read.ViewWhere, What: "a checked view read of field " +
+			read.Name +
+			" of type " +
+			read.ViewType +
+			", which is a " +
+			typeName(read.Of) +
+			" outside a union view contract"}
 		return false
 	}
 	walk(program.Main, inspect)

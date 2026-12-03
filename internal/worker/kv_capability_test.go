@@ -17,9 +17,9 @@ import (
 
 func kvCapabilityCheck(test *testing.T, name string) error {
 	test.Helper()
-	p, err := load.Load([]string{filepath.Join("testdata/kv_capability", name+".a")})
-	if err != nil {
-		test.Fatal(err)
+	p, loadError := load.Load([]string{filepath.Join("testdata/kv_capability", name+".a")})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	types, release := p.Checker(context.Background(), p.Files()[0])
 	// These are compiler-rule tests, not runtime ingress: the fixture's known
@@ -37,9 +37,9 @@ func kvCapabilityCheck(test *testing.T, name string) error {
 	}
 	env := types.GetDeclaredTypeOfSymbol(envSymbol)
 	symbol := env.Symbol()
-	err = lower.CheckWorkerEnvironment(p, types, env, nil)
+	checkWorkerEnvironmentError := lower.CheckWorkerEnvironment(p, types, env, nil)
 	release()
-	if err == nil {
+	if checkWorkerEnvironmentError == nil {
 		_, ordinary := lower.LowerWorker(context.Background(), p, symbol)
 		if name == "get" || name == "put" || name == "delete" {
 			return ordinary
@@ -49,7 +49,7 @@ func kvCapabilityCheck(test *testing.T, name string) error {
 		}
 		test.Log("ordinary Worker lowering completed")
 	}
-	return err
+	return checkWorkerEnvironmentError
 }
 func TestWorkerKVCapabilityStops(test *testing.T) {
 	test.Parallel()
@@ -74,12 +74,13 @@ func TestWorkerKVCapabilityStops(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			err := kvCapabilityCheck(test, name)
+			kvCapabilityCheckError := kvCapabilityCheck(test, name)
 			var refused *lower.Refused
-			if !errors.As(err, &refused) || !strings.Contains(err.Error(), "workers:KvNamespace") {
-				test.Fatalf("KV capability boundary %s: want named Refused, got %v", name, err)
+			if !errors.As(kvCapabilityCheckError, &refused) ||
+				!strings.Contains(kvCapabilityCheckError.Error(), "workers:KvNamespace") {
+				test.Fatalf("KV capability boundary %s: want named Refused, got %v", name, kvCapabilityCheckError)
 			}
-			test.Log(err)
+			test.Log(kvCapabilityCheckError)
 		})
 	}
 }
@@ -88,15 +89,16 @@ func TestWorkerKVMembersAndViewsStop(test *testing.T) {
 	for _, name := range []string{"get", "put", "delete", "reverse_view"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			err := kvCapabilityCheck(test, name)
+			kvCapabilityCheckError := kvCapabilityCheck(test, name)
 			var stop *lower.NotYet
-			if !errors.As(err, &stop) || !strings.Contains(err.Error(), "workers:KvNamespace.") {
-				test.Fatalf("KV member stop %s: %v", name, err)
+			if !errors.As(kvCapabilityCheckError, &stop) ||
+				!strings.Contains(kvCapabilityCheckError.Error(), "workers:KvNamespace.") {
+				test.Fatalf("KV member stop %s: %v", name, kvCapabilityCheckError)
 			}
 			if name == "reverse_view" && !strings.Contains(stop.What, "a member no host registration names") {
-				test.Fatalf("reverse KV view missed host walk: %v", err)
+				test.Fatalf("reverse KV view missed host walk: %v", kvCapabilityCheckError)
 			}
-			test.Log(err)
+			test.Log(kvCapabilityCheckError)
 		})
 	}
 }
@@ -113,48 +115,48 @@ func TestWorkerKVBindingReadsLower(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			if err := kvCapabilityCheck(test, name); err != nil {
-				test.Fatal(err)
+			if kvCapabilityCheckError := kvCapabilityCheck(test, name); kvCapabilityCheckError != nil {
+				test.Fatal(kvCapabilityCheckError)
 			}
 		})
 	}
 }
 func TestWorkerKVFieldIdentityIsPreludeSymbol(test *testing.T) {
 	test.Parallel()
-	p, err := load.Load([]string{"testdata/kv_capability/fake_name.a"})
-	if err != nil {
-		test.Fatal(err)
+	p, loadError := load.Load([]string{"testdata/kv_capability/fake_name.a"})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	if err = CheckSignature(
+	if checkSignatureError := CheckSignature(
 		context.Background(),
 		p,
-	); err == nil || !strings.Contains(err.Error(), "must have type exactly string") {
-		test.Fatalf("KV field identity: program lookalike admitted: %v", err)
+	); checkSignatureError == nil || !strings.Contains(checkSignatureError.Error(), "must have type exactly string") {
+		test.Fatalf("KV field identity: program lookalike admitted: %v", checkSignatureError)
 	}
 
 }
 func TestWorkerKVImportIsWorkerOnly(test *testing.T) {
 	test.Parallel()
 	compiler := workerCompilerProduct(test, nil, false)
-	entry, err := filepath.Abs("testdata/kv_capability/const_destructure.a")
-	if err != nil {
-		test.Fatal(err)
+	entry, absolutePathError := filepath.Abs("testdata/kv_capability/const_destructure.a")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	for _, mode := range []string{"c", "js"} {
 		cmd := exec.CommandContext(test.Context(), compiler, mode, entry)
-		out, err := cmd.CombinedOutput()
-		if err == nil ||
+		out, combinedOutputError := cmd.CombinedOutput()
+		if combinedOutputError == nil ||
 			!strings.Contains(string(out), "adamic/workers") ||
 			!strings.Contains(string(out), "compile it with adamic worker") {
-			test.Fatalf("KV %s import: %v: %s", mode, err, out)
+			test.Fatalf("KV %s import: %v: %s", mode, combinedOutputError, out)
 		}
 	}
 }
 func TestWorkerKVPurityRefusesOpaqueBindings(test *testing.T) {
 	test.Parallel()
-	p, err := load.Load([]string{"testdata/kv_capability/pure.a"})
-	if err != nil {
-		test.Fatal(err)
+	p, loadError := load.Load([]string{"testdata/kv_capability/pure.a"})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	types, release := p.Checker(context.Background(), p.Files()[0])
 	var symbol *ast.Symbol
@@ -164,22 +166,22 @@ func TestWorkerKVPurityRefusesOpaqueBindings(test *testing.T) {
 		}
 	}
 	sites := map[ir.SourcePosition]bool{}
-	err = lower.CheckWorkerEnvironment(p, types, types.GetDeclaredTypeOfSymbol(symbol), sites)
+	checkWorkerEnvironmentError := lower.CheckWorkerEnvironment(p, types, types.GetDeclaredTypeOfSymbol(symbol), sites)
 	release()
-	if err != nil {
-		test.Fatal(err)
+	if checkWorkerEnvironmentError != nil {
+		test.Fatal(checkWorkerEnvironmentError)
 	}
-	lowered, err := lower.LowerWorker(context.Background(), p, symbol)
-	if err != nil {
-		test.Fatal(err)
+	lowered, lowerWorkerError := lower.LowerWorker(context.Background(), p, symbol)
+	if lowerWorkerError != nil {
+		test.Fatal(lowerWorkerError)
 	}
 	found := false
 	for i, f := range lowered.Functions {
 		if f.Name == "observe" {
 			found = true
-			err = CheckPure(lowered, i, sites)
-			if err == nil || !strings.Contains(err.Error(), "impure: holds workers:KvNamespace") {
-				test.Fatalf("KV purity: %v", err)
+			checkPureError := CheckPure(lowered, i, sites)
+			if checkPureError == nil || !strings.Contains(checkPureError.Error(), "impure: holds workers:KvNamespace") {
+				test.Fatalf("KV purity: %v", checkPureError)
 			}
 		}
 	}
@@ -191,15 +193,15 @@ func TestWorkerKVPurityRefusesOpaqueBindings(test *testing.T) {
 func TestWorkerKVIngressWaitsForBridge(test *testing.T) {
 	test.Parallel()
 	out := filepath.Join(test.TempDir(), "worker")
-	err := Build("testdata/kv_capability/const_destructure.a", out)
+	buildError := Build("testdata/kv_capability/const_destructure.a", out)
 	var stop *lower.NotYet
-	if !errors.As(err, &stop) ||
+	if !errors.As(buildError, &stop) ||
 		!strings.Contains(stop.What, `environment field "KV"`) ||
 		!strings.Contains(stop.What, "a Workers binding in the environment waits on the bridge's KV check") {
-		test.Fatalf("KV ingress contract: want field-named bridge NotYet, got %v", err)
+		test.Fatalf("KV ingress contract: want field-named bridge NotYet, got %v", buildError)
 	}
-	if _, err := os.Stat(out); !os.IsNotExist(err) {
-		test.Fatalf("KV ingress wrote output: %v", err)
+	if _, statError := os.Stat(out); !os.IsNotExist(statError) {
+		test.Fatalf("KV ingress wrote output: %v", statError)
 	}
 	test.Log(stop)
 }
@@ -215,9 +217,9 @@ func TestWorkerKVNeighborStops(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			p, err := load.Load([]string{filepath.Join("testdata/kv_capability", name+".a")})
-			if err != nil {
-				test.Fatal(err)
+			p, loadError := load.Load([]string{filepath.Join("testdata/kv_capability", name+".a")})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			types, release := p.Checker(context.Background(), p.Files()[0])
 			var envSymbol *ast.Symbol
@@ -231,25 +233,25 @@ func TestWorkerKVNeighborStops(test *testing.T) {
 				test.Fatal("fixture environment declaration missing")
 			}
 			env := types.GetDeclaredTypeOfSymbol(envSymbol)
-			err = lower.CheckWorkerEnvironment(p, types, env, nil)
+			checkWorkerEnvironmentError := lower.CheckWorkerEnvironment(p, types, env, nil)
 			release()
-			if err != nil {
+			if checkWorkerEnvironmentError != nil {
 				test.Fatalf(
 					"KV neighbor stop %s: the environment check now stops it, so this pin moves to that rule: %v",
 					name,
-					err,
+					checkWorkerEnvironmentError,
 				)
 			}
-			_, err = lower.LowerWorker(context.Background(), p, env.Symbol())
-			if err == nil || !strings.Contains(err.Error(), words) {
+			_, lowerWorkerError := lower.LowerWorker(context.Background(), p, env.Symbol())
+			if lowerWorkerError == nil || !strings.Contains(lowerWorkerError.Error(), words) {
 				test.Fatalf(
 					"KV neighbor stop %s: its neighbor rule moved, so a KV rule must now cover this road: want %q, got %v",
 					name,
 					words,
-					err,
+					lowerWorkerError,
 				)
 			}
-			test.Log(err)
+			test.Log(lowerWorkerError)
 		})
 	}
 }
@@ -265,9 +267,9 @@ func TestWorkerKVSuspendedResultsWait(test *testing.T) {
 	for _, name := range []string{"held_generator", "held_promise", "held_void", "held_iife", "held_conditional"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			p, err := load.Load([]string{filepath.Join("testdata/kv_capability", name+".a")})
-			if err != nil {
-				test.Fatal(err)
+			p, loadError := load.Load([]string{filepath.Join("testdata/kv_capability", name+".a")})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			types, release := p.Checker(context.Background(), p.Files()[0])
 			var envSymbol *ast.Symbol
@@ -280,18 +282,26 @@ func TestWorkerKVSuspendedResultsWait(test *testing.T) {
 				release()
 				test.Fatal("fixture environment declaration missing")
 			}
-			err = lower.CheckWorkerEnvironment(p, types, types.GetDeclaredTypeOfSymbol(envSymbol), nil)
+			checkWorkerEnvironmentError := lower.CheckWorkerEnvironment(
+				p,
+				types,
+				types.GetDeclaredTypeOfSymbol(envSymbol),
+				nil,
+			)
 			release()
 			var stop *lower.NotYet
-			if !errors.As(err, &stop) ||
-				!strings.Contains(err.Error(), "isn't awaited or iterated by a for-of in the same frame") {
+			if !errors.As(checkWorkerEnvironmentError, &stop) ||
+				!strings.Contains(
+					checkWorkerEnvironmentError.Error(),
+					"isn't awaited or iterated by a for-of in the same frame",
+				) {
 				test.Fatalf(
 					"KV suspended result %s: want the frame NotYet from the environment check, got %v",
 					name,
-					err,
+					checkWorkerEnvironmentError,
 				)
 			}
-			test.Log(err)
+			test.Log(checkWorkerEnvironmentError)
 		})
 	}
 }

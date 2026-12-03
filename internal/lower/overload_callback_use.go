@@ -38,7 +38,12 @@ import (
 // position though censusRelated(given, takes) refused it, because the body uses the callback only by rules 1,
 // 2 and 4 above. given and takes arrive concrete from censusOverloadParameter, under the mapper censusOverload
 // set for this overload, so each overload is judged on its own. Every precondition fails closed.
-func (l *lowering) overloadCallbackUse(implementation, overload, actual *ast.Node, given, takes *checker.Type, label string, parameter *ast.Node) bool {
+func (l *lowering) overloadCallbackUse(
+	implementation, overload, actual *ast.Node,
+	given, takes *checker.Type,
+	label string,
+	parameter *ast.Node,
+) bool {
 	if !overloadCallbackPlainParameter(actual) || implementation.Body() == nil {
 		return false
 	}
@@ -58,7 +63,10 @@ func (l *lowering) overloadCallbackUse(implementation, overload, actual *ast.Nod
 	if !legacySignature && takes.Flags()&checker.TypeFlagsUnion != 0 {
 		acceptedSignatures = nil
 		for _, member := range takes.Types() {
-			acceptedSignatures = append(acceptedSignatures, l.checker.GetSignaturesOfType(member, checker.SignatureKindCall)...)
+			acceptedSignatures = append(
+				acceptedSignatures,
+				l.checker.GetSignaturesOfType(member, checker.SignatureKindCall)...,
+			)
 		}
 	}
 	if len(acceptedSignatures) != 1 {
@@ -92,7 +100,8 @@ func (l *lowering) overloadCallbackUse(implementation, overload, actual *ast.Nod
 			break
 		}
 	}
-	if legacy && l.overloadCallbackUses(implementation, overload, actual, symbol, promised, implementation.Body(), false) {
+	if legacy &&
+		l.overloadCallbackUses(implementation, overload, actual, symbol, promised, implementation.Body(), false) {
 		return true
 	}
 	frame := overloadCallbackFrame{function: implementation, callback: symbol, arrays: map[*ast.Symbol]*checker.Type{}}
@@ -119,10 +128,19 @@ func (l *lowering) overloadCallbackUse(implementation, overload, actual *ast.Nod
 		if l.callbackReadProofs == nil {
 			l.callbackReadProofs = map[*ast.Node][]overloadCallbackReadProof{}
 		}
-		refusal := &Refused{Where: l.program.Where(parameter),
-			What: label + " parameter " + parameter.Name().Text() + " cannot be served by implementation parameter " + actual.Name().Text(),
-			Fix:  "make the implementation accept every value admitted by this overload, without mutable widening or bivariance"}
-		l.callbackReadProofs[overload] = append(l.callbackReadProofs[overload], overloadCallbackReadProof{proof.reads, refusal})
+		refusal := &Refused{
+			Where: l.program.Where(parameter),
+			What: label +
+				" parameter " +
+				parameter.Name().Text() +
+				" cannot be served by implementation parameter " +
+				actual.Name().Text(),
+			Fix: "make the implementation accept every value admitted by this overload, without mutable widening or bivariance",
+		}
+		l.callbackReadProofs[overload] = append(
+			l.callbackReadProofs[overload],
+			overloadCallbackReadProof{proof.reads, refusal},
+		)
 	}
 	return true
 }
@@ -141,7 +159,9 @@ func overloadCallbackReadsArguments(implementation *ast.Node) bool {
 	found := false
 	var reads ast.Visitor
 	reads = func(node *ast.Node) bool {
-		if ast.IsIdentifier(node) && node.Text() == "arguments" && (node.Parent == nil || node.Parent.Kind != ast.KindPropertyAccessExpression || node.Parent.AsPropertyAccessExpression().Name() != node) {
+		if ast.IsIdentifier(node) && node.Text() == "arguments" && (node.Parent == nil ||
+			node.Parent.Kind != ast.KindPropertyAccessExpression ||
+			node.Parent.AsPropertyAccessExpression().Name() != node) {
 			found = true
 		}
 		return found || node.ForEachChild(reads)
@@ -154,7 +174,13 @@ func overloadCallbackReadsArguments(implementation *ast.Node) bool {
 // or, outside a nested function, a direct call whose arguments serve promised (rule 1). nested says root is
 // already inside a function, a class or a default, where only a presence test stands (rule 4). Anything
 // else, the callback passed on, stored, returned, spread or read for a member, refuses (rule 5).
-func (l *lowering) overloadCallbackUses(implementation, overload, actual *ast.Node, symbol *ast.Symbol, promised *checker.Signature, root *ast.Node, nested bool) bool {
+func (l *lowering) overloadCallbackUses(
+	implementation, overload, actual *ast.Node,
+	symbol *ast.Symbol,
+	promised *checker.Signature,
+	root *ast.Node,
+	nested bool,
+) bool {
 	var holds func(node *ast.Node, nested bool) bool
 	holds = func(node *ast.Node, nested bool) bool {
 		if ast.IsPartOfTypeNode(node) {
@@ -163,7 +189,10 @@ func (l *lowering) overloadCallbackUses(implementation, overload, actual *ast.No
 		if ast.IsIdentifier(node) {
 			// A shorthand property's name may resolve to the property rather than the binding it reads, so a
 			// name matching the callback's is held to be it there: `{ test }` stores the callback.
-			if node.Parent != nil && node.Parent.Kind == ast.KindShorthandPropertyAssignment && node.Parent.Name() == node && node.Text() == actual.Name().Text() {
+			if node.Parent != nil &&
+				node.Parent.Kind == ast.KindShorthandPropertyAssignment &&
+				node.Parent.Name() == node &&
+				node.Text() == actual.Name().Text() {
 				return false
 			}
 			if l.symbol(node) != symbol {
@@ -210,7 +239,8 @@ func (l *lowering) overloadCallbackPresenceTest(reference *ast.Node) bool {
 		return false
 	}
 	other = ast.SkipParentheses(other)
-	return other.Kind == ast.KindNullKeyword || (ast.IsIdentifier(other) && l.symbol(other) == l.checker.GetUndefinedSymbol())
+	return other.Kind == ast.KindNullKeyword ||
+		(ast.IsIdentifier(other) && l.symbol(other) == l.checker.GetUndefinedSymbol())
 }
 
 // overloadCallbackCall is whether reference is the callee of a call, through parentheses or a non-null !,
@@ -221,16 +251,23 @@ func (l *lowering) overloadCallbackPresenceTest(reference *ast.Node) bool {
 // where `(value: T) => boolean` is promised, so the extra lands in a parameter the promise never showed
 // (Language's must on #8n7eet3). A rest in promised takes every argument from its position on, each judged
 // against the rest's element there, and a missing rest item is just a shorter array.
-func (l *lowering) overloadCallbackCall(implementation, overload, reference *ast.Node, promised *checker.Signature, carried func(*ast.Node, *checker.Type) *checker.Type) bool {
+func (l *lowering) overloadCallbackCall(
+	implementation, overload, reference *ast.Node,
+	promised *checker.Signature,
+	carried func(*ast.Node, *checker.Type) *checker.Type,
+) bool {
 	callee := reference
-	for callee.Parent != nil && (callee.Parent.Kind == ast.KindParenthesizedExpression || callee.Parent.Kind == ast.KindNonNullExpression) {
+	for callee.Parent != nil &&
+		(callee.Parent.Kind == ast.KindParenthesizedExpression || callee.Parent.Kind == ast.KindNonNullExpression) {
 		callee = callee.Parent
 	}
 	if callee.Parent == nil || callee.Parent.Kind != ast.KindCallExpression {
 		return false
 	}
 	call := callee.Parent.AsCallExpression()
-	if call.Expression != callee || call.QuestionDotToken != nil || callee.Parent.Flags&ast.NodeFlagsOptionalChain != 0 {
+	if call.Expression != callee ||
+		call.QuestionDotToken != nil ||
+		callee.Parent.Flags&ast.NodeFlagsOptionalChain != 0 {
 		return false
 	}
 	for _, argument := range call.Arguments.Nodes {
@@ -291,7 +328,8 @@ func (l *lowering) overloadCallbackArgument(implementation, overload, argument *
 		if !overloadCallbackPlainParameter(parameter) || position >= len(overload.Parameters()) {
 			return flow
 		}
-		if overload.Parameters()[position].AsParameterDeclaration().DotDotDotToken != nil || l.overloadCallbackAssigned(implementation, symbol) {
+		if overload.Parameters()[position].AsParameterDeclaration().DotDotDotToken != nil ||
+			l.overloadCallbackAssigned(implementation, symbol) {
 			return flow
 		}
 		admitted := l.overloadCallbackAdmitted(overload, position)
@@ -337,14 +375,24 @@ func (l *lowering) overloadCallbackAdmitted(overload *ast.Node, position int) *c
 // nowhere but that loop's expression and presence tests (overloadCallbackOnlyIterated); and the checker's
 // flow type at the argument is the binding's declared type, or that made non-nullable, in which case the
 // element is made non-nullable too. Any other narrowing keeps the flow type, as for p itself.
-func (l *lowering) overloadCallbackElement(implementation, overload *ast.Node, symbol *ast.Symbol, flow *checker.Type) *checker.Type {
+func (l *lowering) overloadCallbackElement(
+	implementation, overload *ast.Node,
+	symbol *ast.Symbol,
+	flow *checker.Type,
+) *checker.Type {
 	declaration := symbol.ValueDeclaration
 	// A let could be given another value inside the loop, and a pattern or an initializer hands the name
 	// something other than the element.
-	if declaration == nil || declaration.Kind != ast.KindVariableDeclaration || !ast.IsIdentifier(declaration.Name()) || declaration.AsVariableDeclaration().Initializer != nil || !ast.IsVarConst(declaration) {
+	if declaration == nil ||
+		declaration.Kind != ast.KindVariableDeclaration ||
+		!ast.IsIdentifier(declaration.Name()) ||
+		declaration.AsVariableDeclaration().Initializer != nil ||
+		!ast.IsVarConst(declaration) {
 		return flow
 	}
-	if declaration.Parent == nil || declaration.Parent.Kind != ast.KindVariableDeclarationList || len(declaration.Parent.AsVariableDeclarationList().Declarations.Nodes) != 1 {
+	if declaration.Parent == nil ||
+		declaration.Parent.Kind != ast.KindVariableDeclarationList ||
+		len(declaration.Parent.AsVariableDeclarationList().Declarations.Nodes) != 1 {
 		return flow
 	}
 	loop := declaration.Parent.Parent
@@ -354,7 +402,9 @@ func (l *lowering) overloadCallbackElement(implementation, overload *ast.Node, s
 	statement := loop.AsForInOrOfStatement()
 	// for await hands the binding each element awaited, another value when an element is thenable, and a
 	// loop inside a nested function could run after the body has moved on (rule 4).
-	if statement.Initializer != declaration.Parent || statement.AwaitModifier != nil || ast.GetContainingFunction(loop) != implementation {
+	if statement.Initializer != declaration.Parent ||
+		statement.AwaitModifier != nil ||
+		ast.GetContainingFunction(loop) != implementation {
 		return flow
 	}
 	source := ast.SkipParentheses(statement.Expression)
@@ -372,7 +422,9 @@ func (l *lowering) overloadCallbackElement(implementation, overload *ast.Node, s
 		if !overloadCallbackPlainParameter(parameter) || position >= len(overload.Parameters()) {
 			return flow
 		}
-		if overload.Parameters()[position].AsParameterDeclaration().DotDotDotToken != nil || l.overloadCallbackAssigned(implementation, iterated) || !l.overloadCallbackOnlyIterated(implementation, parameter, iterated, source) {
+		if overload.Parameters()[position].AsParameterDeclaration().DotDotDotToken != nil ||
+			l.overloadCallbackAssigned(implementation, iterated) ||
+			!l.overloadCallbackOnlyIterated(implementation, parameter, iterated, source) {
 			return flow
 		}
 		// An array's number index is the element its iterator yields. A type with no number index, as a
@@ -429,7 +481,11 @@ func (l *lowering) overloadCallbackAssigned(implementation *ast.Node, symbol *as
 // a call, an alias, a spread or a capture, so it refuses wherever it stands: one allowlist, stricter than
 // no write inside the loop (Adamic's word on #8n7eet3). arguments, which reads every parameter without
 // naming one, overloadCallbackUse has already refused.
-func (l *lowering) overloadCallbackOnlyIterated(implementation, parameter *ast.Node, symbol *ast.Symbol, source *ast.Node) bool {
+func (l *lowering) overloadCallbackOnlyIterated(
+	implementation, parameter *ast.Node,
+	symbol *ast.Symbol,
+	source *ast.Node,
+) bool {
 	other := false
 	var reads ast.Visitor
 	reads = func(node *ast.Node) bool {
@@ -439,9 +495,15 @@ func (l *lowering) overloadCallbackOnlyIterated(implementation, parameter *ast.N
 		if ast.IsIdentifier(node) {
 			// As in overloadCallbackUses, a shorthand property's name that matches the parameter's is held
 			// to be it: `{ nodes }` stores the array.
-			if node.Parent != nil && node.Parent.Kind == ast.KindShorthandPropertyAssignment && node.Parent.Name() == node && node.Text() == parameter.Name().Text() {
+			if node.Parent != nil &&
+				node.Parent.Kind == ast.KindShorthandPropertyAssignment &&
+				node.Parent.Name() == node &&
+				node.Text() == parameter.Name().Text() {
 				other = true
-			} else if l.symbol(node) == symbol && node != parameter.Name() && node != source && !l.overloadCallbackPresenceTest(node) {
+			} else if l.symbol(node) == symbol &&
+				node != parameter.Name() &&
+				node != source &&
+				!l.overloadCallbackPresenceTest(node) {
 				other = true
 			}
 			return other
@@ -570,7 +632,10 @@ func (p *overloadCallbackProof) body(frame overloadCallbackFrame) bool {
 			if nested {
 				return true
 			}
-			if l.overloadCallbackCall(function, p.root, node, p.promised, func(argument *ast.Node, expected *checker.Type) *checker.Type {
+			if l.overloadCallbackCall(function, p.root, node, p.promised, func(
+				argument *ast.Node,
+				expected *checker.Type,
+			) *checker.Type {
 				if element := p.element(frame, argument, expected); element != nil {
 					p.moved = true
 					return element
@@ -646,7 +711,11 @@ func overloadCallbackUnwrap(node *ast.Node) *ast.Node {
 	return nil
 }
 
-func (p *overloadCallbackProof) element(frame overloadCallbackFrame, argument *ast.Node, expected *checker.Type) *checker.Type {
+func (p *overloadCallbackProof) element(
+	frame overloadCallbackFrame,
+	argument *ast.Node,
+	expected *checker.Type,
+) *checker.Type {
 	l := p.l
 	read := overloadCallbackUnwrap(argument)
 	declared := (*checker.Type)(nil)
@@ -692,7 +761,8 @@ func (p *overloadCallbackProof) element(frame overloadCallbackFrame, argument *a
 	}
 	symbol := l.valueSymbol(receiver)
 	admitted := frame.arrays[symbol]
-	if admitted == nil || (read.Kind == ast.KindElementAccessExpression && !l.overloadFilterElementAccess(read, symbol)) {
+	if admitted == nil ||
+		(read.Kind == ast.KindElementAccessExpression && !l.overloadFilterElementAccess(read, symbol)) {
 		return nil
 	}
 	element := l.checker.GetIndexTypeOfType(l.checker.GetNonNullableType(admitted), l.checker.GetNumberType())
@@ -840,7 +910,12 @@ func (p *overloadCallbackProof) forward(frame overloadCallbackFrame, reference *
 	return p.body(destination)
 }
 
-func (p *overloadCallbackProof) array(function *ast.Node, symbol, callback *ast.Symbol, mayReturn bool, visiting map[*ast.Node]bool) bool {
+func (p *overloadCallbackProof) array(
+	function *ast.Node,
+	symbol, callback *ast.Symbol,
+	mayReturn bool,
+	visiting map[*ast.Node]bool,
+) bool {
 	l := p.l
 	if symbol == nil || visiting[function] || overloadCallbackReadsArguments(function) ||
 		l.overloadCallbackAssigned(function, symbol) {
@@ -874,7 +949,14 @@ func (p *overloadCallbackProof) array(function *ast.Node, symbol, callback *ast.
 	return !function.ForEachChild(visit)
 }
 
-func (p *overloadCallbackProof) arrayUse(function *ast.Node, symbol, callback *ast.Symbol, position int, reference *ast.Node, mayReturn bool, visiting map[*ast.Node]bool) bool {
+func (p *overloadCallbackProof) arrayUse(
+	function *ast.Node,
+	symbol, callback *ast.Symbol,
+	position int,
+	reference *ast.Node,
+	mayReturn bool,
+	visiting map[*ast.Node]bool,
+) bool {
 	l := p.l
 	if l.overloadCallbackPresenceTest(reference) {
 		return true
@@ -949,7 +1031,8 @@ func (p *overloadCallbackProof) arrayUse(function *ast.Node, symbol, callback *a
 	for destination, argument := range call.Arguments.Nodes {
 		value := ast.SkipParentheses(argument)
 		if callback != nil && ast.IsIdentifier(value) && l.valueSymbol(value) == callback {
-			if destination >= len(target.Parameters()) || !overloadCallbackPlainParameter(target.Parameters()[destination]) {
+			if destination >= len(target.Parameters()) ||
+				!overloadCallbackPlainParameter(target.Parameters()[destination]) {
 				return false
 			}
 			forwarded = l.symbol(target.Parameters()[destination].Name())
@@ -996,13 +1079,16 @@ func (l *lowering) overloadCallbackOwnSlice() bool {
 	}
 	l.callbackSliceKnown = true
 	for _, file := range l.program.SourceFiles() {
-		if load.IsNodeLibrary(file) || strings.HasPrefix(file.FileName().AsString(), "bundled:///node/node_modules/undici-types/") {
+		if load.IsNodeLibrary(file) ||
+			strings.HasPrefix(file.FileName().AsString(), "bundled:///node/node_modules/undici-types/") {
 			continue
 		}
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
 			if parent := node.Parent; parent != nil &&
-				(ast.IsClassLike(parent) || parent.Kind == ast.KindInterfaceDeclaration || parent.Kind == ast.KindTypeLiteral) &&
+				(ast.IsClassLike(parent) ||
+					parent.Kind == ast.KindInterfaceDeclaration ||
+					parent.Kind == ast.KindTypeLiteral) &&
 				node.Name() != nil {
 				name, known := memberKeyText(node)
 				if name == "slice" {
@@ -1068,11 +1154,11 @@ func (l *lowering) activateCallbackSetReads(implementation *ast.Node) {
 }
 
 func (l *lowering) callbackOverloadSetStop(node *ast.Node, symbol *ast.Symbol) error {
-	err := l.overloadSetStop(node, symbol)
-	if err == nil && len(l.callbackReadProofs) != 0 {
+	overloadSetStopError := l.overloadSetStop(node, symbol)
+	if overloadSetStopError == nil && len(l.callbackReadProofs) != 0 {
 		l.activateCallbackSetReads(l.overloadSetImplementation(symbol))
 	}
-	return err
+	return overloadSetStopError
 }
 
 // refuseReachedCallbackReads asks the same whole-program graph as property
@@ -1095,7 +1181,10 @@ func (l *lowering) refuseReachedCallbackReads(reach *accessorReach, names map[st
 				}
 				local := function.Parameters[read.position]
 				found = true
-				if reach.owner(reach.graph.ReachingAllocations(ir.Read{Local: local, Of: l.result.Locals[local].Type}), read.name) {
+				if reach.owner(
+					reach.graph.ReachingAllocations(ir.Read{Local: local, Of: l.result.Locals[local].Type}),
+					read.name,
+				) {
 					return proof.refusal
 				}
 			}

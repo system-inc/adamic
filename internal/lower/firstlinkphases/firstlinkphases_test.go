@@ -62,8 +62,8 @@ func firstLinkStringLiteral(expression ast.Expr) (string, bool) {
 	if !ok || literal.Kind != token.STRING {
 		return "", false
 	}
-	value, err := strconv.Unquote(literal.Value)
-	return value, err == nil
+	value, unquoteError := strconv.Unquote(literal.Value)
+	return value, unquoteError == nil
 }
 
 // firstLinkHelperCall is the helper a call names through a selector (l.firstLinkRow(...)), or empty.
@@ -184,9 +184,9 @@ func firstLinkRowNames(declaration *ast.FuncDecl) map[string]bool {
 // names no phase on either side fails the test.
 func firstLinkLoweringPhases(test *testing.T, override map[string]string) (body, whole, unread []string) {
 	test.Helper()
-	paths, err := filepath.Glob(filepath.Join(firstLinkLowerDirectory, "*.go"))
-	if err != nil {
-		test.Fatal(err)
+	paths, globError := filepath.Glob(filepath.Join(firstLinkLowerDirectory, "*.go"))
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	files := token.NewFileSet()
 	parsed := 0
@@ -197,15 +197,15 @@ func firstLinkLoweringPhases(test *testing.T, override map[string]string) (body,
 		}
 		text, overridden := override[name]
 		if !overridden {
-			contents, err := os.ReadFile(path)
-			if err != nil {
-				test.Fatal(err)
+			contents, readError := os.ReadFile(path)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			text = string(contents)
 		}
-		file, err := parser.ParseFile(files, name, text, parser.SkipObjectResolution)
-		if err != nil {
-			test.Fatalf("%s doesn't parse: %v", name, err)
+		file, parseFileError := parser.ParseFile(files, name, text, parser.SkipObjectResolution)
+		if parseFileError != nil {
+			test.Fatalf("%s doesn't parse: %v", name, parseFileError)
 		}
 		parsed++
 		for _, declaration := range file.Decls {
@@ -292,9 +292,9 @@ func firstLinkPhaseGap(reportBody, reportWhole, body, whole []string) string {
 // firstLinkPlant is a lowering file's text with one change, failing when the anchor isn't there exactly once.
 func firstLinkPlant(test *testing.T, file, before, after string) map[string]string {
 	test.Helper()
-	contents, err := os.ReadFile(filepath.Join(firstLinkLowerDirectory, file))
-	if err != nil {
-		test.Fatal(err)
+	contents, readError := os.ReadFile(filepath.Join(firstLinkLowerDirectory, file))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if strings.Count(string(contents), before) != 1 {
 		test.Fatalf("%s no longer holds %q once; the mutant can't be planted", file, before)
@@ -311,9 +311,9 @@ func TestFirstLinkPhasesMatchHarnessReport(test *testing.T) {
 	test.Parallel()
 	// Reads: stage3/firstlink/report.py
 	// Reads: internal/lower/*.go
-	contents, err := os.ReadFile(firstLinkHarnessReport)
-	if err != nil {
-		test.Fatal(err)
+	contents, readError := os.ReadFile(firstLinkHarnessReport)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	report := string(contents)
 	reportBody, reportWhole := firstLinkReportPhases(

@@ -13,9 +13,9 @@ import (
 // (#tb722h2 H2). Mutant (ir_tags.mutant.md): runtimeSourceParts passing over the file named adamic.h.
 func TestAnIRTagEditedInTheHeaderMovesTheKey(test *testing.T) {
 	test.Parallel()
-	files, err := ReadRuntime(Sources, "c")
-	if err != nil {
-		test.Fatal(err)
+	files, readRuntimeError := ReadRuntime(Sources, "c")
+	if readRuntimeError != nil {
+		test.Fatal(readRuntimeError)
 	}
 	tag := regexp.MustCompile(`adamic_ir_[A-Za-z0-9]+[ \t]*=[ \t]*([0-9]+),`)
 	edited := append([]RuntimeFile(nil), files...)
@@ -33,9 +33,9 @@ func TestAnIRTagEditedInTheHeaderMovesTheKey(test *testing.T) {
 			test.Fatal("adamic.h's enum adamic_ir_type holds no adamic_ir_<Name> = <n> line")
 		}
 		start, end := enum+match[2], enum+match[3]
-		number, err := strconv.Atoi(string(file.Contents[start:end]))
-		if err != nil {
-			test.Fatal(err)
+		number, parseError := strconv.Atoi(string(file.Contents[start:end]))
+		if parseError != nil {
+			test.Fatal(parseError)
 		}
 		contents := append(append([]byte(nil), file.Contents[:start]...), strconv.Itoa(number+1000)...)
 		edited[index].Contents = append(contents, file.Contents[end:]...)

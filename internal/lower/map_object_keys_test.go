@@ -21,16 +21,16 @@ func mapObjectKeysAgree(test *testing.T, source, want string) {
 // given (at, as ":15:3"), in the stop's own words, which name #yeep0sx. Such a row lifts with #yeep0sx (the
 // link) and goes red here the day it lands, to be turned back into an agreeing row (rulings.md:338 and :339,
 // Adamic on #kaz4pk8 at 03:12Z).
-func looseSlotRowStops(test *testing.T, err error, at, what string) {
+func looseSlotRowStops(test *testing.T, lowerSourceAsError error, at, what string) {
 	test.Helper()
 	var notYet *NotYet
-	if !errors.As(err, &notYet) {
-		test.Fatalf("got %v, want the loose-slot stop, a NotYet, until #yeep0sx", err)
+	if !errors.As(lowerSourceAsError, &notYet) {
+		test.Fatalf("got %v, want the loose-slot stop, a NotYet, until #yeep0sx", lowerSourceAsError)
 	}
 	if !strings.HasSuffix(notYet.Where, at) || notYet.What != what+": "+looseStopWords {
 		test.Fatalf("got %s: %s, want %s: %s: %s", notYet.Where, notYet.What, at, what, looseStopWords)
 	}
-	test.Logf("stop: %v", err)
+	test.Logf("stop: %v", lowerSourceAsError)
 }
 
 // mapObjectKeyStop is what the loose-slot stop says of a key typed object written into a Map<object, number>.
@@ -43,7 +43,7 @@ const mapObjectKeyStop = "the keys of Map<object, number>, written a value of ty
 // the finder can't follow. TestMapClassKeysByIdentity is its twin that still lowers.
 func TestMapObjectKeysByIdentity(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, `class Point {
+	_, lowerSourceAsError := lowerSourceAs(test, `class Point {
 	constructor(readonly x: number, readonly y: number) {}
 }
 function identity(point: Point): object {
@@ -69,7 +69,7 @@ for (const [key, value] of tokens) {
 }
 console.log(String(tokens.delete(a)) + " " + String(tokens.delete(a)) + " " + String(tokens.size));
 `, ".ts")
-	looseSlotRowStops(test, err, "main.ts:15:3", mapObjectKeyStop)
+	looseSlotRowStops(test, lowerSourceAsError, "main.ts:15:3", mapObjectKeyStop)
 }
 
 // TestMapObjectKeysByIdentity's twin, keyed by Point, a class with no loose field, so no key can reach the
@@ -116,7 +116,7 @@ console.log(String(tokens.delete(a)) + " " + String(tokens.delete(a)) + " " + St
 // it. TestMapClassKeysAcrossHolders is its twin that still lowers.
 func TestMapObjectKeysAcrossRepresentations(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, `interface Named {
+	_, lowerSourceAsError := lowerSourceAs(test, `interface Named {
 	readonly name: string;
 }
 const named: Named = { name: "n" };
@@ -135,7 +135,7 @@ for (let index = 0; index < held.length; index++) {
 console.log(String(back.get(named)) + " " + String(back.get(list)));
 console.log(String(back.get({ name: "n" })));
 `, ".ts")
-	looseSlotRowStops(test, err, "main.ts:15:2", mapObjectKeyStop)
+	looseSlotRowStops(test, lowerSourceAsError, "main.ts:15:2", mapObjectKeyStop)
 }
 
 // TestMapObjectKeysAcrossRepresentations' first half alone, which keeps its pointer witness: a Map<object,
@@ -252,10 +252,10 @@ func TestMapKeysAPrimitiveFitsStayNotYet(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(notYet.Error(), stop) {
-				test.Fatalf("want %q, got %v", stop, err)
+			if !errors.As(lowerSourceAsError, &notYet) || !strings.Contains(notYet.Error(), stop) {
+				test.Fatalf("want %q, got %v", stop, lowerSourceAsError)
 			}
 		})
 	}

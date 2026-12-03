@@ -85,15 +85,15 @@ func TestShorthandValueSymbol(test *testing.T) {
 	} {
 		test.Run(pin.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(test, pin.source, ".ts")
+			program, lowerSourceAsError := lowerSourceAs(test, pin.source, ".ts")
 			if !pin.native {
-				if err == nil || !strings.Contains(err.Error(), pin.want) {
-					test.Fatalf("want refused with %q, got %v", pin.want, err)
+				if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), pin.want) {
+					test.Fatalf("want refused with %q, got %v", pin.want, lowerSourceAsError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("want it lowered and checked, got %v", err)
+			if lowerSourceAsError != nil {
+				test.Fatalf("want it lowered and checked, got %v", lowerSourceAsError)
 			}
 			if code, stdout, stderr := brandedNative(test, program); code != 70 || !strings.Contains(stderr, pin.want) {
 				test.Fatalf("want exit 70 with %q, got exit %d, stdout %q, stderr %q", pin.want, code, stdout, stderr)

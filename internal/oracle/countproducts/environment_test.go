@@ -20,9 +20,9 @@ func TestACountedRunSeesOnlyRunEnvironment(test *testing.T) {
 	test.Setenv("ADAMIC_THREADS", "7")
 	processTemporary := test.TempDir()
 	test.Setenv("TMPDIR", processTemporary)
-	temporary, err := makeTemporary()
-	if err != nil {
-		test.Fatal(err)
+	temporary, makeTemporaryError := makeTemporary()
+	if makeTemporaryError != nil {
+		test.Fatal(makeTemporaryError)
 	}
 	test.Cleanup(func() { os.RemoveAll(temporary) })
 	if len(temporary) != len(temporaryParent)+temporaryHexDigits || !strings.HasPrefix(temporary, temporaryParent) {
@@ -33,31 +33,31 @@ func TestACountedRunSeesOnlyRunEnvironment(test *testing.T) {
 			temporaryHexDigits,
 		)
 	}
-	info, err := os.Stat(temporary)
-	if err != nil {
-		test.Fatal(err)
+	info, statError := os.Stat(temporary)
+	if statError != nil {
+		test.Fatal(statError)
 	}
 	if mode := info.Mode() & (os.ModePerm | os.ModeSticky); mode != temporaryMode {
 		test.Errorf("a counted run's temporary directory has mode %v, want %v", mode, temporaryMode)
 	}
 	environment := runEnvironment(temporary)
 	const env = "/usr/bin/env"
-	plain, err := execute(environment, env)
-	if err != nil {
-		test.Fatal(err)
+	plain, executeError := execute(environment, env)
+	if executeError != nil {
+		test.Fatal(executeError)
 	}
 	if got, want := lines(
 		plain.stdout,
 	), []string{"PATH=/usr/bin:/bin", "TMPDIR=" + temporary}; !slices.Equal(got, want) {
 		test.Errorf("a Plain run's environment is %q, want exactly %q", got, want)
 	}
-	input, err := executeInput(inputRun{directory: test.TempDir()}, environment, env)
-	if err != nil {
-		test.Fatal(err)
+	input, executeInputError := executeInput(inputRun{directory: test.TempDir()}, environment, env)
+	if executeInputError != nil {
+		test.Fatal(executeInputError)
 	}
-	parallel, err := executeParallel("1", environment, env)
-	if err != nil {
-		test.Fatal(err)
+	parallel, executeParallelError := executeParallel("1", environment, env)
+	if executeParallelError != nil {
+		test.Fatal(executeParallelError)
 	}
 	for name, seen := range map[string][]string{
 		"Plain":       lines(plain.stdout),

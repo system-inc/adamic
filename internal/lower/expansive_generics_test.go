@@ -61,12 +61,17 @@ func TestExpansiveGenericsStopsWhereTheGenericIsDeclared(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(row.name+extension, func(test *testing.T) {
 				test.Parallel()
-				program, err := lowerSourceAs(test, row.source, extension)
+				program, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
 				var refused *Refused
-				if !errors.As(err, &refused) ||
+				if !errors.As(lowerSourceAsError, &refused) ||
 					!strings.Contains(refused.What, expansiveGenericsWords) ||
 					!strings.Contains(refused.Where, "main"+extension+":") {
-					test.Fatalf("got %v, want a refusal in main%s saying %q", err, extension, expansiveGenericsWords)
+					test.Fatalf(
+						"got %v, want a refusal in main%s saying %q",
+						lowerSourceAsError,
+						extension,
+						expansiveGenericsWords,
+					)
 				}
 				if program != nil {
 					test.Fatal("a stopped program came back lowered")
@@ -107,20 +112,29 @@ func TestExpansiveGenericsStopsAcrossTwoModules(test *testing.T) {
 					entry +
 					"';\nexport interface Far<T> { readonly back: Near<[T, T]> | undefined; readonly v: T; }\nexport const seed = 1;\n",
 			} {
-				if err := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); err != nil {
-					test.Fatal(err)
+				if writeError := os.WriteFile(
+					filepath.Join(directory, name),
+					[]byte(source),
+					0o644,
+				); writeError != nil {
+					test.Fatal(writeError)
 				}
 			}
-			checked, err := load.Load([]string{filepath.Join(directory, "main"+extension)})
-			if err != nil {
-				test.Fatalf("Load: %v", err)
+			checked, loadError := load.Load([]string{filepath.Join(directory, "main"+extension)})
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
-			program, err := Lower(context.Background(), checked)
+			program, lowerError := Lower(context.Background(), checked)
 			var refused *Refused
-			if !errors.As(err, &refused) ||
+			if !errors.As(lowerError, &refused) ||
 				!strings.Contains(refused.What, expansiveGenericsWords) ||
 				!strings.Contains(refused.Where, "second"+extension+":") {
-				test.Fatalf("got %v, want a refusal in second%s saying %q", err, extension, expansiveGenericsWords)
+				test.Fatalf(
+					"got %v, want a refusal in second%s saying %q",
+					lowerError,
+					extension,
+					expansiveGenericsWords,
+				)
 			}
 			if program != nil {
 				test.Fatal("a stopped program came back lowered")
@@ -154,8 +168,8 @@ func TestExpansiveGenericsControlsLower(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(row.name+extension, func(test *testing.T) {
 				test.Parallel()
-				if _, err := lowerSourceAs(test, row.source, extension); err != nil {
-					test.Fatalf("got %v, want it lowered", err)
+				if _, lowerSourceAsError := lowerSourceAs(test, row.source, extension); lowerSourceAsError != nil {
+					test.Fatalf("got %v, want it lowered", lowerSourceAsError)
 				}
 			})
 		}
@@ -171,12 +185,12 @@ func TestExpansiveGenericsLeavesDeepReadonly(test *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run("deep readonly"+extension, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, source, extension)
-			if err != nil && strings.Contains(err.Error(), expansiveGenericsWords) {
-				test.Fatalf("got %v, want DeepReadonly past this rule", err)
+			_, lowerSourceAsError := lowerSourceAs(test, source, extension)
+			if lowerSourceAsError != nil && strings.Contains(lowerSourceAsError.Error(), expansiveGenericsWords) {
+				test.Fatalf("got %v, want DeepReadonly past this rule", lowerSourceAsError)
 			}
-			if err != nil {
-				test.Logf("STOP deep readonly%s: %v", extension, err)
+			if lowerSourceAsError != nil {
+				test.Logf("STOP deep readonly%s: %v", extension, lowerSourceAsError)
 			}
 		})
 	}

@@ -82,9 +82,10 @@ func TestOverloadProofSkipsAnUnreachedLoop(test *testing.T) {
 func TestOverloadProofRefusesAReachedLoop(test *testing.T) {
 	test.Parallel()
 	source := strings.Replace(overloadUnreachedLoopShape, "BEFORE", "for (let i = 0; i < 2; i++) { }", 1)
-	_, err := lowerSourceAs(test, source, ".a")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".a")
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.Contains(refused.What, "overload 1 of one result 1 cannot be served") {
-		test.Fatalf("want overload 1 of one refused, got %v", err)
+	if !errors.As(lowerSourceAsError, &refused) ||
+		!strings.Contains(refused.What, "overload 1 of one result 1 cannot be served") {
+		test.Fatalf("want overload 1 of one refused, got %v", lowerSourceAsError)
 	}
 }

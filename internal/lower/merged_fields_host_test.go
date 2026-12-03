@@ -31,11 +31,11 @@ func TestMergedHostMemberUsesNodeNotYet(test *testing.T) {
 	source := `import * as inspector from "node:inspector";
 const session = new inspector.Session();
 session.post("Profiler.enable", () => {});`
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var stop *NotYet
 	want := "main.ts:3:1: stage 0 can't lower node:inspector.Session.post yet"
-	if !errors.As(err, &stop) || !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("want %s, got %v", want, err)
+	if !errors.As(lowerSourceAsError, &stop) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+		test.Fatalf("want %s, got %v", want, lowerSourceAsError)
 	}
 }
 
@@ -49,11 +49,11 @@ interface Session {
 function use(session: Session): void {
  session.post("Profiler.enable");
 }`
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var stop *Refused
 	want := "main.ts:7:2: Adamic 0.1 refuses a checked view with a callable contract; prove the callable body rather than asserting its signature"
-	if !errors.As(err, &stop) || !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("want %s, got %v", want, err)
+	if !errors.As(lowerSourceAsError, &stop) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+		test.Fatalf("want %s, got %v", want, lowerSourceAsError)
 	}
 }
 
@@ -71,9 +71,9 @@ declare module "node:crypto" {
 }
 console.log(createHash("sha256").update("a").digest("hex"));`
 	path := writeAgreementSource(test, "main.ts", source)
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
@@ -95,18 +95,20 @@ console.log(createHash("sha256").update("a").digest("hex"));`
 	if field == nil || initializedClassMember(field) || !nodeLibraryMemberImplemented(field) {
 		test.Fatal("Hash.update must be implemented and still need the merged-member proof")
 	}
-	if err := l.nodeLibraryRefusal(read); err != nil {
-		test.Fatalf("implemented host member: %v", err)
+	if nodeLibraryRefusalError := l.nodeLibraryRefusal(read); nodeLibraryRefusalError != nil {
+		test.Fatalf("implemented host member: %v", nodeLibraryRefusalError)
 	}
 	var stop *Refused
-	err = l.mergedFieldRead(read)
+	mergedFieldReadError := l.mergedFieldRead(read)
 	want := "main.ts:5:13: Adamic 0.1 refuses a checked view with a callable contract; prove the callable body rather than asserting its signature"
-	if !errors.As(err, &stop) || filepath.Base(stop.Where) != "main.ts:5:13" || !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("want %s, got %v", want, err)
+	if !errors.As(mergedFieldReadError, &stop) ||
+		filepath.Base(stop.Where) != "main.ts:5:13" ||
+		!strings.HasSuffix(mergedFieldReadError.Error(), want) {
+		test.Fatalf("want %s, got %v", want, mergedFieldReadError)
 	}
-	_, err = Lower(context.Background(), program)
-	if !errors.As(err, &stop) || !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("whole lowering: want %s, got %v", want, err)
+	_, lowerError := Lower(context.Background(), program)
+	if !errors.As(lowerError, &stop) || !strings.HasSuffix(lowerError.Error(), want) {
+		test.Fatalf("whole lowering: want %s, got %v", want, lowerError)
 	}
 	lowersAndAgreesWithNodeAs(test, `import { createHash } from "node:crypto";
 console.log(createHash("sha256").update("a").digest("hex"));`, ".ts")

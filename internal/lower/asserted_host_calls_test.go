@@ -28,8 +28,8 @@ func TestAssertedOptionalHostMethodCallsLower(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			if _, err := lowerSourceAs(test, probe.source, ".ts"); err != nil {
-				test.Fatalf("want it to lower, got %v", err)
+			if _, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts"); lowerSourceAsError != nil {
+				test.Fatalf("want it to lower, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -57,14 +57,14 @@ func TestHostMethodDetachesThroughOrStayRefused(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
 			var refused *Refused
-			if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-				test.Fatalf("got %v, want it stopped as a method read as a value", err)
+			if !errors.As(lowerSourceAsError, &notYet) && !errors.As(lowerSourceAsError, &refused) {
+				test.Fatalf("got %v, want it stopped as a method read as a value", lowerSourceAsError)
 			}
-			if !strings.Contains(err.Error(), "a method read as a value") {
-				test.Errorf("got %v, want it stopped as a method read as a value", err)
+			if !strings.Contains(lowerSourceAsError.Error(), "a method read as a value") {
+				test.Errorf("got %v, want it stopped as a method read as a value", lowerSourceAsError)
 			}
 		})
 	}

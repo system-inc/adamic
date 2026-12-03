@@ -17,16 +17,16 @@ func TestSpreadPackStops(test *testing.T) {
 	// The closure road judges a spread against the value's signature, which stands in for the target's own
 	// slots: sound only because a function value whose parameters are held otherwise than its type is
 	// refused where it's made (#2t3h708), so this row has to stop before it runs, never at run time.
-	_, err := lowerSource(test, header+
+	_, lowerSourceError := lowerSource(test, header+
 		"const f: (...rest: number[]) => number = (...rest: A[]): number => rest.length;\nconsole.log(String(f(...nums)));\n")
-	if err == nil {
+	if lowerSourceError == nil {
 		test.Fatal(
 			"a rest held as a union behind a number rest type lowered; the spread would be judged against the wrong slot",
 		)
 	}
 	var wide *NotYet
-	if errors.As(err, &wide) && strings.HasPrefix(wide.What, "a call with a spread") {
-		test.Fatalf("got %v; want the function-value relation's stop, not the spread's", err)
+	if errors.As(lowerSourceError, &wide) && strings.HasPrefix(wide.What, "a call with a spread") {
+		test.Fatalf("got %v; want the function-value relation's stop, not the spread's", lowerSourceError)
 	}
 	for _, row := range []struct{ name, source, what string }{
 		{
@@ -107,16 +107,16 @@ func TestSpreadPackStops(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, header+row.source)
+			_, lowerSourceError := lowerSource(test, header+row.source)
 			if row.what == "" {
-				if err != nil {
-					test.Fatalf("got %v; want it lowered", err)
+				if lowerSourceError != nil {
+					test.Fatalf("got %v; want it lowered", lowerSourceError)
 				}
 				return
 			}
 			var gap *NotYet
-			if !errors.As(err, &gap) || gap.What != row.what {
-				test.Fatalf("got %v; want NotYet %q", err, row.what)
+			if !errors.As(lowerSourceError, &gap) || gap.What != row.what {
+				test.Fatalf("got %v; want NotYet %q", lowerSourceError, row.what)
 			}
 		})
 	}

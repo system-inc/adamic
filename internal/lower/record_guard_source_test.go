@@ -120,12 +120,12 @@ function put(key: string): void {
 }
 put(String(1));
 `
-	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
@@ -170,10 +170,13 @@ put(String(1));
 			l.recordGuardedReads,
 			recordGuardedRead{node: file.Statements.Nodes[0], receiverTypeID: int(clause.Id()), name: "phaseModifier"},
 		)
-		err := l.checkRecordGuardedReads()
+		checkRecordGuardedReadsError := l.checkRecordGuardedReads()
 		var notYet *NotYet
-		if stopped := errors.As(err, &notYet); stopped != row.stops || err != nil && !stopped {
-			test.Errorf("%s: want stopped %v, got %v", row.name, row.stops, err)
+		if stopped := errors.As(
+			checkRecordGuardedReadsError,
+			&notYet,
+		); stopped != row.stops || checkRecordGuardedReadsError != nil && !stopped {
+			test.Errorf("%s: want stopped %v, got %v", row.name, row.stops, checkRecordGuardedReadsError)
 		}
 	}
 }

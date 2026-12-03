@@ -87,17 +87,17 @@ func TestWASIStackOverflowTraps(test *testing.T) {
 	test.Parallel()
 	sysroot := wasitest.Require(test, "ADAMIC_TEST_WASI")
 	for _, tool := range []string{wasiCompiler(), "node"} {
-		if _, err := toolchain.Path(tool); err != nil {
-			test.Fatalf("WASI toolchain missing: %s: %v", tool, err)
+		if _, pathError := toolchain.Path(tool); pathError != nil {
+			test.Fatalf("WASI toolchain missing: %s: %v", tool, pathError)
 		}
 	}
 	// The toolchain is pinned: a clang other than wasi-sdk 27's fails here, by name, rather than skipping.
-	if _, err := native_runtime.WASIClang(); err != nil {
-		test.Fatal(err)
+	if _, wasiClangError := native_runtime.WASIClang(); wasiClangError != nil {
+		test.Fatal(wasiClangError)
 	}
-	repository, err := filepath.Abs("../..")
-	if err != nil {
-		test.Fatal(err)
+	repository, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	scratch := test.TempDir()
 	source := filepath.Join(scratch, "overflow.c")
@@ -109,8 +109,11 @@ func TestWASIStackOverflowTraps(test *testing.T) {
 		native_runtime.WASILinkFlags(native_runtime.Options{Target: "wasm32-wasi"})...,
 	)
 	arguments = append(arguments, "-Wl,--export=__stack_low", source, "-o", module)
-	if output, err := toolchain.Command(wasiCompiler(), arguments...).CombinedOutput(); err != nil {
-		test.Fatalf("WASI link: %v\n%s", err, output)
+	if output, combinedOutputError := toolchain.Command(
+		wasiCompiler(),
+		arguments...,
+	).CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("WASI link: %v\n%s", combinedOutputError, output)
 	}
 	runner := filepath.Join(repository, "internal/native/wasm/run.mjs")
 	control := observeWASI(test, scratch, "node", "--disable-warning=ExperimentalWarning", runner, module, "shallow")

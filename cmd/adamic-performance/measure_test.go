@@ -64,8 +64,8 @@ func (fake *fakeAdamic) run(child child) (childResult, error) {
 	if caches != 2 {
 		return childResult{}, fmt.Errorf("adamic %s %s was handed %d of the two caches", command, base, caches)
 	}
-	if _, err := os.Stat(filepath.Join(child.directory, base)); err != nil {
-		return childResult{}, fmt.Errorf("adamic %s %s in %s: %w", command, base, child.directory, err)
+	if _, statError := os.Stat(filepath.Join(child.directory, base)); statError != nil {
+		return childResult{}, fmt.Errorf("adamic %s %s in %s: %w", command, base, child.directory, statError)
 	}
 	if command == "c" {
 		fake.children = append(fake.children, "c "+base)
@@ -104,8 +104,8 @@ func (fake *fakeAdamic) run(child child) (childResult, error) {
 			}
 		}
 	}
-	if err := os.WriteFile(logPath, []byte(strings.Join(lines, "\n")+"\n"), 0o644); err != nil {
-		return childResult{}, err
+	if writeError := os.WriteFile(logPath, []byte(strings.Join(lines, "\n")+"\n"), 0o644); writeError != nil {
+		return childResult{}, writeError
 	}
 	return childResult{elapsed: time.Duration(200+10*round+len(base)) * time.Millisecond}, nil
 }
@@ -116,11 +116,15 @@ func performanceTree(test *testing.T) string {
 	root := test.TempDir()
 	for _, source := range sources[1:] {
 		path := filepath.Join(root, filepath.FromSlash(source.path))
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			test.Fatal(err)
+		if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(path, []byte(strings.Repeat("const x = 1;\n", len(source.name))), 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(
+			path,
+			[]byte(strings.Repeat("const x = 1;\n", len(source.name))),
+			0o644,
+		); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	return root
@@ -135,9 +139,9 @@ func TestPerformanceMeasureRunsEveryRoundThroughItsRunner(test *testing.T) {
 	test.Parallel()
 	root, work := performanceTree(test), test.TempDir()
 	fake := &fakeAdamic{work: work, warmBuilds: map[string]int{}}
-	measured, err := measureCompile(compileRequest{root: root, work: work, rounds: 3}, fake.run)
-	if err != nil {
-		test.Fatal(err)
+	measured, measureCompileError := measureCompile(compileRequest{root: root, work: work, rounds: 3}, fake.run)
+	if measureCompileError != nil {
+		test.Fatal(measureCompileError)
 	}
 	want := []string{"build hello.a", "build Parser.a", "build tokenizer.ts", "build trees.ts"}
 	for round := 1; round <= 3; round++ {
@@ -196,9 +200,10 @@ func TestPerformanceWarmBuildWithoutAnArchiveHitIsAnError(test *testing.T) {
 	test.Parallel()
 	root, work := performanceTree(test), test.TempDir()
 	fake := &fakeAdamic{work: work, warmBuilds: map[string]int{}, missingHit: "tokenizer.ts 2"}
-	_, err := measureCompile(compileRequest{root: root, work: work, rounds: 3}, fake.run)
-	if err == nil || !strings.Contains(err.Error(), "tokenizer: warm build 2 logged no cArchive hit") {
-		test.Fatalf("error %v, want tokenizer's warm build 2 named", err)
+	_, measureCompileError := measureCompile(compileRequest{root: root, work: work, rounds: 3}, fake.run)
+	if measureCompileError == nil ||
+		!strings.Contains(measureCompileError.Error(), "tokenizer: warm build 2 logged no cArchive hit") {
+		test.Fatalf("error %v, want tokenizer's warm build 2 named", measureCompileError)
 	}
 }
 
@@ -206,12 +211,12 @@ func TestPerformanceWarmBuildWithoutAnArchiveHitIsAnError(test *testing.T) {
 // read here that doesn't end in seconds is an error, never a zero. Mutant: a malformed cLink taken as 0.
 func TestPerformanceBuildLogReadsItsOwnLines(test *testing.T) {
 	test.Parallel()
-	log, err := parseBuildLog(
+	log, parseBuildLogError := parseBuildLog(
 		"phase load - off 0.250\ncCompile runtime/string.c 0123456789ab hit 0.010\ncCompile main.c - off 0.120\n" +
 			"cArchive runtime.a 0123456789ab hit 0.000\ncLink hello - off 0.300\nhit sources 0123456789ab 12\n\n",
 	)
-	if err != nil {
-		test.Fatal(err)
+	if parseBuildLogError != nil {
+		test.Fatal(parseBuildLogError)
 	}
 	if milliseconds(log.compile) != 130 ||
 		milliseconds(log.link) != 300 ||
@@ -222,10 +227,10 @@ func TestPerformanceBuildLogReadsItsOwnLines(test *testing.T) {
 		log.phases["load"] != 0.25 {
 		test.Errorf("read %+v", log)
 	}
-	if log, err := parseBuildLog(
+	if log, parseBuildLogError := parseBuildLog(
 		"cArchive runtime.a 0123456789ab miss 1.500\n",
-	); err != nil || log.archiveHit || log.archives != 1 {
-		test.Errorf("an archive miss read as %+v, %v", log, err)
+	); parseBuildLogError != nil || log.archiveHit || log.archives != 1 {
+		test.Errorf("an archive miss read as %+v, %v", log, parseBuildLogError)
 	}
 	for _, malformed := range []string{
 		"cLink hello - off\n",
@@ -234,7 +239,7 @@ func TestPerformanceBuildLogReadsItsOwnLines(test *testing.T) {
 		"cLink hello - off NaN\n",
 		"cLink hello - off +Inf\n",
 	} {
-		if _, err := parseBuildLog(malformed); err == nil {
+		if _, parseBuildLogError := parseBuildLog(malformed); parseBuildLogError == nil {
 			test.Errorf("%q read without an error", malformed)
 		}
 	}

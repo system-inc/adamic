@@ -45,8 +45,12 @@ func TestRoadPRightOfAndLowers(test *testing.T) {
 			for _, extension := range []string{".a", ".ts"} {
 				test.Run(row.name+", "+form.name+extension, func(test *testing.T) {
 					test.Parallel()
-					if _, err := lowerSourceAs(test, roadPProgram(form.declared, row.body), extension); err != nil {
-						test.Fatalf("want it to lower, got %v", err)
+					if _, lowerSourceAsError := lowerSourceAs(
+						test,
+						roadPProgram(form.declared, row.body),
+						extension,
+					); lowerSourceAsError != nil {
+						test.Fatalf("want it to lower, got %v", lowerSourceAsError)
 					}
 				})
 			}
@@ -89,10 +93,10 @@ func TestRoadPRightOfAndKeepingTheValueIsRefused(test *testing.T) {
 			}
 			test.Run(row.name+", "+form.name, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, roadPProgram(form.declared, row.body), ".ts")
+				_, lowerSourceAsError := lowerSourceAs(test, roadPProgram(form.declared, row.body), ".ts")
 				var refused *Refused
-				if !errors.As(err, &refused) || !strings.Contains(refused.Error(), refusal) {
-					test.Errorf("got %v, want a refusal containing %q", err, refusal)
+				if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(refused.Error(), refusal) {
+					test.Errorf("got %v, want a refusal containing %q", lowerSourceAsError, refusal)
 				}
 			})
 		}

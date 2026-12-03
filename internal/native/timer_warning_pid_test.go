@@ -25,27 +25,27 @@ func TestTimerWarningNamesItsOwnProcess(test *testing.T) {
 	const source = "import 'node:timers';\nconsole.log('before');\nsetTimeout(() => { console.log('fired'); }, Number('not a number'));\nconsole.log('scheduled');\n"
 	directory := test.TempDir()
 	path := filepath.Join(directory, "delay_nan.a")
-	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.Lower(context.Background(), loaded)
-	if err != nil {
-		test.Fatal(err)
+	program, lowerError := lower.Lower(context.Background(), loaded)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
 	binary := filepath.Join(directory, "delay_nan")
-	if err := Build(C(program), binary, native_runtime.Options{}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(C(program), binary, native_runtime.Options{}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	command := programCommand(ctx, directory, binary)
-	stdout, stderr, err := childguard.Capture(ctx, command)
-	if err != nil {
-		test.Fatalf("%v\n%s", err, stderr)
+	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	if captureError != nil {
+		test.Fatalf("%v\n%s", captureError, stderr)
 	}
 	if string(stdout) != "before\nscheduled\nfired\n" {
 		test.Fatalf("stdout %q", stdout)
@@ -54,7 +54,7 @@ func TestTimerWarningNamesItsOwnProcess(test *testing.T) {
 	if match == nil {
 		test.Fatalf("no warning line first on stderr: %q", stderr)
 	}
-	if printed, err := strconv.Atoi(string(match[1])); err != nil || printed != command.Process.Pid {
+	if printed, parseError := strconv.Atoi(string(match[1])); parseError != nil || printed != command.Process.Pid {
 		test.Fatalf("the warning names process %s, the program ran as %d", match[1], command.Process.Pid)
 	}
 }

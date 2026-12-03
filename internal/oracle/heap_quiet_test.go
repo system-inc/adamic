@@ -157,20 +157,24 @@ func TestHeapQuietPoints(test *testing.T) {
 	build := func(test *testing.T, name, extension, source string) (*ir.Program, string) {
 		test.Helper()
 		path := filepath.Join(test.TempDir(), "main"+extension)
-		if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+			test.Fatal(writeError)
 		}
-		program, err := lowered(test, path)
-		if err != nil {
-			test.Fatalf("%s: %v", name, err)
+		program, loweredError := lowered(test, path)
+		if loweredError != nil {
+			test.Fatalf("%s: %v", name, loweredError)
 		}
 		return program, path
 	}
 	binary := func(test *testing.T, program *ir.Program, count bool) string {
 		test.Helper()
 		output := filepath.Join(test.TempDir(), "native")
-		if err := native.Build(native.C(program), output, native_runtime.Options{Count: count}); err != nil {
-			test.Fatal(err)
+		if buildError := native.Build(
+			native.C(program),
+			output,
+			native_runtime.Options{Count: count},
+		); buildError != nil {
+			test.Fatal(buildError)
 		}
 		return output
 	}
@@ -203,9 +207,9 @@ func TestHeapQuietPoints(test *testing.T) {
 		if match == nil {
 			test.Fatalf("no %q in %q", pattern, text)
 		}
-		value, err := strconv.Atoi(string(match[1]))
-		if err != nil {
-			test.Fatal(err)
+		value, parseError := strconv.Atoi(string(match[1]))
+		if parseError != nil {
+			test.Fatal(parseError)
 		}
 		return value
 	}

@@ -12,7 +12,12 @@ import (
 // CheckWorkerEnvironment checks the bridge's projected environment, after the Worker
 // signature is checked and before lowering or writing output. All imported modules
 // share the entry interface's symbol. No checker fact escapes into IR or a cache.
-func CheckWorkerEnvironment(program *load.Program, types *checker.Checker, environment *checker.Type, capabilitySites map[ir.SourcePosition]bool) error {
+func CheckWorkerEnvironment(
+	program *load.Program,
+	types *checker.Checker,
+	environment *checker.Type,
+	capabilitySites map[ir.SourcePosition]bool,
+) error {
 	// The checked Worker contract owns discovery. Never rediscover it here: a
 	// missed export must not silently disable the environment boundary.
 	if environment == nil {
@@ -25,7 +30,12 @@ func CheckWorkerEnvironment(program *load.Program, types *checker.Checker, envir
 func CheckWorkerCapabilities(program *load.Program, types *checker.Checker, sites map[ir.SourcePosition]bool) error {
 	return checkWorkerBindings(program, types, nil, sites)
 }
-func checkWorkerBindings(program *load.Program, types *checker.Checker, environment *checker.Type, capabilitySites map[ir.SourcePosition]bool) error {
+func checkWorkerBindings(
+	program *load.Program,
+	types *checker.Checker,
+	environment *checker.Type,
+	capabilitySites map[ir.SourcePosition]bool,
+) error {
 	entry := program.Files()[0]
 	l := &lowering{program: program, checker: types}
 	rules := workerEnvironmentRules{l: l, environment: environment, capabilitySites: capabilitySites}
@@ -56,7 +66,11 @@ type workerEnvironmentRules struct {
 }
 
 func (r *workerEnvironmentRules) exact(t *checker.Type) bool {
-	return r.environment != nil && t != nil && t.Symbol() != nil && t.Symbol() == r.environment.Symbol() && t.Flags()&checker.TypeFlagsObject != 0
+	return r.environment != nil &&
+		t != nil &&
+		t.Symbol() != nil &&
+		t.Symbol() == r.environment.Symbol() &&
+		t.Flags()&checker.TypeFlagsObject != 0
 }
 
 // A predicate or assertion can narrow the environment to an intersection without
@@ -161,7 +175,9 @@ func workerEnvironmentFunction(node *ast.Node) *ast.Node {
 func (r *workerEnvironmentRules) slot(node *ast.Node) error {
 	var t *checker.Type
 	allowed := false
-	if (node.Kind == ast.KindVariableDeclaration || node.Kind == ast.KindParameter) && node.Name().Kind == ast.KindObjectBindingPattern && r.exact(r.l.checker.GetTypeAtLocation(node)) {
+	if (node.Kind == ast.KindVariableDeclaration || node.Kind == ast.KindParameter) &&
+		node.Name().Kind == ast.KindObjectBindingPattern &&
+		r.exact(r.l.checker.GetTypeAtLocation(node)) {
 		for _, element := range node.Name().AsBindingPattern().Elements.Nodes {
 			if element.AsBindingElement().DotDotDotToken != nil {
 				return r.observation(element, "spread")
@@ -177,7 +193,11 @@ func (r *workerEnvironmentRules) slot(node *ast.Node) error {
 		allowed = node.Parent.Flags&ast.NodeFlagsConst != 0 && workerEnvironmentFunction(node) != nil && r.exact(t)
 	case ast.KindParameter:
 		t = r.l.checker.GetTypeAtLocation(node)
-		allowed = r.exact(t) && !ast.IsThisIdentifier(node.Name()) && node.AsParameterDeclaration().QuestionToken == nil && node.AsParameterDeclaration().DotDotDotToken == nil && !ast.HasSyntacticModifier(node, ast.ModifierFlagsParameterPropertyModifier)
+		allowed = r.exact(t) &&
+			!ast.IsThisIdentifier(node.Name()) &&
+			node.AsParameterDeclaration().QuestionToken == nil &&
+			node.AsParameterDeclaration().DotDotDotToken == nil &&
+			!ast.HasSyntacticModifier(node, ast.ModifierFlagsParameterPropertyModifier)
 	case ast.KindPropertyDeclaration, ast.KindPropertySignature, ast.KindBindingElement:
 		t = r.l.checker.GetTypeAtLocation(node)
 	case ast.KindFunctionDeclaration, ast.KindFunctionExpression, ast.KindArrowFunction, ast.KindMethodDeclaration, ast.KindGetAccessor, ast.KindCallSignature, ast.KindConstructSignature, ast.KindFunctionType, ast.KindConstructorType:
@@ -280,16 +300,19 @@ func workerEnvironmentUse(node *ast.Node) string {
 }
 
 func (r *workerEnvironmentRules) workerEnvironmentCheck(node *ast.Node) error {
-	if err := r.slot(node); err != nil {
-		return err
+	if slotError := r.slot(node); slotError != nil {
+		return slotError
 	}
-	if err := r.kvUse(node); err != nil {
-		return err
+	if kvUseError := r.kvUse(node); kvUseError != nil {
+		return kvUseError
 	}
 	if ast.IsAssignmentTarget(node) && r.parameterField(node) {
 		return r.refused(node, "a write to a destructured parameter field")
 	}
-	if node.Kind == ast.KindParenthesizedExpression || !r.l.isExpression(node) || ast.IsDeclarationName(node) || hasTypeAncestor(node) {
+	if node.Kind == ast.KindParenthesizedExpression ||
+		!r.l.isExpression(node) ||
+		ast.IsDeclarationName(node) ||
+		hasTypeAncestor(node) {
 		return nil
 	}
 	if node.Parent != nil && node.Parent.Kind == ast.KindPropertyAccessExpression && node.Parent.Name() == node {
@@ -297,7 +320,10 @@ func (r *workerEnvironmentRules) workerEnvironmentCheck(node *ast.Node) error {
 	}
 	name, source, target := r.l.relationSite(node)
 	if r.environmentValue(source) && target != nil && !r.exact(target) {
-		return r.observation(node, "widening at "+name+" to "+r.l.checker.TypeToString(target)+" ("+workerEnvironmentUse(node.Parent)+")")
+		return r.observation(
+			node,
+			"widening at "+name+" to "+r.l.checker.TypeToString(target)+" ("+workerEnvironmentUse(node.Parent)+")",
+		)
 	}
 	// Literal elements and fields are slots too, even with no binding declaration.
 	if r.exact(source) && (name == "array element" || name == "object field") {
@@ -314,7 +340,8 @@ func (r *workerEnvironmentRules) workerEnvironmentCheck(node *ast.Node) error {
 	if parent == nil {
 		return r.observation(node, "value")
 	}
-	if (parent.Kind == ast.KindPropertyAccessExpression || parent.Kind == ast.KindElementAccessExpression) && parent.Expression() == site {
+	if (parent.Kind == ast.KindPropertyAccessExpression || parent.Kind == ast.KindElementAccessExpression) &&
+		parent.Expression() == site {
 		if r.declared(parent) {
 			if ast.IsAssignmentTarget(parent) {
 				return r.refused(parent, "a write to a declared field")
@@ -351,7 +378,8 @@ func (r *workerEnvironmentRules) workerEnvironmentCheck(node *ast.Node) error {
 						return r.observation(node, "an argument whose original parameter cannot be read")
 					}
 					for _, declaration := range parameter.Declarations {
-						if declaration.Kind == ast.KindParameter && !r.exact(r.l.checker.GetTypeAtLocation(declaration)) {
+						if declaration.Kind == ast.KindParameter &&
+							!r.exact(r.l.checker.GetTypeAtLocation(declaration)) {
 							return r.observation(node, "widening through a generic argument")
 						}
 					}

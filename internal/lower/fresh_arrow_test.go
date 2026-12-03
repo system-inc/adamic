@@ -30,13 +30,13 @@ const arrowShapes = "interface Animal { name: string }\n" +
 // (line:column) in the invariant rule's words.
 func arrowRefusedAt(test *testing.T, source, extension, site string) {
 	test.Helper()
-	_, err := lowerSourceAs(test, source, extension)
+	_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 	where := "main" + extension + ":" + site + ": Adamic 0.1 refuses a value of type "
 	var refused *Refused
-	if !errors.As(err, &refused) ||
-		!strings.Contains(err.Error(), where) ||
-		!strings.HasSuffix(err.Error(), arrowInvariant) {
-		test.Fatalf("got %v, want a refusal at %q ending %q", err, where, arrowInvariant)
+	if !errors.As(lowerSourceAsError, &refused) ||
+		!strings.Contains(lowerSourceAsError.Error(), where) ||
+		!strings.HasSuffix(lowerSourceAsError.Error(), arrowInvariant) {
+		test.Fatalf("got %v, want a refusal at %q ending %q", lowerSourceAsError, where, arrowInvariant)
 	}
 }
 

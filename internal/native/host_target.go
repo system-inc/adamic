@@ -44,8 +44,8 @@ var wasiHostRefusals = map[string]TargetRefused{
 }
 
 func validateBuild(source string, options native_runtime.Options) error {
-	if err := native_runtime.ValidateOptions(options); err != nil {
-		return err
+	if validateOptionsError := native_runtime.ValidateOptions(options); validateOptionsError != nil {
+		return validateOptionsError
 	}
 	if options.Target != "wasm32-wasi" {
 		return nil

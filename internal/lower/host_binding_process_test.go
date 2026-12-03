@@ -37,9 +37,9 @@ func TestHostBindingProcessReads(test *testing.T) {
 	} {
 		test.Run(body, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerModules(test, processModules(body))
-			if err != nil {
-				test.Fatalf("want it to lower, got %v", err)
+			program, lowerModulesError := lowerModules(test, processModules(body))
+			if lowerModulesError != nil {
+				test.Fatalf("want it to lower, got %v", lowerModulesError)
 			}
 			undefined := false
 			check := func(value any) bool {
@@ -85,28 +85,28 @@ func TestHostBindingProcessBrowserRoadsStop(test *testing.T) {
 	} {
 		test.Run(body, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerModules(test, processModules(body))
+			_, lowerModulesError := lowerModules(test, processModules(body))
 			var notYet *NotYet
 			var refused *Refused
 			what := ""
 			switch {
-			case errors.As(err, &notYet):
+			case errors.As(lowerModulesError, &notYet):
 				what = notYet.What
-			case errors.As(err, &refused):
+			case errors.As(lowerModulesError, &refused):
 				what = refused.What + "; " + refused.Fix
 			}
 			// The temporary path contains the subtest's browser spelling; only the payload counts.
 			if !strings.Contains(what, "browser") {
-				test.Fatalf("want a stop naming browser, got %v", err)
+				test.Fatalf("want a stop naming browser, got %v", lowerModulesError)
 			}
 			if strings.HasPrefix(body, "const k") &&
 				what != "a run-time key on process, which could name process.browser or process.recordreplay" {
-				test.Fatalf("want the run-time key diagnostic, got %v", err)
+				test.Fatalf("want the run-time key diagnostic, got %v", lowerModulesError)
 			}
 			if strings.HasPrefix(body, "const p:") && !strings.Contains(what, "a member no host registration names") {
-				test.Fatalf("want the unregistered browser view stop, got %v", err)
+				test.Fatalf("want the unregistered browser view stop, got %v", lowerModulesError)
 			}
-			test.Log(err)
+			test.Log(lowerModulesError)
 		})
 	}
 	// Language's roads use the same program's core row and read it after the attempted write.
@@ -154,11 +154,14 @@ func TestHostBindingProcessBrowserRoadsStop(test *testing.T) {
 			if probe.module != "" {
 				modules["mutator.ts"] = probe.module
 			}
-			_, err := lowerModules(test, modules)
+			_, lowerModulesError := lowerModules(test, modules)
 			var notYet *NotYet
 			var refused *Refused
-			if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-				test.Fatalf("mutation road did not stop; compare its run with Node before changing lowering: %v", err)
+			if !errors.As(lowerModulesError, &notYet) && !errors.As(lowerModulesError, &refused) {
+				test.Fatalf(
+					"mutation road did not stop; compare its run with Node before changing lowering: %v",
+					lowerModulesError,
+				)
 			}
 			if (strings.HasPrefix(probe.name, "q1 ") ||
 				strings.HasPrefix(probe.name, "q2 ") ||
@@ -166,9 +169,9 @@ func TestHostBindingProcessBrowserRoadsStop(test *testing.T) {
 				strings.HasPrefix(probe.name, "q4 ") ||
 				strings.HasPrefix(probe.name, "assert ")) &&
 				(notYet == nil || notYet.What != "process.browser outside a plain property read") {
-				test.Fatalf("want rule 70's browser stop, got %v", err)
+				test.Fatalf("want rule 70's browser stop, got %v", lowerModulesError)
 			}
-			test.Log(err)
+			test.Log(lowerModulesError)
 		})
 	}
 	// s1 witnesses the process-as-a-value stop that the absent-member fold also depends on.
@@ -176,11 +179,11 @@ func TestHostBindingProcessBrowserRoadsStop(test *testing.T) {
 		test.Parallel()
 		modules := processModules("read(process);\nconsole.log(String(process.browser));")
 		modules["core.ts"] += "function read(p: { browser?: unknown }): void { console.log(String(p.browser)); }\n"
-		_, err := lowerModules(test, modules)
+		_, lowerModulesError := lowerModules(test, modules)
 		var notYet *NotYet
-		if !errors.As(err, &notYet) ||
+		if !errors.As(lowerModulesError, &notYet) ||
 			notYet.What != "process as a value (use its supported process operation directly)" {
-			test.Fatalf("want the process-as-a-value stop, got %v", err)
+			test.Fatalf("want the process-as-a-value stop, got %v", lowerModulesError)
 		}
 	})
 }
@@ -214,12 +217,12 @@ func TestHostBindingProcessModel(test *testing.T) {
 			source := "import 'node:process';\ndeclare const process: { " +
 				probe.members +
 				" } | undefined;\nconsole.log(typeof process);\n"
-			if err := os.WriteFile(file, []byte(source), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(file, []byte(source), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
-			program, err := load.Load([]string{file})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{file})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			core := program.Files()[0]
 			checked, release := program.Checker(test.Context(), core)
@@ -241,10 +244,10 @@ func TestHostBindingProcessModel(test *testing.T) {
 			if l.hostBindingExportEqualsModel(module, "other") != nil {
 				test.Error("export= admitted another name")
 			}
-			err = l.hostBindingModelRefusal(declaration, *row)
+			hostBindingModelRefusalError := l.hostBindingModelRefusal(declaration, *row)
 			if probe.want == "" {
-				if err != nil {
-					test.Fatal(err)
+				if hostBindingModelRefusalError != nil {
+					test.Fatal(hostBindingModelRefusalError)
 				}
 				view := checked.GetNonNullableType(checked.GetTypeAtLocation(declaration.Name()))
 				member := checked.GetPropertyOfType(view, "browser")
@@ -254,8 +257,8 @@ func TestHostBindingProcessModel(test *testing.T) {
 				}
 			} else {
 				var notYet *NotYet
-				if !errors.As(err, &notYet) || !strings.Contains(notYet.What, probe.want) {
-					test.Fatalf("want stop containing %q, got %v", probe.want, err)
+				if !errors.As(hostBindingModelRefusalError, &notYet) || !strings.Contains(notYet.What, probe.want) {
+					test.Fatalf("want stop containing %q, got %v", probe.want, hostBindingModelRefusalError)
 				}
 			}
 		})
@@ -266,9 +269,9 @@ func TestHostBindingProcessModel(test *testing.T) {
 // module modes. Adding an entry for version must go red here (#zqz01vh, Adamic and Lower, Nov 8).
 func TestHostBindingAbsentMembersHeldToNode(test *testing.T) {
 	test.Parallel()
-	node, err := exec.LookPath("node")
-	if err != nil {
-		test.Fatal(err)
+	node, lookPathError := exec.LookPath("node")
+	if lookPathError != nil {
+		test.Fatal(lookPathError)
 	}
 	for model, members := range hostBindingAbsentMembers {
 		for member := range members {
@@ -285,15 +288,15 @@ func TestHostBindingAbsentMembersHeldToNode(test *testing.T) {
 					source += "const name = " +
 						string(key) +
 						"; console.log(Object.getOwnPropertyDescriptor(object, name)); console.log(Object.hasOwn(object, name)); console.log(name in object); if (Object.hasOwn(object, name) || name in object) process.exitCode = 1;"
-					output, err := exec.CommandContext(
+					output, combinedOutputError := exec.CommandContext(
 						test.Context(),
 						node,
 						"--input-type="+mode,
 						"--eval",
 						source,
 					).CombinedOutput()
-					if err != nil || string(output) != "undefined\nfalse\nfalse\n" {
-						test.Fatalf("Node: %v, output %s", err, output)
+					if combinedOutputError != nil || string(output) != "undefined\nfalse\nfalse\n" {
+						test.Fatalf("Node: %v, output %s", combinedOutputError, output)
 					}
 					test.Logf("Node %s: %s", mode, output)
 				})

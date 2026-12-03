@@ -85,9 +85,9 @@ func overflowingUnions() string {
 func TestACheckerHoldsTheRelationItGaveUpOn(test *testing.T) {
 	test.Parallel()
 	ctx := context.Background()
-	checked, err := load.Load([]string{writeAgreementSource(test, "main.ts", overflowingUnions())})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	checked, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", overflowingUnions())})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := checked.Files()[0]
 	typeChecker, release := checked.Checker(ctx, entry)
@@ -124,24 +124,24 @@ func TestACheckerHoldsTheRelationItGaveUpOn(test *testing.T) {
 func TestAnOverflowedRelationMakesLoweringNotYet(test *testing.T) {
 	test.Parallel()
 	ctx := context.Background()
-	checked, err := load.Load(
+	checked, loadError := load.Load(
 		[]string{writeAgreementSource(test, "main.ts", "const total: number = 1 + 2;\nconsole.log(String(total));\n")},
 	)
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	typeChecker, release := checked.Checker(ctx, checked.Files()[0])
 	defer release()
-	if _, err := Lower(ctx, checked); err != nil {
-		test.Fatalf("the control, its checker holding no overflow: %v", err)
+	if _, lowerError := Lower(ctx, checked); lowerError != nil {
+		test.Fatalf("the control, its checker holding no overflow: %v", lowerError)
 	}
 	markRelationOverflow(test, typeChecker)
-	_, err = Lower(ctx, checked)
+	_, lowerError := Lower(ctx, checked)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) ||
+	if !errors.As(lowerError, &notYet) ||
 		!strings.Contains(notYet.Error(), "gave up on as too complex") ||
 		!strings.Contains(notYet.Error(), "marked as overflowed") {
-		test.Fatalf("lowering with an overflow marked: got %v, want the guard's NotYet", err)
+		test.Fatalf("lowering with an overflow marked: got %v, want the guard's NotYet", lowerError)
 	}
 }
 

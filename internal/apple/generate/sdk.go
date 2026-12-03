@@ -42,9 +42,9 @@ func Version() string {
 
 // SDKBuild is the build of Apple's SDK selected by sdk (macosx, iphoneos, ...), as Xcode names it.
 func SDKBuild(sdk string) (string, error) {
-	data, err := exec.Command("xcrun", "--sdk", sdk, "--show-sdk-build-version").Output()
-	if err != nil {
-		return "", missingSDK(sdk, err)
+	data, outputError := exec.Command("xcrun", "--sdk", sdk, "--show-sdk-build-version").Output()
+	if outputError != nil {
+		return "", missingSDK(sdk, outputError)
 	}
 	build := strings.TrimSpace(string(data))
 	if !regexp.MustCompile(`^[A-Za-z0-9.]+$`).MatchString(build) {
@@ -57,25 +57,41 @@ func SDKBuild(sdk string) (string, error) {
 // clang, for platform (macos, ios, ...; empty takes the SDK's).
 func FromSDK(ctx context.Context, sdk, platform string, frameworks []string) (Output, error) {
 	if platform == "" {
-		platform = map[string]string{"macosx": "macos", "iphoneos": "ios", "iphonesimulator": "ios", "appletvos": "tvos", "appletvsimulator": "tvos", "watchos": "watchos", "watchsimulator": "watchos", "xros": "visionos", "xrsimulator": "visionos"}[sdk]
+		platform = map[string]string{
+			"macosx":           "macos",
+			"iphoneos":         "ios",
+			"iphonesimulator":  "ios",
+			"appletvos":        "tvos",
+			"appletvsimulator": "tvos",
+			"watchos":          "watchos",
+			"watchsimulator":   "watchos",
+			"xros":             "visionos",
+			"xrsimulator":      "visionos",
+		}[sdk]
 		if platform == "" {
 			return Output{}, fmt.Errorf("unknown SDK %s: name its platform", sdk)
 		}
 	}
-	data, err := exec.Command("xcrun", "--sdk", sdk, "--show-sdk-path").Output()
-	if err != nil {
-		return Output{}, missingSDK(sdk, err)
+	data, outputError := exec.Command("xcrun", "--sdk", sdk, "--show-sdk-path").Output()
+	if outputError != nil {
+		return Output{}, missingSDK(sdk, outputError)
 	}
 	sdkPath := strings.TrimSpace(string(data))
-	versionData, err := exec.Command("xcrun", "--sdk", sdk, "--show-sdk-version").Output()
-	if err != nil {
-		return Output{}, fmt.Errorf("Apple's SDK %s version: %w", sdk, err)
+	versionData, outputError := exec.Command("xcrun", "--sdk", sdk, "--show-sdk-version").Output()
+	if outputError != nil {
+		return Output{}, fmt.Errorf("Apple's SDK %s version: %w", sdk, outputError)
 	}
 	version := strings.TrimSpace(string(versionData))
 	if !regexp.MustCompile(`^[0-9]+(?:\.[0-9]+)*$`).MatchString(version) {
 		return Output{}, fmt.Errorf("invalid SDK version %q", version)
 	}
-	operatingSystem := map[string]string{"macos": "macos", "ios": "ios", "tvos": "tvos", "watchos": "watchos", "visionos": "xros"}[platform]
+	operatingSystem := map[string]string{
+		"macos":    "macos",
+		"ios":      "ios",
+		"tvos":     "tvos",
+		"watchos":  "watchos",
+		"visionos": "xros",
+	}[platform]
 	if operatingSystem == "" {
 		return Output{}, fmt.Errorf("unsupported target platform %q", platform)
 	}
@@ -83,28 +99,28 @@ func FromSDK(ctx context.Context, sdk, platform string, frameworks []string) (Ou
 	if strings.Contains(sdk, "simulator") {
 		target += "-simulator"
 	}
-	clangData, err := exec.Command("xcrun", "--sdk", sdk, "--find", "clang").Output()
-	if err != nil {
-		return Output{}, err
+	clangData, outputError := exec.Command("xcrun", "--sdk", sdk, "--find", "clang").Output()
+	if outputError != nil {
+		return Output{}, outputError
 	}
 	headerRoot := filepath.Join(sdkPath, "System", "Library", "Frameworks")
-	configuration, err := FrameworkConfiguration(headerRoot, platform, frameworks)
-	if err != nil {
-		return Output{}, err
+	configuration, frameworkConfigurationError := FrameworkConfiguration(headerRoot, platform, frameworks)
+	if frameworkConfigurationError != nil {
+		return Output{}, frameworkConfigurationError
 	}
-	umbrella, err := os.CreateTemp("", "adamic-apple-*.h")
-	if err != nil {
-		return Output{}, err
+	umbrella, temporaryFileError := os.CreateTemp("", "adamic-apple-*.h")
+	if temporaryFileError != nil {
+		return Output{}, temporaryFileError
 	}
 	defer os.Remove(umbrella.Name())
 	for _, name := range frameworks {
-		if _, err := fmt.Fprintf(umbrella, "#import <%s/%s.h>\n", name, name); err != nil {
+		if _, fprintfError := fmt.Fprintf(umbrella, "#import <%s/%s.h>\n", name, name); fprintfError != nil {
 			umbrella.Close()
-			return Output{}, err
+			return Output{}, fprintfError
 		}
 	}
-	if err := umbrella.Close(); err != nil {
-		return Output{}, err
+	if closeError := umbrella.Close(); closeError != nil {
+		return Output{}, closeError
 	}
 	arguments := append(ClangArguments(), "-isysroot", sdkPath, "-target", target, "-F", headerRoot, umbrella.Name())
 	return RunClang(ctx, strings.TrimSpace(string(clangData)), arguments, configuration)
@@ -112,7 +128,16 @@ func FromSDK(ctx context.Context, sdk, platform string, frameworks []string) (Ou
 
 // ClangArguments are the arguments every run of clang for the generator starts with.
 func ClangArguments() []string {
-	return []string{"-x", "objective-c", "-fsyntax-only", "-fblocks", "-Werror", "-Wno-nullability-completeness", "-Xclang", "-ast-dump=json"}
+	return []string{
+		"-x",
+		"objective-c",
+		"-fsyntax-only",
+		"-fblocks",
+		"-Werror",
+		"-Wno-nullability-completeness",
+		"-Xclang",
+		"-ast-dump=json",
+	}
 }
 
 // FrameworkConfiguration names each framework's public headers below headerRoot, refusing a name
@@ -129,9 +154,9 @@ func FrameworkConfiguration(headerRoot, platform string, frameworks []string) (C
 			return Configuration{}, fmt.Errorf("invalid framework name %q", name)
 		}
 		headers := filepath.Join(headerRoot, name+".framework", "Headers")
-		info, err := os.Stat(headers)
-		if err != nil {
-			return Configuration{}, err
+		info, statError := os.Stat(headers)
+		if statError != nil {
+			return Configuration{}, statError
 		}
 		if !info.IsDir() {
 			return Configuration{}, fmt.Errorf("not a header directory: %s", headers)
@@ -145,24 +170,42 @@ func FrameworkConfiguration(headerRoot, platform string, frameworks []string) (C
 // in the bridge's own mode, so a binding whose tag disagrees with its header never reaches a
 // program.
 func CheckSDK(ctx context.Context, sdk, directory string) error {
-	command := exec.CommandContext(ctx, "xcrun", "--sdk", sdk, "clang", "-x", "objective-c", "-fsyntax-only", "-fno-objc-arc", "-Werror", "-Wno-deprecated-declarations", "-fmodules", "bindings-check.m")
+	command := exec.CommandContext(
+		ctx,
+		"xcrun",
+		"--sdk",
+		sdk,
+		"clang",
+		"-x",
+		"objective-c",
+		"-fsyntax-only",
+		"-fno-objc-arc",
+		"-Werror",
+		"-Wno-deprecated-declarations",
+		"-fmodules",
+		"bindings-check.m",
+	)
 	command.Dir = directory
-	if output, err := command.CombinedOutput(); err != nil {
+	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 		lines := strings.Split(strings.TrimSpace(string(output)), "\n")
 		if len(lines) > 10 {
 			lines = lines[:10]
 		}
-		return fmt.Errorf("the generated bindings disagree with Apple's headers: %w\n%s", err, strings.Join(lines, "\n"))
+		return fmt.Errorf(
+			"the generated bindings disagree with Apple's headers: %w\n%s",
+			combinedOutputError,
+			strings.Join(lines, "\n"),
+		)
 	}
 	return nil
 }
 
 // Discovery failures mean the selected SDK is unavailable. Filesystem and
 // process-launch failures other than missing xcrun remain ordinary errors.
-func missingSDK(sdk string, err error) error {
+func missingSDK(sdk string, outputError error) error {
 	var exit *exec.ExitError
-	if errors.Is(err, exec.ErrNotFound) || errors.As(err, &exit) {
-		return &platform.Missing{Platform: "darwin", Requirement: fmt.Sprintf("Apple's SDK %s: %v", sdk, err)}
+	if errors.Is(outputError, exec.ErrNotFound) || errors.As(outputError, &exit) {
+		return &platform.Missing{Platform: "darwin", Requirement: fmt.Sprintf("Apple's SDK %s: %v", sdk, outputError)}
 	}
-	return fmt.Errorf("Apple's SDK %s: %w", sdk, err)
+	return fmt.Errorf("Apple's SDK %s: %w", sdk, outputError)
 }

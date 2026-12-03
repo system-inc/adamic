@@ -48,8 +48,8 @@ func (l *lowering) checkLibrarySpreads(modules []*ast.SourceFile) error {
 		if graph.plainSpreadSources(spread.source, map[int]bool{}, everyClassPlain) {
 			continue
 		}
-		if err := l.librarySpreadRefusal(spread, candidates); err != nil {
-			return err
+		if librarySpreadRefusalError := l.librarySpreadRefusal(spread, candidates); librarySpreadRefusalError != nil {
+			return librarySpreadRefusalError
 		}
 	}
 	return nil
@@ -61,7 +61,11 @@ func (l *lowering) checkLibrarySpreads(modules []*ast.SourceFile) error {
 // counts as plain: every one does for the library rule (everyClassPlain), and for
 // the prototype member rule (spread_prototype_members.go) only one whose chain
 // holds none of the view's fields on its prototype (prototypeFree).
-func (graph *allocationFlowGraph) plainSpreadSources(expression ir.Expression, active map[int]bool, plainClass func(class int) bool) bool {
+func (graph *allocationFlowGraph) plainSpreadSources(
+	expression ir.Expression,
+	active map[int]bool,
+	plainClass func(class int) bool,
+) bool {
 	sources := func(node int) bool {
 		if _, unknownSource := graph.unknownAt(node); active[node] || unknownSource || len(graph.sources[node]) == 0 {
 			return false
@@ -107,9 +111,11 @@ func (graph *allocationFlowGraph) plainSpreadSources(expression ir.Expression, a
 		}
 		return true
 	case ir.Conditional:
-		return graph.plainSpreadSources(value.WhenTrue, active, plainClass) && graph.plainSpreadSources(value.WhenNot, active, plainClass)
+		return graph.plainSpreadSources(value.WhenTrue, active, plainClass) &&
+			graph.plainSpreadSources(value.WhenNot, active, plainClass)
 	case ir.Coalesce:
-		return graph.plainSpreadSources(value.Value, active, plainClass) && graph.plainSpreadSources(value.Fallback, active, plainClass)
+		return graph.plainSpreadSources(value.Value, active, plainClass) &&
+			graph.plainSpreadSources(value.Fallback, active, plainClass)
 	case ir.Box:
 		return graph.plainSpreadSources(value.Value, active, plainClass)
 	case ir.Narrow:
@@ -195,7 +201,8 @@ func (l *lowering) librarySpreadCandidates(modules []*ast.SourceFile) map[*check
 func libraryDeclared(symbol *ast.Symbol) bool {
 	for _, declaration := range symbol.Declarations {
 		source := ast.GetSourceFileOfNode(declaration)
-		if load.IsLibrary(source) || load.IsPrelude(source) || (source != nil && strings.Contains(strings.ReplaceAll(source.FileName().AsString(), "\\", "/"), "/@types/node/")) {
+		if load.IsLibrary(source) || load.IsPrelude(source) || (source != nil &&
+			strings.Contains(strings.ReplaceAll(source.FileName().AsString(), "\\", "/"), "/@types/node/")) {
 			return true
 		}
 	}
@@ -211,7 +218,13 @@ func (l *lowering) librarySpreadRefusal(spread librarySpread, candidates map[*ch
 	}
 	if len(names) != 0 {
 		sort.Strings(names)
-		return &Refused{Where: l.program.Where(spread.node), What: "an object spread through a view that may hold library class " + names[0] + " (its internal fields are not own enumerable properties)", Fix: "copy the fields you mean by name"}
+		return &Refused{
+			Where: l.program.Where(spread.node),
+			What: "an object spread through a view that may hold library class " +
+				names[0] +
+				" (its internal fields are not own enumerable properties)",
+			Fix: "copy the fields you mean by name",
+		}
 	}
 	return nil
 }

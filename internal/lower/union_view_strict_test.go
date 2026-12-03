@@ -30,16 +30,16 @@ const unionViewLiterals = "interface StringLit { readonly flags: 1; readonly val
 func unionViewStrictAgrees(test *testing.T, name, source, stdout string) {
 	test.Helper()
 	path := writeAgreementSource(test, "main.ts", source)
-	checked, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	checked, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
-	program, err := Lower(context.Background(), checked)
+	program, lowerError := Lower(context.Background(), checked)
 	switch {
-	case err != nil && strings.Contains(err.Error(), unionViewHandOffRegistered):
-		test.Fatalf("union view strict row %s met the compiler bug: %v", name, err)
-	case err != nil:
-		test.Fatalf("union view strict row %s was refused: %v", name, err)
+	case lowerError != nil && strings.Contains(lowerError.Error(), unionViewHandOffRegistered):
+		test.Fatalf("union view strict row %s met the compiler bug: %v", name, lowerError)
+	case lowerError != nil:
+		test.Fatalf("union view strict row %s was refused: %v", name, lowerError)
 	}
 	agreeEntry(test, path, program, 0, nil, nil)
 	if code, out, errs := brandedNative(test, program); code != 0 || out != stdout {
@@ -59,9 +59,9 @@ func unionViewStrictAgrees(test *testing.T, name, source, stdout string) {
 // the runtime's panic words.
 func unionViewStrictStops(test *testing.T, name, source string, javaScript bool) {
 	test.Helper()
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatalf("union view strict row %s was refused: %v", name, err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("union view strict row %s was refused: %v", name, lowerSourceAsError)
 	}
 	if code, stdout, stderr := brandedNative(
 		test,
@@ -79,8 +79,8 @@ func unionViewStrictStops(test *testing.T, name, source string, javaScript bool)
 		return
 	}
 	generated := filepath.Join(test.TempDir(), "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	if observed := runAgreementNode(test, generated); observed.code == 0 ||
 		len(observed.stdout) != 0 ||

@@ -81,8 +81,8 @@ int main(void) {
 func TestRuntimeIteratorShapesStayDistinctInRelease(test *testing.T) {
 	test.Parallel()
 	binary := filepath.Join(test.TempDir(), "object-tags")
-	if err := Build(runtimeObjectTagsHarness, binary, native_runtime.Options{Release: true}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(runtimeObjectTagsHarness, binary, native_runtime.Options{Release: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	want := "shared 0\ncollection 110\n"
 	for _, name := range []string{"MapIterator", "SetIterator", "StringIterator", "WeakMap", "WeakSet", "Promise"} {
@@ -106,9 +106,9 @@ var runtimeObjectTagLiteral = regexp.MustCompile(`"\[object ([^"\]]+)\]"`)
 func TestRuntimeObjectTagsAreIRs(test *testing.T) {
 	test.Parallel()
 	directory := filepath.Join("..", "native_runtime", "c")
-	source, err := os.ReadFile(filepath.Join(directory, "map_set.c"))
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile(filepath.Join(directory, "map_set.c"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	start := strings.Index(string(source), "static adamic_string object_tags[] = {")
 	end := strings.Index(string(source)[max(start, 0):], "};")
@@ -127,17 +127,17 @@ func TestRuntimeObjectTagsAreIRs(test *testing.T) {
 	if !slices.Equal(spelled, want) {
 		test.Fatalf("map_set.c's object_tags spells %q, want ir.LibraryObjectTags' %q", spelled, want)
 	}
-	entries, err := os.ReadDir(directory)
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(directory)
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	for _, entry := range entries {
 		if entry.IsDir() || (!strings.HasSuffix(entry.Name(), ".c") && !strings.HasSuffix(entry.Name(), ".h")) {
 			continue
 		}
-		text, err := os.ReadFile(filepath.Join(directory, entry.Name()))
-		if err != nil {
-			test.Fatal(err)
+		text, readError := os.ReadFile(filepath.Join(directory, entry.Name()))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		found := 0
 		for _, match := range runtimeObjectTagLiteral.FindAllStringSubmatch(string(text), -1) {

@@ -47,9 +47,9 @@ func TestInputsAreWhatTheLoweringCompanionLinks(test *testing.T) {
 	}
 	// The central exact-output guard holds this snapshot to live go list results.
 	// Here both directions hold the file to its own lowering companion's roots.
-	linked, err := compilerinputs.InputsFor(lowering)
-	if err != nil {
-		test.Fatal(err)
+	linked, inputsForError := compilerinputs.InputsFor(lowering)
+	if inputsForError != nil {
+		test.Fatal(inputsForError)
 	}
 	needed := map[string]bool{"cmd/adamic": true}
 	for _, input := range linked {

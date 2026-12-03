@@ -16,9 +16,9 @@ import (
 // did before generation, so a platform-specific import still belongs to the key.
 // Only generation and its guard run this query; product lookups read the table.
 func Derive(repositoryRoot string, roots []string) ([]string, error) {
-	root, err := filepath.Abs(repositoryRoot)
-	if err != nil {
-		return nil, err
+	root, absolutePathError := filepath.Abs(repositoryRoot)
+	if absolutePathError != nil {
+		return nil, absolutePathError
 	}
 	if len(roots) == 0 {
 		return nil, fmt.Errorf("compiler input derivation needs package roots")
@@ -28,18 +28,23 @@ func Derive(repositoryRoot string, roots []string) ([]string, error) {
 		if path == "" {
 			return "", false
 		}
-		relative, err := filepath.Rel(root, path)
-		return filepath.ToSlash(relative), err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
+		relative, relativePathError := filepath.Rel(root, path)
+		return filepath.ToSlash(
+			relative,
+		), relativePathError == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
 	}
 	for _, system := range []string{"linux", "darwin"} {
-		arguments := append([]string{"list", "-deps", "-f", "{{if not .Standard}}{{.Dir}}\t{{with .Module}}{{.GoMod}}{{end}}{{end}}"}, roots...)
+		arguments := append(
+			[]string{"list", "-deps", "-f", "{{if not .Standard}}{{.Dir}}\t{{with .Module}}{{.GoMod}}{{end}}{{end}}"},
+			roots...,
+		)
 		command := toolchain.CommandIn(root, "go", arguments...)
 		command.Env = append(command.Env, "GOOS="+system, "CGO_ENABLED=1")
 		var stderr bytes.Buffer
 		command.Stderr = &stderr
-		listing, err := command.Output()
-		if err != nil {
-			return nil, fmt.Errorf("go list for %s: %w\n%s", system, err, stderr.Bytes())
+		listing, outputError := command.Output()
+		if outputError != nil {
+			return nil, fmt.Errorf("go list for %s: %w\n%s", system, outputError, stderr.Bytes())
 		}
 		for _, line := range strings.Split(string(listing), "\n") {
 			directory, goMod, _ := strings.Cut(line, "\t")
@@ -48,7 +53,7 @@ func Derive(repositoryRoot string, roots []string) ([]string, error) {
 			}
 			if relative, ok := inside(goMod); ok {
 				inputs = append(inputs, relative)
-				if _, err := os.Stat(filepath.Join(filepath.Dir(goMod), "go.sum")); err == nil {
+				if _, statError := os.Stat(filepath.Join(filepath.Dir(goMod), "go.sum")); statError == nil {
 					inputs = append(inputs, filepath.ToSlash(filepath.Join(filepath.Dir(relative), "go.sum")))
 				}
 			}

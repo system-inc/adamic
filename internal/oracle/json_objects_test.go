@@ -61,9 +61,9 @@ func TestJSONObjectsAgreeWithNode(test *testing.T) {
 func TestJSONObjectsRefused(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/json_objects_refused"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -75,18 +75,18 @@ func TestJSONObjectsRefused(test *testing.T) {
 		path := directory + "/" + name
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			absolute, err := filepath.Abs(filepath.Join(repository, path))
-			if err != nil {
-				test.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			_, err = lowered(test, absolute)
+			_, loweredError := lowered(test, absolute)
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) {
-				test.Fatalf("want NotYet, got %v", err)
+			if !errors.As(loweredError, &notYet) {
+				test.Fatalf("want NotYet, got %v", loweredError)
 			}
-			expected, err := os.ReadFile(strings.TrimSuffix(absolute, ".a") + ".refused")
-			if err != nil {
-				test.Fatal(err)
+			expected, readError := os.ReadFile(strings.TrimSuffix(absolute, ".a") + ".refused")
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			got := strings.ReplaceAll(notYet.Error(), strings.TrimSuffix(absolute, path), "")
 			if got != strings.TrimSpace(string(expected)) {

@@ -46,25 +46,25 @@ func TestEnumerationLiteralKeys(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/enumeration_literal_keys", row.name+".ts"),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			node := onNode(test, path)
 			if node.exitCode != 0 || string(node.stdout) != row.stdout {
 				test.Fatalf("Node: got %#v, want stdout %q and exit 0", node, row.stdout)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if row.stop != "" {
-				if err == nil || !strings.Contains(err.Error(), row.stop) {
-					test.Fatalf("want refusal %q, got %v", row.stop, err)
+				if loweredError == nil || !strings.Contains(loweredError.Error(), row.stop) {
+					test.Fatalf("want refusal %q, got %v", row.stop, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			// The shorthand cases require #pyak7te before this head is submitted.
 			for name, got := range map[string]run{

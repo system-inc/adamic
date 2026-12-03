@@ -102,8 +102,8 @@ func TestOverloadCertificateArrayToMapFourthOverloadServed(test *testing.T) {
 	source := overloadCertificateArrayToMap +
 		overloadCertificateMapShow +
 		"show(arrayToMap<string, string>(items, s => s.toUpperCase(), s => s + s));\n"
-	if _, err := lowerSourceAs(test, source, ".ts"); err != nil {
-		test.Fatalf("want tsc's arrayToMap with overload 4 called to lower, got %v", err)
+	if _, lowerSourceAsError := lowerSourceAs(test, source, ".ts"); lowerSourceAsError != nil {
+		test.Fatalf("want tsc's arrayToMap with overload 4 called to lower, got %v", lowerSourceAsError)
 	}
 }
 
@@ -122,12 +122,15 @@ func TestOverloadCertificateArrayToMapFourthOverloadElementSetStaysRefused(test 
 const actual = made.get("k");
 console.log(` + "`expected string, got ${typeof actual}`" + `);
 `
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
-	if !errors.As(err, &refused) ||
+	if !errors.As(lowerSourceAsError, &refused) ||
 		!strings.Contains(refused.What, "overload 1 of arrayToMap result Map<string, U> ") ||
 		!strings.Contains(refused.What, "cannot be served by implementation result") {
-		test.Fatalf("want overload 4 of tsc's set, alone here, refused at its declaration for its result, got %v", err)
+		test.Fatalf(
+			"want overload 4 of tsc's set, alone here, refused at its declaration for its result, got %v",
+			lowerSourceAsError,
+		)
 	}
 }
 
@@ -367,12 +370,12 @@ function toMap(values: readonly string[], makeKey: (value: string) => string | u
 const plain = toMap(["a", "bb"], s => s.toUpperCase());
 console.log(plain.get("A") ?? "missing");
 `
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
-	if errors.As(err, &refused) && strings.Contains(refused.What, " of toMap ") {
-		test.Fatalf("an overload of toMap refused at its declaration: %v", err)
+	if errors.As(lowerSourceAsError, &refused) && strings.Contains(refused.What, " of toMap ") {
+		test.Fatalf("an overload of toMap refused at its declaration: %v", lowerSourceAsError)
 	}
-	test.Logf("lowered whole: %v", err)
+	test.Logf("lowered whole: %v", lowerSourceAsError)
 }
 
 // Her prototype negative's road for a Map: with the set the library's own by every declaration the
@@ -384,10 +387,10 @@ func TestOverloadCertificateMapPrototypeRewriteStaysRefused(test *testing.T) {
     value: function(this: Map<string, string | number>) { return this; },
 });
 ` + overloadCertificateMapBad(overloadCertificateIdentity, "identity", "", "if (key !== undefined) result.set(key, makeValue(value));", "") + "const actual = bad([\"a\"], v => v).get(\"a\");\nconsole.log(`expected string, got ${typeof actual}`);\n"
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
-	if !errors.As(err, &refused) || refused.What != "Object.defineProperty" {
-		test.Fatalf("want the prototype rewrite refused where it's written, got %v", err)
+	if !errors.As(lowerSourceAsError, &refused) || refused.What != "Object.defineProperty" {
+		test.Fatalf("want the prototype rewrite refused where it's written, got %v", lowerSourceAsError)
 	}
 }
 
@@ -427,17 +430,22 @@ func TestOverloadCertificateMapGate(test *testing.T) {
 			if erase := l.overloadCertificateEntry(node, overload); erase != probe.direct {
 				test.Fatalf("overloadCertificateEntry: got %v, want %v", erase, probe.direct)
 			}
-			_, err := lowerModules(test, modules)
+			_, lowerModulesError := lowerModules(test, modules)
 			if probe.direct {
-				if err != nil && strings.Contains(err.Error(), overloadCertificateGateWords) {
-					test.Fatalf("a direct entry stopped at the gate: %v", err)
+				if lowerModulesError != nil &&
+					strings.Contains(lowerModulesError.Error(), overloadCertificateGateWords) {
+					test.Fatalf("a direct entry stopped at the gate: %v", lowerModulesError)
 				}
-				test.Logf("lowered whole: %v", err)
+				test.Logf("lowered whole: %v", lowerModulesError)
 				return
 			}
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || notYet.What != overloadCertificateGateWords+probe.form {
-				test.Fatalf("want NotYet %q at the call, got %v", overloadCertificateGateWords+probe.form, err)
+			if !errors.As(lowerModulesError, &notYet) || notYet.What != overloadCertificateGateWords+probe.form {
+				test.Fatalf(
+					"want NotYet %q at the call, got %v",
+					overloadCertificateGateWords+probe.form,
+					lowerModulesError,
+				)
 			}
 		})
 	}

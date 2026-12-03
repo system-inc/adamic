@@ -19,7 +19,13 @@ import (
 // destructuring's own read of the field; one that isn't a placeholder's comes back as it is. A declaration's
 // name that is a placeholder slot of its own (placeholderSlotBinding) takes the field's placeholder storage
 // unchecked, as const parent = node.parent does, and its first use is what's checked (#s59xxn3).
-func (l *lowering) placeholderDestructuredRead(binding *ast.Node, field *ast.Symbol, fieldType *checker.Type, read ir.Property, defaulted bool) (ir.Expression, error) {
+func (l *lowering) placeholderDestructuredRead(
+	binding *ast.Node,
+	field *ast.Symbol,
+	fieldType *checker.Type,
+	read ir.Property,
+	defaulted bool,
+) (ir.Expression, error) {
 	origin := l.placeholderSymbolOrigin(field)
 	direct := origin != ""
 	if !direct {
@@ -29,11 +35,13 @@ func (l *lowering) placeholderDestructuredRead(binding *ast.Node, field *ast.Sym
 		return read, nil
 	}
 	if defaulted {
-		return nil, l.notYet(binding, "a destructuring default for field "+field.Name+", which may still hold its placeholder (undefined!): Node takes the default there, where a placeholder use stops")
+		return nil, l.notYet(binding, "a destructuring default for field "+
+			field.Name+
+			", which may still hold its placeholder (undefined!): Node takes the default there, where a placeholder use stops")
 	}
-	stored, err := l.typeOfSymbol(binding, field)
-	if err != nil {
-		return nil, err
+	stored, typeOfSymbolError := l.typeOfSymbol(binding, field)
+	if typeOfSymbolError != nil {
+		return nil, typeOfSymbolError
 	}
 	path := sourceExpression(binding)
 	unset := ir.Property{Object: read.Object, Name: read.Name, Of: stored, Absent: read.Absent, Unset: true}
@@ -42,13 +50,27 @@ func (l *lowering) placeholderDestructuredRead(binding *ast.Node, field *ast.Sym
 		// view arm reads it: its present representation is checked by kind at the read.
 		present, _ := l.representation(l.checker.GetNonNullableType(fieldType))
 		unset.UnsetType = present
-		if present != ir.Number && present != ir.Boolean && present != ir.String && present != ir.Object && present != ir.Array && present != ir.Map {
-			return nil, l.notYet(binding, "a placeholder field view without a physical-kind check for this representation")
+		if present != ir.Number &&
+			present != ir.Boolean &&
+			present != ir.String &&
+			present != ir.Object &&
+			present != ir.Array &&
+			present != ir.Map {
+			return nil, l.notYet(
+				binding,
+				"a placeholder field view without a physical-kind check for this representation",
+			)
 		}
 		unset.View = read.View
 		unset.ViewType = read.ViewType
 		unset.ViewAllowed = read.ViewAllowed
-		l.result.PlaceholderChecks = append(l.result.PlaceholderChecks, ir.PlaceholderCheck{Origin: origin, Use: "field representation", Path: path, Where: l.program.Where(binding), Status: "checked"})
+		l.result.PlaceholderChecks = append(l.result.PlaceholderChecks, ir.PlaceholderCheck{
+			Origin: origin,
+			Use:    "field representation",
+			Path:   path,
+			Where:  l.program.Where(binding),
+			Status: "checked",
+		})
 	}
 	if l.placeholderSlotBinding(binding, field) {
 		return unset, nil
@@ -57,7 +79,14 @@ func (l *lowering) placeholderDestructuredRead(binding *ast.Node, field *ast.Sym
 	if !known {
 		of = ir.Union
 	}
-	return ir.PlaceholderUse{Value: unset, Origin: origin, Use: "destructured binding", Path: path, Where: l.program.Where(binding), Of: of}, nil
+	return ir.PlaceholderUse{
+		Value:  unset,
+		Origin: origin,
+		Use:    "destructured binding",
+		Path:   path,
+		Where:  l.program.Where(binding),
+		Of:     of,
+	}, nil
 }
 
 // placeholderSlotBinding is whether binding, a name an unannotated declaration's object pattern reads field into,
@@ -65,11 +94,16 @@ func (l *lowering) placeholderDestructuredRead(binding *ast.Node, field *ast.Sym
 // flows unset, as const parent = node.parent's does, and is checked at its first use. A parameter's pattern, a
 // typed one and an assignment's are never one, and keep the check where they're bound.
 func (l *lowering) placeholderSlotBinding(binding *ast.Node, field *ast.Symbol) bool {
-	if binding.Kind != ast.KindBindingElement || binding.Parent == nil || binding.Parent.Kind != ast.KindObjectBindingPattern {
+	if binding.Kind != ast.KindBindingElement ||
+		binding.Parent == nil ||
+		binding.Parent.Kind != ast.KindObjectBindingPattern {
 		return false
 	}
 	declaration := binding.Parent.Parent
-	if declaration == nil || declaration.Kind != ast.KindVariableDeclaration || declaration.Type() != nil || declaration.Initializer() == nil {
+	if declaration == nil ||
+		declaration.Kind != ast.KindVariableDeclaration ||
+		declaration.Type() != nil ||
+		declaration.Initializer() == nil {
 		return false
 	}
 	if l.placeholderOrigin(binding.Name()) == "" {

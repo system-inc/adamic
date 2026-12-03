@@ -50,9 +50,9 @@ func TestCapturedMaybeBooleanAgrees(test *testing.T) {
 			test.Run(pin.name+extension, func(test *testing.T) {
 				test.Parallel()
 				path := capturedMaybeBooleanSource(test, pin.name, extension)
-				program, err := lowered(test, path)
-				if err != nil {
-					test.Fatal(err)
+				program, loweredError := lowered(test, path)
+				if loweredError != nil {
+					test.Fatal(loweredError)
 				}
 				found := false
 				for _, local := range program.Locals {
@@ -124,10 +124,10 @@ func TestCapturedMaybeBooleanStops(test *testing.T) {
 						truth.stderr,
 					)
 				}
-				_, err := lowered(test, path)
+				_, loweredError := lowered(test, path)
 				want := stop.name + extension + ":" + stop.where + ": stage 0 can't lower " + stop.what + " yet"
-				if err == nil || !strings.HasSuffix(err.Error(), want) {
-					test.Fatalf("got %v, want a stop ending %q", err, want)
+				if loweredError == nil || !strings.HasSuffix(loweredError.Error(), want) {
+					test.Fatalf("got %v, want a stop ending %q", loweredError, want)
 				}
 			})
 		}
@@ -137,13 +137,15 @@ func TestCapturedMaybeBooleanStops(test *testing.T) {
 // capturedMaybeBooleanSource writes a pin's committed .ts text to a file of the given extension.
 func capturedMaybeBooleanSource(test *testing.T, name, extension string) string {
 	test.Helper()
-	source, err := os.ReadFile(filepath.Join(repository, "internal/oracle/testdata/captured_maybe_boolean", name+".ts"))
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile(
+		filepath.Join(repository, "internal/oracle/testdata/captured_maybe_boolean", name+".ts"),
+	)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	path := filepath.Join(test.TempDir(), name+extension)
-	if err := os.WriteFile(path, source, 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, source, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return path
 }

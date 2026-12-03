@@ -27,9 +27,9 @@ func TestOptionalDynamicReceiverAgreesWithNode(test *testing.T) {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
 			path := optionalDynamicReceiverPath(test, name)
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("must lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("must lower: %v", loweredError)
 			}
 			node := onNode(test, path)
 			if node.exitCode != 0 || string(node.stdout) != printed {
@@ -69,21 +69,23 @@ func TestOptionalDynamicReceiverChainStops(test *testing.T) {
 	if node := onNode(test, path); node.exitCode != 0 || string(node.stdout) != "undefined\n3\nundefined\n" {
 		test.Fatalf("Node: exit %d stdout %q stderr %q", node.exitCode, node.stdout, node.stderr)
 	}
-	_, err := lowered(test, path)
+	_, loweredError := lowered(test, path)
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) ||
+	if !errors.As(loweredError, &notYet) ||
 		notYet.What != "an optional chain longer than one step" ||
 		notYet.Where != path+":6:24" {
-		test.Fatalf("want NotYet %q at :6:24, got %v", "an optional chain longer than one step", err)
+		test.Fatalf("want NotYet %q at :6:24, got %v", "an optional chain longer than one step", loweredError)
 	}
 }
 
 // optionalDynamicReceiverPath is a fixture of optional_dynamic_receiver, absolute, as a stop's Where names it.
 func optionalDynamicReceiverPath(test *testing.T, name string) string {
 	test.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/optional_dynamic_receiver", name))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/optional_dynamic_receiver", name),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }

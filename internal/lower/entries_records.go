@@ -31,7 +31,8 @@ func (l *lowering) enumerationMethodsInModule(module *ast.SourceFile, valuesOnly
 	visit = func(node *ast.Node) bool {
 		if node.Kind == ast.KindCallExpression {
 			callee := ast.SkipParentheses(node.AsCallExpression().Expression)
-			if callee.Kind == ast.KindPropertyAccessExpression && l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Object") {
+			if callee.Kind == ast.KindPropertyAccessExpression &&
+				l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Object") {
 				name := callee.Name().Text()
 				found = found || name == "entries" || name == "values" || !valuesOnly && name == "keys"
 			}
@@ -49,7 +50,9 @@ func (l *lowering) enumerationIndexSignature(node *ast.Node) bool {
 		return false
 	}
 	signature := node.AsIndexSignatureDeclaration()
-	return len(signature.Parameters.Nodes) == 1 && signature.Parameters.Nodes[0].AsParameterDeclaration().Type != nil && signature.Parameters.Nodes[0].AsParameterDeclaration().Type.Kind == ast.KindStringKeyword
+	return len(signature.Parameters.Nodes) == 1 &&
+		signature.Parameters.Nodes[0].AsParameterDeclaration().Type != nil &&
+		signature.Parameters.Nodes[0].AsParameterDeclaration().Type.Kind == ast.KindStringKeyword
 }
 
 // Reassigned origins are never guessed. Const aliases can still mutate their
@@ -85,9 +88,9 @@ func (l *lowering) entriesLiteralOrigin(node *ast.Node, depth int) *ast.Node {
 
 // entriesRecordLiteral says whether literal is a record: a const's initializer that the program writes through by a
 // string key. Its answer is the program's and the checker's alone, so a lowering keeps it per literal, and every later
-// ask reads that: object.go asks it for every object literal it lowers, and each walk read the whole program (#pv935yw).
-// The walk's moduleOrder of the program's first file sets cyclicModules and provenModuleReads, the same state every
-// ask set before, so an ask that reads the memo leaves standing what it would have set again.
+// ask reads that: object.go asks it for every object literal it lowers, and each walk read the whole program
+// (#pv935yw). The walk's moduleOrder of the program's first file sets cyclicModules and provenModuleReads, the same
+// state every ask set before, so an ask that reads the memo leaves standing what it would have set again.
 func (l *lowering) entriesRecordLiteral(literal *ast.Node) bool {
 	if answer, ok := l.entriesRecords[literal]; ok {
 		return answer
@@ -102,7 +105,9 @@ func (l *lowering) entriesRecordLiteral(literal *ast.Node) bool {
 
 func (l *lowering) entriesRecordLiteralWalk(literal *ast.Node) bool {
 	parent := literal.Parent
-	for parent != nil && (parent.Kind == ast.KindAsExpression || parent.Kind == ast.KindSatisfiesExpression || parent.Kind == ast.KindParenthesizedExpression) {
+	for parent != nil && (parent.Kind == ast.KindAsExpression ||
+		parent.Kind == ast.KindSatisfiesExpression ||
+		parent.Kind == ast.KindParenthesizedExpression) {
 		parent = parent.Parent
 	}
 	if parent == nil || parent.Kind != ast.KindVariableDeclaration || parent.Parent.Flags&ast.NodeFlagsConst == 0 {
@@ -110,14 +115,15 @@ func (l *lowering) entriesRecordLiteralWalk(literal *ast.Node) bool {
 	}
 	contextual := l.slotType(literal)
 	indexed := contextual != nil && len(l.checker.GetIndexInfosOfType(contextual)) != 0
-	modules, err := l.moduleOrder(l.program.Files()[0])
-	if err != nil {
+	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	if moduleOrderError != nil {
 		return false
 	}
 	written := false
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
-		if node.Kind == ast.KindBinaryExpression && ast.IsAssignmentOperator(node.AsBinaryExpression().OperatorToken.Kind) {
+		if node.Kind == ast.KindBinaryExpression &&
+			ast.IsAssignmentOperator(node.AsBinaryExpression().OperatorToken.Kind) {
 			target := ast.SkipParentheses(node.AsBinaryExpression().Left)
 			var receiver *ast.Node
 			if target.Kind == ast.KindElementAccessExpression {
@@ -126,7 +132,9 @@ func (l *lowering) entriesRecordLiteralWalk(literal *ast.Node) bool {
 			if target.Kind == ast.KindPropertyAccessExpression {
 				receiver = target.AsPropertyAccessExpression().Expression
 			}
-			if receiver != nil && l.entriesLiteralOrigin(receiver, 0) == literal && (indexed || l.entriesStringIndexed(receiver)) {
+			if receiver != nil &&
+				l.entriesLiteralOrigin(receiver, 0) == literal &&
+				(indexed || l.entriesStringIndexed(receiver)) {
 				written = true
 			}
 		}
@@ -153,37 +161,63 @@ func (l *lowering) entriesRecordWrite(target, valueNode *ast.Node) ([]ir.Stateme
 	if origin == nil || !l.entriesRecordLiteral(origin) {
 		return nil, false, nil
 	}
-	if !known || key == "__proto__" || strings.ContainsRune(key, 0) || strings.HasPrefix(key, "#") || key == iteratorSlot {
+	if !known ||
+		key == "__proto__" ||
+		strings.ContainsRune(key, 0) ||
+		strings.HasPrefix(key, "#") ||
+		key == iteratorSlot {
 		return nil, true, l.notYet(target, "an indexed record write without a plain constant data key")
 	}
-	object, err := l.expression(receiver)
-	if err != nil {
-		return nil, true, err
+	object, expressionError := l.expression(receiver)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
-	value, err := l.expression(valueNode)
-	if err != nil {
-		return nil, true, err
+	value, expressionError := l.expression(valueNode)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
-	if value.Type() != ir.Number && value.Type() != ir.String && value.Type() != ir.Boolean && value.Type() != ir.Union {
+	if value.Type() != ir.Number &&
+		value.Type() != ir.String &&
+		value.Type() != ir.Boolean &&
+		value.Type() != ir.Union {
 		return nil, true, l.notYet(target, "a record write outside scalar storage")
 	}
-	return []ir.Statement{ir.SetProperty{Object: object, Name: key, Value: fit(value, ir.Union), Define: true, Record: true, Site: l.writeSite(receiver)}}, true, nil
+	return []ir.Statement{ir.SetProperty{
+		Object: object,
+		Name:   key,
+		Value:  fit(value, ir.Union),
+		Define: true,
+		Record: true,
+		Site:   l.writeSite(receiver),
+	}}, true, nil
 }
 
 func (l *lowering) enumerationDescriptorRefusal(node *ast.Node) error {
-	if node.Kind != ast.KindGetAccessor && node.Kind != ast.KindSetAccessor && node.Kind != ast.KindComputedPropertyName {
+	if node.Kind != ast.KindGetAccessor &&
+		node.Kind != ast.KindSetAccessor &&
+		node.Kind != ast.KindComputedPropertyName {
 		return nil
 	}
 	if !l.enumerationMethodsInModule(ast.GetSourceFileOfNode(node).AsSourceFile(), true) {
 		return nil
 	}
 	if node.Kind == ast.KindComputedPropertyName {
-		if l.checker.GetTypeAtLocation(node.AsComputedPropertyName().Expression).Flags()&checker.TypeFlagsESSymbolLike == 0 {
+		if l.checker.GetTypeAtLocation(
+			node.AsComputedPropertyName().Expression,
+		).Flags()&checker.TypeFlagsESSymbolLike == 0 {
 			return nil
 		}
-		return &Refused{Where: l.program.Where(node), What: "Object enumeration with symbol keys", Fix: "use own string-keyed data properties"}
+		return &Refused{
+			Where: l.program.Where(node),
+			What:  "Object enumeration with symbol keys",
+			Fix:   "use own string-keyed data properties",
+		}
 	}
-	return &Refused{Where: l.program.Where(node), What: "Object enumeration with a getter or accessor", Fix: "use own data properties"}
+	return &Refused{
+		Where: l.program.Where(node),
+		What:  "Object enumeration with a getter or accessor",
+		Fix:   "use own data properties",
+	}
 }
 
 func init() {
@@ -200,8 +234,8 @@ func (l *lowering) entriesProgramHasRecords() bool {
 }
 
 func (l *lowering) entriesProgramRecordsWalk() bool {
-	modules, err := l.moduleOrder(l.program.Files()[0])
-	if err != nil {
+	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	if moduleOrderError != nil {
 		return true
 	}
 	found := false
@@ -230,7 +264,8 @@ func (l *lowering) entriesStringIndexed(receiver *ast.Node) bool {
 // A parameter or replaced binding cannot establish which allocation must grow.
 // Keep those writes outside this first record-origin implementation.
 func (l *lowering) enumerationIndexedWriteRefusal(node *ast.Node) error {
-	if node.Kind != ast.KindBinaryExpression || !ast.IsAssignmentOperator(node.AsBinaryExpression().OperatorToken.Kind) {
+	if node.Kind != ast.KindBinaryExpression ||
+		!ast.IsAssignmentOperator(node.AsBinaryExpression().OperatorToken.Kind) {
 		return nil
 	}
 	target := ast.SkipParentheses(node.AsBinaryExpression().Left)
@@ -298,8 +333,8 @@ func (l *lowering) entriesRecordStorageTypes() []*checker.Type {
 		return l.entriesRecordTypes
 	}
 	l.entriesRecordTypesKnown = true
-	modules, err := l.moduleOrder(l.program.Files()[0])
-	if err != nil {
+	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	if moduleOrderError != nil {
 		return nil
 	}
 	seen := map[*checker.Type]bool{}
@@ -341,7 +376,9 @@ func (l *lowering) entriesRecordStorageTypes() []*checker.Type {
 func (l *lowering) entriesRecordHandles(literal *ast.Node) []*checker.Type {
 	var handles []*checker.Type
 	held := literal
-	for held.Parent != nil && (held.Parent.Kind == ast.KindAsExpression || held.Parent.Kind == ast.KindSatisfiesExpression || held.Parent.Kind == ast.KindParenthesizedExpression) {
+	for held.Parent != nil && (held.Parent.Kind == ast.KindAsExpression ||
+		held.Parent.Kind == ast.KindSatisfiesExpression ||
+		held.Parent.Kind == ast.KindParenthesizedExpression) {
 		held = held.Parent
 		if held.Kind == ast.KindAsExpression && !ast.IsConstTypeReference(held.AsAsExpression().Type) {
 			handles = append(handles, l.checker.GetTypeFromTypeNode(held.AsAsExpression().Type))
@@ -374,7 +411,11 @@ func (l *lowering) entriesRecordHandles(literal *ast.Node) []*checker.Type {
 	}
 	var parameters []*checker.Type
 	for around := literal.Parent; around != nil; around = around.Parent {
-		if ast.IsFunctionLike(around) && around.FunctionLikeData() != nil || around.Kind == ast.KindClassDeclaration || around.Kind == ast.KindClassExpression || around.Kind == ast.KindInterfaceDeclaration || around.Kind == ast.KindTypeAliasDeclaration {
+		if ast.IsFunctionLike(around) && around.FunctionLikeData() != nil ||
+			around.Kind == ast.KindClassDeclaration ||
+			around.Kind == ast.KindClassExpression ||
+			around.Kind == ast.KindInterfaceDeclaration ||
+			around.Kind == ast.KindTypeAliasDeclaration {
 			for _, parameter := range around.TypeParameters() {
 				parameters = append(parameters, l.checker.GetTypeAtLocation(parameter.Name()))
 			}
@@ -461,7 +502,9 @@ func (l *lowering) recordEmptyObject() *checker.Type {
 		return nil
 	}
 	for _, declaration := range symbol.Declarations {
-		if declaration.Kind != ast.KindTypeAliasDeclaration || declaration.Type() == nil || declaration.Type().Kind != ast.KindIntersectionType {
+		if declaration.Kind != ast.KindTypeAliasDeclaration ||
+			declaration.Type() == nil ||
+			declaration.Type().Kind != ast.KindIntersectionType {
 			continue
 		}
 		for _, member := range declaration.Type().AsIntersectionTypeNode().Types.Nodes {
@@ -518,7 +561,9 @@ func (l *lowering) typesMayReach(receiver *checker.Type, sources []*checker.Type
 	// Both ways: a record seen as a wider type, and a record narrowed to a narrower one (a predicate,
 	// a discriminant), arrive alike.
 	for _, source := range sources {
-		if source == receiver || l.checker.IsTypeAssignableTo(source, receiver) || l.checker.IsTypeAssignableTo(receiver, source) {
+		if source == receiver ||
+			l.checker.IsTypeAssignableTo(source, receiver) ||
+			l.checker.IsTypeAssignableTo(receiver, source) {
 			return true
 		}
 	}
@@ -542,11 +587,13 @@ func (l *lowering) plainReceiver(id int) {
 		l.plainAsked = map[int]bool{}
 	}
 	l.plainAsked[id] = true
-	if _, err := l.moduleOrder(l.program.Files()[0]); err != nil {
+	if _, moduleOrderError := l.moduleOrder(l.program.Files()[0]); moduleOrderError != nil {
 		return // Unknown fails closed: the record and merged class types are the modules'.
 	}
 	receiver := l.viewTypes[id]
-	if receiver == nil || l.recordMayReach(receiver) || l.typesMayReach(receiver, l.mergedClassInstanceTypes(), false, 0) {
+	if receiver == nil ||
+		l.recordMayReach(receiver) ||
+		l.typesMayReach(receiver, l.mergedClassInstanceTypes(), false, 0) {
 		return
 	}
 	if l.result.PlainReceivers == nil {
@@ -561,8 +608,8 @@ func (l *lowering) mergedClassInstanceTypes() []*checker.Type {
 		return l.mergedClassTypes
 	}
 	l.mergedClassTypesKnown = true
-	modules, err := l.moduleOrder(l.program.Files()[0])
-	if err != nil {
+	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	if moduleOrderError != nil {
 		return nil // plainReceiver proves nothing without the modules.
 	}
 	var visit ast.Visitor
@@ -619,15 +666,21 @@ func (l *lowering) recordReachedField(receiverTypeID int, name string) bool {
 // named by truthinessOnly, or === or !== against a literal null or the global undefined. The record's
 // value is then used unheld, since the test uses its own tag and contents and a key read runs no code
 // (rulings.md:117, applied on #x71hrrs). Storage and value sites are counted separately by --explain-checks.
-func (l *lowering) weakFieldRead(node *ast.Node, object ir.Expression, name string, of ir.Type, optional bool) (ir.Expression, error) {
+func (l *lowering) weakFieldRead(
+	node *ast.Node,
+	object ir.Expression,
+	name string,
+	of ir.Type,
+	optional bool,
+) (ir.Expression, error) {
 	b := l.libraryArrayBuilder([]ir.Expression{object})
 	// The helper's index is reserved now, so a helper the record's check makes takes the next one, as
 	// expression.go's prefix_update reserves its own.
 	l.result.Functions = append(l.result.Functions, ir.Function{Name: "weak_field_read", Returns: of})
 	receiver := b.read(b.parameters[0])
-	slot, err := l.fixedFieldRead(node, receiver, name, of, optional)
-	if err != nil {
-		return nil, err
+	slot, fixedFieldReadError := l.fixedFieldRead(node, receiver, name, of, optional)
+	if fixedFieldReadError != nil {
+		return nil, fixedFieldReadError
 	}
 	// The fixed read runs only where the storage test found no record, so a record that writes a field
 	// of this name mustn't make it a checked view read (readiness keeps view data for a record's field
@@ -647,11 +700,16 @@ func (l *lowering) weakFieldRead(node *ast.Node, object ir.Expression, name stri
 	default:
 		return nil, l.notYet(node, "a union or optional field read in a program with record storage")
 	}
-	stored := ir.RecordCall{Method: "get", Arguments: []ir.Expression{receiver, ir.StringConstant{Index: l.constant(name)}}, Element: ir.Union, Returns: ir.Union}
+	stored := ir.RecordCall{
+		Method:    "get",
+		Arguments: []ir.Expression{receiver, ir.StringConstant{Index: l.constant(name)}},
+		Element:   ir.Union,
+		Returns:   ir.Union,
+	}
 	here := l.checker.GetTypeAtLocation(node)
-	record, err := l.recordReadDeclared(node, stored, here)
-	if err != nil {
-		return nil, err
+	record, recordReadDeclaredError := l.recordReadDeclared(node, stored, here)
+	if recordReadDeclaredError != nil {
+		return nil, recordReadDeclaredError
 	}
 	// For a boxed field recordReadDeclared leaves the get unchecked. Hold its value to the
 	// union at this read: a write through a record's index signature may have stored any tag.
@@ -680,32 +738,77 @@ func (l *lowering) weakFieldRead(node *ast.Node, object ir.Expression, name stri
 		kind int
 		name string
 	}{
-		{ir.UnknownUndefined, "undefined"}, {ir.UnknownNull, "null"}, {ir.UnknownNumber, "a number"}, {ir.UnknownBoolean, "a boolean"},
-		{ir.UnknownString, "a string"}, {ir.UnknownError, "an Error"}, {ir.UnknownInstance, "a class instance"}, {ir.UnknownStaticClass, "a class"},
-		{ir.UnknownArray, "an array"}, {ir.UnknownFunction, "a function"}, {ir.UnknownCollection, "a Map or a Set"}, {ir.UnknownTypedArray, "a typed array"},
+		{ir.UnknownUndefined, "undefined"},
+		{ir.UnknownNull, "null"},
+		{ir.UnknownNumber, "a number"},
+		{ir.UnknownBoolean, "a boolean"},
+		{ir.UnknownString, "a string"},
+		{ir.UnknownError, "an Error"},
+		{ir.UnknownInstance, "a class instance"},
+		{ir.UnknownStaticClass, "a class"},
+		{ir.UnknownArray, "an array"},
+		{ir.UnknownFunction, "a function"},
+		{ir.UnknownCollection, "a Map or a Set"},
+		{ir.UnknownTypedArray, "a typed array"},
 	} {
-		found = ir.Conditional{Condition: ir.Binary{Operator: ir.Equal, Left: b.read(kind), Right: ir.NumberConstant{Value: float64(other.kind)}}, WhenTrue: ir.StringConstant{Index: l.constant(other.name)}, WhenNot: found, Of: ir.String}
+		found = ir.Conditional{Condition: ir.Binary{
+			Operator: ir.Equal,
+			Left:     b.read(kind),
+			Right:    ir.NumberConstant{Value: float64(other.kind)},
+		}, WhenTrue: ir.StringConstant{Index: l.constant(other.name)}, WhenNot: found, Of: ir.String}
 	}
-	seen := l.checker.TypeToString(l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(node.AsPropertyAccessExpression().Expression)))
+	seen := l.checker.TypeToString(
+		l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(node.AsPropertyAccessExpression().Expression)),
+	)
 	message := ir.Concat{Parts: []ir.Expression{
-		ir.StringConstant{Index: l.constant("field read failed: " + recordReadExpression(node) + " reads " + seen + " storage; expected a fixed object or a record, found ")},
+		ir.StringConstant{Index: l.constant("field read failed: " +
+			recordReadExpression(node) +
+			" reads " +
+			seen +
+			" storage; expected a fixed object or a record, found ")},
 		found,
 	}}
 	storage := []ir.Statement{
 		ir.Declare{Local: kind, Value: ir.UnknownKind{Value: fit(receiver, ir.Union)}},
-		ir.If{Condition: ir.Binary{Operator: ir.NotEqual, Left: b.read(kind), Right: ir.NumberConstant{Value: ir.UnknownObject}}, Then: []ir.Statement{ir.Panic{Message: message}}},
+		ir.If{Condition: ir.Binary{
+			Operator: ir.NotEqual,
+			Left:     b.read(kind),
+			Right:    ir.NumberConstant{Value: ir.UnknownObject},
+		}, Then: []ir.Statement{ir.Panic{Message: message}}},
 		ir.If{Condition: ir.RecordStorage{Value: receiver}, Then: []ir.Statement{ir.Return{Value: record}}},
 	}
 	if optional {
 		// ?. asks nothing of an absent receiver: the slot read gives undefined for it.
-		storage = []ir.Statement{ir.If{Condition: ir.Unary{Operator: ir.Not, Operand: ir.IsUndefined{Value: receiver}}, Then: storage}}
+		storage = []ir.Statement{
+			ir.If{Condition: ir.Unary{Operator: ir.Not, Operand: ir.IsUndefined{Value: receiver}}, Then: storage},
+		}
 	}
 	b.body = append(b.body, storage...)
 	b.body = append(b.body, ir.Return{Value: slot})
-	l.result.Functions[b.function] = ir.Function{Name: "weak_field_read", Parameters: b.parameters, Returns: slot.Type(), Body: b.body}
-	l.weakHeapReads = append(l.weakHeapReads, weakHeapRead{node: node, function: b.function, kind: kind, optional: optional})
-	l.result.PlaceholderChecks = append(l.result.PlaceholderChecks, ir.PlaceholderCheck{Origin: "record storage", Use: "weak field read storage", Path: sourceExpression(node), Where: l.program.Where(node), Status: "checked"})
-	l.result.PlaceholderChecks = append(l.result.PlaceholderChecks, ir.PlaceholderCheck{Origin: "record storage", Use: "weak field read record value", Path: sourceExpression(node), Where: l.program.Where(node), Status: valueStatus})
+	l.result.Functions[b.function] = ir.Function{
+		Name:       "weak_field_read",
+		Parameters: b.parameters,
+		Returns:    slot.Type(),
+		Body:       b.body,
+	}
+	l.weakHeapReads = append(
+		l.weakHeapReads,
+		weakHeapRead{node: node, function: b.function, kind: kind, optional: optional},
+	)
+	l.result.PlaceholderChecks = append(l.result.PlaceholderChecks, ir.PlaceholderCheck{
+		Origin: "record storage",
+		Use:    "weak field read storage",
+		Path:   sourceExpression(node),
+		Where:  l.program.Where(node),
+		Status: "checked",
+	})
+	l.result.PlaceholderChecks = append(l.result.PlaceholderChecks, ir.PlaceholderCheck{
+		Origin: "record storage",
+		Use:    "weak field read record value",
+		Path:   sourceExpression(node),
+		Where:  l.program.Where(node),
+		Status: valueStatus,
+	})
 	return ir.Call{Function: b.function, Arguments: b.arguments, Returns: slot.Type()}, nil
 }
 
@@ -803,12 +906,26 @@ func (l *lowering) weakUnionRecordRead(node *ast.Node, stored ir.Expression, her
 		matches = ir.Binary{Operator: ir.Or, Left: matches, Right: test}
 	}
 	named := l.checker.TypeToString(declared)
-	found := ir.Conditional{Condition: ir.IsNull{Value: value}, WhenTrue: ir.StringConstant{Index: l.constant("null")}, WhenNot: b.read(tag), Of: ir.String}
+	found := ir.Conditional{
+		Condition: ir.IsNull{Value: value},
+		WhenTrue:  ir.StringConstant{Index: l.constant("null")},
+		WhenNot:   b.read(tag),
+		Of:        ir.String,
+	}
 	message := ir.Concat{Parts: []ir.Expression{
-		ir.StringConstant{Index: l.constant("field read failed: " + recordReadExpression(node) + " is not a " + named + "; expected " + named + ", found ")},
+		ir.StringConstant{Index: l.constant("field read failed: " +
+			recordReadExpression(node) +
+			" is not a " +
+			named +
+			"; expected " +
+			named +
+			", found ")},
 		found,
 		ir.StringConstant{Index: l.constant(", which a computed-key or index-signature write may have stored")},
 	}}
-	b.body = append(b.body, ir.If{Condition: ir.Unary{Operator: ir.Not, Operand: matches}, Then: []ir.Statement{ir.Panic{Message: message}}})
+	b.body = append(b.body, ir.If{
+		Condition: ir.Unary{Operator: ir.Not, Operand: matches},
+		Then:      []ir.Statement{ir.Panic{Message: message}},
+	})
 	return b.finish("weak_union_record_member", value)
 }

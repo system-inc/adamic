@@ -25,9 +25,9 @@ func ConfigurationsByContent(report string) (string, error) {
 			lines = append(lines, line)
 			continue
 		}
-		configuration, err := ConfigurationFile(path)
-		if err != nil {
-			return "", fmt.Errorf("reading clang's config %s: %w", path, err)
+		configuration, configurationFileError := ConfigurationFile(path)
+		if configurationFileError != nil {
+			return "", fmt.Errorf("reading clang's config %s: %w", path, configurationFileError)
 		}
 		lines = append(lines, configuration...)
 	}
@@ -48,9 +48,9 @@ func ConfigurationFile(path string) ([]string, error) {
 
 // configurationFile is ConfigurationFile, with seen the configs already read, so an include cycle ends.
 func configurationFile(path string, seen map[string]bool) ([]string, error) {
-	contents, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
+	contents, readError := os.ReadFile(path)
+	if readError != nil {
+		return nil, readError
 	}
 	seen[path] = true
 	lines := []string{fmt.Sprintf("%ssha256 %x", configurationLine, sha256.Sum256(contents))}
@@ -65,7 +65,10 @@ func configurationFile(path string, seen map[string]bool) ([]string, error) {
 				named = strings.ReplaceAll(words[index], "<CFGDIR>", directory)
 			}
 			if !insideInstallation(path, named) {
-				return nil, fmt.Errorf("a clang config naming a directory, %s, isn't keyed until its archive digest is pinned (#5xsd2ha)", flag)
+				return nil, fmt.Errorf(
+					"a clang config naming a directory, %s, isn't keyed until its archive digest is pinned (#5xsd2ha)",
+					flag,
+				)
 			}
 			continue
 		}
@@ -76,9 +79,9 @@ func configurationFile(path string, seen map[string]bool) ([]string, error) {
 			if seen[included] {
 				continue
 			}
-			nested, err := configurationFile(included, seen)
-			if err != nil {
-				return nil, err
+			nested, configurationFileError := configurationFile(included, seen)
+			if configurationFileError != nil {
+				return nil, configurationFileError
 			}
 			lines = append(lines, nested...)
 			continue
@@ -91,12 +94,12 @@ func configurationFile(path string, seen map[string]bool) ([]string, error) {
 			if !filepath.IsAbs(candidate) {
 				continue
 			}
-			if info, err := os.Stat(candidate); err != nil || !info.Mode().IsRegular() {
+			if info, statError := os.Stat(candidate); statError != nil || !info.Mode().IsRegular() {
 				continue
 			}
-			named, err := os.ReadFile(candidate)
-			if err != nil {
-				return nil, err
+			named, readError := os.ReadFile(candidate)
+			if readError != nil {
+				return nil, readError
 			}
 			lines = append(lines, fmt.Sprintf("Configuration names: sha256 %x", sha256.Sum256(named)))
 		}
@@ -105,8 +108,8 @@ func configurationFile(path string, seen map[string]bool) ([]string, error) {
 }
 
 // directoryFlag is the flag a config's word names a directory by, joined to it or with the directory the next word: the
-// sysroot (--sysroot=, -isysroot), a prefix clang finds its tools and libraries under (-B, and its alias --prefix), or a
-// GCC installation (--gcc-toolchain=). Nothing keys what such a directory holds yet: a sysroot is keyed by its
+// sysroot (--sysroot=, -isysroot), a prefix clang finds its tools and libraries under (-B, and its alias --prefix), or
+// a GCC installation (--gcc-toolchain=). Nothing keys what such a directory holds yet: a sysroot is keyed by its
 // archive's digest once wave 2b pins it, so until then a config naming one outside the compiler's own installation is
 // refused rather than keyed by its path.
 //
@@ -140,8 +143,8 @@ func insideInstallation(path, directory string) bool {
 	if filepath.Base(bin) != "bin" || !filepath.IsAbs(directory) {
 		return false
 	}
-	relative, err := filepath.Rel(filepath.Dir(bin), filepath.Clean(directory))
-	return err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
+	relative, relativePathError := filepath.Rel(filepath.Dir(bin), filepath.Clean(directory))
+	return relativePathError == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
 }
 
 // configurationWords are a config's words as clang reads them: a line beginning with # is a comment, a backslash at a

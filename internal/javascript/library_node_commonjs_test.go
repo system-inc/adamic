@@ -31,19 +31,19 @@ func TestCommonJSBundleValuesAreTheModulesPath(test *testing.T) {
 			test.Fatalf("missing %q:\n%s", imported, output)
 		}
 	}
-	if _, err := exec.LookPath("node"); err != nil {
-		test.Skipf("missing Node path witness: %v", err)
+	if _, lookPathError := exec.LookPath("node"); lookPathError != nil {
+		test.Skipf("missing Node path witness: %v", lookPathError)
 	}
-	directory, err := filepath.EvalSymlinks(test.TempDir())
-	if err != nil {
-		test.Fatal(err)
+	directory, resolveSymlinksError := filepath.EvalSymlinks(test.TempDir())
+	if resolveSymlinksError != nil {
+		test.Fatal(resolveSymlinksError)
 	}
 	module := filepath.Join(directory, "commonjs.mjs")
-	if err := os.WriteFile(module, []byte(output), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(module, []byte(output), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	result, err := exec.Command("node", module).CombinedOutput()
-	if want := module + "\n" + directory + "\n"; err != nil || string(result) != want {
-		test.Fatalf("want %q, got %v: %q", want, err, result)
+	result, combinedOutputError := exec.Command("node", module).CombinedOutput()
+	if want := module + "\n" + directory + "\n"; combinedOutputError != nil || string(result) != want {
+		test.Fatalf("want %q, got %v: %q", want, combinedOutputError, result)
 	}
 }

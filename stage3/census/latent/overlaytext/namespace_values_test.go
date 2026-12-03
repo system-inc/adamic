@@ -37,9 +37,9 @@ func TestLatentNamespaceValueScanEntryMatchesMain(test *testing.T) {
 		},
 	}
 	for _, anchor := range anchors {
-		source, err := os.ReadFile(filepath.Join(repo, anchor.path))
-		if err != nil {
-			test.Fatal(err)
+		source, readError := os.ReadFile(filepath.Join(repo, anchor.path))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if strings.Count(string(source), anchor.text) != 1 {
 			test.Errorf("%s: namespace value scan hook moved: %q", anchor.path, anchor.text)

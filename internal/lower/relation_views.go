@@ -86,13 +86,20 @@ func (l *lowering) recordRelationView(node *ast.Node, found *optionalWidening, s
 		}
 	}
 	key := ast.SkipParentheses(site.value)
-	if recorded, known := l.relationViews[key]; known && (recorded.source != viewedSource || recorded.target != target) {
+	if recorded, known := l.relationViews[key]; known &&
+		(recorded.source != viewedSource || recorded.target != target) {
 		return false
 	}
 	if l.relationViews == nil {
 		l.relationViews = map[*ast.Node]relationView{}
 	}
-	l.relationViews[key] = relationView{source: viewedSource, target: target, refused: node, hidden: *found, fields: fields}
+	l.relationViews[key] = relationView{
+		source:  viewedSource,
+		target:  target,
+		refused: node,
+		hidden:  *found,
+		fields:  fields,
+	}
 	return true
 }
 
@@ -140,7 +147,10 @@ func (l *lowering) relationViewPair(source, slot *checker.Type) (*checker.Type, 
 // it, held as one nullable pointer.
 func (l *lowering) relationViewNullablePointer(nullable *checker.Type) bool {
 	present := l.checker.GetNonNullableType(nullable)
-	if present == nullable || present.Flags()&checker.TypeFlagsObject == 0 || l.isArrayType(present) || checker.IsTupleType(present) {
+	if present == nullable ||
+		present.Flags()&checker.TypeFlagsObject == 0 ||
+		l.isArrayType(present) ||
+		checker.IsTupleType(present) {
 		return false
 	}
 	of, known := l.representation(nullable)
@@ -161,7 +171,11 @@ func (l *lowering) relationViewNullablePointer(nullable *checker.Type) bool {
 //   - an element target that's one plain object type, and an element pair open to nothing
 //     (relationViewOpen) whose source isn't a registered Node host object.
 func (l *lowering) relationViewContainer(source, slot *checker.Type) (*checker.Type, *checker.Type, bool) {
-	if !l.isArrayType(source) || !l.isArrayType(slot) || checker.IsTupleType(source) || checker.IsTupleType(slot) || !l.isLibraryType(slot, "ReadonlyArray") {
+	if !l.isArrayType(source) ||
+		!l.isArrayType(slot) ||
+		checker.IsTupleType(source) ||
+		checker.IsTupleType(slot) ||
+		!l.isLibraryType(slot, "ReadonlyArray") {
 		return nil, nil, false
 	}
 	if l.unbranded(source) != source || l.unbranded(slot) != slot {
@@ -174,7 +188,11 @@ func (l *lowering) relationViewContainer(source, slot *checker.Type) (*checker.T
 		return nil, nil, false
 	}
 	held, seen := l.elementTypeOfArray(source), l.elementTypeOfArray(slot)
-	if held == nil || seen == nil || seen.Flags()&checker.TypeFlagsObject == 0 || l.isArrayType(seen) || checker.IsTupleType(seen) {
+	if held == nil ||
+		seen == nil ||
+		seen.Flags()&checker.TypeFlagsObject == 0 ||
+		l.isArrayType(seen) ||
+		checker.IsTupleType(seen) {
 		return nil, nil, false
 	}
 	if l.relationViewOpen(held) || l.relationViewOpen(seen) {
@@ -187,7 +205,14 @@ func (l *lowering) relationViewContainer(source, slot *checker.Type) (*checker.T
 	slotArray, slotKnown := l.representation(slot)
 	element, elementKnown := l.representation(held)
 	slotElement, slotElementKnown := l.representation(seen)
-	if !arrayKnown || !slotKnown || !elementKnown || !slotElementKnown || array != ir.Array || slotArray != ir.Array || element != ir.Object || slotElement != ir.Object {
+	if !arrayKnown ||
+		!slotKnown ||
+		!elementKnown ||
+		!slotElementKnown ||
+		array != ir.Array ||
+		slotArray != ir.Array ||
+		element != ir.Object ||
+		slotElement != ir.Object {
 		return nil, nil, false
 	}
 	return source, slot, true
@@ -318,7 +343,9 @@ func (l *lowering) relationViewAdmits(field *optionalWidening) bool {
 		return false
 	}
 	absent := l.checker.GetPropertyOfType(field.target, field.property)
-	return absent != nil && !l.relationViewWeak(l.checker.GetTypeOfSymbol(absent)) && !l.callableViewContract(l.checker.GetTypeOfSymbol(absent))
+	return absent != nil &&
+		!l.relationViewWeak(l.checker.GetTypeOfSymbol(absent)) &&
+		!l.callableViewContract(l.checker.GetTypeOfSymbol(absent))
 }
 
 // relationViewOpen says whether a type may hold a field under a key the checker never names, or may hold a
@@ -330,10 +357,15 @@ func (l *lowering) relationViewOpen(proven *checker.Type) bool {
 	if proven == nil {
 		return true
 	}
-	if proven.Flags()&(checker.TypeFlagsInstantiable|checker.TypeFlagsNonPrimitive) != 0 || isClassInstance(proven) || len(l.checker.GetIndexInfosOfType(proven)) != 0 {
+	if proven.Flags()&(checker.TypeFlagsInstantiable|checker.TypeFlagsNonPrimitive) != 0 ||
+		isClassInstance(proven) ||
+		len(l.checker.GetIndexInfosOfType(proven)) != 0 {
 		return true
 	}
-	if proven.Flags()&checker.TypeFlagsObject != 0 && len(l.checker.GetPropertiesOfType(proven)) == 0 && len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) == 0 && len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) == 0 {
+	if proven.Flags()&checker.TypeFlagsObject != 0 &&
+		len(l.checker.GetPropertiesOfType(proven)) == 0 &&
+		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) == 0 &&
+		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) == 0 {
 		return true
 	}
 	if symbol := proven.Symbol(); symbol != nil && len(symbol.Declarations) != 0 && !programDeclared(symbol) {
@@ -372,12 +404,20 @@ func (l *lowering) castHasRelationView(node *ast.Node, target *checker.Type) boo
 	return recorded && entry.refused == node && entry.target == target
 }
 
-func (l *lowering) requireOptionalCastView(node, expression *ast.Node, source, target, concreteTarget *checker.Type) error {
+func (l *lowering) requireOptionalCastView(
+	node, expression *ast.Node,
+	source, target, concreteTarget *checker.Type,
+) error {
 	if l.castHasRelationView(node, concreteTarget) {
 		return nil
 	}
 	field := l.optionalRelationFailure(source, target, expression, map[[2]*checker.Type]bool{})
-	return l.notYet(node, "a cast from "+l.checker.TypeToString(source)+" to "+l.checker.TypeToString(target)+" whose only failure is an optional field the source lacks, which no relation view checks: "+field)
+	return l.notYet(node, "a cast from "+
+		l.checker.TypeToString(source)+
+		" to "+
+		l.checker.TypeToString(target)+
+		" whose only failure is an optional field the source lacks, which no relation view checks: "+
+		field)
 }
 
 // relationViewValue views value, node's lowered value, as its relation view's type when rule 3300 recorded
@@ -405,9 +445,9 @@ func (l *lowering) relationViewValue(node *ast.Node, value ir.Expression) (ir.Ex
 	if held := value.Type(); held != ir.Object && !(container && held == ir.Array) {
 		return nil, l.optionalWideningRefusal(entry.refused, &entry.hidden)
 	}
-	viewed, err := l.view(node, value, l.concrete(entry.source), l.concrete(entry.target))
-	if err != nil {
-		return nil, err
+	viewed, viewError := l.view(node, value, l.concrete(entry.source), l.concrete(entry.target))
+	if viewError != nil {
+		return nil, viewError
 	}
 	for _, field := range entry.fields {
 		if !l.result.CheckedFields[ir.CheckedFieldKey(int(l.concrete(field.target).Id()), field.property)] {
@@ -447,7 +487,9 @@ func (l *lowering) checkRelationViewsTaken() error {
 	}
 	sort.Slice(untaken, func(i, j int) bool {
 		left, right := l.relationViews[untaken[i]].refused, l.relationViews[untaken[j]].refused
-		leftFile, rightFile := l.program.FileName(ast.GetSourceFileOfNode(left)), l.program.FileName(ast.GetSourceFileOfNode(right))
+		leftFile, rightFile := l.program.FileName(
+			ast.GetSourceFileOfNode(left),
+		), l.program.FileName(ast.GetSourceFileOfNode(right))
 		if leftFile != rightFile {
 			return leftFile < rightFile
 		}

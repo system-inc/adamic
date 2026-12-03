@@ -16,9 +16,9 @@ const direntOptionalReceiverCatch = "unguarded nodeFSDirectoryCall must refuse n
 
 func TestNodeFSDirentOptionalReceiverRequiresGuard(test *testing.T) {
 	test.Parallel()
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", direntOptionalReceiverSource)})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", direntOptionalReceiverSource)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	func() {
@@ -42,12 +42,18 @@ func TestNodeFSDirentOptionalReceiverRequiresGuard(test *testing.T) {
 					callee.AsPropertyAccessExpression().QuestionDotToken != nil {
 					calls++
 					l.locals = map[*ast.Symbol]int{l.symbol(callee.AsPropertyAccessExpression().Expression): 0}
-					value, handled, err := l.nodeFSDirectoryCall(node)
+					value, handled, nodeFsDirectoryCallError := l.nodeFSDirectoryCall(node)
 					var refused *NotYet
 					if !handled ||
-						!errors.As(err, &refused) ||
+						!errors.As(nodeFsDirectoryCallError, &refused) ||
 						refused.What != "node:fs.Dirent.isFile through an optional call" {
-						test.Fatalf("%s: handled=%t value=%T err=%v", direntOptionalReceiverCatch, handled, value, err)
+						test.Fatalf(
+							"%s: handled=%t value=%T err=%v",
+							direntOptionalReceiverCatch,
+							handled,
+							value,
+							nodeFsDirectoryCallError,
+						)
 					}
 				}
 			}
@@ -58,15 +64,15 @@ func TestNodeFSDirentOptionalReceiverRequiresGuard(test *testing.T) {
 			test.Fatalf("want one optional Dirent call, got %d", calls)
 		}
 	}()
-	if _, err := Lower(context.Background(), program); err != nil {
-		test.Fatalf("guarded full Lower: %v", err)
+	if _, lowerError := Lower(context.Background(), program); lowerError != nil {
+		test.Fatalf("guarded full Lower: %v", lowerError)
 	}
 }
 
 func TestNodeFSDirentOptionalReceiverFullLower(test *testing.T) {
 	test.Parallel()
-	if _, err := lowerSourceAs(test, direntOptionalReceiverSource, ".ts"); err != nil {
-		test.Fatal(err)
+	if _, lowerSourceAsError := lowerSourceAs(test, direntOptionalReceiverSource, ".ts"); lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 }
 
@@ -76,10 +82,10 @@ func TestNodeFSDirentOptionalFunctionsAndContinuationsStop(test *testing.T) {
 		"function inspect(value: Dirent | undefined) { return value?.isFile?.(); }",
 		"function inspect(value: {entry: Dirent} | undefined) { return value?.entry.isFile(); }",
 	} {
-		_, err := lowerSourceAs(test, "import {type Dirent} from 'node:fs';\n"+expression, ".ts")
+		_, lowerSourceAsError := lowerSourceAs(test, "import {type Dirent} from 'node:fs';\n"+expression, ".ts")
 		var refused *NotYet
-		if !errors.As(err, &refused) || refused.What != "a call through ?. (an optional call)" {
-			test.Fatalf("optional function or continuation must retain refusal, got %v", err)
+		if !errors.As(lowerSourceAsError, &refused) || refused.What != "a call through ?. (an optional call)" {
+			test.Fatalf("optional function or continuation must retain refusal, got %v", lowerSourceAsError)
 		}
 	}
 }

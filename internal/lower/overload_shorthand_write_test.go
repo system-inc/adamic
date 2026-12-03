@@ -15,9 +15,9 @@ const overloadShorthandWriteShape = "const other: { x: number } = { x: 7 };\nfun
 
 func TestOverloadShorthandWriteKeepsTheCheck(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSourceAs(test, overloadShorthandWriteShape, ".ts")
-	if err != nil {
-		test.Fatalf("want it lowered with the call's result check, got %v", err)
+	program, lowerSourceAsError := lowerSourceAs(test, overloadShorthandWriteShape, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("want it lowered with the call's result check, got %v", lowerSourceAsError)
 	}
 	code, stdout, stderr := brandedNative(test, program)
 	if code != 70 ||
@@ -30,8 +30,8 @@ func TestOverloadShorthandWriteKeepsTheCheck(test *testing.T) {
 
 func TestOverloadShorthandWriteIsRefusedInA(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, overloadShorthandWriteShape, ".a")
-	if err == nil || !strings.Contains(err.Error(), "overload 1 of pick result") {
-		test.Fatalf("want overload 1 of pick refused at its declaration for its result, got %v", err)
+	_, lowerSourceAsError := lowerSourceAs(test, overloadShorthandWriteShape, ".a")
+	if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), "overload 1 of pick result") {
+		test.Fatalf("want overload 1 of pick refused at its declaration for its result, got %v", lowerSourceAsError)
 	}
 }

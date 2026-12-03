@@ -242,9 +242,9 @@ func TestRegExpStructuralSideRoads(test *testing.T) {
 
 func TestRegExpClosureEntryStaysDirect(test *testing.T) {
 	test.Parallel()
-	source, err := os.ReadFile(filepath.Join(repository, "internal/javascript/javascript.go"))
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile(filepath.Join(repository, "internal/javascript/javascript.go"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	const direct = "const adamicCall = (closure, values) => closure.code(closure, values);"
 	if !strings.Contains(string(source), direct) {

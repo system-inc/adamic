@@ -208,16 +208,16 @@ console.log(claimed === undefined ? "none" : claimed.text);
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(
+			_, lowerSourceAsError := lowerSourceAs(
 				test,
 				overloadParseTreeNodeProgram(overloadParseTreeNodeImplementation, probe.calls),
 				probe.extension,
 			)
 			var refused *Refused
-			if !errors.As(err, &refused) ||
+			if !errors.As(lowerSourceAsError, &refused) ||
 				refused.What != overloadParseTreeNodeClaimWhat ||
 				refused.Fix != overloadParseTreeNodeClaimFix {
-				test.Fatalf("want the bare claim Refused at its call, got %v", err)
+				test.Fatalf("want the bare claim Refused at its call, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -233,11 +233,11 @@ func TestOverloadParseTreeNodeUndefinedTestStops(test *testing.T) {
 console.log(untested === undefined ? "none" : `+"`${untested.size}`"+`);
 `,
 	)
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
-	if !errors.As(err, &refused) ||
+	if !errors.As(lowerSourceAsError, &refused) ||
 		refused.What != `an unproven predicate argument for parameter nodeTest (argument "undefined")` {
-		test.Fatalf("want the undefined test refused at the call, got %v", err)
+		test.Fatalf("want the undefined test refused at the call, got %v", lowerSourceAsError)
 	}
 }
 
@@ -311,14 +311,14 @@ const other: { node: Node | undefined } = { node: parsed };
 console.log(found === undefined ? "none" : `+"`${found.size}`"+`);
 `,
 			)
-			_, err := lowerSourceAs(test, source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 			var refused *Refused
-			if !errors.As(err, &refused) ||
+			if !errors.As(lowerSourceAsError, &refused) ||
 				!strings.Contains(refused.What, "overload 2 of getParseTreeNode result ") ||
 				!strings.Contains(refused.What, "cannot be served by implementation result") {
 				test.Fatalf(
 					"want overload 2 of getParseTreeNode refused at its declaration for its result, got %v",
-					err,
+					lowerSourceAsError,
 				)
 			}
 		})
@@ -333,9 +333,14 @@ func TestOverloadParseTreeNodeCommaCalleeIsNotYet(test *testing.T) {
 const viaComma = (touched++, getParseTreeNode)(made, isIdentifier);
 console.log(viaComma === undefined ? "none" : viaComma.text);
 `)
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || notYet.What != overloadCertificateGateWords+"a comma expression callee" {
-		test.Fatalf("want NotYet %q at the call, got %v", overloadCertificateGateWords+"a comma expression callee", err)
+	if !errors.As(lowerSourceAsError, &notYet) ||
+		notYet.What != overloadCertificateGateWords+"a comma expression callee" {
+		test.Fatalf(
+			"want NotYet %q at the call, got %v",
+			overloadCertificateGateWords+"a comma expression callee",
+			lowerSourceAsError,
+		)
 	}
 }

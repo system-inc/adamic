@@ -45,19 +45,19 @@ func TestVoidMemberCountsAsUndefined(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(row.name+extension, func(test *testing.T) {
 				test.Parallel()
-				path, err := filepath.Abs(
+				path, absolutePathError := filepath.Abs(
 					filepath.Join(repository, "internal/oracle/testdata/void_undefined", row.name+extension),
 				)
-				if err != nil {
-					test.Fatal(err)
+				if absolutePathError != nil {
+					test.Fatal(absolutePathError)
 				}
 				truth := onNode(test, path)
 				if truth.exitCode != 0 || string(truth.stdout) != row.want || len(truth.stderr) != 0 {
 					test.Fatalf("Node: exit %d stdout %q stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 				}
-				program, err := lowered(test, path)
-				if err != nil {
-					test.Fatalf("Lower: %v", err)
+				program, loweredError := lowered(test, path)
+				if loweredError != nil {
+					test.Fatalf("Lower: %v", loweredError)
 				}
 				sanitized, binary := natively(test, program)
 				legs := map[string]run{
@@ -119,20 +119,22 @@ func TestVoidResultReadStillRefused(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(row.name+extension, func(test *testing.T) {
 				test.Parallel()
-				path, err := filepath.Abs(
+				path, absolutePathError := filepath.Abs(
 					filepath.Join(repository, "internal/oracle/testdata/void_undefined", row.name+extension),
 				)
-				if err != nil {
-					test.Fatal(err)
+				if absolutePathError != nil {
+					test.Fatal(absolutePathError)
 				}
 				truth := onNode(test, path)
 				if truth.exitCode != 0 || string(truth.stdout) != row.stdout || len(truth.stderr) != 0 {
 					test.Fatalf("Node: exit %d stdout %q stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 				}
-				_, err = lowered(test, path)
+				_, loweredError := lowered(test, path)
 				var refused *lower.Refused
-				if !errors.As(err, &refused) || refused.What != row.what || !strings.HasPrefix(refused.Fix, row.fix) {
-					test.Fatalf("want %q refused (fix %q), got %v", row.what, row.fix, err)
+				if !errors.As(loweredError, &refused) ||
+					refused.What != row.what ||
+					!strings.HasPrefix(refused.Fix, row.fix) {
+					test.Fatalf("want %q refused (fix %q), got %v", row.what, row.fix, loweredError)
 				}
 			})
 		}

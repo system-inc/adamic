@@ -100,11 +100,11 @@ func TestCheckedPredicateUntaggedNullableUnionStaysPending(test *testing.T) {
 			if node.code != 0 || string(node.stdout) != "accepted\n" || len(node.stderr) != 0 {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", node.code, node.stdout, node.stderr)
 			}
-			_, err := lowerSourceAs(test, source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 			var pending *NotYet
 			const want = "checked predicate overload target Target"
-			if !errors.As(err, &pending) || pending.What != want {
-				test.Fatalf("want NotYet %q, got %v", want, err)
+			if !errors.As(lowerSourceAsError, &pending) || pending.What != want {
+				test.Fatalf("want NotYet %q, got %v", want, lowerSourceAsError)
 			}
 		})
 	}
@@ -121,11 +121,11 @@ func TestCheckedPredicateUntaggedCallableUnionStaysPending(test *testing.T) {
 	if node.code != 0 || string(node.stdout) != "accepted\n" || len(node.stderr) != 0 {
 		test.Fatalf("source Node: exit %d, stdout %q, stderr %q", node.code, node.stdout, node.stderr)
 	}
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var pending *NotYet
 	const want = "checked predicate overload target Target"
-	if !errors.As(err, &pending) || pending.What != want {
-		test.Fatalf("want NotYet %q, got %v", want, err)
+	if !errors.As(lowerSourceAsError, &pending) || pending.What != want {
+		test.Fatalf("want NotYet %q, got %v", want, lowerSourceAsError)
 	}
 }
 
@@ -190,9 +190,9 @@ func TestCheckedPredicateUntaggedTargetKeptStops(test *testing.T) {
 			source := row.types +
 				untaggedPredicateCall +
 				`function show(x: Base): void { if (claim(x)) console.log("yes"); } show({ marker: true });`
-			_, err := lowerSourceAs(test, source, ".ts")
-			if err == nil || !strings.Contains(err.Error(), row.want) {
-				test.Fatalf("want %q, got %v", row.want, err)
+			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), row.want) {
+				test.Fatalf("want %q, got %v", row.want, lowerSourceAsError)
 			}
 		})
 	}
@@ -213,10 +213,10 @@ func TestCheckedPredicateUntaggedMapReadStaysUnsupported(test *testing.T) {
 	if node.code != 0 || string(node.stdout) != "3\n" || len(node.stderr) != 0 {
 		test.Fatalf("source Node: exit %d, stdout %q, stderr %q", node.code, node.stdout, node.stderr)
 	}
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	const want = "refuses checked view read of field names with unsupported collection contract"
-	if err == nil || !strings.Contains(err.Error(), want) {
-		test.Fatalf("want %q, got %v", want, err)
+	if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), want) {
+		test.Fatalf("want %q, got %v", want, lowerSourceAsError)
 	}
 }
 
@@ -230,8 +230,8 @@ func TestCheckedPredicateUntaggedSetAgrees(test *testing.T) {
 	}
 	program := lowerAgreementEntry(test, path)
 	generated := filepath.Join(test.TempDir(), "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	got := runAgreementNode(test, generated)
 	if got.code != want.code || string(got.stdout) != string(want.stdout) || string(got.stderr) != string(want.stderr) {

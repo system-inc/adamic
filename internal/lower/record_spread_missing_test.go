@@ -16,9 +16,9 @@ func TestRecordSpreadFromMissingFixedObjectStops(test *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, source, extension)
-			if err == nil || !strings.HasSuffix(err.Error(), "/main"+extension+":"+want) {
-				test.Errorf("got %v, want main%s:%s", err, extension, want)
+			_, lowerSourceAsError := lowerSourceAs(test, source, extension)
+			if lowerSourceAsError == nil || !strings.HasSuffix(lowerSourceAsError.Error(), "/main"+extension+":"+want) {
+				test.Errorf("got %v, want main%s:%s", lowerSourceAsError, extension, want)
 			}
 		})
 	}

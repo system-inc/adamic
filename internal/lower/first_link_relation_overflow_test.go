@@ -19,22 +19,25 @@ import (
 func TestFirstLinkRelationOverflowMarksEveryRowSuspect(test *testing.T) {
 	test.Parallel()
 	ctx := context.Background()
-	checked, err := load.Load([]string{writeAgreementSource(
+	checked, loadError := load.Load([]string{writeAgreementSource(
 		test,
 		"main.a",
 		"function host(): number {\nreturn Math.random();\n}\nconsole.log(`${host()}`);\n",
 	)})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	typeChecker, release := checked.Checker(ctx, checked.Files()[0])
 	defer release()
-	control, err := LowerWithOptions(ctx, checked, Options{FirstLinkTraps: true})
-	firstLinkStopsPartway(test, control, err, "main.a host")
+	control, lowerWithOptionsError := LowerWithOptions(ctx, checked, Options{FirstLinkTraps: true})
+	firstLinkStopsPartway(test, control, lowerWithOptionsError, "main.a host")
 	markRelationOverflow(test, typeChecker)
-	program, err := LowerWithOptions(ctx, checked, Options{FirstLinkTraps: true})
-	if err != nil {
-		test.Fatalf("a first-link lowering with an overflow marked: %v, want the RelationOverflow row", err)
+	program, lowerWithOptionsError := LowerWithOptions(ctx, checked, Options{FirstLinkTraps: true})
+	if lowerWithOptionsError != nil {
+		test.Fatalf(
+			"a first-link lowering with an overflow marked: %v, want the RelationOverflow row",
+			lowerWithOptionsError,
+		)
 	}
 	rows := firstLinkLocalSites(program)
 	if len(rows) < 3 ||

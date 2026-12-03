@@ -174,23 +174,23 @@ func TestSourceSlotCertificate(test *testing.T) {
 	} {
 		test.Run(pin.file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, directory+pin.file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, directory+pin.file))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if truth.exitCode != 0 {
 				test.Fatalf("Node: %+v", truth)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			var outcome string
 			var reads []string
-			if err != nil {
-				outcome = "notyet: " + strings.ReplaceAll(err.Error(), path+":", "")
+			if loweredError != nil {
+				outcome = "notyet: " + strings.ReplaceAll(loweredError.Error(), path+":", "")
 				var notYet *lower.NotYet
 				var refused *lower.Refused
-				if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-					test.Errorf("want a stop, got %v", err)
+				if !errors.As(loweredError, &notYet) && !errors.As(loweredError, &refused) {
+					test.Errorf("want a stop, got %v", loweredError)
 				}
 			} else {
 				reads = sourceSlotReads(program, pin.field)

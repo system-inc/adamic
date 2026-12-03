@@ -27,8 +27,9 @@ for (const item of items) {
 	}
 }
 `
-	_, err := lowerSourceAs(test, source, ".ts")
-	if err == nil || !strings.Contains(err.Error(), "a getter in a checked field contract") {
-		test.Fatalf("want the contract getter stop, got %v", err)
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError == nil ||
+		!strings.Contains(lowerSourceAsError.Error(), "a getter in a checked field contract") {
+		test.Fatalf("want the contract getter stop, got %v", lowerSourceAsError)
 	}
 }

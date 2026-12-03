@@ -27,9 +27,9 @@ func TestProcessRecordReplayReadsUndefined(test *testing.T) {
 	} {
 		test.Run(body, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerModules(test, processRecordReplayModules(body))
-			if err != nil {
-				test.Fatalf("want it to lower, got %v", err)
+			program, lowerModulesError := lowerModules(test, processRecordReplayModules(body))
+			if lowerModulesError != nil {
+				test.Fatalf("want it to lower, got %v", lowerModulesError)
 			}
 			undefined := false
 			check := func(value any) bool {
@@ -74,25 +74,25 @@ func TestProcessRecordReplayRoadsStop(test *testing.T) {
 	} {
 		test.Run(body, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerModules(test, processRecordReplayModules(body))
+			_, lowerModulesError := lowerModules(test, processRecordReplayModules(body))
 			var notYet *NotYet
 			var refused *Refused
 			what := ""
 			switch {
-			case errors.As(err, &notYet):
+			case errors.As(lowerModulesError, &notYet):
 				what = notYet.What
-			case errors.As(err, &refused):
+			case errors.As(lowerModulesError, &refused):
 				what = refused.What + "; " + refused.Fix
 			}
 			// The temporary path contains the subtest's recordreplay spelling; only the payload counts.
 			if !strings.Contains(what, "recordreplay") {
-				test.Fatalf("want a stop naming recordreplay, got %v", err)
+				test.Fatalf("want a stop naming recordreplay, got %v", lowerModulesError)
 			}
 			if strings.HasPrefix(body, "const k") &&
 				what != "a run-time key on process, which could name process.browser or process.recordreplay" {
-				test.Fatalf("want the run-time key diagnostic, got %v", err)
+				test.Fatalf("want the run-time key diagnostic, got %v", lowerModulesError)
 			}
-			test.Log(err)
+			test.Log(lowerModulesError)
 		})
 	}
 }

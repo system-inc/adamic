@@ -34,9 +34,9 @@ func TestWeakReadHeapsAgreeWithNode(test *testing.T) {
 			if difference := disagreement(want, node); difference != "" {
 				test.Fatalf("Node (%s): want %s; got %s", difference, weakReadShown(want), weakReadShown(node))
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			helpers := 0
 			for _, function := range program.Functions {
@@ -102,10 +102,10 @@ func TestWeakReadHeapStaysNotYet(test *testing.T) {
 					test.Fatalf("Node (%s): %s", difference, weakReadShown(node))
 				}
 			}
-			_, err := lowered(test, path)
+			_, loweredError := lowered(test, path)
 			var stop *lower.NotYet
-			if !errors.As(err, &stop) || stop.Where != path+probe.at || stop.What != probe.reason {
-				test.Fatalf("want NotYet %q at %s, got %v", probe.reason, probe.at, err)
+			if !errors.As(loweredError, &stop) || stop.Where != path+probe.at || stop.What != probe.reason {
+				test.Fatalf("want NotYet %q at %s, got %v", probe.reason, probe.at, loweredError)
 			}
 			test.Log(stop)
 		})

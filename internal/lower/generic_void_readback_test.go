@@ -28,9 +28,9 @@ const genuine = read<void>([]);
 const foreign = overload<number>([3]);
 `
 	file := writeAgreementSource(test, "main.ts", source)
-	program, err := load.Load([]string{file})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{file})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	entry := program.Files()[0]
 	types, release := program.Checker(test.Context(), entry)
@@ -85,17 +85,23 @@ const foreign = overload<number>([3]);
 			// These subtests share the parent's checker lease and diagnostic memo.
 			l.genericVoidVerdicts = nil
 			target := types.GetSignatureFromDeclaration(probe.declaration)
-			err := l.refuseGenericVoidReads(probe.call, probe.declaration, nil, target, probe.resolved)
+			refuseGenericVoidReadsError := l.refuseGenericVoidReads(
+				probe.call,
+				probe.declaration,
+				nil,
+				target,
+				probe.resolved,
+			)
 			if probe.want == "" {
-				if err != nil {
-					test.Fatalf("known nonvoid binder: %v", err)
+				if refuseGenericVoidReadsError != nil {
+					test.Fatalf("known nonvoid binder: %v", refuseGenericVoidReadsError)
 				}
 				return
 			}
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.Contains(refused.What, probe.want) ||
+			if !errors.As(refuseGenericVoidReadsError, &refused) || !strings.Contains(refused.What, probe.want) ||
 				!strings.HasSuffix(refused.What, "as a returned value") {
-				test.Fatalf("want %q preserved at the returned read, got %v", probe.want, err)
+				test.Fatalf("want %q preserved at the returned read, got %v", probe.want, refuseGenericVoidReadsError)
 			}
 		})
 	}
@@ -113,10 +119,10 @@ if (out !== undefined && Array.isArray(out)) {
     for (const item of out) console.log(String(item));
 }
 `
-	_, err := lowerSourceAs(test, mixed, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, mixed, ".ts")
 	var pending *NotYet
-	if !errors.As(err, &pending) || pending.What != "a function returning T | T[] | undefined" {
-		test.Fatalf("want the existing return layout judgment after the nonvoid readback, got %v", err)
+	if !errors.As(lowerSourceAsError, &pending) || pending.What != "a function returning T | T[] | undefined" {
+		test.Fatalf("want the existing return layout judgment after the nonvoid readback, got %v", lowerSourceAsError)
 	}
 	const genuine = `
 function first<T>(items: T[] | undefined): unknown {
@@ -127,15 +133,15 @@ const hidden: () => void = () => 42;
 const items = [1].map(hidden);
 console.log(String(first<void>(items)));
 `
-	_, err = lowerSourceAs(test, genuine, ".ts")
+	_, lowerSourceAsError = lowerSourceAs(test, genuine, ".ts")
 	var refused *Refused
-	if !errors.As(err, &refused) ||
+	if !errors.As(lowerSourceAsError, &refused) ||
 		!strings.HasPrefix(
 			refused.What,
 			"a generic instantiated at void whose body reads the value: first's T = void, read at ",
 		) ||
 		!strings.HasSuffix(refused.What, "through an element read whose value is read as a returned value") {
-		test.Fatalf("want the existing genuine void refusal, got %v", err)
+		test.Fatalf("want the existing genuine void refusal, got %v", lowerSourceAsError)
 	}
 }
 
@@ -179,9 +185,9 @@ function outer<U>() {
 }
 `
 			file := writeAgreementSource(test, "main.ts", source)
-			program, err := load.Load([]string{file})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{file})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			entry := program.Files()[0]
 			types, release := program.Checker(test.Context(), entry)
@@ -227,14 +233,18 @@ console.log(String(watch(config)));
 			path := writeAgreementSource(test, "main.ts", strings.Replace(source, "%s", row.extra, 1))
 			program := agreeEntry(test, path, nil, 0, nil, nil)
 			binary := filepath.Join(test.TempDir(), "native")
-			if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-				test.Fatal(err)
+			if buildError := native.Build(
+				native.C(program),
+				binary,
+				native_runtime.Options{Sanitize: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
 			command := exec.CommandContext(test.Context(), binary)
 			command.Env = toolchain.Env("ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-			output, err := command.CombinedOutput()
-			if err != nil || string(output) != "42\n" {
-				test.Fatalf("sanitized native: output %q, error %v", output, err)
+			output, combinedOutputError := command.CombinedOutput()
+			if combinedOutputError != nil || string(output) != "42\n" {
+				test.Fatalf("sanitized native: output %q, error %v", output, combinedOutputError)
 			}
 		})
 	}
@@ -287,9 +297,9 @@ console.log(result);
 			if got := runAgreementNode(test, file); got.code != 0 || string(got.stdout) != row.stdout {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", got.code, got.stdout, got.stderr)
 			}
-			program, err := load.Load([]string{file})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{file})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			entry := program.Files()[0]
 			types, release := program.Checker(test.Context(), entry)
@@ -306,13 +316,13 @@ console.log(result);
 			// checks can decline a fixture before this check runs.
 			bound := l.instanceTypes(declaration, target, resolved)
 			checked := l.genericVoidCallBindings(declaration, target, resolved, bound)
-			err = l.refuseGenericVoidReads(call, declaration, checked, target, resolved)
+			refuseGenericVoidReadsError := l.refuseGenericVoidReads(call, declaration, checked, target, resolved)
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.HasPrefix(
+			if !errors.As(refuseGenericVoidReadsError, &refused) || !strings.HasPrefix(
 				refused.What,
 				"a generic instantiated at void whose body reads the value: watch's T = void (read from the signature)",
 			) {
-				test.Fatalf("want the existing void refusal, got %v", err)
+				test.Fatalf("want the existing void refusal, got %v", refuseGenericVoidReadsError)
 			}
 		})
 	}

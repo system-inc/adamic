@@ -69,12 +69,16 @@ func TestUnbuiltFieldReadIsNotYet(test *testing.T) {
 	for _, shape := range unbuiltFieldShapes {
 		test.Run(shape.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, unbuiltFieldSource(shape.declared, "size: 7", shape.read), ".ts")
+			_, lowerSourceAsError := lowerSourceAs(
+				test,
+				unbuiltFieldSource(shape.declared, "size: 7", shape.read),
+				".ts",
+			)
 			var notYet *NotYet
-			if !errors.As(err, &notYet) ||
+			if !errors.As(lowerSourceAsError, &notYet) ||
 				!strings.HasSuffix(notYet.Where, "main.ts:6:20") ||
 				!strings.Contains(notYet.What, "field "+shape.field+" whose contract isn't built") {
-				test.Fatalf("want a NotYet at main.ts:6:20 naming field %s, got %v", shape.field, err)
+				test.Fatalf("want a NotYet at main.ts:6:20 naming field %s, got %v", shape.field, lowerSourceAsError)
 			}
 		})
 	}
@@ -107,14 +111,14 @@ func TestUnbuiltFieldSpreadStops(test *testing.T) {
 	for _, shape := range unbuiltFieldShapes {
 		test.Run(shape.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, unbuiltFieldSource(
+			_, lowerSourceAsError := lowerSourceAs(test, unbuiltFieldSource(
 				shape.declared,
 				"size: 7",
 				"const copy = { ...view }; console.log(String(copy.size));",
 			), ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, "main.ts:6:16") {
-				test.Fatalf("want a NotYet at the spread, main.ts:6:16, got %v", err)
+			if !errors.As(lowerSourceAsError, &notYet) || !strings.HasSuffix(notYet.Where, "main.ts:6:16") {
+				test.Fatalf("want a NotYet at the spread, main.ts:6:16, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -185,18 +189,22 @@ func TestUnbuiltFieldWriteIsNotYet(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, unbuiltFieldSource(probe.declared, probe.rawFields, probe.write), ".ts")
+			_, lowerSourceAsError := lowerSourceAs(
+				test,
+				unbuiltFieldSource(probe.declared, probe.rawFields, probe.write),
+				".ts",
+			)
 			// at is a line and column, held exactly, or a line alone.
 			where := "main.ts:" + probe.at
 			var notYet *NotYet
-			if !errors.As(err, &notYet) {
-				test.Fatalf("want a NotYet at %s, got %v", where, err)
+			if !errors.As(lowerSourceAsError, &notYet) {
+				test.Fatalf("want a NotYet at %s, got %v", where, lowerSourceAsError)
 			}
 			placed := strings.HasSuffix(notYet.Where, where) ||
 				!strings.Contains(probe.at, ":") && strings.Contains(notYet.Where, where+":")
 			if !placed || probe.field != "" &&
 				!strings.Contains(notYet.What, "field "+probe.field+" whose contract isn't built") {
-				test.Fatalf("want a NotYet at %s naming field %q, got %v", where, probe.field, err)
+				test.Fatalf("want a NotYet at %s naming field %q, got %v", where, probe.field, lowerSourceAsError)
 			}
 		})
 	}
@@ -209,13 +217,13 @@ func TestUnbuiltFieldContractIsTheFieldsAlone(test *testing.T) {
 	for _, shape := range unbuiltFieldShapes {
 		test.Run(shape.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(
+			program, lowerSourceAsError := lowerSourceAs(
 				test,
 				unbuiltFieldSource(shape.declared, "size: 7", "console.log(String(view.size));"),
 				".ts",
 			)
-			if err != nil {
-				test.Fatal(err)
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			for _, contract := range program.ViewContracts {
 				if contract.Name != "Nd" {

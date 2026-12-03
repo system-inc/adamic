@@ -27,8 +27,16 @@ func init() {
 func compilerInputs(sha string) buildcache.Inputs {
 	adapter := sha256.Sum256([]byte(loweringAdapter))
 	return buildcache.Inputs{
-		Name:      "admission-compiler",
-		Flags:     []string{sha, fmt.Sprintf("adapter=%x", adapter), "-trimpath", "-buildvcs=false", "GOFLAGS=" + compilerGoFlags(), "CGO_ENABLED=" + os.Getenv("CGO_ENABLED"), "GOEXPERIMENT=" + os.Getenv("GOEXPERIMENT")},
+		Name: "admission-compiler",
+		Flags: []string{
+			sha,
+			fmt.Sprintf("adapter=%x", adapter),
+			"-trimpath",
+			"-buildvcs=false",
+			"GOFLAGS=" + compilerGoFlags(),
+			"CGO_ENABLED=" + os.Getenv("CGO_ENABLED"),
+			"GOEXPERIMENT=" + os.Getenv("GOEXPERIMENT"),
+		},
 		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
 	}
 }
@@ -47,25 +55,39 @@ func compilerGoFlags() string {
 }
 
 func cachedCompiler(root, scratch, sha, name string) (string, error) {
-	directory, err := buildcache.Get(compilerInputs(sha), func(product string) error {
+	directory, getError := buildcache.Get(compilerInputs(sha), func(product string) error {
 		return buildCompiler(root, scratch, sha, name, product)
 	})
-	if err != nil {
-		return "", err
+	if getError != nil {
+		return "", getError
 	}
 	return filepath.Join(directory, "adamic"), nil
 }
 
 func buildCompiler(root, scratch, sha, name, product string) error {
-	tree, cleanup, err := layRevision(root, scratch, sha, name)
-	if err != nil {
-		return err
+	tree, cleanup, layRevisionError := layRevision(root, scratch, sha, name)
+	if layRevisionError != nil {
+		return layRevisionError
 	}
 	defer cleanup()
-	if err := os.WriteFile(filepath.Join(tree, "cmd", "adamic", "admission_adapter.go"), []byte(loweringAdapter), 0600); err != nil {
-		return err
+	if writeError := os.WriteFile(
+		filepath.Join(tree, "cmd", "adamic", "admission_adapter.go"),
+		[]byte(loweringAdapter),
+		0600,
+	); writeError != nil {
+		return writeError
 	}
-	built := execute(tree, 5*time.Minute, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(product, "adamic"), "./cmd/adamic")
+	built := execute(
+		tree,
+		5*time.Minute,
+		"go",
+		"build",
+		"-trimpath",
+		"-buildvcs=false",
+		"-o",
+		filepath.Join(product, "adamic"),
+		"./cmd/adamic",
+	)
 	if built.Exit != 0 || built.Error != "" {
 		return fmt.Errorf("build %s: %s %s", sha, built.Error, built.Stderr)
 	}
@@ -75,8 +97,15 @@ func buildCompiler(root, scratch, sha, name, product string) error {
 // jsonTypesInputs keys sha's oracle/json_types.go built, as compilerInputs keys its compiler.
 func jsonTypesInputs(sha string) buildcache.Inputs {
 	return buildcache.Inputs{
-		Name:      "admission-json-types",
-		Flags:     []string{sha, "-trimpath", "-buildvcs=false", "GOFLAGS=" + compilerGoFlags(), "CGO_ENABLED=" + os.Getenv("CGO_ENABLED"), "GOEXPERIMENT=" + os.Getenv("GOEXPERIMENT")},
+		Name: "admission-json-types",
+		Flags: []string{
+			sha,
+			"-trimpath",
+			"-buildvcs=false",
+			"GOFLAGS=" + compilerGoFlags(),
+			"CGO_ENABLED=" + os.Getenv("CGO_ENABLED"),
+			"GOEXPERIMENT=" + os.Getenv("GOEXPERIMENT"),
+		},
 		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
 	}
 }
@@ -85,20 +114,30 @@ func jsonTypesInputs(sha string) buildcache.Inputs {
 // beside it, so go.work's modules are all there: the tool the oracle's own tests build ahead (internal/oracle's
 // jsonTypes) and hand node.mjs as ADAMIC_JSON_TYPES.
 func cachedJSONTypes(root, scratch, sha string) (string, error) {
-	directory, err := buildcache.Get(jsonTypesInputs(sha), func(product string) error {
-		tree, cleanup, err := layRevision(root, scratch, sha, "json-types-build")
-		if err != nil {
-			return err
+	directory, getError := buildcache.Get(jsonTypesInputs(sha), func(product string) error {
+		tree, cleanup, layRevisionError := layRevision(root, scratch, sha, "json-types-build")
+		if layRevisionError != nil {
+			return layRevisionError
 		}
 		defer cleanup()
-		built := execute(tree, 5*time.Minute, "go", "build", "-trimpath", "-buildvcs=false", "-o", filepath.Join(product, "json-types"), "./oracle/json_types.go")
+		built := execute(
+			tree,
+			5*time.Minute,
+			"go",
+			"build",
+			"-trimpath",
+			"-buildvcs=false",
+			"-o",
+			filepath.Join(product, "json-types"),
+			"./oracle/json_types.go",
+		)
 		if built.Exit != 0 || built.Error != "" {
 			return fmt.Errorf("build %s's JSON types tool: %s %s", sha, built.Error, built.Stderr)
 		}
 		return nil
 	})
-	if err != nil {
-		return "", err
+	if getError != nil {
+		return "", getError
 	}
 	return filepath.Join(directory, "json-types"), nil
 }
@@ -107,8 +146,8 @@ func cachedJSONTypes(root, scratch, sha string) (string, error) {
 // the tree and what removes it.
 func layRevision(root, scratch, sha, name string) (string, func(), error) {
 	tree := filepath.Join(scratch, name)
-	if _, err := git(root, "worktree", "add", "--detach", tree, sha); err != nil {
-		return "", nil, err
+	if _, gitError := git(root, "worktree", "add", "--detach", tree, sha); gitError != nil {
+		return "", nil, gitError
 	}
 	var undo []func()
 	cleanup := func() {
@@ -121,25 +160,30 @@ func layRevision(root, scratch, sha, name string) (string, func(), error) {
 	// invoking repository's own submodule checkout, which reuses its objects without cloning the checker's history,
 	// or else the box's mirrors, which is where a Loom door job's are, since its lay kit lays the submodules as plain
 	// files with no repository of their own (#t7b148j, J-b54e1fs).
-	cohereSHA, err := git(root, "rev-parse", sha+":cohere")
-	if err == nil {
+	cohereSHA, gitError := git(root, "rev-parse", sha+":cohere")
+	if gitError == nil {
 		cohereRoot := filepath.Join(root, "cohere")
 		cohereTree := filepath.Join(tree, "cohere")
-		undoCohere, err := checkoutPinned("cohere", cohereSHA, cohereRoot, cohereTree)
-		if err != nil {
+		undoCohere, checkoutPinnedError := checkoutPinned("cohere", cohereSHA, cohereRoot, cohereTree)
+		if checkoutPinnedError != nil {
 			cleanup()
-			return "", nil, err
+			return "", nil, checkoutPinnedError
 		}
 		undo = append(undo, undoCohere)
-		typescriptSHA, err := git(cohereTree, "rev-parse", "HEAD:TypeScript")
-		if err != nil {
+		typescriptSHA, gitError := git(cohereTree, "rev-parse", "HEAD:TypeScript")
+		if gitError != nil {
 			cleanup()
-			return "", nil, err
+			return "", nil, gitError
 		}
-		undoTypeScript, err := checkoutPinned("TypeScript", typescriptSHA, filepath.Join(cohereRoot, "TypeScript"), filepath.Join(cohereTree, "TypeScript"))
-		if err != nil {
+		undoTypeScript, checkoutPinnedError := checkoutPinned(
+			"TypeScript",
+			typescriptSHA,
+			filepath.Join(cohereRoot, "TypeScript"),
+			filepath.Join(cohereTree, "TypeScript"),
+		)
+		if checkoutPinnedError != nil {
 			cleanup()
-			return "", nil, err
+			return "", nil, checkoutPinnedError
 		}
 		undo = append(undo, undoTypeScript)
 	}
@@ -153,8 +197,8 @@ func submoduleMirrors() []string {
 	if listed, set := os.LookupEnv("ADAMIC_ADMISSION_MIRRORS"); set {
 		return filepath.SplitList(listed)
 	}
-	home, err := os.UserHomeDir()
-	if err != nil {
+	home, homeDirectoryError := os.UserHomeDir()
+	if homeDirectoryError != nil {
 		return nil
 	}
 	return []string{filepath.Join(home, "scratch", "system_loom", "modules"), filepath.Join(home, "loom-mirrors")}
@@ -171,10 +215,10 @@ func checkoutPinned(name, sha, own, target string) (func(), error) {
 // checkoutPinnedFrom is checkoutPinned with the mirrors' directories given, so a test needs no environment.
 func checkoutPinnedFrom(name, sha, own, target string, mirrors []string) (func(), error) {
 	var looked []string
-	if _, err := os.Stat(filepath.Join(own, ".git")); err == nil {
-		if _, err := git(own, "cat-file", "-e", sha+"^{commit}"); err == nil {
-			if _, err := git(own, "worktree", "add", "--detach", target, sha); err != nil {
-				return nil, err
+	if _, statError := os.Stat(filepath.Join(own, ".git")); statError == nil {
+		if _, gitError := git(own, "cat-file", "-e", sha+"^{commit}"); gitError == nil {
+			if _, gitError := git(own, "worktree", "add", "--detach", target, sha); gitError != nil {
+				return nil, gitError
 			}
 			return func() { git(own, "worktree", "remove", "--force", target) }, nil
 		}
@@ -184,31 +228,39 @@ func checkoutPinnedFrom(name, sha, own, target string, mirrors []string) (func()
 	}
 	for _, directory := range mirrors {
 		mirror := filepath.Join(directory, name+".git")
-		if _, err := os.Stat(mirror); err != nil {
+		if _, statError := os.Stat(mirror); statError != nil {
 			looked = append(looked, mirror+" (absent)")
 			continue
 		}
-		if _, err := git(mirror, "cat-file", "-e", sha+"^{commit}"); err != nil {
+		if _, gitError := git(mirror, "cat-file", "-e", sha+"^{commit}"); gitError != nil {
 			looked = append(looked, mirror+" (lacks it)")
 			continue
 		}
-		if err := os.RemoveAll(target); err != nil {
-			return nil, err
+		if removeError := os.RemoveAll(target); removeError != nil {
+			return nil, removeError
 		}
 		// A mirror can hold the pin's commit and still not check it out: Home's shallow
 		// ~/scratch/system_loom/modules/TypeScript.git clones empty (J-dmtb95y, "reference is not a tree"),
 		// where ~/loom-mirrors/TypeScript.git holds it whole (J-v0705h4). So a mirror that fails is one
 		// more place looked, with why, and the next is tried.
-		_, err := git(filepath.Dir(target), "clone", "--quiet", "--shared", "--no-checkout", mirror, target)
-		if err == nil {
-			_, err = git(target, "checkout", "--quiet", "--detach", sha)
+		_, gitError := git(filepath.Dir(target), "clone", "--quiet", "--shared", "--no-checkout", mirror, target)
+		if gitError == nil {
+			_, gitError = git(target, "checkout", "--quiet", "--detach", sha)
 		}
-		if err != nil {
+		if gitError != nil {
 			os.RemoveAll(target)
-			looked = append(looked, mirror+" (holds it, but didn't check it out: "+strings.TrimSpace(strings.SplitN(err.Error(), "\n", 2)[0])+")")
+			looked = append(looked, mirror+
+				" (holds it, but didn't check it out: "+
+				strings.TrimSpace(strings.SplitN(gitError.Error(), "\n", 2)[0])+
+				")")
 			continue
 		}
 		return func() { os.RemoveAll(target) }, nil
 	}
-	return nil, fmt.Errorf("admission delta: %s at %s is in no repository this box holds (looked in %s); lay it from a mirror, or set ADAMIC_ADMISSION_MIRRORS", name, sha, strings.Join(looked, ", "))
+	return nil, fmt.Errorf(
+		"admission delta: %s at %s is in no repository this box holds (looked in %s); lay it from a mirror, or set ADAMIC_ADMISSION_MIRRORS",
+		name,
+		sha,
+		strings.Join(looked, ", "),
+	)
 }

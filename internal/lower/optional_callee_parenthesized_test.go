@@ -67,27 +67,31 @@ func TestParenthesizedOptionalCalleeStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(test, probe.source, ".ts")
-			if err != nil {
+			program, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError != nil {
 				var refused *Refused
 				var pending *NotYet
-				if !errors.As(err, &refused) && !errors.As(err, &pending) {
-					test.Fatalf("want a stop, refused or NotYet, got %v", err)
+				if !errors.As(lowerSourceAsError, &refused) && !errors.As(lowerSourceAsError, &pending) {
+					test.Fatalf("want a stop, refused or NotYet, got %v", lowerSourceAsError)
 				}
 				return
 			}
 			directory := test.TempDir()
 			binary := filepath.Join(directory, "native")
-			if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-				test.Fatal(err)
+			if buildError := native.Build(
+				native.C(program),
+				binary,
+				native_runtime.Options{Sanitize: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
-			runner, err := filepath.Abs("../../oracle/node.mjs")
-			if err != nil {
-				test.Fatal(err)
+			runner, absolutePathError := filepath.Abs("../../oracle/node.mjs")
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			generated := filepath.Join(directory, "generated.mjs")
-			if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 			for _, command := range []*exec.Cmd{
 				exec.Command(binary),
@@ -97,10 +101,10 @@ func TestParenthesizedOptionalCalleeStops(test *testing.T) {
 				var out, errs bytes.Buffer
 				command.Stdout, command.Stderr = &out, &errs
 				code := 0
-				if err := command.Run(); err != nil {
+				if runError := command.Run(); runError != nil {
 					var exit *exec.ExitError
-					if !errors.As(err, &exit) {
-						test.Fatal(err)
+					if !errors.As(runError, &exit) {
+						test.Fatal(runError)
 					}
 					code = exit.ExitCode()
 				}

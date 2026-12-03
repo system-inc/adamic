@@ -31,16 +31,16 @@ func writeTree(test *testing.T, root string, files map[string]string) {
 	for name, content := range files {
 		target := filepath.Join(root, filepath.FromSlash(name))
 		if strings.HasSuffix(name, "/") {
-			if err := os.MkdirAll(target, 0o755); err != nil {
-				test.Fatal(err)
+			if createDirectoryError := os.MkdirAll(target, 0o755); createDirectoryError != nil {
+				test.Fatal(createDirectoryError)
 			}
 			continue
 		}
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			test.Fatal(err)
+		if createDirectoryError := os.MkdirAll(filepath.Dir(target), 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(target, []byte(content), 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(target, []byte(content), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 }
@@ -120,9 +120,9 @@ func TestGitmodulesParseReadsGitsGrammar(test *testing.T) {
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			got, err := Parse([]byte(testCase.content))
-			if err != nil {
-				test.Fatalf("Parse: %v\n%s", err, testCase.content)
+			got, parseError := Parse([]byte(testCase.content))
+			if parseError != nil {
+				test.Fatalf("Parse: %v\n%s", parseError, testCase.content)
 			}
 			for index := range testCase.want {
 				testCase.want[index].Declared = FileName
@@ -156,12 +156,12 @@ func TestGitmodulesParseRefusesWhatNoGitmodulesHolds(test *testing.T) {
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			got, err := Parse([]byte(testCase.content))
-			if err == nil {
+			got, parseError := Parse([]byte(testCase.content))
+			if parseError == nil {
 				test.Fatalf("Parse reads %+v, want a refusal saying %q, of\n%s", got, testCase.says, testCase.content)
 			}
-			if !strings.Contains(err.Error(), testCase.says) {
-				test.Fatalf("Parse refuses with %q, want it to say %q", err, testCase.says)
+			if !strings.Contains(parseError.Error(), testCase.says) {
+				test.Fatalf("Parse refuses with %q, want it to say %q", parseError, testCase.says)
 			}
 		})
 	}
@@ -179,13 +179,13 @@ func TestSubmodulePathFindsTypeScriptBeforeTheMove(test *testing.T) {
 		"cohere/.gitmodules": cohereTodayGitmodules,
 		"cohere/TypeScript/": "",
 	})
-	if _, err := os.Stat(filepath.Join(root, ".git")); !errors.Is(err, fs.ErrNotExist) {
-		test.Fatalf("the tree holds a .git (%v), so it proves nothing about a runner's source", err)
+	if _, statError := os.Stat(filepath.Join(root, ".git")); !errors.Is(statError, fs.ErrNotExist) {
+		test.Fatalf("the tree holds a .git (%v), so it proves nothing about a runner's source", statError)
 	}
 	for name, want := range map[string]string{"cohere": "cohere", "TypeScript": "cohere/TypeScript"} {
-		got, err := Path(root, name)
-		if err != nil {
-			test.Fatalf("Path(%q): %v", name, err)
+		got, pathError := Path(root, name)
+		if pathError != nil {
+			test.Fatalf("Path(%q): %v", name, pathError)
 		}
 		if got != want {
 			test.Errorf("Path(%q) is %q, want %q", name, got, want)
@@ -212,17 +212,17 @@ func TestSubmodulePathFindsTypeScriptAfterTheMove(test *testing.T) {
 		"libraries/go/go-types":  "cohere/libraries/go/go-types",
 		"_submodules/TypeScript": "cohere/libraries/typescript/_submodules/TypeScript",
 	} {
-		got, err := Path(root, name)
-		if err != nil {
-			test.Fatalf("Path(%q): %v", name, err)
+		got, pathError := Path(root, name)
+		if pathError != nil {
+			test.Fatalf("Path(%q): %v", name, pathError)
 		}
 		if got != want {
 			test.Errorf("Path(%q) is %q, want %q", name, got, want)
 		}
 	}
-	submodules, err := Read(root)
-	if err != nil {
-		test.Fatal(err)
+	submodules, readError := Read(root)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	want := []Submodule{
 		{
@@ -272,8 +272,8 @@ func TestSubmodulePathRefusesAnAbsentName(test *testing.T) {
 		"cohere/.gitmodules": cohereTodayGitmodules,
 	})
 	for _, name := range []string{"typescript", "TypeScript-shim", "go-types"} {
-		got, err := Path(root, name)
-		if err == nil {
+		got, pathError := Path(root, name)
+		if pathError == nil {
 			test.Fatalf("Path(%q) is %q, want a refusal", name, got)
 		}
 		for _, says := range []string{
@@ -281,13 +281,13 @@ func TestSubmodulePathRefusesAnAbsentName(test *testing.T) {
 			`"cohere" at cohere (.gitmodules)`,
 			`"TypeScript" at cohere/TypeScript (cohere/.gitmodules)`,
 		} {
-			if !strings.Contains(err.Error(), says) {
-				test.Errorf("Path(%q) refuses with %q, which doesn't say %s", name, err, says)
+			if !strings.Contains(pathError.Error(), says) {
+				test.Errorf("Path(%q) refuses with %q, which doesn't say %s", name, pathError, says)
 			}
 		}
 	}
-	if _, err := Path(test.TempDir(), "TypeScript"); !errors.Is(err, fs.ErrNotExist) {
-		test.Errorf("Path in a tree with no .gitmodules says %v, want a missing file", err)
+	if _, pathError := Path(test.TempDir(), "TypeScript"); !errors.Is(pathError, fs.ErrNotExist) {
+		test.Errorf("Path in a tree with no .gitmodules says %v, want a missing file", pathError)
 	}
 }
 
@@ -325,13 +325,13 @@ func TestSubmodulePathRefusesANameTwiceAtOneDepth(test *testing.T) {
 			"at other/vendor/shared (other/.gitmodules, depth 1)",
 		}},
 	} {
-		got, err := Path(testCase.root, testCase.name)
-		if err == nil {
+		got, pathError := Path(testCase.root, testCase.name)
+		if pathError == nil {
 			test.Fatalf("Path(%q) is %q, want a refusal", testCase.name, got)
 		}
 		for _, says := range testCase.says {
-			if !strings.Contains(err.Error(), says) {
-				test.Errorf("Path(%q) refuses with %q, which doesn't say %s", testCase.name, err, says)
+			if !strings.Contains(pathError.Error(), says) {
+				test.Errorf("Path(%q) refuses with %q, which doesn't say %s", testCase.name, pathError, says)
 			}
 		}
 	}
@@ -348,8 +348,8 @@ func TestSubmodulePathRefusesANameAtTwoDepths(test *testing.T) {
 		"cohere/.gitmodules":            cohereTodayGitmodules,
 		"cohere/TypeScript/.gitmodules": "[submodule \"TypeScript\"]\n\tpath = _submodules/TypeScript\n\turl = https://github.com/microsoft/TypeScript.git\n",
 	})
-	got, err := Path(root, "TypeScript")
-	if err == nil {
+	got, pathError := Path(root, "TypeScript")
+	if pathError == nil {
 		test.Fatalf("a name at two depths answers %q, want a refusal", got)
 	}
 	for _, says := range []string{
@@ -357,8 +357,8 @@ func TestSubmodulePathRefusesANameAtTwoDepths(test *testing.T) {
 		"at cohere/TypeScript (cohere/.gitmodules, depth 1)",
 		"at cohere/TypeScript/_submodules/TypeScript (cohere/TypeScript/.gitmodules, depth 2)",
 	} {
-		if !strings.Contains(err.Error(), says) {
-			test.Errorf("Path(%q) refuses with %q, which doesn't say %s", "TypeScript", err, says)
+		if !strings.Contains(pathError.Error(), says) {
+			test.Errorf("Path(%q) refuses with %q, which doesn't say %s", "TypeScript", pathError, says)
 		}
 	}
 }
@@ -373,13 +373,13 @@ func TestSubmodulesReadRefusesANestedPathThatClimbsOut(test *testing.T) {
 		".gitmodules":        adamicGitmodules,
 		"cohere/.gitmodules": "[submodule \"TypeScript\"]\n\tpath = ../TypeScript\n\turl = https://github.com/system-inc/TypeScript.git\n",
 	})
-	got, err := Read(root)
-	if err == nil {
+	got, readError := Read(root)
+	if readError == nil {
 		test.Fatalf("Read reads %+v, want a refusal", got)
 	}
 	for _, says := range []string{filepath.Join(root, "cohere", ".gitmodules"), "climbs out"} {
-		if !strings.Contains(err.Error(), says) {
-			test.Errorf("Read refuses with %q, which doesn't say %s", err, says)
+		if !strings.Contains(readError.Error(), says) {
+			test.Errorf("Read refuses with %q, which doesn't say %s", readError, says)
 		}
 	}
 }

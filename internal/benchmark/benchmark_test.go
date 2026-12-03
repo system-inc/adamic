@@ -28,12 +28,12 @@ func TestPeakIsTheProgramsOwn(test *testing.T) {
 			"the reaper is built and run on Linux only, where exec carries the starting process's peak into the program",
 		)
 	}
-	if _, err := exec.LookPath("clang"); err != nil {
+	if _, lookPathError := exec.LookPath("clang"); lookPathError != nil {
 		test.Skip("no clang on PATH to build internal/benchmark/reaper/reaper.c")
 	}
-	built, err := BuildReaper(test.TempDir())
-	if err != nil {
-		test.Fatal(err)
+	built, buildReaperError := BuildReaper(test.TempDir())
+	if buildReaperError != nil {
+		test.Fatal(buildReaperError)
 	}
 	held := make([]byte, 256<<20)
 	for index := 0; index < len(held); index += 4096 {
@@ -77,9 +77,9 @@ func TestPeakIsTheProgramsOwn(test *testing.T) {
 // reads as numbers.
 func TestReapedReadsTheReapersLine(test *testing.T) {
 	test.Parallel()
-	user, system, peak, err := reaped("1250000 30000 2048\n")
-	if err != nil || user != 1250*time.Millisecond || system != 30*time.Millisecond || peak != 2048*1024 {
-		test.Fatalf("read user %s, system %s, peak %d, %v; want 1.25s, 30ms and 2 MiB", user, system, peak, err)
+	user, system, peak, reapedError := reaped("1250000 30000 2048\n")
+	if reapedError != nil || user != 1250*time.Millisecond || system != 30*time.Millisecond || peak != 2048*1024 {
+		test.Fatalf("read user %s, system %s, peak %d, %v; want 1.25s, 30ms and 2 MiB", user, system, peak, reapedError)
 	}
 	for _, malformed := range []string{
 		"",
@@ -89,7 +89,7 @@ func TestReapedReadsTheReapersLine(test *testing.T) {
 		"1250000 30000 -1\n",
 		"1 2 3 4\n",
 	} {
-		if _, _, _, err := reaped(malformed); err == nil {
+		if _, _, _, reapedError := reaped(malformed); reapedError == nil {
 			test.Errorf("%q read without an error", malformed)
 		}
 	}
@@ -126,8 +126,8 @@ func TestALargeOutputIsKeptAsItsDigest(test *testing.T) {
 func TestARunReadsItsInputOnStandardInput(test *testing.T) {
 	test.Parallel()
 	input := filepath.Join(test.TempDir(), "input.txt")
-	if err := os.WriteFile(input, []byte(">ONE Homo sapiens alu\nGGCCGGGCGCGG\n"), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(input, []byte(">ONE Homo sapiens alu\nGGCCGGGCGCGG\n"), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	result := Run("", []string{"/bin/cat"}, input, 20*time.Second, Environment())
 	if result.Failure != "" || result.Stdout != ">ONE Homo sapiens alu\nGGCCGGGCGCGG\n" {

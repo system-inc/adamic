@@ -79,7 +79,10 @@ func (h *rangeHelper) finish(name string, body []ir.Statement, returns ir.Type) 
 	for _, local := range h.parameters {
 		h.l.result.Locals[local].Function = function
 	}
-	h.l.result.Functions = append(h.l.result.Functions, ir.Function{Name: name, Parameters: h.parameters, Returns: returns, Body: body})
+	h.l.result.Functions = append(
+		h.l.result.Functions,
+		ir.Function{Name: name, Parameters: h.parameters, Returns: returns, Body: body},
+	)
 	return ir.Call{Function: function, Arguments: h.arguments, Returns: returns}
 }
 
@@ -100,19 +103,30 @@ func (l *lowering) rangeFieldRead(node *ast.Node, object ir.Expression, name str
 // helper of its own: the array arm reads the side record through the NodeArray allocation's unset check, as
 // nodeArrayProperty does, and objectRead builds the object arm from the receiver narrowed to an object. node is
 // where the read is, which each arm's checks name.
-func (l *lowering) rangeFieldDispatch(node *ast.Node, object ir.Expression, name string, declared *checker.Type, objectRead func(plain ir.Expression) (ir.Expression, error)) (ir.Expression, error) {
+func (l *lowering) rangeFieldDispatch(
+	node *ast.Node,
+	object ir.Expression,
+	name string,
+	declared *checker.Type,
+	objectRead func(plain ir.Expression) (ir.Expression, error),
+) (ir.Expression, error) {
 	h := l.rangeHelper([]ir.Expression{object})
 	held := h.read(0)
 	message := l.rangeNarrowMessage(node)
 	array := ir.Narrow{Value: held, To: ir.Array, Checked: true, Message: message}
-	arrayArm, err := l.unsetSpecialization(node, ir.DynamicProperty{Object: ir.Box{Value: array}, Name: name}, declared, "field '"+name+"', factory 'NodeArray allocation'")
-	if err != nil {
-		return nil, err
+	arrayArm, unsetSpecializationError := l.unsetSpecialization(
+		node,
+		ir.DynamicProperty{Object: ir.Box{Value: array}, Name: name},
+		declared,
+		"field '"+name+"', factory 'NodeArray allocation'",
+	)
+	if unsetSpecializationError != nil {
+		return nil, unsetSpecializationError
 	}
 	plain := ir.Narrow{Value: held, To: ir.Object, Checked: true, Message: message}
-	objectArm, err := objectRead(plain)
-	if err != nil {
-		return nil, err
+	objectArm, objectReadError := objectRead(plain)
+	if objectReadError != nil {
+		return nil, objectReadError
 	}
 	// A use that observes an unset field (a template, typeof, String(), a comparison with undefined, an untyped
 	// save: unsetObserved) gets the side record's read as the tagged union itself, with no check, as every caller
@@ -124,16 +138,25 @@ func (l *lowering) rangeFieldDispatch(node *ast.Node, object ir.Expression, name
 		objectArm = fit(objectArm, ir.Union)
 	}
 	// An optional slot gives unsetSpecialization's arm number | undefined where the field's own read is number.
-	if arrayArm.Type() != objectArm.Type() && arrayArm.Type().IsMaybe() && arrayArm.Type().Present() == objectArm.Type() {
+	if arrayArm.Type() != objectArm.Type() &&
+		arrayArm.Type().IsMaybe() &&
+		arrayArm.Type().Present() == objectArm.Type() {
 		objectArm = fit(objectArm, arrayArm.Type())
 	}
-	if objectArm.Type() != arrayArm.Type() && objectArm.Type().IsMaybe() && objectArm.Type().Present() == arrayArm.Type() {
+	if objectArm.Type() != arrayArm.Type() &&
+		objectArm.Type().IsMaybe() &&
+		objectArm.Type().Present() == arrayArm.Type() {
 		arrayArm = fit(arrayArm, objectArm.Type())
 	}
 	if arrayArm.Type() != objectArm.Type() {
 		return nil, l.notYet(node, "a field read through a range type whose array and object arms are held differently")
 	}
-	result := ir.Conditional{Condition: ir.ArrayIsArray{Value: held}, WhenTrue: arrayArm, WhenNot: objectArm, Of: arrayArm.Type()}
+	result := ir.Conditional{
+		Condition: ir.ArrayIsArray{Value: held},
+		WhenTrue:  arrayArm,
+		WhenNot:   objectArm,
+		Of:        arrayArm.Type(),
+	}
 	return h.finish("range_field_read", []ir.Statement{ir.Return{Value: result}}, result.Type()), nil
 }
 
@@ -144,14 +167,14 @@ func (l *lowering) rangeFieldDispatch(node *ast.Node, object ir.Expression, name
 // today, with no class, since the record has no class's layout; the object arm is fieldStore's write, as an
 // object-held receiver's is. Only a scalar field is written here.
 func (l *lowering) rangeFieldWrite(target, valueNode *ast.Node, object ir.Expression) ([]ir.Statement, error) {
-	value, err := l.expression(valueNode)
-	if err != nil {
-		return nil, err
+	value, expressionError := l.expression(valueNode)
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	field := l.checker.GetSymbolAtLocation(target.Name())
-	value, of, declared, err := l.fieldWriteValue(target, field, value)
-	if err != nil {
-		return nil, err
+	value, of, declared, fieldWriteValueError := l.fieldWriteValue(target, field, value)
+	if fieldWriteValueError != nil {
+		return nil, fieldWriteValueError
 	}
 	if of != ir.Number {
 		return nil, l.notYet(target, "a write through a range type to a field that isn't a number")
@@ -165,7 +188,11 @@ func (l *lowering) rangeFieldWrite(target, valueNode *ast.Node, object ir.Expres
 	arrayStore.Object = ir.Narrow{Value: held, To: ir.Array, Checked: true, Message: message}
 	arrayStore.Class = 0
 	objectStore.Object = ir.Narrow{Value: held, To: ir.Object, Checked: true, Message: message}
-	body := []ir.Statement{ir.If{Condition: ir.ArrayIsArray{Value: held}, Then: []ir.Statement{arrayStore}, Else: []ir.Statement{objectStore}}}
+	body := []ir.Statement{ir.If{
+		Condition: ir.ArrayIsArray{Value: held},
+		Then:      []ir.Statement{arrayStore},
+		Else:      []ir.Statement{objectStore},
+	}}
 	return []ir.Statement{ir.Evaluate{Value: h.finish("range_field_write", body, 0)}}, nil
 }
 
@@ -193,21 +220,29 @@ func (l *lowering) rangeDestructure(pattern *ast.Node, destructured *checker.Typ
 		if field != "pos" && field != "end" {
 			return nil, l.notYet(binding, "destructuring field "+field+" of a range type held as a union")
 		}
-		property, err := l.destructuredField(binding, destructured, field)
-		if err != nil {
-			return nil, err
+		property, destructuredFieldError := l.destructuredField(binding, destructured, field)
+		if destructuredFieldError != nil {
+			return nil, destructuredFieldError
 		}
 		fieldType := l.checker.GetTypeOfSymbol(property)
-		local, err := l.declareLocal(binding.Name())
-		if err != nil {
-			return nil, err
+		local, declareLocalError := l.declareLocal(binding.Name())
+		if declareLocalError != nil {
+			return nil, declareLocalError
 		}
 		stored := l.result.Locals[local].Type
 		if element, known := l.representation(fieldType); !known || element != stored || stored != ir.Number {
 			return nil, l.notYet(binding, "a destructured name held otherwise than its field")
 		}
-		value, err := l.rangeFieldDispatch(binding, ir.Read{Local: held, Of: ir.Union}, field, fieldType, func(plain ir.Expression) (ir.Expression, error) {
-			read := ir.Property{Object: plain, Name: field, Of: stored, Absent: property.Flags&ast.SymbolFlagsOptional != 0}
+		value, rangeFieldDispatchError := l.rangeFieldDispatch(binding, ir.Read{
+			Local: held,
+			Of:    ir.Union,
+		}, field, fieldType, func(plain ir.Expression) (ir.Expression, error) {
+			read := ir.Property{
+				Object: plain,
+				Name:   field,
+				Of:     stored,
+				Absent: property.Flags&ast.SymbolFlagsOptional != 0,
+			}
 			read.View = sourceExpression(binding) + " (field " + field + ")"
 			read.ViewReceiverTypeID = l.viewFieldReceiverTypeID(nil, destructured)
 			read.ViewTypeID = l.viewTypeID(fieldType)
@@ -216,8 +251,8 @@ func (l *lowering) rangeDestructure(pattern *ast.Node, destructured *checker.Typ
 			read.ViewAllowed = l.viewLiterals(fieldType)
 			return read, nil
 		})
-		if err != nil {
-			return nil, err
+		if rangeFieldDispatchError != nil {
+			return nil, rangeFieldDispatchError
 		}
 		statements = append(statements, l.initializeLocal(local, value)...)
 	}

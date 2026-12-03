@@ -34,8 +34,15 @@ func (g *generator) protocolNames(def *definition, nodes []*node, accessors map[
 		if child.Kind != "ObjCMethodDecl" || child.Implicit || !child.Instance || accessors[child.Name] {
 			continue
 		}
-		_, out, _, _, reason, err := g.callable(child, naming.InstanceMethod, def.node.Name, def.declaration.SwiftName, g.propertyNames(def, map[string]bool{}), nil)
-		if err != nil || reason != "" {
+		_, out, _, _, reason, callableError := g.callable(
+			child,
+			naming.InstanceMethod,
+			def.node.Name,
+			def.declaration.SwiftName,
+			g.propertyNames(def, map[string]bool{}),
+			nil,
+		)
+		if callableError != nil || reason != "" {
 			continue
 		}
 		labels := out.Name
@@ -142,16 +149,23 @@ func (g *generator) emitProtocolMethod(owner *definition, n *node, name string) 
 		m.comments = append(m.comments, "// Skipped "+original+": "+reason+".")
 		return "", nil
 	}
-	optional, err := g.protocolOptional(owner.node, n)
-	if err != nil {
-		return "", err
+	optional, protocolOptionalError := g.protocolOptional(owner.node, n)
+	if protocolOptionalError != nil {
+		return "", protocolOptionalError
 	}
 	if !n.Instance {
 		return skip("protocol class messages need a concrete class")
 	}
-	d, out, natives, result, reason, err := g.callable(n, naming.InstanceMethod, owner.node.Name, owner.declaration.SwiftName, g.propertyNames(owner, map[string]bool{}), nil)
-	if err != nil {
-		return "", err
+	d, out, natives, result, reason, callableError := g.callable(
+		n,
+		naming.InstanceMethod,
+		owner.node.Name,
+		owner.declaration.SwiftName,
+		g.propertyNames(owner, map[string]bool{}),
+		nil,
+	)
+	if callableError != nil {
+		return "", callableError
 	}
 	if reason != "" {
 		return skip(reason)
@@ -187,21 +201,36 @@ func (g *generator) emitProtocolMethod(owner *definition, n *node, name string) 
 	tags := []string{}
 	if !optional {
 		returns := " -> " + result.tag
-		if result.c == "id" && (has(n, "NSReturnsRetainedAttr") || retainedFamily(n.Name) && !has(n, "NSReturnsNotRetainedAttr")) {
+		if result.c == "id" &&
+			(has(n, "NSReturnsRetainedAttr") || retainedFamily(n.Name) && !has(n, "NSReturnsNotRetainedAttr")) {
 			returns = " -> new " + result.tag
 		}
 		tags = append(tags, "method "+n.Name+strings.Join(sources, "")+returns)
-		g.checks = append(g.checks, checkCall{owner: owner, selector: n.Name, instance: true, parameters: natives, result: result})
+		g.checks = append(
+			g.checks,
+			checkCall{owner: owner, selector: n.Name, instance: true, parameters: natives, result: result},
+		)
 	}
 	if cannot == "" {
 		tags = append(tags, "implement "+n.Name+strings.Join(sources, "")+" -> "+result.tag)
-		g.implements = append(g.implements, implementCheck{owner: owner, selector: n.Name, parameters: natives, result: result})
+		g.implements = append(
+			g.implements,
+			implementCheck{owner: owner, selector: n.Name, parameters: natives, result: result},
+		)
 	}
 	mark := ""
 	if optional {
 		mark = "?"
 	}
-	return doc(original, tags, "\t\t") + "\t\t" + name + mark + "(" + strings.Join(written, ", ") + "): " + result.adamic + ";\n", nil
+	return doc(original, tags, "\t\t") +
+		"\t\t" +
+		name +
+		mark +
+		"(" +
+		strings.Join(written, ", ") +
+		"): " +
+		result.adamic +
+		";\n", nil
 }
 
 // emitImplementChecks writes, for each protocol with an implement tag, a class conforming to it
@@ -220,20 +249,33 @@ func (g *generator) emitImplementChecks(text *strings.Builder) {
 	if len(protocols) == 0 {
 		return
 	}
-	text.WriteString("\n#pragma clang diagnostic push\n#pragma clang diagnostic ignored \"-Wprotocol\"\n#pragma clang diagnostic ignored \"-Wobjc-protocol-property-synthesis\"\n#pragma clang diagnostic ignored \"-Wobjc-property-implementation\"\n")
+	text.WriteString(
+		"\n#pragma clang diagnostic push\n#pragma clang diagnostic ignored \"-Wprotocol\"\n#pragma clang diagnostic ignored \"-Wobjc-protocol-property-synthesis\"\n#pragma clang diagnostic ignored \"-Wobjc-property-implementation\"\n",
+	)
 	for index, protocol := range protocols {
 		checks := byProtocol[protocol]
 		sort.Slice(checks, func(i, j int) bool { return checks[i].selector < checks[j].selector })
 		methods := strings.Builder{}
 		// A root class of its own: what it inherits is nobody's business here.
-		fmt.Fprintf(&methods, "__attribute__((objc_root_class))\n@interface AdamicImplementCheck%d <%s>\n@end\n@implementation AdamicImplementCheck%d\n", index, protocol, index)
+		fmt.Fprintf(
+			&methods,
+			"__attribute__((objc_root_class))\n@interface AdamicImplementCheck%d <%s>\n@end\n@implementation AdamicImplementCheck%d\n",
+			index,
+			protocol,
+			index,
+		)
 		for _, check := range checks {
 			pieces := strings.Split(check.selector, ":")
 			declaration := check.selector
 			if len(check.parameters) > 0 {
 				parts := []string{}
 				for position, native := range check.parameters {
-					parts = append(parts, fmt.Sprintf("%s:(%s)argument%d", pieces[position], implementType(text, check.selector, native), position))
+					parts = append(parts, fmt.Sprintf(
+						"%s:(%s)argument%d",
+						pieces[position],
+						implementType(text, check.selector, native),
+						position,
+					))
 				}
 				declaration = strings.Join(parts, " ")
 			}

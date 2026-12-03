@@ -66,7 +66,7 @@ func TestFunctionExpandoRefused(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				want := "main" +
 					extension +
 					":2:1: Adamic 0.1 refuses an expando: adding " +
@@ -81,8 +81,8 @@ func TestFunctionExpandoRefused(test *testing.T) {
 					probe.property +
 					" in a namespace (adamic/no-expando)"
 				var refused *Refused
-				if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-					test.Fatalf("got %v, want a refusal ending %q", err, want)
+				if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+					test.Fatalf("got %v, want a refusal ending %q", lowerSourceAsError, want)
 				}
 			})
 		}
@@ -133,10 +133,10 @@ func TestFunctionExpandoBypassesStayRefused(test *testing.T) {
 					"inherited library member name read as an own field",
 				},
 			} {
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				var refused *Refused
-				if !errors.As(err, &refused) || !strings.Contains(refused.What, probe.want) {
-					test.Fatalf("got %v, want the existing refusal saying %q", err, probe.want)
+				if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(refused.What, probe.want) {
+					test.Fatalf("got %v, want the existing refusal saying %q", lowerSourceAsError, probe.want)
 				}
 			}
 		})

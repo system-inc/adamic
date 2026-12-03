@@ -68,12 +68,12 @@ console.log(animals.put(new Cat()));
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(row.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, genericMethodAnimals+row.source, extension)
-				if err == nil {
+				_, lowerSourceAsError := lowerSourceAs(test, genericMethodAnimals+row.source, extension)
+				if lowerSourceAsError == nil {
 					test.Fatal("lowered, but a Dog method is handed a Cat through this view")
 				}
-				if !strings.Contains(err.Error(), row.want) {
-					test.Fatalf("got %q, want %q", err, row.want)
+				if !strings.Contains(lowerSourceAsError.Error(), row.want) {
+					test.Fatalf("got %q, want %q", lowerSourceAsError, row.want)
 				}
 			})
 		}
@@ -99,8 +99,12 @@ console.log(h.handle(new Dog()));
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(row.name+extension, func(test *testing.T) {
 				test.Parallel()
-				if _, err := lowerSourceAs(test, genericMethodAnimals+row.source, extension); err != nil {
-					test.Fatal(err)
+				if _, lowerSourceAsError := lowerSourceAs(
+					test,
+					genericMethodAnimals+row.source,
+					extension,
+				); lowerSourceAsError != nil {
+					test.Fatal(lowerSourceAsError)
 				}
 			})
 		}
@@ -124,15 +128,15 @@ watcher.close();
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(row.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, row.source, extension)
-				if err == nil {
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
+				if lowerSourceAsError == nil {
 					test.Fatal("lowered, but the host is handed a parameter wider than its own")
 				}
 				if want := "a function taking number seen as one taking string | number"; !strings.Contains(
-					err.Error(),
+					lowerSourceAsError.Error(),
 					want,
 				) {
-					test.Fatalf("got %q, want %q", err, want)
+					test.Fatalf("got %q, want %q", lowerSourceAsError, want)
 				}
 			})
 		}

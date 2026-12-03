@@ -356,25 +356,29 @@ var graphRegionOfOnePeak = regexp.MustCompile(`peak (\d+)`)
 func TestGraphRegionOfOne(test *testing.T) {
 	test.Parallel()
 	sanitized := filepath.Join(test.TempDir(), "sanitized")
-	if err := native.Build(graphRegionOfOneHarness, sanitized, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(
+		graphRegionOfOneHarness,
+		sanitized,
+		native_runtime.Options{Sanitize: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	counted := filepath.Join(test.TempDir(), "counted")
-	if err := native.Build(
+	if buildError := native.Build(
 		graphRegionOfOneHarness,
 		counted,
 		native_runtime.Options{Sanitize: true, Count: true},
-	); err != nil {
-		test.Fatal(err)
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	run := func(binary, mode, loops string) leakcheck.Run {
 		command := exec.Command(binary, mode, loops)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1")
 		var stdout, stderr strings.Builder
 		command.Stdout, command.Stderr = &stdout, &stderr
-		err := command.Run()
+		runError := command.Run()
 		exit := 0
-		if err != nil {
+		if runError != nil {
 			exit = -1
 			if command.ProcessState != nil {
 				exit = command.ProcessState.ExitCode()
@@ -440,9 +444,9 @@ func TestGraphRegionOfOne(test *testing.T) {
 			if result.ExitCode != 0 || match == nil {
 				test.Fatalf("%s %d: exit %d\n%s%s", mode, loops, result.ExitCode, result.Stdout, result.Stderr)
 			}
-			value, err := strconv.Atoi(string(match[1]))
-			if err != nil {
-				test.Fatal(err)
+			value, parseError := strconv.Atoi(string(match[1]))
+			if parseError != nil {
+				test.Fatal(parseError)
 			}
 			return value
 		}
@@ -496,9 +500,9 @@ func TestGraphRegionOfOne(test *testing.T) {
 			if result.ExitCode != 0 || match == nil {
 				test.Fatalf("loops %s: exit %d\n%s", loops, result.ExitCode, result.Stderr)
 			}
-			value, err := strconv.Atoi(string(match[1]))
-			if err != nil {
-				test.Fatal(err)
+			value, parseError := strconv.Atoi(string(match[1]))
+			if parseError != nil {
+				test.Fatal(parseError)
 			}
 			return value
 		}
@@ -552,23 +556,23 @@ int main(int count, char **arguments) {
 func TestGraphRegionProgramEdge(test *testing.T) {
 	test.Parallel()
 	binary := filepath.Join(test.TempDir(), "program")
-	if err := native.Build(
+	if buildError := native.Build(
 		graphRegionProgramHarness,
 		binary,
 		native_runtime.Options{Sanitize: true, Count: true, ProgramRegion: true},
-	); err != nil {
-		test.Fatal(err)
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	for _, mode := range []string{"cycle", "late"} {
 		command := exec.Command(binary, mode)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
 		var stdout, stderr strings.Builder
 		command.Stdout, command.Stderr = &stdout, &stderr
-		err := command.Run()
+		runError := command.Run()
 		switch mode {
 		case "cycle":
-			if err != nil {
-				test.Fatalf("cycle: %v\n%s%s", err, stdout.String(), stderr.String())
+			if runError != nil {
+				test.Fatalf("cycle: %v\n%s%s", runError, stdout.String(), stderr.String())
 			}
 			// The counts line is stderr's last; stdout is read apart from it.
 			if report := leakcheck.Unbalanced(
@@ -577,10 +581,10 @@ func TestGraphRegionProgramEdge(test *testing.T) {
 				test.Fatalf("cycle: %s\n%s", report, stderr.String())
 			}
 		case "late":
-			if err == nil || !strings.Contains(stderr.String(), "heap-use-after-free") {
+			if runError == nil || !strings.Contains(stderr.String(), "heap-use-after-free") {
 				test.Fatalf(
 					"a copy released after the Program region's end isn't reported: %v\n%s",
-					err,
+					runError,
 					stderr.String(),
 				)
 			}

@@ -56,7 +56,13 @@ func TSGoC(program *ir.Program) (string, error) {
 				}
 				arguments = append(arguments, emitter.localName(parameter))
 			}
-			runtimeName := map[string]string{"tsgoProgram": "program", "tsgoQuery": "query", "tsgoRelease": "release", "tsgoTypeParts": "type_parts", "tsgoInspect": "inspect"}[name]
+			runtimeName := map[string]string{
+				"tsgoProgram":   "program",
+				"tsgoQuery":     "query",
+				"tsgoRelease":   "release",
+				"tsgoTypeParts": "type_parts",
+				"tsgoInspect":   "inspect",
+			}[name]
 			if inRegion {
 				if name != "tsgoQuery" {
 					return "", fmt.Errorf("native: unexpected region version of %s", name)
@@ -81,58 +87,72 @@ func BuildTSGo(source, output, archive string, options native_runtime.Options) e
 	return buildTSGo(source, output, archive, options, false)
 }
 
-// buildTSGo compiles main.c to main.o and then links it, as linkOne does. oneCall has a build off macOS compile and link
-// it in one clang call instead, as it did before the split (#2r9xhqs), only so
+// buildTSGo compiles main.c to main.o and then links it, as linkOne does. oneCall has a build off macOS compile and
+// link it in one clang call instead, as it did before the split (#2r9xhqs), only so
 // TestACompiledThenLinkedCheckerIsTheOneCallChecker can hold the split's binary to the one call's bytes.
 func buildTSGo(source, output, archive string, options native_runtime.Options, oneCall bool) error {
-	archive, err := checkerArchivePath(archive)
-	if err != nil {
-		return err
+	archive, checkerArchivePathError := checkerArchivePath(archive)
+	if checkerArchivePathError != nil {
+		return checkerArchivePathError
 	}
-	jobserver, err := native_runtime.DefaultJobserver()
-	if err != nil {
-		return err
+	jobserver, defaultJobserverError := native_runtime.DefaultJobserver()
+	if defaultJobserverError != nil {
+		return defaultJobserverError
 	}
-	directory, err := os.MkdirTemp("", "adamic-tsgo-")
-	if err != nil {
-		return err
+	directory, temporaryDirectoryError := os.MkdirTemp("", "adamic-tsgo-")
+	if temporaryDirectoryError != nil {
+		return temporaryDirectoryError
 	}
 	defer os.RemoveAll(directory)
-	if err := os.WriteFile(filepath.Join(directory, "main.c"), []byte(source), 0o644); err != nil {
-		return err
+	if writeError := os.WriteFile(filepath.Join(directory, "main.c"), []byte(source), 0o644); writeError != nil {
+		return writeError
 	}
-	library, err := tsgoRuntimeLibrary(source, options)
-	if err != nil {
-		return err
+	library, tsgoRuntimeLibraryError := tsgoRuntimeLibrary(source, options)
+	if tsgoRuntimeLibraryError != nil {
+		return tsgoRuntimeLibraryError
 	}
 	// Relative input names keep sanitizer metadata and linker debug maps placeless.
-	if err := os.Symlink(filepath.Dir(library), filepath.Join(directory, "runtime")); err != nil {
-		return err
+	if symlinkError := os.Symlink(filepath.Dir(library), filepath.Join(directory, "runtime")); symlinkError != nil {
+		return symlinkError
 	}
-	if err := os.Symlink(archive, filepath.Join(directory, checkerArchive)); err != nil {
-		return err
+	if symlinkError := os.Symlink(archive, filepath.Join(directory, checkerArchive)); symlinkError != nil {
+		return symlinkError
 	}
-	output, err = filepath.Abs(output)
-	if err != nil {
-		return err
+	output, absolutePathError := filepath.Abs(output)
+	if absolutePathError != nil {
+		return absolutePathError
 	}
-	flags := append(append(tsgoFlags(source, options), native_runtime.PrefixMaps(directory, "/adamic-build")...), native_runtime.PrefixMaps(filepath.Dir(library), "/adamic-runtime")...)
+	flags := append(
+		append(tsgoFlags(source, options), native_runtime.PrefixMaps(directory, "/adamic-build")...),
+		native_runtime.PrefixMaps(filepath.Dir(library), "/adamic-runtime")...,
+	)
 	flags = append(flags, "-I", "runtime")
 	// main.c is compiled first and linked as main.o, for linkOne's reasons: on macOS so the debug map names it main.o
 	// alone, and elsewhere so the compile is a step of its own, the binary the one call's bytes.
 	program := "main.c"
 	if native_runtime.DarwinBuild() || !oneCall {
-		compile := native_runtime.ClangIn(directory, native_runtime.CompilerName(options), append(compileOnlyFlags(flags), "-c", program, "-o", "main.o")...)
+		compile := native_runtime.ClangIn(
+			directory,
+			native_runtime.CompilerName(options),
+			append(compileOnlyFlags(flags), "-c", program, "-o", "main.o")...,
+		)
 		var combined []byte
 		var compiling time.Duration
-		if err := jobserver.Hold(func() error {
-			return native_runtime.Timed(&compiling, func() (err error) { combined, err = compile.CombinedOutput(); return err })
-		}); err != nil {
-			return fmt.Errorf("native: clang with checker archive failed: %w\n%s", err, combined)
+		if holdError := jobserver.Hold(func() error {
+			return native_runtime.Timed(
+				&compiling,
+				func() (err error) { combined, err = compile.CombinedOutput(); return err },
+			)
+		}); holdError != nil {
+			return fmt.Errorf("native: clang with checker archive failed: %w\n%s", holdError, combined)
 		}
 		native_runtime.BuildLog("cCompile", "main.c", "", "off", compiling)
-		if err := os.Chtimes(filepath.Join(directory, "main.o"), time.Unix(0, 0), time.Unix(0, 0)); err != nil {
-			return err
+		if changeTimesError := os.Chtimes(
+			filepath.Join(directory, "main.o"),
+			time.Unix(0, 0),
+			time.Unix(0, 0),
+		); changeTimesError != nil {
+			return changeTimesError
 		}
 		program = "main.o"
 	}
@@ -142,10 +162,13 @@ func buildTSGo(source, output, archive string, options native_runtime.Options, o
 	command := native_runtime.ClangIn(directory, native_runtime.CompilerName(options), arguments...)
 	var combined []byte
 	var building time.Duration
-	if err := jobserver.Hold(func() error {
-		return native_runtime.Timed(&building, func() (err error) { combined, err = command.CombinedOutput(); return err })
-	}); err != nil {
-		return fmt.Errorf("native: clang with checker archive failed: %w\n%s", err, combined)
+	if holdError := jobserver.Hold(func() error {
+		return native_runtime.Timed(
+			&building,
+			func() (err error) { combined, err = command.CombinedOutput(); return err },
+		)
+	}); holdError != nil {
+		return fmt.Errorf("native: clang with checker archive failed: %w\n%s", holdError, combined)
 	}
 	// As linkOne's: a link alone is a cLink, and one call that compiles and links is a cBuild.
 	kind := "cBuild"
@@ -164,12 +187,12 @@ const checkerArchive = "checker.a"
 // checkerArchivePath is archive, a path from the working directory, as the absolute path a link to it in a build
 // directory needs; only that link ever holds it.
 func checkerArchivePath(archive string) (string, error) {
-	archive, err := filepath.Abs(archive)
-	if err != nil {
-		return "", err
+	archive, absolutePathError := filepath.Abs(archive)
+	if absolutePathError != nil {
+		return "", absolutePathError
 	}
-	if _, err := os.Stat(archive); err != nil {
-		return "", fmt.Errorf("native: checker archive: %w", err)
+	if _, statError := os.Stat(archive); statError != nil {
+		return "", fmt.Errorf("native: checker archive: %w", statError)
 	}
 	return archive, nil
 }
@@ -184,8 +207,8 @@ func tsgoFlags(source string, options native_runtime.Options) []string {
 // The checker bridge has its own runtime key: its ABI header and ADAMIC_TSGO
 // change the objects, while the selected Go archive changes only the final link.
 func tsgoRuntimeLibrary(source string, options native_runtime.Options) (string, error) {
-	if err := native_runtime.ValidateOptions(options); err != nil {
-		return "", err
+	if validateOptionsError := native_runtime.ValidateOptions(options); validateOptionsError != nil {
+		return "", validateOptionsError
 	}
 	return splitTSGoRuntime(source, options)
 }

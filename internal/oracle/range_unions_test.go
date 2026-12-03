@@ -25,9 +25,9 @@ import (
 func TestRangeUnionsAgreeWithNode(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/range_unions"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -76,8 +76,8 @@ func TestRangeUnionsStopWhereNotServed(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), probe.name+".a")
-			if err := os.WriteFile(path, []byte(probe.source), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(probe.source), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 			if probe.runs {
 				if truth := onNode(test, path); truth.exitCode != 0 {
@@ -89,10 +89,10 @@ func TestRangeUnionsStopWhereNotServed(test *testing.T) {
 					)
 				}
 			}
-			_, err := lowered(test, path)
+			_, loweredError := lowered(test, path)
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(err.Error(), probe.stops) {
-				test.Fatalf("want it NotYet naming %q, got %v", probe.stops, err)
+			if !errors.As(loweredError, &notYet) || !strings.Contains(loweredError.Error(), probe.stops) {
+				test.Fatalf("want it NotYet naming %q, got %v", probe.stops, loweredError)
 			}
 		})
 	}

@@ -129,20 +129,22 @@ func TestSpreadRecordsTheGettersItMayRun(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			if probe.refusedInA != "" {
-				_, err := lowerSourceAs(test, probe.source, ".a")
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".a")
 				var refused *Refused
-				if !errors.As(err, &refused) || refused.What != probe.refusedInA || refused.Fix != probe.fixInA {
+				if !errors.As(lowerSourceAsError, &refused) ||
+					refused.What != probe.refusedInA ||
+					refused.Fix != probe.fixInA {
 					test.Fatalf(
 						"as .a, want the spread refused with %q; %q, got %v",
 						probe.refusedInA,
 						probe.fixInA,
-						err,
+						lowerSourceAsError,
 					)
 				}
 			}
-			program, err := lowerSourceAs(test, probe.source, probe.extension)
-			if err != nil {
-				test.Fatalf("want it lowered, got %v", err)
+			program, lowerSourceAsError := lowerSourceAs(test, probe.source, probe.extension)
+			if lowerSourceAsError != nil {
+				test.Fatalf("want it lowered, got %v", lowerSourceAsError)
 			}
 			spreads := spreadGettersOf(program)
 			if len(spreads) != 1 {

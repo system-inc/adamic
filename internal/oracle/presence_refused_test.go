@@ -23,21 +23,21 @@ func init() {
 func TestInUnionNarrowingIsRefused(test *testing.T) {
 	test.Parallel()
 	path := "internal/oracle/testdata/presence_refused/in_union_narrowing.a"
-	absolute, err := filepath.Abs(filepath.Join(repository, path))
-	if err != nil {
-		test.Fatal(err)
+	absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	if truth := onNode(test, absolute); truth.exitCode != 0 || len(truth.stderr) != 0 {
 		test.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
 	}
-	_, err = lowered(test, absolute)
+	_, loweredError := lowered(test, absolute)
 	var refused *lower.Refused
-	if !errors.As(err, &refused) {
-		test.Fatalf("want a refusal, got %v", err)
+	if !errors.As(loweredError, &refused) {
+		test.Fatalf("want a refusal, got %v", loweredError)
 	}
-	expected, err := os.ReadFile(strings.TrimSuffix(absolute, ".a") + ".refused")
-	if err != nil {
-		test.Fatal(err)
+	expected, readError := os.ReadFile(strings.TrimSuffix(absolute, ".a") + ".refused")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	got := strings.ReplaceAll(refused.Error(), strings.TrimSuffix(absolute, path), "")
 	if got != strings.TrimSpace(string(expected)) {
@@ -49,24 +49,26 @@ func TestInUnionNarrowingIsRefused(test *testing.T) {
 func TestAbsentOptionalOwnFieldWriteRefusalPin(test *testing.T) {
 	test.Parallel()
 	path := "internal/oracle/testdata/presence_refused/optional_field_write.a"
-	absolute, err := filepath.Abs(filepath.Join(repository, path))
-	if err != nil {
-		test.Fatal(err)
+	absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	_, err = lowered(test, absolute)
+	_, loweredError := lowered(test, absolute)
 	const reason = "writing a possibly absent optional own field"
 	const location = "optional_field_write.a:9:"
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(err.Error(), reason) || !strings.Contains(notYet.Where, location) {
-		test.Fatalf("want located refusal %q at %s: %v", reason, location, err)
+	if !errors.As(loweredError, &notYet) ||
+		!strings.Contains(loweredError.Error(), reason) ||
+		!strings.Contains(notYet.Where, location) {
+		test.Fatalf("want located refusal %q at %s: %v", reason, location, loweredError)
 	}
-	expected, readErr := os.ReadFile(strings.TrimSuffix(absolute, ".a") + ".refused")
-	if readErr != nil {
-		test.Fatal(readErr)
+	expected, readError := os.ReadFile(strings.TrimSuffix(absolute, ".a") + ".refused")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	got := strings.ReplaceAll(err.Error(), strings.TrimSuffix(absolute, path), "")
+	got := strings.ReplaceAll(loweredError.Error(), strings.TrimSuffix(absolute, path), "")
 	if got != strings.TrimSpace(string(expected)) {
 		test.Fatalf("diagnostic: got %q, want %q", got, strings.TrimSpace(string(expected)))
 	}
-	test.Logf("%v", err)
+	test.Logf("%v", loweredError)
 }

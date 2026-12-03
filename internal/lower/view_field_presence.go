@@ -41,14 +41,23 @@ func (l *lowering) viewFieldPresence(node *ast.Node, defined bool) (ir.Expressio
 	if operand == nil {
 		return nil, false, nil
 	}
-	value, err := l.expression(operand)
-	if err != nil {
-		return nil, true, err
+	value, expressionError := l.expression(operand)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	if value.Type() != ir.Object {
-		return nil, true, l.notYet(node, "a presence test of a field through a view whose value isn't held as an object")
+		return nil, true, l.notYet(
+			node,
+			"a presence test of a field through a view whose value isn't held as an object",
+		)
 	}
-	return ir.Property{Object: value, Name: l.fieldName(node.AsPropertyAccessExpression().Name()), Of: ir.Boolean, MethodTruthiness: !defined, SlotDefined: defined}, true, nil
+	return ir.Property{
+		Object:           value,
+		Name:             l.fieldName(node.AsPropertyAccessExpression().Name()),
+		Of:               ir.Boolean,
+		MethodTruthiness: !defined,
+		SlotDefined:      defined,
+	}, true, nil
 }
 
 // viewFieldPresenceOperand is the cast's operand when viewFieldPresence takes node, a truthiness test unless
@@ -65,8 +74,8 @@ func (l *lowering) viewFieldPresenceOperand(node *ast.Node, defined bool) *ast.N
 	if cast.Kind != ast.KindAsExpression || !l.presenceFieldDeclared(node) {
 		return nil
 	}
-	proof, err := l.castProof(cast)
-	if err != nil || !proof.untagged && !proof.overlap && !proof.structuralView {
+	proof, castProofError := l.castProof(cast)
+	if castProofError != nil || !proof.untagged && !proof.overlap && !proof.structuralView {
 		// A cast that stops keeps its own words, which lowering the cast as a value gives.
 		return nil
 	}
@@ -82,12 +91,19 @@ func (l *lowering) viewFieldPresenceOperand(node *ast.Node, defined bool) *ast.N
 // accessor or a library's field isn't the test's to answer.
 func (l *lowering) presenceFieldDeclared(node *ast.Node) bool {
 	symbol := l.checker.GetSymbolAtLocation(node.AsPropertyAccessExpression().Name())
-	if symbol == nil || len(symbol.Declarations) == 0 || symbol.Flags&ast.SymbolFlagsOptional != 0 || accessorSymbol(symbol) || l.accessorNames[symbol.Name] {
+	if symbol == nil ||
+		len(symbol.Declarations) == 0 ||
+		symbol.Flags&ast.SymbolFlagsOptional != 0 ||
+		accessorSymbol(symbol) ||
+		l.accessorNames[symbol.Name] {
 		return false
 	}
 	for _, declaration := range symbol.Declarations {
 		file := ast.GetSourceFileOfNode(declaration)
-		if declaration.Kind != ast.KindPropertySignature && declaration.Kind != ast.KindPropertyDeclaration || load.IsLibrary(file) || load.IsNodeLibrary(file) || load.IsPrelude(file) {
+		if declaration.Kind != ast.KindPropertySignature && declaration.Kind != ast.KindPropertyDeclaration ||
+			load.IsLibrary(file) ||
+			load.IsNodeLibrary(file) ||
+			load.IsPrelude(file) {
 			return false
 		}
 	}
@@ -110,7 +126,10 @@ func (l *lowering) presenceAnsweredOwn(source *checker.Type, name string) bool {
 		if !l.plainViewObject(member) || !l.programDeclared(member) {
 			return false
 		}
-		if property := l.checker.GetPropertyOfType(member, name); property != nil && (property.Flags&ast.SymbolFlagsMethod != 0 || accessorSymbol(property)) {
+		if property := l.checker.GetPropertyOfType(
+			member,
+			name,
+		); property != nil && (property.Flags&ast.SymbolFlagsMethod != 0 || accessorSymbol(property)) {
 			return false
 		}
 	}
@@ -147,9 +166,9 @@ func (l *lowering) viewFieldDefined(node *ast.Node) (ir.Expression, bool, error)
 	if !undefinedIdentifier(other) {
 		return nil, false, nil
 	}
-	present, handled, err := l.viewFieldPresence(read, true)
-	if !handled || err != nil {
-		return nil, handled, err
+	present, handled, viewFieldPresenceError := l.viewFieldPresence(read, true)
+	if !handled || viewFieldPresenceError != nil {
+		return nil, handled, viewFieldPresenceError
 	}
 	if operator == ast.KindEqualsEqualsEqualsToken {
 		return ir.Unary{Operator: ir.Not, Operand: present}, true, nil

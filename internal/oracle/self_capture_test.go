@@ -22,13 +22,13 @@ import (
 // total's zero storage and print 1; declaring a switch binding's cell again stops switch_case.
 func TestSelfCaptureAgrees(test *testing.T) {
 	test.Parallel()
-	directory, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/self_capture"))
-	if err != nil {
-		test.Fatal(err)
+	directory, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/self_capture"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	entries, err := os.ReadDir(directory)
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(directory)
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -44,9 +44,9 @@ func TestSelfCaptureAgrees(test *testing.T) {
 			if truth.exitCode != 0 || len(truth.stderr) != 0 || len(truth.stdout) == 0 {
 				test.Fatalf("Node: %+v", truth)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			sanitized, _ := nativelyUncached(test, program)
 			for _, got := range []run{sanitized, onJavaScriptBackend(test, program)} {
@@ -86,17 +86,17 @@ console.log(early());
 func TestSelfCaptureVarStops(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "var.ts")
-	if err := os.WriteFile(path, []byte(selfCaptureVar), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(selfCaptureVar), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	if truth := onNode(test, path); truth.exitCode != 0 || string(truth.stdout) != "NaN\n" {
 		test.Fatalf("Node: %+v", truth)
 	}
-	_, err := lowered(test, path)
+	_, loweredError := lowered(test, path)
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) ||
+	if !errors.As(loweredError, &notYet) ||
 		notYet.What != "a function value that captures the variable its own initializer declares" {
-		test.Fatalf("want the var stopped at its declaration, got %v", err)
+		test.Fatalf("want the var stopped at its declaration, got %v", loweredError)
 	}
 }
 
@@ -120,16 +120,16 @@ console.log(early());
 func TestSelfCaptureDeadZoneIsNodes(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "uncaught.ts")
-	if err := os.WriteFile(path, []byte(selfCaptureUncaught), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(selfCaptureUncaught), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	truth := onNode(test, path)
 	if truth.exitCode == 0 || !strings.Contains(string(truth.stderr), "Cannot access 'counter' before initialization") {
 		test.Fatalf("Node: %+v", truth)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	sanitized, _ := nativelyUncached(test, program)
 	for _, got := range []run{sanitized, onJavaScriptBackend(test, program)} {

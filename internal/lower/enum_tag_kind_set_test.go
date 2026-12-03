@@ -83,11 +83,11 @@ func TestKindSetDotAKeepsPredicateVerifierRefusals(test *testing.T) {
 		test.Run(p.name, func(test *testing.T) {
 			test.Parallel()
 			source := kindSetTypes + "function isAB(n:N):n is A|B { " + p.body + " }\n" + kindSetShow + kindSetValues
-			_, err := lowerSourceAs(test, source, ".a")
+			_, lowerSourceAsError := lowerSourceAs(test, source, ".a")
 			var refused *Refused
 			want := "a type predicate whose return is not proven (" + p.refused + ")"
-			if !errors.As(err, &refused) || refused.What != want {
-				test.Fatalf(".a verifier: want %q, got %v", want, err)
+			if !errors.As(lowerSourceAsError, &refused) || refused.What != want {
+				test.Fatalf(".a verifier: want %q, got %v", want, lowerSourceAsError)
 			}
 		})
 	}
@@ -135,10 +135,11 @@ func TestKindSetNullableGuardsKeepMembershipBoundary(test *testing.T) {
 				"function show(n:N|undefined):string { if(isAB(n)) { if(n.kind===K.A) return n.a; return String(n.b); } if(!n) return 'missing'; return String(n.c); }\n" +
 				kindSetValues +
 				"console.log(show(undefined));\n"
-			_, err := lowerSourceAs(test, source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 			var stop *NotYet
-			if !errors.As(err, &stop) || stop.What != "checked predicate membership over an open tag domain" {
-				test.Fatalf("nullable membership boundary: %v", err)
+			if !errors.As(lowerSourceAsError, &stop) ||
+				stop.What != "checked predicate membership over an open tag domain" {
+				test.Fatalf("nullable membership boundary: %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -166,11 +167,11 @@ func TestKindSetConstArrowKeepsBothBoundaries(test *testing.T) {
 				}
 				return
 			}
-			_, err := lowerSourceAs(test, falseSource, extension)
+			_, lowerSourceAsError := lowerSourceAs(test, falseSource, extension)
 			var stop *NotYet
-			if !errors.As(err, &stop) ||
+			if !errors.As(lowerSourceAsError, &stop) ||
 				!strings.Contains(stop.What, "a call through a predicate value whose false answer isn't checked") {
-				test.Fatalf("arrow false-side boundary: %v", err)
+				test.Fatalf("arrow false-side boundary: %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -258,12 +259,12 @@ func TestKindSetPredicateFallbacksKeepFamilyOne(test *testing.T) {
 			case "extra_disjunct", "call", "written_alias", "alias_other_read", "nonliteral_case", "true_default", "two_fields", "duplicate_case", "duplicate_case_true_first", "not_equal":
 				return
 			}
-			if _, err := lowerSourceAs(
+			if _, lowerSourceAsError := lowerSourceAs(
 				test,
 				source,
 				".a",
-			); err == nil || !strings.Contains(err.Error(), kindPredicateRefusal) {
-				test.Fatalf("kind-set fallback %s: want family 1, got %v", p.name, err)
+			); lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), kindPredicateRefusal) {
+				test.Fatalf("kind-set fallback %s: want family 1, got %v", p.name, lowerSourceAsError)
 			}
 		})
 	}
@@ -300,12 +301,13 @@ func TestKindSetFalseSideKeepsPartialTag(test *testing.T) {
 	if !l.enumTagRefinementProven(read, declared) {
 		test.Fatal("kind-set partial tag was dropped from the false side")
 	}
-	if _, err := lowerSourceAs(
+	if _, lowerSourceAsError := lowerSourceAs(
 		test,
 		source,
 		".ts",
-	); err != nil && !strings.Contains(err.Error(), "membership over an open tag domain") {
-		test.Fatalf("partial-tag fail-closed stop: %v", err)
+	); lowerSourceAsError != nil &&
+		!strings.Contains(lowerSourceAsError.Error(), "membership over an open tag domain") {
+		test.Fatalf("partial-tag fail-closed stop: %v", lowerSourceAsError)
 	}
 }
 
@@ -330,9 +332,9 @@ const ya:YA={kind:Kind.A,a:3}; console.log(show(ya));
 	); observed.code != 0 || string(observed.stdout) != "3number\n" {
 		test.Fatalf("lying Node twin: %+v", observed)
 	}
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatalf("kind-set checked lie: %v", err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("kind-set checked lie: %v", lowerSourceAsError)
 	}
 	brandedStopsProgram(test, program, "adamic: panic: field read failed: s.a is not a string")
 }
@@ -369,10 +371,10 @@ func TestKindSetClosedSourcesFitEveryKind(test *testing.T) {
 				// .a stops earlier at the predicate under rulings.md:142, so the fit is judged in .ts: a source that
 				// doesn't fit leaves the refinement to the swing's checked view (enumTagSwingSites), and its
 				// agreement is enumTagSwingRows' "TestKindSetClosedSourcesFitEveryKind/one_does_not_fit".
-				if _, sites, err := lowerSourceSwung(test, source); len(sites) == 0 {
+				if _, sites, lowerSourceSwungError := lowerSourceSwung(test, source); len(sites) == 0 {
 					test.Fatalf(
 						"kind-set all-kinds fit: a closed source with only its first kind fitting narrowed with no swing (%v)",
-						err,
+						lowerSourceSwungError,
 					)
 				}
 				return
@@ -423,9 +425,9 @@ interface D { readonly kind: K.D; readonly d: string }
 			if observed.code != 0 || string(observed.stdout) != "true\nundefined\n" {
 				test.Fatalf("equal-value Node: %+v", observed)
 			}
-			program, err := lowerSourceAs(test, source, ".ts")
-			if err != nil {
-				test.Fatalf("equal-value checked read no longer lowers: %v", err)
+			program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatalf("equal-value checked read no longer lowers: %v", lowerSourceAsError)
 			}
 			wantError := "adamic: panic: field read failed: n.d is not initialized; expected string, found missing\n"
 			generated := writeAgreementSource(test, "generated.mjs", javascript.JavaScript(program))
@@ -483,11 +485,11 @@ console.log(show(body)); console.log(show(a));
 			// .a stops earlier at the predicate under rulings.md:142, so the fit is judged in .ts: a source fitting
 			// neither member leaves the refinement to the swing's checked view (enumTagSwingSites), and each row's
 			// agreement is enumTagSwingRows' "TestKindSetUnionClaimFitsEverySource/<row>".
-			if _, sites, err := lowerSourceSwung(test, source); len(sites) == 0 {
+			if _, sites, lowerSourceSwungError := lowerSourceSwung(test, source); len(sites) == 0 {
 				test.Fatalf(
 					"kind-set union claim %s: a source fitting neither claimed member narrowed with no swing (%v)",
 					p.name,
-					err,
+					lowerSourceSwungError,
 				)
 			}
 		})

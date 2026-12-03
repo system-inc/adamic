@@ -53,17 +53,17 @@ console.log(filled(new Merged()));
 		test.Fatal("no caller reaches Merged's region version, so this probe can't see the construction hazard")
 	}
 	binary := filepath.Join(test.TempDir(), "native")
-	if err := native.Build(code, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	command := exec.Command(binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
 	var out, errs bytes.Buffer
 	command.Stdout, command.Stderr = &out, &errs
-	if err := command.Run(); err != nil {
+	if runError := command.Run(); runError != nil {
 		var exit *exec.ExitError
-		if !errors.As(err, &exit) {
-			test.Fatal(err)
+		if !errors.As(runError, &exit) {
+			test.Fatal(runError)
 		}
 	}
 	const want = "11\na\nx:a,f\n"

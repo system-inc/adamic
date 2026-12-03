@@ -101,9 +101,9 @@ func TestWeakSetFreedKeyLeavesNoEntry(test *testing.T) {
 // the build fails here with an undeclared identifier (#hcgy751, as J-am7p7q7's counted build did).
 func TestWeakSetCrossesInitializerChunks(test *testing.T) {
 	test.Parallel()
-	source, err := os.ReadFile(filepath.Join("..", "oracle", "testdata", "weak_set.a"))
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile(filepath.Join("..", "oracle", "testdata", "weak_set.a"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	code := weakSetC(test, string(source))
 	if !regexp.MustCompile(`static void adamic_initialize_chunk\w*\([^)]*adamic_weak_map \* \*`).MatchString(code) {
@@ -121,16 +121,16 @@ func TestWeakSetCrossesInitializerChunks(test *testing.T) {
 func weakSetC(test *testing.T, source string) string {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "main.a")
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	checked, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	checked, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.LowerWithOptions(context.Background(), checked, lower.Options{})
-	if err != nil {
-		test.Fatal(err)
+	program, lowerWithOptionsError := lower.LowerWithOptions(context.Background(), checked, lower.Options{})
+	if lowerWithOptionsError != nil {
+		test.Fatal(lowerWithOptionsError)
 	}
 	return native.C(program)
 }
@@ -139,16 +139,16 @@ func weakSetC(test *testing.T, source string) string {
 func weakSetRun(test *testing.T, code string, options native_runtime.Options) leakcheck.Run {
 	test.Helper()
 	binary := filepath.Join(test.TempDir(), "program")
-	if err := native.Build(code, binary, options); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(code, binary, options); buildError != nil {
+		test.Fatal(buildError)
 	}
 	command := exec.Command(binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1")
 	var stdout, stderr strings.Builder
 	command.Stdout, command.Stderr = &stdout, &stderr
-	err := command.Run()
+	runError := command.Run()
 	exit := 0
-	if err != nil {
+	if runError != nil {
 		exit = -1
 		if command.ProcessState != nil {
 			exit = command.ProcessState.ExitCode()

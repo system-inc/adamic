@@ -53,7 +53,15 @@ func (l *lowering) noPrimitiveFits(proven *checker.Type) bool {
 	if !l.onlyObjects(proven, 0) {
 		return false
 	}
-	for _, primitive := range []*checker.Type{l.checker.GetStringType(), l.checker.GetNumberType(), l.checker.GetBooleanType(), l.checker.GetBigIntType(), l.checker.GetESSymbolType(), l.checker.GetNullType(), l.checker.GetUndefinedType()} {
+	for _, primitive := range []*checker.Type{
+		l.checker.GetStringType(),
+		l.checker.GetNumberType(),
+		l.checker.GetBooleanType(),
+		l.checker.GetBigIntType(),
+		l.checker.GetESSymbolType(),
+		l.checker.GetNullType(),
+		l.checker.GetUndefinedType(),
+	} {
 		if l.checker.IsTypeAssignableTo(primitive, proven) {
 			return false
 		}
@@ -89,26 +97,28 @@ func (l *lowering) iterated(node *ast.Node) (ir.Expression, ir.Type, error) {
 	// declared iterator type (#qk8rztp, Compiler's risk 2). Collecting steps it to its end, which is
 	// right only for a consumer that reads every value: an array literal's spread (object.go) is one,
 	// and so are new Map (newMapFromGenerator) and new Set, which take every value a generator gives.
-	if function, isGenerator, err := l.generatorCallee(node); err != nil {
-		return nil, 0, err
+	if function, isGenerator, generatorCalleeError := l.generatorCallee(node); generatorCalleeError != nil {
+		return nil, 0, generatorCalleeError
 	} else if isGenerator {
 		return l.collectGenerator(node, function)
 	}
 	if element, iterator := l.libraryIteratorElement(node); iterator {
-		value, err := l.expression(node)
-		if err != nil {
-			return nil, 0, err
+		value, expressionError := l.expression(node)
+		if expressionError != nil {
+			return nil, 0, expressionError
 		}
 		return l.libraryIteratorArray(node, value, element), element, nil
 	}
-	if plan, err := l.planIteration(node); err != nil {
-		return nil, 0, err
+	if plan, planIterationError := l.planIteration(node); planIterationError != nil {
+		return nil, 0, planIterationError
 	} else if plan != nil {
-		value, err := l.collectIteration(node, node, nil, plan, plan.element)
-		return value, plan.element, err
+		value, collectIterationError := l.collectIteration(node, node, nil, plan, plan.element)
+		return value, plan.element, collectIterationError
 	}
 	if node.Kind == ast.KindCallExpression && len(node.AsCallExpression().Arguments.Nodes) == 0 {
-		if callee := ast.SkipParentheses(node.AsCallExpression().Expression); callee.Kind == ast.KindPropertyAccessExpression {
+		if callee := ast.SkipParentheses(
+			node.AsCallExpression().Expression,
+		); callee.Kind == ast.KindPropertyAccessExpression {
 			receiver := callee.AsPropertyAccessExpression().Expression
 			part := callee.Name().Text()
 			receiverType, _ := l.representation(l.checker.GetTypeAtLocation(receiver))
@@ -118,31 +128,31 @@ func (l *lowering) iterated(node *ast.Node) (ir.Expression, ir.Type, error) {
 		}
 	}
 	if l.isArrayType(l.checker.GetTypeAtLocation(node)) {
-		element, err := l.elementType(node)
-		if err != nil {
-			return nil, 0, err
+		element, elementTypeError := l.elementType(node)
+		if elementTypeError != nil {
+			return nil, 0, elementTypeError
 		}
-		array, err := l.expression(node)
-		return array, element, err
+		array, expressionError := l.expression(node)
+		return array, element, expressionError
 	}
-	value, err := l.expression(node)
-	if err != nil {
-		return nil, 0, err
+	value, expressionError := l.expression(node)
+	if expressionError != nil {
+		return nil, 0, expressionError
 	}
 	switch value.Type() {
 	case ir.String:
 		return ir.CodePoints{Value: value}, ir.String, nil
 	case ir.Map:
 		if l.isSet(node) {
-			element, err := l.setElement(node)
-			if err != nil {
-				return nil, 0, err
+			element, setElementError := l.setElement(node)
+			if setElementError != nil {
+				return nil, 0, setElementError
 			}
 			return ir.SetValues{Set: value, Element: element}, element, nil
 		}
-		key, mapped, err := l.mapTypes(node)
-		if err != nil {
-			return nil, 0, err
+		key, mapped, mapTypesError := l.mapTypes(node)
+		if mapTypesError != nil {
+			return nil, 0, mapTypesError
 		}
 		return l.mapEntries(node, node, value, key, mapped), ir.Object, nil
 	}
@@ -154,29 +164,29 @@ func (l *lowering) iterated(node *ast.Node) (ir.Expression, ir.Type, error) {
 func (l *lowering) collectionPart(node *ast.Node, receiver *ast.Node, part string) (ir.Expression, ir.Type, error) {
 	if l.isSet(receiver) {
 		if part == "entries" {
-			iterator, _, err := l.libraryCollectionIterator(node, receiver, part)
-			if err != nil {
-				return nil, 0, err
+			iterator, _, libraryCollectionIteratorError := l.libraryCollectionIterator(node, receiver, part)
+			if libraryCollectionIteratorError != nil {
+				return nil, 0, libraryCollectionIteratorError
 			}
 			return l.libraryIteratorArray(node, iterator, ir.Object), ir.Object, nil
 		}
-		element, err := l.setElement(receiver)
-		if err != nil {
-			return nil, 0, err
+		element, setElementError := l.setElement(receiver)
+		if setElementError != nil {
+			return nil, 0, setElementError
 		}
-		set, err := l.expression(receiver)
-		if err != nil {
-			return nil, 0, err
+		set, expressionError := l.expression(receiver)
+		if expressionError != nil {
+			return nil, 0, expressionError
 		}
 		return ir.SetValues{Set: set, Element: element}, element, nil
 	}
-	key, value, err := l.mapTypes(receiver)
-	if err != nil {
-		return nil, 0, err
+	key, value, mapTypesError := l.mapTypes(receiver)
+	if mapTypesError != nil {
+		return nil, 0, mapTypesError
 	}
-	collection, err := l.expression(receiver)
-	if err != nil {
-		return nil, 0, err
+	collection, expressionError := l.expression(receiver)
+	if expressionError != nil {
+		return nil, 0, expressionError
 	}
 	switch part {
 	case "keys":
@@ -196,12 +206,23 @@ type graphPairSite struct {
 
 // mapEntries is map's [key, value] pairs, each planned by its own tuple type (pairGraphTypes).
 func (l *lowering) mapEntries(node, receiver *ast.Node, collection ir.Expression, key, value ir.Type) ir.MapEntries {
-	return ir.MapEntries{Map: collection, KeyType: key, ValueType: value, PairGraphTypes: l.pairGraphTypes(node, receiver)}
+	return ir.MapEntries{
+		Map:            collection,
+		KeyType:        key,
+		ValueType:      value,
+		PairGraphTypes: l.pairGraphTypes(node, receiver),
+	}
 }
 
 // collectionIterator is a collection's library iterator over part; an entries() iterator's pairs are
 // each planned by their own tuple type (pairGraphTypes).
-func (l *lowering) collectionIterator(node, receiver *ast.Node, collection ir.Expression, part string, key, value ir.Type, set bool) ir.CollectionIterator {
+func (l *lowering) collectionIterator(
+	node, receiver *ast.Node,
+	collection ir.Expression,
+	part string,
+	key, value ir.Type,
+	set bool,
+) ir.CollectionIterator {
 	iterator := ir.CollectionIterator{Collection: collection, Part: part, Key: key, Value: value, Set: set}
 	if part == "entries" {
 		iterator.PairGraphTypes = l.pairGraphTypes(node, receiver)
@@ -247,12 +268,16 @@ func (l *lowering) mapPairType(mapType *checker.Type) *checker.Type {
 func (l *lowering) newMapFrom(node *ast.Node, source *ast.Node, key ir.Type, value ir.Type) (ir.Expression, error) {
 	// A call to a program's generator is read by its origin, before its declared iterator type can
 	// route it as a collection's (#qk8rztp).
-	if function, isGenerator, err := l.generatorCallee(source); err != nil {
-		return nil, err
+	if function, isGenerator, generatorCalleeError := l.generatorCallee(source); generatorCalleeError != nil {
+		return nil, generatorCalleeError
 	} else if isGenerator {
 		return l.newMapFromGenerator(source, function, key, value)
 	}
-	if sourceType := l.checker.GetTypeAtLocation(ast.SkipParentheses(source)); sourceType.Flags()&checker.TypeFlagsUnion != 0 && l.checker.GetNonNullableType(sourceType) != sourceType && l.arrayOrUndefined(sourceType) {
+	if sourceType := l.checker.GetTypeAtLocation(
+		ast.SkipParentheses(source),
+	); sourceType.Flags()&checker.TypeFlagsUnion != 0 &&
+		l.checker.GetNonNullableType(sourceType) != sourceType &&
+		l.arrayOrUndefined(sourceType) {
 		return l.newMapFromOptional(source, sourceType, key, value)
 	}
 	pairKey, pairValue, isKnown := l.pairTypes(source)
@@ -267,9 +292,9 @@ func (l *lowering) newMapFrom(node *ast.Node, source *ast.Node, key ir.Type, val
 	if pairKey != key || pairValue != value {
 		return nil, l.notYet(source, "new Map from pairs held otherwise than the Map's keys and values")
 	}
-	pairs, element, err := l.iterated(source)
-	if err != nil {
-		return nil, err
+	pairs, element, iteratedError := l.iterated(source)
+	if iteratedError != nil {
+		return nil, iteratedError
 	}
 	if element != ir.Object {
 		return nil, l.notYet(source, "new Map from something that isn't [key, value] pairs")
@@ -280,7 +305,12 @@ func (l *lowering) newMapFrom(node *ast.Node, source *ast.Node, key ir.Type, val
 
 // newMapFromOptional lowers new Map(pairs) where pairs is an array of [key, value] tuples or undefined
 // as new Map(pairs ?? []): Node makes an empty Map from undefined, as it does with no argument.
-func (l *lowering) newMapFromOptional(source *ast.Node, sourceType *checker.Type, key ir.Type, value ir.Type) (ir.Expression, error) {
+func (l *lowering) newMapFromOptional(
+	source *ast.Node,
+	sourceType *checker.Type,
+	key ir.Type,
+	value ir.Type,
+) (ir.Expression, error) {
 	pairKey, pairValue, isKnown := l.pairArrayTypes(l.checker.GetNonNullableType(sourceType))
 	if !isKnown {
 		return nil, l.notYet(source, "new Map from something that isn't [key, value] pairs")
@@ -288,9 +318,9 @@ func (l *lowering) newMapFromOptional(source *ast.Node, sourceType *checker.Type
 	if pairKey != key || pairValue != value {
 		return nil, l.notYet(source, "new Map from pairs held otherwise than the Map's keys and values")
 	}
-	pairs, err := l.expression(source)
-	if err != nil {
-		return nil, err
+	pairs, expressionError := l.expression(source)
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	if pairs.Type() != ir.Array {
 		return nil, l.notYet(source, "new Map from something that isn't [key, value] pairs")
@@ -319,11 +349,11 @@ func (l *lowering) pairTypes(source *ast.Node) (ir.Type, ir.Type, bool) {
 		return 0, 0, false
 	}
 	if l.isSet(source) {
-		element, err := l.setElement(source)
-		return element, element, err == nil
+		element, setElementError := l.setElement(source)
+		return element, element, setElementError == nil
 	}
-	key, value, err := l.mapTypes(source)
-	return key, value, err == nil
+	key, value, mapTypesError := l.mapTypes(source)
+	return key, value, mapTypesError == nil
 }
 
 // pairArrayTypes is how an array (or a library iterator or Set) of [key, value] tuples holds its keys
@@ -350,7 +380,12 @@ func (l *lowering) pairArrayTypes(sourceType *checker.Type) (ir.Type, ir.Type, b
 }
 
 // clearOrVisit lowers clear() and forEach(callback) on a Map or a Set.
-func (l *lowering) clearOrVisit(node *ast.Node, receiver *ast.Node, name string, set bool) (ir.Expression, bool, error) {
+func (l *lowering) clearOrVisit(
+	node *ast.Node,
+	receiver *ast.Node,
+	name string,
+	set bool,
+) (ir.Expression, bool, error) {
 	var key, value ir.Type
 	var err error
 	if set {
@@ -362,9 +397,9 @@ func (l *lowering) clearOrVisit(node *ast.Node, receiver *ast.Node, name string,
 	if err != nil {
 		return nil, true, err
 	}
-	collection, err := l.expression(receiver)
-	if err != nil {
-		return nil, true, err
+	collection, expressionError := l.expression(receiver)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	arguments := node.AsCallExpression().Arguments.Nodes
 	if name == "clear" {
@@ -379,9 +414,9 @@ func (l *lowering) clearOrVisit(node *ast.Node, receiver *ast.Node, name string,
 	if len(arguments) != 1 {
 		return nil, true, l.notYet(node, "forEach with other than one callback")
 	}
-	callback, err := l.expression(arguments[0])
-	if err != nil {
-		return nil, true, err
+	callback, expressionError := l.expression(arguments[0])
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	if callback.Type() != ir.Closure {
 		return nil, true, l.notYet(arguments[0], "forEach with a callback that isn't a function")
@@ -394,10 +429,21 @@ func (l *lowering) clearOrVisit(node *ast.Node, receiver *ast.Node, name string,
 	if result := l.checker.GetReturnTypeOfSignature(signatures[0]); result.Flags()&checker.TypeFlagsVoid == 0 {
 		var isKnown bool
 		if returns, isKnown = l.representation(result); !isKnown || slotless(returns) {
-			return nil, true, l.notYet(arguments[0], "forEach with a callback returning "+l.checker.TypeToString(result))
+			return nil, true, l.notYet(
+				arguments[0],
+				"forEach with a callback returning "+l.checker.TypeToString(result),
+			)
 		}
 	}
-	return ir.MapForEach{Map: collection, Callback: callback, Key: key, Value: value, Set: set, Returns: returns, CallbackType: int(l.concrete(l.checker.GetTypeAtLocation(arguments[0])).Id())}, true, nil
+	return ir.MapForEach{
+		Map:          collection,
+		Callback:     callback,
+		Key:          key,
+		Value:        value,
+		Set:          set,
+		Returns:      returns,
+		CallbackType: int(l.concrete(l.checker.GetTypeAtLocation(arguments[0])).Id()),
+	}, true, nil
 }
 
 // tupleLength is tuple.length for a tuple of fixed length: its type's count, which the checker gives
@@ -433,8 +479,13 @@ func (l *lowering) tupleLengthWrite(target *ast.Node, valueNode *ast.Node) ([]ir
 	if length.Flags()&checker.TypeFlagsNumberLiteral == 0 {
 		return nil, l.notYet(target, "writing the length of a tuple with optional or rest elements")
 	}
-	if value := ast.SkipParentheses(valueNode); !ast.IsNumericLiteral(value) || value.Text() != l.checker.TypeToString(length) {
-		return nil, l.notYet(valueNode, "writing a tuple's length with a value that isn't its own length, written as a literal")
+	if value := ast.SkipParentheses(
+		valueNode,
+	); !ast.IsNumericLiteral(value) || value.Text() != l.checker.TypeToString(length) {
+		return nil, l.notYet(
+			valueNode,
+			"writing a tuple's length with a value that isn't its own length, written as a literal",
+		)
 	}
 	return []ir.Statement{}, nil
 }
@@ -447,24 +498,35 @@ func (l *lowering) destructure(pattern *ast.Node, initializer *ast.Node) ([]ir.S
 		return nil, l.notYet(pattern, "a destructuring declaration without a value")
 	}
 	if pattern.Kind == ast.KindArrayBindingPattern {
-		if plan, err := l.planIteration(initializer); err != nil {
-			return nil, err
+		if plan, planIterationError := l.planIteration(initializer); planIterationError != nil {
+			return nil, planIterationError
 		} else if plan != nil {
 			return l.destructureIterator(pattern, initializer, plan)
 		}
 	}
-	value, err := l.expression(initializer)
-	if err != nil {
-		return nil, err
+	value, expressionError := l.expression(initializer)
+	if expressionError != nil {
+		return nil, expressionError
 	}
-	if err := l.refuseIncompatibleDestructuredView(pattern, initializer); err != nil {
-		return nil, err
+	if refuseIncompatibleDestructuredViewError := l.refuseIncompatibleDestructuredView(
+		pattern,
+		initializer,
+	); refuseIncompatibleDestructuredViewError != nil {
+		return nil, refuseIncompatibleDestructuredViewError
 	}
 	held := len(l.result.Locals)
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: "destructured", Type: value.Type(), Function: l.functionIndex})
-	declared, err := l.destructureFrom(pattern, l.checker.GetTypeAtLocation(initializer), value.Type(), held)
-	if err != nil {
-		return nil, err
+	l.result.Locals = append(
+		l.result.Locals,
+		ir.Local{Name: "destructured", Type: value.Type(), Function: l.functionIndex},
+	)
+	declared, destructureFromError := l.destructureFrom(
+		pattern,
+		l.checker.GetTypeAtLocation(initializer),
+		value.Type(),
+		held,
+	)
+	if destructureFromError != nil {
+		return nil, destructureFromError
 	}
 	return append([]ir.Statement{ir.Declare{Local: held, Value: value}}, declared...), nil
 }
@@ -472,7 +534,12 @@ func (l *lowering) destructure(pattern *ast.Node, initializer *ast.Node) ([]ir.S
 // destructureFrom declares a pattern's names from the local held, which holds a value of type
 // destructured (held as heldAs): a tuple's elements by position, an object's fields by name. An
 // object's name may have a default, { a = 1 } (destructuredDefault); a tuple's may not yet.
-func (l *lowering) destructureFrom(pattern *ast.Node, destructured *checker.Type, heldAs ir.Type, held int) ([]ir.Statement, error) {
+func (l *lowering) destructureFrom(
+	pattern *ast.Node,
+	destructured *checker.Type,
+	heldAs ir.Type,
+	held int,
+) ([]ir.Statement, error) {
 	if pattern.Kind == ast.KindObjectBindingPattern {
 		l.recordRegExpServedWhole(pattern, destructured, ir.Property{}, false)
 	}
@@ -534,9 +601,9 @@ func (l *lowering) destructureFrom(pattern *ast.Node, destructured *checker.Type
 				}
 				field = declared.PropertyName.Text()
 			}
-			property, err := l.destructuredField(binding, destructured, field)
-			if err != nil {
-				return nil, err
+			property, destructuredFieldError := l.destructuredField(binding, destructured, field)
+			if destructuredFieldError != nil {
+				return nil, destructuredFieldError
 			}
 			fieldType = l.checker.GetTypeOfSymbol(property)
 			absent = property.Flags&ast.SymbolFlagsOptional != 0
@@ -546,14 +613,14 @@ func (l *lowering) destructureFrom(pattern *ast.Node, destructured *checker.Type
 		if declared.Initializer != nil {
 			// Lowered after the names before it are declared, so { a, b = a } reads a, and before its own,
 			// which the default can't see.
-			var err error
-			if fallback, err = l.expression(declared.Initializer); err != nil {
-				return nil, err
+			var expressionError error
+			if fallback, expressionError = l.expression(declared.Initializer); expressionError != nil {
+				return nil, expressionError
 			}
 		}
-		local, err := l.declareLocal(binding.Name())
-		if err != nil {
-			return nil, err
+		local, declareLocalError := l.declareLocal(binding.Name())
+		if declareLocalError != nil {
+			return nil, declareLocalError
 		}
 		// The field is read as it's stored. Without a default that's the name's own representation;
 		// with one, the name's type has lost the field's undefined, so it may be held otherwise.
@@ -578,17 +645,24 @@ func (l *lowering) destructureFrom(pattern *ast.Node, destructured *checker.Type
 		// A field that may hold a placeholder is read as one and checked as a use (#jjf9ppe).
 		var read ir.Expression = value
 		if fieldSymbol != nil {
-			if read, err = l.placeholderDestructuredRead(binding, fieldSymbol, fieldType, value, fallback != nil); err != nil {
-				return nil, err
+			var placeholderDestructuredReadError error
+			if read, placeholderDestructuredReadError = l.placeholderDestructuredRead(
+				binding,
+				fieldSymbol,
+				fieldType,
+				value,
+				fallback != nil,
+			); placeholderDestructuredReadError != nil {
+				return nil, placeholderDestructuredReadError
 			}
 		}
 		if fallback == nil {
 			statements = append(statements, l.initializeLocal(local, read)...)
 			continue
 		}
-		defaulted, err := l.destructuredDefault(binding, fieldType, value, local, fallback)
-		if err != nil {
-			return nil, err
+		defaulted, destructuredDefaultError := l.destructuredDefault(binding, fieldType, value, local, fallback)
+		if destructuredDefaultError != nil {
+			return nil, destructuredDefaultError
 		}
 		statements = append(statements, defaulted...)
 	}
@@ -601,18 +675,31 @@ func (l *lowering) destructureFrom(pattern *ast.Node, destructured *checker.Type
 // So the field's representation must tell the two apart: a maybe pair can't hold null, and a union
 // holds null as a sentinel of its own, but any other reference holds null and undefined as one null
 // pointer, and that stays not yet rather than take the default for a null.
-func (l *lowering) destructuredDefault(binding *ast.Node, fieldType *checker.Type, read ir.Property, local int, fallback ir.Expression) ([]ir.Statement, error) {
+func (l *lowering) destructuredDefault(
+	binding *ast.Node,
+	fieldType *checker.Type,
+	read ir.Property,
+	local int,
+	fallback ir.Expression,
+) ([]ir.Statement, error) {
 	of := l.result.Locals[local].Type
 	switch {
 	case read.Of == ir.Weak:
 		return nil, l.notYet(binding, "a destructuring default for a weak field")
 	case !read.Of.IsMaybe() && !read.Of.IsReference():
-		return nil, l.notYet(binding, "a destructuring default for a field of type "+l.checker.TypeToString(fieldType)+", which is never undefined")
+		return nil, l.notYet(binding, "a destructuring default for a field of type "+
+			l.checker.TypeToString(fieldType)+
+			", which is never undefined")
 	case read.Of != ir.Union && l.mayHoldNull(fieldType):
-		return nil, l.notYet(binding, "a destructuring default for a field of type "+l.checker.TypeToString(fieldType)+", whose null and undefined are held alike")
+		return nil, l.notYet(binding, "a destructuring default for a field of type "+
+			l.checker.TypeToString(fieldType)+
+			", whose null and undefined are held alike")
 	}
 	field := len(l.result.Locals)
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: "destructured_field", Type: read.Of, Function: l.functionIndex})
+	l.result.Locals = append(
+		l.result.Locals,
+		ir.Local{Name: "destructured_field", Type: read.Of, Function: l.functionIndex},
+	)
 	held := ir.Read{Local: field, Of: read.Of}
 	// Where the field is read, the name is it: as it's stored, or a number or boolean | undefined
 	// pair's present value, which the test below has proven present.
@@ -650,17 +737,26 @@ func (l *lowering) destructuredField(where *ast.Node, destructured *checker.Type
 		if l.detachableDestructuredMethod(where, field) {
 			return property, nil
 		}
-		return nil, &Refused{Where: l.program.Where(where), What: "a method in object destructuring", Fix: "call " + field + " on its receiver or wrap that call in an arrow, since destructuring would lose this; if nothing that fills " + field + " reads this, declare it as a function-typed property (" + field + ": (...) => T) instead of a method"}
+		return nil, &Refused{Where: l.program.Where(where), What: "a method in object destructuring", Fix: "call " +
+			field +
+			" on its receiver or wrap that call in an arrow, since destructuring would lose this; if nothing that fills " +
+			field +
+			" reads this, declare it as a function-typed property (" +
+			field +
+			": (...) => T) instead of a method"}
 	}
 	for _, root := range l.checker.GetRootSymbols(property) {
 		for _, declaration := range root.Declarations {
 			if load.IsLibrary(ast.GetSourceFileOfNode(declaration)) && !ownResultField {
-				return nil, l.notYet(where, "an inherited library member in object destructuring, which is not an own field")
+				return nil, l.notYet(
+					where,
+					"an inherited library member in object destructuring, which is not an own field",
+				)
 			}
 		}
 	}
-	if err := l.erasedMethodField(where, destructured, field); err != nil {
-		return nil, err
+	if erasedMethodFieldError := l.erasedMethodField(where, destructured, field); erasedMethodFieldError != nil {
+		return nil, erasedMethodFieldError
 	}
 	return property, nil
 }
@@ -672,24 +768,35 @@ func (l *lowering) destructureString(pattern *ast.Node, held int) ([]ir.Statemen
 	for _, binding := range pattern.AsBindingPattern().Elements.Nodes {
 		declared := binding.AsBindingElement()
 		if !ast.IsIdentifier(binding.Name()) || declared.Initializer != nil || declared.DotDotDotToken != nil {
-			return nil, l.notYet(binding, "a string destructured name that isn't plain; save the string and read its properties explicitly")
+			return nil, l.notYet(
+				binding,
+				"a string destructured name that isn't plain; save the string and read its properties explicitly",
+			)
 		}
 		field := binding.Name().Text()
 		if declared.PropertyName != nil {
 			if !ast.IsIdentifier(declared.PropertyName) && declared.PropertyName.Kind != ast.KindStringLiteral {
-				return nil, l.notYet(declared.PropertyName, "a computed string destructuring member; save the string and read its properties explicitly")
+				return nil, l.notYet(
+					declared.PropertyName,
+					"a computed string destructuring member; save the string and read its properties explicitly",
+				)
 			}
 			field = declared.PropertyName.Text()
 		}
 		if field != "length" {
-			return nil, l.notYet(binding, "string member '"+field+"' in object destructuring; call methods on the saved string receiver or wrap the call in an arrow")
+			return nil, l.notYet(binding, "string member '"+
+				field+
+				"' in object destructuring; call methods on the saved string receiver or wrap the call in an arrow")
 		}
-		local, err := l.declareLocal(binding.Name())
-		if err != nil {
-			return nil, err
+		local, declareLocalError := l.declareLocal(binding.Name())
+		if declareLocalError != nil {
+			return nil, declareLocalError
 		}
 		if l.result.Locals[local].Type != ir.Number {
-			return nil, l.notYet(binding, "a destructured string length held otherwise than a number; use an explicitly typed string source")
+			return nil, l.notYet(
+				binding,
+				"a destructured string length held otherwise than a number; use an explicitly typed string source",
+			)
 		}
 		value := ir.StringLength{Value: ir.Read{Local: held, Of: ir.String}}
 		statements = append(statements, l.initializeLocal(local, value)...)
@@ -707,8 +814,8 @@ func (l *lowering) optionalTupleElement(node *ast.Node, object ir.Expression, in
 		return nil, l.notYet(node, "?.[] on anything but a tuple, at a position written out")
 	}
 	elements := l.checker.GetTypeArguments(tuple)
-	position, err := strconv.Atoi(index.Text())
-	if err != nil || position >= len(elements) {
+	position, parseError := strconv.Atoi(index.Text())
+	if parseError != nil || position >= len(elements) {
 		return nil, l.notYet(node, "?.[] past a tuple's end")
 	}
 	held, isKnown := l.representation(elements[position])

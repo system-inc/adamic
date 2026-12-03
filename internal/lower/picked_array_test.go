@@ -84,9 +84,9 @@ func TestPickedArrayEntryStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
-			if err == nil || !strings.Contains(err.Error(), pickedArrayFitStop) {
-				test.Fatalf("want %q, got %v", pickedArrayFitStop, err)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), pickedArrayFitStop) {
+				test.Fatalf("want %q, got %v", pickedArrayFitStop, lowerSourceAsError)
 			}
 		})
 	}
@@ -118,9 +118,9 @@ func TestPickedArrayOutsideStays(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
-			if err == nil || !strings.Contains(err.Error(), probe.stop) {
-				test.Fatalf("want %q, got %v", probe.stop, err)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), probe.stop) {
+				test.Fatalf("want %q, got %v", probe.stop, lowerSourceAsError)
 			}
 		})
 	}

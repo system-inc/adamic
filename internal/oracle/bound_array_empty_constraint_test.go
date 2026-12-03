@@ -21,9 +21,9 @@ import (
 func TestBoundArrayEmptyConstraint(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/bound_array_empty_constraint"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -34,26 +34,26 @@ func TestBoundArrayEmptyConstraint(test *testing.T) {
 		test.Run(entry.Name(), func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(directory, entry.Name())
-			absolute, err := filepath.Abs(filepath.Join(repository, path))
-			if err != nil {
-				test.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			expected, err := os.ReadFile(absolute + ".stop")
-			if err != nil {
-				test.Fatal(err)
+			expected, readError := os.ReadFile(absolute + ".stop")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			program, err := lowered(test, absolute)
+			program, loweredError := lowered(test, absolute)
 			if stop := strings.TrimSpace(string(expected)); stop != "lowers" {
-				if err == nil {
+				if loweredError == nil {
 					test.Fatalf("%s lowered, want %q", entry.Name(), stop)
 				}
-				if got := pinnedStop(err, strings.TrimSuffix(absolute, path)); got != stop {
+				if got := pinnedStop(loweredError, strings.TrimSuffix(absolute, path)); got != stop {
 					test.Fatalf("stop: got %q, want %q", got, stop)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("Lower: %s", pinnedStop(err, strings.TrimSuffix(absolute, path)))
+			if loweredError != nil {
+				test.Fatalf("Lower: %s", pinnedStop(loweredError, strings.TrimSuffix(absolute, path)))
 			}
 			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {

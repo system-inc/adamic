@@ -27,9 +27,9 @@ import (
 // closure's words name it.
 func predicateParameterSite(test *testing.T, path string) string {
 	test.Helper()
-	source, err := os.ReadFile(path)
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	for number, line := range strings.Split(string(source), "\n") {
 		if column := strings.Index(line, "return find(shapes, predicate);"); column >= 0 {
@@ -73,12 +73,12 @@ func TestPredicateParameterPassedAsCheckedClosure(test *testing.T) {
 				test.Fatal("source Node: " + difference)
 			}
 			if probe.name == "honest" {
-				_, err := lowered(test, witness)
+				_, loweredError := lowered(test, witness)
 				var refused *lower.Refused
-				if !errors.As(err, &refused) {
-					test.Fatalf(".a witness: want the parameter refused, got %v", err)
+				if !errors.As(loweredError, &refused) {
+					test.Fatalf(".a witness: want the parameter refused, got %v", loweredError)
 				}
-				test.Logf(".a: %v", err)
+				test.Logf(".a: %v", loweredError)
 				if refused.What != `an unproven predicate argument for parameter predicate (argument "predicate"): a parameter carries no proof of its claim` ||
 					refused.Fix != "prove it with a named predicate whose body proves both branches, passed directly, or return a boolean and narrow at the caller (adamic/no-type-predicate)" {
 					test.Fatalf(
@@ -88,9 +88,9 @@ func TestPredicateParameterPassedAsCheckedClosure(test *testing.T) {
 					)
 				}
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			if closures := predicateParameterClosures(program); closures != 1 {
 				test.Fatalf("want one checked closure, got %d", closures)
@@ -137,14 +137,14 @@ func TestPredicateParameterLieStopsAtTheClosure(test *testing.T) {
 			); difference != "" {
 				test.Fatal("source Node: " + difference)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			declared := ""
-			source, err := os.ReadFile(path)
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile(path)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			for number, line := range strings.Split(string(source), "\n") {
 				if strings.HasPrefix(line, "function isCircleLie(") {
@@ -219,11 +219,11 @@ func TestPredicateParameterOtherRoadsStop(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			_, path := predicateParameterInput(test, probe.name)
-			_, err := lowered(test, path)
-			test.Logf("%v", err)
+			_, loweredError := lowered(test, path)
+			test.Logf("%v", loweredError)
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) || notYet.What != probe.what {
-				test.Fatalf("want NotYet %q, got %v", probe.what, err)
+			if !errors.As(loweredError, &notYet) || notYet.What != probe.what {
+				test.Fatalf("want NotYet %q, got %v", probe.what, loweredError)
 			}
 		})
 	}
@@ -255,9 +255,9 @@ func predicateParameterRuns(test *testing.T, program *ir.Program, node run) stri
 // predicateParameterSpreadSite is where getFirstSpread spreads its arguments into find.
 func predicateParameterSpreadSite(test *testing.T, path string) string {
 	test.Helper()
-	source, err := os.ReadFile(path)
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	for number, line := range strings.Split(string(source), "\n") {
 		if column := strings.Index(line, "return find(...args);"); column >= 0 {
@@ -291,15 +291,17 @@ func TestPredicateParameterClosureStopsOnMoreParameters(test *testing.T) {
 				test.Fatal("source Node: " + difference)
 			}
 			predicateParameterRefusedAsA(test, witness)
-			program, err := lowered(test, path)
-			if err == nil {
+			program, loweredError := lowered(test, path)
+			if loweredError == nil {
 				test.Fatalf(".ts lowered: %s", predicateParameterRuns(test, program, node))
 			}
-			test.Logf(".ts: %v", err)
+			test.Logf(".ts: %v", loweredError)
 			var notYet *lower.NotYet
 			want := "a predicate parameter passed as a checked closure, which may call a function that observes its argument count, collects rest arguments or declares more parameters than its type names"
-			if !errors.As(err, &notYet) || notYet.What != want || notYet.Where != predicateParameterSite(test, path) {
-				test.Fatalf("want NotYet %q at %s, got %v", want, predicateParameterSite(test, path), err)
+			if !errors.As(loweredError, &notYet) ||
+				notYet.What != want ||
+				notYet.Where != predicateParameterSite(test, path) {
+				test.Fatalf("want NotYet %q at %s, got %v", want, predicateParameterSite(test, path), loweredError)
 			}
 		})
 	}
@@ -319,17 +321,22 @@ func TestPredicateParameterSpreadStops(test *testing.T) {
 				test.Fatal("source Node: " + difference)
 			}
 			predicateParameterRefusedAsA(test, witness)
-			program, err := lowered(test, path)
-			if err == nil {
+			program, loweredError := lowered(test, path)
+			if loweredError == nil {
 				test.Fatalf(".ts lowered: %s", predicateParameterRuns(test, program, node))
 			}
-			test.Logf(".ts: %v", err)
+			test.Logf(".ts: %v", loweredError)
 			var notYet *lower.NotYet
 			want := "a spread argument covering a predicate parameter"
-			if !errors.As(err, &notYet) ||
+			if !errors.As(loweredError, &notYet) ||
 				notYet.What != want ||
 				notYet.Where != predicateParameterSpreadSite(test, path) {
-				test.Fatalf("want NotYet %q at %s, got %v", want, predicateParameterSpreadSite(test, path), err)
+				test.Fatalf(
+					"want NotYet %q at %s, got %v",
+					want,
+					predicateParameterSpreadSite(test, path),
+					loweredError,
+				)
 			}
 		})
 	}
@@ -351,9 +358,9 @@ func TestPredicateParameterClosureCountControls(test *testing.T) {
 				test.Fatal("source Node: " + difference)
 			}
 			predicateParameterRefusedAsA(test, witness)
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			if closures := predicateParameterClosures(program); closures != 0 {
 				test.Fatalf("want no checked closure, got %d", closures)
@@ -384,16 +391,16 @@ func TestPredicateParameterClosureCountControls(test *testing.T) {
 // site, with its fix named, before any later stop.
 func predicateParameterRefusedAsA(test *testing.T, witness string) {
 	test.Helper()
-	_, err := lowered(test, witness)
+	_, loweredError := lowered(test, witness)
 	var refused *lower.Refused
-	if !errors.As(err, &refused) ||
+	if !errors.As(loweredError, &refused) ||
 		refused.Where != predicateParameterSite(test, witness) ||
 		refused.What != `an unproven predicate argument for parameter predicate (argument "predicate"): a parameter carries no proof of its claim` ||
 		refused.Fix != "prove it with a named predicate whose body proves both branches, passed directly, or return a boolean and narrow at the caller (adamic/no-type-predicate)" {
 		test.Fatalf(
 			".a witness: want the parameter refused at %s with its fix, got %v",
 			predicateParameterSite(test, witness),
-			err,
+			loweredError,
 		)
 	}
 }

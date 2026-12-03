@@ -54,13 +54,21 @@ func run(arguments []string, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 	adamic := flags.String("adamic", "", "the built adamic binary to measure")
 	out := flags.String("out", "", "where to write the snapshot")
-	previousPath := flags.String("previous", "", "the snapshot before this one, to compare against, or whose numbers -unmeasured keeps")
+	previousPath := flags.String(
+		"previous",
+		"",
+		"the snapshot before this one, to compare against, or whose numbers -unmeasured keeps",
+	)
 	commit := flags.String("commit", "", "the 40-hex commit the snapshot is of")
 	rounds := flags.Int("rounds", 5, "how many interleaved rounds of warm builds and of adamic c")
-	executeRounds := flags.Int("execute-rounds", 3, "how many interleaved rounds of every execute program, natively and on Node")
+	executeRounds := flags.Int(
+		"execute-rounds",
+		3,
+		"how many interleaved rounds of every execute program, natively and on Node",
+	)
 	heldQuiet := flags.Bool("held-quiet", false, "the machine was held quiet for the measure")
 	unmeasured := flags.String("unmeasured", "", "measure nothing, keep -previous's numbers, and say why")
-	if err := flags.Parse(arguments); err != nil {
+	if parseError := flags.Parse(arguments); parseError != nil {
 		return 2
 	}
 	unmeasuredGiven := false
@@ -69,8 +77,19 @@ func run(arguments []string, stderr io.Writer) int {
 			unmeasuredGiven = true
 		}
 	})
-	if err := write(writeRequest{log: stderr, adamic: *adamic, out: *out, previous: *previousPath, commit: *commit, rounds: *rounds, executeRounds: *executeRounds, heldQuiet: *heldQuiet, unmeasured: *unmeasured, unmeasuredGiven: unmeasuredGiven}); err != nil {
-		fmt.Fprintln(stderr, "adamic-performance:", err)
+	if writeError := write(writeRequest{
+		log:             stderr,
+		adamic:          *adamic,
+		out:             *out,
+		previous:        *previousPath,
+		commit:          *commit,
+		rounds:          *rounds,
+		executeRounds:   *executeRounds,
+		heldQuiet:       *heldQuiet,
+		unmeasured:      *unmeasured,
+		unmeasuredGiven: unmeasuredGiven,
+	}); writeError != nil {
+		fmt.Fprintln(stderr, "adamic-performance:", writeError)
 		return 1
 	}
 	return 0
@@ -101,13 +120,13 @@ func write(request writeRequest) error {
 	}
 	var previous *snapshot
 	if request.previous != "" {
-		data, err := os.ReadFile(request.previous)
-		if err != nil {
-			return err
+		data, readError := os.ReadFile(request.previous)
+		if readError != nil {
+			return readError
 		}
-		read, err := decodeSnapshot(data)
-		if err != nil {
-			return fmt.Errorf("-previous %s: %w", request.previous, err)
+		read, decodeSnapshotError := decodeSnapshot(data)
+		if decodeSnapshotError != nil {
+			return fmt.Errorf("-previous %s: %w", request.previous, decodeSnapshotError)
 		}
 		previous = &read
 	}
@@ -121,15 +140,15 @@ func write(request writeRequest) error {
 		}
 		written = unmeasuredSnapshot(*previous, request.commit, request.unmeasured)
 	} else {
-		measured, err := measureSnapshot(request, previous)
-		if err != nil {
-			return err
+		measured, measureSnapshotError := measureSnapshot(request, previous)
+		if measureSnapshotError != nil {
+			return measureSnapshotError
 		}
 		written = measured
 	}
-	data, err := encodeSnapshot(written)
-	if err != nil {
-		return err
+	data, encodeSnapshotError := encodeSnapshot(written)
+	if encodeSnapshotError != nil {
+		return encodeSnapshotError
 	}
 	return replaceFile(request.out, data)
 }
@@ -137,21 +156,21 @@ func write(request writeRequest) error {
 // replaceFile writes data to path whole or not at all: to a temporary file beside it, then renamed over it, so a write
 // that fails partway (a full disk) leaves the old file, never half of the new one.
 func replaceFile(path string, data []byte) error {
-	temporary, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
-	if err != nil {
-		return err
+	temporary, temporaryFileError := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
+	if temporaryFileError != nil {
+		return temporaryFileError
 	}
 	defer os.Remove(temporary.Name())
-	if _, err := temporary.Write(data); err != nil {
+	if _, writeError := temporary.Write(data); writeError != nil {
 		temporary.Close()
-		return err
+		return writeError
 	}
-	if err := temporary.Chmod(0o644); err != nil {
+	if chmodError := temporary.Chmod(0o644); chmodError != nil {
 		temporary.Close()
-		return err
+		return chmodError
 	}
-	if err := temporary.Close(); err != nil {
-		return err
+	if closeError := temporary.Close(); closeError != nil {
+		return closeError
 	}
 	return os.Rename(temporary.Name(), path)
 }
@@ -169,63 +188,72 @@ func measureSnapshot(request writeRequest, previous *snapshot) (snapshot, error)
 		return snapshot{}, fmt.Errorf("-execute-rounds is at least 1, and it's %d", request.executeRounds)
 	}
 	// Every child runs in its program's own directory, so a relative binary would name another file there.
-	adamic, err := filepath.Abs(request.adamic)
-	if err != nil {
-		return snapshot{}, err
+	adamic, absolutePathError := filepath.Abs(request.adamic)
+	if absolutePathError != nil {
+		return snapshot{}, absolutePathError
 	}
-	root, err := os.Getwd()
-	if err != nil {
-		return snapshot{}, err
+	root, workingDirectoryError := os.Getwd()
+	if workingDirectoryError != nil {
+		return snapshot{}, workingDirectoryError
 	}
-	if module, err := os.ReadFile(filepath.Join(root, "go.mod")); err != nil || !strings.Contains(string(module), "module github.com/system-inc/adamic\n") {
-		return snapshot{}, fmt.Errorf("adamic-performance runs from the adamic repository's root, and %s isn't it", root)
+	if module, readError := os.ReadFile(
+		filepath.Join(root, "go.mod"),
+	); readError != nil || !strings.Contains(string(module), "module github.com/system-inc/adamic\n") {
+		return snapshot{}, fmt.Errorf(
+			"adamic-performance runs from the adamic repository's root, and %s isn't it",
+			root,
+		)
 	}
 	// The tools are read first, so a toolchain that can't answer fails before minutes of measuring.
-	versions, err := readTools(adamic)
-	if err != nil {
-		return snapshot{}, err
+	versions, readToolsError := readTools(adamic)
+	if readToolsError != nil {
+		return snapshot{}, readToolsError
 	}
 	if versions.Node == "" {
 		return snapshot{}, errors.New("the execute half runs every program on Node too, and there is no node on PATH")
 	}
-	name, err := os.Hostname()
-	if err != nil {
-		return snapshot{}, err
+	name, hostnameError := os.Hostname()
+	if hostnameError != nil {
+		return snapshot{}, hostnameError
 	}
-	work, err := os.MkdirTemp("", "adamic-performance-")
-	if err != nil {
-		return snapshot{}, err
+	work, temporaryDirectoryError := os.MkdirTemp("", "adamic-performance-")
+	if temporaryDirectoryError != nil {
+		return snapshot{}, temporaryDirectoryError
 	}
 	defer os.RemoveAll(work)
 
 	started := time.Now()
-	loadBefore, err := loadAverage()
-	if err != nil {
-		return snapshot{}, err
+	loadBefore, loadAverageError := loadAverage()
+	if loadAverageError != nil {
+		return snapshot{}, loadAverageError
 	}
 	compiling := compileRequest{root: root, work: work, rounds: request.rounds}
-	measured, err := measureCompile(compiling, adamicRunner(adamic))
-	if err != nil {
-		return snapshot{}, err
+	measured, measureCompileError := measureCompile(compiling, adamicRunner(adamic))
+	if measureCompileError != nil {
+		return snapshot{}, measureCompileError
 	}
 	// The reaper is built here, after the compile half and before anything in the execute half is timed, into work, so
-	// it goes when work does. Built before the compile half, its untimed clang run would warm clang's pages for the cold
-	// build of hello, whose number would then read faster for a reason that isn't the commit's.
-	reaper, err := benchmark.BuildReaper(work)
-	if err != nil {
-		return snapshot{}, err
+	// it goes when work does. Built before the compile half, its untimed clang run would warm clang's pages for the
+	// cold build of hello, whose number would then read faster for a reason that isn't the commit's.
+	reaper, buildReaperError := benchmark.BuildReaper(work)
+	if buildReaperError != nil {
+		return snapshot{}, buildReaperError
 	}
 	// The execute half runs here, before work is removed, since tokenizer's and trees' binaries are its warm builds'.
-	executed, archivesBuilt, err := measureExecute(executeRequest{compile: compiling, rounds: request.executeRounds}, adamicRunner(adamic), reaperTimer(reaper, executeEnvironment()))
-	if err != nil {
-		return snapshot{}, err
+	executed, archivesBuilt, measureExecuteError := measureExecute(
+		executeRequest{compile: compiling, rounds: request.executeRounds},
+		adamicRunner(adamic),
+		reaperTimer(reaper, executeEnvironment()),
+	)
+	if measureExecuteError != nil {
+		return snapshot{}, measureExecuteError
 	}
 	if line := archivesLine(archivesBuilt); line != "" && request.log != nil {
 		fmt.Fprint(request.log, line)
 	}
-	loadAfter, err := loadAverage()
-	if err != nil {
-		return snapshot{}, err
+	loadAfter, loadAverageError := loadAverage()
+	if loadAverageError != nil {
+		return snapshot{}, loadAverageError
 	}
 
 	current := snapshot{
@@ -233,10 +261,17 @@ func measureSnapshot(request writeRequest, previous *snapshot) (snapshot, error)
 		Commit:         request.commit,
 		MeasuredCommit: request.commit,
 		MeasuredAt:     started.UTC().Format(time.RFC3339),
-		Machine:        machine{Name: name, CPU: cpuModel(), Cores: runtime.NumCPU(), LoadBefore: loadBefore, LoadAfter: loadAfter, HeldQuiet: request.heldQuiet},
-		Tools:          versions,
-		Compile:        measured,
-		Execute:        executed,
+		Machine: machine{
+			Name:       name,
+			CPU:        cpuModel(),
+			Cores:      runtime.NumCPU(),
+			LoadBefore: loadBefore,
+			LoadAfter:  loadAfter,
+			HeldQuiet:  request.heldQuiet,
+		},
+		Tools:   versions,
+		Compile: measured,
+		Execute: executed,
 	}
 	current.Note = compareNote(previous, current)
 	return current, nil
@@ -246,19 +281,19 @@ func measureSnapshot(request writeRequest, previous *snapshot) (snapshot, error)
 // read through it, so this command names no C compiler of its own (internal/compilercensus); the adamic binary's Go is
 // from its build information; Node's is left out where there is none on PATH.
 func readTools(adamic string) (tools, error) {
-	information, err := buildinfo.ReadFile(adamic)
-	if err != nil {
-		return tools{}, fmt.Errorf("reading %s's build information: %w", adamic, err)
+	information, readFileError := buildinfo.ReadFile(adamic)
+	if readFileError != nil {
+		return tools{}, fmt.Errorf("reading %s's build information: %w", adamic, readFileError)
 	}
-	_, _, _, clangVersion, err := native_runtime.RuntimeInputs("", native_runtime.Options{}, nil)
-	if err != nil {
-		return tools{}, err
+	_, _, _, clangVersion, runtimeInputsError := native_runtime.RuntimeInputs("", native_runtime.Options{}, nil)
+	if runtimeInputsError != nil {
+		return tools{}, runtimeInputsError
 	}
 	versions := tools{Adamic: information.GoVersion, Clang: firstLine(clangVersion)}
-	if node, err := exec.LookPath("node"); err == nil {
-		output, err := exec.Command(node, "--version").Output()
-		if err != nil {
-			return tools{}, fmt.Errorf("%s --version: %w", node, err)
+	if node, lookPathError := exec.LookPath("node"); lookPathError == nil {
+		output, outputError := exec.Command(node, "--version").Output()
+		if outputError != nil {
+			return tools{}, fmt.Errorf("%s --version: %w", node, outputError)
 		}
 		versions.Node = firstLine(string(output))
 	}
@@ -279,18 +314,24 @@ func adamicRunner(adamic string) runner {
 			command.Stdout = &stdout
 		} else {
 			// The null device is a file, so the child writes to it directly and nothing copies its output.
-			discard, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
-			if err != nil {
-				return childResult{}, err
+			discard, openError := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+			if openError != nil {
+				return childResult{}, openError
 			}
 			defer discard.Close()
 			command.Stdout = discard
 		}
 		started := time.Now()
-		err := command.Run()
+		runError := command.Run()
 		elapsed := time.Since(started)
-		if err != nil {
-			return childResult{}, fmt.Errorf("adamic %s in %s: %v\n%s", strings.Join(child.arguments, " "), child.directory, err, firstLines(stderr.String()+stdout.String(), printedLines))
+		if runError != nil {
+			return childResult{}, fmt.Errorf(
+				"adamic %s in %s: %v\n%s",
+				strings.Join(child.arguments, " "),
+				child.directory,
+				runError,
+				firstLines(stderr.String()+stdout.String(), printedLines),
+			)
 		}
 		return childResult{elapsed: elapsed, stdout: stdout.Bytes()}, nil
 	}
@@ -315,9 +356,9 @@ func environment() []string {
 // loadAverage is the machine's 1, 5 and 15 minute load, from /proc/loadavg on Linux and sysctl on macOS.
 func loadAverage() ([3]float64, error) {
 	text := ""
-	if contents, err := os.ReadFile("/proc/loadavg"); err == nil {
+	if contents, readError := os.ReadFile("/proc/loadavg"); readError == nil {
 		text = string(contents)
-	} else if output, err := exec.Command("sysctl", "-n", "vm.loadavg").Output(); err == nil {
+	} else if output, outputError := exec.Command("sysctl", "-n", "vm.loadavg").Output(); outputError == nil {
 		text = strings.Trim(strings.TrimSpace(string(output)), "{} ")
 	} else {
 		return [3]float64{}, errors.New("no load average: neither /proc/loadavg nor sysctl vm.loadavg answered")
@@ -328,8 +369,8 @@ func loadAverage() ([3]float64, error) {
 	}
 	var load [3]float64
 	for index := range load {
-		value, err := strconv.ParseFloat(fields[index], 64)
-		if err != nil {
+		value, parseError := strconv.ParseFloat(fields[index], 64)
+		if parseError != nil {
 			return [3]float64{}, fmt.Errorf("the load average %q isn't three numbers", text)
 		}
 		load[index] = value
@@ -340,11 +381,15 @@ func loadAverage() ([3]float64, error) {
 // cpuModel is the processor's name, as bench/run.go's cpuModel reads it.
 func cpuModel() string {
 	if runtime.GOOS == "darwin" {
-		if output, err := exec.Command("sysctl", "-n", "machdep.cpu.brand_string").Output(); err == nil {
+		if output, outputError := exec.Command(
+			"sysctl",
+			"-n",
+			"machdep.cpu.brand_string",
+		).Output(); outputError == nil {
 			return strings.TrimSpace(string(output))
 		}
 	}
-	if contents, err := os.ReadFile("/proc/cpuinfo"); err == nil {
+	if contents, readError := os.ReadFile("/proc/cpuinfo"); readError == nil {
 		for _, line := range strings.Split(string(contents), "\n") {
 			if name, found := strings.CutPrefix(line, "model name"); found {
 				return strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(name), ":"))

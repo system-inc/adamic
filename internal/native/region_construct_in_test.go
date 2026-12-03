@@ -70,8 +70,12 @@ int main(void) {
 func TestRegionConstructInWalk(test *testing.T) {
 	test.Parallel()
 	binary := filepath.Join(test.TempDir(), "region-construct-in")
-	if err := Build(regionConstructInHarness, binary, native_runtime.Options{Sanitize: true, Count: true}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(
+		regionConstructInHarness,
+		binary,
+		native_runtime.Options{Sanitize: true, Count: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -79,14 +83,14 @@ func TestRegionConstructInWalk(test *testing.T) {
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
 	var stdout, stderr strings.Builder
 	command.Stdout, command.Stderr = &stdout, &stderr
-	err := command.Run()
-	if want := "walk live 0\nalone live 0\nheap live 0\n"; err != nil ||
+	runError := command.Run()
+	if want := "walk live 0\nalone live 0\nheap live 0\n"; runError != nil ||
 		stdout.String() != want ||
 		strings.Contains(stderr.String(), "Sanitizer") ||
 		strings.Contains(stderr.String(), "runtime error") {
 		test.Fatalf(
 			"construction objects in a region: %v\nstdout %q, want %q\n%s",
-			err,
+			runError,
 			stdout.String(),
 			want,
 			stderr.String(),
@@ -121,17 +125,17 @@ function measure(point: Point): number {
 }
 console.log('measure ' + String(measure(new Point(3))));
 `
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	// The statement-region plan, independent of the process's Program mode opt-in.
-	program, err := lower.LowerWithOptions(context.Background(), loaded, lower.Options{})
-	if err != nil {
-		test.Fatal(err)
+	program, lowerWithOptionsError := lower.LowerWithOptions(context.Background(), loaded, lower.Options{})
+	if lowerWithOptionsError != nil {
+		test.Fatal(lowerWithOptionsError)
 	}
 	plan := planRegions(program)
 	if len(plan.classObjects) != 1 || len(plan.statements) == 0 {
@@ -162,15 +166,15 @@ console.log('measure ' + String(measure(new Point(3))));
 		test.Fatal("the region version makes its construction object on the heap, not by adamic_object_construct_in")
 	}
 	binary := filepath.Join(test.TempDir(), "region-constructor")
-	if err := Build(code, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	command := exec.CommandContext(ctx, binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-	output, err := command.CombinedOutput()
-	if err != nil || string(output) != "measure 9\n" {
-		test.Fatalf("region-planned constructor with an Absent field: %v\n%s", err, output)
+	output, combinedOutputError := command.CombinedOutput()
+	if combinedOutputError != nil || string(output) != "measure 9\n" {
+		test.Fatalf("region-planned constructor with an Absent field: %v\n%s", combinedOutputError, output)
 	}
 }

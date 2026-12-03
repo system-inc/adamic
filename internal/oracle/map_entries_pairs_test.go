@@ -86,15 +86,15 @@ console.log(String(a.pairs.length));
 		test.Run(c.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.a")
-			if err := os.WriteFile(path, []byte(c.source), 0600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(c.source), 0600); writeError != nil {
+				test.Fatal(writeError)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if c.stopped == "either" {
 				var notYet *lower.NotYet
-				if errors.As(err, &notYet) {
+				if errors.As(loweredError, &notYet) {
 					if !strings.Contains(notYet.What, "pair held as another graph type") {
-						test.Fatalf("got %v, want the pair's stop or a balanced program", err)
+						test.Fatalf("got %v, want the pair's stop or a balanced program", loweredError)
 					}
 					test.Logf("stopped: %s", notYet.What)
 					return
@@ -102,13 +102,13 @@ console.log(String(a.pairs.length));
 				test.Log("lowered: its pairs are planned")
 			} else if c.stopped != "" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || !strings.Contains(notYet.What, c.stopped) {
-					test.Fatalf("got %v, want NotYet naming %q", err, c.stopped)
+				if !errors.As(loweredError, &notYet) || !strings.Contains(notYet.What, c.stopped) {
+					test.Fatalf("got %v, want NotYet naming %q", loweredError, c.stopped)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			truth := onNode(test, path)
 			got, _ := natively(test, program)
@@ -122,8 +122,12 @@ console.log(String(a.pairs.length));
 				)
 			}
 			counted := filepath.Join(test.TempDir(), "counted")
-			if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-				test.Fatal(err)
+			if buildError := native.Build(
+				native.C(program),
+				counted,
+				native_runtime.Options{Count: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
 			ran := execute(test, counted)
 			if report := leakcheck.Unbalanced(

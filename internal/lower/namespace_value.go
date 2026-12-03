@@ -24,7 +24,9 @@ func (l *lowering) noteNamespaceValues(modules []*ast.SourceFile) {
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		if ast.IsIdentifier(node) && !l.namespaceQualifiedReceiver(node) && l.namespaceValueNode(node) {
-			if declaration := l.namespaceDeclaration(node); declaration != nil && namespaceProgram(declaration) && !l.namespaceMergedFunction(node) {
+			if declaration := l.namespaceDeclaration(
+				node,
+			); declaration != nil && namespaceProgram(declaration) && !l.namespaceMergedFunction(node) {
 				l.namespaceValues[l.symbol(declaration.Name())] = true
 			}
 		}
@@ -45,7 +47,9 @@ func namespaceProgram(declaration *ast.Node) bool {
 // with nothing between them; (N).f reads the namespace as a value.
 func (l *lowering) namespaceQualifiedReceiver(node *ast.Node) bool {
 	parent := node.Parent
-	return parent != nil && parent.Kind == ast.KindPropertyAccessExpression && parent.AsPropertyAccessExpression().Expression == node
+	return parent != nil &&
+		parent.Kind == ast.KindPropertyAccessExpression &&
+		parent.AsPropertyAccessExpression().Expression == node
 }
 
 // namespaceHasValue reports whether a namespace declaration's object is built.
@@ -64,7 +68,10 @@ func (l *lowering) namespaceContainer(declaration *ast.Node) int {
 	}
 	local := len(l.result.Locals)
 	l.namespaceContainers[symbol] = local
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: declaration.Name().Text() + "_namespace", Type: ir.Object, Global: true, Function: -1})
+	l.result.Locals = append(
+		l.result.Locals,
+		ir.Local{Name: declaration.Name().Text() + "_namespace", Type: ir.Object, Global: true, Function: -1},
+	)
 	l.forwarderValues = append(l.forwarderValues, ir.Declare{Local: local, Value: ir.Undefined{Of: ir.Object}})
 	return local
 }
@@ -74,19 +81,27 @@ func (l *lowering) namespaceContainer(declaration *ast.Node) int {
 func (l *lowering) namespaceContainerLiteral(declaration *ast.Node) (ir.Expression, error) {
 	fields := []ir.Field{}
 	for _, statement := range namespaceStatements(declaration) {
-		if statement.Kind != ast.KindFunctionDeclaration || statement.Body() == nil || !ast.HasSyntacticModifier(statement, ast.ModifierFlagsExport) {
+		if statement.Kind != ast.KindFunctionDeclaration ||
+			statement.Body() == nil ||
+			!ast.HasSyntacticModifier(statement, ast.ModifierFlagsExport) {
 			continue
 		}
 		function, found := l.functions[l.symbol(statement.Name())]
 		if !found {
-			return nil, l.notYet(statement, "an exported function in a namespace used as a value, without a lowered function")
+			return nil, l.notYet(
+				statement,
+				"an exported function in a namespace used as a value, without a lowered function",
+			)
 		}
-		if err := l.signatureTrap(statement.Name(), l.symbol(statement.Name())); err != nil {
-			return nil, err
+		if signatureTrapError := l.signatureTrap(
+			statement.Name(),
+			l.symbol(statement.Name()),
+		); signatureTrapError != nil {
+			return nil, signatureTrapError
 		}
-		value, err := l.functionValue(statement.Name(), function)
-		if err != nil {
-			return nil, err
+		value, functionValueError := l.functionValue(statement.Name(), function)
+		if functionValueError != nil {
+			return nil, functionValueError
 		}
 		fields = append(fields, ir.Field{Name: statement.Name().Text(), Value: value})
 	}
@@ -99,9 +114,9 @@ func (l *lowering) namespaceContainerStatements(declaration *ast.Node) ([]ir.Sta
 	if !l.namespaceHasValue(declaration) {
 		return nil, nil
 	}
-	literal, err := l.namespaceContainerLiteral(declaration)
-	if err != nil {
-		return nil, err
+	literal, namespaceContainerLiteralError := l.namespaceContainerLiteral(declaration)
+	if namespaceContainerLiteralError != nil {
+		return nil, namespaceContainerLiteralError
 	}
 	return []ir.Statement{ir.Assign{Local: l.namespaceContainer(declaration), Value: literal}}, nil
 }
@@ -111,7 +126,10 @@ func (l *lowering) namespaceContainerStatements(declaration *ast.Node) ([]ir.Sta
 // prove comes first; a read reached through an edge it can't follow is checked here as it runs.
 func (l *lowering) namespaceValueRead(declaration *ast.Node) ir.Expression {
 	value := ir.Expression(ir.Read{Local: l.namespaceContainer(declaration), Of: ir.Object})
-	check := l.namespaceReadyCheck(declaration, "namespace "+declaration.Name().Text()+" read as a value before its block ran")
+	check := l.namespaceReadyCheck(
+		declaration,
+		"namespace "+declaration.Name().Text()+" read as a value before its block ran",
+	)
 	b := l.libraryArrayBuilder([]ir.Expression{check, value})
 	return b.finish("namespace_value", b.read(b.parameters[1]))
 }
@@ -120,16 +138,24 @@ func (l *lowering) namespaceValueRead(declaration *ast.Node) ir.Expression {
 // qualified read's receiver. A host namespace, and any lowering that didn't note the program's namespace
 // values first, keeps main's stop.
 func (l *lowering) namespaceValueAdmission(node, declaration *ast.Node) error {
-	if !ast.IsIdentifier(node) || !namespaceProgram(declaration) || l.namespaceValues == nil || !l.namespaceHasValue(declaration) {
-		return l.notYet(node, "a namespace object used as a value; no runtime container is emitted, so identity, receiver behavior, live export aliases and staged properties are not represented; use qualified members or named module imports")
+	if !ast.IsIdentifier(node) ||
+		!namespaceProgram(declaration) ||
+		l.namespaceValues == nil ||
+		!l.namespaceHasValue(declaration) {
+		return l.notYet(
+			node,
+			"a namespace object used as a value; no runtime container is emitted, so identity, receiver behavior, live export aliases and staged properties are not represented; use qualified members or named module imports",
+		)
 	}
 	// A namespace merged across blocks stops at its first block (namespaceRefusal), before any read.
-	if body := declaration.AsModuleDeclaration().Body; declaration.Parent.Kind != ast.KindSourceFile || body == nil || body.Kind != ast.KindModuleBlock {
+	if body := declaration.AsModuleDeclaration().Body; declaration.Parent.Kind != ast.KindSourceFile ||
+		body == nil ||
+		body.Kind != ast.KindModuleBlock {
 		return l.notYet(node, "a nested or dotted namespace used as a value")
 	}
 	for _, member := range namespaceStatements(declaration) {
-		if err := l.namespaceValueExport(member); err != nil {
-			return err
+		if namespaceValueExportError := l.namespaceValueExport(member); namespaceValueExportError != nil {
+			return namespaceValueExportError
 		}
 	}
 	return nil
@@ -191,11 +217,16 @@ func (l *lowering) namespaceOfType(proven *checker.Type) *ast.Node {
 		return nil
 	}
 	symbol := proven.Symbol()
-	if symbol == nil || symbol.Flags&ast.SymbolFlagsValueModule == 0 || symbol.Flags&(ast.SymbolFlagsFunction|ast.SymbolFlagsClass|ast.SymbolFlagsEnum) != 0 || l.checker.GetTypeOfSymbol(symbol) != proven {
+	if symbol == nil ||
+		symbol.Flags&ast.SymbolFlagsValueModule == 0 ||
+		symbol.Flags&(ast.SymbolFlagsFunction|ast.SymbolFlagsClass|ast.SymbolFlagsEnum) != 0 ||
+		l.checker.GetTypeOfSymbol(symbol) != proven {
 		return nil
 	}
 	for _, declaration := range symbol.Declarations {
-		if declaration.Kind == ast.KindModuleDeclaration && ast.IsIdentifier(declaration.Name()) && namespaceProgram(declaration) {
+		if declaration.Kind == ast.KindModuleDeclaration &&
+			ast.IsIdentifier(declaration.Name()) &&
+			namespaceProgram(declaration) {
 			return declaration
 		}
 	}
@@ -255,7 +286,9 @@ func (l *lowering) namespaceValueUse(node *ast.Node) error {
 		return nil
 	}
 	declaration := l.namespaceOfType(l.checker.GetTypeAtLocation(node))
-	if declaration == nil || !l.namespaceHasValue(declaration) || l.namespaceDeclaration(node) != nil && l.namespaceQualifiedReceiver(node) {
+	if declaration == nil ||
+		!l.namespaceHasValue(declaration) ||
+		l.namespaceDeclaration(node) != nil && l.namespaceQualifiedReceiver(node) {
 		return nil
 	}
 	outer := node
@@ -409,7 +442,10 @@ func (l *lowering) namespaceDirectCallee(callee *ast.Node) *ast.Node {
 		return nil
 	}
 	function := symbol.Declarations[0]
-	if function.Kind != ast.KindFunctionDeclaration || function.Body() == nil || len(function.TypeParameters()) > 0 || ast.GetSourceFileOfNode(function).IsDeclarationFile {
+	if function.Kind != ast.KindFunctionDeclaration ||
+		function.Body() == nil ||
+		len(function.TypeParameters()) > 0 ||
+		ast.GetSourceFileOfNode(function).IsDeclarationFile {
 		return nil
 	}
 	return function
@@ -432,7 +468,10 @@ func (l *lowering) namespaceDeclaredParameter(call, argument, function *ast.Node
 		}
 		parameters = append(parameters, parameter)
 	}
-	if index < 0 || index >= len(parameters) || parameters[index].AsParameterDeclaration().DotDotDotToken != nil || !ast.IsIdentifier(parameters[index].Name()) {
+	if index < 0 ||
+		index >= len(parameters) ||
+		parameters[index].AsParameterDeclaration().DotDotDotToken != nil ||
+		!ast.IsIdentifier(parameters[index].Name()) {
 		return nil
 	}
 	symbol := l.symbol(parameters[index].Name())
@@ -448,15 +487,29 @@ func (l *lowering) namespaceDeclaredParameter(call, argument, function *ast.Node
 // does; the object holds no enum.
 func (l *lowering) namespaceValueMember(receiver, access *ast.Node) error {
 	if ast.IsAssignmentTarget(access) {
-		return &Refused{Where: l.program.Where(access), What: "a write to a namespace member through the namespace's value; its exported functions have fixed identity", Fix: "keep the function to replace in a variable of its own, and call through that"}
+		return &Refused{
+			Where: l.program.Where(access),
+			What:  "a write to a namespace member through the namespace's value; its exported functions have fixed identity",
+			Fix:   "keep the function to replace in a variable of its own, and call through that",
+		}
 	}
 	member := l.symbol(access)
 	if member == nil || member.Flags&ast.SymbolFlagsConstEnum == 0 {
 		return nil
 	}
 	read := access.Parent
-	if access.AsPropertyAccessExpression().QuestionDotToken != nil || access.Flags&ast.NodeFlagsOptionalChain != 0 || read == nil || read.Kind != ast.KindPropertyAccessExpression || read.AsPropertyAccessExpression().Expression != access || read.Flags&ast.NodeFlagsOptionalChain != 0 || l.enumMember(read) == nil || !l.namespaceValueNamed(receiver) {
-		return l.notYet(access, "a const enum read through a namespace value other than as receiver.Enum.Member through names alone")
+	if access.AsPropertyAccessExpression().QuestionDotToken != nil ||
+		access.Flags&ast.NodeFlagsOptionalChain != 0 ||
+		read == nil ||
+		read.Kind != ast.KindPropertyAccessExpression ||
+		read.AsPropertyAccessExpression().Expression != access ||
+		read.Flags&ast.NodeFlagsOptionalChain != 0 ||
+		l.enumMember(read) == nil ||
+		!l.namespaceValueNamed(receiver) {
+		return l.notYet(
+			access,
+			"a const enum read through a namespace value other than as receiver.Enum.Member through names alone",
+		)
 	}
 	return nil
 }

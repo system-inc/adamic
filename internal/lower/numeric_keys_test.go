@@ -40,9 +40,9 @@ func TestNumericKeyTablesLower(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			lowered, err := lowerSourceAs(test, probe.source, ".ts")
-			if err != nil {
-				test.Fatal(err)
+			lowered, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			literals, reads := []string{}, map[string]bool{}
 			visit := func(node any) bool {
@@ -205,10 +205,10 @@ func TestNumericKeysKeepTheirStop(test *testing.T) {
 				strings.Count(probe.source[:index], "\n")+1,
 				index-strings.LastIndex(probe.source[:index], "\n"),
 			)
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || notYet.What != want || !strings.HasSuffix(notYet.Where, at) {
-				test.Fatalf("want NotYet %q at %s, got %v", want, at, err)
+			if !errors.As(lowerSourceAsError, &notYet) || notYet.What != want || !strings.HasSuffix(notYet.Where, at) {
+				test.Fatalf("want NotYet %q at %s, got %v", want, at, lowerSourceAsError)
 			}
 		})
 	}
@@ -232,9 +232,9 @@ func TestNumericKeyDuplicatesStopAtTheChecker(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := load.Load([]string{writeAgreementSource(test, "main.ts", probe.source)})
-			if err == nil || !strings.Contains(err.Error(), "multiple properties with the same name") {
-				test.Fatalf("want tsc to refuse the duplicate key, got %v", err)
+			_, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", probe.source)})
+			if loadError == nil || !strings.Contains(loadError.Error(), "multiple properties with the same name") {
+				test.Fatalf("want tsc to refuse the duplicate key, got %v", loadError)
 			}
 		})
 	}
@@ -329,9 +329,9 @@ func TestNumericKeyEnumerationOrder(test *testing.T) {
 func TestNumericKeyOrderedEnumPolling(test *testing.T) {
 	test.Parallel()
 	source := readEnumInitFixture(test, "../oracle/testdata/numeric_keys_enumeration_order.ts")
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatal(err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	found := false
 	for _, function := range program.Functions {
@@ -392,12 +392,12 @@ console.log(Object.keys(make()).join(","));
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, row.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
 			var stop *NotYet
-			if !errors.As(err, &stop) ||
+			if !errors.As(lowerSourceAsError, &stop) ||
 				stop.What != "a computed field name" ||
 				!strings.HasSuffix(stop.Where, ":3:14") {
-				test.Fatalf("want NotYet a computed field name at :3:14, got %v", err)
+				test.Fatalf("want NotYet a computed field name at :3:14, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -431,16 +431,16 @@ console.log(String(invoke(action)));
 enum Pending { Low = 250 }
 `
 
-	_, err := lowerSourceAs(test, early, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, early, ".ts")
 	var stop *NotYet
 	const reason = "reading an enum before its runtime initialization; move the call after the enum declaration"
-	if !errors.As(err, &stop) || stop.What != reason || !strings.HasSuffix(stop.Where, ":2:15") {
-		test.Fatalf("want known early enum read stopped at :2:15, got %v", err)
+	if !errors.As(lowerSourceAsError, &stop) || stop.What != reason || !strings.HasSuffix(stop.Where, ":2:15") {
+		test.Fatalf("want known early enum read stopped at :2:15, got %v", lowerSourceAsError)
 	}
 
-	program, err := lowerSourceAs(test, unknown, ".ts")
-	if err != nil {
-		test.Fatal(err)
+	program, lowerSourceAsError := lowerSourceAs(test, unknown, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	checkedKey := false
 	for _, function := range program.Functions {

@@ -49,13 +49,13 @@ var oldPackagePaths = regexp.MustCompile(
 func trackedGoFiles(test *testing.T) (string, []string) {
 	test.Helper()
 	// Reads: *.go
-	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs(filepath.Join("..", "..", ".."))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	entries, err := tracked.Files(root)
-	if err != nil {
-		test.Fatal(err)
+	entries, filesError := tracked.Files(root)
+	if filesError != nil {
+		test.Fatal(filesError)
 	}
 	var files []string
 	for _, entry := range entries {
@@ -96,9 +96,9 @@ func TestNoGoFileReadsTheRuntimeWhereItWas(test *testing.T) {
 		if name == ownFile {
 			continue
 		}
-		contents, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
-		if err != nil {
-			test.Fatal(err)
+		contents, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		inNative := filepath.ToSlash(filepath.Dir(name)) == "internal/native"
 		for number, line := range strings.Split(string(contents), "\n") {
@@ -142,14 +142,14 @@ func TestEveryKeyNamingNativeWholeNamesTheRuntime(test *testing.T) {
 	allowed := map[string]bool{}
 	for _, name := range files {
 		fileSet := token.NewFileSet()
-		file, err := parser.ParseFile(
+		file, parseFileError := parser.ParseFile(
 			fileSet,
 			filepath.Join(root, filepath.FromSlash(name)),
 			nil,
 			parser.SkipObjectResolution,
 		)
-		if err != nil {
-			test.Fatal(err)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		for _, declaration := range file.Decls {
 			holder := declarationName(declaration)
@@ -224,7 +224,7 @@ func stringElements(literal *ast.CompositeLit) []string {
 		if !ok || basic.Kind != token.STRING {
 			continue
 		}
-		if value, err := strconv.Unquote(basic.Value); err == nil {
+		if value, unquoteError := strconv.Unquote(basic.Value); unquoteError == nil {
 			elements = append(elements, value)
 		}
 	}

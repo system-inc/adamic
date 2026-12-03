@@ -16,9 +16,9 @@ import (
 // entry renamed so the archive's copy stays out, with one replacement made in the runtime's source for a mutant.
 func jsonObjectsRuntimeBinary(test *testing.T, harnessName, old, replacement string) string {
 	test.Helper()
-	runtimeSource, err := os.ReadFile("../native_runtime/c/json_objects.c")
-	if err != nil {
-		test.Fatal(err)
+	runtimeSource, readError := os.ReadFile("../native_runtime/c/json_objects.c")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	source := string(runtimeSource)
 	if old != "" {
@@ -28,13 +28,17 @@ func jsonObjectsRuntimeBinary(test *testing.T, harnessName, old, replacement str
 		source = strings.Replace(source, old, replacement, 1)
 	}
 	source = strings.ReplaceAll(source, "adamic_json_stringify_objects(", "probe_adamic_json_stringify_objects(")
-	harness, err := os.ReadFile(filepath.Join("testdata", "json-objects-runtime", harnessName))
-	if err != nil {
-		test.Fatal(err)
+	harness, readError := os.ReadFile(filepath.Join("testdata", "json-objects-runtime", harnessName))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	binary := filepath.Join(test.TempDir(), "objects")
-	if err := Build(source+"\n"+string(harness), binary, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(
+		source+"\n"+string(harness),
+		binary,
+		native_runtime.Options{Sanitize: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	return binary
 }
@@ -48,12 +52,12 @@ func jsonObjectsRuntimeRun(test *testing.T, binary string, arguments ...string) 
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
 	var stdout, stderr strings.Builder
 	command.Stdout, command.Stderr = &stdout, &stderr
-	err := command.Run()
+	runError := command.Run()
 	code := 0
-	if exit, ok := err.(*exec.ExitError); ok {
+	if exit, ok := runError.(*exec.ExitError); ok {
 		code = exit.ExitCode()
-	} else if err != nil {
-		test.Fatal(err)
+	} else if runError != nil {
+		test.Fatal(runError)
 	}
 	return stdout.String(), stderr.String(), code
 }

@@ -52,7 +52,10 @@ func (l *lowering) weakReadMayNameMethod(node *ast.Node, name string) bool {
 		if !l.checker.IsTypeAssignableTo(class, view) {
 			continue
 		}
-		if member := l.checker.GetPropertyOfType(class, name); member != nil && member.Flags&ast.SymbolFlagsMethod != 0 {
+		if member := l.checker.GetPropertyOfType(
+			class,
+			name,
+		); member != nil && member.Flags&ast.SymbolFlagsMethod != 0 {
 			return true
 		}
 	}
@@ -84,7 +87,11 @@ func (l *lowering) finishWeakHeapReads() error {
 		}
 		view = l.concrete(l.checker.GetNonNullableType(view))
 		isKind := func(kind int) ir.Expression {
-			return ir.Binary{Operator: ir.Equal, Left: ir.Read{Local: read.kind, Of: ir.Number}, Right: ir.NumberConstant{Value: float64(kind)}}
+			return ir.Binary{
+				Operator: ir.Equal,
+				Left:     ir.Read{Local: read.kind, Of: ir.Number},
+				Right:    ir.NumberConstant{Value: float64(kind)},
+			}
 		}
 		reaches := reach.graph.ReachingAllocations(receiver)
 		classes := map[int]bool{}
@@ -97,14 +104,20 @@ func (l *lowering) finishWeakHeapReads() error {
 			// An incompatible layout can only reach this typed receiver through
 			// a hatch. Let it reach the original class-instance storage stop.
 			holder := l.classHolders[id]
-			if class.Static || (!reaches.Unknown && !classes[id]) || holder == nil || !l.checker.IsTypeAssignableTo(l.relatedShape(holder), view) {
+			if class.Static ||
+				(!reaches.Unknown && !classes[id]) ||
+				holder == nil ||
+				!l.checker.IsTypeAssignableTo(l.relatedShape(holder), view) {
 				continue
 			}
-			body, err := l.weakInstanceRead(read.node, receiver, name, id, function.Returns)
-			if err != nil {
-				return err
+			body, weakInstanceReadError := l.weakInstanceRead(read.node, receiver, name, id, function.Returns)
+			if weakInstanceReadError != nil {
+				return weakInstanceReadError
 			}
-			instances = append(instances, ir.If{Condition: ir.InstanceOf{Value: receiver, Class: id, Exact: true}, Then: body})
+			instances = append(
+				instances,
+				ir.If{Condition: ir.InstanceOf{Value: receiver, Class: id, Exact: true}, Then: body},
+			)
 		}
 		if len(instances) != 0 {
 			branches = append(branches, ir.If{Condition: isKind(ir.UnknownInstance), Then: instances})
@@ -112,7 +125,8 @@ func (l *lowering) finishWeakHeapReads() error {
 		if reaches.Unknown {
 			// Errors are not tracked literal allocations. The named Error view
 			// proof also accounts for host exceptions and rejections.
-			mayError := slices.Contains(reaches.Reasons, "untracked source ir.MakeError") || l.errorMayHide(access.Expression)
+			mayError := slices.Contains(reaches.Reasons, "untracked source ir.MakeError") ||
+				l.errorMayHide(access.Expression)
 			if mayError {
 				value := ir.Expression(ir.Undefined{})
 				switch name {
@@ -121,15 +135,24 @@ func (l *lowering) finishWeakHeapReads() error {
 				case "name", "message":
 					// These slots contain the effective value, including the
 					// default in the private absent-message shape.
-					value = ir.Property{Object: receiver, Name: name, Of: ir.String, NotRecord: true, ResolvedWeakHeap: true}
+					value = ir.Property{
+						Object:           receiver,
+						Name:             name,
+						Of:               ir.String,
+						NotRecord:        true,
+						ResolvedWeakHeap: true,
+					}
 				default:
 					if (name == "code" || name == "filename") || slices.Contains(ir.ErrorOwnKeyStopNames, name) {
-						return l.notYet(read.node, "a weak field read of "+name+" on an Error without a shared property representation")
+						return l.notYet(
+							read.node,
+							"a weak field read of "+name+" on an Error without a shared property representation",
+						)
 					}
 				}
-				result, err := l.weakHeapReturn(read.node, name, value, function.Returns, false)
-				if err != nil {
-					return err
+				result, weakHeapReturnError := l.weakHeapReturn(read.node, name, value, function.Returns, false)
+				if weakHeapReturnError != nil {
+					return weakHeapReturnError
 				}
 				branches = append(branches, ir.If{Condition: isKind(ir.UnknownError), Then: []ir.Statement{result}})
 			}
@@ -140,26 +163,35 @@ func (l *lowering) finishWeakHeapReads() error {
 		insert := func(storage []ir.Statement) ([]ir.Statement, error) {
 			for index, statement := range storage {
 				if declare, isDeclare := statement.(ir.Declare); isDeclare && declare.Local == read.kind {
-					return append(append(append([]ir.Statement(nil), storage[:index+1]...), branches...), storage[index+1:]...), nil
+					return append(
+						append(append([]ir.Statement(nil), storage[:index+1]...), branches...),
+						storage[index+1:]...,
+					), nil
 				}
 			}
-			return nil, fmt.Errorf("compiler bug: a weak_field_read helper at %s has no declaration of its storage kind", l.program.Where(read.node))
+			return nil, fmt.Errorf(
+				"compiler bug: a weak_field_read helper at %s has no declaration of its storage kind",
+				l.program.Where(read.node),
+			)
 		}
 		if read.optional {
 			guard, isGuard := function.Body[0].(ir.If)
 			if !isGuard {
-				return fmt.Errorf("compiler bug: an optional weak_field_read helper at %s doesn't open with its receiver guard", l.program.Where(read.node))
+				return fmt.Errorf(
+					"compiler bug: an optional weak_field_read helper at %s doesn't open with its receiver guard",
+					l.program.Where(read.node),
+				)
 			}
-			body, err := insert(guard.Then)
-			if err != nil {
-				return err
+			body, insertError := insert(guard.Then)
+			if insertError != nil {
+				return insertError
 			}
 			guard.Then = body
 			function.Body[0] = guard
 		} else {
-			body, err := insert(function.Body)
-			if err != nil {
-				return err
+			body, insertError := insert(function.Body)
+			if insertError != nil {
+				return insertError
 			}
 			function.Body = body
 		}
@@ -167,28 +199,46 @@ func (l *lowering) finishWeakHeapReads() error {
 	return nil
 }
 
-func (l *lowering) weakInstanceRead(node *ast.Node, object ir.Expression, name string, id int, to ir.Type) ([]ir.Statement, error) {
+func (l *lowering) weakInstanceRead(
+	node *ast.Node,
+	object ir.Expression,
+	name string,
+	id int,
+	to ir.Type,
+) ([]ir.Statement, error) {
 	var body []ir.Statement
 	class := l.result.Classes[id-1]
 	for _, field := range class.Fields {
 		if field.Private || field.Name != name {
 			continue
 		}
-		value := ir.Property{Object: object, Name: name, Of: field.Value.Type(), Class: id, NotRecord: true, ResolvedWeakHeap: true, Readiness: sourceExpression(node)}
+		value := ir.Property{
+			Object:           object,
+			Name:             name,
+			Of:               field.Value.Type(),
+			Class:            id,
+			NotRecord:        true,
+			ResolvedWeakHeap: true,
+			Readiness:        sourceExpression(node),
+		}
 		var declared *checker.Type
 		if holder := l.classHolders[id]; holder != nil {
 			if property := l.checker.GetPropertyOfType(holder, name); property != nil {
 				declared = l.checker.GetTypeOfSymbol(property)
 			}
 		}
-		result, err := l.weakHeapReturn(node, name, value, to, l.weakBoxLosesNull(value, to, declared))
-		if err != nil {
-			return nil, err
+		result, weakHeapReturnError := l.weakHeapReturn(node, name, value, to, l.weakBoxLosesNull(value, to, declared))
+		if weakHeapReturnError != nil {
+			return nil, weakHeapReturnError
 		}
 		if !field.Absent {
 			return []ir.Statement{result}, nil
 		}
-		own := ir.ObjectCall{Method: "hasOwn", Arguments: []ir.Expression{object, ir.StringConstant{Index: l.constant(name)}}, Returns: ir.Boolean}
+		own := ir.ObjectCall{
+			Method:    "hasOwn",
+			Arguments: []ir.Expression{object, ir.StringConstant{Index: l.constant(name)}},
+			Returns:   ir.Boolean,
+		}
 		body = append(body, ir.If{Condition: own, Then: []ir.Statement{result}})
 		break
 	}
@@ -202,7 +252,11 @@ prototype:
 				continue
 			}
 			if getter := descriptor.Getter; getter >= 0 {
-				call := ir.Call{Function: getter, Arguments: []ir.Expression{object}, Returns: l.result.Functions[getter].Returns}
+				call := ir.Call{
+					Function:  getter,
+					Arguments: []ir.Expression{object},
+					Returns:   l.result.Functions[getter].Returns,
+				}
 				if class.Literal {
 					// A literal's descriptor supplies the captured environment.
 					// Exact identity above still proves a single call target.
@@ -223,9 +277,9 @@ prototype:
 		}
 		at = class.Base
 	}
-	result, err := l.weakHeapReturn(node, name, value, to, l.weakBoxLosesNull(value, to, declared))
-	if err != nil {
-		return nil, err
+	result, weakHeapReturnError := l.weakHeapReturn(node, name, value, to, l.weakBoxLosesNull(value, to, declared))
+	if weakHeapReturnError != nil {
+		return nil, weakHeapReturnError
 	}
 	return append(body, result), nil
 }
@@ -236,7 +290,13 @@ func (l *lowering) weakBoxLosesNull(value ir.Expression, to ir.Type, declared *c
 	return to == ir.Union && from != ir.Union && from.IsReference() && (declared == nil || l.includesNull(declared))
 }
 
-func (l *lowering) weakHeapReturn(node *ast.Node, name string, value ir.Expression, to ir.Type, losesNull bool) (ir.Return, error) {
+func (l *lowering) weakHeapReturn(
+	node *ast.Node,
+	name string,
+	value ir.Expression,
+	to ir.Type,
+	losesNull bool,
+) (ir.Return, error) {
 	from := value.Type()
 	switch {
 	case from != 0 && from == to:
@@ -250,5 +310,8 @@ func (l *lowering) weakHeapReturn(node *ast.Node, name string, value ir.Expressi
 	if to == ir.Union && !losesNull && slices.Contains(dynamicKeyedGetterReturns, from) {
 		return ir.Return{Value: fit(value, to)}, nil
 	}
-	return ir.Return{}, l.notYet(node, "a weak field read of "+name+" with no value-preserving conversion from "+typeName(from)+" to "+typeName(to))
+	return ir.Return{}, l.notYet(
+		node,
+		"a weak field read of "+name+" with no value-preserving conversion from "+typeName(from)+" to "+typeName(to),
+	)
 }

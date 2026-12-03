@@ -35,15 +35,15 @@ func TestCapturedUnionLowersToOneCell(test *testing.T) {
 		for _, extension := range []string{".ts", ".a"} {
 			test.Run(probe.fixture+extension, func(test *testing.T) {
 				test.Parallel()
-				source, err := os.ReadFile(
+				source, readError := os.ReadFile(
 					filepath.Join("..", "oracle", "testdata", "captured_union", probe.fixture+".ts"),
 				)
-				if err != nil {
-					test.Fatal(err)
+				if readError != nil {
+					test.Fatal(readError)
 				}
-				program, err := lowerSourceAs(test, string(source), extension)
-				if err != nil {
-					test.Fatal(err)
+				program, lowerSourceAsError := lowerSourceAs(test, string(source), extension)
+				if lowerSourceAsError != nil {
+					test.Fatal(lowerSourceAsError)
 				}
 				found := false
 				for index, local := range program.Locals {
@@ -113,15 +113,15 @@ func TestCapturedMaybeBooleanLowersToOneCell(test *testing.T) {
 		for _, extension := range []string{".ts", ".a"} {
 			test.Run(probe.fixture+"_"+probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				source, err := os.ReadFile(
+				source, readError := os.ReadFile(
 					filepath.Join("..", "oracle", "testdata", "captured_maybe_boolean", probe.fixture+".ts"),
 				)
-				if err != nil {
-					test.Fatal(err)
+				if readError != nil {
+					test.Fatal(readError)
 				}
-				program, err := lowerSourceAs(test, string(source), extension)
-				if err != nil {
-					test.Fatal(err)
+				program, lowerSourceAsError := lowerSourceAs(test, string(source), extension)
+				if lowerSourceAsError != nil {
+					test.Fatal(lowerSourceAsError)
 				}
 				found := false
 				for index, local := range program.Locals {

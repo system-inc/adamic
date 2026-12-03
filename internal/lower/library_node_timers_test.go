@@ -38,7 +38,7 @@ func timerOperations(program *ir.Program) (map[string]int, [][]ir.Type) {
 // number | undefined goes is packed as one.
 func TestNodeTimersTscShapes(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSource(test, `import 'node:timers';
+	program, lowerSourceError := lowerSource(test, `import 'node:timers';
 interface Queue { names: string[] }
 function poll(label: string, queue: Queue): void { console.log(label + queue.names.join()); }
 function pollQueue(_label: string): void { console.log('poll'); }
@@ -51,8 +51,8 @@ if (timer) { clearTimeout(timer); }
 timer = setTimeout(pollQueue, 1000, 'timerToUpdateChildWatches');
 setTimeout(counted, 1, 4);
 setTimeout(() => { console.log('none'); });`)
-	if err != nil {
-		test.Fatal(err)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	if !program.HasPromises() {
 		test.Fatal("setTimeout must run the loop without an explicit Promise")
@@ -88,10 +88,10 @@ func TestNodeTimersStayLoud(test *testing.T) {
 	} {
 		test.Run(source, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, "import 'node:timers';\n"+source)
+			_, lowerSourceError := lowerSource(test, "import 'node:timers';\n"+source)
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, want) {
-				test.Fatalf("want NotYet %q, got %v", want, err)
+			if !errors.As(lowerSourceError, &notYet) || !strings.Contains(notYet.What, want) {
+				test.Fatalf("want NotYet %q, got %v", want, lowerSourceError)
 			}
 		})
 	}
@@ -113,7 +113,7 @@ func TestNodeTimerValuesAreOneClosureEach(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSource(test, `import 'node:timers';
+			program, lowerSourceError := lowerSource(test, `import 'node:timers';
 interface Host {
     `+methods+`
 }
@@ -122,8 +122,8 @@ const host: Host = { setTimeout, clearTimeout };
 const again: Host = { setTimeout, clearTimeout };
 const view: SetTimeoutView = setTimeout;
 console.log(String(view === setTimeout) + ' ' + String(clearTimeout === clearTimeout) + ' ' + String([host, again].length));`)
-			if err != nil {
-				test.Fatal(err)
+			if lowerSourceError != nil {
+				test.Fatal(lowerSourceError)
 			}
 			roles := map[string]int{}
 			for _, function := range program.Functions {
@@ -204,10 +204,10 @@ func TestNodeTimerValuesNeedTheirView(test *testing.T) {
 	} {
 		test.Run(source, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, "import 'node:timers';\n"+source)
+			_, lowerSourceError := lowerSource(test, "import 'node:timers';\n"+source)
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, want) {
-				test.Fatalf("want NotYet %q, got %v", want, err)
+			if !errors.As(lowerSourceError, &notYet) || !strings.Contains(notYet.What, want) {
+				test.Fatalf("want NotYet %q, got %v", want, lowerSourceError)
 			}
 		})
 	}
@@ -217,14 +217,14 @@ func TestNodeTimerValuesNeedTheirView(test *testing.T) {
 // tsc relates a method's parameters both ways.
 func TestNodeTimerValueOptionalCallbackIsRefused(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSource(
+	_, lowerSourceError := lowerSource(
 		test,
 		"import 'node:timers';\ninterface Host { setTimeout(callback?: () => void, ms?: number): unknown; }\nconst host: Host = { setTimeout };",
 	)
 	var refused *Refused
-	if !errors.As(err, &refused) ||
+	if !errors.As(lowerSourceError, &refused) ||
 		!strings.Contains(refused.What, "a function taking () => void seen as one taking (() => void) | undefined") {
-		test.Fatalf("want 0.1's refusal of the optional callback, got %v", err)
+		test.Fatalf("want 0.1's refusal of the optional callback, got %v", lowerSourceError)
 	}
 }
 
@@ -247,10 +247,10 @@ func TestNodeTimerValueViewsNotYet(test *testing.T) {
 	} {
 		test.Run(source, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, "import 'node:timers';\n"+source)
+			_, lowerSourceError := lowerSource(test, "import 'node:timers';\n"+source)
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, want) {
-				test.Fatalf("want NotYet %q, got %v", want, err)
+			if !errors.As(lowerSourceError, &notYet) || !strings.Contains(notYet.What, want) {
+				test.Fatalf("want NotYet %q, got %v", want, lowerSourceError)
 			}
 		})
 	}

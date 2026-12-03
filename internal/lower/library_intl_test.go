@@ -62,9 +62,9 @@ func TestIntlCollatorLowers(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSource(test, probe.source)
-			if err != nil {
-				test.Fatalf("want it to lower, got %v", err)
+			program, lowerSourceError := lowerSource(test, probe.source)
+			if lowerSourceError != nil {
+				test.Fatalf("want it to lower, got %v", lowerSourceError)
 			}
 			if made := intlCollatorsMade(program); made != probe.made {
 				test.Errorf("got %d IntlCollatorNew, want %d", made, probe.made)
@@ -292,9 +292,9 @@ func TestIntlCollatorOtherRoadsAreNotYet(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
-			if err == nil || !strings.Contains(err.Error(), probe.want) {
-				test.Errorf("got %v, want a stop containing %q", err, probe.want)
+			_, lowerSourceError := lowerSource(test, probe.source)
+			if lowerSourceError == nil || !strings.Contains(lowerSourceError.Error(), probe.want) {
+				test.Errorf("got %v, want a stop containing %q", lowerSourceError, probe.want)
 			}
 		})
 	}
@@ -306,8 +306,8 @@ func TestIntlCollatorOtherRoadsAreNotYet(test *testing.T) {
 func TestIntlCollatorDeleteOfCompareIsTypeScriptsError(test *testing.T) {
 	test.Parallel()
 	source := "const collator = new Intl.Collator(undefined, { usage: \"sort\", sensitivity: \"variant\", numeric: true });\nconsole.log(String(delete collator.compare));\nconsole.log(typeof collator.compare);\n"
-	_, err := load.Load([]string{writeAgreementSource(test, "main.a", source)})
-	if err == nil || !strings.Contains(err.Error(), "TS2790") {
-		test.Fatalf("got %v, want TypeScript's TS2790, the operand of delete must be optional", err)
+	_, loadError := load.Load([]string{writeAgreementSource(test, "main.a", source)})
+	if loadError == nil || !strings.Contains(loadError.Error(), "TS2790") {
+		test.Fatalf("got %v, want TypeScript's TS2790, the operand of delete must be optional", loadError)
 	}
 }

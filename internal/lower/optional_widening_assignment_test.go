@@ -33,8 +33,10 @@ func TestOptionalAssignmentSysBehindElementWrite(test *testing.T) {
 			node.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken &&
 			ast.IsIdentifier(ast.SkipParentheses(node.AsBinaryExpression().Left)) {
 			assignments++
-			if err := finder.l.refuseOptionalWidening(node); err != nil {
-				test.Fatal(err)
+			if refuseOptionalWideningError := finder.l.refuseOptionalWidening(
+				node,
+			); refuseOptionalWideningError != nil {
+				test.Fatal(refuseOptionalWideningError)
 			}
 		}
 		return node.ForEachChild(visit)
@@ -44,13 +46,13 @@ func TestOptionalAssignmentSysBehindElementWrite(test *testing.T) {
 		test.Fatalf("judged %d assignment handles, want 1", assignments)
 	}
 	for _, extension := range []string{".a", ".ts"} {
-		_, err := lowerSourceAs(test, optionalAssignmentSys, extension)
+		_, lowerSourceAsError := lowerSourceAs(test, optionalAssignmentSys, extension)
 		want := "main" +
 			extension +
 			":6:1: stage 0 can't lower writing a possibly absent optional own field, where what reaches its receiver isn't known yet"
 		var later *NotYet
-		if !errors.As(err, &later) || !strings.HasSuffix(err.Error(), want) {
-			test.Fatalf("got %v, want the next stop ending %q", err, want)
+		if !errors.As(lowerSourceAsError, &later) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+			test.Fatalf("got %v, want the next stop ending %q", lowerSourceAsError, want)
 		}
 	}
 }
@@ -84,9 +86,9 @@ func TestOptionalAssignmentFreshHandleLowers(test *testing.T) {
 // of the value just assigned. These are the boundary regressions from the first delta.
 func TestOptionalAssignmentCopiedValuesLower(test *testing.T) {
 	test.Parallel()
-	constructor, err := os.ReadFile("../oracle/testdata/new_expression_class_cache_local.a")
-	if err != nil {
-		test.Fatal(err)
+	constructor, readError := os.ReadFile("../oracle/testdata/new_expression_class_cache_local.a")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	for _, probe := range []struct{ name, source string }{
 		{"primitive literal", "let x: number = 0;\nconst p: 1 = (x = 1);\nx = 2; console.log(String(p));\n"},
@@ -114,9 +116,9 @@ func TestOptionalAssignmentCopiedValuesLower(test *testing.T) {
 // 09_literal_cache.a stop at its assignment instead of agreeing with Node.
 func TestOptionalAssignmentEvolvingLiteralCacheLowers(test *testing.T) {
 	test.Parallel()
-	source, err := os.ReadFile("../../stage3/fixtures/taste/09_literal_cache.a")
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile("../../stage3/fixtures/taste/09_literal_cache.a")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(
@@ -147,11 +149,12 @@ func TestOptionalAssignmentEvolvingJoinRefused(test *testing.T) {
 			node.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken &&
 			node.AsBinaryExpression().Left.Kind == ast.KindPropertyAccessExpression {
 			writes++
-			err := finder.l.unionSlotWriteRefusal(node)
+			unionSlotWriteRefusalError := finder.l.unionSlotWriteRefusal(node)
 			want := "main.a:5:1: Adamic 0.1 refuses a write through a union to a slot {} doesn't name; narrow to one member before writing (union-write)"
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-				test.Fatalf("H1 got %v, want %q", err, want)
+			if !errors.As(unionSlotWriteRefusalError, &refused) ||
+				!strings.HasSuffix(unionSlotWriteRefusalError.Error(), want) {
+				test.Fatalf("H1 got %v, want %q", unionSlotWriteRefusalError, want)
 			}
 		}
 		return node.ForEachChild(visit)
@@ -161,13 +164,13 @@ func TestOptionalAssignmentEvolvingJoinRefused(test *testing.T) {
 		test.Fatalf("judged %d union writes, want 1", writes)
 	}
 	for _, extension := range []string{".a", ".ts"} {
-		_, err := lowerSourceAs(test, optionalAssignmentJoin, extension)
+		_, lowerSourceAsError := lowerSourceAs(test, optionalAssignmentJoin, extension)
 		want := "main" +
 			extension +
 			":5:1: Adamic 0.1 refuses a write through a union to a slot {} doesn't name; narrow to one member before writing (union-write)"
 		var refused *Refused
-		if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-			test.Fatalf("got %v, want %q", err, want)
+		if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+			test.Fatalf("got %v, want %q", lowerSourceAsError, want)
 		}
 	}
 }
@@ -182,13 +185,13 @@ const write = (): void => { type.x = 's'; };
 write(); console.log(typeof q.x);
 `
 	for _, extension := range []string{".a", ".ts"} {
-		_, err := lowerSourceAs(test, source, extension)
+		_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 		want := "main" +
 			extension +
 			":5:29: Adamic 0.1 refuses a write through a union to a slot {} doesn't name; narrow to one member before writing (union-write)"
 		var refused *Refused
-		if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-			test.Fatalf("got %v, want %q", err, want)
+		if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+			test.Fatalf("got %v, want %q", lowerSourceAsError, want)
 		}
 	}
 }
@@ -209,11 +212,11 @@ func TestOptionalAssignmentOpaqueHandlesNotYet(test *testing.T) {
 			if node.Kind == ast.KindBinaryExpression &&
 				node.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
 				assignments++
-				err := finder.l.refuseOptionalWidening(node)
+				refuseOptionalWideningError := finder.l.refuseOptionalWidening(node)
 				var later *NotYet
-				if !errors.As(err, &later) ||
+				if !errors.As(refuseOptionalWideningError, &later) ||
 					later.What != "an assignment used as a value without a known target write type" {
-					test.Fatalf("got %v, want opaque handle NotYet", err)
+					test.Fatalf("got %v, want opaque handle NotYet", refuseOptionalWideningError)
 				}
 			}
 			return node.ForEachChild(visit)
@@ -236,8 +239,10 @@ func TestOptionalAssignmentEvolvingPrimitiveHandle(test *testing.T) {
 		if node.Kind == ast.KindBinaryExpression &&
 			node.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
 			assignments++
-			if err := finder.l.refuseOptionalWidening(node); err != nil {
-				test.Fatal(err)
+			if refuseOptionalWideningError := finder.l.refuseOptionalWidening(
+				node,
+			); refuseOptionalWideningError != nil {
+				test.Fatal(refuseOptionalWideningError)
 			}
 		}
 		return node.ForEachChild(visit)
@@ -289,15 +294,15 @@ func TestOptionalAssignmentUnsafeHandlesRefused(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				want := "main" +
 					extension +
 					probe.where +
 					" Adamic 0.1 refuses a value of type { Low?: string; } seen as Partial<{ Low: number; }>, " +
 					optionalAssignmentInvariant
 				var refused *Refused
-				if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-					test.Fatalf("got %v, want a refusal ending %q", err, want)
+				if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+					test.Fatalf("got %v, want a refusal ending %q", lowerSourceAsError, want)
 				}
 			})
 		}
@@ -313,13 +318,13 @@ func TestOptionalAssignmentHiddenFieldAndLogicalControls(test *testing.T) {
 				source := "interface L { a?: number }\nconst held = { a: 'x' }; const wide: {} = held; let t: {} = {};\nconst p: Partial<L> = (t " +
 					operator +
 					" wide);\nconsole.log(String(p.a));\n"
-				_, err := lowerSourceAs(test, source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 				want := "main" +
 					extension +
 					":3:24: Adamic 0.1 refuses optional property a in Partial<L> absent from structural source {}, which can hide fields; declare a on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"
 				var refused *Refused
-				if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-					test.Fatalf("got %v, want a refusal ending %q", err, want)
+				if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+					test.Fatalf("got %v, want a refusal ending %q", lowerSourceAsError, want)
 				}
 			})
 		}
@@ -330,13 +335,13 @@ func TestOptionalAssignmentDestructuringValueNotYet(test *testing.T) {
 	test.Parallel()
 	const source = "let inner: { Low?: string } = {};\nconst p: { a?: { Low?: number } } = ({ a: inner } = { a: {} });\ninner.Low = 's';\nif (p.a?.Low !== undefined) console.log(p.a.Low.toFixed());\n"
 	for _, extension := range []string{".a", ".ts"} {
-		_, err := lowerSourceAs(test, source, extension)
+		_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 		want := "main" +
 			extension +
 			":2:38: stage 0 can't lower an assignment to a destructuring pattern used as a value yet"
 		var later *NotYet
-		if !errors.As(err, &later) || !strings.HasSuffix(err.Error(), want) {
-			test.Fatalf("got %v, want a NotYet ending %q", err, want)
+		if !errors.As(lowerSourceAsError, &later) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+			test.Fatalf("got %v, want a NotYet ending %q", lowerSourceAsError, want)
 		}
 	}
 }
@@ -364,14 +369,14 @@ func TestOptionalAssignmentUnmaskedHandleWitnesses(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				want := "main" +
 					extension +
 					probe.where +
 					" stage 0 can't lower an assignment used as a value whose target write type { Low?: string | undefined; } cannot be read as Readonly<Partial<{ Low: number | undefined; }>> yet"
 				var later *NotYet
-				if !errors.As(err, &later) || !strings.HasSuffix(err.Error(), want) {
-					test.Fatalf("got %v, want a NotYet ending %q", err, want)
+				if !errors.As(lowerSourceAsError, &later) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+					test.Fatalf("got %v, want a NotYet ending %q", lowerSourceAsError, want)
 				}
 			})
 		}

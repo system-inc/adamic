@@ -17,9 +17,9 @@ import (
 
 func workerdEnvironmentProduct(test *testing.T, build bool) string {
 	test.Helper()
-	inputs, err := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
-	if err != nil {
-		test.Fatal(err)
+	inputs, goBuildInInputsError := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
+	if goBuildInInputsError != nil {
+		test.Fatal(goBuildInInputsError)
 	}
 	inputs.Files = slices.Clone(inputs.Files)
 	inputs.Flags = slices.Clone(inputs.Flags)
@@ -37,9 +37,9 @@ func workerdEnvironmentProduct(test *testing.T, build bool) string {
 		return findWorkerProduct(test, inputs)
 	}
 	compiler := workerCompilerProduct(test, nil, false)
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return buildcache.Product(test, inputs, func(directory string) error {
 		for _, variant := range []struct{ entry, out string }{{"handler.a", "worker"}, {"sync-handler.a", "sync"}} {
@@ -52,13 +52,13 @@ func workerdEnvironmentProduct(test *testing.T, build bool) string {
 				filepath.Join(directory, variant.out),
 			)
 			command.Dir = root
-			if report, err := command.CombinedOutput(); err != nil {
-				return fmt.Errorf("environment Worker build: %w\n%s", err, report)
+			if report, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+				return fmt.Errorf("environment Worker build: %w\n%s", combinedOutputError, report)
 			}
 		}
 		twin := filepath.Join(directory, "twin")
-		if err := os.Mkdir(twin, 0755); err != nil {
-			return err
+		if createDirectoryError := os.Mkdir(twin, 0755); createDirectoryError != nil {
+			return createDirectoryError
 		}
 		command := exec.CommandContext(
 			test.Context(),
@@ -69,9 +69,9 @@ func workerdEnvironmentProduct(test *testing.T, build bool) string {
 			`import {readFileSync} from 'node:fs'; import {stripTypeScriptTypes} from 'node:module'; process.stdout.write(stripTypeScriptTypes(readFileSync(process.argv[1],'utf8')));`,
 			filepath.Join(root, "workers/environment/twin/worker.ts"),
 		)
-		source, err := command.Output()
-		if err != nil {
-			return err
+		source, outputError := command.Output()
+		if outputError != nil {
+			return outputError
 		}
 		return os.WriteFile(filepath.Join(twin, "worker.mjs"), source, 0644)
 	})
@@ -85,15 +85,20 @@ func TestWorkerdEnvironmentHandler(test *testing.T) {
 	test.Parallel()
 	requireWorkerd(test)
 	product := workerdEnvironmentProduct(test, false)
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	const bindings = `(name="GREETING", text="hello"),(name="EXTRA",text="SECRET_EXTRA_1fa9"),(name="ZONE",text="world")`
 	for _, kind := range []string{"worker", "sync", "twin"} {
-		server, err := startWorkerdWithBindings(test, filepath.Join(product, kind), "127.0.0.1:0", bindings)
-		if err != nil {
-			test.Fatal(err)
+		server, startWorkerdWithBindingsError := startWorkerdWithBindings(
+			test,
+			filepath.Join(product, kind),
+			"127.0.0.1:0",
+			bindings,
+		)
+		if startWorkerdWithBindingsError != nil {
+			test.Fatal(startWorkerdWithBindingsError)
 		}
 		command := exec.CommandContext(
 			test.Context(),
@@ -105,8 +110,8 @@ func TestWorkerdEnvironmentHandler(test *testing.T) {
 			"--compare",
 			filepath.Join(root, "workers/environment/corpus/responses.jsonl"),
 		)
-		if report, err := command.CombinedOutput(); err != nil {
-			test.Fatalf("environment %s corpus: %v\n%s", kind, err, report)
+		if report, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+			test.Fatalf("environment %s corpus: %v\n%s", kind, combinedOutputError, report)
 		}
 	}
 }
@@ -119,18 +124,23 @@ func TestWorkerdEnvironmentPrivacy(test *testing.T) {
 	for _, kind := range []string{"worker", "sync", "twin"} {
 		for _, bad := range []string{"", `,(name="GREETING",json="827451")`} {
 			bindings := `(name="ZONE",text="` + secret + `"),(name="EXTRA",text="` + secret + `_other")` + bad
-			server, err := startWorkerdWithBindings(test, filepath.Join(product, kind), "127.0.0.1:0", bindings)
-			if err != nil {
-				test.Fatal(err)
+			server, startWorkerdWithBindingsError := startWorkerdWithBindings(
+				test,
+				filepath.Join(product, kind),
+				"127.0.0.1:0",
+				bindings,
+			)
+			if startWorkerdWithBindingsError != nil {
+				test.Fatal(startWorkerdWithBindingsError)
 			}
-			response, err := http.Get("http://" + server.address + "/private")
-			if err != nil {
-				test.Fatal(err)
+			response, getError := http.Get("http://" + server.address + "/private")
+			if getError != nil {
+				test.Fatal(getError)
 			}
-			body, err := io.ReadAll(response.Body)
+			body, readError := io.ReadAll(response.Body)
 			response.Body.Close()
-			if err != nil {
-				test.Fatal(err)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			if response.StatusCode != 500 || string(body) != "internal error" {
 				test.Fatalf("environment privacy response: status %d body %q", response.StatusCode, body)
@@ -138,9 +148,9 @@ func TestWorkerdEnvironmentPrivacy(test *testing.T) {
 			var log []byte
 			deadline := time.Now().Add(time.Second)
 			for {
-				log, err = os.ReadFile(server.logPath)
-				if err != nil {
-					test.Fatal(err)
+				log, readError = os.ReadFile(server.logPath)
+				if readError != nil {
+					test.Fatal(readError)
 				}
 				if strings.Contains(string(log), message) || time.Now().After(deadline) {
 					break

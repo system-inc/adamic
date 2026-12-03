@@ -14,7 +14,7 @@ import (
 func TestFiniteElementWriteStoresEachNamedFieldThenPanics(test *testing.T) {
 	test.Parallel()
 	// plain_local.a's shape (testdata/finite_keyed_write).
-	program, err := lowerSource(test, `interface Levels { Low: number; Medium: number; High: number; }
+	program, lowerSourceError := lowerSource(test, `interface Levels { Low: number; Medium: number; High: number; }
 function setLevel(level: keyof Levels, value: number): Levels {
 	const levels: Levels = { Low: 0, Medium: 0, High: 0 };
 	levels[level] = value;
@@ -23,8 +23,8 @@ function setLevel(level: keyof Levels, value: number): Levels {
 const medium = setLevel('Medium', 1);
 console.log(String(medium.Low) + ' ' + String(medium.Medium) + ' ' + String(medium.High));
 `)
-	if err != nil {
-		test.Fatal(err)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	// keyTest is the field name an arm's condition tests the held key against, if it's one.
 	keyTest := func(test ir.If) (string, bool) {

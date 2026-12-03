@@ -28,8 +28,8 @@ int main(void) {
 }
 `
 	binary := filepath.Join(test.TempDir(), "error-json")
-	if err := Build(code, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	if got := runWithInput(test, "", binary); got != "{}\n{}\n{}\n" {
 		test.Fatalf("got %q", got)

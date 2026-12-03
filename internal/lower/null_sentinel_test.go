@@ -36,22 +36,22 @@ console.log(String(count([new Box(1), 2, "s", null], (value): value is Box | num
 `
 	directory := test.TempDir()
 	path := filepath.Join(directory, "main.ts")
-	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	runner, err := filepath.Abs("../../oracle/node.mjs")
-	if err != nil {
-		test.Fatal(err)
+	runner, absolutePathError := filepath.Abs("../../oracle/node.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	run := func(command *exec.Cmd, stdout, stderrPrefix string, code int) {
 		test.Helper()
 		var out, errs bytes.Buffer
 		command.Stdout, command.Stderr = &out, &errs
 		got := 0
-		if err := command.Run(); err != nil {
+		if runError := command.Run(); runError != nil {
 			var exit *exec.ExitError
-			if !errors.As(err, &exit) {
-				test.Fatal(err)
+			if !errors.As(runError, &exit) {
+				test.Fatal(runError)
 			}
 			got = exit.ExitCode()
 		}
@@ -73,21 +73,25 @@ console.log(String(count([new Box(1), 2, "s", null], (value): value is Box | num
 		}
 	}
 	run(exec.Command("node", "--disable-warning=ExperimentalWarning", runner, path), "3\n", "", 0)
-	program, err := lowerTypeScriptAssertionSource(test, source)
-	if err != nil {
-		test.Fatal(err)
+	program, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(test, source)
+	if lowerTypeScriptAssertionSourceError != nil {
+		test.Fatal(lowerTypeScriptAssertionSourceError)
 	}
 	prefix := "adamic: panic: predicate an arrow, declared at "
 	binary := filepath.Join(directory, "native")
-	if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(
+		native.C(program),
+		binary,
+		native_runtime.Options{Sanitize: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	command := exec.Command(binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
 	run(command, "", prefix, 70)
 	generated := filepath.Join(directory, "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	run(exec.Command("node", "--disable-warning=ExperimentalWarning", runner, generated), "", prefix, 70)
 }

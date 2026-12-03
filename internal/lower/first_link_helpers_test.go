@@ -18,14 +18,14 @@ const firstLinkHelperProgram = rangeTextRange +
 // indexes and width's two helpers, each held to having been noted as width's.
 func firstLinkHelperLowering(test *testing.T) (built *lowering, width, other int, helpers []int) {
 	test.Helper()
-	loaded, err := load.Load([]string{writeAgreementSource(test, "main.ts", firstLinkHelperProgram)})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", firstLinkHelperProgram)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
 	test.Cleanup(release)
-	built, err = lowerWithElementKey(
+	built, lowerWithElementKeyError := lowerWithElementKey(
 		&viewElementKey{},
 		loaded,
 		check,
@@ -37,8 +37,8 @@ func firstLinkHelperLowering(test *testing.T) (built *lowering, width, other int
 		true,
 		nil,
 	)
-	if err != nil {
-		test.Fatal(err)
+	if lowerWithElementKeyError != nil {
+		test.Fatal(lowerWithElementKeyError)
 	}
 	if len(built.traps) != 0 {
 		test.Fatalf("Traps before the pass: %+v, want none", built.traps)
@@ -96,8 +96,8 @@ func TestFirstLinkHelperIsStubbedWithItsUnit(test *testing.T) {
 	declaration := built.functionNodes[width]
 	site := built.program.Where(declaration.Body().AsBlock().Statements.Nodes[0])
 	pass := firstLinkHelperPass(built, site, helpers)
-	if err := built.firstLinkPass("checkHelperReads", false, pass(), pass); err != nil {
-		test.Fatalf("the pass: got %v, want its stop recorded and nil", err)
+	if firstLinkPassError := built.firstLinkPass("checkHelperReads", false, pass(), pass); firstLinkPassError != nil {
+		test.Fatalf("the pass: got %v, want its stop recorded and nil", firstLinkPassError)
 	}
 	if len(built.traps) != 1 ||
 		built.traps[0].Kind != "NotYet" ||
@@ -138,8 +138,8 @@ func TestFirstLinkHelperWithALiveOwnerIsAGap(test *testing.T) {
 	declaration := built.functionNodes[width]
 	site := built.program.Where(declaration.Body().AsBlock().Statements.Nodes[0])
 	pass := firstLinkHelperPass(built, site, helpers)
-	if err := built.firstLinkPass("checkHelperReads", false, pass(), pass); err != nil {
-		test.Fatalf("the pass: got %v, want its stops recorded and nil", err)
+	if firstLinkPassError := built.firstLinkPass("checkHelperReads", false, pass(), pass); firstLinkPassError != nil {
+		test.Fatalf("the pass: got %v, want its stops recorded and nil", firstLinkPassError)
 	}
 	if len(built.traps) != 2 ||
 		built.traps[0].Unit != "main.ts width" ||

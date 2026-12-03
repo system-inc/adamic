@@ -49,8 +49,8 @@ const stringUnitsStop = "adamic: panic: runtime invariant broken: a string's uni
 func TestStringUnitsRightReadThroughTheView(test *testing.T) {
 	test.Parallel()
 	binary := filepath.Join(test.TempDir(), "units")
-	if err := Build(stringUnitsHarness, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(stringUnitsHarness, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	// € is U+20AC, and the last unit is the low half of U+1F600's pair.
 	right := inlineArrayRun(test, binary, "right")
@@ -67,9 +67,9 @@ func TestStringUnitsRightReadThroughTheView(test *testing.T) {
 func TestStringUnitsOneShortMutantOverflowsTheView(test *testing.T) {
 	test.Parallel()
 	options := native_runtime.Options{Sanitize: true}
-	files, flags, compiler, version, err := native_runtime.RuntimeInputs("", options, nil)
-	if err != nil {
-		test.Fatal(err)
+	files, flags, compiler, version, runtimeInputsError := native_runtime.RuntimeInputs("", options, nil)
+	if runtimeInputsError != nil {
+		test.Fatal(runtimeInputsError)
 	}
 	mutated := false
 	for index := range files {
@@ -86,17 +86,22 @@ func TestStringUnitsOneShortMutantOverflowsTheView(test *testing.T) {
 	if !mutated {
 		test.Fatal("no string_index.c in the runtime")
 	}
-	cache, err := native_runtime.CacheDirectory("string-units-mutant")
-	if err != nil {
-		test.Fatal(err)
+	cache, cacheDirectoryError := native_runtime.CacheDirectory("string-units-mutant")
+	if cacheDirectoryError != nil {
+		test.Fatal(cacheDirectoryError)
 	}
-	library, err := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
-	if err != nil {
-		test.Fatal(err)
+	library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
+	if cachedRuntimeError != nil {
+		test.Fatal(cachedRuntimeError)
 	}
 	binary := filepath.Join(test.TempDir(), "mutant")
-	if err := BuildWithRuntime(stringUnitsHarness, binary, options, library); err != nil {
-		test.Fatal(err)
+	if buildWithRuntimeError := BuildWithRuntime(
+		stringUnitsHarness,
+		binary,
+		options,
+		library,
+	); buildWithRuntimeError != nil {
+		test.Fatal(buildWithRuntimeError)
 	}
 	result := inlineArrayRun(test, binary, "short")
 	stderr := string(result.stderr)

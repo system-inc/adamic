@@ -42,13 +42,13 @@ func TestMergedSlotCycleStops(test *testing.T) {
 		test.Run(c.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.ts")
-			if err := os.WriteFile(path, []byte(c.source), 0600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(c.source), 0600); writeError != nil {
+				test.Fatal(writeError)
 			}
-			_, err := lowered(test, path)
+			_, loweredError := lowered(test, path)
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, stop) {
-				test.Fatalf("got %v, want NotYet %q", err, stop)
+			if !errors.As(loweredError, &notYet) || !strings.Contains(notYet.What, stop) {
+				test.Fatalf("got %v, want NotYet %q", loweredError, stop)
 			}
 		})
 	}
@@ -59,12 +59,12 @@ func TestMergedSlotCycleDeclaredFieldFrees(test *testing.T) {
 	test.Parallel()
 	const source = "class M { a = 1; other: M | undefined = undefined }\nconst m = new M();\nm.other = m;\nconsole.log(String(m.other === m));\n"
 	path := filepath.Join(test.TempDir(), "main.ts")
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	truth := onNode(test, path)
 	got, _ := natively(test, program)
@@ -72,8 +72,8 @@ func TestMergedSlotCycleDeclaredFieldFrees(test *testing.T) {
 		test.Fatalf("native: %s; Node %q; native %q; stderr %q", difference, truth.stdout, got.stdout, got.stderr)
 	}
 	counted := filepath.Join(test.TempDir(), "counted")
-	if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	ran := execute(test, counted)
 	if report := leakcheck.Unbalanced(

@@ -41,11 +41,14 @@ func TestPromiseIntoVoidPassesPastSixtyFour(test *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, promiseIntoVoidDepthSource(100), extension)
-			if err == nil ||
-				strings.Contains(err.Error(), "deeper than") ||
-				!strings.Contains(err.Error(), "Promise adoption") {
-				test.Fatalf("want the 100-level return through this rule to Promise adoption's stop, got %v", err)
+			_, lowerSourceAsError := lowerSourceAs(test, promiseIntoVoidDepthSource(100), extension)
+			if lowerSourceAsError == nil ||
+				strings.Contains(lowerSourceAsError.Error(), "deeper than") ||
+				!strings.Contains(lowerSourceAsError.Error(), "Promise adoption") {
+				test.Fatalf(
+					"want the 100-level return through this rule to Promise adoption's stop, got %v",
+					lowerSourceAsError,
+				)
 			}
 		})
 	}
@@ -56,9 +59,9 @@ func TestPromiseIntoVoidStopsPastItsBound(test *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, promiseIntoVoidDepthSource(300), extension)
-			if err == nil || !strings.Contains(err.Error(), promiseIntoVoidBoundWords) {
-				test.Fatalf("want the 300-level return stopped in the bound's words, got %v", err)
+			_, lowerSourceAsError := lowerSourceAs(test, promiseIntoVoidDepthSource(300), extension)
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), promiseIntoVoidBoundWords) {
+				test.Fatalf("want the 300-level return stopped in the bound's words, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -73,8 +76,8 @@ func TestPromiseIntoVoidEndsACycleWithoutTheBound(test *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			if _, err := lowerSourceAs(test, source, extension); err != nil {
-				test.Fatalf("want the self-referential pair lowered, got %v", err)
+			if _, lowerSourceAsError := lowerSourceAs(test, source, extension); lowerSourceAsError != nil {
+				test.Fatalf("want the self-referential pair lowered, got %v", lowerSourceAsError)
 			}
 		})
 	}

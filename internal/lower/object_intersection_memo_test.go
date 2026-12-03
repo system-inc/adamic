@@ -40,14 +40,16 @@ func TestObjectIntersectionSettlesEachIntersectionOnce(test *testing.T) {
 	for _, levels := range []int{4, 40} {
 		test.Run(fmt.Sprintf("levels_%d", levels), func(test *testing.T) {
 			test.Parallel()
-			program, err := load.Load([]string{writeAgreementSource(test, "main.ts", objectIntersectionChain(levels))})
-			if err != nil {
-				test.Fatalf("Load: %v", err)
+			program, loadError := load.Load(
+				[]string{writeAgreementSource(test, "main.ts", objectIntersectionChain(levels))},
+			)
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
 			done := make(chan error, 1)
 			go func() {
-				_, err := Lower(context.Background(), program)
-				done <- err
+				_, lowerError := Lower(context.Background(), program)
+				done <- lowerError
 			}()
 			select {
 			case err := <-done:

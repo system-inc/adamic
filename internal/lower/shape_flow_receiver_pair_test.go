@@ -57,8 +57,8 @@ console.log(String(sumWrap(wrap)));
 	defer projectionFramesOpened.Store(nil)
 	done := make(chan error, 1)
 	go func() {
-		_, err := lowerSourceAs(test, source, ".ts")
-		done <- err
+		_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+		done <- lowerSourceAsError
 	}()
 	poll := time.NewTicker(10 * time.Millisecond)
 	defer poll.Stop()

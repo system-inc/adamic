@@ -30,10 +30,10 @@ func TestArrayPredicateDoesNotMisclassifyNativeTuples(test *testing.T) {
 		`const tuple: [number, string] = [1, 'x']; console.log(String(Array.isArray(tuple)));`,
 		`function test(value: {}): boolean { return Array.isArray(value); }`,
 	} {
-		_, err := lowerSource(test, source)
+		_, lowerSourceError := lowerSource(test, source)
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || !strings.Contains(err.Error(), "tuple or an erased") {
-			test.Fatalf("%s: want an explicit representation refusal, got %v", source, err)
+		if !errors.As(lowerSourceError, &notYet) || !strings.Contains(lowerSourceError.Error(), "tuple or an erased") {
+			test.Fatalf("%s: want an explicit representation refusal, got %v", source, lowerSourceError)
 		}
 	}
 }
@@ -56,9 +56,9 @@ func TestArrayPredicateIgnoresAProgramsOwnMerge(test *testing.T) {
 		},
 	} {
 		path := writeAgreementSource(test, "main.a", probe.source)
-		program, err := load.Load([]string{path})
-		if err != nil {
-			test.Fatal(err)
+		program, loadError := load.Load([]string{path})
+		if loadError != nil {
+			test.Fatal(loadError)
 		}
 		file := program.Files()[0]
 		checked, release := program.Checker(context.Background(), file)
@@ -68,11 +68,12 @@ func TestArrayPredicateIgnoresAProgramsOwnMerge(test *testing.T) {
 		if builtin != probe.builtin {
 			test.Errorf("%q: builtin %v, want %v", probe.source, builtin, probe.builtin)
 		}
-		_, err = Lower(context.Background(), program)
+		_, lowerError := Lower(context.Background(), program)
 		var refused *Refused
-		if probe.builtin && err != nil || !probe.builtin && (!errors.As(err, &refused) || refused.Error() != path+
-			":3:1: Adamic 0.1 refuses a global augmentation; define the values in a module and import them; use Adamic-generated platform bindings for host values") {
-			test.Errorf("%q: Lower: %v", probe.source, err)
+		if probe.builtin && lowerError != nil ||
+			!probe.builtin && (!errors.As(lowerError, &refused) || refused.Error() != path+
+				":3:1: Adamic 0.1 refuses a global augmentation; define the values in a module and import them; use Adamic-generated platform bindings for host values") {
+			test.Errorf("%q: Lower: %v", probe.source, lowerError)
 		}
 	}
 }
@@ -82,10 +83,10 @@ func TestUnknownArrayPredicateRefusesUnrepresentedObservations(test *testing.T) 
 	for _, source := range []string{
 		`function test(value: unknown): boolean { return Array.isArray(value); } const pair: [number, string] = [1, 'x']; console.log(String(test(pair)));`,
 	} {
-		_, err := lowerSource(test, source)
+		_, lowerSourceError := lowerSource(test, source)
 		var notYet *NotYet
-		if !errors.As(err, &notYet) {
-			test.Fatalf("%s: want named representation refusal, got %v", source, err)
+		if !errors.As(lowerSourceError, &notYet) {
+			test.Fatalf("%s: want named representation refusal, got %v", source, lowerSourceError)
 		}
 	}
 }
@@ -240,14 +241,14 @@ func TestArrayPredicateInterfaceArmAnArrayCanSatisfyStaysNotYet(test *testing.T)
 					row.node,
 				)
 			}
-			_, err := lowerSource(test, source)
+			_, lowerSourceError := lowerSource(test, source)
 			if row.fix != "" {
 				var refused *Refused
-				if !errors.As(err, &refused) ||
+				if !errors.As(lowerSourceError, &refused) ||
 					!strings.HasSuffix(refused.Where, row.where) ||
 					refused.What != row.what ||
 					refused.Fix != row.fix {
-					test.Fatalf("want Refused at %s, %q; %q, got %v", row.where, row.what, row.fix, err)
+					test.Fatalf("want Refused at %s, %q; %q, got %v", row.where, row.what, row.fix, lowerSourceError)
 				}
 				return
 			}
@@ -262,8 +263,8 @@ func TestArrayPredicateInterfaceArmAnArrayCanSatisfyStaysNotYet(test *testing.T)
 					}
 				}
 			}
-			if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, where) || notYet.What != what {
-				test.Fatalf("want NotYet at %s, %q, got %v", where, what, err)
+			if !errors.As(lowerSourceError, &notYet) || !strings.HasSuffix(notYet.Where, where) || notYet.What != what {
+				test.Fatalf("want NotYet at %s, %q, got %v", where, what, lowerSourceError)
 			}
 		})
 	}
@@ -273,7 +274,7 @@ func TestArrayPredicateInterfaceArmAnArrayCanSatisfyStaysNotYet(test *testing.T)
 // isArray call's argument, since pos and end are NodeArray's, so the narrowed read never adds a test of its own.
 func TestArrayPredicateNotYetInterfaceArmStopsAtTheCall(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSource(test, `interface TextRange { pos: number; end: number }
+	_, lowerSourceError := lowerSource(test, `interface TextRange { pos: number; end: number }
 interface NodeArray<T> extends ReadonlyArray<T>, TextRange { readonly hasTrailingComma?: boolean }
 function describe(value: TextRange | readonly string[]): string {
 	if (Array.isArray(value)) return 'array';
@@ -282,10 +283,10 @@ function describe(value: TextRange | readonly string[]): string {
 console.log(describe({ pos: 0, end: 1 }));
 `)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) ||
+	if !errors.As(lowerSourceError, &notYet) ||
 		!strings.HasSuffix(notYet.Where, ":4:20") ||
 		notYet.What != "Array.isArray on a tuple or an erased object/any/unknown view" {
-		test.Fatalf("want NotYet at isArray's argument (:4:20), got %v", err)
+		test.Fatalf("want NotYet at isArray's argument (:4:20), got %v", lowerSourceError)
 	}
 }
 
@@ -363,39 +364,44 @@ func TestArrayPredicateArmViewRoadsStop(test *testing.T) {
 					node.stderr,
 				)
 			}
-			program, err := load.Load([]string{path})
-			if err != nil {
-				test.Fatalf("Load: %v", err)
+			program, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
-			_, err = Lower(context.Background(), program)
+			_, lowerError := Lower(context.Background(), program)
 			if row.where != "" {
 				var refused *Refused
 				var notYet *NotYet
 				where := ""
 				switch {
-				case errors.As(err, &refused):
+				case errors.As(lowerError, &refused):
 					where = refused.Where
-				case errors.As(err, &notYet):
+				case errors.As(lowerError, &notYet):
 					where = notYet.Where
 				default:
-					test.Fatalf("want a stop at %s, got %v", row.where, err)
+					test.Fatalf("want a stop at %s, got %v", row.where, lowerError)
 				}
 				held := false
 				for _, words := range row.words {
-					held = held || strings.Contains(err.Error(), words)
+					held = held || strings.Contains(lowerError.Error(), words)
 				}
 				if where != path+row.where || !held {
-					test.Fatalf("want a stop at %s whose words hold one of %q, got %v", row.where, row.words, err)
+					test.Fatalf(
+						"want a stop at %s whose words hold one of %q, got %v",
+						row.where,
+						row.words,
+						lowerError,
+					)
 				}
 				return
 			}
 			var notYet *NotYet
-			if !errors.As(err, &notYet) ||
+			if !errors.As(lowerError, &notYet) ||
 				notYet.Where != path+":7:27" ||
 				notYet.What != "Array.isArray over Named, which the checked view of Named over Other | [number, number] at "+
 					path+
 					":6:29 can hold an array behind, unread" {
-				test.Fatalf("want checkArrayArmViews' NotYet at :7:27, got %v", err)
+				test.Fatalf("want checkArrayArmViews' NotYet at :7:27, got %v", lowerError)
 			}
 		})
 	}

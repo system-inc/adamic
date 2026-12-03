@@ -186,8 +186,8 @@ func (l *lowering) dispatchCasts() *dispatchCastRoads {
 		uses:     map[*ast.Node]*dispatchSite{},
 	}
 	l.dispatchCastScan = roads
-	modules, err := l.moduleOrder(l.program.Files()[0])
-	if err != nil {
+	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	if moduleOrderError != nil {
 		// A program whose modules can't be ordered is one the scan can't read whole, so nothing is admitted.
 		return roads
 	}
@@ -428,8 +428,8 @@ func (l *lowering) dispatchBinding(site *dispatchSite) string {
 // checker's symbol, in the order the modules and their text give them: read as a value, through a shorthand, or as
 // an export specifier's local (numericKeyReference). Its declaration's name and a name in a type are none.
 func (l *lowering) dispatchTableReferences(symbol *ast.Symbol) []*ast.Node {
-	modules, err := l.moduleOrder(l.program.Files()[0])
-	if err != nil {
+	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	if moduleOrderError != nil {
 		return nil
 	}
 	name := symbol.ValueDeclaration.Name()

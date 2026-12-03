@@ -111,9 +111,9 @@ func TestClosedKindNarrowingLowers(test *testing.T) {
 // a site by the program's own Where.
 func closedKindsAt(test *testing.T, source, name string) (*lowering, []*ast.Node, *checker.Type, bool, string) {
 	test.Helper()
-	loaded, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	checked, release := loaded.Checker(context.Background(), loaded.Files()[0])
 	test.Cleanup(release)
@@ -181,10 +181,10 @@ func TestClosedKindGenericAndDecodedBuildsStayOpen(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			if _, err := lowerSourceAs(test, types+probe.source, ".a"); err == nil ||
-				!strings.Contains(err.Error(), "over Node") ||
-				!strings.Contains(err.Error(), "(rulings.md:142)") {
-				test.Fatalf("want isBlock refused over Node under rulings.md:142, got %v", err)
+			if _, lowerSourceAsError := lowerSourceAs(test, types+probe.source, ".a"); lowerSourceAsError == nil ||
+				!strings.Contains(lowerSourceAsError.Error(), "over Node") ||
+				!strings.Contains(lowerSourceAsError.Error(), "(rulings.md:142)") {
+				test.Fatalf("want isBlock refused over Node under rulings.md:142, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -243,12 +243,12 @@ func TestClosedKindLiteralKindBuildsStayOpen(test *testing.T) {
 		test.Run(probe.name+".a", func(test *testing.T) {
 			test.Parallel()
 			const want = "over Node, whose kind is an open numeric enum: a value of it can carry Kind.Block without Block's layout (rulings.md:142)"
-			if _, err := lowerSourceAs(
+			if _, lowerSourceAsError := lowerSourceAs(
 				test,
 				types+probe.source,
 				".a",
-			); err == nil || !strings.Contains(err.Error(), want) {
-				test.Fatalf("want %q, got %v", want, err)
+			); lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), want) {
+				test.Fatalf("want %q, got %v", want, lowerSourceAsError)
 			}
 		})
 	}
@@ -461,12 +461,12 @@ const v: Body | Ex = isEx(raw) ? raw : body;
 			); observed.code != 0 || string(observed.stdout) != "undefined\n" {
 				test.Fatalf("Node: exit %d, stdout %q; want the lie read as undefined", observed.code, observed.stdout)
 			}
-			program, err := lowerSourceAs(test, source, ".ts")
-			if err != nil {
-				test.Fatalf("want it lowered, got %v", err)
+			program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatalf("want it lowered, got %v", lowerSourceAsError)
 			}
 			brandedStopsProgram(test, program, "adamic: panic: ")
-			if _, err := lowerSourceAs(test, source, ".a"); err == nil {
+			if _, lowerSourceAsError := lowerSourceAs(test, source, ".a"); lowerSourceAsError == nil {
 				test.Fatal("want the .a hatch refused unproven")
 			}
 		})

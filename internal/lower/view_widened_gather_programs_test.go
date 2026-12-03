@@ -69,14 +69,14 @@ func TestViewWidenedReadsLowerAsBefore(test *testing.T) {
 		{"undispatched", dispatchedViewProgram("5", false)},
 	} {
 		file := writeAgreementSource(test, "main.ts", row.source)
-		loaded, err := load.Load([]string{file})
-		if err != nil {
-			test.Fatalf("%s: Load: %v", row.name, err)
+		loaded, loadError := load.Load([]string{file})
+		if loadError != nil {
+			test.Fatalf("%s: Load: %v", row.name, loadError)
 		}
-		program, err := Lower(context.Background(), loaded)
+		program, lowerError := Lower(context.Background(), loaded)
 		var lowered string
-		if err != nil {
-			lowered = fmt.Sprintf("stop %T: %s\n", err, err)
+		if lowerError != nil {
+			lowered = fmt.Sprintf("stop %T: %s\n", lowerError, lowerError)
 		} else {
 			lowered = native.C(program) + "\n" + javascript.JavaScript(program) + "\n"
 		}
@@ -87,7 +87,7 @@ func TestViewWidenedReadsLowerAsBefore(test *testing.T) {
 			strings.ReplaceAll(lowered, filepath.Dir(file)+string(filepath.Separator), ""),
 		)
 	}
-	if err := os.WriteFile(path, []byte(dump.String()), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(dump.String()), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 }

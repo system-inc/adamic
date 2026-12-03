@@ -22,29 +22,29 @@ func TestHostBindingProcessOracleIR(test *testing.T) {
 	if of == "" {
 		for _, of := range []string{"boolean", "string", "number"} {
 			test.Run(of, func(test *testing.T) {
-				path, err := filepath.Abs(
+				path, absolutePathError := filepath.Abs(
 					filepath.Join("..", "oracle", "testdata", "host_bindings", "process_browser_"+of, "main.ts"),
 				)
-				if err != nil {
-					test.Fatal(err)
+				if absolutePathError != nil {
+					test.Fatal(absolutePathError)
 				}
-				loaded, err := load.Load([]string{path})
-				if err != nil {
-					test.Fatal(err)
+				loaded, loadError := load.Load([]string{path})
+				if loadError != nil {
+					test.Fatal(loadError)
 				}
-				_, err = Lower(test.Context(), loaded)
+				_, lowerError := Lower(test.Context(), loaded)
 				var notYet *NotYet
 				var refused *Refused
 				var where, what string
 				switch {
-				case errors.As(err, &notYet):
+				case errors.As(lowerError, &notYet):
 					where, what = notYet.Where, notYet.What
-				case errors.As(err, &refused):
+				case errors.As(lowerError, &refused):
 					where, what = refused.Where, refused.What
 				}
 				want := filepath.Join(filepath.Dir(path), "core.ts") + ":3:1"
 				if where != want || what != "an ambient value declaration" {
-					test.Fatalf("want an ambient value declaration stop at %s, got %v", want, err)
+					test.Fatalf("want an ambient value declaration stop at %s, got %v", want, lowerError)
 				}
 			})
 		}
@@ -62,9 +62,9 @@ func TestHostBindingProcessOracleIR(test *testing.T) {
 	if output == "" {
 		test.Fatal("no oracle IR destination")
 	}
-	rows, err := load.HostBindings()
-	if err != nil {
-		test.Fatal(err)
+	rows, hostBindingsError := load.HostBindings()
+	if hostBindingsError != nil {
+		test.Fatal(hostBindingsError)
 	}
 	for index := range rows {
 		if rows[index].Name == "process" && rows[index].Declaration.File == "core.ts" {
@@ -74,27 +74,27 @@ func TestHostBindingProcessOracleIR(test *testing.T) {
 	previous := hostBindingRows
 	hostBindingRows = func() ([]load.HostBinding, error) { return rows, nil }
 	test.Cleanup(func() { hostBindingRows = previous })
-	path, err := filepath.Abs(
+	path, absolutePathError := filepath.Abs(
 		filepath.Join("..", "oracle", "testdata", "host_bindings", "process_browser_"+of, "main.ts"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := Lower(test.Context(), loaded)
-	if err != nil {
-		test.Fatal(err)
+	program, lowerError := Lower(test.Context(), loaded)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
-	file, err := os.Create(output)
-	if err != nil {
-		test.Fatal(err)
+	file, createError := os.Create(output)
+	if createError != nil {
+		test.Fatal(createError)
 	}
 	defer file.Close()
 	ir.RegisterGob()
-	if err := gob.NewEncoder(file).Encode(program); err != nil {
-		test.Fatal(err)
+	if encodeError := gob.NewEncoder(file).Encode(program); encodeError != nil {
+		test.Fatal(encodeError)
 	}
 }

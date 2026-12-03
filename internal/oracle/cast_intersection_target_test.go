@@ -125,15 +125,18 @@ func TestIntersectionTargetMergedNames(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "merged.ts")
-			if err := os.WriteFile(path, []byte(probe.source), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(probe.source), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 			node := onNode(test, path)
 			if node.exitCode != 0 || string(node.stdout) != probe.node {
 				test.Fatalf("Node: exit %d stdout %q stderr %q", node.exitCode, node.stdout, node.stderr)
 			}
-			if _, err := lowered(test, path); err == nil || !strings.Contains(err.Error(), probe.stop) {
-				test.Fatalf("want the stop %q, got %v", probe.stop, err)
+			if _, loweredError := lowered(
+				test,
+				path,
+			); loweredError == nil || !strings.Contains(loweredError.Error(), probe.stop) {
+				test.Fatalf("want the stop %q, got %v", probe.stop, loweredError)
 			}
 		})
 	}

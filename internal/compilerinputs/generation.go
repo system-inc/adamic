@@ -14,12 +14,12 @@ var admissionRoots = []string{"./internal/load", "./internal/lower"}
 // Generate derives each root set independently. The projections retain their
 // existing directory coverage, but all use orderedSet's lexical order. No list of
 // linked packages is maintained here: prefixes only coarsen paths actually derived.
-func Generate(repositoryRoot string) (table []byte, err error) {
+func Generate(repositoryRoot string) (table []byte, generateError error) {
 	var sets []inputSet
 	for _, roots := range [][]string{loweringRoots, printerRoots, admissionRoots} {
-		inputs, err := Derive(repositoryRoot, roots)
-		if err != nil {
-			return nil, err
+		inputs, deriveError := Derive(repositoryRoot, roots)
+		if deriveError != nil {
+			return nil, deriveError
 		}
 		sets = append(sets, inputSet{orderedSet(roots), inputs})
 	}
@@ -54,9 +54,9 @@ func Generate(repositoryRoot string) (table []byte, err error) {
 		writePaths(projection.paths)
 		fmt.Fprintln(&source, "}")
 	}
-	table, err = format.Source(source.Bytes())
-	if err != nil {
-		return nil, err
+	table, formatError := format.Source(source.Bytes())
+	if formatError != nil {
+		return nil, formatError
 	}
 	return table, nil
 }

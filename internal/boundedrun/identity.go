@@ -24,9 +24,9 @@ func Identity() string {
 		if strings.HasSuffix(entry.Name(), "_test.go") {
 			continue
 		}
-		data, err := sources.ReadFile(entry.Name())
-		if err != nil {
-			panic(err)
+		data, readFileError := sources.ReadFile(entry.Name())
+		if readFileError != nil {
+			panic(readFileError)
 		}
 		fmt.Fprintf(hash, "%d:%s%d:", len(entry.Name()), entry.Name(), len(data))
 		hash.Write(data)

@@ -46,21 +46,21 @@ func TestAppleImplementationsAreOneModuleWhereverTheyreFound(test *testing.T) {
 func TestAProgramImportsAnAppleImplementation(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
-	if err := os.MkdirAll(filepath.Join(directory, "deeper"), 0o755); err != nil {
-		test.Fatal(err)
+	if createDirectoryError := os.MkdirAll(filepath.Join(directory, "deeper"), 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
 	files := map[string]string{
 		"deeper/other.a": "import { State } from 'apple/swiftui/state';\nexport const shared = new State<string>('far');\n",
 		"main.a":         "import { State } from 'apple/swiftui/state';\nimport { shared } from './deeper/other.a';\nconst local: State<string> = shared;\nlocal.set('near');\nconsole.log(local.value);\n",
 	}
 	for name, source := range files {
-		if err := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	program, err := Load([]string{filepath.Join(directory, "main.a")})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := Load([]string{filepath.Join(directory, "main.a")})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	states := 0
 	for _, sourceFile := range program.compiler.GetSourceFiles() {
@@ -78,25 +78,28 @@ func TestAProgramImportsAnAppleImplementation(test *testing.T) {
 // Not parallel: it sets ADAMIC_APPLE_BINDINGS, which the loader reads on every call.
 func TestAGeneratedModuleTakesItsEmbeddedAddition(test *testing.T) {
 	directory := test.TempDir()
-	if err := os.MkdirAll(filepath.Join(directory, "bindings", "foundation"), 0o755); err != nil {
-		test.Fatal(err)
+	if createDirectoryError := os.MkdirAll(
+		filepath.Join(directory, "bindings", "foundation"),
+		0o755,
+	); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
 	generated := "declare module 'apple/foundation/data' {\n\t/**\n\t * NSData\n\t * @objc class NSData\n\t */\n\texport class Data {\n\t\tprivate constructor();\n\t}\n}\n"
-	if err := os.WriteFile(
+	if writeError := os.WriteFile(
 		filepath.Join(directory, "bindings", "foundation", "data.d.ts"),
 		[]byte(generated),
 		0o644,
-	); err != nil {
-		test.Fatal(err)
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
 	test.Setenv(AppleBindingsVariable, filepath.Join(directory, "bindings"))
 	source := "import type { Data } from 'apple/foundation/data';\nexport function text(data: Data): string {\n\treturn data.utf8Text() ?? 'not UTF-8';\n}\n"
-	if err := os.WriteFile(filepath.Join(directory, "main.a"), []byte(source), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(filepath.Join(directory, "main.a"), []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := Load([]string{filepath.Join(directory, "main.a")})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := Load([]string{filepath.Join(directory, "main.a")})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	if diagnostics := program.diagnostics(context.Background()); len(diagnostics) != 0 {
 		test.Fatalf("the addition didn't merge into the generated module:\n%s", strings.Join(diagnostics, "\n"))
@@ -120,12 +123,12 @@ func TestAppleMissingPlatformSurvivesLoad(test *testing.T) {
 	}
 	test.Setenv(AppleBindingsVariable, "")
 	source := filepath.Join(test.TempDir(), "apple.a")
-	if err := os.WriteFile(source, []byte("import 'apple/foundation';\n"), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(source, []byte("import 'apple/foundation';\n"), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	_, err := Load([]string{source})
+	_, loadError := Load([]string{source})
 	var missing *platform.Missing
-	if !errors.As(err, &missing) || missing.Platform != "darwin" {
-		test.Fatalf("Load: expected PlatformMissing, got %v", err)
+	if !errors.As(loadError, &missing) || missing.Platform != "darwin" {
+		test.Fatalf("Load: expected PlatformMissing, got %v", loadError)
 	}
 }

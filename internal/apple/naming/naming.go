@@ -142,7 +142,12 @@ func Name(d Declaration) (Output, error) {
 	if !identifier(d.Framework) || d.Name == "" {
 		return Output{}, fmt.Errorf("missing or invalid framework/name")
 	}
-	if (d.Kind == InstanceMethod || d.Kind == ClassMethod || d.Kind == Property || d.Kind == StructField || d.Kind == Category || isCase(d.Kind)) && d.Parent == "" {
+	if (d.Kind == InstanceMethod ||
+		d.Kind == ClassMethod ||
+		d.Kind == Property ||
+		d.Kind == StructField ||
+		d.Kind == Category ||
+		isCase(d.Kind)) && d.Parent == "" {
 		return Output{}, fmt.Errorf("%s %q needs a parent", d.Kind, d.Name)
 	}
 	for _, context := range []string{d.Parent, exportContext(d)} {
@@ -157,11 +162,17 @@ func Name(d Declaration) (Output, error) {
 	if !isCallable(d.Kind) && !identifier(d.Name) {
 		return Output{}, fmt.Errorf("invalid declaration name %q", d.Name)
 	}
-	swift, base, labels, err := swiftName(d)
-	if err != nil {
-		return Output{}, err
+	swift, base, labels, swiftNameError := swiftName(d)
+	if swiftNameError != nil {
+		return Output{}, swiftNameError
 	}
-	result := Output{Original: d.Name, SwiftName: swift, RefinedForSwift: d.RefinedForSwift, Getter: d.Getter, Setter: d.Setter}
+	result := Output{
+		Original:        d.Name,
+		SwiftName:       swift,
+		RefinedForSwift: d.RefinedForSwift,
+		Getter:          d.Getter,
+		Setter:          d.Setter,
+	}
 	result.Name = normalize(base, isType(d.Kind) || isCase(d.Kind))
 	if isType(d.Kind) {
 		result.Name = typeName(base, d.Framework)
@@ -187,9 +198,9 @@ func Name(d Declaration) (Output, error) {
 		}
 		keys := map[string]bool{}
 		for i, p := range d.Parameters {
-			typ, e := MapType(p.Type)
-			if e != nil {
-				return Output{}, fmt.Errorf("%s parameter %d: %w", d.Name, i, e)
+			typ, mapTypeError := MapType(p.Type)
+			if mapTypeError != nil {
+				return Output{}, fmt.Errorf("%s parameter %d: %w", d.Name, i, mapTypeError)
 			}
 			label := labels[i]
 			key := normalize(label, false)
@@ -204,7 +215,11 @@ func Name(d Declaration) (Output, error) {
 				layout.Positional = append(layout.Positional, arg)
 			} else {
 				if label == "_" {
-					return Output{}, fmt.Errorf("%s: later unlabeled argument %d cannot key an options object", d.Name, i)
+					return Output{}, fmt.Errorf(
+						"%s: later unlabeled argument %d cannot key an options object",
+						d.Name,
+						i,
+					)
 				}
 				if !identifier(key) || keys[key] {
 					return Output{}, fmt.Errorf("%s: duplicate or invalid options key %q", d.Name, key)
@@ -214,7 +229,9 @@ func Name(d Declaration) (Output, error) {
 			}
 		}
 		result.Arguments = layout
-		if (d.Kind == InstanceMethod || d.Kind == ClassMethod) && !layout.Constructor && contains(d.TakenNames, result.Name) {
+		if (d.Kind == InstanceMethod || d.Kind == ClassMethod) &&
+			!layout.Constructor &&
+			contains(d.TakenNames, result.Name) {
 			if len(layout.Options) > 0 {
 				foldFirstLabel(&result, d)
 			} else if !d.KeepNeedlessWords {
@@ -223,7 +240,7 @@ func Name(d Declaration) (Output, error) {
 				// draw(_:) once their types' words are dropped).
 				kept := d
 				kept.KeepNeedlessWords = true
-				if named, err := Name(kept); err == nil && !contains(d.TakenNames, named.Name) {
+				if named, nameError := Name(kept); nameError == nil && !contains(d.TakenNames, named.Name) {
 					return named, nil
 				}
 			}
@@ -236,9 +253,10 @@ func Name(d Declaration) (Output, error) {
 			resultType.Object = true
 			resultType.Framework = d.Framework
 		}
-		result.Type, err = MapType(resultType)
-		if err != nil {
-			return Output{}, err
+		var mapTypeError error
+		result.Type, mapTypeError = MapType(resultType)
+		if mapTypeError != nil {
+			return Output{}, mapTypeError
 		}
 	}
 	return result, nil
@@ -283,15 +301,15 @@ func MapType(t Type) (string, error) {
 	if t.Function != nil {
 		args := make([]string, len(t.Function.Parameters))
 		for i, p := range t.Function.Parameters {
-			mapped, e := MapType(p)
-			if e != nil {
-				return "", e
+			mapped, mapTypeError := MapType(p)
+			if mapTypeError != nil {
+				return "", mapTypeError
 			}
 			args[i] = fmt.Sprintf("argument%d: %s", i+1, mapped)
 		}
-		result, e := MapType(t.Function.Result)
-		if e != nil {
-			return "", e
+		result, mapTypeError := MapType(t.Function.Result)
+		if mapTypeError != nil {
+			return "", mapTypeError
 		}
 		name := "(" + strings.Join(args, ", ") + ") => " + result
 		if t.Nullability != Nonnull {
@@ -450,9 +468,9 @@ func Build(declarations []Declaration) (Surface, error) {
 		if d.AccessorProperty != "" {
 			return Surface{}, fmt.Errorf("describe accessor %s through its property, with Getter and Setter", d.Name)
 		}
-		o, err := Name(d)
-		if err != nil {
-			return Surface{}, err
+		o, nameError := Name(d)
+		if nameError != nil {
+			return Surface{}, nameError
 		}
 		original, key := Identity(d), ExportKey(d, o)
 		if _, exists := surface.Forward[original]; exists {

@@ -82,10 +82,10 @@ func TestIntersectionOptionalBooleanStops(test *testing.T) {
 					truth.stderr,
 				)
 			}
-			_, err := lowered(test, path)
+			_, loweredError := lowered(test, path)
 			want := stop.name + ".ts:" + stop.where + ": " + stop.stop
-			if err == nil || !strings.Contains(err.Error(), want) {
-				test.Fatalf("got %v, want a stop saying %q", err, want)
+			if loweredError == nil || !strings.Contains(loweredError.Error(), want) {
+				test.Fatalf("got %v, want a stop saying %q", loweredError, want)
 			}
 		})
 	}
@@ -94,9 +94,9 @@ func TestIntersectionOptionalBooleanStops(test *testing.T) {
 // Every program in the directory is a row above, so one added without its row can't go unheld.
 func TestIntersectionOptionalBooleanProgramsArePinned(test *testing.T) {
 	test.Parallel()
-	entries, err := os.ReadDir(filepath.Join(repository, intersectionOptionalBooleanDirectory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, intersectionOptionalBooleanDirectory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	pinned := map[string]bool{}
 	for _, pin := range intersectionOptionalBooleanAgreeing {
@@ -119,9 +119,9 @@ func TestIntersectionOptionalBooleanProgramsArePinned(test *testing.T) {
 // intersectionOptionalBooleanPath is a program's absolute path in the directory.
 func intersectionOptionalBooleanPath(test *testing.T, name string) string {
 	test.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, intersectionOptionalBooleanDirectory, name+".ts"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, intersectionOptionalBooleanDirectory, name+".ts"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }

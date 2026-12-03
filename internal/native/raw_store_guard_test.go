@@ -108,9 +108,9 @@ func TestRawSlotStoresAreGuarded(test *testing.T) {
 // keyed as rawStoreAllowed is.
 func rawStoreSites(test *testing.T) []rawStoreSite {
 	test.Helper()
-	paths, err := filepath.Glob("*.go")
-	if err != nil {
-		test.Fatal(err)
+	paths, globError := filepath.Glob("*.go")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	fileSet := token.NewFileSet()
 	var sites []rawStoreSite
@@ -118,9 +118,9 @@ func rawStoreSites(test *testing.T) []rawStoreSite {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(fileSet, path, nil, 0)
-		if err != nil {
-			test.Fatal(err)
+		file, parseFileError := parser.ParseFile(fileSet, path, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		for _, declaration := range file.Decls {
 			function := "(package)"
@@ -138,9 +138,9 @@ func rawStoreSites(test *testing.T) []rawStoreSite {
 					if !isLiteral || literal.Kind != token.STRING {
 						continue
 					}
-					text, err := strconv.Unquote(literal.Value)
-					if err != nil {
-						test.Fatalf("%s: %v", fileSet.Position(literal.Pos()), err)
+					text, unquoteError := strconv.Unquote(literal.Value)
+					if unquoteError != nil {
+						test.Fatalf("%s: %v", fileSet.Position(literal.Pos()), unquoteError)
 					}
 					store, pop := rawStoreSlotStore(text), strings.Contains(text, "elements[--")
 					if !store && !pop {

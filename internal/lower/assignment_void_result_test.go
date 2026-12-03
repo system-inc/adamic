@@ -69,10 +69,16 @@ func TestAssignmentIntoWrittenVoidResultElementWriteMovesOn(test *testing.T) {
 	test.Parallel()
 	const source = "interface Resolution { file: string }\nconst result: Resolution[] = [{ file: 'a' }, { file: 'b' }];\nconst indices: number[] = [1, 0];\nconst resolutions: Resolution[] = [{ file: 'x' }, { file: 'y' }];\nresolutions.forEach((resolution, index) => result[indices[index] ?? 0] = resolution);\nconsole.log(String(result[0]?.file) + String(result[1]?.file));\n"
 	for _, extension := range []string{".a", ".ts"} {
-		_, err := lowerSourceAs(test, source, extension)
+		_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || !strings.HasPrefix(notYet.What, "an assignment value to a member") {
-			test.Fatalf("%s: got %v, want the NotYet starting %q", extension, err, "an assignment value to a member")
+		if !errors.As(lowerSourceAsError, &notYet) ||
+			!strings.HasPrefix(notYet.What, "an assignment value to a member") {
+			test.Fatalf(
+				"%s: got %v, want the NotYet starting %q",
+				extension,
+				lowerSourceAsError,
+				"an assignment value to a member",
+			)
 		}
 	}
 	finder, _ := cycleIndexTypes(test, source)
@@ -83,8 +89,10 @@ func TestAssignmentIntoWrittenVoidResultElementWriteMovesOn(test *testing.T) {
 			node.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken &&
 			ast.IsElementAccessExpression(ast.SkipParentheses(node.AsBinaryExpression().Left)) {
 			judged++
-			if err := finder.l.refuseOptionalWidening(node); err != nil {
-				test.Fatalf("the element write's own judgment: got %v, want nil", err)
+			if refuseOptionalWideningError := finder.l.refuseOptionalWidening(
+				node,
+			); refuseOptionalWideningError != nil {
+				test.Fatalf("the element write's own judgment: got %v, want nil", refuseOptionalWideningError)
 			}
 		}
 		return node.ForEachChild(visit)
@@ -100,11 +108,11 @@ func TestAssignmentIntoVoidResultKeepsTheWitness(test *testing.T) {
 	test.Parallel()
 	const source = `let x: { Low?: string } = {}; const p: Partial<{ Low: number }> = (x = {}); x.Low = "s"; console.log(String(p.Low?.toFixed()));`
 	for _, extension := range []string{".a", ".ts"} {
-		_, err := lowerSourceAs(test, source, extension)
+		_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 		var refused *Refused
 		var notYet *NotYet
-		if !errors.As(err, &refused) && !errors.As(err, &notYet) {
-			test.Fatalf("%s: want it stopped, got %v", extension, err)
+		if !errors.As(lowerSourceAsError, &refused) && !errors.As(lowerSourceAsError, &notYet) {
+			test.Fatalf("%s: want it stopped, got %v", extension, lowerSourceAsError)
 		}
 	}
 }
@@ -145,13 +153,13 @@ func TestAssignmentIntoVoidResultKeepsItsJudgment(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			for _, extension := range []string{".a", ".ts"} {
-				_, err := lowerSourceAs(test, probe.source, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, probe.source, extension)
 				var refused *Refused
 				var notYet *NotYet
-				if !errors.As(err, &refused) && !errors.As(err, &notYet) {
-					test.Fatalf("%s: want it stopped, got %v", extension, err)
+				if !errors.As(lowerSourceAsError, &refused) && !errors.As(lowerSourceAsError, &notYet) {
+					test.Fatalf("%s: want it stopped, got %v", extension, lowerSourceAsError)
 				}
-				test.Logf("%s stops: %v", probe.name+extension, err)
+				test.Logf("%s stops: %v", probe.name+extension, lowerSourceAsError)
 			}
 			finder, _ := cycleIndexTypes(test, probe.source)
 			judged := 0
@@ -163,10 +171,15 @@ func TestAssignmentIntoVoidResultKeepsItsJudgment(test *testing.T) {
 						node.AsBinaryExpression().Left,
 					); ast.IsIdentifier(left) && left.Text() == "held" {
 						judged++
-						err := finder.l.refuseOptionalWidening(node)
+						refuseOptionalWideningError := finder.l.refuseOptionalWidening(node)
 						var later *NotYet
-						if !errors.As(err, &later) || !strings.HasPrefix(later.What, assignmentIntoVoidJudged) {
-							test.Fatalf("got %v, want the NotYet starting %q", err, assignmentIntoVoidJudged)
+						if !errors.As(refuseOptionalWideningError, &later) ||
+							!strings.HasPrefix(later.What, assignmentIntoVoidJudged) {
+							test.Fatalf(
+								"got %v, want the NotYet starting %q",
+								refuseOptionalWideningError,
+								assignmentIntoVoidJudged,
+							)
 						}
 					}
 				}

@@ -28,7 +28,11 @@ func (l *lowering) censusRestDeclaration(function int) *ast.Node {
 
 // censusRestCall evaluates fixed arguments before rest items, and copies each spread
 // when encountered. The array is new even when the only item is a spread.
-func (l *lowering) censusRestCall(call *ast.CallExpression, function int, declaration *ast.Node) (ir.Expression, error) {
+func (l *lowering) censusRestCall(
+	call *ast.CallExpression,
+	function int,
+	declaration *ast.Node,
+) (ir.Expression, error) {
 	parameters := declaration.Parameters()
 	fixed := len(parameters) - 1
 	proven := l.checker.GetTypeAtLocation(parameters[fixed].Name())
@@ -44,9 +48,9 @@ func (l *lowering) censusRestCall(call *ast.CallExpression, function int, declar
 			}
 			valueNode = argument.AsSpreadElement().Expression
 		}
-		value, err := l.expression(valueNode)
-		if err != nil {
-			return nil, err
+		value, expressionError := l.expression(valueNode)
+		if expressionError != nil {
+			return nil, expressionError
 		}
 		if index < fixed {
 			arguments = append(arguments, value)
@@ -79,7 +83,10 @@ func (l *lowering) censusRestCall(call *ast.CallExpression, function int, declar
 		arguments = append(arguments, fit(ir.Undefined{}, of))
 	}
 	arguments = append(arguments, rest)
-	return l.censusOverloadResult(call, ir.Call{Function: function, Arguments: arguments, Returns: l.result.Functions[function].Returns})
+	return l.censusOverloadResult(
+		call,
+		ir.Call{Function: function, Arguments: arguments, Returns: l.result.Functions[function].Returns},
+	)
 }
 
 // A MaybeBoolean field has a tagged byte, and a fitted Union occupies one counted reference
@@ -243,10 +250,16 @@ func (l *lowering) censusOverload(implementation, overload *ast.Node, ordinal in
 			pairs := [][2]*checker.Type{}
 			for index, parameter := range implementation.Parameters() {
 				if index < len(overload.Parameters()) {
-					pairs = append(pairs, [2]*checker.Type{l.checker.GetTypeAtLocation(parameter), l.checker.GetTypeAtLocation(overload.Parameters()[index])})
+					pairs = append(pairs, [2]*checker.Type{
+						l.checker.GetTypeAtLocation(parameter),
+						l.checker.GetTypeAtLocation(overload.Parameters()[index]),
+					})
 				}
 			}
-			pairs = append(pairs, [2]*checker.Type{l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(implementation)), l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(overload))})
+			pairs = append(pairs, [2]*checker.Type{
+				l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(implementation)),
+				l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(overload)),
+			})
 			for _, pair := range pairs {
 				l.inferTypes(pair[0], pair[1], inferred)
 			}
@@ -276,23 +289,29 @@ func (l *lowering) censusOverload(implementation, overload *ast.Node, ordinal in
 		}
 		l.typeMapper = newTypeMapper(sources, targets)
 		for index, parameter := range servedTypes {
-			if constraint := l.checker.GetBaseConstraintOfType(sources[index]); constraint != nil && !l.censusRelated(targets[index], constraint) {
+			if constraint := l.checker.GetBaseConstraintOfType(
+				sources[index],
+			); constraint != nil && !l.censusRelated(targets[index], constraint) {
 				where, name := overload, "type "+l.checker.TypeToString(targets[index])
 				if len(servedTypes) <= len(declaredTypes) {
 					where, name = declaredTypes[index], "type parameter "+declaredTypes[index].Name().Text()
 				}
-				return &Refused{Where: l.program.Where(where), What: label + " " + name + " cannot satisfy implementation parameter " + parameter.Name().Text(), Fix: "make implementation constraints accept every type admitted by the overload"}
+				return &Refused{
+					Where: l.program.Where(where),
+					What:  label + " " + name + " cannot satisfy implementation parameter " + parameter.Name().Text(),
+					Fix:   "make implementation constraints accept every type admitted by the overload",
+				}
 			}
 		}
 	}
 	declared, served := overload.Parameters(), implementation.Parameters()
 	for index := 0; index <= max(len(declared), len(served)); index++ {
-		given, parameter, givenRest, err := l.censusOverloadParameter(declared, index)
-		if err != nil {
+		given, parameter, givenRest, censusOverloadParameterError := l.censusOverloadParameter(declared, index)
+		if censusOverloadParameterError != nil {
 			return l.notYet(overload, label+" with a non-array rest parameter")
 		}
-		takes, actual, takesRest, err := l.censusOverloadParameter(served, index)
-		if err != nil {
+		takes, actual, takesRest, censusOverloadParameterError := l.censusOverloadParameter(served, index)
+		if censusOverloadParameterError != nil {
 			return l.notYet(overload, label+" with a non-array implementation rest parameter")
 		}
 		if actual == nil {
@@ -310,26 +329,44 @@ func (l *lowering) censusOverload(implementation, overload *ast.Node, ordinal in
 		}
 		// A callback the implementation takes wider than promised is still served when the body only tests
 		// it or calls it with what the overload's caller passed (overloadCallbackUse, #1w5bve2's block 3).
-		if !l.censusRelated(given, takes) && !l.overloadCallbackUse(implementation, overload, actual, given, takes, label, parameter) {
+		if !l.censusRelated(given, takes) &&
+			!l.overloadCallbackUse(implementation, overload, actual, given, takes, label, parameter) {
 			name := func(node *ast.Node) string {
 				if ast.IsIdentifier(node.Name()) {
 					return node.Name().Text()
 				}
 				return fmt.Sprintf("%d", index+1)
 			}
-			return &Refused{Where: l.program.Where(parameter), What: label + " parameter " + name(parameter) + " cannot be served by implementation parameter " + name(actual), Fix: "make the implementation accept every value admitted by this overload, without mutable widening or bivariance"}
+			return &Refused{
+				Where: l.program.Where(parameter),
+				What: label +
+					" parameter " +
+					name(parameter) +
+					" cannot be served by implementation parameter " +
+					name(actual),
+				Fix: "make the implementation accept every value admitted by this overload, without mutable widening or bivariance",
+			}
 		}
 	}
 	promised := l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(overload))
 	produced := l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(implementation))
 	if !l.censusRelated(produced, promised) {
 		from, to := l.concrete(produced), l.concrete(promised)
-		if (l.hasPhantom(from) || l.hasPhantom(to)) && l.phantomCast(from, to) && l.phantomAssignable(from, to) && l.phantomAssignable(to, from) {
+		if (l.hasPhantom(from) || l.hasPhantom(to)) &&
+			l.phantomCast(from, to) &&
+			l.phantomAssignable(from, to) &&
+			l.phantomAssignable(to, from) {
 			return nil
 		}
-		served, err := l.overloadPhantomResult(implementation, overload, label, produced, promised)
-		if err != nil {
-			return err // An overload mint in .a, refused at each call that resolves to it (#z1qkw7d).
+		served, overloadPhantomResultError := l.overloadPhantomResult(
+			implementation,
+			overload,
+			label,
+			produced,
+			promised,
+		)
+		if overloadPhantomResultError != nil {
+			return overloadPhantomResultError // An overload mint in .a, refused at each call that resolves to it (#z1qkw7d).
 		}
 		if served {
 			// Only phantom brands differ: a primitive brand erased, or an extension at the top minted and listed
@@ -357,10 +394,15 @@ func (l *lowering) censusOverload(implementation, overload *ast.Node, ordinal in
 		if l.narrowOverload(overload) {
 			return nil // In .ts each call resolving to it checks its result (overloadResultCheck, rulings.md:127).
 		}
-		if l.checkedAssertionSource(implementation) && l.checkedAssertionSource(overload) && l.overloadKindExtractIntersection(promised, produced) {
+		if l.checkedAssertionSource(implementation) &&
+			l.checkedAssertionSource(overload) &&
+			l.overloadKindExtractIntersection(promised, produced) {
 			// tsc's transformNamedEvaluation shape, a gap Adamic named rather than a covariance error, and in
 			// .ts only: a .a file never holds a hidden gap, so there it stays the refusal below (#0kkpw2e set 2).
-			return l.notYet(overload, "an overload result Extract over intersection members the implementation's result doesn't serve")
+			return l.notYet(
+				overload,
+				"an overload result Extract over intersection members the implementation's result doesn't serve",
+			)
 		}
 		if l.overloadArrayCertificate(implementation, overload) {
 			// The body builds a fresh array of its iterable's elements or their mapped values only, which is
@@ -398,11 +440,19 @@ func (l *lowering) censusOverload(implementation, overload *ast.Node, ordinal in
 			l.noteOverloadGuardedArray(overload, true)
 			return nil
 		}
-		what := label + " result " + l.checker.TypeToString(promised) + " cannot be served by implementation result " + l.checker.TypeToString(produced)
+		what := label +
+			" result " +
+			l.checker.TypeToString(promised) +
+			" cannot be served by implementation result " +
+			l.checker.TypeToString(produced)
 		if failed != nil {
 			what += " (return at " + l.program.Where(failed) + " isn't the value its predicate checked)"
 		}
-		return &Refused{Where: l.program.Where(overload), What: what, Fix: "make the implementation result covariant with every overload result"}
+		return &Refused{
+			Where: l.program.Where(overload),
+			What:  what,
+			Fix:   "make the implementation result covariant with every overload result",
+		}
 	}
 	return nil
 }
@@ -420,7 +470,11 @@ func (l *lowering) censusOverload(implementation, overload *ast.Node, ordinal in
 // relate under it (Lower's design on #5fws6q8). The walk is inferTypes': through an optional member, a
 // reference's type arguments, and a call signature's parameters and result. It never overwrites a
 // witness, and a union with more than one unwitnessed binder gives none.
-func (l *lowering) censusInferRemainder(declared, instantiated *checker.Type, served map[*checker.Type]bool, inferred map[*checker.Type]*checker.Type) {
+func (l *lowering) censusInferRemainder(
+	declared, instantiated *checker.Type,
+	served map[*checker.Type]bool,
+	inferred map[*checker.Type]*checker.Type,
+) {
 	if declared == nil || instantiated == nil {
 		return
 	}
@@ -457,25 +511,41 @@ func (l *lowering) censusInferRemainder(declared, instantiated *checker.Type, se
 	if declared.Flags()&checker.TypeFlagsObject == 0 || instantiated.Flags()&checker.TypeFlagsObject == 0 {
 		return
 	}
-	if declared.ObjectFlags()&checker.ObjectFlagsReference != 0 && instantiated.ObjectFlags()&checker.ObjectFlagsReference != 0 {
-		declaredArguments, instantiatedArguments := l.checker.GetTypeArguments(declared), l.checker.GetTypeArguments(instantiated)
+	if declared.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		instantiated.ObjectFlags()&checker.ObjectFlagsReference != 0 {
+		declaredArguments, instantiatedArguments := l.checker.GetTypeArguments(
+			declared,
+		), l.checker.GetTypeArguments(instantiated)
 		for index := range declaredArguments {
 			if index < len(instantiatedArguments) {
 				l.censusInferRemainder(declaredArguments[index], instantiatedArguments[index], served, inferred)
 			}
 		}
 	}
-	declaredSignatures, instantiatedSignatures := l.checker.GetSignaturesOfType(declared, checker.SignatureKindCall), l.checker.GetSignaturesOfType(instantiated, checker.SignatureKindCall)
+	declaredSignatures, instantiatedSignatures := l.checker.GetSignaturesOfType(
+		declared,
+		checker.SignatureKindCall,
+	), l.checker.GetSignaturesOfType(instantiated, checker.SignatureKindCall)
 	if len(declaredSignatures) == 0 || len(instantiatedSignatures) == 0 {
 		return
 	}
 	declaredParameters, instantiatedParameters := declaredSignatures[0].Parameters(), instantiatedSignatures[0].Parameters()
 	for index := range declaredParameters {
 		if index < len(instantiatedParameters) {
-			l.censusInferRemainder(l.checker.GetTypeOfSymbol(declaredParameters[index]), l.checker.GetTypeOfSymbol(instantiatedParameters[index]), served, inferred)
+			l.censusInferRemainder(
+				l.checker.GetTypeOfSymbol(declaredParameters[index]),
+				l.checker.GetTypeOfSymbol(instantiatedParameters[index]),
+				served,
+				inferred,
+			)
 		}
 	}
-	l.censusInferRemainder(l.checker.GetReturnTypeOfSignature(declaredSignatures[0]), l.checker.GetReturnTypeOfSignature(instantiatedSignatures[0]), served, inferred)
+	l.censusInferRemainder(
+		l.checker.GetReturnTypeOfSignature(declaredSignatures[0]),
+		l.checker.GetReturnTypeOfSignature(instantiatedSignatures[0]),
+		served,
+		inferred,
+	)
 }
 
 // censusRemainder is instantiated less each of its members some type of known already takes, or the whole
@@ -552,7 +622,9 @@ func (l *lowering) censusOverloadResult(call *ast.CallExpression, value ir.Expre
 	overloaded := false
 	if symbol != nil {
 		for _, declaration := range symbol.Declarations {
-			if declaration.Kind == ast.KindFunctionDeclaration && declaration.Body() == nil && l.censusImplementation(declaration) != nil {
+			if declaration.Kind == ast.KindFunctionDeclaration &&
+				declaration.Body() == nil &&
+				l.censusImplementation(declaration) != nil {
 				overloaded = true
 				break
 			}
@@ -569,17 +641,20 @@ func (l *lowering) censusOverloadResult(call *ast.CallExpression, value ir.Expre
 			if overload.Type() != nil && overload.Type().Kind == ast.KindTypePredicate {
 				return l.checkedPredicateResult(call, value, implementation, overload)
 			}
-			if overloadVoidPromise(l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(overload)), l.concrete(l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(implementation)))) {
+			if overloadVoidPromise(
+				l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(overload)),
+				l.concrete(l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(implementation))),
+			) {
 				// A void promise's value is never read (rulings.md:321), so it keeps the implementation's
 				// representation, the one its release reads it as, as a discarded result does (:146).
 				return value, nil
 			}
 			if l.narrowOverloadCall(call.AsNode()) {
-				checked, err := l.overloadResultCheck(call.AsNode(), value)
-				if err != nil || l.overloadResultDiscarded(call.AsNode()) {
+				checked, overloadResultCheckError := l.overloadResultCheck(call.AsNode(), value)
+				if overloadResultCheckError != nil || l.overloadResultDiscarded(call.AsNode()) {
 					// A result no read reaches keeps the implementation's representation, the one its
 					// release reads it as (Adamic's condition on #z5d0jye).
-					return checked, err
+					return checked, overloadResultCheckError
 				}
 				return l.censusOverloadFit(call, checked)
 			}
@@ -596,11 +671,16 @@ func (l *lowering) censusOverloadResult(call *ast.CallExpression, value ir.Expre
 				promised := l.checker.GetReturnTypeOfSignature(resolved)
 				produced := l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(implementation))
 				if l.censusHasUndefined(produced) && !l.censusHasUndefined(promised) {
-					of, err := l.typeOf(call.AsNode())
-					if err != nil {
-						return nil, err
+					of, typeOfError := l.typeOf(call.AsNode())
+					if typeOfError != nil {
+						return nil, typeOfError
 					}
-					message := fmt.Sprintf("overload %d of %s result: expected %s, got undefined", ordinal, implementation.Name().Text(), l.checker.TypeToString(promised))
+					message := fmt.Sprintf(
+						"overload %d of %s result: expected %s, got undefined",
+						ordinal,
+						implementation.Name().Text(),
+						l.checker.TypeToString(promised),
+					)
 					return ir.Coalesce{Value: value, Of: of, Panic: ir.StringConstant{Index: l.constant(message)}}, nil
 				}
 			}
@@ -615,9 +695,9 @@ func (l *lowering) censusOverloadFit(call *ast.CallExpression, value ir.Expressi
 	if value.Type() == 0 {
 		return value, nil
 	}
-	of, err := l.typeOf(call.AsNode())
-	if err != nil {
-		return nil, err
+	of, typeOfError := l.typeOf(call.AsNode())
+	if typeOfError != nil {
+		return nil, typeOfError
 	}
 	value = fit(value, of)
 	if value.Type() != of {
@@ -674,7 +754,11 @@ func censusBooleanCondition(value ir.Expression) ir.Expression {
 	return value
 }
 
-func (l *lowering) censusBooleanLogical(node *ast.Node, operator ast.Kind, left, right ir.Expression) (ir.Expression, bool) {
+func (l *lowering) censusBooleanLogical(
+	node *ast.Node,
+	operator ast.Kind,
+	left, right ir.Expression,
+) (ir.Expression, bool) {
 	if operator != ast.KindAmpersandAmpersandToken && operator != ast.KindBarBarToken {
 		return nil, false
 	}
@@ -682,8 +766,8 @@ func (l *lowering) censusBooleanLogical(node *ast.Node, operator ast.Kind, left,
 	if !boolean(left.Type()) || !boolean(right.Type()) {
 		return nil, false
 	}
-	of, err := l.typeOf(node)
-	if err != nil || !boolean(of) {
+	of, typeOfError := l.typeOf(node)
+	if typeOfError != nil || !boolean(of) {
 		// Two booleans give a boolean whatever the checker narrowed the whole to: a branch it
 		// knows is dead types the expression never, and that branch must still lower.
 		if left.Type() != ir.Boolean || right.Type() != ir.Boolean {

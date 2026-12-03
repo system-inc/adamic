@@ -25,9 +25,9 @@ func TestViewArrayReadonlyDescriptor(test *testing.T) {
 			)
 			defer release()
 			node := l.program.Files()[0].Statements.Nodes[0]
-			id, err := l.viewContract(node, target)
-			if err != nil {
-				test.Fatal(err)
+			id, viewContractError := l.viewContract(node, target)
+			if viewContractError != nil {
+				test.Fatal(viewContractError)
 			}
 			contract := l.result.ViewContracts[id-1]
 			wantReadonly := spelling != "Node[]"
@@ -43,15 +43,15 @@ func TestViewMutableArrayFieldNotYet(test *testing.T) {
 	for _, field := range []string{"items: Node[]", "readonly items: Node[]", "readonly items: Node[] | undefined"} {
 		test.Run(field, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, `interface Node {readonly kind:number}
+			_, lowerSourceAsError := lowerSourceAs(test, `interface Node {readonly kind:number}
 interface Holder {readonly kind:'Holder'; `+field+`}
 const raw = {kind:'Holder' as const, items:[{kind:1}]};
 const base:{readonly kind:'Holder'}=raw;
 const holder = base as Holder;
 console.log(String(holder.items !== undefined));`, ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || notYet.What != "a checked view of mutable array field items" {
-				test.Fatalf("want mutable-array NotYet at read, got %v", err)
+			if !errors.As(lowerSourceAsError, &notYet) || notYet.What != "a checked view of mutable array field items" {
+				test.Fatalf("want mutable-array NotYet at read, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -59,27 +59,27 @@ console.log(String(holder.items !== undefined));`, ".ts")
 
 func TestViewReadonlyArrayLengthIsRaw(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, `interface Node {readonly kind:number}
+	_, lowerSourceAsError := lowerSourceAs(test, `interface Node {readonly kind:number}
 interface Holder {readonly kind:'Holder'; readonly items:readonly Node[]}
 const raw = {kind:'Holder' as const, items:[{kind:1}]};
 const base:{readonly kind:'Holder'}=raw;
 const holder = base as Holder;
 console.log(String(holder.items.length));`, ".ts")
-	if err != nil {
-		test.Fatalf("length reads no element: %v", err)
+	if lowerSourceAsError != nil {
+		test.Fatalf("length reads no element: %v", lowerSourceAsError)
 	}
 }
 
 func TestViewMutableArrayFieldUndemanded(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, `interface Node {readonly kind:number}
+	_, lowerSourceAsError := lowerSourceAs(test, `interface Node {readonly kind:number}
 interface Holder {readonly kind:'Holder'; readonly items:Node[]}
 const raw = {kind:'Holder' as const, items:[{kind:1}]};
 const base:{readonly kind:'Holder'}=raw;
 const holder = base as Holder;
 console.log(holder.kind);`, ".ts")
-	if err != nil {
-		test.Fatalf("unused mutable field refused at cast: %v", err)
+	if lowerSourceAsError != nil {
+		test.Fatalf("unused mutable field refused at cast: %v", lowerSourceAsError)
 	}
 }
 
@@ -115,13 +115,13 @@ func TestViewArrayAllowlist(test *testing.T) {
 	for road, pin := range pins {
 		test.Run(road, func(test *testing.T) {
 			test.Parallel()
-			source, err := os.ReadFile(filepath.Join("../oracle/testdata/views_v3", pin+".ts"))
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile(filepath.Join("../oracle/testdata/views_v3", pin+".ts"))
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			program, err := lowerSourceAs(test, string(source), ".ts")
-			if err != nil {
-				test.Fatal(err)
+			program, lowerSourceAsError := lowerSourceAs(test, string(source), ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			found := false
 			inspect := func(node any) bool {
@@ -177,8 +177,9 @@ func TestViewArrayAllowlist(test *testing.T) {
 			}
 			l := &lowering{result: program}
 			var stop *NotYet
-			if err := l.checkViewArrays(); !errors.As(err, &stop) || !strings.Contains(stop.What, road.member) {
-				test.Fatalf("unchecked %s road did not fail closed: %v", road.member, err)
+			if checkViewArraysError := l.checkViewArrays(); !errors.As(checkViewArraysError, &stop) ||
+				!strings.Contains(stop.What, road.member) {
+				test.Fatalf("unchecked %s road did not fail closed: %v", road.member, checkViewArraysError)
 			}
 		})
 	}
@@ -196,16 +197,27 @@ type keyedProgram struct {
 // lowerCheckedWithCycleTypes' fallback. The lowering is nil when it fails.
 func lowerKeyed(test *testing.T, path string) (keyedProgram, error) {
 	test.Helper()
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
 	test.Cleanup(release)
 	key := &viewElementKey{}
-	built, err := lowerWithElementKey(key, loaded, check, entry, nil, false, false, ModuleFormatEcmaScript, false, nil)
-	return keyedProgram{key: key, lowering: built, entry: entry}, err
+	built, lowerWithElementKeyError := lowerWithElementKey(
+		key,
+		loaded,
+		check,
+		entry,
+		nil,
+		false,
+		false,
+		ModuleFormatEcmaScript,
+		false,
+		nil,
+	)
+	return keyedProgram{key: key, lowering: built, entry: entry}, lowerWithElementKeyError
 }
 
 // elementAccesses is every array[index] in a file, in source order.
@@ -265,7 +277,7 @@ func loweredElementChecks(program *ir.Program) ([]string, int) {
 // a read through a type a view may reach doesn't stop node.id.
 func TestViewElementKeyViewsNoArray(test *testing.T) {
 	test.Parallel()
-	keyed, err := lowerKeyed(
+	keyed, lowerKeyedError := lowerKeyed(
 		test,
 		writeAgreementSource(test, "main.ts", `interface Holder { readonly kind: 'Holder'; readonly count: number; }
 interface Node { readonly id: number; }
@@ -285,8 +297,8 @@ console.log(String(first?.id));
 console.log(String(holder.count));
 `),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if lowerKeyedError != nil {
+		test.Fatal(lowerKeyedError)
 	}
 	if keyed.key.every || len(keyed.key.order) != 0 || len(keyed.key.misses) != 0 {
 		test.Fatalf(
@@ -297,13 +309,16 @@ console.log(String(holder.count));
 		)
 	}
 	for _, access := range elementAccesses(keyed.entry) {
-		check, err := keyed.lowering.viewArrayElementCheck(access, access.AsElementAccessExpression().Expression)
-		if err != nil || check != nil {
+		check, viewArrayElementCheckError := keyed.lowering.viewArrayElementCheck(
+			access,
+			access.AsElementAccessExpression().Expression,
+		)
+		if viewArrayElementCheckError != nil || check != nil {
 			test.Errorf(
 				"%s: a read in a program that views no array was given a check: %#v, %v",
 				keyed.lowering.program.Where(access),
 				check,
-				err,
+				viewArrayElementCheckError,
 			)
 		}
 	}
@@ -316,7 +331,9 @@ console.log(String(holder.count));
 // can't hand out a viewed element, so they read raw and never stop as unchecked.
 func TestViewElementKeyMarksUnrelatedReads(test *testing.T) {
 	test.Parallel()
-	keyed, err := lowerKeyed(test, writeAgreementSource(test, "main.ts", `interface Node { readonly kind: number; }
+	keyed, lowerKeyedError := lowerKeyed(
+		test,
+		writeAgreementSource(test, "main.ts", `interface Node { readonly kind: number; }
 interface Base { readonly tag: 1; }
 interface SyntaxList extends Base { readonly _children: readonly Node[]; }
 const raw = {tag:1 as const, _children:[{kind:1}]};
@@ -329,17 +346,21 @@ const child = view._children[0];
 console.log(String(tokens[1]));
 console.log(String(total));
 console.log(String(child?.kind));
-`))
-	if err != nil {
-		test.Fatal(err)
+`),
+	)
+	if lowerKeyedError != nil {
+		test.Fatal(lowerKeyedError)
 	}
 	if keyed.key.every || len(keyed.key.order) == 0 || len(keyed.key.misses) != 0 {
 		test.Fatalf("keyed every %t, viewed %d, missed %v", keyed.key.every, len(keyed.key.order), keyed.key.misses)
 	}
 	for _, access := range elementAccesses(keyed.entry) {
-		check, err := keyed.lowering.viewArrayElementCheck(access, access.AsElementAccessExpression().Expression)
-		if err != nil || check == nil {
-			test.Fatalf("%s: no check or mark: %v", keyed.lowering.program.Where(access), err)
+		check, viewArrayElementCheckError := keyed.lowering.viewArrayElementCheck(
+			access,
+			access.AsElementAccessExpression().Expression,
+		)
+		if viewArrayElementCheckError != nil || check == nil {
+			test.Fatalf("%s: no check or mark: %v", keyed.lowering.program.Where(access), viewArrayElementCheckError)
 		}
 		if unrelated := check.ViewType == "number"; check.Unrelated != unrelated || !unrelated && check.Contract == 0 {
 			test.Errorf("%s: a read of %s keyed %#v", keyed.lowering.program.Where(access), check.ViewType, check)
@@ -356,13 +377,13 @@ console.log(String(child?.kind));
 // relation one way, T assignable to E only, this goes red (view_elements.mutants.md).
 func TestViewElementKeyPredicateFilter(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs("../oracle/testdata/views_v3/filter-predicate-good.ts")
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs("../oracle/testdata/views_v3/filter-predicate-good.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	keyed, err := lowerKeyed(test, path)
-	if err != nil {
-		test.Fatal(err)
+	keyed, lowerKeyedError := lowerKeyed(test, path)
+	if lowerKeyedError != nil {
+		test.Fatal(lowerKeyedError)
 	}
 	if keyed.key.every || len(keyed.key.misses) != 0 {
 		test.Fatalf("keyed every %t, missed %v", keyed.key.every, keyed.key.misses)
@@ -378,9 +399,9 @@ func TestViewElementKeyPredicateFilter(test *testing.T) {
 // every read checked. Each views_v3 fixture must decide and need no second lowering.
 func TestViewElementKeyAgreesWithLowering(test *testing.T) {
 	test.Parallel()
-	paths, err := filepath.Glob("../oracle/testdata/views_v3/*.ts")
-	if err != nil || len(paths) == 0 {
-		test.Fatalf("no fixtures: %v", err)
+	paths, globError := filepath.Glob("../oracle/testdata/views_v3/*.ts")
+	if globError != nil || len(paths) == 0 {
+		test.Fatalf("no fixtures: %v", globError)
 	}
 	for _, path := range paths {
 		// console.ts stops at the prelude's check, before lowering (internal/oracle's TestViewArrayConsole).
@@ -404,7 +425,9 @@ func TestViewElementKeyAgreesWithLowering(test *testing.T) {
 // With the miss unrecorded, this goes red (view_elements.mutants.md).
 func TestViewElementKeyMissesAnUnseenArray(test *testing.T) {
 	test.Parallel()
-	keyed, err := lowerKeyed(test, writeAgreementSource(test, "main.ts", `interface Node { readonly kind: number; }
+	keyed, lowerKeyedError := lowerKeyed(
+		test,
+		writeAgreementSource(test, "main.ts", `interface Node { readonly kind: number; }
 interface Base { readonly tag: 1; }
 interface SyntaxList extends Base { readonly _children: readonly Node[]; }
 const raw = {tag:1 as const, _children:[{kind:1}]};
@@ -413,9 +436,10 @@ const view = base as SyntaxList;
 const names: readonly string[] = ['a'];
 console.log(String(view._children[0]?.kind));
 console.log(String(names.length));
-`))
-	if err != nil {
-		test.Fatal(err)
+`),
+	)
+	if lowerKeyedError != nil {
+		test.Fatal(lowerKeyedError)
 	}
 	if len(keyed.key.misses) != 0 {
 		test.Fatalf("missed before the unseen contract: %v", keyed.key.misses)
@@ -431,11 +455,11 @@ console.log(String(names.length));
 	if names == nil {
 		test.Fatal("no names declaration")
 	}
-	if _, err := keyed.lowering.viewContract(
+	if _, viewContractError := keyed.lowering.viewContract(
 		names,
 		keyed.lowering.checker.GetTypeAtLocation(names.Name()),
-	); err != nil {
-		test.Fatal(err)
+	); viewContractError != nil {
+		test.Fatal(viewContractError)
 	}
 	if len(keyed.key.misses) != 1 {
 		test.Fatalf("an array contract the pre-pass never saw passed unnoticed: misses %v", keyed.key.misses)
@@ -479,16 +503,20 @@ const view = base as SyntaxList;
 			"",
 		},
 	} {
-		_, err := lowerSourceAs(test, row.source, ".ts")
+		_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
 		var notYet *NotYet
 		var refused *Refused
-		if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-			test.Errorf("%s: got %v, want a lowering stop before an Other[] reads a viewed Node raw", row.name, err)
+		if !errors.As(lowerSourceAsError, &notYet) && !errors.As(lowerSourceAsError, &refused) {
+			test.Errorf(
+				"%s: got %v, want a lowering stop before an Other[] reads a viewed Node raw",
+				row.name,
+				lowerSourceAsError,
+			)
 			continue
 		}
-		test.Logf("%s: %v", row.name, err)
-		if row.want != "" && !strings.Contains(err.Error(), row.want) {
-			test.Errorf("%s: got %v, want a stop containing %q", row.name, err, row.want)
+		test.Logf("%s: %v", row.name, lowerSourceAsError)
+		if row.want != "" && !strings.Contains(lowerSourceAsError.Error(), row.want) {
+			test.Errorf("%s: got %v, want a stop containing %q", row.name, lowerSourceAsError, row.want)
 		}
 	}
 }
@@ -574,7 +602,7 @@ console.log('before');
 			case "at", "for-of", "map", "forEach", "reduce", "some", "every", "filter", "find", "findIndex", "findLast", "findLastIndex":
 				source = widenedPrelude
 			}
-			_, err := lowerSourceAs(test, source+row.line+"console.log('after');\n", ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, source+row.line+"console.log('after');\n", ".ts")
 			var notYet *NotYet
 			member := row.road
 			if member == "at" {
@@ -584,20 +612,22 @@ console.log('before');
 				member = "JSON.stringify"
 			}
 			want := "a checked view's array read through " + member + " (not checked yet)"
-			if !errors.As(err, &notYet) || notYet.What != want || !strings.HasSuffix(notYet.Where, row.where) {
-				test.Fatalf("got %v, want %q at %s", err, want, row.where)
+			if !errors.As(lowerSourceAsError, &notYet) ||
+				notYet.What != want ||
+				!strings.HasSuffix(notYet.Where, row.where) {
+				test.Fatalf("got %v, want %q at %s", lowerSourceAsError, want, row.where)
 			}
 		})
 	}
 	test.Run("JSON.stringify unviewed", func(test *testing.T) {
 		test.Parallel()
-		_, err := lowerSourceAs(
+		_, lowerSourceAsError := lowerSourceAs(
 			test,
 			prelude+"const plain: number[] = [1, 2];\nconst text = JSON.stringify(plain);\n",
 			".ts",
 		)
-		if err != nil {
-			test.Fatalf("serializer of an unviewed array stopped: %v", err)
+		if lowerSourceAsError != nil {
+			test.Fatalf("serializer of an unviewed array stopped: %v", lowerSourceAsError)
 		}
 	})
 }
@@ -642,9 +672,9 @@ use(raw);
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
 			source := row.source
-			keyed, err := lowerKeyed(test, writeAgreementSource(test, "main.ts", source))
-			if err != nil {
-				test.Fatal(err)
+			keyed, lowerKeyedError := lowerKeyed(test, writeAgreementSource(test, "main.ts", source))
+			if lowerKeyedError != nil {
+				test.Fatal(lowerKeyedError)
 			}
 			if keyed.key.every || len(keyed.key.order) != 1 || len(keyed.key.misses) != 0 {
 				test.Fatalf(
@@ -691,9 +721,9 @@ use(raw);
 			if len(reads) != 1 || reads[0] != row.element || handouts != 0 {
 				test.Fatalf("the first lowering lost the %s check: reads %v, handouts %d", row.element, reads, handouts)
 			}
-			program, err := lowerSourceAs(test, source, ".ts")
-			if err != nil {
-				test.Fatal(err)
+			program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			if reads, handouts := loweredElementChecks(
 				program,
@@ -711,22 +741,22 @@ use(raw);
 // made writable through an unknown hop still stops here.
 func TestViewWritableCastLeavesBrandMints(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(
+	_, lowerSourceAsError := lowerSourceAs(
 		test,
 		brandMintPrelude+
 			"const xs: number[] = [1, 2];\nconst sorted = xs as unknown as SortedArray<number>;\nconsole.log(String(sorted.length));\n",
 		".ts",
 	)
-	if err != nil {
-		test.Fatalf("a mint from a mutable array stopped: %v", err)
+	if lowerSourceAsError != nil {
+		test.Fatalf("a mint from a mutable array stopped: %v", lowerSourceAsError)
 	}
-	_, err = lowerSourceAs(
+	_, lowerSourceAsError = lowerSourceAs(
 		test,
 		"const xs: readonly number[] = [1, 2];\nconst writable = xs as unknown as number[];\nconsole.log(String(writable.length));\n",
 		".ts",
 	)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || notYet.What != "a cast that makes a viewed readonly array writable" {
-		test.Fatalf("got %v, want the readonly array's writable cast to stop", err)
+	if !errors.As(lowerSourceAsError, &notYet) || notYet.What != "a cast that makes a viewed readonly array writable" {
+		test.Fatalf("got %v, want the readonly array's writable cast to stop", lowerSourceAsError)
 	}
 }

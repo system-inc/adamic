@@ -47,9 +47,11 @@ func TestBindOfAbsentMethodAgreesWithNode(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_absent", probe.name))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/bind_absent", probe.name),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			want := run{stdout: []byte(probe.stdout), stderr: []byte(probe.stderr)}
 			if probe.stderr != "" {
@@ -65,9 +67,9 @@ func TestBindOfAbsentMethodAgreesWithNode(test *testing.T) {
 					node.stderr,
 				)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			sanitized, binary := nativelyUncached(test, program)
 			for name, got := range map[string]run{

@@ -31,14 +31,16 @@ func TestGenericStoredWrapperAgrees(test *testing.T) {
 // at the view's declaration (2:50).
 func TestGenericStoredWrapperWidenedIsRefused(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/generic_stored_wrapper/widened.ts"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/generic_stored_wrapper/widened.ts"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	_, err = lowered(test, path)
+	_, loweredError := lowered(test, path)
 	var refused *lower.Refused
-	if !errors.As(err, &refused) {
-		test.Fatalf("widened.ts: got %v, want a *lower.Refused", err)
+	if !errors.As(loweredError, &refused) {
+		test.Fatalf("widened.ts: got %v, want a *lower.Refused", loweredError)
 	}
 	if !strings.HasSuffix(refused.Where, "widened.ts:2:50") || !strings.HasPrefix(
 		refused.What,

@@ -58,8 +58,8 @@ func commandRuntime(request native_runtime.RuntimeRequest) (string, error) {
 	// A request's options name its triple, and a row's native options leave it empty for the build's own, so each row
 	// is compared resolved.
 	declared := slices.ContainsFunc(commandRuntimes, func(product commandRuntimeSpec) bool {
-		resolved, err := native_runtime.ResolveTarget(product.options)
-		return err == nil && resolved == options && slices.Equal(product.features, request.Features)
+		resolved, resolveTargetError := native_runtime.ResolveTarget(product.options)
+		return resolveTargetError == nil && resolved == options && slices.Equal(product.features, request.Features)
 	})
 	if !declared {
 		return "", fmt.Errorf(
@@ -95,13 +95,13 @@ func commandRuntimeProduct(test *testing.T, name string) {
 			runtimeproducts.CommandArchive(test, product.options, product.features)
 			return
 		}
-		request, err := native_runtime.RuntimeRequestFor(product.options, product.features...)
-		if err != nil {
-			test.Fatal(err)
+		request, runtimeRequestForError := native_runtime.RuntimeRequestFor(product.options, product.features...)
+		if runtimeRequestForError != nil {
+			test.Fatal(runtimeRequestForError)
 		}
-		jobserver, err := ccjobserver.Process()
-		if err != nil {
-			test.Fatal(err)
+		jobserver, processError := ccjobserver.Process()
+		if processError != nil {
+			test.Fatal(processError)
 		}
 		buildcache.BuiltElsewhere(
 			test,
@@ -140,13 +140,13 @@ func TestProduct_CommandRuntimeWASICounted(test *testing.T) {
 // Portable's first part when declaring the product.
 func TestCommandRuntimeProductKeyHoldsEveryPart(test *testing.T) {
 	test.Parallel()
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	request, err := native_runtime.RuntimeRequestFor(native_runtime.Options{Sanitize: true})
-	if err != nil {
-		test.Fatal(err)
+	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(native_runtime.Options{Sanitize: true})
+	if runtimeRequestForError != nil {
+		test.Fatal(runtimeRequestForError)
 	}
 	key := buildcache.NameKey(root, commandRuntimeInputs(request))
 	for index, part := range request.Portable {

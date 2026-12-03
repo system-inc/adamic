@@ -16,21 +16,30 @@ import (
 func TestWasmPurityInspectsANarrowSpreadsLiteralGetter(test *testing.T) {
 	test.Parallel()
 	builds := 0
-	err := BuildWith("testdata/wasm/spread_getter_narrow_view.a", filepath.Join(test.TempDir(), "worker"), Options{
-		Wasm: []string{"compute"},
-		BuildWasm: func(
-			string,
-			string,
-			string,
-			[]string,
-		) error {
-			builds++
-			return fmt.Errorf("unexpected Wasm build")
+	buildWithError := BuildWith(
+		"testdata/wasm/spread_getter_narrow_view.a",
+		filepath.Join(test.TempDir(), "worker"),
+		Options{
+			Wasm: []string{"compute"},
+			BuildWasm: func(
+				string,
+				string,
+				string,
+				[]string,
+			) error {
+				builds++
+				return fmt.Errorf("unexpected Wasm build")
+			},
 		},
-	})
+	)
 	for _, want := range []string{"compute", "accesses module global state", "fix:"} {
-		if err == nil || !strings.Contains(err.Error(), want) || builds != 0 {
-			test.Fatalf("want compute refused as impure (%s) before the Wasm build, builds=%d: %v", want, builds, err)
+		if buildWithError == nil || !strings.Contains(buildWithError.Error(), want) || builds != 0 {
+			test.Fatalf(
+				"want compute refused as impure (%s) before the Wasm build, builds=%d: %v",
+				want,
+				builds,
+				buildWithError,
+			)
 		}
 	}
 }

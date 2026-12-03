@@ -33,8 +33,12 @@ func (g *generator) emitCheck() (string, error) {
 			text.WriteString("#import <" + name + "/" + name + ".h>\n")
 		}
 	}
-	text.WriteString("#include <stddef.h>\n\ntypedef struct adamic_apple_rectangle { double x, y, width, height; } adamic_apple_rectangle;\n")
-	text.WriteString("_Static_assert(sizeof(long) == 8 && sizeof(void *) == 8, \"the bridge requires a 64-bit Apple ABI\");\n")
+	text.WriteString(
+		"#include <stddef.h>\n\ntypedef struct adamic_apple_rectangle { double x, y, width, height; } adamic_apple_rectangle;\n",
+	)
+	text.WriteString(
+		"_Static_assert(sizeof(long) == 8 && sizeof(void *) == 8, \"the bridge requires a 64-bit Apple ABI\");\n",
+	)
 	for _, name := range sortedKeys(g.types) {
 		d := g.types[name]
 		if !d.options && d.declaration.Kind != "enum" {
@@ -43,9 +47,9 @@ func (g *generator) emitCheck() (string, error) {
 		constants := children(d.node, "EnumConstantDecl")
 		available := []*node{}
 		for _, constant := range constants {
-			_, _, gone, err := g.attributes(constant)
-			if err != nil {
-				return "", err
+			_, _, gone, attributesError := g.attributes(constant)
+			if attributesError != nil {
+				return "", attributesError
 			}
 			if gone == "" {
 				available = append(available, constant)
@@ -58,7 +62,14 @@ func (g *generator) emitCheck() (string, error) {
 		}
 		for i, constant := range available {
 			if i < len(d.values) {
-				fmt.Fprintf(&text, "_Static_assert(%s == %s%s, \"%s enum value\");\n", constant.Name, d.values[i], suffix, constant.Name)
+				fmt.Fprintf(
+					&text,
+					"_Static_assert(%s == %s%s, \"%s enum value\");\n",
+					constant.Name,
+					d.values[i],
+					suffix,
+					constant.Name,
+				)
 			}
 		}
 	}
@@ -106,20 +117,67 @@ func (g *generator) emitCheck() (string, error) {
 				// C's nominal struct types differ although their ABI agrees. Compare
 				// each coordinate's size, offset and alignment before copying the bits.
 				header := native.header
-				fmt.Fprintf(&text, "\t_Static_assert(sizeof(%s) == sizeof(adamic_apple_rectangle) && _Alignof(%s) == _Alignof(adamic_apple_rectangle), \"rectangle ABI\");\n", header, header)
-				for _, field := range []struct{ name, path string }{{"x", "origin.x"}, {"y", "origin.y"}, {"width", "size.width"}, {"height", "size.height"}} {
-					fmt.Fprintf(&text, "\t_Static_assert(offsetof(%s, %s) == offsetof(adamic_apple_rectangle, %s) && __builtin_types_compatible_p(__typeof__(((%s *)0)->%s), double), \"rectangle %s\");\n", header, field.path, field.name, header, field.path, field.name)
+				fmt.Fprintf(
+					&text,
+					"\t_Static_assert(sizeof(%s) == sizeof(adamic_apple_rectangle) && _Alignof(%s) == _Alignof(adamic_apple_rectangle), \"rectangle ABI\");\n",
+					header,
+					header,
+				)
+				for _, field := range []struct{ name, path string }{
+					{"x", "origin.x"},
+					{"y", "origin.y"},
+					{"width", "size.width"},
+					{"height", "size.height"},
+				} {
+					fmt.Fprintf(
+						&text,
+						"\t_Static_assert(offsetof(%s, %s) == offsetof(adamic_apple_rectangle, %s) && __builtin_types_compatible_p(__typeof__(((%s *)0)->%s), double), \"rectangle %s\");\n",
+						header,
+						field.path,
+						field.name,
+						header,
+						field.path,
+						field.name,
+					)
 				}
-				fmt.Fprintf(&text, "\t%s header%d;\n\t__builtin_memcpy(&header%d, &%s, sizeof(header%d));\n", header, index, index, argument, index)
+				fmt.Fprintf(
+					&text,
+					"\t%s header%d;\n\t__builtin_memcpy(&header%d, &%s, sizeof(header%d));\n",
+					header,
+					index,
+					index,
+					argument,
+					index,
+				)
 				argument = fmt.Sprintf("header%d", index)
 			} else if strings.HasPrefix(native.tag, "enum(") {
 				// An enumeration crosses as a long whichever its signedness: 64 bits either way.
-				fmt.Fprintf(&text, "\t_Static_assert(__builtin_types_compatible_p(long, %s) || __builtin_types_compatible_p(unsigned long, %s), \"%s parameter %d ABI\");\n", native.header, native.header, call.selector, index)
+				fmt.Fprintf(
+					&text,
+					"\t_Static_assert(__builtin_types_compatible_p(long, %s) || __builtin_types_compatible_p(unsigned long, %s), \"%s parameter %d ABI\");\n",
+					native.header,
+					native.header,
+					call.selector,
+					index,
+				)
 			} else if strings.HasPrefix(native.tag, "options(") {
 				// Option bits cross as an unsigned long; unsigned long long is the same 64 bits.
-				fmt.Fprintf(&text, "\t_Static_assert(__builtin_types_compatible_p(unsigned long, %s) || __builtin_types_compatible_p(unsigned long long, %s), \"%s parameter %d ABI\");\n", native.header, native.header, call.selector, index)
+				fmt.Fprintf(
+					&text,
+					"\t_Static_assert(__builtin_types_compatible_p(unsigned long, %s) || __builtin_types_compatible_p(unsigned long long, %s), \"%s parameter %d ABI\");\n",
+					native.header,
+					native.header,
+					call.selector,
+					index,
+				)
 			} else if native.c != "id" {
-				fmt.Fprintf(&text, "\t_Static_assert(%s, \"%s parameter %d ABI\");\n", compatible(tagCType(native.tag), native.header), call.selector, index)
+				fmt.Fprintf(
+					&text,
+					"\t_Static_assert(%s, \"%s parameter %d ABI\");\n",
+					compatible(tagCType(native.tag), native.header),
+					call.selector,
+					index,
+				)
 			}
 			arguments = append(arguments, argument)
 		}
@@ -145,7 +203,12 @@ func (g *generator) emitCheck() (string, error) {
 			text.WriteString("\t" + expression + ";\n")
 		} else {
 			if call.result.c != "id" {
-				fmt.Fprintf(&text, "\t_Static_assert(%s, \"%s result ABI\");\n", compatible(tagCType(call.result.tag), "__typeof__("+expression+")"), call.selector)
+				fmt.Fprintf(
+					&text,
+					"\t_Static_assert(%s, \"%s result ABI\");\n",
+					compatible(tagCType(call.result.tag), "__typeof__("+expression+")"),
+					call.selector,
+				)
 			}
 			fmt.Fprintf(&text, "\t%s result = %s;\n\t(void)result;\n", tagCType(call.result.tag), expression)
 		}

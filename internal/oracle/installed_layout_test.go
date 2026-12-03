@@ -26,23 +26,23 @@ import (
 func TestInstalledLayoutIsNodes(test *testing.T) {
 	test.Parallel()
 	library := filepath.Join(test.TempDir(), "typescript", "lib")
-	if err := os.MkdirAll(library, 0o755); err != nil {
-		test.Fatal(err)
+	if createDirectoryError := os.MkdirAll(library, 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
 	// The package's own package.json, without a type, as npm installs it: _tsc.js is CommonJS whatever
 	// a directory above the temporary one says.
-	if err := os.WriteFile(
+	if writeError := os.WriteFile(
 		filepath.Join(library, "..", "package.json"),
 		[]byte(`{"name": "typescript", "version": "6.0.3"}`+"\n"),
 		0o644,
-	); err != nil {
-		test.Fatal(err)
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
 	tsc := filepath.Join(library, "_tsc.js")
 	script := `try { require("source-map-support"); console.log("installed"); } catch (e) { const lines = e.message.split("\n"); console.log([e.name, e.code, lines[0], lines[1], Object.keys(e).join(",")].join("\n")); }` +
 		"\n"
-	if err := os.WriteFile(tsc, []byte(script), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(tsc, []byte(script), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	// NODE_PATH would add a directory to where Node looks, which the installed layout doesn't have.
 	measured := executeWith(test, []string{"NODE_PATH="}, "node", tsc)
@@ -91,24 +91,28 @@ var installedLayoutReads = map[int]string{
 // /var).
 func layInstalledTypeScript(test *testing.T, root string) string {
 	test.Helper()
-	root, err := filepath.EvalSymlinks(root)
-	if err != nil {
-		test.Fatal(err)
+	root, resolveSymlinksError := filepath.EvalSymlinks(root)
+	if resolveSymlinksError != nil {
+		test.Fatal(resolveSymlinksError)
 	}
 	library := filepath.Join(root, "node_modules", "typescript", "lib")
-	if err := os.MkdirAll(filepath.Join(library, "ja"), 0o755); err != nil {
-		test.Fatal(err)
+	if createDirectoryError := os.MkdirAll(filepath.Join(library, "ja"), 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
-	if err := os.WriteFile(
+	if writeError := os.WriteFile(
 		filepath.Join(library, "..", "package.json"),
 		[]byte(`{"name": "typescript", "version": "6.0.3"}`+"\n"),
 		0o644,
-	); err != nil {
-		test.Fatal(err)
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
 	for name, contents := range installedLayoutFiles {
-		if err := os.WriteFile(filepath.Join(library, filepath.FromSlash(name)), []byte(contents), 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(
+			filepath.Join(library, filepath.FromSlash(name)),
+			[]byte(contents),
+			0o644,
+		); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	return library
@@ -118,9 +122,9 @@ func layInstalledTypeScript(test *testing.T, root string) string {
 func installedLayoutMissing(library string) []string {
 	var missing []string
 	for name := range installedLayoutFiles {
-		if information, err := os.Stat(
+		if information, statError := os.Stat(
 			filepath.Join(library, filepath.FromSlash(name)),
-		); err != nil || !information.Mode().IsRegular() {
+		); statError != nil || !information.Mode().IsRegular() {
 			missing = append(missing, name)
 		}
 	}
@@ -145,12 +149,15 @@ func installedLayoutInvoked(test *testing.T, entry string, how installedLayoutEn
 		return entry
 	}
 	commands := filepath.Join(filepath.Dir(entry), "..", "..", ".bin")
-	if err := os.MkdirAll(commands, 0o755); err != nil {
-		test.Fatal(err)
+	if createDirectoryError := os.MkdirAll(commands, 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
 	link := filepath.Join(commands, "tsc")
-	if err := os.Symlink(filepath.Join("..", "typescript", "lib", filepath.Base(entry)), link); err != nil {
-		test.Fatal(err)
+	if symlinkError := os.Symlink(
+		filepath.Join("..", "typescript", "lib", filepath.Base(entry)),
+		link,
+	); symlinkError != nil {
+		test.Fatal(symlinkError)
 	}
 	return link
 }
@@ -185,24 +192,24 @@ const installedLayoutPerFileFixture = "internal/oracle/testdata/installed_layout
 // with / between directories, sorted.
 func installedLayoutModules(test *testing.T, fixture string) (string, string, []string) {
 	test.Helper()
-	information, err := os.Stat(fixture)
-	if err != nil {
-		test.Fatal(err)
+	information, statError := os.Stat(fixture)
+	if statError != nil {
+		test.Fatal(statError)
 	}
 	if !information.IsDir() {
 		return filepath.Dir(fixture), filepath.Base(fixture), []string{filepath.Base(fixture)}
 	}
 	var modules []string
-	err = filepath.WalkDir(fixture, func(path string, entry os.DirEntry, err error) error {
-		if err != nil || entry.IsDir() || filepath.Ext(path) != ".ts" {
-			return err
+	walkError := filepath.WalkDir(fixture, func(path string, entry os.DirEntry, pathError error) error {
+		if pathError != nil || entry.IsDir() || filepath.Ext(path) != ".ts" {
+			return pathError
 		}
-		name, err := filepath.Rel(fixture, path)
+		name, relativePathError := filepath.Rel(fixture, path)
 		modules = append(modules, filepath.ToSlash(name))
-		return err
+		return relativePathError
 	})
-	if err != nil {
-		test.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	sort.Strings(modules)
 	return fixture, "main.ts", modules
@@ -247,21 +254,21 @@ func installedLayoutNode(
 func installedLayoutLowered(test *testing.T, fixture string) *ir.Program {
 	test.Helper()
 	root, entry, _ := installedLayoutModules(test, fixture)
-	path, err := filepath.Abs(filepath.Join(root, filepath.FromSlash(entry)))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(root, filepath.FromSlash(entry)))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
-	program, err := lower.LowerWithOptions(
+	program, lowerWithOptionsError := lower.LowerWithOptions(
 		context.Background(),
 		loaded,
 		lower.Options{ModuleFormat: lower.ModuleFormatCommonJSBundle},
 	)
-	if err != nil {
-		test.Fatal(err)
+	if lowerWithOptionsError != nil {
+		test.Fatal(lowerWithOptionsError)
 	}
 	return program
 }
@@ -282,8 +289,8 @@ func installedLayoutNative(
 	}
 	library := layInstalledTypeScript(test, test.TempDir())
 	tsc := filepath.Join(library, "_tsc")
-	if err := native.Build(code, tsc, native_runtime.Options{}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(code, tsc, native_runtime.Options{}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	invoked := installedLayoutInvoked(test, tsc, how)
 	return runInstalledLayout(test, tsc, nil, invoked), library
@@ -298,8 +305,8 @@ func installedLayoutJavaScript(test *testing.T, fixture string) (run, string) {
 	program := installedLayoutLowered(test, fixture)
 	library := layInstalledTypeScript(test, test.TempDir())
 	module := filepath.Join(library, "_tsc.mjs")
-	if err := os.WriteFile(module, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(module, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return runInstalledLayout(
 		test,
@@ -385,8 +392,8 @@ func TestInstalledLayoutNamesWhatItLacks(test *testing.T) {
 		test.Fatalf("a fresh layout lacks %v", missing)
 	}
 	library := layInstalledTypeScript(test, test.TempDir())
-	if err := os.Remove(filepath.Join(library, "ja", "diagnosticMessages.generated.json")); err != nil {
-		test.Fatal(err)
+	if removeError := os.Remove(filepath.Join(library, "ja", "diagnosticMessages.generated.json")); removeError != nil {
+		test.Fatal(removeError)
 	}
 	if missing := installedLayoutMissing(
 		library,

@@ -1,8 +1,8 @@
 // Package appleimports says whether a program's import graph reaches one of Apple's modules (apple/...), parsed from
 // its source. It is the first of the two keys a darwin program is known by (Language's rules 5 and 6 on #an8zcp1); the
 // second is the compiler's typed platform stop, platform.MissingExitCode, and neither a diagnostic's words nor a path
-// grants it. Two readers hold programs to it: the admission delta at a revision, through git, and internal/acheck in the
-// tree it checks. Each says how a file is found and read; the parse and the walk are this package's alone.
+// grants it. Two readers hold programs to it: the admission delta at a revision, through git, and internal/acheck in
+// the tree it checks. Each says how a file is found and read; the parse and the walk are this package's alone.
 package appleimports
 
 import (
@@ -34,9 +34,9 @@ func (g *Graph) Specifiers(file string) ([]string, error) {
 	if imports, ok := g.imports[file]; ok {
 		return imports, nil
 	}
-	source, err := g.read(file)
-	if err != nil {
-		return nil, err
+	source, readError := g.read(file)
+	if readError != nil {
+		return nil, readError
 	}
 	name := "/" + file
 	if strings.HasSuffix(name, ".a") {
@@ -52,7 +52,10 @@ func (g *Graph) Specifiers(file string) ([]string, error) {
 	if strings.HasSuffix(file, ".jsx") {
 		kind = core.ScriptKindJSX
 	}
-	parsed := parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: tspath.RootedFilePathFromAbsolute(name), PathKey: tspath.CaseSensitive.PathKey(tspath.RootedPathFromAbsolute(name))}, source, kind)
+	parsed := parser.ParseSourceFile(ast.SourceFileParseOptions{
+		FileName: tspath.RootedFilePathFromAbsolute(name),
+		PathKey:  tspath.CaseSensitive.PathKey(tspath.RootedPathFromAbsolute(name)),
+	}, source, kind)
 	// The parser recovers through syntax errors. They are not a third key: a
 	// typed platform stop leaves the whole Apple row for the darwin witnesses.
 	var imports []string
@@ -116,7 +119,18 @@ func (g *Graph) local(from, specifier string) string {
 		stem := strings.TrimSuffix(file, ".cjs")
 		candidates = []string{stem + ".cts", stem + ".d.cts", file}
 	case path.Ext(file) == "":
-		candidates = []string{file + ".ts", file + ".tsx", file + ".d.ts", file + ".js", file + ".jsx", file + "/index.ts", file + "/index.tsx", file + "/index.d.ts", file + "/index.js", file + "/index.jsx"}
+		candidates = []string{
+			file + ".ts",
+			file + ".tsx",
+			file + ".d.ts",
+			file + ".js",
+			file + ".jsx",
+			file + "/index.ts",
+			file + "/index.tsx",
+			file + "/index.d.ts",
+			file + "/index.js",
+			file + "/index.jsx",
+		}
 	}
 	for _, candidate := range candidates {
 		if g.exists(candidate) {
@@ -135,9 +149,9 @@ func (g *Graph) Reaches(file string) (bool, error) {
 			return false, nil
 		}
 		seen[file] = true
-		imports, err := g.Specifiers(file)
-		if err != nil {
-			return false, err
+		imports, specifiersError := g.Specifiers(file)
+		if specifiersError != nil {
+			return false, specifiersError
 		}
 		for _, specifier := range imports {
 			if strings.HasPrefix(specifier, "apple/") {
@@ -145,9 +159,9 @@ func (g *Graph) Reaches(file string) (bool, error) {
 			}
 			if strings.HasPrefix(specifier, "./") || strings.HasPrefix(specifier, "../") {
 				if local := g.local(file, specifier); local != "" {
-					found, err := walk(local)
-					if found || err != nil {
-						return found, err
+					found, walkError := walk(local)
+					if found || walkError != nil {
+						return found, walkError
 					}
 				}
 			}

@@ -20,48 +20,48 @@ esac
 func platformWrite(test *testing.T, dir, path, text string) {
 	test.Helper()
 	name := filepath.Join(dir, path)
-	if err := os.MkdirAll(filepath.Dir(name), 0755); err != nil {
-		test.Fatal(err)
+	if createDirectoryError := os.MkdirAll(filepath.Dir(name), 0755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
-	if err := os.WriteFile(name, []byte(text), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(name, []byte(text), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
 }
 func platformCommit(test *testing.T, dir string) string {
 	test.Helper()
-	if _, err := git(dir, "add", "."); err != nil {
-		test.Fatal(err)
+	if _, gitError := git(dir, "add", "."); gitError != nil {
+		test.Fatal(gitError)
 	}
-	if _, err := git(dir, "commit", "-qm", "platform fixture"); err != nil {
-		test.Fatal(err)
+	if _, gitError := git(dir, "commit", "-qm", "platform fixture"); gitError != nil {
+		test.Fatal(gitError)
 	}
-	sha, err := git(dir, "rev-parse", "HEAD")
-	if err != nil {
-		test.Fatal(err)
+	sha, gitError := git(dir, "rev-parse", "HEAD")
+	if gitError != nil {
+		test.Fatal(gitError)
 	}
 	return sha
 }
 func platformRun(test *testing.T, dir, base, head, baseCompiler, headCompiler, corpusDir string) (report, observation) {
 	test.Helper()
-	listing, err := git(dir, "ls-tree", "-r", "--name-only", head, "--", corpusDir)
-	if err != nil {
-		test.Fatal(err)
+	listing, gitError := git(dir, "ls-tree", "-r", "--name-only", head, "--", corpusDir)
+	if gitError != nil {
+		test.Fatal(gitError)
 	}
 	c := corpusEntry(listing)
 	for index := range c.Programs {
-		blob, err := git(dir, "rev-parse", head+":"+c.Programs[index].Path)
-		if err != nil {
-			test.Fatal(err)
+		blob, gitError := git(dir, "rev-parse", head+":"+c.Programs[index].Path)
+		if gitError != nil {
+			test.Fatal(gitError)
 		}
 		c.Programs[index].Blob = blob
 	}
-	data, err := json.Marshal(manifest{SHA: head, Corpora: []corpus{c}})
-	if err != nil {
-		test.Fatal(err)
+	data, encodeError := json.Marshal(manifest{SHA: head, Corpora: []corpus{c}})
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	manifestPath := filepath.Join(test.TempDir(), "manifest.json")
-	if err := os.WriteFile(manifestPath, data, 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(manifestPath, data, 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
 	o := invokeCommand(
 		test,
@@ -79,8 +79,8 @@ func platformRun(test *testing.T, dir, base, head, baseCompiler, headCompiler, c
 		"--json",
 	)
 	var r report
-	if err := json.Unmarshal([]byte(o.Stdout), &r); err != nil {
-		test.Fatalf("%v: %s %s", err, o.Stdout, o.Stderr)
+	if decodeError := json.Unmarshal([]byte(o.Stdout), &r); decodeError != nil {
+		test.Fatalf("%v: %s %s", decodeError, o.Stdout, o.Stderr)
 	}
 	return r, o
 }
@@ -460,8 +460,8 @@ func TestAlreadyDarwinAtBaseNative(test *testing.T) {
 		p.JavaScript.Stdout != "changed\n" {
 		test.Fatalf("native-stop observations: %+v", p)
 	}
-	calls, err := os.ReadFile(baseCompiler + ".builds")
-	if err != nil || string(calls) != "build\n" {
-		test.Fatalf("base builds: %q, %v", calls, err)
+	calls, readError := os.ReadFile(baseCompiler + ".builds")
+	if readError != nil || string(calls) != "build\n" {
+		test.Fatalf("base builds: %q, %v", calls, readError)
 	}
 }

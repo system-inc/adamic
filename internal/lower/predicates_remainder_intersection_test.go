@@ -13,9 +13,9 @@ var ruling12BPrograms embed.FS
 
 func ruling12BSource(test *testing.T, name string) string {
 	test.Helper()
-	content, err := ruling12BPrograms.ReadFile("testdata/ruling12b/" + name + ".ts")
-	if err != nil {
-		test.Fatal(err)
+	content, readFileError := ruling12BPrograms.ReadFile("testdata/ruling12b/" + name + ".ts")
+	if readFileError != nil {
+		test.Fatal(readFileError)
 	}
 	return string(content)
 }
@@ -54,17 +54,18 @@ func TestClosedIntersectionRemainderWrongFalseStops(test *testing.T) {
 
 func TestClosedIntersectionRemainderRefusesAccessorPart(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, ruling12BSource(test, "b2"), ".ts")
-	if err == nil || !strings.Contains(err.Error(), "checked predicate membership over an open tag domain") {
-		test.Fatalf("want the open tag domain refusal, got %v", err)
+	_, lowerSourceAsError := lowerSourceAs(test, ruling12BSource(test, "b2"), ".ts")
+	if lowerSourceAsError == nil ||
+		!strings.Contains(lowerSourceAsError.Error(), "checked predicate membership over an open tag domain") {
+		test.Fatalf("want the open tag domain refusal, got %v", lowerSourceAsError)
 	}
 }
 
 func TestClosedIntersectionRemainderRefusesClassPart(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, ruling12BSource(test, "b3"), ".ts")
-	if err == nil || !strings.Contains(err.Error(), "a class instance") {
-		test.Fatalf("want the class representation refusal, got %v", err)
+	_, lowerSourceAsError := lowerSourceAs(test, ruling12BSource(test, "b3"), ".ts")
+	if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), "a class instance") {
+		test.Fatalf("want the class representation refusal, got %v", lowerSourceAsError)
 	}
 
 	// That refusal precedes predicate lowering. Pin the member test directly as well.
@@ -108,9 +109,10 @@ func TestClosedIntersectionRemainderRefusesUndeclaredPart(test *testing.T) {
 		test.Fatalf("admitted %s, whose kind has no declaration", missing)
 	}
 
-	_, err := lowerSourceAs(test, ruling12BSource(test, "b-mapped-kind"), ".ts")
-	if err == nil || !strings.Contains(err.Error(), "checked predicate membership over an open tag domain") {
-		test.Fatalf("want the open tag domain refusal, got %v", err)
+	_, lowerSourceAsError := lowerSourceAs(test, ruling12BSource(test, "b-mapped-kind"), ".ts")
+	if lowerSourceAsError == nil ||
+		!strings.Contains(lowerSourceAsError.Error(), "checked predicate membership over an open tag domain") {
+		test.Fatalf("want the open tag domain refusal, got %v", lowerSourceAsError)
 	}
 }
 
@@ -166,8 +168,9 @@ func TestClosedIntersectionNeverRemainderKeepsMainsRefusal(test *testing.T) {
 		}
 	})
 
-	_, err := lowerSourceAs(test, source, ".ts")
-	if err == nil || !strings.Contains(err.Error(), "checked predicate membership over an open tag domain") {
-		test.Fatalf("want the open tag domain refusal, got %v", err)
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError == nil ||
+		!strings.Contains(lowerSourceAsError.Error(), "checked predicate membership over an open tag domain") {
+		test.Fatalf("want the open tag domain refusal, got %v", lowerSourceAsError)
 	}
 }

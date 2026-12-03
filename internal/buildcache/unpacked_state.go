@@ -68,7 +68,14 @@ type closureReads struct {
 var reopeningCapabilities = []struct {
 	bit  uint
 	name string
-}{{0, "CAP_CHOWN"}, {1, "CAP_DAC_OVERRIDE"}, {3, "CAP_FOWNER"}, {6, "CAP_SETGID"}, {7, "CAP_SETUID"}, {sysAdminCapability, "CAP_SYS_ADMIN"}}
+}{
+	{0, "CAP_CHOWN"},
+	{1, "CAP_DAC_OVERRIDE"},
+	{3, "CAP_FOWNER"},
+	{6, "CAP_SETGID"},
+	{7, "CAP_SETUID"},
+	{sysAdminCapability, "CAP_SYS_ADMIN"},
+}
 
 // sysAdminCapability is CAP_SYS_ADMIN's bit, which both proofs refuse: it remounts a read-only mount read-write.
 const sysAdminCapability = 21
@@ -86,18 +93,18 @@ const sysAdminCapability = 21
 // One gap is named rather than closed: root's ancestors are asked nothing, so a process that may write root's parent
 // can rename root away and put another tree in its place.
 func closedProofWith(root string, reads closureReads) (string, error) {
-	resolved, err := filepath.EvalSymlinks(root)
-	if err != nil {
-		return "", fmt.Errorf("resolving %s: %v", root, err)
+	resolved, resolveSymlinksError := filepath.EvalSymlinks(root)
+	if resolveSymlinksError != nil {
+		return "", fmt.Errorf("resolving %s: %v", root, resolveSymlinksError)
 	}
 	resolved = filepath.Clean(resolved)
 	mountError := readOnlyMountProof(resolved, reads)
 	if mountError == nil {
 		return "read-only-mount", nil
 	}
-	uid, err := noWriteProof(resolved, reads)
-	if err != nil {
-		return "", fmt.Errorf("not on a read-only mount (%v), and %v", mountError, err)
+	uid, noWriteProofError := noWriteProof(resolved, reads)
+	if noWriteProofError != nil {
+		return "", fmt.Errorf("not on a read-only mount (%v), and %v", mountError, noWriteProofError)
 	}
 	return "no-write uid " + strconv.Itoa(uid), nil
 }
@@ -111,23 +118,23 @@ func readOnlyMountProof(root string, reads closureReads) error {
 	if !reads.readOnlyMount(root) {
 		return errors.New("its mount is writable")
 	}
-	status, err := reads.status()
-	if err != nil {
-		return fmt.Errorf("its capabilities can't be read: %v", err)
+	status, statusError := reads.status()
+	if statusError != nil {
+		return fmt.Errorf("its capabilities can't be read: %v", statusError)
 	}
-	capabilities, err := heldCapabilities(string(status))
-	if err != nil {
-		return err
+	capabilities, heldCapabilitiesError := heldCapabilities(string(status))
+	if heldCapabilitiesError != nil {
+		return heldCapabilitiesError
 	}
-	if err := noNewPrivileges(string(status)); err != nil {
-		return err
+	if noNewPrivilegesError := noNewPrivileges(string(status)); noNewPrivilegesError != nil {
+		return noNewPrivilegesError
 	}
 	if capabilities&(1<<sysAdminCapability) != 0 {
 		return errors.New("the process holds CAP_SYS_ADMIN, which can remount it read-write")
 	}
-	mountInfo, err := reads.mountInfo()
-	if err != nil {
-		return fmt.Errorf("/proc/self/mountinfo: %v", err)
+	mountInfo, mountInfoError := reads.mountInfo()
+	if mountInfoError != nil {
+		return fmt.Errorf("/proc/self/mountinfo: %v", mountInfoError)
 	}
 	return mountsReadOnly(root, mountInfo)
 }
@@ -142,11 +149,11 @@ type mountLine struct {
 // mountsReadOnly is why root, a resolved and clean path, can be written through some mount, or nil when it can't. Every
 // mount at or under root must be read-only, and so must every mount of root's own filesystem that reaches root's part
 // of it: a read-only bind of /var/lib/job/tree proves nothing while its filesystem is mounted read-write at
-// /var/lib/job, through which every file is rewritten. Root's own mount is the one at the longest mount point root is at
-// or under (of two at one point, the later, mounted over the earlier, is the one root's path reaches), and with none,
-// nothing is proven. A mount of the same device reaches root's part when the directory it mounts is root's directory
-// in the filesystem, above it or inside it. "Under" is by whole path components (under), so /src-other is no mount
-// under /src.
+// /var/lib/job, through which every file is rewritten. Root's own mount is the one at the longest mount point root is
+// at or under (of two at one point, the later, mounted over the earlier, is the one root's path reaches), and with
+// none, nothing is proven. A mount of the same device reaches root's part when the directory it mounts is root's
+// directory in the filesystem, above it or inside it. "Under" is by whole path components (under), so /src-other is no
+// mount under /src.
 func mountsReadOnly(root string, mountInfo []byte) error {
 	var mounts []mountLine
 	for _, line := range strings.Split(string(mountInfo), "\n") {
@@ -157,8 +164,11 @@ func mountsReadOnly(root string, mountInfo []byte) error {
 		if len(fields) < 6 {
 			return fmt.Errorf("/proc/self/mountinfo holds a line it can't read: %q", line)
 		}
-		mounts = append(mounts, mountLine{device: fields[2], filesystemRoot: filepath.Clean(unescapeMountPoint(fields[3])),
-			point: filepath.Clean(unescapeMountPoint(fields[4])), options: fields[5]})
+		mounts = append(
+			mounts,
+			mountLine{device: fields[2], filesystemRoot: filepath.Clean(unescapeMountPoint(fields[3])),
+				point: filepath.Clean(unescapeMountPoint(fields[4])), options: fields[5]},
+		)
 	}
 	own := -1
 	for index, mount := range mounts {
@@ -169,9 +179,9 @@ func mountsReadOnly(root string, mountInfo []byte) error {
 	if own < 0 {
 		return fmt.Errorf("/proc/self/mountinfo names no mount %s is on", root)
 	}
-	relative, err := filepath.Rel(mounts[own].point, root)
-	if err != nil {
-		return err
+	relative, relativePathError := filepath.Rel(mounts[own].point, root)
+	if relativePathError != nil {
+		return relativePathError
 	}
 	rootInFilesystem := filepath.Join(mounts[own].filesystemRoot, relative)
 	for _, mount := range mounts {
@@ -181,7 +191,8 @@ func mountsReadOnly(root string, mountInfo []byte) error {
 		if under(mount.point, root) {
 			return fmt.Errorf("%s is mounted %s", mount.point, mount.options)
 		}
-		if mount.device == mounts[own].device && (under(mount.filesystemRoot, rootInFilesystem) || under(rootInFilesystem, mount.filesystemRoot)) {
+		if mount.device == mounts[own].device &&
+			(under(mount.filesystemRoot, rootInFilesystem) || under(rootInFilesystem, mount.filesystemRoot)) {
 			return fmt.Errorf("%s mounts the filesystem %s is on %s", mount.point, root, mount.options)
 		}
 	}
@@ -194,7 +205,7 @@ func unescapeMountPoint(escaped string) string {
 	var point strings.Builder
 	for index := 0; index < len(escaped); index++ {
 		if escaped[index] == '\\' && index+4 <= len(escaped) {
-			if value, err := strconv.ParseUint(escaped[index+1:index+4], 8, 8); err == nil {
+			if value, parseError := strconv.ParseUint(escaped[index+1:index+4], 8, 8); parseError == nil {
 				point.WriteByte(byte(value))
 				index += 3
 				continue
@@ -219,36 +230,36 @@ func unescapeMountPoint(escaped string) string {
 // link under root whose target is outside it lets what is read through the link change at the target, which no entry
 // under root shows. The git path has the same spot, since status sees a link's text and never its target's change.
 func noWriteProof(root string, reads closureReads) (int, error) {
-	status, err := reads.status()
-	if err != nil {
-		return 0, fmt.Errorf("its capabilities and ids can't be read: %v", err)
+	status, statusError := reads.status()
+	if statusError != nil {
+		return 0, fmt.Errorf("its capabilities and ids can't be read: %v", statusError)
 	}
-	capabilities, err := heldCapabilities(string(status))
-	if err != nil {
-		return 0, err
+	capabilities, heldCapabilitiesError := heldCapabilities(string(status))
+	if heldCapabilitiesError != nil {
+		return 0, heldCapabilitiesError
 	}
-	if err := noNewPrivileges(string(status)); err != nil {
-		return 0, err
+	if noNewPrivilegesError := noNewPrivileges(string(status)); noNewPrivilegesError != nil {
+		return 0, noNewPrivilegesError
 	}
 	for _, capability := range reopeningCapabilities {
 		if capabilities&(1<<capability.bit) != 0 {
 			return 0, fmt.Errorf("the process holds %s", capability.name)
 		}
 	}
-	uid, err := statusIdentity(string(status), "Uid")
-	if err != nil {
-		return 0, err
+	uid, statusIdentityError := statusIdentity(string(status), "Uid")
+	if statusIdentityError != nil {
+		return 0, statusIdentityError
 	}
-	if _, err := statusIdentity(string(status), "Gid"); err != nil {
-		return 0, err
+	if _, statusIdentityError := statusIdentity(string(status), "Gid"); statusIdentityError != nil {
+		return 0, statusIdentityError
 	}
-	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
-		owner, err := reads.owner(path)
-		if err != nil {
-			return fmt.Errorf("who owns %s: %v", path, err)
+		owner, ownerError := reads.owner(path)
+		if ownerError != nil {
+			return fmt.Errorf("who owns %s: %v", path, ownerError)
 		}
 		if owner == uid {
 			return fmt.Errorf("%s is owned by uid %d, the process's", path, uid)
@@ -256,16 +267,16 @@ func noWriteProof(root string, reads closureReads) (int, error) {
 		if !entry.IsDir() && !entry.Type().IsRegular() {
 			return nil
 		}
-		writable, err := reads.writable(path)
-		if err != nil {
-			return fmt.Errorf("whether %s is writable: %v", path, err)
+		writable, writableError := reads.writable(path)
+		if writableError != nil {
+			return fmt.Errorf("whether %s is writable: %v", path, writableError)
 		}
 		if writable {
 			return fmt.Errorf("%s is writable by uid %d", path, uid)
 		}
 		return nil
 	})
-	return uid, err
+	return uid, walkError
 }
 
 // heldCapabilities is every capability status, /proc/self/status's content, says the process holds or may raise: its
@@ -280,9 +291,13 @@ func heldCapabilities(status string) (uint64, error) {
 		if !ok {
 			return 0, fmt.Errorf("its capabilities can't be read: /proc/self/status holds no %s line", read.name)
 		}
-		bits, err := strconv.ParseUint(value, 16, 64)
-		if err != nil {
-			return 0, fmt.Errorf("its capabilities can't be read: /proc/self/status's %s line: %v", read.name, err)
+		bits, parseError := strconv.ParseUint(value, 16, 64)
+		if parseError != nil {
+			return 0, fmt.Errorf(
+				"its capabilities can't be read: /proc/self/status's %s line: %v",
+				read.name,
+				parseError,
+			)
 		}
 		*read.bits = bits
 	}
@@ -299,7 +314,10 @@ func noNewPrivileges(status string) error {
 		return errors.New("its no_new_privs can't be read: /proc/self/status holds no NoNewPrivs line")
 	}
 	if value != "1" {
-		return fmt.Errorf("NoNewPrivs is %s, so a child it starts can gain privileges by exec (a setuid binary, a file capability)", value)
+		return fmt.Errorf(
+			"NoNewPrivs is %s, so a child it starts can gain privileges by exec (a setuid binary, a file capability)",
+			value,
+		)
 	}
 	return nil
 }
@@ -318,12 +336,16 @@ func statusIdentity(status, name string) (int, error) {
 	}
 	for _, id := range ids {
 		if id != ids[0] {
-			return 0, fmt.Errorf("its %s ids differ (real, effective, saved, filesystem: %s), so it can switch among them", name, value)
+			return 0, fmt.Errorf(
+				"its %s ids differ (real, effective, saved, filesystem: %s), so it can switch among them",
+				name,
+				value,
+			)
 		}
 	}
-	id, err := strconv.ParseUint(ids[0], 10, 32)
-	if err != nil {
-		return 0, fmt.Errorf("its ids can't be read: /proc/self/status's %s line: %v", name, err)
+	id, parseError := strconv.ParseUint(ids[0], 10, 32)
+	if parseError != nil {
+		return 0, fmt.Errorf("its ids can't be read: /proc/self/status's %s line: %v", name, parseError)
 	}
 	return int(id), nil
 }
@@ -348,37 +370,45 @@ func manifestHeads(root string) ([]string, error) {
 	manifest := filepath.Join(root, trackedManifestDirectory)
 	heads := map[string]string{}
 	repositories := map[string]bool{}
-	err := filepath.WalkDir(manifest, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir(manifest, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
-		if !entry.Type().IsRegular() || (entry.Name() != "HEAD" && entry.Name() != "commit" && entry.Name() != "files") {
+		if !entry.Type().IsRegular() ||
+			(entry.Name() != "HEAD" && entry.Name() != "commit" && entry.Name() != "files") {
 			return nil
 		}
-		repository, err := filepath.Rel(manifest, filepath.Dir(path))
-		if err != nil {
-			return err
+		repository, relativePathError := filepath.Rel(manifest, filepath.Dir(path))
+		if relativePathError != nil {
+			return relativePathError
 		}
 		repositories[filepath.ToSlash(repository)] = true
 		if entry.Name() != "HEAD" {
 			return nil
 		}
-		content, err := os.ReadFile(path)
-		if err != nil {
-			return err
+		content, readError := os.ReadFile(path)
+		if readError != nil {
+			return readError
 		}
 		heads[filepath.ToSlash(repository)] = strings.TrimSpace(string(content))
 		return nil
 	})
-	if err != nil {
-		return nil, fmt.Errorf("the unpacked source's manifest: %v", err)
+	if walkError != nil {
+		return nil, fmt.Errorf("the unpacked source's manifest: %v", walkError)
 	}
 	if _, ok := heads["."]; !ok {
-		return nil, fmt.Errorf("the unpacked source's manifest names no commit for the tree's own (%s/HEAD)", trackedManifestDirectory)
+		return nil, fmt.Errorf(
+			"the unpacked source's manifest names no commit for the tree's own (%s/HEAD)",
+			trackedManifestDirectory,
+		)
 	}
 	for _, repository := range slices.Sorted(maps.Keys(repositories)) {
 		if _, ok := heads[repository]; !ok {
-			return nil, fmt.Errorf("the unpacked source's manifest names no commit for %s (%s/HEAD)", repository, filepath.Join(trackedManifestDirectory, repository))
+			return nil, fmt.Errorf(
+				"the unpacked source's manifest names no commit for %s (%s/HEAD)",
+				repository,
+				filepath.Join(trackedManifestDirectory, repository),
+			)
 		}
 	}
 	var lines []string

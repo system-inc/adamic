@@ -41,24 +41,24 @@ func hostBindingTypedProcessAgrees(test *testing.T, of string) {
 	)
 	command.Dir = filepath.Join(repository, "internal", "lower")
 	command.Env = append(os.Environ(), "ADAMIC_PROCESS_ORACLE_TYPE="+of, "ADAMIC_PROCESS_ORACLE_IR="+output)
-	if log, err := command.CombinedOutput(); err != nil {
-		test.Fatalf("typed-row builder: %v\n%s", err, log)
+	if log, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("typed-row builder: %v\n%s", combinedOutputError, log)
 	}
-	file, err := os.Open(output)
-	if err != nil {
-		test.Fatal(err)
+	file, openError := os.Open(output)
+	if openError != nil {
+		test.Fatal(openError)
 	}
 	defer file.Close()
 	ir.RegisterGob()
 	var program ir.Program
-	if err := gob.NewDecoder(file).Decode(&program); err != nil {
-		test.Fatal(err)
+	if decodeError := gob.NewDecoder(file).Decode(&program); decodeError != nil {
+		test.Fatal(decodeError)
 	}
-	path, err := filepath.Abs(
+	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/host_bindings/process_browser_"+of+"/main.ts"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	want := onNode(test, path)
 	sanitized, binary := nativelyUncached(test, &program)

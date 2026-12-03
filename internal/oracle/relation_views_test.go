@@ -201,13 +201,13 @@ func TestRelationViewsAgreeWithNode(test *testing.T) {
 func TestRelationViewsPanicAtTheRead(test *testing.T) {
 	test.Parallel()
 	relationViewsOfKind(test, "panics", func(test *testing.T, path string, row relationViewRow) {
-		absolute, err := filepath.Abs(filepath.Join(repository, path))
-		if err != nil {
-			test.Fatal(err)
+		absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		program, err := lowered(test, absolute)
-		if err != nil {
-			test.Fatalf("Lower: %v", err)
+		program, loweredError := lowered(test, absolute)
+		if loweredError != nil {
+			test.Fatalf("Lower: %v", loweredError)
 		}
 		panicsAtTheRead(test, absolute, program, row.stdout, row.detail)
 	})
@@ -255,16 +255,16 @@ func panicsStop(expected string) (string, bool) {
 func TestRelationViewsStop(test *testing.T) {
 	test.Parallel()
 	relationViewsOfKind(test, "stops", func(test *testing.T, path string, row relationViewRow) {
-		absolute, err := filepath.Abs(filepath.Join(repository, path))
-		if err != nil {
-			test.Fatal(err)
+		absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		_, err = lowered(test, absolute)
-		if err == nil {
+		_, loweredError := lowered(test, absolute)
+		if loweredError == nil {
 			test.Fatalf("lowered, want a stop holding %q", row.detail)
 		}
 		if got := strings.ReplaceAll(
-			err.Error(),
+			loweredError.Error(),
 			strings.TrimSuffix(absolute, path),
 			"",
 		); !strings.Contains(got, row.detail) {
@@ -277,9 +277,9 @@ func TestRelationViewsStop(test *testing.T) {
 // program with no row or a row with no program, so one lost from the directory can't shrink the walk.
 func relationViewsOfKind(test *testing.T, kind string, check func(test *testing.T, path string, row relationViewRow)) {
 	test.Helper()
-	entries, err := os.ReadDir(filepath.Join(repository, relationViewsDirectory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, relationViewsDirectory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {

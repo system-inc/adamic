@@ -44,9 +44,9 @@ func TestIntersectionTargetLowersAsAStructuralView(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			lowered, err := lowerSourceAs(test, probe.source, ".ts")
-			if err != nil {
-				test.Fatal(err)
+			lowered, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			for _, function := range lowered.Functions {
 				walk(function.Body, func(node any) bool {
@@ -119,20 +119,21 @@ func TestIntersectionTargetKeepsItsStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, probe.extension)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, probe.extension)
 			var refused *Refused
 			var notYet *NotYet
 			switch {
-			case err == nil:
+			case lowerSourceAsError == nil:
 				test.Fatal("lowered: this cast must stay stopped")
-			case !errors.As(err, &refused) && !errors.As(err, &notYet):
-				test.Fatalf("want a stop, got %v", err)
-			case probe.refused && (!errors.As(err, &refused) || !strings.Contains(err.Error(), probe.want)):
-				test.Fatalf("want a refusal holding %q, got %v", probe.want, err)
-			case !probe.refused && !strings.Contains(err.Error(), probe.want):
-				test.Fatalf("want a stop holding %q, got %v", probe.want, err)
+			case !errors.As(lowerSourceAsError, &refused) && !errors.As(lowerSourceAsError, &notYet):
+				test.Fatalf("want a stop, got %v", lowerSourceAsError)
+			case probe.refused &&
+				(!errors.As(lowerSourceAsError, &refused) || !strings.Contains(lowerSourceAsError.Error(), probe.want)):
+				test.Fatalf("want a refusal holding %q, got %v", probe.want, lowerSourceAsError)
+			case !probe.refused && !strings.Contains(lowerSourceAsError.Error(), probe.want):
+				test.Fatalf("want a stop holding %q, got %v", probe.want, lowerSourceAsError)
 			}
-			test.Logf("stop: %v", err)
+			test.Logf("stop: %v", lowerSourceAsError)
 		})
 	}
 }

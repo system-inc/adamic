@@ -69,10 +69,17 @@ func TestUnionViewStrictMutantsAreCaught(test *testing.T) {
 				"-test.count=1",
 				"-test.v",
 			)
-			stdout, stderr, err := childguard.Capture(test.Context(), command)
+			stdout, stderr, captureError := childguard.Capture(test.Context(), command)
 			var exit *exec.ExitError
-			if !errors.As(err, &exit) || exit.ExitCode() != 1 {
-				test.Fatalf("%s union view strict mutant missed %s: %v\n%s\n%s", m.name, m.pin, err, stdout, stderr)
+			if !errors.As(captureError, &exit) || exit.ExitCode() != 1 {
+				test.Fatalf(
+					"%s union view strict mutant missed %s: %v\n%s\n%s",
+					m.name,
+					m.pin,
+					captureError,
+					stdout,
+					stderr,
+				)
 			}
 			for _, row := range m.rows {
 				if !strings.Contains(string(stdout), "union view strict row "+row) {

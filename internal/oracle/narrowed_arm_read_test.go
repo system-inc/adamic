@@ -56,19 +56,19 @@ func TestNarrowedArmReadStopsOrAgrees(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/narrowed_arm_read", probe.name),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			node := onNode(test, path)
 			if difference := disagreement(run{stdout: []byte(probe.node)}, node); difference != "" {
 				test.Fatal("Node: " + difference)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			// The read of a is the checked view's, so a row that stops proves the view, not the uniform road's
 			// guard beneath it.
@@ -122,15 +122,15 @@ func TestNarrowedArmReadInAIsRefused(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/narrowed_arm_read", probe.name),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			_, err = lowered(test, path)
-			if err == nil || !strings.HasSuffix(err.Error(), "/"+probe.where+refused) {
-				test.Fatalf("want a refusal ending %q, got %v", "/"+probe.where+refused, err)
+			_, loweredError := lowered(test, path)
+			if loweredError == nil || !strings.HasSuffix(loweredError.Error(), "/"+probe.where+refused) {
+				test.Fatalf("want a refusal ending %q, got %v", "/"+probe.where+refused, loweredError)
 			}
 		})
 	}

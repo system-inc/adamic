@@ -22,12 +22,12 @@ func TestRuntimeNotYetSpreadWithSourceForm(test *testing.T) {
 			Comment: list.Comment,
 			Stops:   map[string]runtimeNotYetStop{contentHash(source): keyless},
 		})
-		_, err := readRuntimeNotYetStops(path)
-		return err
+		_, readRuntimeNotYetStopsError := readRuntimeNotYetStops(path)
+		return readRuntimeNotYetStopsError
 	}
 	ruled := "adamic: panic: " + ir.SpreadWithSourceStop + "\n"
-	if err := read(ruled, "#k7g6f9h"); err != nil {
-		test.Errorf("the ruled message refused: %v", err)
+	if readError := read(ruled, "#k7g6f9h"); readError != nil {
+		test.Errorf("the ruled message refused: %v", readError)
 	}
 	for name, stderr := range map[string]string{
 		"the first words":     "adamic: panic: a spread of a value stored as an array or a host value into an object literal isn't built yet (#k7g6f9h)\n",
@@ -35,11 +35,11 @@ func TestRuntimeNotYetSpreadWithSourceForm(test *testing.T) {
 		"no newline":          "adamic: panic: " + ir.SpreadWithSourceStop,
 		"no panic prefix":     ir.SpreadWithSourceStop + "\n",
 	} {
-		if err := read(stderr, "#k7g6f9h"); err == nil {
+		if readError := read(stderr, "#k7g6f9h"); readError == nil {
 			test.Errorf("%s accepted: %q", name, stderr)
 		}
 	}
-	if err := read(ruled, "#0sps03r"); err == nil {
+	if readError := read(ruled, "#0sps03r"); readError == nil {
 		test.Error("the message under another ruling accepted")
 	}
 }
@@ -52,15 +52,17 @@ func TestRuntimeNotYetSpreadWithSourceForm(test *testing.T) {
 func TestRuntimeNotYetSpreadWithSourceRows(test *testing.T) {
 	test.Parallel()
 	root := filepath.Join("..", "..")
-	list, err := readRuntimeNotYetStops(filepath.Join(root, "cloud/admission-corpus/runtime-notyet-stops.json"))
-	if err != nil {
-		test.Fatal(err)
+	list, readRuntimeNotYetStopsError := readRuntimeNotYetStops(
+		filepath.Join(root, "cloud/admission-corpus/runtime-notyet-stops.json"),
+	)
+	if readRuntimeNotYetStopsError != nil {
+		test.Fatal(readRuntimeNotYetStopsError)
 	}
 	for _, name := range []string{"backstop_tuple"} {
 		path := "internal/oracle/testdata/spread_with/" + name + ".ts"
-		source, err := os.ReadFile(filepath.Join(root, path))
-		if err != nil {
-			test.Fatal(err)
+		source, readError := os.ReadFile(filepath.Join(root, path))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		got, ok := list.Stops[contentHash(source)]
 		want := runtimeNotYetStop{
@@ -73,9 +75,9 @@ func TestRuntimeNotYetSpreadWithSourceRows(test *testing.T) {
 			test.Errorf("%s: got %+v, listed %v; want %+v", name, got, ok, want)
 		}
 	}
-	closure, err := os.ReadFile(filepath.Join(root, "internal/oracle/testdata/spread_with/backstop_closure.ts"))
-	if err != nil {
-		test.Fatal(err)
+	closure, readError := os.ReadFile(filepath.Join(root, "internal/oracle/testdata/spread_with/backstop_closure.ts"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if got, ok := list.Stops[contentHash(closure)]; ok {
 		test.Errorf(

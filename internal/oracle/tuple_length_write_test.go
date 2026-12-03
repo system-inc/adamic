@@ -29,9 +29,9 @@ func TestTupleLengthWrite(test *testing.T) {
 		"optional_element": "writing the length of a tuple with optional or rest elements",
 		"through_field":    "writing the length of a tuple that isn't a plain local",
 	}
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	paths := []string{
 		"internal/conformance/testdata/refusals/tuple_length_control_fix.a",
@@ -56,24 +56,24 @@ func TestTupleLengthWrite(test *testing.T) {
 			if !isKnown {
 				test.Fatalf("%s has no expected outcome", path)
 			}
-			absolute, err := filepath.Abs(filepath.Join(repository, path))
-			if err != nil {
-				test.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, absolute)
+			program, loweredError := lowered(test, absolute)
 			if stop != "" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || notYet.What != stop {
-					test.Fatalf("want NotYet %q, got %v", stop, err)
+				if !errors.As(loweredError, &notYet) || notYet.What != stop {
+					test.Fatalf("want NotYet %q, got %v", stop, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			if string(truth.stdout) != "2\n" {
 				test.Fatalf("source Node printed %q, want 2", truth.stdout)

@@ -23,27 +23,27 @@ func TestSortOptionalComparator(test *testing.T) {
 	} {
 		test.Run(probe.file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join("testdata", "sort_optional_comparator", probe.file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join("testdata", "sort_optional_comparator", probe.file))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			switch probe.file {
 			case "written.ts":
 				var refused *lower.Refused
-				if !errors.As(err, &refused) || refused.What != "sort without a comparator" {
-					test.Fatalf("expected sort without a comparator refusal, got %v", err)
+				if !errors.As(loweredError, &refused) || refused.What != "sort without a comparator" {
+					test.Fatalf("expected sort without a comparator refusal, got %v", loweredError)
 				}
 				return
 			case "notfunction.ts":
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || notYet.What != "a comparator that isn't a function" {
-					test.Fatalf("expected comparator NotYet, got %v", err)
+				if !errors.As(loweredError, &notYet) || notYet.What != "a comparator that isn't a function" {
+					test.Fatalf("expected comparator NotYet, got %v", loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("lowering: %v", err)
+			if loweredError != nil {
+				test.Fatalf("lowering: %v", loweredError)
 			}
 			node := onNode(test, path)
 			if diff := disagreement(run{stdout: []byte(probe.nodeStdout)}, node); diff != "" {

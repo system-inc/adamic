@@ -41,10 +41,10 @@ interface N { readonly kind: number; readonly grow?: G<number> }
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, row.growth+tail, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, row.growth+tail, ".ts")
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.Contains(refused.What, expansiveGenericsWords) {
-				test.Fatalf("want the growing generic's not yet where it's declared, got %v", err)
+			if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(refused.What, expansiveGenericsWords) {
+				test.Fatalf("want the growing generic's not yet where it's declared, got %v", lowerSourceAsError)
 			}
 		})
 	}

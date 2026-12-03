@@ -81,12 +81,12 @@ func TestEnumerationLiteralKeyBoundaries(test *testing.T) {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.ts")
-			if err := os.WriteFile(path, []byte(row.source), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(row.source), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
-			program, err := load.Load([]string{path})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
@@ -110,16 +110,21 @@ func TestEnumerationLiteralKeyBoundaries(test *testing.T) {
 			// Ask the guard directly so a later object lowering refusal
 			// (for example object.go's prototype guard) cannot hide its answer.
 			lower := &lowering{program: program, checker: checked, result: &ir.Program{}}
-			err = lower.enumerationDescriptors(call, call.AsCallExpression().Arguments.Nodes[0], row.deep, false)
+			enumerationDescriptorsError := lower.enumerationDescriptors(
+				call,
+				call.AsCallExpression().Arguments.Nodes[0],
+				row.deep,
+				false,
+			)
 			if !row.stops {
-				if err != nil {
-					test.Fatal(err)
+				if enumerationDescriptorsError != nil {
+					test.Fatal(enumerationDescriptorsError)
 				}
 				return
 			}
 			var stop *NotYet
-			if !errors.As(err, &stop) || stop.What != reserved {
-				test.Fatalf("want %q, got %v", reserved, err)
+			if !errors.As(enumerationDescriptorsError, &stop) || stop.What != reserved {
+				test.Fatalf("want %q, got %v", reserved, enumerationDescriptorsError)
 			}
 		})
 	}

@@ -52,9 +52,9 @@ func TestTypeParameterSourceIntoWholeEnumSlotLowers(test *testing.T) {
 // nothing else. That's how the shape above is known to reach this relation, not some other road.
 func TestTypeParameterSourceIsReadAtItsConstraint(test *testing.T) {
 	test.Parallel()
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", tokenSource)})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", tokenSource)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	typeChecker, release := program.Checker(context.Background(), file)
@@ -116,10 +116,11 @@ func TestTypeParameterSourceIntoMemberSlotIsRefusedAsItsConstraint(test *testing
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			source := "enum E { A, B, C }\n" + probe.signature + "\n\treturn value;\n}\n"
-			_, err := lowerSource(test, source)
+			_, lowerSourceError := lowerSource(test, source)
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), memberSlotRefusal) {
-				test.Fatalf("got %v, want a refusal ending %q", err, memberSlotRefusal)
+			if !errors.As(lowerSourceError, &refused) ||
+				!strings.HasSuffix(lowerSourceError.Error(), memberSlotRefusal) {
+				test.Fatalf("got %v, want a refusal ending %q", lowerSourceError, memberSlotRefusal)
 			}
 		})
 	}
@@ -151,9 +152,9 @@ func TestUnconstrainedTypeParameterSourceIsJudgedAsBefore(test *testing.T) {
 func TestTypeParameterSourceIntoWiderArrayStillRefuses(test *testing.T) {
 	test.Parallel()
 	source := "class Animal { name = 'a'; }\nclass Dog extends Animal { bark = 'woof'; }\nfunction f<T extends Dog[]>(t: T): Animal[] {\n\treturn t;\n}\n"
-	_, err := lowerSource(test, source)
+	_, lowerSourceError := lowerSource(test, source)
 	var refused *Refused
-	if !errors.As(err, &refused) {
-		test.Fatalf("got %v, want a refusal", err)
+	if !errors.As(lowerSourceError, &refused) {
+		test.Fatalf("got %v, want a refusal", lowerSourceError)
 	}
 }

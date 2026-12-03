@@ -46,17 +46,17 @@ func TestSpreadPackAlikeAgreesWithNode(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join("testdata", "spread_pack", name+".ts"))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join("testdata", "spread_pack", name+".ts"))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if truth.exitCode != 0 {
 				test.Fatalf("Node stopped: %+v", truth)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			got, binary := natively(test, program)
 			for backend, run := range map[string]run{
@@ -104,17 +104,17 @@ func TestSpreadPackUnlikeStops(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join("testdata", "spread_pack", row.name+".ts"))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join("testdata", "spread_pack", row.name+".ts"))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			if truth := onNode(test, path); truth.exitCode != 0 {
 				test.Fatalf("Node stopped: %+v", truth)
 			}
-			_, err = lowered(test, path)
+			_, loweredError := lowered(test, path)
 			var gap *lower.NotYet
-			if !errors.As(err, &gap) || gap.What != row.what || !strings.HasSuffix(gap.Where, ":"+row.where) {
-				test.Fatalf("got %v; want NotYet at :%s, %q", err, row.where, row.what)
+			if !errors.As(loweredError, &gap) || gap.What != row.what || !strings.HasSuffix(gap.Where, ":"+row.where) {
+				test.Fatalf("got %v; want NotYet at :%s, %q", loweredError, row.where, row.what)
 			}
 		})
 	}

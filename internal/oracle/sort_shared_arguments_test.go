@@ -23,9 +23,9 @@ import (
 func TestSortSharedArguments(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/sort_shared_arguments"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -37,19 +37,19 @@ func TestSortSharedArguments(test *testing.T) {
 		test.Run(entry.Name(), func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(directory, entry.Name())
-			absolute, err := filepath.Abs(filepath.Join(repository, path))
-			if err != nil {
-				test.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(test, absolute)
+			program, loweredError := lowered(test, absolute)
 			if entry.Name() == "arguments_kept.ts" {
 				var notYet *lower.NotYet
 				var refused *lower.Refused
-				if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-					test.Fatalf("want a refusal of the arguments object, got %v", err)
+				if !errors.As(loweredError, &notYet) && !errors.As(loweredError, &refused) {
+					test.Fatalf("want a refusal of the arguments object, got %v", loweredError)
 				}
-				if !strings.Contains(err.Error(), "arguments other than a read of arguments.length") {
-					test.Fatalf("want the arguments object refused, got %v", err)
+				if !strings.Contains(loweredError.Error(), "arguments other than a read of arguments.length") {
+					test.Fatalf("want the arguments object refused, got %v", loweredError)
 				}
 				return
 			}
@@ -57,8 +57,8 @@ func TestSortSharedArguments(test *testing.T) {
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
 				test.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
 			}
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			sanitized, _ := natively(test, program)
 			for _, backend := range []struct {

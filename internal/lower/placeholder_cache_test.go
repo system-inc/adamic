@@ -31,9 +31,9 @@ console.log(saved+viewed.value);
 // placeholderSlotsProgram loads placeholderSlotsSource with its entry's checker.
 func placeholderSlotsProgram(test *testing.T) (*load.Program, *checker.Checker, *ast.SourceFile) {
 	test.Helper()
-	loaded, err := load.Load([]string{writeAgreementSource(test, "main.a", placeholderSlotsSource)})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.a", placeholderSlotsSource)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
@@ -211,9 +211,9 @@ var placeholderSlotsPins = map[string]string{"pins/main.a": placeholderSlotsSour
 func placeholderSlotsPrograms() ([]string, error) {
 	names := slices.Sorted(maps.Keys(placeholderSlotsPins))
 	// Reads: internal/oracle/testdata/*
-	err := filepath.WalkDir("../oracle/testdata", func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir("../oracle/testdata", func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		// A .d.ts is no program, only declarations another file names.
 		if !entry.IsDir() &&
@@ -222,7 +222,7 @@ func placeholderSlotsPrograms() ([]string, error) {
 		}
 		return nil
 	})
-	return names, err
+	return names, walkError
 }
 
 // placeholderSlotsShardPrograms is the programs of names in shard, those nameShard puts in it, as it divides the
@@ -255,9 +255,9 @@ func runPlaceholderSlotsShard(test *testing.T, shard uint64) {
 	test.Helper()
 	placeholderSlotCompare.Store(true)
 	test.Cleanup(func() { placeholderSlotCompare.Store(false) })
-	names, err := placeholderSlotsPrograms()
-	if err != nil {
-		test.Fatal(err)
+	names, placeholderSlotsProgramsError := placeholderSlotsPrograms()
+	if placeholderSlotsProgramsError != nil {
+		test.Fatal(placeholderSlotsProgramsError)
 	}
 	programs := placeholderSlotsShardPrograms(names, shard)
 	var compared atomic.Int64
@@ -269,8 +269,8 @@ func runPlaceholderSlotsShard(test *testing.T, shard uint64) {
 				if source, pinned := placeholderSlotsPins[name]; pinned {
 					path = writeAgreementSource(test, filepath.Base(name), source)
 				}
-				loaded, err := load.Load([]string{path})
-				if err != nil {
+				loaded, loadError := load.Load([]string{path})
+				if loadError != nil {
 					return // A program that doesn't load is never lowered.
 				}
 				defer func() {

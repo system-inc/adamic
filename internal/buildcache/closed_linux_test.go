@@ -21,11 +21,11 @@ func TestTheKernelAnswersWhatThisProcessMayWrite(test *testing.T) {
 	closed := filepath.Join(directory, "closed")
 	write(test, closed, "file.c", "int file;\n")
 	file := filepath.Join(closed, "file.c")
-	if err := os.Chmod(file, 0o444); err != nil {
-		test.Fatal(err)
+	if changeModeError := os.Chmod(file, 0o444); changeModeError != nil {
+		test.Fatal(changeModeError)
 	}
-	if err := os.Chmod(closed, 0o555); err != nil {
-		test.Fatal(err)
+	if changeModeError := os.Chmod(closed, 0o555); changeModeError != nil {
+		test.Fatal(changeModeError)
 	}
 	test.Cleanup(func() { os.Chmod(closed, 0o755) })
 	for _, each := range []struct {
@@ -35,8 +35,10 @@ func TestTheKernelAnswersWhatThisProcessMayWrite(test *testing.T) {
 		{"a directory it made", directory, true},
 		{"a read-only file in a read-only directory", file, false},
 	} {
-		if writable, err := writableByThisProcess(each.path); err != nil || writable != each.writable {
-			test.Errorf("%s: writable %t (%v), want %t", each.name, writable, err, each.writable)
+		if writable, writableByThisProcessError := writableByThisProcess(
+			each.path,
+		); writableByThisProcessError != nil || writable != each.writable {
+			test.Errorf("%s: writable %t (%v), want %t", each.name, writable, writableByThisProcessError, each.writable)
 		}
 	}
 }

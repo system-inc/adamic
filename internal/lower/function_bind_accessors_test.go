@@ -35,22 +35,22 @@ func TestBoundNameAccessorsStayStopped(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join("testdata", "bind_name_accessors", probe.name+".ts"))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join("testdata", "bind_name_accessors", probe.name+".ts"))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			node := runAgreementNode(test, path)
 			if node.code != 0 || string(node.stdout) != "1\n9\n" || len(node.stderr) != 0 {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", node.code, node.stdout, node.stderr)
 			}
-			program, err := load.Load([]string{path})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
-			_, err = Lower(context.Background(), program)
+			_, lowerError := Lower(context.Background(), program)
 			want := fmt.Sprintf("%s:%d:%d: %s", path, probe.line, probe.column, probe.stop)
-			if err == nil || err.Error() != want {
-				test.Fatalf("want stop %q, got %v; Node stdout %q", want, err, node.stdout)
+			if lowerError == nil || lowerError.Error() != want {
+				test.Fatalf("want stop %q, got %v; Node stdout %q", want, lowerError, node.stdout)
 			}
 		})
 	}

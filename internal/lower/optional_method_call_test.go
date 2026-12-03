@@ -69,9 +69,9 @@ func TestOptionalMethodCallsLower(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSource(test, probe.source)
-			if err != nil {
-				test.Fatalf("want it to lower, got %v", err)
+			program, lowerSourceError := lowerSource(test, probe.source)
+			if lowerSourceError != nil {
+				test.Fatalf("want it to lower, got %v", lowerSourceError)
 			}
 			if count := optionalCalls(program); count != 1 {
 				test.Errorf("%d optional calls, want the one", count)
@@ -146,14 +146,14 @@ func TestOptionalMethodCallGapsStop(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, probe.extension)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, probe.extension)
 			var notYet *NotYet
 			var refused *Refused
-			if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-				test.Fatalf("got %v, want it stopped saying %q", err, probe.want)
+			if !errors.As(lowerSourceAsError, &notYet) && !errors.As(lowerSourceAsError, &refused) {
+				test.Fatalf("got %v, want it stopped saying %q", lowerSourceAsError, probe.want)
 			}
-			if !strings.Contains(err.Error(), probe.want) {
-				test.Errorf("got %v, want it stopped saying %q", err, probe.want)
+			if !strings.Contains(lowerSourceAsError.Error(), probe.want) {
+				test.Errorf("got %v, want it stopped saying %q", lowerSourceAsError, probe.want)
 			}
 		})
 	}

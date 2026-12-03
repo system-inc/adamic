@@ -8,15 +8,15 @@ import (
 
 // lowerWithoutPanic lowers source and turns a panic into a test failure, so a walk that asks a computed
 // member name for its text fails by name, not by killing the package's tests.
-func lowerWithoutPanic(test *testing.T, source string) (err error) {
+func lowerWithoutPanic(test *testing.T, source string) (lowerWithoutPanicError error) {
 	test.Helper()
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			test.Fatalf("lowering panicked: %v", recovered)
 		}
 	}()
-	_, err = lowerSourceAs(test, source, ".ts")
-	return err
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	return lowerSourceAsError
 }
 
 // A member whose computed name spells no text (a well-known symbol, a non-constant key) or spells one
@@ -97,13 +97,13 @@ console.log(read({ value: { a: 1 } }));
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			err := lowerWithoutPanic(test, testCase.source)
-			test.Logf("lowering stops at: %v", err)
+			lowerWithoutPanicError := lowerWithoutPanic(test, testCase.source)
+			test.Logf("lowering stops at: %v", lowerWithoutPanicError)
 			if testCase.want == "" {
 				return // Reaching the end without a panic is the pin; lowering may stop or not.
 			}
-			if err == nil || !strings.Contains(fmt.Sprint(err), testCase.want) {
-				test.Fatalf("got %v, want a stop naming %q", err, testCase.want)
+			if lowerWithoutPanicError == nil || !strings.Contains(fmt.Sprint(lowerWithoutPanicError), testCase.want) {
+				test.Fatalf("got %v, want a stop naming %q", lowerWithoutPanicError, testCase.want)
 			}
 		})
 	}

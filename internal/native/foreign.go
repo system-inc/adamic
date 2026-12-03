@@ -138,7 +138,13 @@ func (e *emitter) foreignBody(function ir.Function) {
 			// A block on this function's stack, holding the closure; Apple copies it if it keeps it.
 			block := e.blockFunctions(argument.Type)
 			e.line("adamic_apple_block %s;", name)
-			e.line("adamic_apple_block_start(&%s, %s, &%s_descriptor, (void (*)(void))%s_invoke);", name, parameter(argument), block, block)
+			e.line(
+				"adamic_apple_block_start(&%s, %s, &%s_descriptor, (void (*)(void))%s_invoke);",
+				name,
+				parameter(argument),
+				block,
+				block,
+			)
 			natives, types = append(natives, "(id)&"+name), append(types, "id")
 			cleanups = append(cleanups, "adamic_apple_block_end(&"+name+");")
 			continue
@@ -147,7 +153,12 @@ func (e *emitter) foreignBody(function ir.Function) {
 			if !given {
 				e.line("id %s = nil;", name)
 			} else {
-				e.line("id %s = adamic_apple_delegate(%s, &%s);", name, parameter(argument), e.delegateClass(argument.Type.Delegate))
+				e.line(
+					"id %s = adamic_apple_delegate(%s, &%s);",
+					name,
+					parameter(argument),
+					e.delegateClass(argument.Type.Delegate),
+				)
 				delegates = append(delegates, name)
 			}
 			natives, types = append(natives, name), append(types, "id")
@@ -196,7 +207,12 @@ func (e *emitter) foreignBody(function ir.Function) {
 	if foreign.Kind == ir.Construct {
 		returns = "id"
 	}
-	call := fmt.Sprintf("((%s (*)(%s))objc_msgSend)(%s)", returns, strings.Join(append([]string{"id", "SEL"}, types...), ", "), strings.Join(append([]string{receiver, selector}, natives...), ", "))
+	call := fmt.Sprintf(
+		"((%s (*)(%s))objc_msgSend)(%s)",
+		returns,
+		strings.Join(append([]string{"id", "SEL"}, types...), ", "),
+		strings.Join(append([]string{receiver, selector}, natives...), ", "),
+	)
 	result := ""
 	if returns == "void" {
 		e.line("%s;", call)
@@ -318,7 +334,12 @@ func (e *emitter) blockFunctions(block ir.NativeType) string {
 		ctype := nativeCType(parameter)
 		fields = append(fields, fmt.Sprintf("\t%s p%d;", ctype, position))
 		parameters = append(parameters, fmt.Sprintf("%s p%d", ctype, position))
-		encoding := map[ir.NativeKind]string{ir.NativeDouble: "d", ir.NativeInteger: "q", ir.NativeUnsigned: "Q", ir.NativeBoolean: "B"}[parameter.Kind]
+		encoding := map[ir.NativeKind]string{
+			ir.NativeDouble:   "d",
+			ir.NativeInteger:  "q",
+			ir.NativeUnsigned: "Q",
+			ir.NativeBoolean:  "B",
+		}[parameter.Kind]
 		if encoding == "" {
 			encoding = "@"
 		}
@@ -327,11 +348,18 @@ func (e *emitter) blockFunctions(block ir.NativeType) string {
 		switch parameter.Kind {
 		case ir.NativeObject:
 			held = append(held, fmt.Sprintf("\tcall->p%d = objc_retain(p%d);", position, position))
-			converted = append(converted, fmt.Sprintf("\targuments[%d].reference = adamic_apple_box(%s, true);", position, value))
+			converted = append(
+				converted,
+				fmt.Sprintf("\targuments[%d].reference = adamic_apple_box(%s, true);", position, value),
+			)
 			releases = append(releases, fmt.Sprintf("\tadamic_release(arguments[%d].reference);", position))
 		case ir.NativeString:
 			held = append(held, fmt.Sprintf("\tcall->p%d = objc_retain(p%d);", position, position))
-			converted = append(converted, fmt.Sprintf("\targuments[%d].reference = adamic_apple_string_from(%s);", position, value), fmt.Sprintf("\tobjc_release(%s);", value))
+			converted = append(
+				converted,
+				fmt.Sprintf("\targuments[%d].reference = adamic_apple_string_from(%s);", position, value),
+				fmt.Sprintf("\tobjc_release(%s);", value),
+			)
 			releases = append(releases, fmt.Sprintf("\tadamic_release(arguments[%d].reference);", position))
 		case ir.NativeBoolean:
 			held = append(held, fmt.Sprintf("\tcall->p%d = p%d;", position, position))
@@ -347,7 +375,13 @@ func (e *emitter) blockFunctions(block ir.NativeType) string {
 	}
 	var builder strings.Builder
 	fmt.Fprintf(&builder, "struct %s_call {\n%s\n};\n\n", name, strings.Join(fields, "\n"))
-	fmt.Fprintf(&builder, "static void %s_deliver(void *context) {\n\tstruct %s_call *call = context;\n\tadamic_value arguments[%d];\n", name, name, count)
+	fmt.Fprintf(
+		&builder,
+		"static void %s_deliver(void *context) {\n\tstruct %s_call *call = context;\n\tadamic_value arguments[%d];\n",
+		name,
+		name,
+		count,
+	)
 	if len(converted) > 0 {
 		builder.WriteString(strings.Join(converted, "\n") + "\n")
 	}
@@ -356,8 +390,21 @@ func (e *emitter) blockFunctions(block ir.NativeType) string {
 		builder.WriteString(strings.Join(releases, "\n") + "\n")
 	}
 	builder.WriteString("\tobjc_release(call->holder);\n\tadamic_apple_call_free(call);\n}\n\n")
-	fmt.Fprintf(&builder, "static void %s_invoke(%s) {\n\tstruct %s_call *call = adamic_apple_call_new(sizeof *call);\n%s\n\tadamic_apple_on_main(call, %s_deliver);\n}\n\n", name, strings.Join(parameters, ", "), name, strings.Join(held, "\n"), name)
-	fmt.Fprintf(&builder, "static const adamic_apple_block_descriptor %s_descriptor = {0, sizeof(adamic_apple_block), adamic_apple_block_copy, adamic_apple_block_dispose, %s, NULL};", name, cString(signature))
+	fmt.Fprintf(
+		&builder,
+		"static void %s_invoke(%s) {\n\tstruct %s_call *call = adamic_apple_call_new(sizeof *call);\n%s\n\tadamic_apple_on_main(call, %s_deliver);\n}\n\n",
+		name,
+		strings.Join(parameters, ", "),
+		name,
+		strings.Join(held, "\n"),
+		name,
+	)
+	fmt.Fprintf(
+		&builder,
+		"static const adamic_apple_block_descriptor %s_descriptor = {0, sizeof(adamic_apple_block), adamic_apple_block_copy, adamic_apple_block_dispose, %s, NULL};",
+		name,
+		cString(signature),
+	)
 	e.declarations = append(e.declarations, objcCasts+builder.String()+"\n"+objcCastsEnd)
 	return name
 }
@@ -377,7 +424,13 @@ func (e *emitter) delegateClass(delegate *ir.Delegate) string {
 	e.delegateClasses[delegate.Name] = true
 	var builder strings.Builder
 	entries := []string{}
-	encodings := map[ir.NativeKind]string{ir.NativeVoid: "v", ir.NativeDouble: "d", ir.NativeInteger: "q", ir.NativeUnsigned: "Q", ir.NativeBoolean: "B"}
+	encodings := map[ir.NativeKind]string{
+		ir.NativeVoid:     "v",
+		ir.NativeDouble:   "d",
+		ir.NativeInteger:  "q",
+		ir.NativeUnsigned: "Q",
+		ir.NativeBoolean:  "B",
+	}
 	encoding := func(native ir.NativeType) string {
 		if code, known := encodings[native.Kind]; known {
 			return code
@@ -416,7 +469,13 @@ func (e *emitter) delegateClass(delegate *ir.Delegate) string {
 			converted = append(converted, fmt.Sprintf("\t%s a%d = %s;", cType(adamicTypeOf(native)), position, value))
 			arguments = append(arguments, fmt.Sprintf("a%d", position))
 		}
-		fmt.Fprintf(&builder, "static %s %s(%s) {\n\t(void)command;\n", nativeCType(method.Returns), implementation, strings.Join(parameters, ", "))
+		fmt.Fprintf(
+			&builder,
+			"static %s %s(%s) {\n\t(void)command;\n",
+			nativeCType(method.Returns),
+			implementation,
+			strings.Join(parameters, ", "),
+		)
 		fmt.Fprintf(&builder, "\tadamic_object *object = adamic_apple_delegate_object(self, &%s);\n", name)
 		for _, line := range converted {
 			builder.WriteString(line + "\n")
@@ -443,23 +502,49 @@ func (e *emitter) delegateClass(delegate *ir.Delegate) string {
 			builder.WriteString("\treturn adamic_apple_unsigned(result);\n")
 		case ir.NativeString:
 			// Made for Apple and autoreleased, as a method's result is.
-			builder.WriteString("\tid native = result == NULL ? nil : adamic_apple_give_back(adamic_apple_string(result));\n\tadamic_release(result);\n\treturn native;\n")
+			builder.WriteString(
+				"\tid native = result == NULL ? nil : adamic_apple_give_back(adamic_apple_string(result));\n\tadamic_release(result);\n\treturn native;\n",
+			)
 		default:
-			builder.WriteString("\tid native = result == NULL ? nil : objc_autorelease(objc_retain(adamic_apple_unbox(result)));\n\tadamic_release(result);\n\treturn native;\n")
+			builder.WriteString(
+				"\tid native = result == NULL ? nil : objc_autorelease(objc_retain(adamic_apple_unbox(result)));\n\tadamic_release(result);\n\treturn native;\n",
+			)
 		}
 		builder.WriteString("}\n\n")
-		entries = append(entries, fmt.Sprintf("{%s, (IMP)%s, %s}", cString(method.Selector), implementation, cString(types)))
+		entries = append(
+			entries,
+			fmt.Sprintf("{%s, (IMP)%s, %s}", cString(method.Selector), implementation, cString(types)),
+		)
 	}
 	protocols := []string{}
 	for _, protocol := range delegate.Protocols {
 		protocols = append(protocols, cString(protocol))
 	}
-	fmt.Fprintf(&builder, "static const char *const %s_protocols[] = {%s};\n", name, strings.Join(append(protocols, "NULL"), ", "))
+	fmt.Fprintf(
+		&builder,
+		"static const char *const %s_protocols[] = {%s};\n",
+		name,
+		strings.Join(append(protocols, "NULL"), ", "),
+	)
 	if len(entries) == 0 {
 		entries = append(entries, "{NULL, NULL, NULL}")
 	}
-	fmt.Fprintf(&builder, "static const adamic_apple_delegate_method %s_methods[] = {%s};\n", name, strings.Join(entries, ", "))
-	fmt.Fprintf(&builder, "static adamic_apple_delegate_class %s = {%s, %d, %s_protocols, %d, %s_methods, Nil, 0};\n", name, cString(delegate.Name), len(delegate.Protocols), name, len(delegate.Methods), name)
+	fmt.Fprintf(
+		&builder,
+		"static const adamic_apple_delegate_method %s_methods[] = {%s};\n",
+		name,
+		strings.Join(entries, ", "),
+	)
+	fmt.Fprintf(
+		&builder,
+		"static adamic_apple_delegate_class %s = {%s, %d, %s_protocols, %d, %s_methods, Nil, 0};\n",
+		name,
+		cString(delegate.Name),
+		len(delegate.Protocols),
+		name,
+		len(delegate.Methods),
+		name,
+	)
 	e.declarations = append(e.declarations, objcCasts+builder.String()+"\n"+objcCastsEnd)
 	return name
 }
@@ -498,11 +583,11 @@ func swiftUIShim() (string, error) {
 	key := sha256.Sum256(append(append([]byte{}, source...), version...))
 	directory := filepath.Join(cache, "adamic", "swiftui", hex.EncodeToString(key[:]))
 	object := filepath.Join(directory, "swiftui.o")
-	if _, err := os.Stat(object); err == nil {
+	if _, statError := os.Stat(object); statError == nil {
 		return object, nil
 	}
-	if err := os.MkdirAll(directory, 0o755); err != nil {
-		return "", fmt.Errorf("native: %w", err)
+	if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
+		return "", fmt.Errorf("native: %w", createDirectoryError)
 	}
 	// Each build writes its source and object in a directory of its own beside the final name, then
 	// renames the object in, so a build running at the same time, in this process or another, never
@@ -513,18 +598,31 @@ func swiftUIShim() (string, error) {
 	}
 	defer os.RemoveAll(scratch)
 	sourcePath := filepath.Join(scratch, "swiftui.swift")
-	if err := os.WriteFile(sourcePath, source, 0o644); err != nil {
-		return "", fmt.Errorf("native: %w", err)
+	if writeError := os.WriteFile(sourcePath, source, 0o644); writeError != nil {
+		return "", fmt.Errorf("native: %w", writeError)
 	}
 	partial := filepath.Join(scratch, "swiftui.o")
-	if combined, err := exec.Command("xcrun", "swiftc", "-parse-as-library", "-emit-object", "-O", "-module-name", "AdamicSwiftUI", "-target", "arm64-apple-macos15.0", sourcePath, "-o", partial).CombinedOutput(); err != nil {
-		if errors.Is(err, exec.ErrNotFound) {
-			return "", &platform.Missing{Platform: "darwin", Requirement: "xcrun: " + err.Error()}
+	if combined, combinedOutputError := exec.Command(
+		"xcrun",
+		"swiftc",
+		"-parse-as-library",
+		"-emit-object",
+		"-O",
+		"-module-name",
+		"AdamicSwiftUI",
+		"-target",
+		"arm64-apple-macos15.0",
+		sourcePath,
+		"-o",
+		partial,
+	).CombinedOutput(); combinedOutputError != nil {
+		if errors.Is(combinedOutputError, exec.ErrNotFound) {
+			return "", &platform.Missing{Platform: "darwin", Requirement: "xcrun: " + combinedOutputError.Error()}
 		}
-		return "", fmt.Errorf("native: swiftc failed: %w\n%s", err, combined)
+		return "", fmt.Errorf("native: swiftc failed: %w\n%s", combinedOutputError, combined)
 	}
-	if err := os.Rename(partial, object); err != nil {
-		return "", fmt.Errorf("native: %w", err)
+	if renameError := os.Rename(partial, object); renameError != nil {
+		return "", fmt.Errorf("native: %w", renameError)
 	}
 	return object, nil
 }
@@ -556,41 +654,74 @@ func BuildApple(source string, output string, options native_runtime.Options) er
 		return err
 	}
 	units := []string{filepath.Join(directory, "main.c")}
-	if err := os.WriteFile(units[0], []byte(source), 0o644); err != nil {
-		return fmt.Errorf("native: %w", err)
+	if writeError := os.WriteFile(units[0], []byte(source), 0o644); writeError != nil {
+		return fmt.Errorf("native: %w", writeError)
 	}
 	entries, err := apple.ReadDir("apple")
 	if err != nil {
 		return fmt.Errorf("native: %w", err)
 	}
 	for _, entry := range entries {
-		contents, err := apple.ReadFile("apple/" + entry.Name())
-		if err != nil {
-			return fmt.Errorf("native: %w", err)
+		contents, readFileError := apple.ReadFile("apple/" + entry.Name())
+		if readFileError != nil {
+			return fmt.Errorf("native: %w", readFileError)
 		}
 		path := filepath.Join(directory, entry.Name())
-		if err := os.WriteFile(path, contents, 0o644); err != nil {
-			return fmt.Errorf("native: %w", err)
+		if writeError := os.WriteFile(path, contents, 0o644); writeError != nil {
+			return fmt.Errorf("native: %w", writeError)
 		}
 		if strings.HasSuffix(path, ".c") {
 			units = append(units, path)
 		}
 	}
-	arguments := append(native_runtime.SourceFlags(source, options), "-I", filepath.Dir(library), "-I", directory, "-o", output)
+	arguments := append(
+		native_runtime.SourceFlags(source, options),
+		"-I",
+		filepath.Dir(library),
+		"-I",
+		directory,
+		"-o",
+		output,
+	)
 	arguments = append(arguments, units...)
 	arguments = append(arguments, native_runtime.RuntimeLinkFlags(library)...)
-	arguments = append(arguments, "-framework", "AppKit", "-framework", "Foundation", "-framework", "CoreFoundation", "-lobjc")
+	arguments = append(
+		arguments,
+		"-framework",
+		"AppKit",
+		"-framework",
+		"Foundation",
+		"-framework",
+		"CoreFoundation",
+		"-lobjc",
+	)
 	// SwiftUI is Swift only: a program that names one of swiftui.swift's classes links it, compiled
 	// once for each version of it and of swiftc, and Swift's libraries with it.
 	if strings.Contains(source, "AdamicSwiftUI") {
-		shim, err := swiftUIShim()
-		if err != nil {
-			return err
+		shim, swiftUiShimError := swiftUIShim()
+		if swiftUiShimError != nil {
+			return swiftUiShimError
 		}
-		arguments = append(arguments, shim, "-framework", "SwiftUI", "-L", filepath.Join(strings.TrimSpace(string(sdk)), "usr", "lib", "swift"), "-L", "/usr/lib/swift", "-Xlinker", "-rpath", "-Xlinker", "/usr/lib/swift")
+		arguments = append(
+			arguments,
+			shim,
+			"-framework",
+			"SwiftUI",
+			"-L",
+			filepath.Join(strings.TrimSpace(string(sdk)), "usr", "lib", "swift"),
+			"-L",
+			"/usr/lib/swift",
+			"-Xlinker",
+			"-rpath",
+			"-Xlinker",
+			"/usr/lib/swift",
+		)
 	}
-	if combined, err := exec.Command("clang", arguments...).CombinedOutput(); err != nil {
-		return fmt.Errorf("native: clang failed: %w\n%s", err, combined)
+	if combined, combinedOutputError := exec.Command(
+		"clang",
+		arguments...,
+	).CombinedOutput(); combinedOutputError != nil {
+		return fmt.Errorf("native: clang failed: %w\n%s", combinedOutputError, combined)
 	}
 	return nil
 }

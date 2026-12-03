@@ -25,17 +25,17 @@ func compilerReportBuild(test *testing.T) (clang string, environment []string, c
 			runtime.GOARCH,
 		)
 	}
-	found, err := toolchain.Path("clang")
-	if err != nil {
-		test.Skipf("no clang: %v", err)
+	found, pathError := toolchain.Path("clang")
+	if pathError != nil {
+		test.Skipf("no clang: %v", pathError)
 	}
-	clang, err = filepath.EvalSymlinks(found)
-	if err != nil {
-		test.Fatal(err)
+	clang, resolveSymlinksError := filepath.EvalSymlinks(found)
+	if resolveSymlinksError != nil {
+		test.Fatal(resolveSymlinksError)
 	}
-	triple, err := toolchain.Triple("linux", other)
-	if err != nil {
-		test.Fatal(err)
+	triple, tripleError := toolchain.Triple("linux", other)
+	if tripleError != nil {
+		test.Fatal(tripleError)
 	}
 	architecture, system, _ := strings.Cut(triple, "-")
 	return clang, []string{
@@ -84,7 +84,7 @@ func TestACompilerReportReadsTheBuildsTriplesConfigBesideClang(test *testing.T) 
 	clang, environment, configs := compilerReportBuild(test)
 	directory := test.TempDir()
 	beside := filepath.Join(directory, "clang")
-	if err := os.Link(clang, beside); err != nil {
+	if linkError := os.Link(clang, beside); linkError != nil {
 		copyExecutable(test, clang, beside)
 	}
 	compilerReportMoves(test, beside, nil, environment, directory, configs)
@@ -103,20 +103,20 @@ func TestACompilerReportReadsTheBuildsTriplesConfigFromItsSystemDirectory(test *
 // copyExecutable copies the program at from to to, executable.
 func copyExecutable(test *testing.T, from, to string) {
 	test.Helper()
-	source, err := os.Open(from)
-	if err != nil {
-		test.Fatal(err)
+	source, openError := os.Open(from)
+	if openError != nil {
+		test.Fatal(openError)
 	}
 	defer source.Close()
-	destination, err := os.OpenFile(to, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o755)
-	if err != nil {
-		test.Fatal(err)
+	destination, openError := os.OpenFile(to, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o755)
+	if openError != nil {
+		test.Fatal(openError)
 	}
-	if _, err := io.Copy(destination, source); err != nil {
+	if _, copyError := io.Copy(destination, source); copyError != nil {
 		destination.Close()
-		test.Fatal(err)
+		test.Fatal(copyError)
 	}
-	if err := destination.Close(); err != nil {
-		test.Fatal(err)
+	if closeError := destination.Close(); closeError != nil {
+		test.Fatal(closeError)
 	}
 }

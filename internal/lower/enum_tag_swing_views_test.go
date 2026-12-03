@@ -68,20 +68,20 @@ func TestEnumTagSwingLiesStopAtEveryRead(test *testing.T) {
 					"(m); " +
 					road.read +
 					" } return 'b'; }\nconsole.log(show({ n: a }));\n"
-				if _, err := lowerSourceAs(
+				if _, lowerSourceAsError := lowerSourceAs(
 					test,
 					source,
 					".a",
-				); err == nil || !strings.Contains(err.Error(), kindPredicateRefusal) {
+				); lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), kindPredicateRefusal) {
 					test.Fatalf(
 						"want the .a copy refused with %q, so the swing's road is what lowers the .ts copy, got %v",
 						kindPredicateRefusal,
-						err,
+						lowerSourceAsError,
 					)
 				}
-				program, err := lowerSourceAs(test, source, ".ts")
-				if err != nil {
-					test.Fatalf("want it lowered, got %v", err)
+				program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+				if lowerSourceAsError != nil {
+					test.Fatalf("want it lowered, got %v", lowerSourceAsError)
 				}
 				node := runAgreementNode(test, writeAgreementSource(test, "main.ts", source))
 				nativeCode, nativeStdout, nativeStderr := brandedNative(test, program)

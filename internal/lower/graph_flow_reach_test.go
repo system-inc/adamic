@@ -107,13 +107,13 @@ func graphPlanned(program *ir.Program, sites []int) bool {
 // true, and both are planned again.
 func TestGraphFlowScalarArgumentsUnplanned(test *testing.T) {
 	test.Parallel()
-	source, err := os.ReadFile("../oracle/testdata/graph_regions/flow_unknown_scalar_arguments.a")
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile("../oracle/testdata/graph_regions/flow_unknown_scalar_arguments.a")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	program, err := lowerSource(test, string(source))
-	if err != nil {
-		test.Fatal(err)
+	program, lowerSourceError := lowerSource(test, string(source))
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	if len(program.GraphTypes) == 0 {
 		test.Fatal("no graph types selected: the fixture's cycle didn't make it a graph program")
@@ -183,7 +183,7 @@ func TestGraphFlowScalarArgumentsUnplanned(test *testing.T) {
 // in graph-flow-exhaustive.mutants.md, the parameter's type dropped, leaves the literal counted.
 func TestGraphFlowWiderParameterPlanned(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSource(test, `interface Node { name: string; next: Node | undefined }
+	program, lowerSourceError := lowerSource(test, `interface Node { name: string; next: Node | undefined }
 interface Holder { n: Node | undefined }
 const a: Node = { name: 'a' + '', next: undefined };
 const b: Node = { name: 'b' + '', next: a };
@@ -193,8 +193,8 @@ let seen = 0;
 each((x: Holder): void => { x.n = a; seen += x.n === a ? 1 : 0; });
 console.log(String(seen) + ' ' + String(a.next === b));
 `)
-	if err != nil {
-		test.Fatal(err)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	literals := 0
 	for _, call := range unknownClosureCalls(program) {
@@ -222,15 +222,15 @@ func TestArrayReduceParenthesizedCallee(test *testing.T) {
 	test.Parallel()
 	planned := map[string]bool{}
 	for _, call := range []string{"a.next.reduce(f, [b])", "(a.next.reduce)(f, [b])"} {
-		program, err := lowerSource(test, strings.ReplaceAll(`interface Node { name: string; next: Node[] }
+		program, lowerSourceError := lowerSource(test, strings.ReplaceAll(`interface Node { name: string; next: Node[] }
 const a: Node = { name: 'a' + '', next: [] };
 const b: Node = { name: 'b' + '', next: [a] };
 a.next.push(b);
 function fold(f: (acc: Node[], n: Node) => Node[]): Node[] { return REDUCE; }
 console.log(String(fold((acc: Node[], n: Node): Node[] => (n === b ? acc : n.next)).length));
 `, "REDUCE", call))
-		if err != nil {
-			test.Fatalf("%s: %v", call, err)
+		if lowerSourceError != nil {
+			test.Fatalf("%s: %v", call, lowerSourceError)
 		}
 		reduces := 0
 		for _, function := range program.Functions {
@@ -268,9 +268,9 @@ console.log(String(fold((acc: Node[], n: Node): Node[] => (n === b ? acc : n.nex
 // Neither needs the parameter's type: never[] is a graph type in this program itself, related to Node[].
 func TestGraphFlowUnknownArgumentSlotPlanned(test *testing.T) {
 	test.Parallel()
-	f3, err := os.ReadFile("../oracle/testdata/graph_regions/flow_unknown_argument.a")
-	if err != nil {
-		test.Fatal(err)
+	f3, readError := os.ReadFile("../oracle/testdata/graph_regions/flow_unknown_argument.a")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	for _, each := range []struct {
 		name, source string
@@ -288,9 +288,9 @@ console.log(` + "`${a.kids.length} ${k === undefined ? -1 : k.length}`" + `);
 	} {
 		test.Run(each.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSource(test, each.source)
-			if err != nil {
-				test.Fatal(err)
+			program, lowerSourceError := lowerSource(test, each.source)
+			if lowerSourceError != nil {
+				test.Fatal(lowerSourceError)
 			}
 			// g's call is the one with Unknown targets whose argument is an array made there.
 			arrays := 0
@@ -329,7 +329,7 @@ console.log(` + "`${a.kids.length} ${k === undefined ? -1 : k.length}`" + `);
 // argument is judged by its declared properties alone, and the literal is left counted.
 func TestGraphFlowAliasedLiteralCarryingNodePlanned(test *testing.T) {
 	test.Parallel()
-	program, err := lowerSource(test, `interface Node { name: string; next: Node | undefined }
+	program, lowerSourceError := lowerSource(test, `interface Node { name: string; next: Node | undefined }
 interface Visitor { visit(context: { n: number }): number }
 const a: Node = { name: 'a' + '', next: undefined };
 const b: Node = { name: 'b' + '', next: undefined };
@@ -344,8 +344,8 @@ function run(visitor: Visitor): number {
 }
 console.log(String(run(first)) + ' ' + String(run(second)) + ' ' + String(a.next === b));
 `)
-	if err != nil {
-		test.Fatal(err)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	if len(program.GraphTypes) == 0 {
 		test.Fatal("no graph types selected: the cycle didn't make it a graph program")
@@ -401,7 +401,7 @@ func TestGraphFlowWiderTargetParameterStops(test *testing.T) {
 	// invarianceWords end wideningRefusal's words for the field: Holder's n can be written a Node where the
 	// { n: undefined } the call hands over reads undefined.
 	const invarianceWords = "which can write Node | undefined where undefined is read"
-	_, err := lowerSource(test, `interface Node { name: string; next: Node | undefined }
+	_, lowerSourceError := lowerSource(test, `interface Node { name: string; next: Node | undefined }
 interface Holder { n: Node | undefined }
 const a: Node = { name: 'a' + '', next: undefined };
 const b: Node = { name: 'b' + '', next: a };
@@ -413,12 +413,12 @@ each(narrow);
 console.log(String(a.next === b));
 `)
 	var refused *Refused
-	if err == nil {
+	if lowerSourceError == nil {
 		test.Fatal(
 			"lowered a (h: Holder) => void seen as a (h: { n: undefined }) => void, whose fresh { n: undefined } argument the callee writes a Node into: want invariance's refusal",
 		)
 	}
-	if !errors.As(err, &refused) || !strings.Contains(refused.What, invarianceWords) {
-		test.Fatalf("got %v, want invariance's refusal naming %q", err, invarianceWords)
+	if !errors.As(lowerSourceError, &refused) || !strings.Contains(refused.What, invarianceWords) {
+		test.Fatalf("got %v, want invariance's refusal naming %q", lowerSourceError, invarianceWords)
 	}
 }

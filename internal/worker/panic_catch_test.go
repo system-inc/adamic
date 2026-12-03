@@ -71,8 +71,8 @@ assert.deepEqual(logs,['request a panicked']);`},
 		test.Run(pin.name, func(test *testing.T) {
 			test.Parallel()
 			out := filepath.Join(test.TempDir(), "worker")
-			if err := Build(filepath.Join("testdata/panic_catch", pin.name+".a"), out); err != nil {
-				test.Fatalf("panic pin build: %v", err)
+			if buildError := Build(filepath.Join("testdata/panic_catch", pin.name+".a"), out); buildError != nil {
+				test.Fatalf("panic pin build: %v", buildError)
 			}
 			command := exec.CommandContext(
 				test.Context(),
@@ -82,8 +82,8 @@ assert.deepEqual(logs,['request a panicked']);`},
 				panicCatchPrelude+pin.script,
 				filepath.Join(out, "worker.mjs"),
 			)
-			if report, err := command.CombinedOutput(); err != nil {
-				test.Fatalf("panic pin %s: %v\n%s", pin.name, err, report)
+			if report, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+				test.Fatalf("panic pin %s: %v\n%s", pin.name, combinedOutputError, report)
 			}
 		})
 	}
@@ -124,7 +124,7 @@ return {format:'module',source:source.replace(needle,"if (name.startsWith('adami
 func wasmTrapPin(test *testing.T) {
 	transform := workerWasmProduct(test, "transform", nil, false)
 	out := filepath.Join(test.TempDir(), "worker")
-	err := BuildWith(
+	buildWithError := BuildWith(
 		"testdata/panic_catch/wasm_trap.a",
 		out,
 		Options{Wasm: []string{"transform"}, BuildWasm: func(_, module, abi string, names []string) error {
@@ -132,23 +132,23 @@ func wasmTrapPin(test *testing.T) {
 				return fmt.Errorf("wasm_trap: asked to build %v, not transform", names)
 			}
 			for target, name := range map[string]string{module: "handler.wasm", abi: "abi.json"} {
-				contents, err := os.ReadFile(filepath.Join(transform, name))
-				if err != nil {
-					return err
+				contents, readError := os.ReadFile(filepath.Join(transform, name))
+				if readError != nil {
+					return readError
 				}
-				if err := os.WriteFile(target, contents, 0644); err != nil {
-					return err
+				if writeError := os.WriteFile(target, contents, 0644); writeError != nil {
+					return writeError
 				}
 			}
 			return nil
 		}},
 	)
-	if err != nil {
-		test.Fatalf("wasm_trap pin build: %v", err)
+	if buildWithError != nil {
+		test.Fatalf("wasm_trap pin build: %v", buildWithError)
 	}
-	wasmNode, err := filepath.Abs("wasm-node.mjs")
-	if err != nil {
-		test.Fatal(err)
+	wasmNode, absolutePathError := filepath.Abs("wasm-node.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	script := wasmTrapHook + panicCatchPrelude + `await quiet(async()=>{
 assert.deepEqual(await get('/ok'),{status:200,body:'>ko/'},'wasm_trap: the Wasm call failed before any trap');
@@ -171,7 +171,7 @@ assert.match(logs[0],/^Wasm trap: /,'wasm_trap: the bridge log did not name the 
 		filepath.Join(out, "worker.mjs"),
 		wasmNode,
 	)
-	if report, err := command.CombinedOutput(); err != nil {
-		test.Fatalf("panic pin wasm_trap: %v\n%s", err, report)
+	if report, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("panic pin wasm_trap: %v\n%s", combinedOutputError, report)
 	}
 }

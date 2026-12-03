@@ -22,9 +22,9 @@ import (
 func TestBareIsFiniteAndIsNaN(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/bare_is_finite_nan"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -35,18 +35,18 @@ func TestBareIsFiniteAndIsNaN(test *testing.T) {
 		test.Run(entry.Name(), func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(directory, entry.Name())
-			absolute, err := filepath.Abs(filepath.Join(repository, path))
-			if err != nil {
-				test.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			root := strings.TrimSuffix(absolute, path)
-			if refusal, err := os.ReadFile(
+			if refusal, readError := os.ReadFile(
 				strings.TrimSuffix(absolute, filepath.Ext(absolute)) + ".refused",
-			); err == nil {
-				_, err = lowered(test, absolute)
+			); readError == nil {
+				_, loweredError := lowered(test, absolute)
 				var refused *lower.Refused
-				if !errors.As(err, &refused) {
-					test.Fatalf("%s: got %v, want the refusal %q", entry.Name(), err, refusal)
+				if !errors.As(loweredError, &refused) {
+					test.Fatalf("%s: got %v, want the refusal %q", entry.Name(), loweredError, refusal)
 				}
 				if got, want := strings.ReplaceAll(
 					refused.Error(),
@@ -57,23 +57,23 @@ func TestBareIsFiniteAndIsNaN(test *testing.T) {
 				}
 				return
 			}
-			expected, err := os.ReadFile(absolute + ".stop")
-			if err != nil {
-				test.Fatal(err)
+			expected, readError := os.ReadFile(absolute + ".stop")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			program, err := lowered(test, absolute)
+			program, loweredError := lowered(test, absolute)
 			if stop := strings.TrimSpace(string(expected)); stop != "lowers" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) {
-					test.Fatalf("%s: got %v, want %q", entry.Name(), err, stop)
+				if !errors.As(loweredError, &notYet) {
+					test.Fatalf("%s: got %v, want %q", entry.Name(), loweredError, stop)
 				}
 				if got := "NotYet " + strings.TrimPrefix(notYet.Where, root) + ": " + notYet.What; got != stop {
 					test.Fatalf("stop: got %q, want %q", got, stop)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("Lower: %s", pinnedStop(err, root))
+			if loweredError != nil {
+				test.Fatalf("Lower: %s", pinnedStop(loweredError, root))
 			}
 			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {

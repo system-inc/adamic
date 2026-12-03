@@ -54,9 +54,9 @@ func init() {
 
 func fsWatchPath(test *testing.T, name string) string {
 	test.Helper()
-	path, err := filepath.Abs("testdata/host_watch/" + name + ".a")
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs("testdata/host_watch/" + name + ".a")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }
@@ -181,26 +181,26 @@ func fsWatchProduct(test *testing.T, fixture, variant string) string {
 			buildcache.Tool("ar", "--version"),
 		}}
 	return buildcache.Product(test, inputs, func(directory string) error {
-		program, err := lowered(test, fsWatchPath(test, fixture))
-		if err != nil {
-			return err
+		program, loweredError := lowered(test, fsWatchPath(test, fixture))
+		if loweredError != nil {
+			return loweredError
 		}
 		source := native.C(program)
-		if err := os.WriteFile(
+		if writeError := os.WriteFile(
 			filepath.Join(directory, "program.mjs"),
 			[]byte(javascript.JavaScript(program)),
 			0600,
-		); err != nil {
-			return err
+		); writeError != nil {
+			return writeError
 		}
 		options := native_runtime.Options{Sanitize: true}
 		if variant == "control" {
-			if err := native.Build(
+			if buildError := native.Build(
 				source,
 				filepath.Join(directory, "native-release"),
 				native_runtime.Options{Release: true},
-			); err != nil {
-				return err
+			); buildError != nil {
+				return buildError
 			}
 			return native.Build(source, filepath.Join(directory, "native"), options)
 		}
@@ -214,21 +214,21 @@ func fsWatchProduct(test *testing.T, fixture, variant string) string {
 			return fmt.Errorf("unknown fs.watch variant %s", variant)
 		}
 		runtimeDirectory := filepath.Join(directory, "runtime-mutant")
-		if err := os.Mkdir(runtimeDirectory, 0700); err != nil {
-			return err
+		if createDirectoryError := os.Mkdir(runtimeDirectory, 0700); createDirectoryError != nil {
+			return createDirectoryError
 		}
-		entries, err := os.ReadDir("../native_runtime/c")
-		if err != nil {
-			return err
+		entries, readDirectoryError := os.ReadDir("../native_runtime/c")
+		if readDirectoryError != nil {
+			return readDirectoryError
 		}
 		found := false
 		for _, entry := range entries {
 			if entry.IsDir() {
 				continue
 			}
-			data, err := os.ReadFile(filepath.Join("../native_runtime/c", entry.Name()))
-			if err != nil {
-				return err
+			data, readError := os.ReadFile(filepath.Join("../native_runtime/c", entry.Name()))
+			if readError != nil {
+				return readError
 			}
 			if entry.Name() == mutation.file {
 				if strings.Count(string(data), mutation.before) != 1 {
@@ -237,16 +237,24 @@ func fsWatchProduct(test *testing.T, fixture, variant string) string {
 				data = []byte(strings.Replace(string(data), mutation.before, mutation.after, 1))
 				found = true
 			}
-			if err := os.WriteFile(filepath.Join(runtimeDirectory, entry.Name()), data, 0600); err != nil {
-				return err
+			if writeError := os.WriteFile(
+				filepath.Join(runtimeDirectory, entry.Name()),
+				data,
+				0600,
+			); writeError != nil {
+				return writeError
 			}
 		}
 		if !found {
 			return fmt.Errorf("mutant %s names no runtime file %s", variant, mutation.file)
 		}
-		library, err := native_runtime.RuntimeLibraryForSource(runtimeDirectory, source, options)
-		if err != nil {
-			return err
+		library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(
+			runtimeDirectory,
+			source,
+			options,
+		)
+		if runtimeLibraryForSourceError != nil {
+			return runtimeLibraryForSourceError
 		}
 		return native.BuildWithRuntime(source, filepath.Join(directory, "native"), options, library)
 	})
@@ -438,12 +446,12 @@ func TestFSWatchTwoEventsIsRefused(test *testing.T) {
 	if observed := onNode(test, path); observed.exitCode != 0 || string(observed.stdout) != "a\nmicro\nb\nmicro\n" {
 		test.Fatalf("Node witness: %+v", observed)
 	}
-	_, err := lowered(test, path)
+	_, loweredError := lowered(test, path)
 	var refused *lower.Refused
-	if !errors.As(err, &refused) ||
+	if !errors.As(loweredError, &refused) ||
 		!strings.HasPrefix(refused.What, "an unawaited async task: a ") ||
 		!strings.HasSuffix(refused.Where, "two_events.a:7:57") {
-		test.Fatalf("want the promise-into-void refusal at two_events.a:7:57, got %v", err)
+		test.Fatalf("want the promise-into-void refusal at two_events.a:7:57, got %v", loweredError)
 	}
 }
 
@@ -574,14 +582,14 @@ func TestProduct_FSWatchMutantUnwatchFileDoneAtOnce(test *testing.T) {
 // TestProduct_ names. A product added without rerunning it reds this test.
 func TestFSWatchProductOrderIsCurrent(test *testing.T) {
 	test.Parallel()
-	script, err := filepath.Abs(filepath.Join(repository, "cloud/fast-gate/fswatch-product-order.py"))
-	if err != nil {
-		test.Fatal(err)
+	script, absolutePathError := filepath.Abs(filepath.Join(repository, "cloud/fast-gate/fswatch-product-order.py"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	output, err := exec.CommandContext(ctx, "python3", script, "--check").CombinedOutput()
-	if err != nil {
-		test.Fatalf("fs.watch product generator: %v\n%s", err, output)
+	output, combinedOutputError := exec.CommandContext(ctx, "python3", script, "--check").CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("fs.watch product generator: %v\n%s", combinedOutputError, output)
 	}
 }

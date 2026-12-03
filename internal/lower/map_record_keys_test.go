@@ -141,13 +141,13 @@ func TestSetRecordElementsStayNotYet(test *testing.T) {
 			"Options",
 		},
 	} {
-		_, err := lowerSourceAs(test, testCase.source, ".ts")
+		_, lowerSourceAsError := lowerSourceAs(test, testCase.source, ".ts")
 		var stop *NotYet
 		want := "a Set of " +
 			testCase.element +
 			" (a Set holds strings, numbers, booleans, objects, arrays, maps or functions so far)"
-		if !errors.As(err, &stop) || stop.What != want {
-			test.Errorf("got %v, want NotYet %q", err, want)
+		if !errors.As(lowerSourceAsError, &stop) || stop.What != want {
+			test.Errorf("got %v, want NotYet %q", lowerSourceAsError, want)
 		}
 	}
 }
@@ -163,8 +163,8 @@ func TestMapRecordKeyOwnership(test *testing.T) {
 			program := lowersAndAgreesWithNodeAs(test, testCase.source, ".ts")
 			code := native.C(program)
 			binary := filepath.Join(test.TempDir(), "sanitized")
-			if err := native.Build(code, binary, native_runtime.Options{Sanitize: true}); err != nil {
-				test.Fatal(err)
+			if buildError := native.Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+				test.Fatal(buildError)
 			}
 			if report := leakcheck.Report(test, code, binary); report != "" {
 				test.Fatal(report)
@@ -226,18 +226,18 @@ func checkMapRecordCycleCleanup(test *testing.T, program *ir.Program, source str
 	code := native.C(program)
 	dir := test.TempDir()
 	counted := filepath.Join(dir, "counted")
-	if err := native.Build(code, counted, native_runtime.Options{Count: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(code, counted, native_runtime.Options{Count: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	command := exec.CommandContext(test.Context(), counted)
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	stdout, err := command.Output()
-	test.Logf("counted native: error %v stdout %q stderr:\n%s", err, stdout, stderr.Bytes())
-	if err != nil || !bytes.Equal(stdout, want.stdout) {
+	stdout, outputError := command.Output()
+	test.Logf("counted native: error %v stdout %q stderr:\n%s", outputError, stdout, stderr.Bytes())
+	if outputError != nil || !bytes.Equal(stdout, want.stdout) {
 		test.Errorf(
 			"counted native disagrees with Node: error %v stdout %q; Node exit %d stdout %q",
-			err,
+			outputError,
 			stdout,
 			want.code,
 			want.stdout,
@@ -249,8 +249,8 @@ func checkMapRecordCycleCleanup(test *testing.T, program *ir.Program, source str
 	}
 
 	sanitized := filepath.Join(dir, "sanitized")
-	if err := native.Build(code, sanitized, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(code, sanitized, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	if report := leakcheck.Report(test, code, sanitized); report != "" {
 		test.Fatal(report)

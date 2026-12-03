@@ -15,12 +15,12 @@ func TestRuntimeCacheKeepsCountFlags(test *testing.T) {
 	const source = "int main(void) { return 0; }\n"
 	for _, count := range []bool{false, true, false} {
 		binary := filepath.Join(test.TempDir(), "main")
-		if err := Build(source, binary, native_runtime.Options{Count: count}); err != nil {
-			test.Fatal(err)
+		if buildError := Build(source, binary, native_runtime.Options{Count: count}); buildError != nil {
+			test.Fatal(buildError)
 		}
-		output, err := exec.Command(binary).CombinedOutput()
-		if err != nil {
-			test.Fatalf("run: %v\n%s", err, output)
+		output, combinedOutputError := exec.Command(binary).CombinedOutput()
+		if combinedOutputError != nil {
+			test.Fatalf("run: %v\n%s", combinedOutputError, output)
 		}
 		want := ""
 		if count {

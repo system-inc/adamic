@@ -195,16 +195,18 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 			where = modules[0].AsNode()
 		}
 		// The walk stopped at the bound, so what it would have met past it is judged by a run again.
-		if stop := l.notYet(where, "finding cycles through a type that instantiates itself deeper at each level ("+l.checker.TypeToString(finder.deepest)+")"); finder.stop(stop, true) {
+		if stop := l.notYet(where, "finding cycles through a type that instantiates itself deeper at each level ("+
+			l.checker.TypeToString(finder.deepest)+
+			")"); finder.stop(stop, true) {
 			return stop
 		}
 	}
 	// Program membership changes ownership only after every ordinary graph check passes.
-	if err := finder.graphTypes(modules); err != nil {
-		return err
+	if graphTypesError := finder.graphTypes(modules); graphTypesError != nil {
+		return graphTypesError
 	}
-	if err := finder.jsonReferenceReach(); err != nil {
-		return err
+	if jsonReferenceReachError := finder.jsonReferenceReach(); jsonReferenceReachError != nil {
+		return jsonReferenceReachError
 	}
 	// A delegate is held by the Apple object it's handed to, a slot no declaration shows and no write
 	// can be proven fresh into, since Apple keeps it past the call: one that can reach back to its
@@ -217,8 +219,17 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 			holder := l.checker.TypeToString(hold.holder)
 			refusal := &Refused{
 				Where: l.program.Where(hold.node),
-				What:  l.checker.TypeToString(hold.delegate) + ", handed to Apple as a delegate the " + holder + " holds from then on, which can reach back to that " + holder + ": a cycle reference counting can't free",
-				Fix:   "hold the " + holder + " weakly where the delegate reaches it (Weak<" + holder + ">, import type { Weak } from 'adamic'), or keep the delegate apart from what it's the delegate of (adamic/cycle-capable)",
+				What: l.checker.TypeToString(hold.delegate) +
+					", handed to Apple as a delegate the " +
+					holder +
+					" holds from then on, which can reach back to that " +
+					holder +
+					": a cycle reference counting can't free",
+				Fix: "hold the " +
+					holder +
+					" weakly where the delegate reaches it (Weak<" +
+					holder +
+					">, import type { Weak } from 'adamic'), or keep the delegate apart from what it's the delegate of (adamic/cycle-capable)",
 			}
 			if finder.stop(refusal, false) {
 				return refusal
@@ -245,12 +256,21 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 			if apple := finder.present(proven); finder.appleObject(proven) {
 				// An Apple object a closure handed to Apple captures (a label an action sets): Apple may
 				// hold the closure through what the object holds.
-				fix = "capture it weakly, const " + declared.Name + "Held: Weak<" + apple + "> = " + declared.Name + " (import type { Weak } from 'adamic'), and keep it somewhere strong, as its superview does a view; or keep it in a module-level constant, which nothing frees (adamic/cycle-capable)"
+				fix = "capture it weakly, const " +
+					declared.Name +
+					"Held: Weak<" +
+					apple +
+					"> = " +
+					declared.Name +
+					" (import type { Weak } from 'adamic'), and keep it somewhere strong, as its superview does a view; or keep it in a module-level constant, which nothing frees (adamic/cycle-capable)"
 			}
 			refusal := &Refused{
 				Where: l.program.Where(node),
-				What:  kind + "'" + declared.Name + "', a variable a function value captures and can be reached from what it holds, so the function holds the variable and the variable holds the function: a cycle reference counting can't free",
-				Fix:   fix,
+				What: kind +
+					"'" +
+					declared.Name +
+					"', a variable a function value captures and can be reached from what it holds, so the function holds the variable and the variable holds the function: a cycle reference counting can't free",
+				Fix: fix,
 			}
 			if finder.stop(refusal, false) {
 				return refusal
@@ -263,12 +283,13 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 	// resolveCountTypes stops where the checker's relation budget is spent partway through its targets, which ends
 	// the lowering, or in a first link is findCycles' stop past the spent budget (firstLinkPass) (#wavembw).
 	if l.programDiscovery {
-		if err := l.resolveCountTypes(modules); err != nil {
-			return err
+		if resolveCountTypesError := l.resolveCountTypes(modules); resolveCountTypesError != nil {
+			return resolveCountTypesError
 		}
 		l.programPlan = l.selectProgramMembership(finder, modules)
-		if err := l.checkLazyViewReads(); err != nil && finder.stop(err, true) {
-			return err
+		if checkLazyViewReadsError := l.checkLazyViewReads(); checkLazyViewReadsError != nil &&
+			finder.stop(checkLazyViewReadsError, true) {
+			return checkLazyViewReadsError
 		}
 		// The plan was made on a program whose findings aren't trapped yet, so a run again makes it on the program
 		// with them trapped.
@@ -277,17 +298,21 @@ func (l *lowering) findCycles(modules []*ast.SourceFile) error {
 		}
 		return finder.findings()
 	}
-	if err := l.resolveCountTypes(modules); err != nil {
-		return err
+	if resolveCountTypesError := l.resolveCountTypes(modules); resolveCountTypesError != nil {
+		return resolveCountTypesError
 	}
-	if err := l.nodeProcessStorageABI(modules); err != nil && finder.stop(err, true) {
-		return err
+	if nodeProcessStorageAbiError := l.nodeProcessStorageABI(
+		modules,
+	); nodeProcessStorageAbiError != nil && finder.stop(nodeProcessStorageAbiError, true) {
+		return nodeProcessStorageAbiError
 	}
-	if err := l.nodeFSDirectoryClosureABI(); err != nil && finder.stop(err, true) {
-		return err
+	if nodeFsDirectoryClosureAbiError := l.nodeFSDirectoryClosureABI(); nodeFsDirectoryClosureAbiError != nil &&
+		finder.stop(nodeFsDirectoryClosureAbiError, true) {
+		return nodeFsDirectoryClosureAbiError
 	}
-	if err := l.checkLazyViewReads(); err != nil && finder.stop(err, true) {
-		return err
+	if checkLazyViewReadsError := l.checkLazyViewReads(); checkLazyViewReadsError != nil &&
+		finder.stop(checkLazyViewReadsError, true) {
+		return checkLazyViewReadsError
 	}
 	return finder.findings()
 }
@@ -325,12 +350,17 @@ func (l *lowering) cycleDiscovery(modules []*ast.SourceFile) *cycleFinder {
 				// type: it's seen as the type it's written into, or kept in a variable whose type
 				// is used where it's declared.
 				finder.shape(l.checker.GetTypeAtLocation(node), node)
-			case node.Kind == ast.KindArrayLiteralExpression || node.Kind == ast.KindCallExpression || node.Kind == ast.KindNewExpression:
+			case node.Kind == ast.KindArrayLiteralExpression ||
+				node.Kind == ast.KindCallExpression ||
+				node.Kind == ast.KindNewExpression:
 				// A value just made, by a literal, a call or new, is written through only once it's
 				// kept somewhere, and where it's kept has a type of its own, used there. Until then
 				// it's what a value may really be.
 				finder.made(l.checker.GetTypeAtLocation(node), node)
-			case ast.IsIdentifier(node) || node.Kind == ast.KindThisKeyword || node.Kind == ast.KindPropertyAccessExpression || node.Kind == ast.KindElementAccessExpression:
+			case ast.IsIdentifier(node) ||
+				node.Kind == ast.KindThisKeyword ||
+				node.Kind == ast.KindPropertyAccessExpression ||
+				node.Kind == ast.KindElementAccessExpression:
 				// Where a value is named or reached, and so where a write can go through its type.
 				if ast.IsIdentifier(node) && !ast.IsDeclarationName(node) && !ast.IsExpressionNode(node) {
 					break
@@ -362,7 +392,9 @@ func (f *cycleFinder) made(proven *checker.Type, where *ast.Node) {
 		f.use(proven, where)
 	case f.l.recordElement(proven) != nil:
 		f.use(f.l.recordElement(proven), where)
-	case f.l.isArrayType(proven) || checker.IsTupleType(proven) || f.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet", "Promise"):
+	case f.l.isArrayType(proven) ||
+		checker.IsTupleType(proven) ||
+		f.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet", "Promise"):
 		for _, argument := range f.l.checker.GetTypeArguments(proven) {
 			f.use(argument, where)
 		}
@@ -400,7 +432,9 @@ func (f *cycleFinder) shape(proven *checker.Type, where *ast.Node) {
 	// properties. So its regular widened type is a shape too, as a variable's would be, and a value seen as
 	// Named may be it, back and all (#sbvnh96). made and use both reach a literal through here. A scalar
 	// shape holds no reference, so it can close no cycle and keeps its one shape (TestCycleScalarLiteralShapesOnce).
-	if !scalar && proven.Flags()&checker.TypeFlagsObject != 0 && proven.ObjectFlags()&checker.ObjectFlagsFreshLiteral != 0 {
+	if !scalar &&
+		proven.Flags()&checker.TypeFlagsObject != 0 &&
+		proven.ObjectFlags()&checker.ObjectFlagsFreshLiteral != 0 {
 		f.use(f.l.relatedShape(proven), where)
 	}
 }
@@ -435,8 +469,10 @@ func (f *cycleFinder) scalarShapeKey(proven *checker.Type, where *ast.Node) (str
 		value := f.l.checker.GetTypeOfSymbol(field)
 		// Exact checker identities retain distinct scalar literal values.
 		flags := value.Flags()
-		boolean := flags&checker.TypeFlagsBoolean != 0 && flags & ^(checker.TypeFlagsBoolean|checker.TypeFlagsUnion) == 0
-		if !boolean && flags & ^(checker.TypeFlagsNumber|checker.TypeFlagsString|checker.TypeFlagsBooleanLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsStringLiteral|checker.TypeFlagsNull|checker.TypeFlagsUndefined) != 0 {
+		boolean := flags&checker.TypeFlagsBoolean != 0 &&
+			flags & ^(checker.TypeFlagsBoolean|checker.TypeFlagsUnion) == 0
+		if !boolean &&
+			flags & ^(checker.TypeFlagsNumber|checker.TypeFlagsString|checker.TypeFlagsBooleanLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsStringLiteral|checker.TypeFlagsNull|checker.TypeFlagsUndefined) != 0 {
 			return "", false
 		}
 		key.WriteString(strconv.Itoa(len(field.Name)))
@@ -490,7 +526,9 @@ func (f *cycleFinder) use(proven *checker.Type, where *ast.Node) {
 		f.use(element, where)
 		return
 	}
-	if f.l.isArrayType(proven) || checker.IsTupleType(proven) || f.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet", "Promise") {
+	if f.l.isArrayType(proven) ||
+		checker.IsTupleType(proven) ||
+		f.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet", "Promise") {
 		for _, argument := range f.l.checker.GetTypeArguments(proven) {
 			f.use(argument, where)
 		}
@@ -506,11 +544,11 @@ func (f *cycleFinder) use(proven *checker.Type, where *ast.Node) {
 
 // whereOf is where a refusal about these types is reported, and never nil: where the first of them that
 // was met with a node was met; else where the first that has a declaration in the program is declared, a
-// reference by its target's (never the library's, the prelude's or Node's); else the first module. findCycles' instantiations are used with classNodeFor's node, nil for a
-// type with no declaration, and what use derives from such a type inherits the nil, so on tsc a holder met
-// only that way reached Program.Where with no node and the compiler panicked (#ew207ss). The refusal's What
-// names the type, so this is only where it's reported. A finder built outside findCycles has no first module
-// stored, and falls back to the program's first file.
+// reference by its target's (never the library's, the prelude's or Node's); else the first module. findCycles'
+// instantiations are used with classNodeFor's node, nil for a type with no declaration, and what use derives from such
+// a type inherits the nil, so on tsc a holder met only that way reached Program.Where with no node and the compiler
+// panicked (#ew207ss). The refusal's What names the type, so this is only where it's reported. A finder built outside
+// findCycles has no first module stored, and falls back to the program's first file.
 func (f *cycleFinder) whereOf(types ...*checker.Type) *ast.Node {
 	for _, proven := range types {
 		if where := f.where[proven]; where != nil {
@@ -522,7 +560,10 @@ func (f *cycleFinder) whereOf(types ...*checker.Type) *ast.Node {
 			continue
 		}
 		symbol := proven.Symbol()
-		if symbol == nil && proven.Flags()&checker.TypeFlagsObject != 0 && proven.ObjectFlags()&checker.ObjectFlagsReference != 0 && proven.Target() != nil {
+		if symbol == nil &&
+			proven.Flags()&checker.TypeFlagsObject != 0 &&
+			proven.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+			proven.Target() != nil {
 			symbol = proven.Target().Symbol()
 		}
 		if symbol == nil {
@@ -531,7 +572,9 @@ func (f *cycleFinder) whereOf(types ...*checker.Type) *ast.Node {
 		// A declaration in the library, the prelude or Node's types is no place the program can change: an
 		// array's is lib's Array, so the refusal points at the program's first file instead.
 		for _, declaration := range symbol.Declarations {
-			if file := ast.GetSourceFileOfNode(declaration); file != nil && !load.IsLibrary(file) && !load.IsPrelude(file) && !load.IsNodeLibrary(file) {
+			if file := ast.GetSourceFileOfNode(
+				declaration,
+			); file != nil && !load.IsLibrary(file) && !load.IsPrelude(file) && !load.IsNodeLibrary(file) {
 				return declaration
 			}
 		}
@@ -617,7 +660,8 @@ func (f *cycleFinder) slotsOf(holder *checker.Type) error {
 	name := l.checker.TypeToString(holder)
 	switch {
 	case l.isArrayType(holder) || checker.IsTupleType(holder):
-		if l.isLibraryType(holder, "ReadonlyArray") || (checker.IsTupleType(holder) && holder.TargetTupleType().IsReadonly()) {
+		if l.isLibraryType(holder, "ReadonlyArray") ||
+			(checker.IsTupleType(holder) && holder.TargetTupleType().IsReadonly()) {
 			return nil
 		}
 		for _, element := range l.checker.GetTypeArguments(holder) {
@@ -633,15 +677,32 @@ func (f *cycleFinder) slotsOf(holder *checker.Type) error {
 			return &Refused{
 				cycle: true,
 				Where: l.program.Where(f.whereOf(holder)),
-				What:  name + ", an array whose elements can reach back to an array like it: a cycle reference counting can't free, and " + f.writtenAt(write) + " may close one (" + write.Why + ")",
-				Fix:   "declare the elements weak, Weak<" + target + ">[] (import type { Weak } from 'adamic'), which don't count and read undefined once what they point to is freed; or make it readonly " + target + "[]; or write into such an array only values this function made, or only into one it made (adamic/cycle-capable)",
+				What: name +
+					", an array whose elements can reach back to an array like it: a cycle reference counting can't free, and " +
+					f.writtenAt(write) +
+					" may close one (" +
+					write.Why +
+					")",
+				Fix: "declare the elements weak, Weak<" +
+					target +
+					">[] (import type { Weak } from 'adamic'), which don't count and read undefined once what they point to is freed; or make it readonly " +
+					target +
+					"[]; or write into such an array only values this function made, or only into one it made (adamic/cycle-capable)",
 			}
 		}
 	case l.recordElement(holder) != nil:
 		element := l.recordElement(holder)
 		if !f.weak(element) && f.reaches(element, cycleNode{proven: holder}) {
 			if write := f.cycleUnproven(fresh.WriteMapEntry, holder, ""); write != nil {
-				return &Refused{cycle: true, Where: l.program.Where(f.whereOf(holder)), What: name + ", a record whose values can reach back to its holder: a cycle reference counting cannot free, and " + f.writtenAt(write) + " may close one", Fix: "use weak links or write only values proven unable to reach the record (adamic/cycle-capable)"}
+				return &Refused{
+					cycle: true,
+					Where: l.program.Where(f.whereOf(holder)),
+					What: name +
+						", a record whose values can reach back to its holder: a cycle reference counting cannot free, and " +
+						f.writtenAt(write) +
+						" may close one",
+					Fix: "use weak links or write only values proven unable to reach the record (adamic/cycle-capable)",
+				}
 			}
 		}
 	case l.isLibraryType(holder, "ReadonlyMap"), l.isLibraryType(holder, "ReadonlySet"):
@@ -653,8 +714,13 @@ func (f *cycleFinder) slotsOf(holder *checker.Type) error {
 				return &Refused{
 					cycle: true,
 					Where: l.program.Where(f.whereOf(holder)),
-					What:  name + ", a set whose elements can reach back to a set like it: a cycle reference counting can't free, and " + f.writtenAt(write) + " may close one (" + write.Why + ")",
-					Fix:   "make it a ReadonlySet, built whole when it's made; or add to such a set only values this function made, or only to one it made (adamic/cycle-capable)",
+					What: name +
+						", a set whose elements can reach back to a set like it: a cycle reference counting can't free, and " +
+						f.writtenAt(write) +
+						" may close one (" +
+						write.Why +
+						")",
+					Fix: "make it a ReadonlySet, built whole when it's made; or add to such a set only values this function made, or only to one it made (adamic/cycle-capable)",
 				}
 			}
 		}
@@ -666,8 +732,13 @@ func (f *cycleFinder) slotsOf(holder *checker.Type) error {
 				return &Refused{
 					cycle: true,
 					Where: l.program.Where(f.whereOf(holder)),
-					What:  name + ", a map whose keys can reach back to a map like it: a cycle reference counting can't free, and " + f.writtenAt(write) + " may close one (" + write.Why + ")",
-					Fix:   "make it a ReadonlyMap, built whole when it's made; or set in such a map only keys this function made, or only in one it made (adamic/cycle-capable)",
+					What: name +
+						", a map whose keys can reach back to a map like it: a cycle reference counting can't free, and " +
+						f.writtenAt(write) +
+						" may close one (" +
+						write.Why +
+						")",
+					Fix: "make it a ReadonlyMap, built whole when it's made; or set in such a map only keys this function made, or only in one it made (adamic/cycle-capable)",
 				}
 			}
 		}
@@ -677,8 +748,17 @@ func (f *cycleFinder) slotsOf(holder *checker.Type) error {
 				return &Refused{
 					cycle: true,
 					Where: l.program.Where(f.whereOf(holder)),
-					What:  name + ", a map whose values can reach back to a map like it: a cycle reference counting can't free, and " + f.writtenAt(write) + " may close one (" + write.Why + ")",
-					Fix:   "declare the values weak, Map<" + l.checker.TypeToString(arguments[0]) + ", Weak<" + f.present(arguments[1]) + ">> (import type { Weak } from 'adamic'), or make it a ReadonlyMap; or set in such a map only values this function made, or only in one it made (adamic/cycle-capable)",
+					What: name +
+						", a map whose values can reach back to a map like it: a cycle reference counting can't free, and " +
+						f.writtenAt(write) +
+						" may close one (" +
+						write.Why +
+						")",
+					Fix: "declare the values weak, Map<" +
+						l.checker.TypeToString(arguments[0]) +
+						", Weak<" +
+						f.present(arguments[1]) +
+						">> (import type { Weak } from 'adamic'), or make it a ReadonlyMap; or set in such a map only values this function made, or only in one it made (adamic/cycle-capable)",
 				}
 			}
 		}
@@ -710,8 +790,27 @@ func (f *cycleFinder) slotsOf(holder *checker.Type) error {
 			return &Refused{
 				cycle: true,
 				Where: l.program.Where(where),
-				What:  name + "." + l.cycleFieldName(field) + ", " + kind + " of type " + target + ", which can reach back to the " + name + " holding it: a cycle reference counting can't free, and " + f.writtenAt(write) + " may close one (" + write.Why + ")",
-				Fix:   "declare it " + l.cycleFieldName(field) + ": Weak<" + f.present(proven) + "> (import type { Weak } from 'adamic'), which doesn't count and reads undefined once what it points to is freed" + orReadonly + "; or write into it only values this function made, or only into what it made (adamic/cycle-capable)",
+				What: name +
+					"." +
+					l.cycleFieldName(field) +
+					", " +
+					kind +
+					" of type " +
+					target +
+					", which can reach back to the " +
+					name +
+					" holding it: a cycle reference counting can't free, and " +
+					f.writtenAt(write) +
+					" may close one (" +
+					write.Why +
+					")",
+				Fix: "declare it " +
+					l.cycleFieldName(field) +
+					": Weak<" +
+					f.present(proven) +
+					"> (import type { Weak } from 'adamic'), which doesn't count and reads undefined once what it points to is freed" +
+					orReadonly +
+					"; or write into it only values this function made, or only into what it made (adamic/cycle-capable)",
 			}
 		}
 	}
@@ -744,7 +843,12 @@ func (f *cycleFinder) reaches(from *checker.Type, target cycleNode) bool {
 			continue
 		}
 		visited[node] = true
-		if (node.cell != 0 && node == target) || (node.proven != nil && !f.weak(node.proven) && !f.template(node.proven) && node.proven.Flags()&checker.TypeFlagsObject != 0 && target.proven != nil && f.related(node.proven, target.proven)) {
+		if (node.cell != 0 && node == target) || (node.proven != nil &&
+			!f.weak(node.proven) &&
+			!f.template(node.proven) &&
+			node.proven.Flags()&checker.TypeFlagsObject != 0 &&
+			target.proven != nil &&
+			f.related(node.proven, target.proven)) {
 			f.reachCache[key] = true
 			return true
 		}
@@ -765,9 +869,9 @@ func (f *cycleFinder) reaches(from *checker.Type, target cycleNode) bool {
 // interface, which the program's delegates can be seen as; a block as every closure the program
 // hands Apple. A class the table doesn't know holds anything.
 func (f *cycleFinder) appleHolds(class string) []cycleNode {
-	holds, err := load.AppleHolds()
+	holds, appleHoldsError := load.AppleHolds()
 	entries, known := holds[class]
-	if err != nil || !known {
+	if appleHoldsError != nil || !known {
 		entries = []string{"object", "block"}
 	}
 	nodes := []cycleNode{}
@@ -894,7 +998,8 @@ func anyByDefault(reference *checker.Type, index int) bool {
 	}
 	for _, declaration := range parameters[index].Symbol().Declarations {
 		if declaration.Kind == ast.KindTypeParameter {
-			if fallback := declaration.AsTypeParameterDeclaration().DefaultType; fallback != nil && fallback.Kind == ast.KindAnyKeyword {
+			if fallback := declaration.AsTypeParameterDeclaration().DefaultType; fallback != nil &&
+				fallback.Kind == ast.KindAnyKeyword {
 				return true
 			}
 		}
@@ -905,7 +1010,9 @@ func anyByDefault(reference *checker.Type, index int) bool {
 func (f *cycleFinder) deriveFields(proven *checker.Type) []*ast.Symbol {
 	fields := []*ast.Symbol{}
 	for _, property := range f.l.checker.GetPropertiesOfType(proven) {
-		if (property.Flags&ast.SymbolFlagsMethod == 0 || literalMethod(property)) && !accessorSymbol(property) && !(f.l.isStaticType(proven) && property.Name == "prototype") {
+		if (property.Flags&ast.SymbolFlagsMethod == 0 || literalMethod(property)) &&
+			!accessorSymbol(property) &&
+			!(f.l.isStaticType(proven) && property.Name == "prototype") {
 			fields = append(fields, property)
 		}
 	}
@@ -915,7 +1022,11 @@ func (f *cycleFinder) deriveFields(proven *checker.Type) []*ast.Symbol {
 func (f *cycleFinder) deriveIsFunction(proven *checker.Type) bool {
 	// The library Function interface has no call or construct signatures. Keep
 	// the scanner's explicit classification so its caller field is not an owned edge.
-	return f.l.isLibraryType(proven, "Function") || len(f.l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) > 0 || (len(f.l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) > 0 && (!f.l.isStaticType(proven) || len(f.l.staticGlobals) == 0))
+	return f.l.isLibraryType(proven, "Function") ||
+		len(f.l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) > 0 ||
+		(len(
+			f.l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct),
+		) > 0 && (!f.l.isStaticType(proven) || len(f.l.staticGlobals) == 0))
 }
 
 func (f *cycleFinder) deriveWeak(proven *checker.Type) bool {
@@ -982,7 +1093,8 @@ func (f *cycleFinder) reachLinks(node cycleNode) []cycleNode {
 		links = append(links, f.libraryIteratorCaptures(proven)...)
 	case f.isFunction(proven):
 		// Construct signatures can hide constructor objects behind an interface.
-		if f.l.isLibraryType(proven, "Function") || len(f.l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) > 0 {
+		if f.l.isLibraryType(proven, "Function") ||
+			len(f.l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) > 0 {
 			for symbol := range f.l.statics {
 				actual := f.l.checker.GetTypeOfSymbol(symbol)
 				if f.l.checker.IsTypeAssignableTo(actual, proven) {
@@ -995,7 +1107,9 @@ func (f *cycleFinder) reachLinks(node cycleNode) []cycleNode {
 		links = append(links, f.closureLinksTo(proven)...)
 	case f.l.recordElement(proven) != nil:
 		links = append(links, cycleNode{proven: f.l.recordElement(proven)})
-	case f.l.isArrayType(proven) || checker.IsTupleType(proven) || f.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet", "Promise"):
+	case f.l.isArrayType(proven) ||
+		checker.IsTupleType(proven) ||
+		f.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet", "Promise"):
 		for _, argument := range f.l.checker.GetTypeArguments(proven) {
 			links = append(links, cycleNode{proven: argument})
 		}
@@ -1143,7 +1257,12 @@ func (f *cycleFinder) viewAlsoOf(proven *checker.Type) []*checker.Type {
 // The other road that records none today, a speculative result, admits only scalar fields, so nothing beneath it
 // can be handed out. Any view with no source and no candidates whose target holds a field that isn't a plain
 // scalar or a function links the target to every shape the program has, failing closed (Lower's should 2).
-func viewAlsoTable(l *lowering, related func(one, other *checker.Type) bool, isFunction func(*checker.Type) bool, shapes []*checker.Type) map[*checker.Type][]*checker.Type {
+func viewAlsoTable(
+	l *lowering,
+	related func(one, other *checker.Type) bool,
+	isFunction func(*checker.Type) bool,
+	shapes []*checker.Type,
+) map[*checker.Type][]*checker.Type {
 	table := map[*checker.Type][]*checker.Type{}
 	linked := map[[2]*checker.Type]bool{}
 	link := func(viewed, held *checker.Type) {
@@ -1163,7 +1282,9 @@ func viewAlsoTable(l *lowering, related func(one, other *checker.Type) bool, isF
 		return []*checker.Type{proven}
 	}
 	container := func(proven *checker.Type) bool {
-		return l.isArrayType(proven) || checker.IsTupleType(proven) || l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet")
+		return l.isArrayType(proven) ||
+			checker.IsTupleType(proven) ||
+			l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet")
 	}
 	type step struct {
 		source, target *checker.Type
@@ -1177,7 +1298,8 @@ func viewAlsoTable(l *lowering, related func(one, other *checker.Type) bool, isF
 			sourceArguments, targetArguments := l.checker.GetTypeArguments(source), l.checker.GetTypeArguments(target)
 			for index, targetArgument := range targetArguments {
 				switch {
-				case index < len(sourceArguments) && (checker.IsTupleType(source) == checker.IsTupleType(target) || checker.IsTupleType(target)):
+				case index < len(sourceArguments) &&
+					(checker.IsTupleType(source) == checker.IsTupleType(target) || checker.IsTupleType(target)):
 					pair(sourceArguments[index], targetArgument, false)
 				case len(sourceArguments) == 1 && l.isArrayType(source):
 					pair(sourceArguments[0], targetArgument, false)
@@ -1323,7 +1445,10 @@ func (f *cycleFinder) literalType(proven *checker.Type) *checker.Type {
 		f.literalTypes = map[*checker.Type]*checker.Type{}
 	}
 	actual := proven
-	if proven.Flags()&checker.TypeFlagsObject != 0 && proven.ObjectFlags()&checker.ObjectFlagsObjectLiteral != 0 && !f.isFunction(proven) && len(f.l.checker.GetIndexInfosOfType(proven)) == 0 {
+	if proven.Flags()&checker.TypeFlagsObject != 0 &&
+		proven.ObjectFlags()&checker.ObjectFlagsObjectLiteral != 0 &&
+		!f.isFunction(proven) &&
+		len(f.l.checker.GetIndexInfosOfType(proven)) == 0 {
 		properties := f.l.checker.GetPropertiesOfType(proven)
 		// A paired setter can have a write type different from its getter's read
 		// type. Keep accessor identities rather than reducing them to read slots.
@@ -1336,8 +1461,9 @@ func (f *cycleFinder) literalType(proven *checker.Type) *checker.Type {
 		trie := &f.literalSlots
 		for _, property := range properties {
 			key := cycleSlotKey{
-				flags:    property.Flags,
-				held:     (property.Flags&ast.SymbolFlagsMethod == 0 || literalMethod(property)) && !accessorSymbol(property),
+				flags: property.Flags,
+				held: (property.Flags&ast.SymbolFlagsMethod == 0 || literalMethod(property)) &&
+					!accessorSymbol(property),
 				name:     property.Name,
 				proven:   f.l.checker.GetTypeOfSymbol(property),
 				optional: property.Flags&ast.SymbolFlagsOptional != 0,

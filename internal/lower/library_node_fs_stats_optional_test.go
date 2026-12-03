@@ -20,9 +20,9 @@ const statsOptionalReceiverCatch = "unguarded nodeFSFile must refuse node:fs.Sta
 
 func TestNodeFSStatsOptionalReceiverRequiresGuard(test *testing.T) {
 	test.Parallel()
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", statsOptionalReceiverSource)})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", statsOptionalReceiverSource)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	func() {
@@ -44,12 +44,18 @@ func TestNodeFSStatsOptionalReceiverRequiresGuard(test *testing.T) {
 					callee.AsPropertyAccessExpression().QuestionDotToken != nil {
 					calls++
 					l.locals = map[*ast.Symbol]int{l.symbol(callee.AsPropertyAccessExpression().Expression): 0}
-					value, handled, err := l.nodeFSFile(node)
+					value, handled, nodeFsFileError := l.nodeFSFile(node)
 					var refused *NotYet
 					if !handled ||
-						!errors.As(err, &refused) ||
+						!errors.As(nodeFsFileError, &refused) ||
 						refused.What != "node:fs.StatsBase.isFile through an optional call" {
-						test.Fatalf("%s: handled=%t value=%T err=%v", statsOptionalReceiverCatch, handled, value, err)
+						test.Fatalf(
+							"%s: handled=%t value=%T err=%v",
+							statsOptionalReceiverCatch,
+							handled,
+							value,
+							nodeFsFileError,
+						)
 					}
 				}
 			}
@@ -60,15 +66,15 @@ func TestNodeFSStatsOptionalReceiverRequiresGuard(test *testing.T) {
 			test.Fatalf("want one optional Stats call, got %d", calls)
 		}
 	}()
-	if _, err := Lower(context.Background(), program); err != nil {
-		test.Fatalf("guarded full Lower: %v", err)
+	if _, lowerError := Lower(context.Background(), program); lowerError != nil {
+		test.Fatalf("guarded full Lower: %v", lowerError)
 	}
 }
 
 func TestNodeFSStatsOptionalReceiverFullLower(test *testing.T) {
 	test.Parallel()
-	if _, err := lowerSourceAs(test, statsOptionalReceiverSource, ".ts"); err != nil {
-		test.Fatal(err)
+	if _, lowerSourceAsError := lowerSourceAs(test, statsOptionalReceiverSource, ".ts"); lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 }
 
@@ -102,13 +108,13 @@ func checkEntryReceiverMarkMutant(test *testing.T, lower, direct, catch string) 
 	test.Helper()
 	ctx, cancel := context.WithTimeout(test.Context(), 5*time.Minute)
 	defer cancel()
-	stdout, stderr, err := childguard.Capture(
+	stdout, stderr, captureError := childguard.Capture(
 		ctx,
 		exec.CommandContext(ctx, lower, "-test.run", "^"+direct+"$", "-test.count=1", "-test.v"),
 	)
 	var exited *exec.ExitError
-	if !errors.As(err, &exited) || exited.ExitCode() != 1 || !strings.Contains(string(stdout), catch) {
-		test.Fatalf("mark mutant must fail direct guard test: err=%v stdout=%s stderr=%s", err, stdout, stderr)
+	if !errors.As(captureError, &exited) || exited.ExitCode() != 1 || !strings.Contains(string(stdout), catch) {
+		test.Fatalf("mark mutant must fail direct guard test: err=%v stdout=%s stderr=%s", captureError, stdout, stderr)
 	}
 	test.Logf("mark mutant caught: %s", stdout)
 }

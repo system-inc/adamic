@@ -52,9 +52,9 @@ func TestSameRecordStorageFixedIntersection(test *testing.T) {
 // and the types of its last function's parameters from and to.
 func sameRecordStorageParameters(test *testing.T, source string) (*lowering, *checker.Type, *checker.Type) {
 	test.Helper()
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)

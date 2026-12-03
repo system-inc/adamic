@@ -33,19 +33,19 @@ func TestTypeQueryOfHostMemberIsNoUse(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			if _, err := lowerSource(test, row.source+use); err != nil {
-				test.Fatal(err)
+			if _, lowerSourceError := lowerSource(test, row.source+use); lowerSourceError != nil {
+				test.Fatal(lowerSourceError)
 			}
 		})
 	}
 	// A host binding is declared ambiently in its own module, tsc's performance.ts (profilerModules).
 	test.Run("onProfilerEvent", func(test *testing.T) {
 		test.Parallel()
-		if _, err := lowerModules(
+		if _, lowerModulesError := lowerModules(
 			test,
 			profilerModules("\ttype Held = typeof onProfilerEvent;\n\tconsole.log(name);\n"),
-		); err != nil {
-			test.Fatal(err)
+		); lowerModulesError != nil {
+			test.Fatal(lowerModulesError)
 		}
 	})
 }

@@ -66,7 +66,7 @@ func agreementFixtureWith(
 	test.Helper()
 	dir, _, _, head := commandFixture(test)
 	writeExecutable(test, head, agreementCompiler)
-	divergences, err := json.Marshal(ruledBackendDivergenceList{
+	divergences, encodeError := json.Marshal(ruledBackendDivergenceList{
 		Comment: "Adding a row is a ruling routed to @system_adamic",
 		Divergences: []ruledBackendDivergence{{
 			Fixture:    "corpus/ruled.a",
@@ -77,8 +77,8 @@ func agreementFixtureWith(
 			JavaScript: backendOutcome{Stdout: "backends\n"},
 		}},
 	})
-	if err != nil {
-		test.Fatal(err)
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	files := map[string]string{
 		"oracle/node.mjs": agreementNode,
@@ -91,37 +91,40 @@ func agreementFixtureWith(
 		files[p.path] = p.source
 	}
 	for path, text := range files {
-		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, path)), 0755); err != nil {
-			test.Fatal(err)
+		if createDirectoryError := os.MkdirAll(
+			filepath.Dir(filepath.Join(dir, path)),
+			0755,
+		); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(filepath.Join(dir, path), []byte(text), 0644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(dir, path), []byte(text), 0644); writeError != nil {
+			test.Fatal(writeError)
 		}
-		if _, err := git(dir, "add", path); err != nil {
-			test.Fatal(err)
+		if _, gitError := git(dir, "add", path); gitError != nil {
+			test.Fatal(gitError)
 		}
 	}
-	if _, err := git(dir, "commit", "-qm", "agreement programs"); err != nil {
-		test.Fatal(err)
+	if _, gitError := git(dir, "commit", "-qm", "agreement programs"); gitError != nil {
+		test.Fatal(gitError)
 	}
-	sha, err := git(dir, "rev-parse", "HEAD")
-	if err != nil {
-		test.Fatal(err)
+	sha, gitError := git(dir, "rev-parse", "HEAD")
+	if gitError != nil {
+		test.Fatal(gitError)
 	}
 	listed := corpus{Name: "fixtures", Programs: []program{}}
 	for _, p := range programs {
-		blob, err := git(dir, "rev-parse", "HEAD:"+p.path)
-		if err != nil {
-			test.Fatal(err)
+		blob, gitError := git(dir, "rev-parse", "HEAD:"+p.path)
+		if gitError != nil {
+			test.Fatal(gitError)
 		}
 		listed.Programs = append(listed.Programs, program{Path: p.path, Blob: blob})
 	}
-	data, err := json.Marshal(manifest{SHA: sha, Corpora: []corpus{listed}})
-	if err != nil {
-		test.Fatal(err)
+	data, encodeError := json.Marshal(manifest{SHA: sha, Corpora: []corpus{listed}})
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "manifest.json"), data, 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(filepath.Join(dir, "manifest.json"), data, 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return dir, sha, head
 }
@@ -134,8 +137,8 @@ const openTestTask = "abc1234"
 func agreementCommand(test *testing.T, dir, sha, head string, extra ...string) (observation, agreementReport) {
 	test.Helper()
 	openTasks := filepath.Join(test.TempDir(), "open-tasks")
-	if err := os.WriteFile(openTasks, []byte(openTestTask+"\n"), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(openTasks, []byte(openTestTask+"\n"), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	o := invokeCommand(test, dir, append([]string{
 		"--agreement",
@@ -150,8 +153,8 @@ func agreementCommand(test *testing.T, dir, sha, head string, extra ...string) (
 		"--json",
 	}, extra...)...)
 	var r agreementReport
-	if err := json.Unmarshal([]byte(o.Stdout), &r); err != nil {
-		test.Fatalf("%v: %s %s", err, o.Stdout, o.Stderr)
+	if decodeError := json.Unmarshal([]byte(o.Stdout), &r); decodeError != nil {
+		test.Fatalf("%v: %s %s", decodeError, o.Stdout, o.Stderr)
 	}
 	return o, r
 }
@@ -622,9 +625,9 @@ func heldStopsFile(test *testing.T, stops map[string]string) string {
 			Test:   "cmd/adamic-admission-delta/agreement_test.go: TestAgreementHeldStops",
 		})
 	}
-	data, err := json.Marshal(list)
-	if err != nil {
-		test.Fatal(err)
+	data, encodeError := json.Marshal(list)
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	return string(data)
 }
@@ -640,28 +643,29 @@ func TestHeldStopsRefuseASanitizersReport(test *testing.T) {
 		"AddressSanitizer:DEADLYSIGNAL",
 	} {
 		path := filepath.Join(test.TempDir(), "held-stops.json")
-		if err := os.WriteFile(
+		if writeError := os.WriteFile(
 			path,
 			[]byte(heldStopsFile(test, map[string]string{"corpus/held.a": stderr})),
 			0o600,
-		); err != nil {
-			test.Fatal(err)
+		); writeError != nil {
+			test.Fatal(writeError)
 		}
-		if _, err := readHeldStops(
+		if _, readHeldStopsError := readHeldStops(
 			path,
-		); err == nil || !strings.Contains(err.Error(), "sanitizer's report or a signal") {
-			test.Errorf("a row holding %q: got %v, want it refused", stderr, err)
+		); readHeldStopsError == nil ||
+			!strings.Contains(readHeldStopsError.Error(), "sanitizer's report or a signal") {
+			test.Errorf("a row holding %q: got %v, want it refused", stderr, readHeldStopsError)
 		}
 	}
 	path := filepath.Join(test.TempDir(), "held-stops.json")
-	if err := os.WriteFile(path, []byte(heldStopsFile(
+	if writeError := os.WriteFile(path, []byte(heldStopsFile(
 		test,
 		map[string]string{"corpus/held.a": "adamic: panic: field read failed: x.y is not a string"},
-	)), 0o600); err != nil {
-		test.Fatal(err)
+	)), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if _, err := readHeldStops(path); err != nil {
-		test.Errorf("a hatch's own message: %v, want it read", err)
+	if _, readHeldStopsError := readHeldStops(path); readHeldStopsError != nil {
+		test.Errorf("a hatch's own message: %v, want it read", readHeldStopsError)
 	}
 }
 
@@ -673,16 +677,16 @@ func TestHeldStopsRefuseARowWithoutItsHatch(t *testing.T) {
 	t.Parallel()
 	write := func(stop heldStop) error {
 		stop.Path, stop.Stderr = "corpus/held.a", "adamic: panic: held\n"
-		data, err := json.Marshal(heldStopList{Comment: "Adding a row is a ruling", Stops: []heldStop{stop}})
-		if err != nil {
-			t.Fatal(err)
+		data, encodeError := json.Marshal(heldStopList{Comment: "Adding a row is a ruling", Stops: []heldStop{stop}})
+		if encodeError != nil {
+			t.Fatal(encodeError)
 		}
 		path := filepath.Join(t.TempDir(), "held-stops.json")
-		if err := os.WriteFile(path, data, 0o600); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(path, data, 0o600); writeError != nil {
+			t.Fatal(writeError)
 		}
-		_, err = readHeldStops(path)
-		return err
+		_, readHeldStopsError := readHeldStops(path)
+		return readHeldStopsError
 	}
 	const test = "cmd/adamic-admission-delta/agreement_test.go: TestAgreementHeldStops"
 	for name, stop := range map[string]heldStop{
@@ -700,7 +704,7 @@ func TestHeldStopsRefuseARowWithoutItsHatch(t *testing.T) {
 			Test:  "../agreement_test.go: TestAgreementHeldStops",
 		},
 	} {
-		if err := write(stop); err == nil {
+		if writeError := write(stop); writeError == nil {
 			t.Errorf("a row with %s: read, want it refused", name)
 		}
 	}
@@ -715,8 +719,8 @@ func TestHeldStopsRefuseARowWithoutItsHatch(t *testing.T) {
 			Test:  test,
 		},
 	} {
-		if err := write(stop); err != nil {
-			t.Errorf("a row with %s: %v, want it read", name, err)
+		if writeError := write(stop); writeError != nil {
+			t.Errorf("a row with %s: %v, want it read", name, writeError)
 		}
 	}
 }
@@ -928,24 +932,27 @@ func TestReadOpenTasks(test *testing.T) {
 	dir := test.TempDir()
 	write := func(name, text string) string {
 		path := filepath.Join(dir, name)
-		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(path, []byte(text), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 		return path
 	}
-	open, err := readOpenTasks(write("good", "abc1234\n\n  92cnfpf \nshqn1d0"))
-	if err != nil || !reflect.DeepEqual(open, map[string]bool{"abc1234": true, "92cnfpf": true, "shqn1d0": true}) {
-		test.Fatalf("good list: %v, %v", open, err)
+	open, readOpenTasksError := readOpenTasks(write("good", "abc1234\n\n  92cnfpf \nshqn1d0"))
+	if readOpenTasksError != nil ||
+		!reflect.DeepEqual(open, map[string]bool{"abc1234": true, "92cnfpf": true, "shqn1d0": true}) {
+		test.Fatalf("good list: %v, %v", open, readOpenTasksError)
 	}
-	if open, err := readOpenTasks(write("empty", "")); err != nil || len(open) != 0 {
-		test.Fatalf("empty list: %v, %v, want none open", open, err)
+	if open, readOpenTasksError := readOpenTasks(write("empty", "")); readOpenTasksError != nil || len(open) != 0 {
+		test.Fatalf("empty list: %v, %v, want none open", open, readOpenTasksError)
 	}
 	for _, bad := range []string{"#abc1234\n", "abc\n", "ABC1234\n", "abc1234 def5678\n"} {
-		if _, err := readOpenTasks(write("bad", bad)); err == nil || !strings.Contains(err.Error(), "is no task id") {
-			test.Errorf("%q: %v, want refused as no task id", bad, err)
+		if _, readOpenTasksError := readOpenTasks(
+			write("bad", bad),
+		); readOpenTasksError == nil || !strings.Contains(readOpenTasksError.Error(), "is no task id") {
+			test.Errorf("%q: %v, want refused as no task id", bad, readOpenTasksError)
 		}
 	}
-	if _, err := readOpenTasks(filepath.Join(dir, "missing")); err == nil {
+	if _, readOpenTasksError := readOpenTasks(filepath.Join(dir, "missing")); readOpenTasksError == nil {
 		test.Errorf("a missing list read, want refused")
 	}
 }
@@ -1062,19 +1069,25 @@ func TestAgreementNativeBuildsUnderTheCompileLimit(test *testing.T) {
 // (leak-pass.mutants.md, leak-detection-unchecked): the count check dropped, so a respelled environment runs unchanged.
 func TestLeakDetectionOnRefusesAnEnvironmentItCannotTurn(test *testing.T) {
 	test.Parallel()
-	turned, err := leakDetectionOn([]string{"PATH=/bin", "ASAN_OPTIONS=halt_on_error=1:detect_leaks=0"})
-	if err != nil ||
+	turned, leakDetectionOnError := leakDetectionOn(
+		[]string{"PATH=/bin", "ASAN_OPTIONS=halt_on_error=1:detect_leaks=0"},
+	)
+	if leakDetectionOnError != nil ||
 		len(turned) != 2 ||
 		turned[0] != "PATH=/bin" ||
 		turned[1] != "ASAN_OPTIONS=halt_on_error=1:detect_leaks=1" {
-		test.Fatalf("one variable: got %q, %v; want detect_leaks=1 in the second and nothing else changed", turned, err)
+		test.Fatalf(
+			"one variable: got %q, %v; want detect_leaks=1 in the second and nothing else changed",
+			turned,
+			leakDetectionOnError,
+		)
 	}
 	for _, environment := range [][]string{
 		{"ASAN_OPTIONS=detect_leaks=false"},
 		{"PATH=/bin"},
 		{"ASAN_OPTIONS=detect_leaks=0", "LSAN_OPTIONS=detect_leaks=0"},
 	} {
-		if turned, err := leakDetectionOn(environment); err == nil {
+		if turned, leakDetectionOnError := leakDetectionOn(environment); leakDetectionOnError == nil {
 			test.Errorf(
 				"%q: got %q and no error; want a refusal, since detect_leaks=0 isn't in exactly one variable",
 				environment,

@@ -39,8 +39,8 @@ int main(void) {
 }
 `
 	binary := filepath.Join(test.TempDir(), "harness")
-	if err := Build(harness, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(harness, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	input := strings.Join(values, "\n") + "\n"
 	native := strings.Split(strings.TrimSuffix(runWithInput(test, input, binary), "\n"), "\n")
@@ -54,9 +54,9 @@ int main(void) {
 	if len(native) != len(values)+1 || len(oracle) != len(values) {
 		test.Fatalf("got %d native and %d Node lines for %d values", len(native), len(oracle), len(values))
 	}
-	bound, err := strconv.Atoi(native[0])
-	if err != nil {
-		test.Fatal(err)
+	bound, parseError := strconv.Atoi(native[0])
+	if parseError != nil {
+		test.Fatal(parseError)
 	}
 	longest := 0
 	for index, value := range values {

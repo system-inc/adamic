@@ -75,18 +75,18 @@ func TestBoundNameReach(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, boundNamePrelude+
+			_, lowerSourceAsError := lowerSourceAs(test, boundNamePrelude+
 				probe.writes+
 				"\nconst bound = host.f.bind(otherReceiver); console.log(String(bound(1)));\n", ".ts")
 			if !probe.stops {
-				if err != nil {
-					test.Fatal(err)
+				if lowerSourceAsError != nil {
+					test.Fatal(lowerSourceAsError)
 				}
 				return
 			}
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || notYet.What != boundNameCount {
-				test.Fatalf("want NotYet %q, got %v", boundNameCount, err)
+			if !errors.As(lowerSourceAsError, &notYet) || notYet.What != boundNameCount {
+				test.Fatalf("want NotYet %q, got %v", boundNameCount, lowerSourceAsError)
 			}
 		})
 	}
@@ -94,29 +94,29 @@ func TestBoundNameReach(test *testing.T) {
 
 func TestBoundNameHostMember(test *testing.T) {
 	test.Parallel()
-	_, err := lowerModules(test, map[string]string{
+	_, lowerModulesError := lowerModules(test, map[string]string{
 		"host.d.ts": "export interface Host { f: (x: number) => number; }\n",
 		"main.ts": "import type { Host } from './host.d.ts';\n" +
 			strings.Replace(boundNamePrelude, "const host: { f: Unary }", "const host: Host", 1) +
 			"const bound = host.f.bind(otherReceiver); console.log(String(bound(1)));\n",
 	})
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || notYet.What != boundNameCount {
-		test.Fatalf("want host-member fallback NotYet %q, got %v", boundNameCount, err)
+	if !errors.As(lowerModulesError, &notYet) || notYet.What != boundNameCount {
+		test.Fatalf("want host-member fallback NotYet %q, got %v", boundNameCount, lowerModulesError)
 	}
 }
 
 func TestBoundNameSubclassOverride(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, `class Base { m(x: number, y: number = 0): number { return x + y; } }
+	_, lowerSourceAsError := lowerSourceAs(test, `class Base { m(x: number, y: number = 0): number { return x + y; } }
 class Derived extends Base { override m(x: number, y: number = 1): number { return x + y; } }
 const host: { m(x: number): number } = new Derived();
 const bound = host.m.bind(host);
 console.log(String(bound(1)));
 `, ".ts")
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || notYet.What != boundNameCount {
-		test.Fatalf("want override NotYet %q, got %v", boundNameCount, err)
+	if !errors.As(lowerSourceAsError, &notYet) || notYet.What != boundNameCount {
+		test.Fatalf("want override NotYet %q, got %v", boundNameCount, lowerSourceAsError)
 	}
 }
 
@@ -145,11 +145,11 @@ func TestBoundNameEarlierWriteStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, boundNamePrelude+
+			_, lowerSourceAsError := lowerSourceAs(test, boundNamePrelude+
 				probe.writes+
 				"\nconst bound = host.f.bind(otherReceiver); console.log(String(bound(1)));\n", ".ts")
-			if err == nil || !strings.Contains(err.Error(), probe.words) {
-				test.Fatalf("want %q, got %v", probe.words, err)
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), probe.words) {
+				test.Fatalf("want %q, got %v", probe.words, lowerSourceAsError)
 			}
 		})
 	}
@@ -166,18 +166,18 @@ func TestBoundNameExistingPins(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			source, err := os.ReadFile("../oracle/testdata/bind_extra_parameters/" + name + ".a")
-			if err != nil {
-				test.Fatal(err)
+			source, readError := os.ReadFile("../oracle/testdata/bind_extra_parameters/" + name + ".a")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			_, err = lowerSourceAs(test, string(source), ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, string(source), ".ts")
 			if name == "narrow_type" {
 				var notYet *NotYet
-				if !errors.As(err, &notYet) || notYet.What != boundNameCount {
-					test.Fatalf("b01: want NotYet %q, got %v", boundNameCount, err)
+				if !errors.As(lowerSourceAsError, &notYet) || notYet.What != boundNameCount {
+					test.Fatalf("b01: want NotYet %q, got %v", boundNameCount, lowerSourceAsError)
 				}
-			} else if err != nil {
-				test.Fatal(err)
+			} else if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 		})
 	}
@@ -207,9 +207,9 @@ func TestBoundNameReceiverTypes(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			source := "function put" + probe.parameters + "(receiver: " + probe.receiver + "): void {}\n"
-			program, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
@@ -242,11 +242,11 @@ func TestBoundNameIncompleteWrites(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := load.Load(
+			program, loadError := load.Load(
 				[]string{writeAgreementSource(test, "main.ts", boundNamePrelude+"host.f.bind(otherReceiver);\n")},
 			)
-			if err != nil {
-				test.Fatal(err)
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
@@ -284,7 +284,7 @@ func TestBoundNameIncompleteWrites(test *testing.T) {
 // do not enter the shaped-field table, so an unknown record projection must keep the old count.
 func TestBoundNameRecordTargetKeepsTypeWideFallback(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, `type Unary = (x: number) => number;
+	_, lowerSourceAsError := lowerSourceAs(test, `type Unary = (x: number) => number;
 function two(x: number, y: number = 1): number { return x + y; }
 const host: Record<string, Unary> = { f: two };
 const otherReceiver = {};
@@ -292,8 +292,8 @@ const bound = host.f?.bind(otherReceiver);
 if (bound !== undefined) console.log(String(bound(1)));
 `, ".ts")
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || notYet.What != boundNameCount {
-		test.Fatalf("want record-target NotYet %q, got %v", boundNameCount, err)
+	if !errors.As(lowerSourceAsError, &notYet) || notYet.What != boundNameCount {
+		test.Fatalf("want record-target NotYet %q, got %v", boundNameCount, lowerSourceAsError)
 	}
 }
 
@@ -322,13 +322,17 @@ func TestBoundNameScansImportedModules(test *testing.T) {
 					probe.imports +
 					"const bound = host.f.bind(otherReceiver);\nconsole.log(String(bound(1)));\n",
 			} {
-				if err := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); err != nil {
-					test.Fatal(err)
+				if writeError := os.WriteFile(
+					filepath.Join(directory, name),
+					[]byte(source),
+					0o644,
+				); writeError != nil {
+					test.Fatal(writeError)
 				}
 			}
-			program, err := load.Load([]string{filepath.Join(directory, "main.ts")})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{filepath.Join(directory, "main.ts")})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
@@ -405,9 +409,9 @@ const originalRead = host.read;
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
-			if err == nil || !strings.Contains(err.Error(), probe.words) {
-				test.Fatalf("want %q, got %v", probe.words, err)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), probe.words) {
+				test.Fatalf("want %q, got %v", probe.words, lowerSourceAsError)
 			}
 		})
 	}

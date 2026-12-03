@@ -15,9 +15,9 @@ import (
 func TestJSONValues52PinnedAnySampleReadsRemain(test *testing.T) {
 	test.Parallel()
 	root := repositoryRoot(test)
-	data, err := os.ReadFile(filepath.Join(root, "stage3/adapt/52-json-values/public-any-pinned.json"))
-	if err != nil {
-		test.Fatal(err)
+	data, readError := os.ReadFile(filepath.Join(root, "stage3/adapt/52-json-values/public-any-pinned.json"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var rows []struct {
 		Path     []string `json:"path"`
@@ -25,8 +25,8 @@ func TestJSONValues52PinnedAnySampleReadsRemain(test *testing.T) {
 		Baseline string   `json:"baseline"`
 		Read     string   `json:"read"`
 	}
-	if err := json.Unmarshal(data, &rows); err != nil {
-		test.Fatal(err)
+	if decodeError := json.Unmarshal(data, &rows); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	if len(rows) > 1 {
 		test.Fatal("the reviewed public-any exemption list grew")
@@ -35,9 +35,13 @@ func TestJSONValues52PinnedAnySampleReadsRemain(test *testing.T) {
 	if source == "" {
 		test.Fatal("ADAMIC_TYPESCRIPT_SOURCE must name the pinned upstream git input")
 	}
-	sample, err := pinnedSample(source, typescriptPin(test, root), "tests/cases/compiler/APISample_parseConfig.ts")
-	if err != nil {
-		test.Fatalf("read pinned API sample: %v", err)
+	sample, pinnedSampleError := pinnedSample(
+		source,
+		typescriptPin(test, root),
+		"tests/cases/compiler/APISample_parseConfig.ts",
+	)
+	if pinnedSampleError != nil {
+		test.Fatalf("read pinned API sample: %v", pinnedSampleError)
 	}
 	seen := map[string]bool{}
 	for _, row := range rows {
@@ -88,16 +92,16 @@ func TestJSONValues52PinnedSampleIgnoresAReplaceRef(test *testing.T) {
 			[]string{"-c", "user.name=test", "-c", "user.email=test@adamic.invalid", "-c", "commit.gpgSign=false"},
 			arguments...,
 		)...)
-		output, err := command.CombinedOutput()
-		if err != nil {
-			test.Fatalf("git %s: %v: %s", strings.Join(arguments, " "), err, output)
+		output, combinedOutputError := command.CombinedOutput()
+		if combinedOutputError != nil {
+			test.Fatalf("git %s: %v: %s", strings.Join(arguments, " "), combinedOutputError, output)
 		}
 		return strings.TrimSpace(string(output))
 	}
 	git("init", "-q")
 	write := func(text string) string {
-		if err := os.WriteFile(filepath.Join(source, "sample.ts"), []byte(text), 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(source, "sample.ts"), []byte(text), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 		git("add", "sample.ts")
 		git("commit", "-q", "-m", text)
@@ -112,9 +116,9 @@ func TestJSONValues52PinnedSampleIgnoresAReplaceRef(test *testing.T) {
 			plain,
 		)
 	}
-	sample, err := pinnedSample(source, pin, "sample.ts")
-	if err != nil {
-		test.Fatal(err)
+	sample, pinnedSampleError := pinnedSample(source, pin, "sample.ts")
+	if pinnedSampleError != nil {
+		test.Fatal(pinnedSampleError)
 	}
 	if string(sample) != "pinned\n" {
 		test.Errorf("pinnedSample read %q at the pin, not its own %q", sample, "pinned\n")

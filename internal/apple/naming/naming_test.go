@@ -21,15 +21,15 @@ type fixture struct {
 
 func fixtures(test *testing.T) []fixture {
 	test.Helper()
-	data, err := os.ReadFile("testdata/declarations.json")
-	if err != nil {
-		test.Fatal(err)
+	data, readError := os.ReadFile("testdata/declarations.json")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var result []fixture
 	decoder := json.NewDecoder(strings.NewReader(string(data)))
 	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&result); err != nil {
-		test.Fatal(err)
+	if decodeError := decoder.Decode(&result); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	return result
 }
@@ -47,9 +47,9 @@ func TestDocumentationFixtures(test *testing.T) {
 			if !strings.HasPrefix(f.Source, "https://developer.apple.com/documentation/") {
 				test.Fatal("missing Apple documentation provenance")
 			}
-			got, err := Name(f.Declaration)
-			if err != nil {
-				test.Fatal(err)
+			got, nameError := Name(f.Declaration)
+			if nameError != nil {
+				test.Fatal(nameError)
 			}
 			if got.SwiftName != f.Swift {
 				test.Errorf("Swift got %q want %q (oracle %s)", got.SwiftName, f.Swift, f.Source)
@@ -77,9 +77,9 @@ func TestFixtureBijection(test *testing.T) {
 	for _, f := range fixtures(test) {
 		declarations = append(declarations, f.Declaration)
 	}
-	surface, err := Build(declarations)
-	if err != nil {
-		test.Fatal(err)
+	surface, buildError := Build(declarations)
+	if buildError != nil {
+		test.Fatal(buildError)
 	}
 	if len(surface.Forward) != len(declarations) || len(surface.Reverse) != len(declarations) {
 		test.Fatal("surface is not bijective")
@@ -94,9 +94,9 @@ func TestFixtureBijection(test *testing.T) {
 	for i, j := 0, len(declarations)-1; i < j; i, j = i+1, j-1 {
 		declarations[i], declarations[j] = declarations[j], declarations[i]
 	}
-	reversed, err := Build(declarations)
-	if err != nil || !reflect.DeepEqual(surface, reversed) {
-		test.Fatal("input order changed the surface", err)
+	reversed, buildError := Build(declarations)
+	if buildError != nil || !reflect.DeepEqual(surface, reversed) {
+		test.Fatal("input order changed the surface", buildError)
 	}
 }
 func TestCollisionsAreRejected(test *testing.T) {
@@ -158,18 +158,18 @@ func TestCollisionsAreRejected(test *testing.T) {
 	for name, ds := range cases {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			if _, err := Build(ds); err == nil {
+			if _, buildError := Build(ds); buildError == nil {
 				test.Fatal("collision accepted")
 			}
 			ds[0], ds[1] = ds[1], ds[0]
-			if _, err := Build(ds); err == nil {
+			if _, buildError := Build(ds); buildError == nil {
 				test.Fatal("reversed collision accepted")
 			}
 		})
 	}
 	// A class and its instances are two namespaces, and overloads of different shapes are told apart
 	// by a call's arguments.
-	if _, err := Build([]Declaration{
+	if _, buildError := Build([]Declaration{
 		{Kind: ClassMethod, Name: "reload", Parent: "NSWindow", Framework: "AppKit"},
 		{Kind: InstanceMethod, Name: "reload", Parent: "NSWindow", Framework: "AppKit"},
 		{
@@ -188,18 +188,18 @@ func TestCollisionsAreRejected(test *testing.T) {
 			Parameters: []Parameter{{Name: "count", Type: Type{Spelling: "NSInteger", Nullability: Nonnull}}},
 			SwiftName:  "show(_:)",
 		},
-	}); err != nil {
-		test.Fatal(err)
+	}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	// Identical words in different frameworks and different owning types are safe.
-	_, err := Build([]Declaration{
+	_, buildError := Build([]Declaration{
 		{Kind: Class, Name: "NSView", Framework: "AppKit"},
 		{Kind: Class, Name: "UIView", Framework: "UIKit"},
 		{Kind: Property, Name: "title", Parent: "NSWindow", Framework: "AppKit"},
 		{Kind: Property, Name: "title", Parent: "NSMenu", Framework: "AppKit"},
 	})
-	if err != nil {
-		test.Fatal(err)
+	if buildError != nil {
+		test.Fatal(buildError)
 	}
 }
 func TestArgumentLayout(test *testing.T) {
@@ -211,9 +211,9 @@ func TestArgumentLayout(test *testing.T) {
 			d.Name != "dismissViewControllerAnimated:completion:" {
 			continue
 		}
-		out, err := Name(d)
-		if err != nil {
-			test.Fatal(err)
+		out, nameError := Name(d)
+		if nameError != nil {
+			test.Fatal(nameError)
 		}
 		var positional []int
 		var options []string
@@ -255,9 +255,9 @@ func TestArgumentLayout(test *testing.T) {
 		},
 		Result: Type{Spelling: "instancetype", Nullability: Nonnull},
 	}
-	out, err := Name(constructor)
-	if err != nil {
-		test.Fatal(err)
+	out, nameError := Name(constructor)
+	if nameError != nil {
+		test.Fatal(nameError)
 	}
 	if out.Name != "constructor" ||
 		out.SwiftName != "NSWindow.init(contentRect:styleMask:backing:defer:)" ||
@@ -281,9 +281,9 @@ func TestArgumentLayout(test *testing.T) {
 			{Name: "options", Type: Type{Spelling: "NSUInteger"}},
 		},
 	}
-	out, err = Name(explicit)
-	if err != nil {
-		test.Fatal(err)
+	out, nameError = Name(explicit)
+	if nameError != nil {
+		test.Fatal(nameError)
 	}
 	if out.Name != "consume" ||
 		out.Arguments.Positional[0].Name != "url" ||
@@ -320,9 +320,9 @@ func TestTypeMapping(test *testing.T) {
 			"readonly ('Titled' | 'Closable')[]",
 		},
 	} {
-		got, err := MapType(tt.input)
-		if err != nil || got != tt.want {
-			test.Errorf("%#v = %q, %v want %q", tt.input, got, err, tt.want)
+		got, mapTypeError := MapType(tt.input)
+		if mapTypeError != nil || got != tt.want {
+			test.Errorf("%#v = %q, %v want %q", tt.input, got, mapTypeError, tt.want)
 		}
 	}
 	for _, bad := range []Type{
@@ -333,7 +333,7 @@ func TestTypeMapping(test *testing.T) {
 		{Spelling: "BOOL", Nullability: "maybe"},
 		{Spelling: "Mask", OptionCases: []string{"URL", "Url"}},
 	} {
-		if _, err := MapType(bad); err == nil {
+		if _, mapTypeError := MapType(bad); mapTypeError == nil {
 			test.Errorf("unsupported type accepted %#v", bad)
 		}
 	}
@@ -389,9 +389,9 @@ func TestErrorsAndMetadata(test *testing.T) {
 		Setter:    "setHidden:",
 		Result:    Type{Spelling: "BOOL"},
 	}
-	out, err := Name(good)
-	if err != nil || out.Name != "isHidden" || out.Getter != "isHidden" || out.Setter != "setHidden:" {
-		test.Fatal(out, err)
+	out, nameError := Name(good)
+	if nameError != nil || out.Name != "isHidden" || out.Getter != "isHidden" || out.Setter != "setHidden:" {
+		test.Fatal(out, nameError)
 	}
 	refined := Declaration{
 		Kind:            InstanceMethod,
@@ -400,9 +400,12 @@ func TestErrorsAndMetadata(test *testing.T) {
 		Framework:       "AppKit",
 		RefinedForSwift: true,
 	}
-	out, err = Name(refined)
-	if err != nil || !out.RefinedForSwift || out.SwiftName != "NSWindow.__readValue()" || out.Name != "readValue" {
-		test.Fatal(out, err)
+	out, nameError = Name(refined)
+	if nameError != nil ||
+		!out.RefinedForSwift ||
+		out.SwiftName != "NSWindow.__readValue()" ||
+		out.Name != "readValue" {
+		test.Fatal(out, nameError)
 	}
 	for _, bad := range []Declaration{
 		{Kind: EnumConstant, Name: "NSStatusUnknown", Parent: "NSStatus", Framework: "Foundation", SwiftName: "_"},
@@ -434,7 +437,7 @@ func TestErrorsAndMetadata(test *testing.T) {
 		},
 		{Kind: Property, Name: "title", Framework: "AppKit"},
 	} {
-		if _, err := Name(bad); err == nil {
+		if _, nameError := Name(bad); nameError == nil {
 			test.Errorf("bad declaration accepted %#v", bad)
 		}
 	}
@@ -506,9 +509,9 @@ func TestPortSafeguards(test *testing.T) {
 		test.Fatal("underscore prefix", got)
 	}
 	d := Declaration{Kind: Category, Name: "Drawing", Parent: "NSView", Framework: "AppKit"}
-	out, err := Name(d)
-	if err != nil || out.Name != "Drawing" || out.Module != "apple/appkit/view" {
-		test.Fatal(out, err)
+	out, nameError := Name(d)
+	if nameError != nil || out.Name != "Drawing" || out.Module != "apple/appkit/view" {
+		test.Fatal(out, nameError)
 	}
 	d = Declaration{
 		Kind:             InstanceMethod,
@@ -517,7 +520,7 @@ func TestPortSafeguards(test *testing.T) {
 		Framework:        "AppKit",
 		AccessorProperty: "title",
 	}
-	if _, err := Build([]Declaration{d}); err == nil {
+	if _, buildError := Build([]Declaration{d}); buildError == nil {
 		test.Fatal("raw accessor emitted as independent member")
 	}
 	d = Declaration{
@@ -537,14 +540,14 @@ func TestPortSafeguards(test *testing.T) {
 			{Type: Type{Spelling: "CGFloat"}},
 		},
 	}
-	out, err = Name(d)
-	if err != nil || out.SwiftName != "UIColor.init(red:green:blue:alpha:)" || !out.Arguments.Constructor {
-		test.Fatal(out, err)
+	out, nameError = Name(d)
+	if nameError != nil || out.SwiftName != "UIColor.init(red:green:blue:alpha:)" || !out.Arguments.Constructor {
+		test.Fatal(out, nameError)
 	}
 	d = Declaration{Kind: Class, Name: "NSGeometry", Framework: "AppKit", SwiftName: "NSWindow.Geometry"}
-	out, err = Name(d)
-	if err != nil || out.Module != "apple/appkit/window" || out.Name != "Geometry" {
-		test.Fatal(out, err)
+	out, nameError = Name(d)
+	if nameError != nil || out.Module != "apple/appkit/window" || out.Name != "Geometry" {
+		test.Fatal(out, nameError)
 	}
 }
 
@@ -564,15 +567,15 @@ func TestGlobalNameBijection(test *testing.T) {
 	var declarations []Declaration
 	for original, want := range pairs {
 		d := Declaration{Kind: Class, Name: original, Framework: "Foundation"}
-		o, err := Name(d)
-		if err != nil || o.Name != want || !strings.HasSuffix(o.Module, "/"+kebab(want)) {
-			test.Fatalf("%s: %#v %v", original, o, err)
+		o, nameError := Name(d)
+		if nameError != nil || o.Name != want || !strings.HasSuffix(o.Module, "/"+kebab(want)) {
+			test.Fatalf("%s: %#v %v", original, o, nameError)
 		}
 		declarations = append(declarations, d)
 	}
-	surface, err := Build(declarations)
-	if err != nil || len(surface.Reverse) != len(pairs) {
-		test.Fatal("global surface is not bijective", err)
+	surface, buildError := Build(declarations)
+	if buildError != nil || len(surface.Reverse) != len(pairs) {
+		test.Fatal("global surface is not bijective", buildError)
 	}
 	for _, d := range declarations {
 		o := surface.Forward[Identity(d)]
@@ -580,19 +583,19 @@ func TestGlobalNameBijection(test *testing.T) {
 			test.Fatal("global reverse lookup lost", d)
 		}
 	}
-	if _, err := Build([]Declaration{
+	if _, buildError := Build([]Declaration{
 		{Kind: Class, Name: "NSError", Framework: "Foundation"},
 		{Kind: Class, Name: "FoundationError", Framework: "Foundation"},
-	}); err == nil {
+	}); buildError == nil {
 		test.Fatal("prefixed global collision accepted")
 	}
-	data, err := os.ReadFile("testdata/es2024-globals.json")
-	if err != nil {
-		test.Fatal(err)
+	data, readError := os.ReadFile("testdata/es2024-globals.json")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var globals []string
-	if err := json.Unmarshal(data, &globals); err != nil {
-		test.Fatal(err)
+	if decodeError := json.Unmarshal(data, &globals); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	if len(globals) != 194 {
 		test.Fatal("global audit incomplete")
@@ -602,9 +605,11 @@ func TestGlobalNameBijection(test *testing.T) {
 			test.Errorf("unreserved global %s: %s", global, got)
 		}
 	}
-	got, err := MapType(Type{Spelling: "NSError *", Object: true, Nullability: Nonnull, Framework: "Foundation"})
-	if err != nil || got != "FoundationError" {
-		test.Fatal(got, err)
+	got, mapTypeError := MapType(
+		Type{Spelling: "NSError *", Object: true, Nullability: Nonnull, Framework: "Foundation"},
+	)
+	if mapTypeError != nil || got != "FoundationError" {
+		test.Fatal(got, mapTypeError)
 	}
 }
 
@@ -623,9 +628,9 @@ func TestES2024GlobalAudit(test *testing.T) {
 			return
 		}
 		seen[name] = true
-		source, err := os.ReadFile(filepath.Join(libraries, "lib."+name+".d.ts"))
-		if err != nil {
-			test.Fatal(err)
+		source, readError := os.ReadFile(filepath.Join(libraries, "lib."+name+".d.ts"))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		for _, match := range reference.FindAllSubmatch(source, -1) {
 			visit(string(match[1]))
@@ -640,13 +645,13 @@ func TestES2024GlobalAudit(test *testing.T) {
 		actual = append(actual, name)
 	}
 	sort.Strings(actual)
-	source, err := os.ReadFile("testdata/es2024-globals.json")
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile("testdata/es2024-globals.json")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var expected []string
-	if err := json.Unmarshal(source, &expected); err != nil {
-		test.Fatal(err)
+	if decodeError := json.Unmarshal(source, &expected); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	if !reflect.DeepEqual(actual, expected) {
 		test.Fatalf("pinned ECMAScript globals changed: got %v want %v", actual, expected)

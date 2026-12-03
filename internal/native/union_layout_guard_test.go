@@ -326,18 +326,18 @@ func TestConvertedUnionCallersAreListed(test *testing.T) {
 // unionLayoutFunctions is every function with a body the emitter's source declares, with its file.
 func unionLayoutFunctions(test *testing.T, fileSet *token.FileSet) []unionLayoutFunction {
 	test.Helper()
-	paths, err := filepath.Glob("*.go")
-	if err != nil {
-		test.Fatal(err)
+	paths, globError := filepath.Glob("*.go")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	var functions []unionLayoutFunction
 	for _, path := range paths {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(fileSet, path, nil, 0)
-		if err != nil {
-			test.Fatal(err)
+		file, parseFileError := parser.ParseFile(fileSet, path, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		for _, declaration := range file.Decls {
 			function, isFunction := declaration.(*ast.FuncDecl)
@@ -391,9 +391,9 @@ func unionLayoutFunctionSites(
 		switch node := node.(type) {
 		case *ast.BasicLit:
 			if node.Kind == token.STRING {
-				text, err := strconv.Unquote(node.Value)
-				if err != nil {
-					test.Fatalf("%s: %v", fileSet.Position(node.Pos()), err)
+				text, unquoteError := strconv.Unquote(node.Value)
+				if unquoteError != nil {
+					test.Fatalf("%s: %v", fileSet.Position(node.Pos()), unquoteError)
 				}
 				literals = append(
 					literals,

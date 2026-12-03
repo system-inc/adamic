@@ -88,7 +88,9 @@ func (l *lowering) iteratorReturnResultRoots(symbol *ast.Symbol) bool {
 				continue
 			}
 			owner := declaration.Parent
-			if owner == nil || owner.Kind != ast.KindInterfaceDeclaration || owner.Name().Text() != "IteratorReturnResult" {
+			if owner == nil ||
+				owner.Kind != ast.KindInterfaceDeclaration ||
+				owner.Name().Text() != "IteratorReturnResult" {
 				return false
 			}
 		}
@@ -119,16 +121,28 @@ func (l *lowering) librarySymbol(symbol *ast.Symbol) bool {
 
 func (l *lowering) prototypeRead(node *ast.Node, name string) error {
 	if name == "isPrototypeOf" {
-		return &Refused{Where: l.program.Where(node), What: "isPrototypeOf", Fix: "Adamic has no observable prototype chain; use instanceof for class identity or an explicit discriminant"}
+		return &Refused{
+			Where: l.program.Where(node),
+			What:  "isPrototypeOf",
+			Fix:   "Adamic has no observable prototype chain; use instanceof for class identity or an explicit discriminant",
+		}
 	}
-	return &Refused{Where: l.program.Where(node), What: "inherited library member " + name + " read as an own field", Fix: "prototype members are not stored in an object's shape; call the method on its receiver, or wrap that call in an arrow (unbound-method)"}
+	return &Refused{
+		Where: l.program.Where(node),
+		What:  "inherited library member " + name + " read as an own field",
+		Fix:   "prototype members are not stored in an object's shape; call the method on its receiver, or wrap that call in an arrow (unbound-method)",
+	}
 }
 
 func (l *lowering) objectPrototypeCall(node, receiver *ast.Node, name string) (ir.Expression, bool, error) {
 	return l.objectPrototypeCallArguments(node, receiver, name, node.AsCallExpression().Arguments.Nodes)
 }
 
-func (l *lowering) objectPrototypeCallArguments(node, receiver *ast.Node, name string, written []*ast.Node) (ir.Expression, bool, error) {
+func (l *lowering) objectPrototypeCallArguments(
+	node, receiver *ast.Node,
+	name string,
+	written []*ast.Node,
+) (ir.Expression, bool, error) {
 	callee := ast.SkipParentheses(node.AsCallExpression().Expression)
 	if !l.libraryMember(callee) {
 		return nil, false, nil
@@ -139,18 +153,32 @@ func (l *lowering) objectPrototypeCallArguments(node, receiver *ast.Node, name s
 		return nil, false, nil
 	}
 	if name == "isPrototypeOf" {
-		return nil, true, &Refused{Where: l.program.Where(node), What: "isPrototypeOf", Fix: "Adamic has no observable prototype chain; use instanceof for class identity or an explicit discriminant"}
+		return nil, true, &Refused{
+			Where: l.program.Where(node),
+			What:  "isPrototypeOf",
+			Fix:   "Adamic has no observable prototype chain; use instanceof for class identity or an explicit discriminant",
+		}
 	}
 	if name != "valueOf" && l.isLibraryType(l.checker.GetTypeAtLocation(receiver), errorClasses...) {
 		if name == "hasOwnProperty" && callee.Kind == ast.KindPropertyAccessExpression &&
 			ast.SkipParentheses(callee.AsPropertyAccessExpression().Expression) == ast.SkipParentheses(receiver) &&
 			l.prototypeHazardWithErrorTable(receiver, name, true) == "" {
-			value, handled, err := l.hasOwnPropertyArguments(node, receiver, written)
-			if own, ok := value.(ir.HasOwn); handled && err == nil && ok && own.Object.Type() == ir.Object {
-				return ir.ObjectCall{Method: "hasOwnErrorView", Arguments: []ir.Expression{own.Object, own.Key}, Returns: ir.Boolean}, true, nil
+			value, handled, hasOwnPropertyArgumentsError := l.hasOwnPropertyArguments(node, receiver, written)
+			if own, ok := value.(ir.HasOwn); handled &&
+				hasOwnPropertyArgumentsError == nil &&
+				ok &&
+				own.Object.Type() == ir.Object {
+				return ir.ObjectCall{
+					Method:    "hasOwnErrorView",
+					Arguments: []ir.Expression{own.Object, own.Key},
+					Returns:   ir.Boolean,
+				}, true, nil
 			}
 		}
-		return nil, true, l.notYet(node, name+" on Error (its prototype and non-enumerable own descriptors differ from plain objects)")
+		return nil, true, l.notYet(
+			node,
+			name+" on Error (its prototype and non-enumerable own descriptors differ from plain objects)",
+		)
 	}
 	if name == "toString" || name == "toLocaleString" {
 		// valueOf answers the object itself on every library object with a prototype, an iterator and an Error
@@ -170,7 +198,11 @@ func (l *lowering) objectPrototypeCallArguments(node, receiver *ast.Node, name s
 	// method called through .call reaches the groups object as this and answers, so only a direct call is
 	// tested. Each arm below that answers an object makes its answer in regexpGroupsMissingMethod.
 	missing := false
-	if access := ast.SkipParentheses(node.AsCallExpression().Expression); access.Kind == ast.KindPropertyAccessExpression && access.AsPropertyAccessExpression().Expression == receiver && l.regexpGroupsAdmitted(receiver) {
+	if access := ast.SkipParentheses(
+		node.AsCallExpression().Expression,
+	); access.Kind == ast.KindPropertyAccessExpression &&
+		access.AsPropertyAccessExpression().Expression == receiver &&
+		l.regexpGroupsAdmitted(receiver) {
 		if of != ir.Object {
 			return nil, true, l.notYet(node, name+" on "+regexpGroupsAnswer+" held as "+typeName(of))
 		}
@@ -185,15 +217,23 @@ func (l *lowering) objectPrototypeCallArguments(node, receiver *ast.Node, name s
 		return nil, false, nil
 	} // Number's radix overload.
 	if name == "toLocaleString" && of == ir.Number {
-		return nil, true, &Refused{Where: l.program.Where(node), What: name + " on a number", Fix: "JavaScript uses locale-sensitive number formatting; use toString for deterministic formatting"}
+		return nil, true, &Refused{
+			Where: l.program.Where(node),
+			What:  name + " on a number",
+			Fix:   "JavaScript uses locale-sensitive number formatting; use toString for deterministic formatting",
+		}
 	}
 	if name == "toLocaleString" && of == ir.Array {
-		element, err := l.elementType(receiver)
-		if err != nil {
-			return nil, true, err
+		element, elementTypeError := l.elementType(receiver)
+		if elementTypeError != nil {
+			return nil, true, elementTypeError
 		}
 		if element != ir.String && element != ir.Boolean {
-			return nil, true, &Refused{Where: l.program.Where(node), What: name + " on this array", Fix: "JavaScript formats each element with its own toLocaleString, which may be locale-sensitive or user-defined; use toString for deterministic formatting"}
+			return nil, true, &Refused{
+				Where: l.program.Where(node),
+				What:  name + " on this array",
+				Fix:   "JavaScript formats each element with its own toLocaleString, which may be locale-sensitive or user-defined; use toString for deterministic formatting",
+			}
 		}
 	}
 	if name == "hasOwnProperty" || name == "propertyIsEnumerable" {
@@ -204,19 +244,28 @@ func (l *lowering) objectPrototypeCallArguments(node, receiver *ast.Node, name s
 			return l.nonObjectOwnPropertyArguments(node, receiver, name, of, written)
 		}
 		if checker.IsTupleType(l.checker.GetTypeAtLocation(receiver)) {
-			return nil, true, l.notYet(node, name+" on a tuple (its representation includes absent optional slots and no length descriptor)")
+			return nil, true, l.notYet(
+				node,
+				name+" on a tuple (its representation includes absent optional slots and no length descriptor)",
+			)
 		}
 		// Every own field of a plain object or a class instance is enumerable. Methods are on its
 		// prototype, absent from its shape, and defineProperty is refused.
-		lowered, handled, err := l.hasOwnPropertyArguments(node, receiver, written)
-		if !missing || !handled || err != nil {
-			return lowered, handled, err
+		lowered, handled, hasOwnPropertyArgumentsError := l.hasOwnPropertyArguments(node, receiver, written)
+		if !missing || !handled || hasOwnPropertyArgumentsError != nil {
+			return lowered, handled, hasOwnPropertyArgumentsError
 		}
 		owned, isOwned := lowered.(ir.HasOwn)
 		if !isOwned {
-			return nil, true, l.notYet(node, name+" on "+regexpGroupsAnswer+" lowered other than as an own-property test")
+			return nil, true, l.notYet(
+				node,
+				name+" on "+regexpGroupsAnswer+" lowered other than as an own-property test",
+			)
 		}
-		return l.regexpGroupsMissingMethod(node, name, []ir.Expression{owned.Object, owned.Key}, func(reads []ir.Expression) ir.Expression {
+		return l.regexpGroupsMissingMethod(node, name, []ir.Expression{
+			owned.Object,
+			owned.Key,
+		}, func(reads []ir.Expression) ir.Expression {
 			return ir.HasOwn{Object: reads[0], Key: reads[1]}
 		})
 	}
@@ -228,27 +277,41 @@ func (l *lowering) objectPrototypeCallArguments(node, receiver *ast.Node, name s
 	}
 	if name == "toLocaleString" {
 		toString := l.checker.GetPropertyOfType(l.checker.GetTypeAtLocation(receiver), "toString")
-		if toString == nil || len(toString.Declarations) == 0 || !load.IsLibrary(ast.GetSourceFileOfNode(toString.Declarations[0])) {
+		if toString == nil ||
+			len(toString.Declarations) == 0 ||
+			!load.IsLibrary(ast.GetSourceFileOfNode(toString.Declarations[0])) {
 			return nil, true, l.notYet(node, "toLocaleString delegating to a user-defined toString")
 		}
 	}
-	value, err := l.expression(receiver)
-	if err != nil {
-		return nil, true, err
+	value, expressionError := l.expression(receiver)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	if name == "valueOf" {
 		if result, _ := l.representation(l.checker.GetTypeAtLocation(node)); result == ir.Union && of == ir.Object {
 			if missing {
-				return l.regexpGroupsMissingMethod(node, name, []ir.Expression{value}, func(reads []ir.Expression) ir.Expression { return fit(reads[0], result) })
+				return l.regexpGroupsMissingMethod(
+					node,
+					name,
+					[]ir.Expression{value},
+					func(reads []ir.Expression) ir.Expression { return fit(reads[0], result) },
+				)
 			}
 			return fit(value, result), true, nil
 		} else if result != of {
-			return nil, true, l.notYet(node, "valueOf whose library result type erases the "+typeName(of)+" representation to Object (keeping or returning that result needs a tagged object view)")
+			return nil, true, l.notYet(node, "valueOf whose library result type erases the "+
+				typeName(of)+
+				" representation to Object (keeping or returning that result needs a tagged object view)")
 		}
 		switch of {
 		case ir.Number, ir.Boolean, ir.String, ir.Object, ir.Array, ir.Map, ir.Closure:
 			if missing {
-				return l.regexpGroupsMissingMethod(node, name, []ir.Expression{value}, func(reads []ir.Expression) ir.Expression { return reads[0] })
+				return l.regexpGroupsMissingMethod(
+					node,
+					name,
+					[]ir.Expression{value},
+					func(reads []ir.Expression) ir.Expression { return reads[0] },
+				)
 			}
 			return value, true, nil
 		}
@@ -276,7 +339,12 @@ func (l *lowering) objectPrototypeCallArguments(node, receiver *ast.Node, name s
 			answer = func(object ir.Expression) ir.Expression { return ir.ObjectTag{Value: object} }
 		}
 		if missing {
-			return l.regexpGroupsMissingMethod(node, name, []ir.Expression{value}, func(reads []ir.Expression) ir.Expression { return answer(reads[0]) })
+			return l.regexpGroupsMissingMethod(
+				node,
+				name,
+				[]ir.Expression{value},
+				func(reads []ir.Expression) ir.Expression { return answer(reads[0]) },
+			)
 		}
 		if _, constant := answer(value).(ir.StringConstant); !constant {
 			return answer(value), true, nil
@@ -291,7 +359,10 @@ func (l *lowering) objectPrototypeCallArguments(node, receiver *ast.Node, name s
 			return ir.ObjectTag{Value: value}, true, nil
 		}
 	}
-	return nil, true, l.notYet(node, name+" on a "+typeName(of)+" (function source text and mixed value dispatch are not represented)")
+	return nil, true, l.notYet(
+		node,
+		name+" on a "+typeName(of)+" (function source text and mixed value dispatch are not represented)",
+	)
 }
 
 // regexpGroupsAnswer is libraryObjectOwnAnswer's name for a RegExp match's groups, the one receiver here with no
@@ -407,7 +478,9 @@ func (l *lowering) memberOwnAnswer(member *checker.Type) string {
 	if symbol == nil || len(symbol.Declarations) == 0 {
 		return ""
 	}
-	if file := ast.GetSourceFileOfNode(symbol.Declarations[0]); !file.IsDeclarationFile && !load.IsLibrary(file) && !load.IsApple(file) {
+	if file := ast.GetSourceFileOfNode(
+		symbol.Declarations[0],
+	); !file.IsDeclarationFile && !load.IsLibrary(file) && !load.IsApple(file) {
 		return ""
 	}
 	declaration := symbol.Declarations[0]
@@ -445,15 +518,18 @@ func (l *lowering) programOwnAnswerValues() ([]ownAnswerValue, bool) {
 	if l.ownAnswerValuesKnown {
 		return l.ownAnswerValues, true
 	}
-	modules, err := l.moduleOrder(l.program.Files()[0])
-	if err != nil {
+	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	if moduleOrderError != nil {
 		return nil, false
 	}
 	l.ownAnswerValuesKnown = true
 	seen := map[*checker.Type]bool{}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
-		if node.Kind == ast.KindCallExpression || node.Kind == ast.KindNewExpression || node.Kind == ast.KindPropertyAccessExpression || node.Kind == ast.KindElementAccessExpression {
+		if node.Kind == ast.KindCallExpression ||
+			node.Kind == ast.KindNewExpression ||
+			node.Kind == ast.KindPropertyAccessExpression ||
+			node.Kind == ast.KindElementAccessExpression {
 			shape := l.checker.GetTypeAtLocation(node)
 			if !seen[shape] {
 				seen[shape] = true
@@ -479,10 +555,18 @@ func (l *lowering) programOwnAnswerValues() ([]ownAnswerValue, bool) {
 // values (#eksbz4c's head G). The test is of the value at run time, never the type (ir.IsRegExpGroups), and the
 // TypeError is thrown as global.gc's is (library_node_globals.go), its text computed here, never the JavaScript
 // backend's own, which would name the code it emitted. A callee whose text isn't spelled here stops.
-func (l *lowering) regexpGroupsMissingMethod(node *ast.Node, name string, values []ir.Expression, answer func(reads []ir.Expression) ir.Expression) (ir.Expression, bool, error) {
+func (l *lowering) regexpGroupsMissingMethod(
+	node *ast.Node,
+	name string,
+	values []ir.Expression,
+	answer func(reads []ir.Expression) ir.Expression,
+) (ir.Expression, bool, error) {
 	text, spelled := calleeSourceText(ast.SkipParentheses(node.AsCallExpression().Expression))
 	if !spelled {
-		return nil, true, l.notYet(node, name+" on "+regexpGroupsAnswer+" through a callee whose text Node's TypeError names isn't spelled")
+		return nil, true, l.notYet(
+			node,
+			name+" on "+regexpGroupsAnswer+" through a callee whose text Node's TypeError names isn't spelled",
+		)
 	}
 	index := len(l.result.Functions)
 	function := ir.Function{Name: "regexp_groups_missing_method"}
@@ -495,7 +579,10 @@ func (l *lowering) regexpGroupsMissingMethod(node *ast.Node, name string, values
 	}
 	result := answer(reads)
 	function.Returns = result.Type()
-	failure := ir.MakeError{Message: ir.StringConstant{Index: l.constant(text + " is not a function")}, Name: ir.StringConstant{Index: l.constant("TypeError")}}
+	failure := ir.MakeError{
+		Message: ir.StringConstant{Index: l.constant(text + " is not a function")},
+		Name:    ir.StringConstant{Index: l.constant("TypeError")},
+	}
 	function.Body = []ir.Statement{
 		ir.If{Condition: ir.IsRegExpGroups{Value: reads[0]}, Then: []ir.Statement{ir.Throw{Value: failure}}},
 		ir.Return{Value: result},
@@ -560,7 +647,8 @@ func calleeSourceText(node *ast.Node) (string, bool) {
 		key := ast.SkipParentheses(access.ArgumentExpression)
 		object, spelled := calleeSourceText(access.Expression)
 		switch {
-		case (key.Kind == ast.KindStringLiteral || key.Kind == ast.KindNoSubstitutionTemplateLiteral) && dottedPropertyName(key.Text()):
+		case (key.Kind == ast.KindStringLiteral || key.Kind == ast.KindNoSubstitutionTemplateLiteral) &&
+			dottedPropertyName(key.Text()):
 			return object + "." + key.Text(), spelled
 		case key.Kind == ast.KindNumericLiteral && arrayIndexText(key.Text()):
 			return object + "[" + key.Text() + "]", spelled
@@ -575,7 +663,8 @@ func calleeSourceText(node *ast.Node) (string, bool) {
 func dottedPropertyName(text string) bool {
 	for index, character := range text {
 		switch {
-		case character >= 'a' && character <= 'z', character >= 'A' && character <= 'Z', character == '_', character == '$':
+		case character >= 'a' &&
+			character <= 'z', character >= 'A' && character <= 'Z', character == '_', character == '$':
 		case character >= '0' && character <= '9' && index > 0:
 		default:
 			return false
@@ -605,8 +694,8 @@ func (l *lowering) prototypeHazard(receiver *ast.Node, name string) string {
 
 func (l *lowering) prototypeHazardWithErrorTable(receiver *ast.Node, name string, errorTable bool) string {
 	view := l.concrete(l.checker.GetTypeAtLocation(receiver))
-	modules, err := l.moduleOrder(l.program.Files()[0])
-	if err != nil {
+	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	if moduleOrderError != nil {
 		return "the program's runtime shapes are not known"
 	}
 	if !errorTable && name != "valueOf" && l.errorMayHide(receiver) {
@@ -621,7 +710,9 @@ func (l *lowering) prototypeHazardWithErrorTable(receiver *ast.Node, name string
 	// or Set iterator, stops no view: its tag is read from the value (libraryTagAtRunTime, #eksbz4c head T). A
 	// receiver libraryObjectOwnAnswer names itself has its own stop, a match's groups their own road, and a const made
 	// from a plain literal holds nothing else.
-	if (name == "toString" || name == "toLocaleString") && l.libraryObjectOwnAnswer(receiver) == "" && !l.exactPlainObject(receiver) {
+	if (name == "toString" || name == "toLocaleString") &&
+		l.libraryObjectOwnAnswer(receiver) == "" &&
+		!l.exactPlainObject(receiver) {
 		values, known := l.programOwnAnswerValues()
 		if !known {
 			return "the program's runtime shapes are not known"
@@ -638,7 +729,17 @@ func (l *lowering) prototypeHazardWithErrorTable(receiver *ast.Node, name string
 		if reason != "" {
 			return true
 		}
-		if node.Kind == ast.KindObjectLiteralExpression || node.Kind == ast.KindRegularExpressionLiteral || (node.Kind == ast.KindCallExpression && l.isLibraryType(l.checker.GetTypeAtLocation(node), "RegExp", "RegExpStringIterator")) || node.Kind == ast.KindNewExpression || node.Kind == ast.KindArrayLiteralExpression || node.Kind == ast.KindArrowFunction || node.Kind == ast.KindNumericLiteral || node.Kind == ast.KindStringLiteral || node.Kind == ast.KindTrueKeyword || node.Kind == ast.KindFalseKeyword {
+		if node.Kind == ast.KindObjectLiteralExpression ||
+			node.Kind == ast.KindRegularExpressionLiteral ||
+			(node.Kind == ast.KindCallExpression &&
+				l.isLibraryType(l.checker.GetTypeAtLocation(node), "RegExp", "RegExpStringIterator")) ||
+			node.Kind == ast.KindNewExpression ||
+			node.Kind == ast.KindArrayLiteralExpression ||
+			node.Kind == ast.KindArrowFunction ||
+			node.Kind == ast.KindNumericLiteral ||
+			node.Kind == ast.KindStringLiteral ||
+			node.Kind == ast.KindTrueKeyword ||
+			node.Kind == ast.KindFalseKeyword {
 			shape := l.checker.GetTypeAtLocation(node)
 			// An object literal's own type is fresh, and the relation judges a fresh type for excess properties,
 			// so { message: "x", hasOwnProperty: f } wouldn't relate to { message: string } and the walk would
@@ -649,16 +750,22 @@ func (l *lowering) prototypeHazardWithErrorTable(receiver *ast.Node, name string
 				related = l.checker.GetWidenedType(regularTypeOfObjectLiteral(l.checker, shape))
 			}
 			if l.checker.IsTypeAssignableTo(related, view) {
-				// A matchAll iterator's toString and toLocaleString are Object.prototype's, which answer its own tag, read
-				// from the value at run time (libraryTagAtRunTime, #eksbz4c head T), so only its other names stop here.
-				tagRead := (name == "toString" || name == "toLocaleString") && l.isLibraryType(shape, "RegExpStringIterator")
-				if l.isLibraryType(shape, "RegExp", "RegExpStringIterator") && !l.exactPlainObject(receiver) && !tagRead {
+				// A matchAll iterator's toString and toLocaleString are Object.prototype's, which answer its own tag,
+				// read from the value at run time (libraryTagAtRunTime, #eksbz4c head T), so only its other names stop
+				// here.
+				tagRead := (name == "toString" || name == "toLocaleString") &&
+					l.isLibraryType(shape, "RegExpStringIterator")
+				if l.isLibraryType(shape, "RegExp", "RegExpStringIterator") &&
+					!l.exactPlainObject(receiver) &&
+					!tagRead {
 					// Regex objects have intrinsic prototype behavior and metadata slots. A structural
 					// view cannot make those plain-object methods or own-property descriptors.
 					reason = "a RegExp or its iterator may be hidden by the view"
 					return true
 				}
-				if representation, known := l.representation(shape); known && representation != ir.Object && !l.exactPlainObject(receiver) {
+				if representation, known := l.representation(
+					shape,
+				); known && representation != ir.Object && !l.exactPlainObject(receiver) {
 					reason = "a value with a different native representation may be hidden by the view"
 					return true
 				}
@@ -683,14 +790,18 @@ func (l *lowering) prototypeHazardWithErrorTable(receiver *ast.Node, name string
 					}
 					if node.Kind == ast.KindObjectLiteralExpression {
 						for _, property := range node.AsObjectLiteralExpression().Properties.Nodes {
-							if property.Kind == ast.KindSpreadAssignment && l.includesUndefined(l.checker.GetTypeAtLocation(property.AsSpreadAssignment().Expression)) {
+							if property.Kind == ast.KindSpreadAssignment && l.includesUndefined(
+								l.checker.GetTypeAtLocation(property.AsSpreadAssignment().Expression),
+							) {
 								reason = "a possibly absent spread has slots without own-property presence descriptors"
 								return true
 							}
 						}
 					}
 					if node.Kind == ast.KindNewExpression {
-						if declaration := l.classes[l.symbol(ast.SkipParentheses(node.AsNewExpression().Expression))]; declaration != nil {
+						if declaration := l.classes[l.symbol(
+							ast.SkipParentheses(node.AsNewExpression().Expression),
+						)]; declaration != nil {
 							for _, member := range declaration.Members() {
 								if ast.HasSyntacticModifier(member, ast.ModifierFlagsAmbient) {
 									reason = "declared class fields have no JavaScript own property"
@@ -722,8 +833,8 @@ func (l *lowering) prototypeHazardWithErrorTable(receiver *ast.Node, name string
 // from a host call if the program catches an exception or a Promise rejection.
 func (l *lowering) errorMayHide(receiver *ast.Node) bool {
 	view := l.concrete(l.checker.GetTypeAtLocation(receiver))
-	modules, err := l.moduleOrder(l.program.Files()[0])
-	if err != nil {
+	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	if moduleOrderError != nil {
 		return true
 	}
 	made, takes := false, false
@@ -808,7 +919,10 @@ func (l *lowering) exactPlainObject(node *ast.Node) bool {
 			return false
 		}
 		declaration := symbol.Declarations[0]
-		if declaration.Kind != ast.KindVariableDeclaration || declaration.AsVariableDeclaration().Type != nil || declaration.Parent == nil || declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
+		if declaration.Kind != ast.KindVariableDeclaration ||
+			declaration.AsVariableDeclaration().Type != nil ||
+			declaration.Parent == nil ||
+			declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
 			return false
 		}
 		node = declaration.AsVariableDeclaration().Initializer

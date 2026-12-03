@@ -7,32 +7,51 @@ import (
 
 // The receiver is saved first. Packing expands each spread before the next
 // argument runs, including when that argument mutates the spread's source.
-func (l *lowering) arrayInsertArguments(node, receiver *ast.Node, name string, written []*ast.Node) (ir.Expression, bool, error) {
-	element, err := l.elementType(receiver)
-	if err != nil {
-		return nil, true, err
+func (l *lowering) arrayInsertArguments(
+	node, receiver *ast.Node,
+	name string,
+	written []*ast.Node,
+) (ir.Expression, bool, error) {
+	element, elementTypeError := l.elementType(receiver)
+	if elementTypeError != nil {
+		return nil, true, elementTypeError
 	}
-	array, err := l.expression(receiver)
-	if err != nil {
-		return nil, true, err
+	array, expressionError := l.expression(receiver)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
-	arguments, spread, err := l.callArguments(written)
-	if err != nil {
-		return nil, true, err
+	arguments, spread, callArgumentsError := l.callArguments(written)
+	if callArgumentsError != nil {
+		return nil, true, callArgumentsError
 	}
-	packed, err := l.arrayPackedValues(node, name, element, written, arguments, spread)
-	if err != nil {
-		return nil, true, err
+	packed, arrayPackedValuesError := l.arrayPackedValues(node, name, element, written, arguments, spread)
+	if arrayPackedValuesError != nil {
+		return nil, true, arrayPackedValuesError
 	}
 	b := l.libraryArrayBuilder([]ir.Expression{array, packed})
 	target, items := b.read(b.parameters[0]), ir.Expression(b.read(b.parameters[1]))
 	item := b.local("insert_item", element)
-	var insertion ir.Expression = ir.ArrayPush{Array: target, Value: b.read(item), Element: element, Site: l.writeSite(receiver)}
+	var insertion ir.Expression = ir.ArrayPush{
+		Array:   target,
+		Value:   b.read(item),
+		Element: element,
+		Site:    l.writeSite(receiver),
+	}
 	if name == "unshift" {
 		items = ir.ArrayReverse{Array: items}
-		insertion = ir.ArraySplice{Array: target, Start: ir.NumberConstant{Value: 0}, Count: ir.NumberConstant{Value: 0}, Items: []ir.Expression{b.read(item)}, Element: element, Site: l.writeSite(receiver)}
+		insertion = ir.ArraySplice{
+			Array:   target,
+			Start:   ir.NumberConstant{Value: 0},
+			Count:   ir.NumberConstant{Value: 0},
+			Items:   []ir.Expression{b.read(item)},
+			Element: element,
+			Site:    l.writeSite(receiver),
+		}
 	}
-	b.body = append(b.body, ir.ForOf{Iterable: items, Element: element, Local: item, Body: []ir.Statement{ir.Evaluate{Value: insertion}}})
+	b.body = append(
+		b.body,
+		ir.ForOf{Iterable: items, Element: element, Local: item, Body: []ir.Statement{ir.Evaluate{Value: insertion}}},
+	)
 	return b.finish("array_"+name+"_arguments", ir.Length{Array: target}), true, nil
 }
 
@@ -40,7 +59,14 @@ func (l *lowering) arrayInsertArguments(node, receiver *ast.Node, name string, w
 // into one array literal of the array's elements, each spread in its place: a spread of the same
 // elements as it is, one of another representation converted element by element where each fits, and
 // a plain value fitted. push, unshift and splice share it, so a spread reads the same in each.
-func (l *lowering) arrayPackedValues(node *ast.Node, name string, element ir.Type, written []*ast.Node, arguments []ir.Expression, spread []bool) (ir.ArrayLiteral, error) {
+func (l *lowering) arrayPackedValues(
+	node *ast.Node,
+	name string,
+	element ir.Type,
+	written []*ast.Node,
+	arguments []ir.Expression,
+	spread []bool,
+) (ir.ArrayLiteral, error) {
 	for index, value := range arguments {
 		if len(spread) > index && spread[index] {
 			source := written[index].AsSpreadElement().Expression
@@ -53,23 +79,35 @@ func (l *lowering) arrayPackedValues(node *ast.Node, name string, element ir.Typ
 				}
 				from = literal.Element
 			} else {
-				var err error
-				from, err = l.elementType(source)
-				if err != nil {
-					return ir.ArrayLiteral{}, err
+				var elementTypeError error
+				from, elementTypeError = l.elementType(source)
+				if elementTypeError != nil {
+					return ir.ArrayLiteral{}, elementTypeError
 				}
 			}
 			if from != element {
-				converted, err := l.spreadConverted(node, source, value, from, element, "spreading elements with an incompatible representation into "+name+" (convert the elements explicitly first)")
-				if err != nil {
-					return ir.ArrayLiteral{}, err
+				converted, spreadConvertedError := l.spreadConverted(
+					node,
+					source,
+					value,
+					from,
+					element,
+					"spreading elements with an incompatible representation into "+
+						name+
+						" (convert the elements explicitly first)",
+				)
+				if spreadConvertedError != nil {
+					return ir.ArrayLiteral{}, spreadConvertedError
 				}
 				arguments[index] = converted
 			}
 		} else {
 			arguments[index] = fit(value, element)
 			if arguments[index].Type() != element {
-				return ir.ArrayLiteral{}, l.notYet(written[index], name+" with an incompatible element representation (convert the value explicitly first)")
+				return ir.ArrayLiteral{}, l.notYet(
+					written[index],
+					name+" with an incompatible element representation (convert the value explicitly first)",
+				)
 			}
 		}
 	}
@@ -81,7 +119,12 @@ func (l *lowering) arrayPackedValues(node *ast.Node, name string, element ir.Typ
 // site. Where fit can't make an element of one, it stops as NotYet at stop, in what's words.
 // arrayPackedValues converts a spread into an array's elements with it, and spreadPackFit a spread into
 // the slots its callee reads, so a spread converts the same on both roads.
-func (l *lowering) spreadConverted(site, stop *ast.Node, value ir.Expression, from, element ir.Type, what string) (ir.Expression, error) {
+func (l *lowering) spreadConverted(
+	site, stop *ast.Node,
+	value ir.Expression,
+	from, element ir.Type,
+	what string,
+) (ir.Expression, error) {
 	b := l.libraryArrayBuilder([]ir.Expression{value})
 	packed := b.declare("spread_values", ir.ArrayLiteral{Element: element})
 	item := b.local("spread_item", from)
@@ -89,7 +132,17 @@ func (l *lowering) spreadConverted(site, stop *ast.Node, value ir.Expression, fr
 	if fitted.Type() != element {
 		return nil, l.notYet(stop, what)
 	}
-	b.body = append(b.body, ir.ForOf{Iterable: b.read(b.parameters[0]), Element: from, Local: item, Body: []ir.Statement{ir.Evaluate{Value: ir.ArrayPush{Array: b.read(packed), Value: fitted, Element: element, Site: l.libraryArraySyntheticWriteSite(site)}}}})
+	b.body = append(
+		b.body,
+		ir.ForOf{Iterable: b.read(b.parameters[0]), Element: from, Local: item, Body: []ir.Statement{ir.Evaluate{
+			Value: ir.ArrayPush{
+				Array:   b.read(packed),
+				Value:   fitted,
+				Element: element,
+				Site:    l.libraryArraySyntheticWriteSite(site),
+			},
+		}}},
+	)
 	return b.finish("array_spread_convert", b.read(packed)), nil
 }
 
@@ -113,42 +166,79 @@ func arraySpliceSpreads(written []*ast.Node) bool {
 // index plus its position, as unshift inserts. The removal's start is the resolved index, which the
 // runtime's clamping leaves as it is.
 func (l *lowering) arraySpliceArguments(node, receiver *ast.Node, written []*ast.Node) (ir.Expression, bool, error) {
-	element, err := l.elementType(receiver)
-	if err != nil {
-		return nil, true, err
+	element, elementTypeError := l.elementType(receiver)
+	if elementTypeError != nil {
+		return nil, true, elementTypeError
 	}
-	array, err := l.expression(receiver)
-	if err != nil {
-		return nil, true, err
+	array, expressionError := l.expression(receiver)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
-	arguments, spread, err := l.callArguments(written)
-	if err != nil {
-		return nil, true, err
+	arguments, spread, callArgumentsError := l.callArguments(written)
+	if callArgumentsError != nil {
+		return nil, true, callArgumentsError
 	}
 	if spread[0] || spread[1] || arguments[0].Type() != ir.Number || arguments[1].Type() != ir.Number {
 		return nil, true, l.notYet(node, "splice without a start and a count that are numbers")
 	}
-	packed, err := l.arrayPackedValues(node, "splice", element, written[2:], arguments[2:], spread[2:])
-	if err != nil {
-		return nil, true, err
+	packed, arrayPackedValuesError := l.arrayPackedValues(
+		node,
+		"splice",
+		element,
+		written[2:],
+		arguments[2:],
+		spread[2:],
+	)
+	if arrayPackedValuesError != nil {
+		return nil, true, arrayPackedValuesError
 	}
 	b := l.libraryArrayBuilder([]ir.Expression{array, arguments[0], arguments[1], packed})
 	target, start, items := b.read(b.parameters[0]), b.read(b.parameters[1]), b.read(b.parameters[3])
 	zero, one := ir.NumberConstant{Value: 0}, ir.NumberConstant{Value: 1}
 	length := b.declare("length", ir.Length{Array: target})
-	integer := b.declare("integer", ir.Conditional{Condition: ir.NumberCall{Function: "isNaN", Arguments: []ir.Expression{start}}, WhenTrue: zero, WhenNot: ir.MathCall{Function: "trunc", Arguments: []ir.Expression{start}}})
-	index := b.declare("index", ir.Conditional{Condition: ir.Binary{Operator: ir.Less, Left: b.read(integer), Right: zero}, WhenTrue: ir.MathCall{Function: "max", Arguments: []ir.Expression{ir.Binary{Operator: ir.Add, Left: b.read(length), Right: b.read(integer)}, zero}}, WhenNot: ir.MathCall{Function: "min", Arguments: []ir.Expression{b.read(integer), b.read(length)}}})
+	integer := b.declare("integer", ir.Conditional{
+		Condition: ir.NumberCall{Function: "isNaN", Arguments: []ir.Expression{start}},
+		WhenTrue:  zero,
+		WhenNot:   ir.MathCall{Function: "trunc", Arguments: []ir.Expression{start}},
+	})
+	index := b.declare("index", ir.Conditional{
+		Condition: ir.Binary{Operator: ir.Less, Left: b.read(integer), Right: zero},
+		WhenTrue: ir.MathCall{
+			Function:  "max",
+			Arguments: []ir.Expression{ir.Binary{Operator: ir.Add, Left: b.read(length), Right: b.read(integer)}, zero},
+		},
+		WhenNot: ir.MathCall{Function: "min", Arguments: []ir.Expression{b.read(integer), b.read(length)}},
+	})
 	count := b.declare("item_count", ir.Length{Array: items})
 	position := b.declare("position", zero)
 	removed := b.local("removed", ir.Array)
-	removal := ir.Declare{Local: removed, Value: ir.ArraySplice{Array: target, Start: b.read(index), Count: b.read(b.parameters[2]), Element: element, Site: l.writeSite(receiver)}}
+	removal := ir.Declare{Local: removed, Value: ir.ArraySplice{
+		Array:   target,
+		Start:   b.read(index),
+		Count:   b.read(b.parameters[2]),
+		Element: element,
+		Site:    l.writeSite(receiver),
+	}}
 	item := ir.Expression(ir.ArrayIndex{Array: items, Index: b.read(position), Element: element})
 	if item.Type().IsMaybe() && item.Type() != element {
 		item = ir.Unwrap{Value: item}
 	}
 	at := ir.Binary{Operator: ir.Add, Left: b.read(index), Right: b.read(position)}
-	insert := ir.Evaluate{Value: ir.ArraySplice{Array: target, Start: at, Count: zero, Items: []ir.Expression{item}, Element: element, Site: l.writeSite(receiver)}}
-	insertion := ir.Loop{Condition: ir.Binary{Operator: ir.Less, Left: b.read(position), Right: b.read(count)}, Body: []ir.Statement{insert}, Update: []ir.Statement{ir.Assign{Local: position, Value: ir.Binary{Operator: ir.Add, Left: b.read(position), Right: one}}}}
+	insert := ir.Evaluate{Value: ir.ArraySplice{
+		Array:   target,
+		Start:   at,
+		Count:   zero,
+		Items:   []ir.Expression{item},
+		Element: element,
+		Site:    l.writeSite(receiver),
+	}}
+	insertion := ir.Loop{
+		Condition: ir.Binary{Operator: ir.Less, Left: b.read(position), Right: b.read(count)},
+		Body:      []ir.Statement{insert},
+		Update: []ir.Statement{
+			ir.Assign{Local: position, Value: ir.Binary{Operator: ir.Add, Left: b.read(position), Right: one}},
+		},
+	}
 	b.body = append(b.body, removal, insertion)
 	return b.finish("array_splice_arguments", b.read(removed)), true, nil
 }

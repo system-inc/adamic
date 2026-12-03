@@ -14,9 +14,9 @@ func scanAllControl(test *testing.T, name string) {
 	command, release := boundedrun.Command(55*time.Second, "python3", "controls.py", name)
 	defer release()
 	command.Env = append(os.Environ(), "SCAN_ALL_BINARY="+binary, "SCAN_ALL_PRODUCTION="+production)
-	output, err := command.CombinedOutput()
-	if err != nil {
-		test.Fatalf("%s: %v\n%s", name, err, output)
+	output, combinedOutputError := command.CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("%s: %v\n%s", name, combinedOutputError, output)
 	}
 	test.Logf("%s", output)
 }

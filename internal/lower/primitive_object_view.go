@@ -88,8 +88,12 @@ func primitiveObjectKind(source *checker.Type) (string, checker.TypeFlags) {
 func (l *lowering) primitiveObjectView(node *ast.Node, source, target *checker.Type) error {
 	if source.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range source.Types() {
-			if err := l.primitiveObjectView(node, member, target); err != nil {
-				return err
+			if primitiveObjectViewError := l.primitiveObjectView(
+				node,
+				member,
+				target,
+			); primitiveObjectViewError != nil {
+				return primitiveObjectViewError
 			}
 		}
 		return nil
@@ -109,8 +113,12 @@ func (l *lowering) primitiveObjectView(node *ast.Node, source, target *checker.T
 		}
 		for _, member := range target.Types() {
 			if l.checker.IsTypeAssignableTo(source, member) {
-				if err := l.primitiveObjectView(node, source, member); err != nil {
-					return err
+				if primitiveObjectViewError := l.primitiveObjectView(
+					node,
+					source,
+					member,
+				); primitiveObjectViewError != nil {
+					return primitiveObjectViewError
 				}
 			}
 		}
@@ -128,7 +136,10 @@ func (l *lowering) primitiveObjectView(node *ast.Node, source, target *checker.T
 	}
 	for _, member := range l.checker.GetPropertiesOfType(target) {
 		if programDeclared(member) {
-			return l.notYet(node, "a "+primitive+" seen as the object type "+l.checker.TypeToString(target)+" (read it as "+primitive+")")
+			return l.notYet(
+				node,
+				"a "+primitive+" seen as the object type "+l.checker.TypeToString(target)+" (read it as "+primitive+")",
+			)
 		}
 	}
 	return nil

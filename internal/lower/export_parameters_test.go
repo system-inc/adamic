@@ -29,9 +29,9 @@ console.log(kept.tag);
 // module-level kept can hold, and returns that with the allocation site of the literal tagged inside.
 func exportedKeptReach(test *testing.T, source string) (ir.AllocationSet, int) {
 	test.Helper()
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatalf("lowering: %v", err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("lowering: %v", lowerSourceAsError)
 	}
 	assignAllocationSites(program)
 	kept := -1
@@ -117,18 +117,18 @@ console.log(String(largest(sizes.values())));
 `
 	test.Run("not exported", func(test *testing.T) {
 		test.Parallel()
-		if _, err := lowerSource(test, program); err != nil {
-			test.Fatalf("a view handed only a Set's values(): %v", err)
+		if _, lowerSourceError := lowerSource(test, program); lowerSourceError != nil {
+			test.Fatalf("a view handed only a Set's values(): %v", lowerSourceError)
 		}
 	})
 	test.Run("exported from the entry module", func(test *testing.T) {
 		test.Parallel()
-		_, err := lowerSource(test, "export "+program)
+		_, lowerSourceError := lowerSource(test, "export "+program)
 		var gap *NotYet
-		if !errors.As(err, &gap) ||
+		if !errors.As(lowerSourceError, &gap) ||
 			!strings.Contains(gap.What, "a view over an iterable of unproven origin") ||
 			!strings.Contains(gap.What, "parameter may receive untracked or omitted arguments") {
-			test.Fatalf("got %v, want a NotYet saying the exported parameter's origin is unproven", err)
+			test.Fatalf("got %v, want a NotYet saying the exported parameter's origin is unproven", lowerSourceError)
 		}
 	})
 }

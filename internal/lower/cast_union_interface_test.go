@@ -27,9 +27,9 @@ func TestUnionToInterfaceCastLowers(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(test, probe.source, ".ts")
-			if err != nil {
-				test.Fatal(err)
+			program, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			for _, function := range program.Functions {
 				walk(function.Body, func(node any) bool {
@@ -99,10 +99,10 @@ func TestUnionToInterfaceCastsStayRefused(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, probe.extension)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, probe.extension)
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.Contains(err.Error(), probe.want) {
-				test.Fatalf("want a refusal %q, got %v", probe.want, err)
+			if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(lowerSourceAsError.Error(), probe.want) {
+				test.Fatalf("want a refusal %q, got %v", probe.want, lowerSourceAsError)
 			}
 		})
 	}

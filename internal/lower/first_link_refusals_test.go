@@ -17,8 +17,8 @@ import (
 // lowering with nothing saying so. It's empty when they agree.
 func firstLinkPrecheckGap(refusals, firstLink string) string {
 	function := func(source, name string) *ast.FuncDecl {
-		file, err := parser.ParseFile(token.NewFileSet(), name+".go", source, 0)
-		if err != nil {
+		file, parseFileError := parser.ParseFile(token.NewFileSet(), name+".go", source, 0)
+		if parseFileError != nil {
 			return nil
 		}
 		for _, declaration := range file.Decls {
@@ -104,13 +104,13 @@ func firstLinkPrecheckGap(refusals, firstLink string) string {
 // readRefusalSources reads refusals.go and first_link_refusals.go.
 func readRefusalSources(test *testing.T) (string, string) {
 	test.Helper()
-	refusals, err := os.ReadFile("refusals.go")
-	if err != nil {
-		test.Fatal(err)
+	refusals, readError := os.ReadFile("refusals.go")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	firstLink, err := os.ReadFile("first_link_refusals.go")
-	if err != nil {
-		test.Fatal(err)
+	firstLink, readError := os.ReadFile("first_link_refusals.go")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return string(refusals), string(firstLink)
 }

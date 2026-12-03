@@ -74,10 +74,18 @@ func (l *lowering) nodeCommonJSUseRefusal(node *ast.Node) (bool, error) {
 	}
 	argument := nodeCommonJSRequireArgument(call)
 	if argument.Kind != ast.KindStringLiteral && argument.Kind != ast.KindNoSubstitutionTemplateLiteral {
-		return true, l.notYet(node, nodeRequireMember+" of a computed module path called with a spread or a second argument"+nodeCommonJSLoading+" (fix: pass the module path as its one argument)")
+		return true, l.notYet(node, nodeRequireMember+
+			" of a computed module path called with a spread or a second argument"+
+			nodeCommonJSLoading+
+			" (fix: pass the module path as its one argument)")
 	}
 	if argument.Text() == "crypto" {
-		return true, l.notYet(node, nodeRequireMember+`("`+argument.Text()+`")`+nodeCommonJSLoading+" (fix: import it with an import declaration)")
+		return true, l.notYet(node, nodeRequireMember+
+			`("`+
+			argument.Text()+
+			`")`+
+			nodeCommonJSLoading+
+			" (fix: import it with an import declaration)")
 	}
 	return false, nil
 }
@@ -91,7 +99,8 @@ func (l *lowering) nodeCommonJSUseRefusal(node *ast.Node) (bool, error) {
 // nodeCommonJSModuleValues' NotYet. It's the one place the format and the file are judged, so the
 // refusal and the lowering can't disagree.
 func (l *lowering) nodeCommonJSModuleValuesBound(node *ast.Node) bool {
-	return l.moduleFormat == ModuleFormatCommonJSBundle && strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".ts")
+	return l.moduleFormat == ModuleFormatCommonJSBundle &&
+		strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".ts")
 }
 
 // nodeCommonJSModuleValueRefusal judges a use of __filename or __dirname where they're bound. Only a
@@ -136,8 +145,10 @@ func (l *lowering) nodeCommonJSModuleValue(node *ast.Node) (ir.Expression, bool,
 	if !l.nodeCommonJSModuleValuesBound(node) {
 		return nil, true, l.notYet(node, nodeCommonJSModuleValues)
 	}
-	if err := l.nodeCommonJSModuleValueRefusal(node); err != nil {
-		return nil, true, err
+	if nodeCommonJsModuleValueRefusalError := l.nodeCommonJSModuleValueRefusal(
+		node,
+	); nodeCommonJsModuleValueRefusalError != nil {
+		return nil, true, nodeCommonJsModuleValueRefusalError
 	}
 	return ir.ProcessCall{Operation: operation, Of: ir.String}, true, nil
 }
@@ -206,43 +217,65 @@ func (l *lowering) nodeCommonJSRequireValue(node *ast.Node) (ir.Expression, bool
 	effects := ir.Effects{Result: ir.Undefined{}}
 	if outer := nodeGlobalsOuter(node); outer.Parent == nil || outer.Parent.Kind != ast.KindExpressionStatement {
 		var of ir.Type
-		if slot := l.slotType(node); slot != nil && l.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsAny != 0 {
+		if slot := l.slotType(
+			node,
+		); slot != nil && l.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsAny != 0 {
 			if held, known := l.representation(slot); known && held != ir.Weak {
 				of = held
 			}
 		}
 		if of == 0 {
-			typed, err := l.typeOf(node)
-			if err != nil {
-				return nil, true, err
+			typed, typeOfError := l.typeOf(node)
+			if typeOfError != nil {
+				return nil, true, typeOfError
 			}
 			of = typed
 		}
 		effects.Result = placeholderZero(of)
 	}
 	if nodeInspectorRequireThrows(call) {
-		effects.Body = append(effects.Body, ir.Evaluate{Value: ir.NodeFSFile{Operation: "host_inspector_unavailable", Of: ir.Number}})
+		effects.Body = append(
+			effects.Body,
+			ir.Evaluate{Value: ir.NodeFSFile{Operation: "host_inspector_unavailable", Of: ir.Number}},
+		)
 		return effects, true, nil
 	}
-	if argument := nodeCommonJSRequireArgument(call); argument.Kind == ast.KindStringLiteral || argument.Kind == ast.KindNoSubstitutionTemplateLiteral {
-		missing := ir.NodeFSFile{Operation: "host_require_missing", Arguments: []ir.Expression{ir.StringConstant{Index: l.constant(argument.Text())}}, Of: ir.Number}
+	if argument := nodeCommonJSRequireArgument(
+		call,
+	); argument.Kind == ast.KindStringLiteral || argument.Kind == ast.KindNoSubstitutionTemplateLiteral {
+		missing := ir.NodeFSFile{
+			Operation: "host_require_missing",
+			Arguments: []ir.Expression{ir.StringConstant{Index: l.constant(argument.Text())}},
+			Of:        ir.Number,
+		}
 		effects.Body = append(effects.Body, ir.Evaluate{Value: missing})
 		return effects, true, nil
 	}
 	// The path is evaluated as written, wrappers and all: a non-null assertion may carry a check.
 	argument := call.AsCallExpression().Arguments.Nodes[0]
-	path, err := l.expression(argument)
-	if err != nil {
-		return nil, true, err
+	path, expressionError := l.expression(argument)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	if path.Type() != ir.String {
-		return nil, true, l.notYet(argument, nodeRequireMember+" of a computed module path that isn't a string"+nodeCommonJSLoading+" (fix: pass the module path as a string)")
+		return nil, true, l.notYet(argument, nodeRequireMember+
+			" of a computed module path that isn't a string"+
+			nodeCommonJSLoading+
+			" (fix: pass the module path as a string)")
 	}
 	index := len(l.result.Functions)
 	parameter := len(l.result.Locals)
 	l.result.Locals = append(l.result.Locals, ir.Local{Name: "modulePath", Type: ir.String, Function: index})
-	failure := ir.MakeError{Message: ir.Concat{Parts: []ir.Expression{ir.StringConstant{Index: l.constant(nodeJavaScriptModuleOpening)}, ir.Read{Local: parameter, Of: ir.String}, ir.StringConstant{Index: l.constant(nodeJavaScriptModuleClosing)}}}}
-	l.result.Functions = append(l.result.Functions, ir.Function{Name: "require_javascript", Parameters: []int{parameter}, Body: []ir.Statement{ir.Throw{Value: failure}}})
+	failure := ir.MakeError{Message: ir.Concat{Parts: []ir.Expression{
+		ir.StringConstant{Index: l.constant(nodeJavaScriptModuleOpening)},
+		ir.Read{Local: parameter, Of: ir.String},
+		ir.StringConstant{Index: l.constant(nodeJavaScriptModuleClosing)},
+	}}}
+	l.result.Functions = append(l.result.Functions, ir.Function{
+		Name:       "require_javascript",
+		Parameters: []int{parameter},
+		Body:       []ir.Statement{ir.Throw{Value: failure}},
+	})
 	effects.Body = append(effects.Body, ir.Evaluate{Value: ir.Call{Function: index, Arguments: []ir.Expression{path}}})
 	return effects, true, nil
 }

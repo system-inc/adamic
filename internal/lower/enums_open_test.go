@@ -73,11 +73,11 @@ func TestNumericEnumsAreOpen(test *testing.T) {
 	// A one-member enum's member is the enum's whole type to the checker, but the slot promises its one
 	// value, which a tag test trusts, so it's no open slot and a number into it is refused (openEnumSlot,
 	// Adamic's ruling on #x2cjvy9, Nov 17). It was the singleton row above.
-	if _, err := lowerSource(
+	if _, lowerSourceError := lowerSource(
 		test,
 		"enum E { A } function numeric(): number { return 42; } const e: E = numeric(); console.log(`${e}`);",
-	); err == nil || !strings.Contains(err.Error(), "enum-literal") {
-		test.Fatalf("a number into a one-member enum: want the enum-literal refusal, got %v", err)
+	); lowerSourceError == nil || !strings.Contains(lowerSourceError.Error(), "enum-literal") {
+		test.Fatalf("a number into a one-member enum: want the enum-literal refusal, got %v", lowerSourceError)
 	}
 }
 
@@ -87,11 +87,12 @@ func TestStringEnumsStayClosed(test *testing.T) {
 		"enum E { A = 'a', B = 'b' } function word(value: string): E { return value as E; }",
 		"enum E { A = 'a', B = 'b' } const value: E = 'a' as E;",
 	} {
-		_, err := lowerSource(test, source)
+		_, lowerSourceError := lowerSource(test, source)
 		var refused *Refused
-		if !errors.As(err, &refused) ||
-			(!strings.Contains(err.Error(), "enum-members") && !strings.Contains(err.Error(), "no-unchecked-cast")) {
-			test.Fatalf("want closed string enum refusal, got %v", err)
+		if !errors.As(lowerSourceError, &refused) ||
+			(!strings.Contains(lowerSourceError.Error(), "enum-members") &&
+				!strings.Contains(lowerSourceError.Error(), "no-unchecked-cast")) {
+			test.Fatalf("want closed string enum refusal, got %v", lowerSourceError)
 		}
 	}
 }
@@ -129,9 +130,9 @@ func TestNumericEnumNeverProof(test *testing.T) {
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
-			program, err := lowerSource(test, probe.source)
-			if err != nil {
-				test.Fatal(err)
+			program, lowerSourceError := lowerSource(test, probe.source)
+			if lowerSourceError != nil {
+				test.Fatal(lowerSourceError)
 			}
 			guarded := false
 			for _, function := range program.Functions {
@@ -176,10 +177,10 @@ func TestNumericEnumLiteralPromises(test *testing.T) {
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
-			_, err := lowerSource(test, probe.source)
+			_, lowerSourceError := lowerSource(test, probe.source)
 			var refused *Refused
-			if !errors.As(err, &refused) {
-				test.Fatalf("want literal-promise refusal, got %v", err)
+			if !errors.As(lowerSourceError, &refused) {
+				test.Fatalf("want literal-promise refusal, got %v", lowerSourceError)
 			}
 		})
 	}

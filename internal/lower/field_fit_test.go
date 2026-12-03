@@ -40,15 +40,15 @@ func TestFieldStoredOtherwiseThanItsSlotReadsItStops(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, row.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
 			var notYet *NotYet
 			// The union's members print in the checker's order, so the words are read around it.
 			const stored, held = "its field amount, a number, is stored as number and read there as ", ", held as a boxed union"
-			if !errors.As(err, &notYet) ||
+			if !errors.As(lowerSourceAsError, &notYet) ||
 				!strings.Contains(notYet.What, stored) ||
 				!strings.Contains(notYet.What, held) ||
 				!strings.HasSuffix(notYet.Where, row.at) {
-				test.Fatalf("want NotYet %q...%q at %s, got %v", stored, held, row.at, err)
+				test.Fatalf("want NotYet %q...%q at %s, got %v", stored, held, row.at, lowerSourceAsError)
 			}
 		})
 	}

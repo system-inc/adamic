@@ -12,15 +12,17 @@ import (
 func TestRuntimeNotYetJSONErrorRows(test *testing.T) {
 	test.Parallel()
 	root := filepath.Join("..", "..")
-	list, err := readRuntimeNotYetStops(filepath.Join(root, "cloud/admission-corpus/runtime-notyet-stops.json"))
-	if err != nil {
-		test.Fatal(err)
+	list, readRuntimeNotYetStopsError := readRuntimeNotYetStops(
+		filepath.Join(root, "cloud/admission-corpus/runtime-notyet-stops.json"),
+	)
+	if readRuntimeNotYetStopsError != nil {
+		test.Fatal(readRuntimeNotYetStopsError)
 	}
 	for _, name := range []string{"direct", "view", "logical", "message_absent"} {
 		path := "internal/oracle/testdata/json_errors/" + name + ".a"
-		source, err := os.ReadFile(filepath.Join(root, path))
-		if err != nil {
-			test.Fatal(err)
+		source, readError := os.ReadFile(filepath.Join(root, path))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		got, ok := list.Stops[contentHash(source)]
 		want := runtimeNotYetStop{

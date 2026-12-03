@@ -15,9 +15,9 @@ import (
 )
 
 func passLedgerTable(source []byte) ([]PassStep, error) {
-	file, err := parser.ParseFile(token.NewFileSet(), "pass_ledger.go.txt", source, 0)
-	if err != nil {
-		return nil, err
+	file, parseFileError := parser.ParseFile(token.NewFileSet(), "pass_ledger.go.txt", source, 0)
+	if parseFileError != nil {
+		return nil, parseFileError
 	}
 	var result []PassStep
 	found := 0
@@ -60,9 +60,9 @@ func passLedgerTable(source []byte) ([]PassStep, error) {
 						if !ok || text.Kind != token.STRING {
 							return nil, fmt.Errorf("step field must be a string")
 						}
-						word, err := strconv.Unquote(text.Value)
-						if err != nil {
-							return nil, err
+						word, unquoteError := strconv.Unquote(text.Value)
+						if unquoteError != nil {
+							return nil, unquoteError
 						}
 						if key.Name == "Name" {
 							step.Name = word
@@ -102,8 +102,8 @@ func passLedgerTable(source []byte) ([]PassStep, error) {
 
 func passPrinted(node ast.Node) string {
 	var buffer bytes.Buffer
-	if err := format.Node(&buffer, token.NewFileSet(), node); err != nil {
-		panic(err)
+	if nodeError := format.Node(&buffer, token.NewFileSet(), node); nodeError != nil {
+		panic(nodeError)
 	}
 	return buffer.String()
 }
@@ -111,9 +111,9 @@ func passPrinted(node ast.Node) string {
 // Follow LowerWithOptions's local function calls, so a production wrapper or
 // helper rename cannot silently disconnect the guard from the actual tail.
 func productionPassKeys(source []byte) ([]string, error) {
-	file, err := parser.ParseFile(token.NewFileSet(), "internal/lower/lower.go", source, 0)
-	if err != nil {
-		return nil, err
+	file, parseFileError := parser.ParseFile(token.NewFileSet(), "internal/lower/lower.go", source, 0)
+	if parseFileError != nil {
+		return nil, parseFileError
 	}
 	functions := map[string]*ast.FuncDecl{}
 	for _, decl := range file.Decls {
@@ -199,8 +199,8 @@ func productionPassKeys(source []byte) ([]string, error) {
 			return true
 		})
 		for _, child := range children {
-			if err := visit(child); err != nil {
-				return err
+			if visitError := visit(child); visitError != nil {
+				return visitError
 			}
 		}
 		return nil
@@ -208,8 +208,8 @@ func productionPassKeys(source []byte) ([]string, error) {
 	if functions["LowerWithOptions"] == nil {
 		return nil, fmt.Errorf("LowerWithOptions missing")
 	}
-	if err := visit("LowerWithOptions"); err != nil {
-		return nil, err
+	if visitError := visit("LowerWithOptions"); visitError != nil {
+		return nil, visitError
 	}
 	if len(tails) != 1 {
 		return nil, fmt.Errorf("expected one reachable post-module/unlowerable tail, found %d", len(tails))
@@ -218,9 +218,9 @@ func productionPassKeys(source []byte) ([]string, error) {
 }
 
 func checkPassLedgerTail(table []PassStep, source []byte) error {
-	actual, err := productionPassKeys(source)
-	if err != nil {
-		return err
+	actual, productionPassKeysError := productionPassKeys(source)
+	if productionPassKeysError != nil {
+		return productionPassKeysError
 	}
 	var expected []string
 	for _, step := range table {
@@ -238,17 +238,17 @@ func checkPassLedgerTail(table []PassStep, source []byte) error {
 
 func readPassLedgerMain(test *testing.T) ([]PassStep, []byte) {
 	test.Helper()
-	source, err := os.ReadFile("pass_ledger.go.txt")
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile("pass_ledger.go.txt")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	table, err := passLedgerTable(source)
-	if err != nil {
-		test.Fatal(err)
+	table, passLedgerTableError := passLedgerTable(source)
+	if passLedgerTableError != nil {
+		test.Fatal(passLedgerTableError)
 	}
-	main, err := os.ReadFile("../../../internal/lower/lower.go")
-	if err != nil {
-		test.Fatal(err)
+	main, readError := os.ReadFile("../../../internal/lower/lower.go")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return table, main
 }
@@ -257,8 +257,8 @@ func TestLatentPassLedgerMatchesMainTailPb47(test *testing.T) {
 	test.Parallel()
 	// Reads: internal/lower/lower.go
 	table, main := readPassLedgerMain(test)
-	if err := checkPassLedgerTail(table, main); err != nil {
-		test.Fatal(err)
+	if checkPassLedgerTailError := checkPassLedgerTail(table, main); checkPassLedgerTailError != nil {
+		test.Fatal(checkPassLedgerTailError)
 	}
 }
 
@@ -266,8 +266,11 @@ func TestLatentPassLedgerDroppedStepMutantPb47(test *testing.T) {
 	test.Parallel()
 	// Reads: internal/lower/lower.go
 	table, main := readPassLedgerMain(test)
-	if err := checkPassLedgerTail(table[1:], main); err == nil || !strings.Contains(err.Error(), "names/order drift") {
-		test.Fatalf("dropped-step mutant survived: %v", err)
+	if checkPassLedgerTailError := checkPassLedgerTail(
+		table[1:],
+		main,
+	); checkPassLedgerTailError == nil || !strings.Contains(checkPassLedgerTailError.Error(), "names/order drift") {
+		test.Fatalf("dropped-step mutant survived: %v", checkPassLedgerTailError)
 	}
 }
 
@@ -320,7 +323,7 @@ func TestLatentPassLedgerNestedCallDriftPb47(test *testing.T) {
 	if bytes.Equal(main, mutant) {
 		test.Fatal("production plan call missing")
 	}
-	if err := checkPassLedgerTail(table, mutant); err == nil {
+	if checkPassLedgerTailError := checkPassLedgerTail(table, mutant); checkPassLedgerTailError == nil {
 		test.Fatal("nested pass rename was not detected")
 	}
 }

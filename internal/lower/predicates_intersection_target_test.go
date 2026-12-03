@@ -73,9 +73,9 @@ func TestCheckedPredicateIntersectionTargetNestedLiesStop(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(test, probe.source, ".ts")
-			if err != nil {
-				test.Fatalf("want it lowered, got %v", err)
+			program, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatalf("want it lowered, got %v", lowerSourceAsError)
 			}
 			brandedStopsProgram(test, program, probe.stderr)
 		})
@@ -96,9 +96,10 @@ func TestCheckedPredicateIntersectionTargetOutsideStays(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
-			if err == nil || !strings.Contains(err.Error(), "checked predicate overload target") {
-				test.Fatalf("want main's stop, got %v", err)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError == nil ||
+				!strings.Contains(lowerSourceAsError.Error(), "checked predicate overload target") {
+				test.Fatalf("want main's stop, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -135,9 +136,9 @@ func TestCheckedPredicateIntersectionTargetSyntheticSymbolsStop(test *testing.T)
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
-			if err == nil || !strings.Contains(err.Error(), probe.stop) {
-				test.Fatalf("want the stop %q, got %v", probe.stop, err)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), probe.stop) {
+				test.Fatalf("want the stop %q, got %v", probe.stop, lowerSourceAsError)
 			}
 		})
 	}
@@ -215,9 +216,9 @@ func TestCheckedPredicateIntersectionTargetStorageParts(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
-			if err == nil || !strings.Contains(err.Error(), probe.stop) {
-				test.Fatalf("want the stop %q, got %v", probe.stop, err)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), probe.stop) {
+				test.Fatalf("want the stop %q, got %v", probe.stop, lowerSourceAsError)
 			}
 		})
 	}

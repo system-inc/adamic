@@ -87,9 +87,9 @@ func TestRestThroughFixedView(test *testing.T) {
 		"r26_promise_resolve_value_parameter": ":1:56",
 		"r27_unlisted_adapter_to_sorted":      ":1:32",
 	}
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -104,18 +104,18 @@ func TestRestThroughFixedView(test *testing.T) {
 			if !pinned {
 				test.Fatalf("%s has no pinned stop", entry.Name())
 			}
-			absolute, err := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
-			if err != nil {
-				test.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
 				test.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
 			}
-			program, err := lowered(test, absolute)
+			program, loweredError := lowered(test, absolute)
 			if stop == "loud" {
-				if err != nil {
-					test.Fatalf("Lower: %v", err)
+				if loweredError != nil {
+					test.Fatalf("Lower: %v", loweredError)
 				}
 				sanitized, _ := natively(test, program)
 				for _, backend := range []struct {
@@ -137,20 +137,20 @@ func TestRestThroughFixedView(test *testing.T) {
 			}
 			if where, refusal := strings.CutPrefix(stop, "refused"); refusal {
 				var refused *lower.Refused
-				if !errors.As(err, &refused) || !strings.HasSuffix(refused.Where, entry.Name()+where) {
-					test.Fatalf("want Refused at %s%s, got %v", entry.Name(), where, err)
+				if !errors.As(loweredError, &refused) || !strings.HasSuffix(refused.Where, entry.Name()+where) {
+					test.Fatalf("want Refused at %s%s, got %v", entry.Name(), where, loweredError)
 				}
 				return
 			}
 			if stop != "" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, entry.Name()+stop) {
-					test.Fatalf("want NotYet at %s%s, got %v", entry.Name(), stop, err)
+				if !errors.As(loweredError, &notYet) || !strings.HasSuffix(notYet.Where, entry.Name()+stop) {
+					test.Fatalf("want NotYet at %s%s, got %v", entry.Name(), stop, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			sanitized, _ := natively(test, program)
 			for _, backend := range []struct {

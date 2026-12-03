@@ -61,9 +61,9 @@ func TestKeepsNullishCastLowersAsItsPresentRoad(test *testing.T) {
 	} {
 		test.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
-			program, err := lowerSourceAs(t, probe.source, ".ts")
-			if err != nil {
-				t.Fatal(err)
+			program, lowerSourceAsError := lowerSourceAs(t, probe.source, ".ts")
+			if lowerSourceAsError != nil {
+				t.Fatal(lowerSourceAsError)
 			}
 			composed := 0
 			for _, function := range program.Functions {
@@ -177,17 +177,20 @@ func TestKeepsNullishCastOutsideItsShapeStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, probe.extension)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, probe.extension)
 			var refused *Refused
 			var notYet *NotYet
 			switch {
-			case err == nil:
+			case lowerSourceAsError == nil:
 				test.Fatalf("lowered, want a stop saying %q", probe.words)
 			case probe.extension == ".a" &&
-				!errors.As(err, &refused), probe.extension == ".ts" && !errors.As(err, &notYet):
-				test.Fatalf("got %T: %v", err, err)
-			case !strings.Contains(err.Error(), probe.words):
-				test.Fatalf("want %q in the stop, got %v", probe.words, err)
+				!errors.As(
+					lowerSourceAsError,
+					&refused,
+				), probe.extension == ".ts" && !errors.As(lowerSourceAsError, &notYet):
+				test.Fatalf("got %T: %v", lowerSourceAsError, lowerSourceAsError)
+			case !strings.Contains(lowerSourceAsError.Error(), probe.words):
+				test.Fatalf("want %q in the stop, got %v", probe.words, lowerSourceAsError)
 			}
 		})
 	}
@@ -263,13 +266,13 @@ func TestKeepsNullishCastOverTheUntaggedArmIsChecked(test *testing.T) {
 	} {
 		test.Run(lie.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(
+			program, lowerSourceAsError := lowerSourceAs(
 				test,
 				types+lie.value+` console.log(got === undefined ? "undefined" : String(got.a) + got.n);`,
 				".ts",
 			)
-			if err != nil {
-				test.Fatal(err)
+			if lowerSourceAsError != nil {
+				test.Fatal(lowerSourceAsError)
 			}
 			code, stdout, stderr := brandedNative(test, program)
 			if code == 0 || !strings.Contains(stderr, "field read failed") || strings.Contains(stderr, "compiler bug") {

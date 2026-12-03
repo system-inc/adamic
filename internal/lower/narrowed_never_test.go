@@ -24,13 +24,18 @@ func TestNeverReadOfACallWrittenLetIsNotYet(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			source := neverReadLetSwitch + "\t\t" + probe.body + neverReadLetSwitchEnd
-			_, err := lowerSourceAs(test, source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 			var notYet *NotYet
 			want := neverReadWhere(test, source, "node; return")
-			if !errors.As(err, &notYet) ||
+			if !errors.As(lowerSourceAsError, &notYet) ||
 				!strings.HasSuffix(notYet.Where, want) ||
 				notYet.What != neverReadCallWrittenWhat {
-				test.Fatalf("got %v, want a not yet at %s saying %q", err, want, neverReadCallWrittenWhat)
+				test.Fatalf(
+					"got %v, want a not yet at %s saying %q",
+					lowerSourceAsError,
+					want,
+					neverReadCallWrittenWhat,
+				)
 			}
 		})
 	}
@@ -41,7 +46,7 @@ func TestNeverReadOfACallWrittenLetIsNotYet(test *testing.T) {
 // narrowed_never.mutants.md (the writtenAcrossFunctions gate dropped) stops it.
 func TestNeverReadOfAnUnwrittenParameterLowers(test *testing.T) {
 	test.Parallel()
-	if _, err := lowerSourceAs(test, `enum K { A = 1, B = 2 }
+	if _, lowerSourceAsError := lowerSourceAs(test, `enum K { A = 1, B = 2 }
 interface NodeA { readonly kind: K.A; readonly a: number }
 interface NodeB { readonly kind: K.B; readonly b: number }
 type N = NodeA | NodeB;
@@ -53,7 +58,7 @@ function describe(node: N): string {
 }
 console.log(describe({ kind: K.B, b: 2 }));
 console.log(describe({ kind: K.A, a: 1 }));
-`, ".ts"); err != nil {
-		test.Fatalf("want nv4 to lower, got %v", err)
+`, ".ts"); lowerSourceAsError != nil {
+		test.Fatalf("want nv4 to lower, got %v", lowerSourceAsError)
 	}
 }

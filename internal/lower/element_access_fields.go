@@ -15,33 +15,47 @@ import (
 // hold the receiver before evaluating the key, including a key that replaces it.
 func (l *lowering) finiteElementRead(node *ast.Node, object ir.Expression) (ir.Expression, error) {
 	access := node.AsElementAccessExpression()
-	names, tests, fields, err := l.finiteKeyFields(node)
-	if err != nil {
-		return nil, err
+	names, tests, fields, finiteKeyFieldsError := l.finiteKeyFields(node)
+	if finiteKeyFieldsError != nil {
+		return nil, finiteKeyFieldsError
 	}
-	result, err := l.typeOf(node)
-	if err != nil {
-		return nil, err
+	result, typeOfError := l.typeOf(node)
+	if typeOfError != nil {
+		return nil, typeOfError
 	}
-	key, err := l.expression(access.ArgumentExpression)
-	if err != nil {
-		return nil, err
+	key, expressionError := l.expression(access.ArgumentExpression)
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	b := l.libraryArrayBuilder([]ir.Expression{object, key})
 	heldObject, heldKey := b.read(b.parameters[0]), b.read(b.parameters[1])
 	var read ir.Expression
 	for index, name := range names {
 		stored, _ := l.representation(l.checker.GetTypeOfSymbol(fields[index]))
-		read = ir.Property{Object: heldObject, Name: name, Of: stored, Absent: fields[index].Flags&ast.SymbolFlagsOptional != 0}
+		read = ir.Property{
+			Object: heldObject,
+			Name:   name,
+			Of:     stored,
+			Absent: fields[index].Flags&ast.SymbolFlagsOptional != 0,
+		}
 		read = fit(read, result)
 		if read.Type() != result {
 			return nil, l.notYet(node, "a computed field with differently represented alternatives")
 		}
-		b.body = append(b.body, ir.If{Condition: ir.Binary{Operator: ir.Equal, Left: heldKey, Right: tests[index]}, Then: []ir.Statement{ir.Return{Value: read}}})
+		b.body = append(b.body, ir.If{
+			Condition: ir.Binary{Operator: ir.Equal, Left: heldKey, Right: tests[index]},
+			Then:      []ir.Statement{ir.Return{Value: read}},
+		})
 	}
-	b.body = append(b.body, ir.Panic{Message: ir.StringConstant{Index: l.constant("computed object key outside its proven finite union")}})
+	b.body = append(
+		b.body,
+		ir.Panic{Message: ir.StringConstant{Index: l.constant("computed object key outside its proven finite union")}},
+	)
 	value := b.finish("element_access_fields", read)
-	if result.IsReference() && result != ir.Union && !l.includesUndefined(l.checker.GetTypeAtLocation(node)) && !l.acceptsUndefined(node) {
+	if result.IsReference() &&
+		result != ir.Union &&
+		!l.includesUndefined(l.checker.GetTypeAtLocation(node)) &&
+		!l.acceptsUndefined(node) {
 		for _, field := range fields {
 			if l.includesUndefined(l.checker.GetTypeOfSymbol(field)) {
 				return l.computedFieldPresence(node, value), nil
@@ -89,7 +103,10 @@ func (l *lowering) finiteKeyFields(node *ast.Node) ([]string, []ir.Expression, [
 			test = ir.StringConstant{Index: l.constant(name)}
 		}
 		field := l.checker.GetPropertyOfType(receiver, name)
-		if field == nil || accessorSymbol(field) || (l.accessorNames[name] && field.Flags&ast.SymbolFlagsOptional != 0) || name == "__proto__" {
+		if field == nil ||
+			accessorSymbol(field) ||
+			(l.accessorNames[name] && field.Flags&ast.SymbolFlagsOptional != 0) ||
+			name == "__proto__" {
 			return nil, nil, nil, l.notYet(node, "a computed key without an own data field")
 		}
 		for _, declaration := range field.Declarations {
@@ -98,7 +115,10 @@ func (l *lowering) finiteKeyFields(node *ast.Node) ([]string, []ir.Expression, [
 			}
 		}
 		stored, known := l.representation(l.checker.GetTypeOfSymbol(field))
-		if !known || censusFieldSlotless(stored) || stored == ir.Weak || l.includesNull(l.checker.GetTypeOfSymbol(field)) {
+		if !known ||
+			censusFieldSlotless(stored) ||
+			stored == ir.Weak ||
+			l.includesNull(l.checker.GetTypeOfSymbol(field)) {
 			return nil, nil, nil, l.notYet(node, "a computed field with an unsupported representation")
 		}
 		if receiver.Flags()&checker.TypeFlagsUnion != 0 {
@@ -109,7 +129,10 @@ func (l *lowering) finiteKeyFields(node *ast.Node) ([]string, []ir.Expression, [
 				}
 				held, known := l.representation(l.checker.GetTypeOfSymbol(own))
 				if !known || held != stored {
-					return nil, nil, nil, l.notYet(node, "a computed field stored differently across receiver alternatives")
+					return nil, nil, nil, l.notYet(
+						node,
+						"a computed field stored differently across receiver alternatives",
+					)
 				}
 			}
 		}
@@ -156,7 +179,11 @@ func literalKeyName(member *checker.Type) (string, bool) {
 // a method a program declares, which setProperty only replaces under its host-member judgment; an optional
 // field some producer left out, as absentOptionalWrite judges o.name = value; and a value not held as every
 // named field is.
-func (l *lowering) finiteElementWrite(target *ast.Node, object ir.Expression, valueNode *ast.Node) ([]ir.Statement, error) {
+func (l *lowering) finiteElementWrite(
+	target *ast.Node,
+	object ir.Expression,
+	valueNode *ast.Node,
+) ([]ir.Statement, error) {
 	access := target.AsElementAccessExpression()
 	receiver := l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(access.Expression))
 	alternatives := []*checker.Type{receiver}
@@ -168,9 +195,9 @@ func (l *lowering) finiteElementWrite(target *ast.Node, object ir.Expression, va
 			return nil, l.notYet(target, "a computed field write to an object with an index signature")
 		}
 	}
-	names, tests, fields, err := l.finiteKeyFields(target)
-	if err != nil {
-		return nil, err
+	names, tests, fields, finiteKeyFieldsError := l.finiteKeyFields(target)
+	if finiteKeyFieldsError != nil {
+		return nil, finiteKeyFieldsError
 	}
 	stored := make([]ir.Type, len(fields))
 	for index, field := range fields {
@@ -181,8 +208,14 @@ func (l *lowering) finiteElementWrite(target *ast.Node, object ir.Expression, va
 			return nil, l.notYet(target, "replacing a represented method at runtime")
 		}
 		// A computed access spells no path an if could have tested, so no presence test vouches for it.
-		if err := l.absentOptionalFieldWrite(target, access.Expression, field, names[index], false); err != nil {
-			return nil, err
+		if absentOptionalFieldWriteError := l.absentOptionalFieldWrite(
+			target,
+			access.Expression,
+			field,
+			names[index],
+			false,
+		); absentOptionalFieldWriteError != nil {
+			return nil, absentOptionalFieldWriteError
 		}
 		// The registry judges o.name = value against the name's own declared type, where the value's slot
 		// here is what tsc writes through a union key, the named fields' types intersected. So each named
@@ -190,24 +223,29 @@ func (l *lowering) finiteElementWrite(target *ast.Node, object ir.Expression, va
 		// (valueSlotStops), as namedWriteStop judges a record's declared property (#b6m00y7). A value whose
 		// representation isn't known is judged as a reference, so this never leans on a later stop.
 		slot := l.checker.GetNonMissingTypeOfSymbol(field)
-		if err := l.refuseInSlot(valueNode, slot); err != nil {
-			return nil, err
+		if refuseInSlotError := l.refuseInSlot(valueNode, slot); refuseInSlotError != nil {
+			return nil, refuseInSlotError
 		}
 		held, known := l.representation(l.checker.GetTypeAtLocation(valueNode))
-		if err := l.valueSlotStops(valueNode, slot, !known || held.IsReference()); err != nil {
-			return nil, err
+		if valueSlotStopsError := l.valueSlotStops(
+			valueNode,
+			slot,
+			!known || held.IsReference(),
+		); valueSlotStopsError != nil {
+			return nil, valueSlotStopsError
 		}
-		if stored[index], err = l.typeOfSymbol(target, field); err != nil {
-			return nil, err
+		var typeOfSymbolError error
+		if stored[index], typeOfSymbolError = l.typeOfSymbol(target, field); typeOfSymbolError != nil {
+			return nil, typeOfSymbolError
 		}
 	}
-	key, err := l.expression(access.ArgumentExpression)
-	if err != nil {
-		return nil, err
+	key, expressionError := l.expression(access.ArgumentExpression)
+	if expressionError != nil {
+		return nil, expressionError
 	}
-	value, err := l.expression(valueNode)
-	if err != nil {
-		return nil, err
+	value, expressionError := l.expression(valueNode)
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	// Where every named field is held one way, the value takes that form before it's held, so a literal
 	// undefined becomes the field's own missing value, as it does for o.name = undefined.
@@ -227,18 +265,37 @@ func (l *lowering) finiteElementWrite(target *ast.Node, object ir.Expression, va
 	heldKey := ir.Read{Local: keyLocal, Of: key.Type()}
 	stores := make([]ir.Statement, len(names))
 	for index, field := range fields {
-		written, of, declared, err := l.fieldWriteValue(target, field, ir.Read{Local: valueLocal, Of: value.Type()})
-		if err != nil {
-			return nil, err
+		written, of, declared, fieldWriteValueError := l.fieldWriteValue(
+			target,
+			field,
+			ir.Read{Local: valueLocal, Of: value.Type()},
+		)
+		if fieldWriteValueError != nil {
+			return nil, fieldWriteValueError
 		}
 		if written.Type() != of {
 			return nil, l.notYet(target, "a computed field write whose value isn't held as every named field is")
 		}
-		stores[index] = l.fieldStore(target, access.Expression, valueNode, field, declared, names[index], ir.Read{Local: objectLocal, Of: object.Type()}, written)
+		stores[index] = l.fieldStore(
+			target,
+			access.Expression,
+			valueNode,
+			field,
+			declared,
+			names[index],
+			ir.Read{Local: objectLocal, Of: object.Type()},
+			written,
+		)
 	}
-	chain := []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant("computed object key outside its proven finite union")}}}
+	chain := []ir.Statement{
+		ir.Panic{Message: ir.StringConstant{Index: l.constant("computed object key outside its proven finite union")}},
+	}
 	for index := len(stores) - 1; index >= 0; index-- {
-		chain = []ir.Statement{ir.If{Condition: ir.Binary{Operator: ir.Equal, Left: heldKey, Right: tests[index]}, Then: []ir.Statement{stores[index]}, Else: chain}}
+		chain = []ir.Statement{ir.If{
+			Condition: ir.Binary{Operator: ir.Equal, Left: heldKey, Right: tests[index]},
+			Then:      []ir.Statement{stores[index]},
+			Else:      chain,
+		}}
 	}
 	body := []ir.Statement{
 		ir.Declare{Local: objectLocal, Value: object},
@@ -259,19 +316,29 @@ func (l *lowering) viewKeyedRead(node *ast.Node, object ir.Expression) (ir.Expre
 		return nil, false, nil
 	}
 	keyType := l.checker.GetTypeAtLocation(access.ArgumentExpression)
-	if held, known := l.representation(keyType); !known || held != ir.String || l.includesNull(keyType) || l.includesUndefined(keyType) {
-		return nil, true, l.notYet(access.ArgumentExpression, "a readonly view read by a key that isn't a string (symbol keys and key coercion)")
+	if held, known := l.representation(
+		keyType,
+	); !known || held != ir.String || l.includesNull(keyType) || l.includesUndefined(keyType) {
+		return nil, true, l.notYet(
+			access.ArgumentExpression,
+			"a readonly view read by a key that isn't a string (symbol keys and key coercion)",
+		)
 	}
-	key, err := l.expression(access.ArgumentExpression)
-	if err != nil {
-		return nil, true, err
+	key, expressionError := l.expression(access.ArgumentExpression)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	if key.Type() != ir.String {
-		return nil, true, l.notYet(access.ArgumentExpression, "a readonly view read by a key that isn't a string (symbol keys and key coercion)")
+		return nil, true, l.notYet(
+			access.ArgumentExpression,
+			"a readonly view read by a key that isn't a string (symbol keys and key coercion)",
+		)
 	}
 	// Keep this road's program-wide syntax guard. A Reflect.get elsewhere does not relax it.
-	if err := l.checkDynamicKeyedGetterSyntax(node); err != nil {
-		return nil, true, err
+	if checkDynamicKeyedGetterSyntaxError := l.checkDynamicKeyedGetterSyntax(
+		node,
+	); checkDynamicKeyedGetterSyntaxError != nil {
+		return nil, true, checkDynamicKeyedGetterSyntaxError
 	}
 	if l.dynamicKeyedSite == nil {
 		l.dynamicKeyedSite = node
@@ -288,13 +355,20 @@ func (l *lowering) computedFieldPresence(node *ast.Node, value ir.Expression) ir
 	for at.Parent != nil && at.Parent.Kind == ast.KindParenthesizedExpression {
 		at = at.Parent
 	}
-	if parent := at.Parent; parent != nil && parent.Kind == ast.KindPropertyAccessExpression && parent.AsPropertyAccessExpression().Expression == at {
-		if written := parent.Parent; written != nil && written.Kind == ast.KindBinaryExpression && written.AsBinaryExpression().Left == parent && written.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
+	if parent := at.Parent; parent != nil &&
+		parent.Kind == ast.KindPropertyAccessExpression &&
+		parent.AsPropertyAccessExpression().Expression == at {
+		if written := parent.Parent; written != nil &&
+			written.Kind == ast.KindBinaryExpression &&
+			written.AsBinaryExpression().Left == parent &&
+			written.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
 			return value
 		}
 		message = "TypeError: Cannot read properties of undefined (reading '" + parent.Name().Text() + "')"
 	}
-	if parent := at.Parent; parent != nil && parent.Kind == ast.KindElementAccessExpression && parent.AsElementAccessExpression().Expression == at {
+	if parent := at.Parent; parent != nil &&
+		parent.Kind == ast.KindElementAccessExpression &&
+		parent.AsElementAccessExpression().Expression == at {
 		key := ast.SkipParentheses(parent.AsElementAccessExpression().ArgumentExpression)
 		if key.Kind == ast.KindNumericLiteral || key.Kind == ast.KindStringLiteral {
 			message = "TypeError: Cannot read properties of undefined (reading '" + key.Text() + "')"
@@ -306,9 +380,9 @@ func (l *lowering) computedFieldPresence(node *ast.Node, value ir.Expression) ir
 // Until finite reads share the checked member boundary, refuse every matching
 // object read in the program, including aliases and reads lowered before the cast.
 func (l *lowering) refuseViewElementReads(fields map[string]bool) error {
-	modules, err := l.moduleOrder(l.program.Files()[0])
-	if err != nil {
-		return err
+	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	if moduleOrderError != nil {
+		return moduleOrderError
 	}
 	var refused error
 	var visit ast.Visitor
@@ -321,7 +395,11 @@ func (l *lowering) refuseViewElementReads(fields map[string]bool) error {
 			key := l.checker.GetTypeAtLocation(access.ArgumentExpression)
 			if key.Flags()&checker.TypeFlagsStringLiteral != 0 && fields[key.AsLiteralType().Value().(string)] {
 				if of, _ := l.representation(l.checker.GetTypeAtLocation(access.Expression)); of == ir.Object {
-					refused = &Refused{Where: l.program.Where(node), What: "view member read by element access is not yet checked", Fix: "use view." + key.AsLiteralType().Value().(string)}
+					refused = &Refused{
+						Where: l.program.Where(node),
+						What:  "view member read by element access is not yet checked",
+						Fix:   "use view." + key.AsLiteralType().Value().(string),
+					}
 					return true
 				}
 			}

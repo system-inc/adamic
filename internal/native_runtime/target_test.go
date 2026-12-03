@@ -48,18 +48,20 @@ func TestWASIRefusesUnsupportedOptions(test *testing.T) {
 		{Options{Target: "wasm32-wasi", Debug: true}, "debug builds are not supported for wasm32-wasi"},
 		{Options{Target: "wasm32-wasi", CPU: "native"}, "native CPU selection is not supported for wasm32-wasi"},
 	} {
-		if err := ValidateOptions(refusal.options); err == nil || !strings.Contains(err.Error(), refusal.want) {
-			test.Fatalf("%+v: got %v, want %q", refusal.options, err, refusal.want)
+		if validateOptionsError := ValidateOptions(
+			refusal.options,
+		); validateOptionsError == nil || !strings.Contains(validateOptionsError.Error(), refusal.want) {
+			test.Fatalf("%+v: got %v, want %q", refusal.options, validateOptionsError, refusal.want)
 		}
 	}
 	test.Setenv("WASI_SYSROOT", "")
-	if err := ValidateOptions(
+	if validateOptionsError := ValidateOptions(
 		Options{Target: "wasm32-wasi"},
-	); err == nil || !strings.Contains(err.Error(), "requires WASI_SYSROOT") {
-		test.Fatalf("missing sysroot: %v", err)
+	); validateOptionsError == nil || !strings.Contains(validateOptionsError.Error(), "requires WASI_SYSROOT") {
+		test.Fatalf("missing sysroot: %v", validateOptionsError)
 	}
 	test.Setenv("WASI_SYSROOT", filepath.Join(test.TempDir(), "absent"))
-	if err := ValidateOptions(Options{Target: "wasm32-wasi"}); err == nil {
+	if validateOptionsError := ValidateOptions(Options{Target: "wasm32-wasi"}); validateOptionsError == nil {
 		test.Fatal("accepted nonexistent sysroot")
 	}
 }
@@ -76,38 +78,49 @@ func TestValidateOptionsTakesTheTable(test *testing.T) {
 		{"darwin", "amd64"}: "x86_64-apple-macosx",
 	}
 	for platform, triple := range want {
-		err := ValidateOptions(Options{Target: triple})
+		validateOptionsError := ValidateOptions(Options{Target: triple})
 		host := platform[0] == goruntime.GOOS && platform[1] == goruntime.GOARCH
 		switch {
 		case host:
-			if err != nil {
-				test.Errorf("ValidateOptions refuses %s on %s/%s: %v", triple, goruntime.GOOS, goruntime.GOARCH, err)
+			if validateOptionsError != nil {
+				test.Errorf(
+					"ValidateOptions refuses %s on %s/%s: %v",
+					triple,
+					goruntime.GOOS,
+					goruntime.GOARCH,
+					validateOptionsError,
+				)
 			}
 		case platform[0] == "linux":
-			if err == nil ||
-				!strings.Contains(err.Error(), triple+": a linux cross build needs its pinned sysroot (#5xsd2ha)") {
+			if validateOptionsError == nil ||
+				!strings.Contains(
+					validateOptionsError.Error(),
+					triple+": a linux cross build needs its pinned sysroot (#5xsd2ha)",
+				) {
 				test.Errorf(
 					"ValidateOptions on %s/%s took %s: %v, want it refused as a linux cross build",
 					goruntime.GOOS,
 					goruntime.GOARCH,
 					triple,
-					err,
+					validateOptionsError,
 				)
 			}
-		case err == nil || !strings.Contains(err.Error(), triple+": a darwin cross build has no pinned SDK"):
+		case validateOptionsError == nil ||
+			!strings.Contains(validateOptionsError.Error(), triple+": a darwin cross build has no pinned SDK"):
 			test.Errorf(
 				"ValidateOptions on %s/%s took %s: %v, want it refused as a darwin cross build",
 				goruntime.GOOS,
 				goruntime.GOARCH,
 				triple,
-				err,
+				validateOptionsError,
 			)
 		}
 	}
-	if err := ValidateOptions(
+	if validateOptionsError := ValidateOptions(
 		Options{Target: "riscv64-linux-gnu"},
-	); err == nil || !strings.Contains(err.Error(), `unsupported target "riscv64-linux-gnu"`) {
-		test.Errorf("ValidateOptions took a triple the table doesn't hold: %v", err)
+	); validateOptionsError == nil ||
+		!strings.Contains(validateOptionsError.Error(), `unsupported target "riscv64-linux-gnu"`) {
+		test.Errorf("ValidateOptions took a triple the table doesn't hold: %v", validateOptionsError)
 	}
 }
 
@@ -119,47 +132,67 @@ func TestValidateOptionsTakesTheTable(test *testing.T) {
 func TestAnEmptyTargetIsTheBuildsTriple(test *testing.T) {
 	test.Setenv("GOOS", "")
 	test.Setenv("GOARCH", "")
-	host, err := toolchain.Triple(goruntime.GOOS, goruntime.GOARCH)
-	if err != nil {
-		test.Skipf("this host has no native target: %v", err)
+	host, tripleError := toolchain.Triple(goruntime.GOOS, goruntime.GOARCH)
+	if tripleError != nil {
+		test.Skipf("this host has no native target: %v", tripleError)
 	}
-	if resolved, err := ResolveTarget(Options{}); err != nil || resolved.Target != host {
-		test.Errorf("unset, the target resolves to %q, %v; want the host's own %s", resolved.Target, err, host)
+	if resolved, resolveTargetError := ResolveTarget(Options{}); resolveTargetError != nil || resolved.Target != host {
+		test.Errorf(
+			"unset, the target resolves to %q, %v; want the host's own %s",
+			resolved.Target,
+			resolveTargetError,
+			host,
+		)
 	}
 	for _, arch := range []string{"amd64", "arm64"} {
 		test.Setenv("GOOS", "linux")
 		test.Setenv("GOARCH", arch)
 		triple, _ := toolchain.Triple("linux", arch)
-		if resolved, err := ResolveTarget(Options{}); err != nil || resolved.Target != triple {
-			test.Errorf("for linux/%s the target resolves to %q, %v; want %s", arch, resolved.Target, err, triple)
+		if resolved, resolveTargetError := ResolveTarget(
+			Options{},
+		); resolveTargetError != nil || resolved.Target != triple {
+			test.Errorf(
+				"for linux/%s the target resolves to %q, %v; want %s",
+				arch,
+				resolved.Target,
+				resolveTargetError,
+				triple,
+			)
 		}
-		if resolved, err := ResolveTarget(
+		if resolved, resolveTargetError := ResolveTarget(
 			Options{Target: "wasm32-wasi"},
-		); err != nil || resolved.Target != "wasm32-wasi" {
-			test.Errorf("for linux/%s wasm32-wasi resolves to %q, %v; want it kept", arch, resolved.Target, err)
+		); resolveTargetError != nil || resolved.Target != "wasm32-wasi" {
+			test.Errorf(
+				"for linux/%s wasm32-wasi resolves to %q, %v; want it kept",
+				arch,
+				resolved.Target,
+				resolveTargetError,
+			)
 		}
 		test.Setenv("GOOS", "darwin")
 		if arch == goruntime.GOARCH && goruntime.GOOS == "darwin" {
 			continue
 		}
-		if err := ValidateOptions(
+		if validateOptionsError := ValidateOptions(
 			Options{},
-		); err == nil || !strings.Contains(err.Error(), "a darwin cross build has no pinned SDK") {
+		); validateOptionsError == nil ||
+			!strings.Contains(validateOptionsError.Error(), "a darwin cross build has no pinned SDK") {
 			test.Errorf(
 				"a darwin/%s build on %s/%s: %v, want it refused as a darwin cross build",
 				arch,
 				goruntime.GOOS,
 				goruntime.GOARCH,
-				err,
+				validateOptionsError,
 			)
 		}
 	}
 	test.Setenv("GOOS", "windows")
 	test.Setenv("GOARCH", "amd64")
-	if err := ValidateOptions(
+	if validateOptionsError := ValidateOptions(
 		Options{},
-	); err == nil || !strings.Contains(err.Error(), "no native target for windows/amd64") {
-		test.Errorf("a windows/amd64 build: %v, want it refused by its platform's name", err)
+	); validateOptionsError == nil ||
+		!strings.Contains(validateOptionsError.Error(), "no native target for windows/amd64") {
+		test.Errorf("a windows/amd64 build: %v, want it refused by its platform's name", validateOptionsError)
 	}
 }
 
@@ -179,29 +212,31 @@ func TestALinuxCrossBuildIsRefusedUntilItsSysrootIsPinned(test *testing.T) {
 	}
 	test.Setenv("GOOS", "linux")
 	test.Setenv("GOARCH", other)
-	triple, err := toolchain.Triple("linux", other)
-	if err != nil {
-		test.Fatal(err)
+	triple, tripleError := toolchain.Triple("linux", other)
+	if tripleError != nil {
+		test.Fatal(tripleError)
 	}
 	want := "native: " +
 		triple +
 		": a linux cross build needs its pinned sysroot (#5xsd2ha), and this host is linux/" +
 		goruntime.GOARCH
 	for _, options := range []Options{{}, {Sanitize: true}, {Release: true}} {
-		if err := ValidateOptions(options); err == nil || err.Error() != want {
+		if validateOptionsError := ValidateOptions(
+			options,
+		); validateOptionsError == nil || validateOptionsError.Error() != want {
 			test.Errorf(
 				"a linux/%s build %+v on this linux/%s host: %v, want %q",
 				other,
 				options,
 				goruntime.GOARCH,
-				err,
+				validateOptionsError,
 				want,
 			)
 		}
 	}
 	test.Setenv("GOARCH", goruntime.GOARCH)
-	if err := ValidateOptions(Options{}); err != nil {
-		test.Errorf("this host's own linux/%s build is refused: %v", goruntime.GOARCH, err)
+	if validateOptionsError := ValidateOptions(Options{}); validateOptionsError != nil {
+		test.Errorf("this host's own linux/%s build is refused: %v", goruntime.GOARCH, validateOptionsError)
 	}
 }
 
@@ -267,9 +302,9 @@ func TestATargetsPlatformIsToolchainsPlatform(test *testing.T) {
 // the two keys collide here.
 // Not parallel: test.Setenv changes the process environment variables GOOS and GOARCH.
 func TestAProductKeysEachArchApart(test *testing.T) {
-	repository, err := filepath.Abs("../..")
-	if err != nil {
-		test.Fatal(err)
+	repository, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	keys := map[string]string{}
 	for _, arch := range []string{"amd64", "arm64"} {
@@ -303,13 +338,13 @@ func TestACrossBuildKeysTheBuildsArch(test *testing.T) {
 	}
 	test.Setenv("GOOS", "linux")
 	test.Setenv("GOARCH", other)
-	triple, err := toolchain.Triple("linux", other)
-	if err != nil {
-		test.Fatal(err)
+	triple, tripleError := toolchain.Triple("linux", other)
+	if tripleError != nil {
+		test.Fatal(tripleError)
 	}
-	hostTriple, err := toolchain.Triple("linux", goruntime.GOARCH)
-	if err != nil {
-		test.Fatal(err)
+	hostTriple, tripleError := toolchain.Triple("linux", goruntime.GOARCH)
+	if tripleError != nil {
+		test.Fatal(tripleError)
 	}
 	flags := Flags(Options{})
 	if !slices.Contains(flags, "--target="+triple) || slices.Contains(flags, "--target="+hostTriple) {

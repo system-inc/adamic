@@ -29,9 +29,9 @@ func planted() keying {
 // keyOf is the key of the shard keyed, as an untraced build keys it (buildcache.Key of its inputs), never built.
 func keyOf(test *testing.T, keyed keying) string {
 	test.Helper()
-	key, err := buildcache.Key(repositoryRoot(test), keyed.inputs())
-	if err != nil {
-		test.Fatal(err)
+	key, keyError := buildcache.Key(repositoryRoot(test), keyed.inputs())
+	if keyError != nil {
+		test.Fatal(keyError)
 	}
 	return key
 }
@@ -71,22 +71,22 @@ func TestAShardsKeyNamesEachInput(test *testing.T) {
 // keyingOf keying the uncounted build's flags, and an input dropped from the key is TestAShardsKeyNamesEachInput's.
 func TestAShardsKeyingIsWhatItsCountsRead(test *testing.T) {
 	test.Parallel()
-	compiler, err := toolchain.Path(native_runtime.CompilerName(options()))
-	if err != nil {
-		test.Fatal(err)
+	compiler, pathError := toolchain.Path(native_runtime.CompilerName(options()))
+	if pathError != nil {
+		test.Fatal(pathError)
 	}
 	rows := []byte("rows\n")
-	keyed, err := keyingOf(rows, compiler)
-	if err != nil {
-		test.Fatal(err)
+	keyed, keyingOfError := keyingOf(rows, compiler)
+	if keyingOfError != nil {
+		test.Fatal(keyingOfError)
 	}
-	sources, err := native_runtime.RuntimeSourceDigest()
-	if err != nil {
-		test.Fatal(err)
+	sources, runtimeSourceDigestError := native_runtime.RuntimeSourceDigest()
+	if runtimeSourceDigestError != nil {
+		test.Fatal(runtimeSourceDigestError)
 	}
-	resolved, err := native_runtime.ResolveTarget(native_runtime.Options{Count: true})
-	if err != nil {
-		test.Fatal(err)
+	resolved, resolveTargetError := native_runtime.ResolveTarget(native_runtime.Options{Count: true})
+	if resolveTargetError != nil {
+		test.Fatal(resolveTargetError)
 	}
 	goos, goarch := toolchain.Platform(os.Environ())
 	want := keying{
@@ -128,9 +128,9 @@ func TestAOneByteOfOneRowsCMovesOnlyItsShard(test *testing.T) {
 		test.Helper()
 		var keys []string
 		for _, rows := range table {
-			encoded, _, err := Rows(rows, root)
-			if err != nil {
-				test.Fatal(err)
+			encoded, _, rowsError := Rows(rows, root)
+			if rowsError != nil {
+				test.Fatal(rowsError)
 			}
 			keyed := planted()
 			keyed.rows, keyed.runtime = fmt.Sprintf("%x", sha256.Sum256(encoded)), runtime
@@ -181,9 +181,9 @@ func TestAShardsKeyHoldsItsOwnFiles(test *testing.T) {
 			test.Errorf("a shard's key doesn't read %s as a file", want)
 		}
 	}
-	entries, err := os.ReadDir(".")
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(".")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	for _, entry := range entries {
 		name := entry.Name()

@@ -278,9 +278,9 @@ var objectSpreadMutations = []struct {
 
 func objectSpreadHarness(test *testing.T) string {
 	test.Helper()
-	source, err := os.ReadFile(filepath.Join("testdata", "object-spread", "harness.c"))
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile(filepath.Join("testdata", "object-spread", "harness.c"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return string(source)
 }
@@ -303,10 +303,10 @@ func objectSpreadExecute(test *testing.T, binary, mode string) objectSpreadRun {
 	)
 	var stdout, stderr strings.Builder
 	command.Stdout, command.Stderr = &stdout, &stderr
-	err := command.Run()
+	runError := command.Run()
 	// A binary that never ran says nothing about its row, and must not read as a red one.
 	if command.ProcessState == nil {
-		test.Fatalf("%s %s didn't run: %v", filepath.Base(binary), mode, err)
+		test.Fatalf("%s %s didn't run: %v", filepath.Base(binary), mode, runError)
 	}
 	return objectSpreadRun{stdout.String(), stderr.String(), command.ProcessState.ExitCode()}
 }
@@ -317,8 +317,8 @@ func objectSpreadNode(test *testing.T, mode string) string {
 	command := toolchain.Command("node", filepath.Join("testdata", "object-spread", "oracle.js"), mode)
 	var stdout, stderr strings.Builder
 	command.Stdout, command.Stderr = &stdout, &stderr
-	if err := command.Run(); err != nil || stderr.Len() != 0 {
-		test.Fatalf("Node %s: %v\n%s", mode, err, stderr.String())
+	if runError := command.Run(); runError != nil || stderr.Len() != 0 {
+		test.Fatalf("Node %s: %v\n%s", mode, runError, stderr.String())
 	}
 	return stdout.String()
 }
@@ -368,9 +368,9 @@ func objectSpreadUnbalanced(stderr string) string {
 	}
 	var values [3]int
 	for index := range values {
-		value, err := strconv.Atoi(counts[index+1])
-		if err != nil {
-			return fmt.Sprintf("unreadable counts: %v", err)
+		value, parseError := strconv.Atoi(counts[index+1])
+		if parseError != nil {
+			return fmt.Sprintf("unreadable counts: %v", parseError)
 		}
 		values[index] = value
 	}
@@ -405,8 +405,8 @@ func TestObjectSpreadWith(test *testing.T) {
 		"program":   {Sanitize: true, Count: true, ProgramRegion: true},
 	}
 	for name, options := range binaries {
-		if err := Build(harness, filepath.Join(directory, name), options); err != nil {
-			test.Fatalf("%s: %v", name, err)
+		if buildError := Build(harness, filepath.Join(directory, name), options); buildError != nil {
+			test.Fatalf("%s: %v", name, buildError)
 		}
 	}
 	for _, mode := range objectSpreadModes {
@@ -437,9 +437,9 @@ func objectSpreadArchive(test *testing.T, compiler, library string, flags []stri
 	if len(changes) == 0 {
 		return library
 	}
-	source, err := native_runtime.Sources.ReadFile("c/object_spread.c")
-	if err != nil {
-		test.Fatal(err)
+	source, readFileError := native_runtime.Sources.ReadFile("c/object_spread.c")
+	if readFileError != nil {
+		test.Fatal(readFileError)
 	}
 	text := string(source)
 	for _, change := range changes {
@@ -450,33 +450,33 @@ func objectSpreadArchive(test *testing.T, compiler, library string, flags []stri
 	}
 	directory := test.TempDir()
 	path, object := filepath.Join(directory, "object_spread.c"), filepath.Join(directory, "object_spread.o")
-	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(text), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	arguments := append(append([]string{}, flags...), "-c", path, "-o", object)
-	if output, err := productCompilerCommand(
+	if output, combinedOutputError := productCompilerCommand(
 		test,
 		test.Context(),
 		compiler,
 		arguments...,
-	).CombinedOutput(); err != nil {
-		test.Fatalf("object_spread.c mutant must compile: %v\n%s", err, output)
+	).CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("object_spread.c mutant must compile: %v\n%s", combinedOutputError, output)
 	}
-	data, err := os.ReadFile(library)
-	if err != nil {
-		test.Fatal(err)
+	data, readError := os.ReadFile(library)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	archive := filepath.Join(directory, "runtime.a")
-	if err := os.WriteFile(archive, data, 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(archive, data, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if output, err := exec.Command(
+	if output, combinedOutputError := exec.Command(
 		native_runtime.ArchiverName(compiler),
 		"rcs",
 		archive,
 		object,
-	).CombinedOutput(); err != nil {
-		test.Fatalf("object_spread.c mutant archive: %v\n%s", err, output)
+	).CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("object_spread.c mutant archive: %v\n%s", combinedOutputError, output)
 	}
 	return archive
 }

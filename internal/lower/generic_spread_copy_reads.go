@@ -128,7 +128,10 @@ func (l *lowering) notePrototypeMemberUse(access *ast.Node, receiver ir.Expressi
 	if written.Kind == ast.KindThisKeyword || written.Kind == ast.KindSuperKeyword {
 		return
 	}
-	l.prototypeMemberUses = append(l.prototypeMemberUses, prototypeMemberUse{node: access, name: l.fieldName(access.Name()), receiver: receiver})
+	l.prototypeMemberUses = append(
+		l.prototypeMemberUses,
+		prototypeMemberUse{node: access, name: l.fieldName(access.Name()), receiver: receiver},
+	)
 }
 
 // genericSpreadMembers is every prototype member a generic spread's copy may lack though its type says
@@ -136,7 +139,9 @@ func (l *lowering) notePrototypeMemberUse(access *ast.Node, receiver ir.Expressi
 // A source the instantiation left generic, a polymorphic this among them, may be any program class
 // assignable to its constraint, so each such class's count, failing closed.
 func (l *lowering) genericSpreadMembers(literal ir.ObjectLiteral) map[string]prototypeMember {
-	if literal.Spread == nil || l.genericSpreadSites[literal.SpreadSite] == "" || literal.SpreadSite > len(l.spreadSources) {
+	if literal.Spread == nil ||
+		l.genericSpreadSites[literal.SpreadSite] == "" ||
+		literal.SpreadSite > len(l.spreadSources) {
 		return nil
 	}
 	members := map[string]prototypeMember{}
@@ -181,7 +186,9 @@ func (l *lowering) prototypeMembers(of *checker.Type, members map[string]prototy
 					continue
 				}
 				class := declaration.Parent
-				if class == nil || (class.Kind != ast.KindClassDeclaration && class.Kind != ast.KindClassExpression) || ast.HasSyntacticModifier(declaration, ast.ModifierFlagsStatic) {
+				if class == nil ||
+					(class.Kind != ast.KindClassDeclaration && class.Kind != ast.KindClassExpression) ||
+					ast.HasSyntacticModifier(declaration, ast.ModifierFlagsStatic) {
 					continue
 				}
 				file := ast.GetSourceFileOfNode(declaration)
@@ -238,7 +245,9 @@ func (l *lowering) checkGenericSpreadCopyReads() error {
 	copied := map[int]map[string]prototypeMember{}
 	anywhere := map[string]prototypeMember{}
 	collect := func(node any) bool {
-		if literal, ok := node.(ir.ObjectLiteral); ok && literal.Spread != nil && l.genericSpreadSites[literal.SpreadSite] != "" {
+		if literal, ok := node.(ir.ObjectLiteral); ok &&
+			literal.Spread != nil &&
+			l.genericSpreadSites[literal.SpreadSite] != "" {
 			if _, known := copied[literal.SpreadSite]; !known {
 				if plainSource(literal) {
 					copied[literal.SpreadSite] = nil
@@ -275,7 +284,20 @@ func (l *lowering) checkGenericSpreadCopyReads() error {
 		allocations := graph.ReachingAllocations(receiver)
 		if allocations.Unknown {
 			if member, ok := anywhere[name]; ok && !leftToSpreadCopyRead(member, member.copy, use) {
-				return &NotYet{Where: where, What: use + " of " + name + " whose receiver may be " + member.copy + " of a " + member.class + " instance, whose " + name + " is a " + member.kind + " on its prototype: a spread copies own properties only, so the copy has no " + name + " though its type says it does (#y4gjeb8)"}
+				return &NotYet{Where: where, What: use +
+					" of " +
+					name +
+					" whose receiver may be " +
+					member.copy +
+					" of a " +
+					member.class +
+					" instance, whose " +
+					name +
+					" is a " +
+					member.kind +
+					" on its prototype: a spread copies own properties only, so the copy has no " +
+					name +
+					" though its type says it does (#y4gjeb8)"}
 			}
 			return nil
 		}
@@ -284,12 +306,29 @@ func (l *lowering) checkGenericSpreadCopyReads() error {
 			if !ok || literal.Spread == nil {
 				continue
 			}
-			if member, left := copied[literal.SpreadSite][name]; left && l.genericSpreadSites[literal.SpreadSite] != "" && !leftToSpreadCopyRead(member, l.genericSpreadSites[literal.SpreadSite], use) {
+			if member, left := copied[literal.SpreadSite][name]; left &&
+				l.genericSpreadSites[literal.SpreadSite] != "" &&
+				!leftToSpreadCopyRead(member, l.genericSpreadSites[literal.SpreadSite], use) {
 				spread := literal.SpreadReadiness
 				if spread == "" {
 					spread = "an object spread"
 				}
-				return &NotYet{Where: where, What: use + " of " + name + " from " + spread + ", which may be " + l.genericSpreadSites[literal.SpreadSite] + " of a " + member.class + " instance, whose " + name + " is a " + member.kind + " on its prototype: a spread copies own properties only, so the copy has no " + name + " though its type says it does (#y4gjeb8)"}
+				return &NotYet{Where: where, What: use +
+					" of " +
+					name +
+					" from " +
+					spread +
+					", which may be " +
+					l.genericSpreadSites[literal.SpreadSite] +
+					" of a " +
+					member.class +
+					" instance, whose " +
+					name +
+					" is a " +
+					member.kind +
+					" on its prototype: a spread copies own properties only, so the copy has no " +
+					name +
+					" though its type says it does (#y4gjeb8)"}
 			}
 		}
 		return nil
@@ -346,8 +385,8 @@ func (l *lowering) checkGenericSpreadCopyReads() error {
 		if l.firstLinkSkips(use.node) {
 			continue
 		}
-		if err := judge(l.program.Where(use.node), "a read", use.name, use.receiver); err != nil {
-			return err
+		if judgeError := judge(l.program.Where(use.node), "a read", use.name, use.receiver); judgeError != nil {
+			return judgeError
 		}
 	}
 	return nil

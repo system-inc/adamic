@@ -25,7 +25,11 @@ func libraryServedRegExpTest(member *ast.Symbol) bool {
 	}
 	for _, declaration := range member.Declarations {
 		owner := declaration.Parent
-		if declaration.Kind == ast.KindMethodSignature && owner != nil && owner.Kind == ast.KindInterfaceDeclaration && owner.Name().Text() == "RegExp" && load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
+		if declaration.Kind == ast.KindMethodSignature &&
+			owner != nil &&
+			owner.Kind == ast.KindInterfaceDeclaration &&
+			owner.Name().Text() == "RegExp" &&
+			load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 			return true
 		}
 	}
@@ -35,15 +39,28 @@ func libraryServedRegExpTest(member *ast.Symbol) bool {
 // A program with a served view refuses even an unrelated object's own test read as a value.
 // This over-stop fails closed: a second structural view need not retain the first view's identity.
 // Keep the receiver's declared type, not its instantiation or constraint: those can hide a view.
-func (l *lowering) recordRegExpServedMember(node *ast.Node, receiver *checker.Type, expression ir.Expression, allowed bool) {
+func (l *lowering) recordRegExpServedMember(
+	node *ast.Node,
+	receiver *checker.Type,
+	expression ir.Expression,
+	allowed bool,
+) {
 	if receiver == nil {
 		return
 	}
-	l.regexpServedReads = append(l.regexpServedReads, regexpServedRead{node: node, receiver: receiver, class: viewReadOf(l.result, expression), allowed: allowed})
+	l.regexpServedReads = append(
+		l.regexpServedReads,
+		regexpServedRead{node: node, receiver: receiver, class: viewReadOf(l.result, expression), allowed: allowed},
+	)
 }
 
 // Whole readers weigh types naming test; a direct named read also counts a record key.
-func (l *lowering) recordRegExpServedWhole(node *ast.Node, receiver *checker.Type, expression ir.Expression, allowed bool) {
+func (l *lowering) recordRegExpServedWhole(
+	node *ast.Node,
+	receiver *checker.Type,
+	expression ir.Expression,
+	allowed bool,
+) {
 	if l.regexpServedHasTest(receiver) {
 		l.recordRegExpServedMember(node, receiver, expression, allowed)
 	}
@@ -117,7 +134,8 @@ func (l *lowering) recordRegExpServedRead(node *ast.Node, expression ir.Expressi
 	// typeof is deferred, not served: checkOptionalMemberPresence still asks
 	// judgePresenceReceiver, whose unknown RegExp reach stops typeof.a exactly.
 	deferredTypeof := node.Parent != nil && node.Parent.Kind == ast.KindTypeOfExpression
-	allowed := node.Kind == ast.KindPropertyAccessExpression && (called(node) || l.regexpServedPresence(node) || deferredTypeof)
+	allowed := node.Kind == ast.KindPropertyAccessExpression &&
+		(called(node) || l.regexpServedPresence(node) || deferredTypeof)
 	l.recordRegExpServedMember(node, l.checker.GetTypeAtLocation(receiver), member, allowed)
 }
 
@@ -155,14 +173,17 @@ func (l *lowering) regexpServedPresence(node *ast.Node) bool {
 		return false
 	}
 	binary := parent.AsBinaryExpression()
-	if binary.OperatorToken.Kind != ast.KindEqualsEqualsEqualsToken && binary.OperatorToken.Kind != ast.KindExclamationEqualsEqualsToken {
+	if binary.OperatorToken.Kind != ast.KindEqualsEqualsEqualsToken &&
+		binary.OperatorToken.Kind != ast.KindExclamationEqualsEqualsToken {
 		return false
 	}
 	other := binary.Left
 	if other == held {
 		other = binary.Right
 	}
-	return ast.IsIdentifier(other) && other.Text() == "undefined" && l.checker.GetTypeAtLocation(other).Flags()&checker.TypeFlagsUndefined != 0
+	return ast.IsIdentifier(other) &&
+		other.Text() == "undefined" &&
+		l.checker.GetTypeAtLocation(other).Flags()&checker.TypeFlagsUndefined != 0
 }
 
 // checkRegExpServedValues runs after lowering, so the relation's source order and the view's
@@ -195,11 +216,11 @@ func (l *lowering) checkRegExpServedValues() error {
 // A whole reader may already have stopped before it made an expression. Its unclassed
 // candidate still belongs to this judgment when the relation has triggered the program rule.
 // With no such relation, the original error and every admitted read are unchanged.
-func (l *lowering) regexpServedPending(err error) error {
-	if err != nil {
+func (l *lowering) regexpServedPending(sourceError error) error {
+	if sourceError != nil {
 		if stop := l.checkRegExpServedValues(); stop != nil {
 			return stop
 		}
 	}
-	return err
+	return sourceError
 }

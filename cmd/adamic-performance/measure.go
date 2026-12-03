@@ -96,8 +96,11 @@ type buildTarget struct {
 // cArchive hit is an error, since its cache didn't hold and its time would be a cold one's.
 func measureCompile(request compileRequest, run runner) (compile, error) {
 	for _, directory := range []string{"out", "logs"} {
-		if err := os.MkdirAll(filepath.Join(request.work, directory), 0o755); err != nil {
-			return compile{}, err
+		if createDirectoryError := os.MkdirAll(
+			filepath.Join(request.work, directory),
+			0o755,
+		); createDirectoryError != nil {
+			return compile{}, createDirectoryError
 		}
 	}
 	targets := []buildTarget{}
@@ -105,35 +108,40 @@ func measureCompile(request compileRequest, run runner) (compile, error) {
 		path := filepath.Join(request.root, filepath.FromSlash(source.path))
 		if source.path == "" {
 			path = filepath.Join(request.work, source.name+".a")
-			if err := os.WriteFile(path, []byte(helloSource), 0o644); err != nil {
-				return compile{}, err
+			if writeError := os.WriteFile(path, []byte(helloSource), 0o644); writeError != nil {
+				return compile{}, writeError
 			}
 		}
-		contents, err := os.ReadFile(path)
-		if err != nil {
-			return compile{}, err
+		contents, readError := os.ReadFile(path)
+		if readError != nil {
+			return compile{}, readError
 		}
-		targets = append(targets, buildTarget{source: source, directory: filepath.Dir(path), base: filepath.Base(path), lines: countLines(contents)})
+		targets = append(targets, buildTarget{
+			source:    source,
+			directory: filepath.Dir(path),
+			base:      filepath.Base(path),
+			lines:     countLines(contents),
+		})
 	}
 	build := func(target buildTarget, settings ...string) (childResult, error) {
-		result, err := run(child{
+		result, runError := run(child{
 			directory:   target.directory,
 			arguments:   []string{"build", target.base, "-o", request.output(target.source.name)},
 			environment: append(request.cacheSettings(), settings...),
 		})
-		if err != nil {
-			return result, fmt.Errorf("%s: %w", target.source.name, err)
+		if runError != nil {
+			return result, fmt.Errorf("%s: %w", target.source.name, runError)
 		}
 		return result, nil
 	}
 
-	cold, err := build(targets[0])
-	if err != nil {
-		return compile{}, err
+	cold, buildError := build(targets[0])
+	if buildError != nil {
+		return compile{}, buildError
 	}
 	for _, target := range targets[1:] {
-		if _, err := build(target); err != nil {
-			return compile{}, err
+		if _, buildError := build(target); buildError != nil {
+			return compile{}, buildError
 		}
 	}
 
@@ -147,28 +155,48 @@ func measureCompile(request compileRequest, run runner) (compile, error) {
 	for round := 1; round <= request.rounds; round++ {
 		for index, target := range targets {
 			logPath := filepath.Join(request.work, "logs", fmt.Sprintf("%s-%d.log", target.source.name, round))
-			result, err := build(target, "ADAMIC_BUILD_LOG="+logPath)
-			if err != nil {
-				return compile{}, err
+			result, buildError := build(target, "ADAMIC_BUILD_LOG="+logPath)
+			if buildError != nil {
+				return compile{}, buildError
 			}
-			text, err := os.ReadFile(logPath)
-			if err != nil {
-				return compile{}, fmt.Errorf("%s: warm build %d's log: %w", target.source.name, round, err)
+			text, readError := os.ReadFile(logPath)
+			if readError != nil {
+				return compile{}, fmt.Errorf("%s: warm build %d's log: %w", target.source.name, round, readError)
 			}
-			log, err := parseBuildLog(string(text))
-			if err != nil {
-				return compile{}, fmt.Errorf("%s: warm build %d's log: %w", target.source.name, round, err)
+			log, parseBuildLogError := parseBuildLog(string(text))
+			if parseBuildLogError != nil {
+				return compile{}, fmt.Errorf(
+					"%s: warm build %d's log: %w",
+					target.source.name,
+					round,
+					parseBuildLogError,
+				)
 			}
 			if !log.archiveHit {
-				return compile{}, fmt.Errorf("%s: warm build %d logged no cArchive hit: the runtime archive's cache didn't hold, so its time would be a cold build's", target.source.name, round)
+				return compile{}, fmt.Errorf(
+					"%s: warm build %d logged no cArchive hit: the runtime archive's cache didn't hold, so its time would be a cold build's",
+					target.source.name,
+					round,
+				)
 			}
 			if log.compiles == 0 || log.links == 0 {
-				return compile{}, fmt.Errorf("%s: warm build %d logged %d cCompile and %d cLink lines, and its C compile and link need one of each", target.source.name, round, log.compiles, log.links)
+				return compile{}, fmt.Errorf(
+					"%s: warm build %d logged %d cCompile and %d cLink lines, and its C compile and link need one of each",
+					target.source.name,
+					round,
+					log.compiles,
+					log.links,
+				)
 			}
 			for _, name := range phaseNames {
 				seconds, found := log.phases[name]
 				if !found {
-					return compile{}, fmt.Errorf("%s: warm build %d logged no %s phase", target.source.name, round, name)
+					return compile{}, fmt.Errorf(
+						"%s: warm build %d logged no %s phase",
+						target.source.name,
+						round,
+						name,
+					)
 				}
 				phases[index][name] = append(phases[index][name], milliseconds(seconds))
 			}
@@ -183,9 +211,14 @@ func measureCompile(request compileRequest, run runner) (compile, error) {
 	for round := 1; round <= request.rounds; round++ {
 		for index, target := range targets {
 			// The first round's C is kept to count, and every other round's discarded.
-			result, err := run(child{directory: target.directory, arguments: []string{"c", target.base}, environment: request.cacheSettings(), keepOutput: round == 1})
-			if err != nil {
-				return compile{}, fmt.Errorf("%s: %w", target.source.name, err)
+			result, runError := run(child{
+				directory:   target.directory,
+				arguments:   []string{"c", target.base},
+				environment: request.cacheSettings(),
+				keepOutput:  round == 1,
+			})
+			if runError != nil {
+				return compile{}, fmt.Errorf("%s: %w", target.source.name, runError)
 			}
 			if round == 1 {
 				cLines[index] = countLines(result.stdout)
@@ -207,7 +240,11 @@ func measureCompile(request compileRequest, run runner) (compile, error) {
 			WarmBuild: spreadOf(warm[index]),
 			FrontEnd:  spreadOf(frontEnd[index]),
 			Clang:     clangTimes{Compile: spreadOf(compiles[index]).Median, Link: spreadOf(links[index]).Median},
-			Phases:    phaseTimes{Load: spreadOf(phases[index]["load"]).Median, Lower: spreadOf(phases[index]["lower"]).Median, Emit: spreadOf(phases[index]["emit"]).Median},
+			Phases: phaseTimes{
+				Load:  spreadOf(phases[index]["load"]).Median,
+				Lower: spreadOf(phases[index]["lower"]).Median,
+				Emit:  spreadOf(phases[index]["emit"]).Median,
+			},
 		}
 		if index == 0 {
 			coldBuild := cold.elapsed.Milliseconds()
@@ -249,8 +286,8 @@ func parseBuildLog(text string) (buildLog, error) {
 		if len(fields) != 5 {
 			return buildLog{}, fmt.Errorf("the line %q isn't five fields", line)
 		}
-		seconds, err := strconv.ParseFloat(fields[4], 64)
-		if err != nil || math.IsNaN(seconds) || seconds < 0 || math.IsInf(seconds, 0) {
+		seconds, parseError := strconv.ParseFloat(fields[4], 64)
+		if parseError != nil || math.IsNaN(seconds) || seconds < 0 || math.IsInf(seconds, 0) {
 			return buildLog{}, fmt.Errorf("the line %q ends in %q, which isn't seconds", line, fields[4])
 		}
 		switch kind {

@@ -38,15 +38,15 @@ func holdStringLengthFixtures(test *testing.T, names []string) {
 	test.Helper()
 	for _, name := range names {
 		test.Run(name, func(test *testing.T) {
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/library_string_length_throws/"+name+".a"),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("must lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("must lower: %v", loweredError)
 			}
 			node := onNode(test, path)
 			if node.exitCode != 0 {
@@ -89,15 +89,15 @@ func holdStringLengthFixtures(test *testing.T, names []string) {
 // can, and the C tests the pending word nowhere.
 func TestLibraryStringLengthConstantsDoNotCheck(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(
+	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/library_string_length_throws/constant.a"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	for _, function := range program.Functions {
 		if function.MayThrow {
@@ -150,9 +150,9 @@ console.log(low);
 	if measured.exitCode != 0 {
 		test.Fatalf("Node: exit %d, stdout %q, stderr %q", measured.exitCode, measured.stdout, measured.stderr)
 	}
-	nodeLimit, err := strconv.Atoi(strings.TrimSpace(string(measured.stdout)))
-	if err != nil {
-		test.Fatalf("Node's limit: %v", err)
+	nodeLimit, parseError := strconv.Atoi(strings.TrimSpace(string(measured.stdout)))
+	if parseError != nil {
+		test.Fatalf("Node's limit: %v", parseError)
 	}
 	const harness = `#include "adamic.h"
 #include <stdio.h>
@@ -163,16 +163,16 @@ int main(void) {
 }
 `
 	binary := filepath.Join(test.TempDir(), "limit")
-	if err := native.Build(harness, binary, native_runtime.Options{}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(harness, binary, native_runtime.Options{}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	compiled := execute(test, binary)
 	if compiled.exitCode != 0 {
 		test.Fatalf("the limit's harness: exit %d, stderr %q", compiled.exitCode, compiled.stderr)
 	}
-	adamicLimit, err := strconv.Atoi(strings.TrimSpace(string(compiled.stdout)))
-	if err != nil {
-		test.Fatalf("ADAMIC_STRING_MAX_UNITS: %v", err)
+	adamicLimit, parseError := strconv.Atoi(strings.TrimSpace(string(compiled.stdout)))
+	if parseError != nil {
+		test.Fatalf("ADAMIC_STRING_MAX_UNITS: %v", parseError)
 	}
 	test.Logf("V8's longest string, measured: %d UTF-16 units; ADAMIC_STRING_MAX_UNITS: %d", nodeLimit, adamicLimit)
 	if adamicLimit != nodeLimit {
@@ -197,15 +197,15 @@ func TestStringLengthJoinMemory(test *testing.T) {
 	test.Parallel()
 	holdStringLengthFixtures(test, []string{"join_memory"})
 	test.Run("capacity", func(test *testing.T) {
-		path, err := filepath.Abs(
+		path, absolutePathError := filepath.Abs(
 			filepath.Join(repository, "internal/oracle/testdata/library_string_length_throws/join_memory.a"),
 		)
-		if err != nil {
-			test.Fatal(err)
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		program, err := lowered(test, path)
-		if err != nil {
-			test.Fatal(err)
+		program, loweredError := lowered(test, path)
+		if loweredError != nil {
+			test.Fatal(loweredError)
 		}
 		code := native.C(program)
 		at := strings.LastIndex(code, "\treturn adamic_host_exit_status();")
@@ -217,8 +217,8 @@ func TestStringLengthJoinMemory(test *testing.T) {
 			"\tfprintf(stderr, \"join_capacity_bytes %zu\\n\", atomic_load_explicit(&adamic_counted.join_capacity_peak, memory_order_relaxed));\n" +
 			code[at:]
 		binary := filepath.Join(test.TempDir(), "join")
-		if err := native.Build(code, binary, native_runtime.Options{Count: true}); err != nil {
-			test.Fatal(err)
+		if buildError := native.Build(code, binary, native_runtime.Options{Count: true}); buildError != nil {
+			test.Fatal(buildError)
 		}
 		got := execute(test, binary)
 		if got.exitCode != 0 || string(got.stdout) != "RangeError: Invalid string length\n" {
@@ -227,8 +227,9 @@ func TestStringLengthJoinMemory(test *testing.T) {
 		capacity := -1
 		for _, line := range strings.Split(string(got.stderr), "\n") {
 			if value, found := strings.CutPrefix(line, "join_capacity_bytes "); found {
-				if capacity, err = strconv.Atoi(value); err != nil {
-					test.Fatalf("join capacity %q: %v", value, err)
+				var parseError error
+				if capacity, parseError = strconv.Atoi(value); parseError != nil {
+					test.Fatalf("join capacity %q: %v", value, parseError)
 				}
 			}
 		}

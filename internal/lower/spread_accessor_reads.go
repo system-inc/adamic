@@ -47,7 +47,11 @@ import (
 // shares with Reflect.get: the name, the receiver as written, and why it's read by name.
 func spreadAccessorReadWords(site *ast.Node) string {
 	access := site.AsPropertyAccessExpression()
-	return "a read of " + access.Name().Text() + " from " + recordReadExpression(access.Expression) + ", which a spread's copy may lack, answered by name"
+	return "a read of " +
+		access.Name().Text() +
+		" from " +
+		recordReadExpression(access.Expression) +
+		", which a spread's copy may lack, answered by name"
 }
 
 // spreadAccessorReadMismatch is the start of the stop of a read whose slot holds another kind than its field's
@@ -72,7 +76,9 @@ func (l *lowering) spreadAccessorNames() map[string]bool {
 				excluded[name] = true
 			}
 		case ast.KindGetAccessor, ast.KindSetAccessor:
-			if name, named := memberKeyText(node); named && node.Parent != nil && node.Parent.Kind == ast.KindObjectLiteralExpression {
+			if name, named := memberKeyText(
+				node,
+			); named && node.Parent != nil && node.Parent.Kind == ast.KindObjectLiteralExpression {
 				excluded[name] = true
 			}
 		case ast.KindSpreadAssignment:
@@ -143,10 +149,15 @@ func (l *lowering) spreadAccessorRead(node *ast.Node, object ir.Expression, name
 	}
 	access := node.AsPropertyAccessExpression()
 	receiver := ast.SkipParentheses(access.Expression)
-	if object.Type() != ir.Object || l.questionDot(node) || receiver.Kind == ast.KindThisKeyword || receiver.Kind == ast.KindSuperKeyword {
+	if object.Type() != ir.Object ||
+		l.questionDot(node) ||
+		receiver.Kind == ast.KindThisKeyword ||
+		receiver.Kind == ast.KindSuperKeyword {
 		return nil, false, nil
 	}
-	if !strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".ts") || !l.spreadAccessorNames()[name] || !l.acceptsUndefined(node) {
+	if !strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".ts") ||
+		!l.spreadAccessorNames()[name] ||
+		!l.acceptsUndefined(node) {
 		return nil, false, nil
 	}
 	field := l.checker.GetSymbolAtLocation(node.Name())
@@ -156,8 +167,8 @@ func (l *lowering) spreadAccessorRead(node *ast.Node, object ir.Expression, name
 	// A number's or a boolean's maybe is a type of its own, which every consumer reads. A string's is the string,
 	// undefined a null reference, and a consumer keyed on the checker's string, a template span's, reads it as
 	// present (read_title.ts ended in UBSan on a null string, J-65ewf3z), so a string read stays as it was.
-	of, err := l.typeOf(node)
-	if err != nil || (of != ir.Number && of != ir.Boolean) {
+	of, typeOfError := l.typeOf(node)
+	if typeOfError != nil || (of != ir.Number && of != ir.Boolean) {
 		return nil, false, nil
 	}
 	if stored, known := l.representation(l.checker.GetTypeOfSymbol(field)); !known || stored != of {
@@ -169,13 +180,16 @@ func (l *lowering) spreadAccessorRead(node *ast.Node, object ir.Expression, name
 	}
 	outer := l.spreadAccessorPlain
 	l.spreadAccessorPlain = node
-	plain, err := l.propertyRead(node, object, name)
+	plain, propertyReadError := l.propertyRead(node, object, name)
 	l.spreadAccessorPlain = outer
-	if err != nil || plain.Type() != of {
-		return plain, true, err
+	if propertyReadError != nil || plain.Type() != of {
+		return plain, true, propertyReadError
 	}
 	lowered := fit(plain, ir.Maybe(of))
-	l.spreadAccessorRecords = append(l.spreadAccessorRecords, spreadAccessorRecord{node: node, object: object, name: name, of: of, lowered: lowered})
+	l.spreadAccessorRecords = append(
+		l.spreadAccessorRecords,
+		spreadAccessorRecord{node: node, object: object, name: name, of: of, lowered: lowered},
+	)
 	return lowered, true, nil
 }
 
@@ -194,7 +208,9 @@ func (l *lowering) spreadAccessorReads() {
 	copied, failure := l.spreadCopiedGetters()
 	var stopped []int
 	for index, record := range l.spreadAccessorRecords {
-		if failure == nil && l.spreadAccessorStops(reach, copied, record) && l.checkDynamicKeyedGetterSyntax(record.node) == nil {
+		if failure == nil &&
+			l.spreadAccessorStops(reach, copied, record) &&
+			l.checkDynamicKeyedGetterSyntax(record.node) == nil {
 			stopped = append(stopped, index)
 		}
 	}
@@ -247,7 +263,11 @@ func (l *lowering) spreadAccessorReads() {
 // program class may lack, a setter's included, by checkGenericSpreadCopyReads' rule (generic_spread_copy_reads.go):
 // a receiver whose allocations may hold such a copy, and one whose reach the graph can't close while any spread in
 // the program may copy such a member.
-func (l *lowering) spreadAccessorStops(reach *accessorReach, copied map[string]string, record spreadAccessorRecord) bool {
+func (l *lowering) spreadAccessorStops(
+	reach *accessorReach,
+	copied map[string]string,
+	record spreadAccessorRecord,
+) bool {
 	if l.spreadCopyRead(reach, copied, ir.Property{Object: record.object, Name: record.name}, record.name) != nil {
 		return true
 	}
@@ -311,14 +331,33 @@ func (l *lowering) spreadAccessorStops(reach *accessorReach, copied map[string]s
 // wants, the tag the check tests rather than the field's type as written, since a number of a literal type
 // passes the check too, and the kind it found, as recordReadDeclared's does: typeof's word, or null.
 func (l *lowering) spreadAccessorByName(record spreadAccessorRecord) ir.Expression {
-	read := ir.DynamicKeyedProperty{Object: fit(record.object, ir.Union), Key: ir.StringConstant{Index: l.constant(record.name)}, Reflect: true}
+	read := ir.DynamicKeyedProperty{
+		Object:  fit(record.object, ir.Union),
+		Key:     ir.StringConstant{Index: l.constant(record.name)},
+		Reflect: true,
+	}
 	b := l.libraryArrayBuilder([]ir.Expression{read})
 	value := b.read(b.parameters[0])
 	kind := map[ir.Type]string{ir.Number: "number", ir.Boolean: "boolean"}[record.of]
-	matches := ir.Binary{Operator: ir.Or, Left: ir.Binary{Operator: ir.Equal, Left: ir.TypeOf{Value: value}, Right: ir.StringConstant{Index: l.constant(kind)}}, Right: ir.IsUndefined{Value: value}}
-	found := ir.Conditional{Condition: ir.IsNull{Value: value}, WhenTrue: ir.StringConstant{Index: l.constant("null")}, WhenNot: ir.TypeOf{Value: value}, Of: ir.String}
-	message := ir.Concat{Parts: []ir.Expression{ir.StringConstant{Index: l.constant(spreadAccessorReadMismatch(recordReadExpression(record.node), kind))}, found}}
-	b.body = append(b.body, ir.If{Condition: ir.Unary{Operator: ir.Not, Operand: matches}, Then: []ir.Statement{ir.Panic{Message: message}}})
+	matches := ir.Binary{Operator: ir.Or, Left: ir.Binary{
+		Operator: ir.Equal,
+		Left:     ir.TypeOf{Value: value},
+		Right:    ir.StringConstant{Index: l.constant(kind)},
+	}, Right: ir.IsUndefined{Value: value}}
+	found := ir.Conditional{
+		Condition: ir.IsNull{Value: value},
+		WhenTrue:  ir.StringConstant{Index: l.constant("null")},
+		WhenNot:   ir.TypeOf{Value: value},
+		Of:        ir.String,
+	}
+	message := ir.Concat{Parts: []ir.Expression{
+		ir.StringConstant{Index: l.constant(spreadAccessorReadMismatch(recordReadExpression(record.node), kind))},
+		found,
+	}}
+	b.body = append(b.body, ir.If{
+		Condition: ir.Unary{Operator: ir.Not, Operand: matches},
+		Then:      []ir.Statement{ir.Panic{Message: message}},
+	})
 	result := b.finish("spread_accessor_read", ir.Narrow{Value: value, To: ir.Maybe(record.of)})
 	l.result.Functions[b.function].CheckedUnionNarrow = true
 	return result

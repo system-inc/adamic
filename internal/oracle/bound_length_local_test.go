@@ -22,16 +22,16 @@ func TestBoundLengthLocalKeepsRefusals(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			path, e := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/bound_length_refused", row.name+".a"),
 			)
-			if e != nil {
-				test.Fatal(e)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			_, e = lowered(test, path)
+			_, loweredError := lowered(test, path)
 			var n *lower.NotYet
-			if !errors.As(e, &n) || n.What != row.what {
-				test.Fatalf("want %q, got %v", row.what, e)
+			if !errors.As(loweredError, &n) || n.What != row.what {
+				test.Fatalf("want %q, got %v", row.what, loweredError)
 			}
 		})
 	}

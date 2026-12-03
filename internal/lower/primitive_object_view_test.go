@@ -38,10 +38,10 @@ func TestPrimitiveObjectViewNotYet(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSource(test, probe.source)
+			_, lowerSourceError := lowerSource(test, probe.source)
 			var gap *NotYet
-			if !errors.As(err, &gap) || !strings.HasSuffix(err.Error(), probe.want) {
-				test.Fatalf("got %v, want NotYet ending %q", err, probe.want)
+			if !errors.As(lowerSourceError, &gap) || !strings.HasSuffix(lowerSourceError.Error(), probe.want) {
+				test.Fatalf("got %v, want NotYet ending %q", lowerSourceError, probe.want)
 			}
 			lowersAndAgreesWithNode(test, probe.fixed)
 		})
@@ -75,11 +75,11 @@ func TestPrimitiveObjectViewExemptions(test *testing.T) {
 // rule. Its library parameter remains exempt and preserves that existing gap.
 func TestPrimitiveObjectViewArrayFromExistingGap(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSource(test, "console.log(Array.from(\"abc\").join(\",\"));\n")
+	_, lowerSourceError := lowerSource(test, "console.log(Array.from(\"abc\").join(\",\"));\n")
 	var gap *NotYet
 	want := "main.a:1:13: stage 0 can't lower Array.from with other than { length } and a callback yet"
-	if !errors.As(err, &gap) || !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("got %v, want NotYet ending %q", err, want)
+	if !errors.As(lowerSourceError, &gap) || !strings.HasSuffix(lowerSourceError.Error(), want) {
+		test.Fatalf("got %v, want NotYet ending %q", lowerSourceError, want)
 	}
 }
 
@@ -112,11 +112,11 @@ func TestPrimitiveObjectViewLogicalValues(test *testing.T) {
 func TestPrimitiveObjectViewCarriedString(test *testing.T) {
 	test.Parallel()
 	const source = "function f(flag: boolean): void {\nconst v: { length?: number } | undefined = flag ? \"abc\" : undefined;\nconsole.log(String(v?.length));\n}\nf(true);\nf(false);\n"
-	_, err := lowerSource(test, source)
+	_, lowerSourceError := lowerSource(test, source)
 	var gap *NotYet
 	want := "main.a:2:44: stage 0 can't lower a string seen as the object type { length?: number; } (read it as string) yet"
-	if !errors.As(err, &gap) || !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("got %v, want NotYet ending %q", err, want)
+	if !errors.As(lowerSourceError, &gap) || !strings.HasSuffix(lowerSourceError.Error(), want) {
+		test.Fatalf("got %v, want NotYet ending %q", lowerSourceError, want)
 	}
 	lowersAndAgreesWithNode(
 		test,
@@ -144,11 +144,11 @@ func TestPrimitiveObjectViewGenericPrimitiveCalls(test *testing.T) {
 func TestPrimitiveObjectViewGenericNumberMemberStop(test *testing.T) {
 	test.Parallel()
 	const source = "function fix<T extends { toFixed?: (d: number) => string }>(x: T): string { return String(x.toFixed); }\nfix(1);\n"
-	_, err := lowerSource(test, source)
+	_, lowerSourceError := lowerSource(test, source)
 	var gap *NotYet
 	want := "main.a:1:91: stage 0 can't lower .toFixed on a number yet"
-	if !errors.As(err, &gap) || !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("got %v, want NotYet ending %q", err, want)
+	if !errors.As(lowerSourceError, &gap) || !strings.HasSuffix(lowerSourceError.Error(), want) {
+		test.Fatalf("got %v, want NotYet ending %q", lowerSourceError, want)
 	}
 	lowersAndAgreesWithNode(test, "function fix(x: number): string { return x.toFixed(0); }\nconsole.log(fix(1));\n")
 }
@@ -158,11 +158,11 @@ func TestPrimitiveObjectViewGenericNumberMemberStop(test *testing.T) {
 func TestPrimitiveObjectViewNominalClassStop(test *testing.T) {
 	test.Parallel()
 	const source = "class P { length?: number };\nconst p: P = \"abc\";\nconsole.log(String(p.length));\n"
-	_, err := lowerSource(test, source)
+	_, lowerSourceError := lowerSource(test, source)
 	var refused *Refused
 	want := "main.a:2:14: Adamic 0.1 refuses a value without nominal ancestry seen as P; construct that class or a subclass; use an interface for structural values (adamic/nominal-class)"
-	if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("got %v, want Refused ending %q", err, want)
+	if !errors.As(lowerSourceError, &refused) || !strings.HasSuffix(lowerSourceError.Error(), want) {
+		test.Fatalf("got %v, want Refused ending %q", lowerSourceError, want)
 	}
 	lowersAndAgreesWithNode(
 		test,

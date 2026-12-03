@@ -38,9 +38,9 @@ func TestMathLinksLibmOnlyWhereCalled(test *testing.T) {
 	if runtime.GOOS != "linux" {
 		test.Skip("libm is libSystem's on macOS, so there is no load to keep or drop")
 	}
-	node, err := toolchain.Path("node")
-	if err != nil {
-		test.Fatal(err)
+	node, pathError := toolchain.Path("node")
+	if pathError != nil {
+		test.Fatal(pathError)
 	}
 	for _, fixture := range []struct {
 		path string
@@ -53,47 +53,47 @@ func TestMathLinksLibmOnlyWhereCalled(test *testing.T) {
 		test.Run(filepath.Base(fixture.path), func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(repository, fixture.path)
-			expected, err := exec.Command(
+			expected, outputError := exec.Command(
 				node,
 				"--disable-warning=ExperimentalWarning",
 				filepath.Join(repository, "oracle", "node.mjs"),
 				path,
 			).Output()
-			if err != nil {
-				test.Fatalf("Node: %v", err)
+			if outputError != nil {
+				test.Fatalf("Node: %v", outputError)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			code := native.C(program)
 			for _, build := range mathLinkBuilds {
 				test.Run(build.name, func(test *testing.T) {
 					binary := filepath.Join(test.TempDir(), "program")
-					if err := native.Build(code, binary, build.options); err != nil {
-						test.Fatal(err)
+					if buildError := native.Build(code, binary, build.options); buildError != nil {
+						test.Fatal(buildError)
 					}
 					command := exec.Command(binary)
 					command.Env = []string{"ASAN_OPTIONS=detect_leaks=0"}
-					printed, err := command.Output()
-					if err != nil {
-						test.Fatalf("running the %s build: %v", build.name, err)
+					printed, outputError := command.Output()
+					if outputError != nil {
+						test.Fatalf("running the %s build: %v", build.name, outputError)
 					}
 					if string(printed) != string(expected) {
 						test.Errorf("the %s build printed %q, and Node %q", build.name, printed, expected)
 					}
-					file, err := elf.Open(binary)
-					if err != nil {
-						test.Fatal(err)
+					file, openError := elf.Open(binary)
+					if openError != nil {
+						test.Fatal(openError)
 					}
 					defer file.Close()
-					libraries, err := file.ImportedLibraries()
-					if err != nil {
-						test.Fatal(err)
+					libraries, importedLibrariesError := file.ImportedLibraries()
+					if importedLibrariesError != nil {
+						test.Fatal(importedLibrariesError)
 					}
-					symbols, err := file.ImportedSymbols()
-					if err != nil {
-						test.Fatal(err)
+					symbols, importedSymbolsError := file.ImportedSymbols()
+					if importedSymbolsError != nil {
+						test.Fatal(importedSymbolsError)
 					}
 					keepsLibm := slices.Contains(libraries, "libm.so.6")
 					importsFmod := slices.ContainsFunc(

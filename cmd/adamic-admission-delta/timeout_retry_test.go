@@ -43,8 +43,8 @@ func TestRuntimeTimeoutRetriedAloneIsNotCounted(test *testing.T) {
 		"4s",
 	)
 	var r report
-	if err := json.Unmarshal([]byte(o.Stdout), &r); err != nil {
-		test.Fatalf("%v: %s %s", err, o.Stdout, o.Stderr)
+	if decodeError := json.Unmarshal([]byte(o.Stdout), &r); decodeError != nil {
+		test.Fatalf("%v: %s %s", decodeError, o.Stdout, o.Stderr)
 	}
 	if o.Exit != 0 ||
 		r.Void ||
@@ -107,8 +107,8 @@ func TestEveryTimeoutIsItsReason(test *testing.T) {
 		"4s",
 	)
 	var r report
-	if err := json.Unmarshal([]byte(o.Stdout), &r); err != nil {
-		test.Fatalf("%v: %s %s", err, o.Stdout, o.Stderr)
+	if decodeError := json.Unmarshal([]byte(o.Stdout), &r); decodeError != nil {
+		test.Fatalf("%v: %s %s", decodeError, o.Stdout, o.Stderr)
 	}
 	const reason = "corpus/input.a: javascript compile, native compile timeout"
 	if o.Exit != 3 || !r.Void || r.Verdict != "void" || r.VoidReason != reason || r.StillTimedOutRuns != 1 {

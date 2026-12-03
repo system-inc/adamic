@@ -29,13 +29,13 @@ func TestViewWalkIndexedAgreesWithWhole_3(test *testing.T) { runViewWalkShard(te
 // program it leaves out falls in no shard.
 func TestViewWalkShardsCoverEveryProgram(test *testing.T) {
 	test.Parallel()
-	file, err := parser.ParseFile(token.NewFileSet(), "view_walk_shards_test.go", nil, 0)
-	if err != nil {
-		test.Fatal(err)
+	file, parseFileError := parser.ParseFile(token.NewFileSet(), "view_walk_shards_test.go", nil, 0)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
-	names, err := viewWalkPrograms()
-	if err != nil {
-		test.Fatal(err)
+	names, viewWalkProgramsError := viewWalkPrograms()
+	if viewWalkProgramsError != nil {
+		test.Fatal(viewWalkProgramsError)
 	}
 	if len(names) < 4000 {
 		test.Fatalf("the view walk comparison's programs shrank to %d", len(names))
@@ -85,8 +85,8 @@ func viewWalkWrapperShard(test *testing.T, function *ast.FuncDecl) uint64 {
 					receiver.Name == "t" &&
 					numbered &&
 					literal.Kind == token.INT {
-					shard, err := strconv.ParseUint(literal.Value, 10, 64)
-					if err == nil &&
+					shard, parseError := strconv.ParseUint(literal.Value, 10, 64)
+					if parseError == nil &&
 						shard < viewWalkShardCount &&
 						function.Name.Name == fmt.Sprintf("TestViewWalkIndexedAgreesWithWhole_%d", shard) {
 						return shard

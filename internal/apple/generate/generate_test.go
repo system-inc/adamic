@@ -19,9 +19,9 @@ import (
 
 func fixtureConfiguration(test *testing.T) Configuration {
 	test.Helper()
-	root, err := filepath.Abs("testdata/SDK")
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs("testdata/SDK")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return Configuration{Frameworks: []Framework{
 		{Name: "AppKit", Headers: filepath.Join(root, "AppKit.framework/Headers")},
@@ -30,15 +30,15 @@ func fixtureConfiguration(test *testing.T) Configuration {
 }
 func clangPath(test *testing.T) string {
 	test.Helper()
-	path, err := exec.LookPath("clang")
-	if err != nil {
-		test.Fatal("clang is required: run cloud/setup.sh", err)
+	path, lookPathError := exec.LookPath("clang")
+	if lookPathError != nil {
+		test.Fatal("clang is required: run cloud/setup.sh", lookPathError)
 	}
 	return path
 }
 func fixtureOutput(test *testing.T) Output {
 	test.Helper()
-	output, err := RunClang(context.Background(), clangPath(test), []string{
+	output, runClangError := RunClang(context.Background(), clangPath(test), []string{
 		"-x",
 		"objective-c",
 		"-fobjc-runtime=macosx-10.13",
@@ -52,8 +52,8 @@ func fixtureOutput(test *testing.T) Output {
 		"-ast-dump=json",
 		"testdata/umbrella.h",
 	}, fixtureConfiguration(test))
-	if err != nil {
-		test.Fatal(err)
+	if runClangError != nil {
+		test.Fatal(runClangError)
 	}
 	return output
 }
@@ -61,26 +61,26 @@ func TestClangGolden(test *testing.T) {
 	test.Parallel()
 	output := fixtureOutput(test)
 	golden := map[string][]byte{}
-	err := filepath.WalkDir("testdata/golden", func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir("testdata/golden", func(path string, entry os.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		if entry.IsDir() {
 			return nil
 		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
+		data, readError := os.ReadFile(path)
+		if readError != nil {
+			return readError
 		}
-		relative, err := filepath.Rel("testdata/golden", path)
-		if err != nil {
-			return err
+		relative, relativePathError := filepath.Rel("testdata/golden", path)
+		if relativePathError != nil {
+			return relativePathError
 		}
 		golden[filepath.ToSlash(relative)] = data
 		return nil
 	})
-	if err != nil {
-		test.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	files := append(
 		append([]File{}, output.Files...),
@@ -124,10 +124,10 @@ func TestPatterns(test *testing.T) {
 			test.Errorf("record missing %q", want)
 		}
 	}
-	if err := readAST(strings.NewReader(
+	if readAstError := readAST(strings.NewReader(
 		`{"kind":"TranslationUnitDecl","inner":[{"kind":"VarDecl","inner":[{"kind":"ObjCBoolLiteralExpr","value":true}]}]}`,
-	), func(*node) error { return nil }); err != nil {
-		test.Fatal("boolean AST literal rejected", err)
+	), func(*node) error { return nil }); readAstError != nil {
+		test.Fatal("boolean AST literal rejected", readAstError)
 	}
 	for _, bad := range []string{
 		"platformOnly():",
@@ -263,8 +263,8 @@ func TestHeaderWitness(test *testing.T) {
 	test.Parallel()
 	output := fixtureOutput(test)
 	path := filepath.Join(test.TempDir(), "check.m")
-	if err := os.WriteFile(path, output.Check, 0644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, output.Check, 0644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	command := exec.Command(
 		clangPath(test),
@@ -281,9 +281,9 @@ func TestHeaderWitness(test *testing.T) {
 		"testdata",
 		path,
 	)
-	diagnostics, err := command.CombinedOutput()
-	if err != nil {
-		test.Fatalf("header witness: %v\n%s", err, diagnostics)
+	diagnostics, combinedOutputError := command.CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("header witness: %v\n%s", combinedOutputError, diagnostics)
 	}
 	// A wrong enum-width tag must fail the independent header witness, rather
 	// than being accepted through an unchecked objc_msgSend function cast.
@@ -301,13 +301,13 @@ func TestHeaderWitness(test *testing.T) {
 		[]byte("__builtin_types_compatible_p(double, NSFixtureMode)"),
 		1,
 	)
-	if err := os.WriteFile(path, mutant, 0644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, mutant, 0644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	command = exec.Command(command.Path, command.Args[1:]...)
-	diagnostics, err = command.CombinedOutput()
-	if err == nil || !bytes.Contains(diagnostics, []byte("configureMode:style: parameter 0 ABI")) {
-		test.Fatalf("wrong-width tag was not held by header assertion: %v\n%s", err, diagnostics)
+	diagnostics, combinedOutputError = command.CombinedOutput()
+	if combinedOutputError == nil || !bytes.Contains(diagnostics, []byte("configureMode:style: parameter 0 ABI")) {
+		test.Fatalf("wrong-width tag was not held by header assertion: %v\n%s", combinedOutputError, diagnostics)
 	}
 }
 func TestDocumentOrderFileDelta(test *testing.T) {
@@ -320,11 +320,11 @@ func TestDocumentOrderFileDelta(test *testing.T) {
  {"kind":"ObjCInterfaceDecl","name":"Third","loc":{"file":"A.h","offset":5}}
  ]}`
 	var files []string
-	if err := readAST(
+	if readAstError := readAST(
 		strings.NewReader(input),
 		func(n *node) error { files = append(files, n.Location.File); return nil },
-	); err != nil {
-		test.Fatal(err)
+	); readAstError != nil {
+		test.Fatal(readAstError)
 	}
 	if !reflect.DeepEqual(files, []string{"A.h", "B.h", "A.h"}) {
 		test.Fatalf("delta locations: %v", files)
@@ -340,29 +340,29 @@ func (r *oneByteReader) Read(data []byte) (int, error) {
 	if len(data) > 1 {
 		data = data[:1]
 	}
-	n, err := r.reader.Read(data)
+	n, readError := r.reader.Read(data)
 	r.consumed += n
-	return n, err
+	return n, readError
 }
 func TestStreamVisitsBeforeEOF(test *testing.T) {
 	test.Parallel()
 	input := `{"kind":"TranslationUnitDecl","inner":[{"kind":"ObjCInterfaceDecl","name":"First"},{"kind":"ObjCInterfaceDecl","name":"Second"}]}`
 	reader := &oneByteReader{reader: strings.NewReader(input)}
 	count := 0
-	if err := readAST(reader, func(n *node) error {
+	if readAstError := readAST(reader, func(n *node) error {
 		count++
 		if count == 1 && reader.consumed >= len(input) {
 			test.Error("whole AST buffered before first declaration")
 		}
 		return nil
-	}); err != nil {
-		test.Fatal(err)
+	}); readAstError != nil {
+		test.Fatal(readAstError)
 	}
 	if count != 2 {
 		test.Fatal("lost declarations")
 	}
 	for _, bad := range []string{`{}`, `{"kind":"NotAnAST","inner":[]}`, input + `{}`, input[:len(input)-2]} {
-		if err := readAST(strings.NewReader(bad), func(*node) error { return nil }); err == nil {
+		if readAstError := readAST(strings.NewReader(bad), func(*node) error { return nil }); readAstError == nil {
 			test.Errorf("invalid AST accepted: %s", bad)
 		}
 	}
@@ -373,16 +373,16 @@ func TestGenerationErrors(test *testing.T) {
 	ast := `{"kind":"TranslationUnitDecl","inner":[{"kind":"ObjCInterfaceDecl","name":"NSError","loc":{"file":FILE,"offset":1},"inner":[{"kind":"ObjCRootClassAttr"}]},{"kind":"ObjCInterfaceDecl","name":"FoundationError","loc":{"offset":2},"inner":[{"kind":"ObjCRootClassAttr"}]}]}`
 	file, _ := json.Marshal(filepath.Join(configuration.Frameworks[1].Headers, "Fixture.h"))
 	ast = strings.ReplaceAll(ast, "FILE", string(file))
-	if _, err := Generate(
+	if _, generateError := Generate(
 		strings.NewReader(ast),
 		configuration,
-	); err == nil || !strings.Contains(err.Error(), "collision") {
-		test.Fatal("global collision accepted", err)
+	); generateError == nil || !strings.Contains(generateError.Error(), "collision") {
+		test.Fatal("global collision accepted", generateError)
 	}
-	if _, err := RunClang(context.Background(), "false", nil, configuration); err == nil {
+	if _, runClangError := RunClang(context.Background(), "false", nil, configuration); runClangError == nil {
 		test.Fatal("failed clang produced output")
 	}
-	if err := (Output{Files: []File{{Path: "../escape.d.ts"}}}).Write(test.TempDir()); err == nil {
+	if writeError := (Output{Files: []File{{Path: "../escape.d.ts"}}}).Write(test.TempDir()); writeError == nil {
 		test.Fatal("escaped output directory")
 	}
 }
@@ -398,33 +398,33 @@ func TestCompilerLowersGeneratedModules(test *testing.T) {
 	test.Parallel()
 	// The loader reads the fixture's generated modules from the directory the variable names, as it
 	// reads a Mac's cache.
-	root, err := filepath.Abs("../../..")
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs("../../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	directory := test.TempDir()
 	bindings := filepath.Join(directory, "bindings")
-	if err := fixtureOutput(test).Write(bindings); err != nil {
-		test.Fatal(err)
+	if writeError := fixtureOutput(test).Write(bindings); writeError != nil {
+		test.Fatal(writeError)
 	}
 	command := exec.Command(buildcache.Adamic(test), "c", "internal/apple/generate/testdata/bindings.a")
 	command.Env = append(os.Environ(), "ADAMIC_APPLE_BINDINGS="+bindings)
 	command.Dir = root
 	// Keep compiler stdout and stderr in a log, as required by the repository.
 	logPath := filepath.Join(directory, "lower.log")
-	log, err := os.Create(logPath)
-	if err != nil {
-		test.Fatal(err)
+	log, createError := os.Create(logPath)
+	if createError != nil {
+		test.Fatal(createError)
 	}
 	command.Stdout = log
 	command.Stderr = log
 	runError := command.Run()
-	if err := log.Close(); err != nil {
-		test.Fatal(err)
+	if closeError := log.Close(); closeError != nil {
+		test.Fatal(closeError)
 	}
-	content, err := os.ReadFile(logPath)
-	if err != nil {
-		test.Fatal(err)
+	content, readError := os.ReadFile(logPath)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if runError != nil {
 		test.Fatalf("adamic c: %v\n%s", runError, content)
@@ -463,14 +463,14 @@ func TestCompilerLowersGeneratedModules(test *testing.T) {
 // protocol, which Apple would only ever see as an object of no methods.
 func TestDelegateRefusals(test *testing.T) {
 	test.Parallel()
-	root, err := filepath.Abs("../../..")
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs("../../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	directory := test.TempDir()
 	bindings := filepath.Join(directory, "bindings")
-	if err := fixtureOutput(test).Write(bindings); err != nil {
-		test.Fatal(err)
+	if writeError := fixtureOutput(test).Write(bindings); writeError != nil {
+		test.Fatal(writeError)
 	}
 	adamic := buildcache.Adamic(test)
 	header := "import { FixtureRecord } from 'apple/foundation/fixture-record';\nimport type { FixtureTableSource } from 'apple/foundation/fixture-table-source';\n"
@@ -524,8 +524,8 @@ func TestDelegateRefusals(test *testing.T) {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
 			program := filepath.Join(test.TempDir(), "main.a")
-			if err := os.WriteFile(program, []byte(testCase.source), 0o644); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(program, []byte(testCase.source), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 			command := exec.Command(adamic, "c", program)
 			command.Env = append(os.Environ(), "ADAMIC_APPLE_BINDINGS="+bindings)
@@ -592,11 +592,11 @@ func TestImportNameCollision(test *testing.T) {
  {"kind":"ObjCInterfaceDecl","name":"UIView","loc":{"file":SECOND,"offset":2},"inner":[{"kind":"ObjCRootClassAttr"}]}
  ]}`
 	input = strings.ReplaceAll(strings.ReplaceAll(input, "FIRST", string(first)), "SECOND", string(second))
-	if _, err := Generate(
+	if _, generateError := Generate(
 		strings.NewReader(input),
 		configuration,
-	); err == nil || !strings.Contains(err.Error(), "already exports") {
-		test.Fatal("import replaced local type silently", err)
+	); generateError == nil || !strings.Contains(generateError.Error(), "already exports") {
+		test.Fatal("import replaced local type silently", generateError)
 	}
 	g := &generator{types: map[string]*definition{}}
 	module := &module{imports: map[string]string{"View": "apple/appkit/view"}}
@@ -632,7 +632,7 @@ func TestWrittenTagTypeSpellings(test *testing.T) {
 			Result:    writtenType{Qual: "void"},
 			Children:  []*node{{Kind: "ParmVarDecl", Name: "value", Type: writtenType{Qual: written}}},
 		}
-		_, output, natives, _, reason, err := g.callable(
+		_, output, natives, _, reason, callableError := g.callable(
 			declaration,
 			naming.InstanceMethod,
 			"NSFixtureOwner",
@@ -640,8 +640,8 @@ func TestWrittenTagTypeSpellings(test *testing.T) {
 			nil,
 			nil,
 		)
-		if err != nil || reason != "" || len(natives) != 1 || output.Arguments == nil {
-			test.Fatalf("written tag type %s failed: %s %v", written, reason, err)
+		if callableError != nil || reason != "" || len(natives) != 1 || output.Arguments == nil {
+			test.Fatalf("written tag type %s failed: %s %v", written, reason, callableError)
 		}
 	}
 }
@@ -650,7 +650,7 @@ func TestWrittenTagTypeSpellings(test *testing.T) {
 // and id<Name> means the protocol while Name * means the class.
 func TestDeclarationKindCollision(test *testing.T) {
 	test.Parallel()
-	output, err := RunClang(context.Background(), clangPath(test), []string{
+	output, runClangError := RunClang(context.Background(), clangPath(test), []string{
 		"-x",
 		"objective-c",
 		"-fobjc-runtime=macosx-10.13",
@@ -664,8 +664,8 @@ func TestDeclarationKindCollision(test *testing.T) {
 		"-ast-dump=json",
 		"testdata/SDK/Foundation.framework/Headers/Collision.h",
 	}, fixtureConfiguration(test))
-	if err != nil {
-		test.Fatal(err)
+	if runClangError != nil {
+		test.Fatal(runClangError)
 	}
 	files := map[string]string{}
 	for _, file := range output.Files {
@@ -719,7 +719,7 @@ func TestDeclarationKindCollision(test *testing.T) {
 // Each pattern here stopped the real SDK once; Shapes.h holds them so Linux keeps them working.
 func TestMemberShapes(test *testing.T) {
 	test.Parallel()
-	output, err := RunClang(context.Background(), clangPath(test), []string{
+	output, runClangError := RunClang(context.Background(), clangPath(test), []string{
 		"-x",
 		"objective-c",
 		"-fobjc-runtime=macosx-10.13",
@@ -733,8 +733,8 @@ func TestMemberShapes(test *testing.T) {
 		"-ast-dump=json",
 		"testdata/SDK/Foundation.framework/Headers/Shapes.h",
 	}, fixtureConfiguration(test))
-	if err != nil {
-		test.Fatal(err)
+	if runClangError != nil {
+		test.Fatal(runClangError)
 	}
 	var zone string
 	for _, file := range output.Files {
@@ -776,7 +776,7 @@ func TestMemberShapes(test *testing.T) {
 // type-check across inheritance; Inheritance.h holds them.
 func TestInheritedMembers(test *testing.T) {
 	test.Parallel()
-	output, err := RunClang(context.Background(), clangPath(test), []string{
+	output, runClangError := RunClang(context.Background(), clangPath(test), []string{
 		"-x",
 		"objective-c",
 		"-fobjc-runtime=macosx-10.13",
@@ -790,8 +790,8 @@ func TestInheritedMembers(test *testing.T) {
 		"-ast-dump=json",
 		"testdata/SDK/Foundation.framework/Headers/Inheritance.h",
 	}, fixtureConfiguration(test))
-	if err != nil {
-		test.Fatal(err)
+	if runClangError != nil {
+		test.Fatal(runClangError)
 	}
 	files := map[string]string{}
 	for _, file := range output.Files {
@@ -861,9 +861,9 @@ func TestMovedHeaders(test *testing.T) {
  {"kind":"RecordDecl","name":"CFRange","tagUsed":"struct","completeDefinition":true,"loc":{"file":ELSEWHERE,"offset":1}}
  ]}`
 	input = strings.ReplaceAll(strings.ReplaceAll(input, "MOVED", string(moved)), "ELSEWHERE", string(elsewhere))
-	output, err := Generate(strings.NewReader(input), configuration)
-	if err != nil {
-		test.Fatal(err)
+	output, generateError := Generate(strings.NewReader(input), configuration)
+	if generateError != nil {
+		test.Fatal(generateError)
 	}
 	paths := []string{}
 	for _, file := range output.Files {
@@ -878,7 +878,7 @@ func TestMovedHeaders(test *testing.T) {
 // the real AppKit or Foundation back once. Closures.h holds them.
 func TestClosures(test *testing.T) {
 	test.Parallel()
-	output, err := RunClang(context.Background(), clangPath(test), []string{
+	output, runClangError := RunClang(context.Background(), clangPath(test), []string{
 		"-x",
 		"objective-c",
 		"-fobjc-runtime=macosx-10.13",
@@ -892,8 +892,8 @@ func TestClosures(test *testing.T) {
 		"-ast-dump=json",
 		"testdata/SDK/AppKit.framework/Headers/Closures.h",
 	}, fixtureConfiguration(test))
-	if err != nil {
-		test.Fatal(err)
+	if runClangError != nil {
+		test.Fatal(runClangError)
 	}
 	files := map[string]string{}
 	for _, file := range output.Files {

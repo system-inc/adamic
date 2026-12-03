@@ -13,8 +13,8 @@ import (
 // as this unit's key holds them. A driver named in the environment answers in its place, no key holds which, and
 // one that answers with other packages can pass a fixture whose want nothing found.
 func TestMain(m *testing.M) {
-	if err := os.Setenv("GOPACKAGESDRIVER", "off"); err != nil {
-		panic(err)
+	if setenvError := os.Setenv("GOPACKAGESDRIVER", "off"); setenvError != nil {
+		panic(setenvError)
 	}
 	os.Exit(m.Run())
 }

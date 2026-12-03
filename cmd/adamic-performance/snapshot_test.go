@@ -87,14 +87,14 @@ func fullSnapshot() snapshot {
 func objectKeys(test *testing.T, data []byte) []string {
 	test.Helper()
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	if token, err := decoder.Token(); err != nil || token != json.Delim('{') {
-		test.Fatalf("not an object: %v %v", token, err)
+	if token, tokenError := decoder.Token(); tokenError != nil || token != json.Delim('{') {
+		test.Fatalf("not an object: %v %v", token, tokenError)
 	}
 	var keys []string
 	for decoder.More() {
-		token, err := decoder.Token()
-		if err != nil {
-			test.Fatal(err)
+		token, tokenError := decoder.Token()
+		if tokenError != nil {
+			test.Fatal(tokenError)
 		}
 		key, isKey := token.(string)
 		if !isKey {
@@ -102,8 +102,8 @@ func objectKeys(test *testing.T, data []byte) []string {
 		}
 		keys = append(keys, key)
 		var skipped json.RawMessage
-		if err := decoder.Decode(&skipped); err != nil {
-			test.Fatal(err)
+		if decodeError := decoder.Decode(&skipped); decodeError != nil {
+			test.Fatal(decodeError)
 		}
 	}
 	return keys
@@ -113,8 +113,8 @@ func objectKeys(test *testing.T, data []byte) []string {
 func member(test *testing.T, data []byte, key string) []byte {
 	test.Helper()
 	var members map[string]json.RawMessage
-	if err := json.Unmarshal(data, &members); err != nil {
-		test.Fatal(err)
+	if decodeError := json.Unmarshal(data, &members); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	value, found := members[key]
 	if !found {
@@ -169,9 +169,9 @@ var fileKeyOrder = []struct {
 // out sorted, so commit precedes schema, Parser precedes hello and primes_parallel precedes trees.
 func TestPerformanceFileKeepsItsKeyOrderAndRoundTrips(test *testing.T) {
 	test.Parallel()
-	written, err := encodeSnapshot(fullSnapshot())
-	if err != nil {
-		test.Fatal(err)
+	written, encodeSnapshotError := encodeSnapshot(fullSnapshot())
+	if encodeSnapshotError != nil {
+		test.Fatal(encodeSnapshotError)
 	}
 	if !bytes.HasPrefix(written, []byte(header)) || !bytes.HasSuffix(written, []byte("}\n")) {
 		test.Fatalf("the file doesn't open with the header and end with a newline:\n%s", written)
@@ -195,13 +195,13 @@ func TestPerformanceFileKeepsItsKeyOrderAndRoundTrips(test *testing.T) {
 		test.Errorf("hello's path isn't written as <generated>:\n%s", written)
 	}
 
-	read, err := decodeSnapshot(written)
-	if err != nil {
-		test.Fatal(err)
+	read, decodeSnapshotError := decodeSnapshot(written)
+	if decodeSnapshotError != nil {
+		test.Fatal(decodeSnapshotError)
 	}
-	again, err := encodeSnapshot(read)
-	if err != nil {
-		test.Fatal(err)
+	again, encodeSnapshotError := encodeSnapshot(read)
+	if encodeSnapshotError != nil {
+		test.Fatal(encodeSnapshotError)
 	}
 	if !bytes.Equal(again, written) {
 		test.Fatalf("written again, the file differs:\n%s\nfirst:\n%s", again, written)
@@ -210,9 +210,9 @@ func TestPerformanceFileKeepsItsKeyOrderAndRoundTrips(test *testing.T) {
 	// An unmeasured snapshot writes its reason after measuredAt, and only then.
 	unmeasured := fullSnapshot()
 	unmeasured.Unmeasured = "the line skipped it"
-	written, err = encodeSnapshot(unmeasured)
-	if err != nil {
-		test.Fatal(err)
+	written, encodeSnapshotError = encodeSnapshot(unmeasured)
+	if encodeSnapshotError != nil {
+		test.Fatal(encodeSnapshotError)
 	}
 	want := []string{
 		"schema",
@@ -236,9 +236,9 @@ func TestPerformanceFileKeepsItsKeyOrderAndRoundTrips(test *testing.T) {
 // would lose it. Mutant: comments stripped by a pattern blind to strings, which cuts the note at its //.
 func TestPerformanceJsoncReaderStripsCommentsButNotStrings(test *testing.T) {
 	test.Parallel()
-	written, err := encodeSnapshot(fullSnapshot())
-	if err != nil {
-		test.Fatal(err)
+	written, encodeSnapshotError := encodeSnapshot(fullSnapshot())
+	if encodeSnapshotError != nil {
+		test.Fatal(encodeSnapshotError)
 	}
 	note := `see https://example.com/a//b and "quoted // too"`
 	commented := strings.Replace(
@@ -248,9 +248,9 @@ func TestPerformanceJsoncReaderStripsCommentsButNotStrings(test *testing.T) {
 		1,
 	)
 	commented = strings.Replace(commented, `"note"`, "// a comment on its own line\n\t\"note\"", 1)
-	read, err := decodeSnapshot([]byte(commented))
-	if err != nil {
-		test.Fatalf("%v in:\n%s", err, commented)
+	read, decodeSnapshotError := decodeSnapshot([]byte(commented))
+	if decodeSnapshotError != nil {
+		test.Fatalf("%v in:\n%s", decodeSnapshotError, commented)
 	}
 	if read.Note != note {
 		test.Errorf("note %q, want %q", read.Note, note)
@@ -261,7 +261,7 @@ func TestPerformanceJsoncReaderStripsCommentsButNotStrings(test *testing.T) {
 		test.Errorf("stripped %q, want %q", got, want)
 	}
 	unknown := strings.Replace(string(written), `"schema": 2,`, `"schema": 2, "extra": true,`, 1)
-	if _, err := decodeSnapshot([]byte(unknown)); err == nil {
+	if _, decodeSnapshotError := decodeSnapshot([]byte(unknown)); decodeSnapshotError == nil {
 		test.Error("a field the snapshot doesn't have was read without an error")
 	}
 }
@@ -275,31 +275,31 @@ func TestPerformanceAnEmptyExecuteStillDecodes(test *testing.T) {
 	test.Parallel()
 	value := fullSnapshot()
 	value.Execute = execute{}
-	written, err := encodeSnapshot(value)
-	if err != nil {
-		test.Fatal(err)
+	written, encodeSnapshotError := encodeSnapshot(value)
+	if encodeSnapshotError != nil {
+		test.Fatal(encodeSnapshotError)
 	}
 	if !strings.HasSuffix(string(written), "\t\"execute\": {}\n}\n") {
 		test.Fatalf("an empty execute half isn't written as {}:\n%s", written)
 	}
-	read, err := decodeSnapshot(written)
-	if err != nil {
-		test.Fatal(err)
+	read, decodeSnapshotError := decodeSnapshot(written)
+	if decodeSnapshotError != nil {
+		test.Fatal(decodeSnapshotError)
 	}
 	if read.Execute.Rounds != 0 || len(read.Execute.Programs) != 0 {
 		test.Errorf("{} read as %+v", read.Execute)
 	}
-	again, err := encodeSnapshot(read)
-	if err != nil {
-		test.Fatal(err)
+	again, encodeSnapshotError := encodeSnapshot(read)
+	if encodeSnapshotError != nil {
+		test.Fatal(encodeSnapshotError)
 	}
 	if !bytes.Equal(again, written) {
 		test.Fatalf("written again, the file differs:\n%s\nfirst:\n%s", again, written)
 	}
 
-	full, err := encodeSnapshot(fullSnapshot())
-	if err != nil {
-		test.Fatal(err)
+	full, encodeSnapshotError := encodeSnapshot(fullSnapshot())
+	if encodeSnapshotError != nil {
+		test.Fatal(encodeSnapshotError)
 	}
 	for name, broken := range map[string]string{
 		"a program named twice": strings.Replace(string(full), `"primes_parallel": {`, `"trees": {`, 1),
@@ -308,7 +308,7 @@ func TestPerformanceAnEmptyExecuteStillDecodes(test *testing.T) {
 		if broken == string(full) {
 			test.Fatalf("%s: the replacement found nothing to replace", name)
 		}
-		if _, err := decodeSnapshot([]byte(broken)); err == nil {
+		if _, decodeSnapshotError := decodeSnapshot([]byte(broken)); decodeSnapshotError == nil {
 			test.Errorf("an execute half with %s was read without an error", name)
 		}
 	}
@@ -317,9 +317,9 @@ func TestPerformanceAnEmptyExecuteStillDecodes(test *testing.T) {
 // jsonString is value as a JSON string literal.
 func jsonString(test *testing.T, value string) string {
 	test.Helper()
-	encoded, err := encodeCompact(value)
-	if err != nil {
-		test.Fatal(err)
+	encoded, encodeCompactError := encodeCompact(value)
+	if encodeCompactError != nil {
+		test.Fatal(encodeCompactError)
 	}
 	return string(encoded)
 }
@@ -333,12 +333,12 @@ func TestUnmeasuredSnapshotKeepsThePreviousNumbers(test *testing.T) {
 	previousPath, out := filepath.Join(directory, "previous.jsonc"), filepath.Join(directory, "out.jsonc")
 	previous := fullSnapshot()
 	previous.Commit = "9c0ffee000000000000000000000000000000000"
-	data, err := encodeSnapshot(previous)
-	if err != nil {
-		test.Fatal(err)
+	data, encodeSnapshotError := encodeSnapshot(previous)
+	if encodeSnapshotError != nil {
+		test.Fatal(encodeSnapshotError)
 	}
-	if err := os.WriteFile(previousPath, data, 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(previousPath, data, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	if status := run(
 		[]string{"-out", out, "-previous", previousPath, "-commit", laterCommit, "-unmeasured", "the line held it"},
@@ -346,13 +346,13 @@ func TestUnmeasuredSnapshotKeepsThePreviousNumbers(test *testing.T) {
 	); status != 0 {
 		test.Fatalf("exit %d", status)
 	}
-	written, err := os.ReadFile(out)
-	if err != nil {
-		test.Fatal(err)
+	written, readError := os.ReadFile(out)
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	read, err := decodeSnapshot(written)
-	if err != nil {
-		test.Fatal(err)
+	read, decodeSnapshotError := decodeSnapshot(written)
+	if decodeSnapshotError != nil {
+		test.Fatal(decodeSnapshotError)
 	}
 	if read.Commit != laterCommit || read.MeasuredCommit != earlierCommit || read.Unmeasured != "the line held it" {
 		test.Errorf("commit %s, measuredCommit %s, unmeasured %q", read.Commit, read.MeasuredCommit, read.Unmeasured)
@@ -362,9 +362,9 @@ func TestUnmeasuredSnapshotKeepsThePreviousNumbers(test *testing.T) {
 	}
 	kept := func(value snapshot) []byte {
 		value.Commit, value.Unmeasured, value.Note = "", "", ""
-		encoded, err := encodeSnapshot(value)
-		if err != nil {
-			test.Fatal(err)
+		encoded, encodeSnapshotError := encodeSnapshot(value)
+		if encodeSnapshotError != nil {
+			test.Fatal(encodeSnapshotError)
 		}
 		return encoded
 	}
@@ -379,7 +379,7 @@ func TestUnmeasuredSnapshotKeepsThePreviousNumbers(test *testing.T) {
 	); status == 0 {
 		test.Error("-unmeasured without -previous exited 0")
 	}
-	if _, err := os.Stat(missing); err == nil {
+	if _, statError := os.Stat(missing); statError == nil {
 		test.Error("-unmeasured without -previous wrote a file")
 	}
 }
@@ -393,26 +393,26 @@ func TestPerformanceFileIsReplacedWholeOrNotAtAll(test *testing.T) {
 	directory := test.TempDir()
 	path := filepath.Join(directory, "Performance.jsonc")
 	for _, contents := range []string{"first\n", "second\n"} {
-		if err := replaceFile(path, []byte(contents)); err != nil {
-			test.Fatal(err)
+		if replaceFileError := replaceFile(path, []byte(contents)); replaceFileError != nil {
+			test.Fatal(replaceFileError)
 		}
-		if read, err := os.ReadFile(path); err != nil || string(read) != contents {
-			test.Fatalf("read %q, %v, want %q", read, err, contents)
+		if read, readError := os.ReadFile(path); readError != nil || string(read) != contents {
+			test.Fatalf("read %q, %v, want %q", read, readError, contents)
 		}
 	}
 	blocked := filepath.Join(directory, "blocked")
-	if err := os.Mkdir(filepath.Join(blocked), 0o755); err != nil {
-		test.Fatal(err)
+	if createDirectoryError := os.Mkdir(filepath.Join(blocked), 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
-	if err := os.WriteFile(filepath.Join(blocked, "kept"), nil, 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(filepath.Join(blocked, "kept"), nil, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if err := replaceFile(blocked, []byte("third\n")); err == nil {
+	if replaceFileError := replaceFile(blocked, []byte("third\n")); replaceFileError == nil {
 		test.Fatal("renamed over a directory that holds a file")
 	}
-	entries, err := os.ReadDir(directory)
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(directory)
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	var names []string
 	for _, entry := range entries {

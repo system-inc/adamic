@@ -51,15 +51,17 @@ func (l *lowering) storedGeneratorCallee(initializer *ast.Node) (int, bool, erro
 	if call.Kind != ast.KindCallExpression {
 		return 0, false, nil
 	}
-	if callee := ast.SkipParentheses(call.AsCallExpression().Expression); !ast.IsIdentifier(callee) && !generatorInPlace(callee) {
+	if callee := ast.SkipParentheses(
+		call.AsCallExpression().Expression,
+	); !ast.IsIdentifier(callee) && !generatorInPlace(callee) {
 		return 0, false, nil
 	}
 	return l.generatorCallee(call)
 }
 
 // storedGenerator lowers a declaration whose initializer is a generator's direct call
-// (storedGeneratorCallee said function makes it), inside a function that doesn't suspend: the frame made into a local of its
-// own, held as a Generator, when the declaration and its one read are S2c-4-1's (storedGeneratorRead),
+// (storedGeneratorCallee said function makes it), inside a function that doesn't suspend: the frame made into a local
+// of its own, held as a Generator, when the declaration and its one read are S2c-4-1's (storedGeneratorRead),
 // and a stop in Lower's words otherwise. The local has no checker type for the cycle finder, as a
 // for-of's own generator local has none (TestNoSlotTheIteratorArmWalksHoldsAGenerator): a type can't
 // tell a generator declared SetIterator from a Set's own iterator.
@@ -69,30 +71,44 @@ func (l *lowering) storedGenerator(list, declaration *ast.Node, function int) ([
 	// A const, one plain name, no type written that could make it a view, and declared as a statement
 	// of a block: never a for's own declaration, never a case clause's, whose binding the switch's
 	// shared environment holds (switchBindings).
-	if list.Flags&ast.NodeFlagsConst == 0 || declaration.Type() != nil || declaration.AsVariableDeclaration().ExclamationToken != nil ||
-		statement == nil || statement.Kind != ast.KindVariableStatement || statement.Parent == nil || statement.Parent.Kind != ast.KindBlock {
+	if list.Flags&ast.NodeFlagsConst == 0 ||
+		declaration.Type() != nil ||
+		declaration.AsVariableDeclaration().ExclamationToken != nil ||
+		statement == nil ||
+		statement.Kind != ast.KindVariableStatement ||
+		statement.Parent == nil ||
+		statement.Parent.Kind != ast.KindBlock {
 		return nil, l.storedGeneratorNotYet(name)
 	}
-	if err := l.storedGeneratorRead(declaration, statement.Parent); err != nil {
-		return nil, err
+	if storedGeneratorReadError := l.storedGeneratorRead(
+		declaration,
+		statement.Parent,
+	); storedGeneratorReadError != nil {
+		return nil, storedGeneratorReadError
 	}
-	made, err := l.generatorCall(declaration.AsVariableDeclaration().Initializer, function)
-	if err != nil {
-		return nil, err
+	made, generatorCallError := l.generatorCall(declaration.AsVariableDeclaration().Initializer, function)
+	if generatorCallError != nil {
+		return nil, generatorCallError
 	}
 	// The local a parent with nested functions preallocated for its hoisted closures, or a new one.
-	local, err := l.declareLocal(name)
-	if err != nil {
-		return nil, err
+	local, declareLocalError := l.declareLocal(name)
+	if declareLocalError != nil {
+		return nil, declareLocalError
 	}
-	if declared := l.result.Locals[local]; declared.Global || declared.Captured || declared.Ready != 0 || declared.Function != l.functionIndex {
+	if declared := l.result.Locals[local]; declared.Global ||
+		declared.Captured ||
+		declared.Ready != 0 ||
+		declared.Function != l.functionIndex {
 		return nil, l.storedGeneratorNotYet(name)
 	}
 	l.result.Locals[local].Type = ir.Generator
 	delete(l.localTypes, local)
 	delete(l.localAlso, local)
 	if l.instance != nil {
-		l.instance.templates = slices.DeleteFunc(l.instance.templates, func(kept template) bool { return !kept.isClosure && kept.local == local })
+		l.instance.templates = slices.DeleteFunc(
+			l.instance.templates,
+			func(kept template) bool { return !kept.isClosure && kept.local == local },
+		)
 	}
 	if l.storedGenerators == nil {
 		l.storedGenerators = map[int]int{}
@@ -143,7 +159,10 @@ func (l *lowering) storedGeneratorRead(declaration, scope *ast.Node) error {
 		site = site.Parent
 	}
 	consumer := site.Parent
-	steps := consumer != nil && consumer.Kind == ast.KindForOfStatement && consumer.AsForInOrOfStatement().Expression == site && consumer.AsForInOrOfStatement().AwaitModifier == nil
+	steps := consumer != nil &&
+		consumer.Kind == ast.KindForOfStatement &&
+		consumer.AsForInOrOfStatement().Expression == site &&
+		consumer.AsForInOrOfStatement().AwaitModifier == nil
 	if !steps && !l.iterableArgument(read) {
 		return l.storedGeneratorNotYet(read)
 	}
@@ -154,7 +173,9 @@ func (l *lowering) storedGeneratorRead(declaration, scope *ast.Node) error {
 			return l.storedGeneratorNotYet(read)
 		case steps && at == consumer:
 			// The for-of evaluates the expression it steps once, before its first pass.
-		case ast.IsFunctionLike(at), ast.IsClassLike(at), at.Kind == ast.KindClassStaticBlockDeclaration, ast.IsIterationStatement(at, false):
+		case ast.IsFunctionLike(
+			at,
+		), ast.IsClassLike(at), at.Kind == ast.KindClassStaticBlockDeclaration, ast.IsIterationStatement(at, false):
 			return l.storedGeneratorNotYet(read)
 		}
 	}

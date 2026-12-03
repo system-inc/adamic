@@ -380,37 +380,37 @@ func TestSpreadPrototypeField(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/spread_prototype", probe.name),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			node := onNode(test, path)
 			if difference := disagreement(run{stdout: []byte(probe.node)}, node); difference != "" {
 				test.Fatal("Node: " + difference)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if probe.refused != "" {
 				var refused *lower.Refused
-				if !errors.As(err, &refused) ||
-					!strings.Contains(err.Error(), probe.refused) ||
-					!strings.Contains(err.Error(), probe.name) {
-					test.Fatalf("want a refusal with %q, got %v", probe.refused, err)
+				if !errors.As(loweredError, &refused) ||
+					!strings.Contains(loweredError.Error(), probe.refused) ||
+					!strings.Contains(loweredError.Error(), probe.name) {
+					test.Fatalf("want a refusal with %q, got %v", probe.refused, loweredError)
 				}
 				return
 			}
 			if probe.stop != "" {
 				var pending *lower.NotYet
-				if !errors.As(err, &pending) ||
-					!strings.Contains(err.Error(), probe.stop) ||
-					!strings.Contains(err.Error(), probe.name) {
-					test.Fatalf("want a not yet with %q, got %v", probe.stop, err)
+				if !errors.As(loweredError, &pending) ||
+					!strings.Contains(loweredError.Error(), probe.stop) ||
+					!strings.Contains(loweredError.Error(), probe.name) {
+					test.Fatalf("want a not yet with %q, got %v", probe.stop, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			sanitized, binary := nativelyUncached(test, program)
 			for index, got := range []run{
@@ -460,17 +460,19 @@ func TestSpreadPrototypeWrittenRunTimeStop(test *testing.T) {
 	} {
 		test.Run(pin.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/spread_prototype", pin.name))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/spread_prototype", pin.name),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			node := onNode(test, path)
 			if node.exitCode != 0 || string(node.stdout) != pin.before+pin.node {
 				test.Fatalf("Node: exit %d, stdout %q, stderr %q", node.exitCode, node.stdout, node.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			sanitized, _ := nativelyUncached(test, program)
 			stop := "adamic: panic: " + ir.SpreadWithSourceStop + "\n"

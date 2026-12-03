@@ -102,12 +102,12 @@ console.log(` + "`" + `${a.kids.length} ${a.kids[0] === undefined ? -1 : a.kids[
 		test.Run(c.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.a")
-			if err := os.WriteFile(path, []byte(c.source), 0600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(c.source), 0600); writeError != nil {
+				test.Fatal(writeError)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			truth := onNode(test, path)
 			got, _ := natively(test, program)
@@ -121,8 +121,12 @@ console.log(` + "`" + `${a.kids.length} ${a.kids[0] === undefined ? -1 : a.kids[
 				)
 			}
 			counted := filepath.Join(test.TempDir(), "counted")
-			if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-				test.Fatal(err)
+			if buildError := native.Build(
+				native.C(program),
+				counted,
+				native_runtime.Options{Count: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
 			ran := execute(test, counted)
 			if report := leakcheck.Unbalanced(

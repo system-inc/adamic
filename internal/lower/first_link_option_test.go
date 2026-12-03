@@ -38,13 +38,13 @@ const firstLinkLowerImport = `"github.com/system-inc/adamic/internal/lower"`
 func firstLinkOptionLeaks(test *testing.T, root string, override map[string]string) []string {
 	test.Helper()
 	var leaks []string
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
-		relative, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
+		relative, relativePathError := filepath.Rel(root, path)
+		if relativePathError != nil {
+			return relativePathError
 		}
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
@@ -65,17 +65,17 @@ func firstLinkOptionLeaks(test *testing.T, root string, override map[string]stri
 		reads := lowerItself || slices.Contains(firstLinkOptionBackends, directory)
 		text, overridden := override[relative]
 		if !overridden {
-			contents, err := os.ReadFile(path)
-			if err != nil {
-				return err
+			contents, readError := os.ReadFile(path)
+			if readError != nil {
+				return readError
 			}
 			text = string(contents)
 		}
 		if !strings.Contains(text, "FirstLinkTraps") && !strings.Contains(text, firstLinkLowerImport) && !lowerItself {
 			return nil
 		}
-		file, err := parser.ParseFile(token.NewFileSet(), relative, text, parser.SkipObjectResolution)
-		if err != nil {
+		file, parseFileError := parser.ParseFile(token.NewFileSet(), relative, text, parser.SkipObjectResolution)
+		if parseFileError != nil {
 			if strings.Contains(text, "FirstLinkTraps") {
 				leaks = append(leaks, relative+" (doesn't parse, and names FirstLinkTraps)")
 			}
@@ -165,8 +165,8 @@ func firstLinkOptionLeaks(test *testing.T, root string, override map[string]stri
 		}
 		return nil
 	})
-	if err != nil {
-		test.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	return leaks
 }
@@ -180,9 +180,9 @@ func firstLinkOptionLeaks(test *testing.T, root string, override map[string]stri
 func TestFirstLinkTrapsOptionHasOneDoor(test *testing.T) {
 	test.Parallel()
 	// Reads: every Go file in the repository
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	if leaks := firstLinkOptionLeaks(test, root, nil); len(leaks) != 0 {
 		test.Fatalf("FirstLinkTraps can be set outside %v's door: %v", firstLinkOptionDoors, leaks)
@@ -213,9 +213,9 @@ func TestFirstLinkTrapsOptionHasOneDoor(test *testing.T) {
 			"options Options) (*ir.Program, error) {\n\toptions.FirstLinkTraps = os.Getenv(\"ADAMIC_FIRST_LINK_TRAPS\") == \"1\"\n",
 		},
 	} {
-		text, err := os.ReadFile(filepath.Join(root, mutant.path))
-		if err != nil {
-			test.Fatal(err)
+		text, readError := os.ReadFile(filepath.Join(root, mutant.path))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if strings.Count(string(text), mutant.before) != 1 {
 			test.Fatalf(
@@ -247,11 +247,14 @@ func TestFirstLinkTrapsOptionDoorMayBeAbsent(test *testing.T) {
 	root := test.TempDir()
 	write := func(path, text string) {
 		test.Helper()
-		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, path)), 0o755); err != nil {
-			test.Fatal(err)
+		if createDirectoryError := os.MkdirAll(
+			filepath.Dir(filepath.Join(root, path)),
+			0o755,
+		); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(filepath.Join(root, path), []byte(text), 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(root, path), []byte(text), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	write(

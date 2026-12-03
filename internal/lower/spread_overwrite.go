@@ -35,11 +35,15 @@ func (l *lowering) spreadOverwrite(literal *ast.Node, name string, value ir.Expr
 		return value, spreadAddsField, nil
 	}
 	if field.Flags&ast.SymbolFlagsOptional != 0 {
-		return value, "an overwrite of " + name + " after a spread whose source may not have it (its type makes " + name + " optional), so the copied object may have no slot to write", nil
+		return value, "an overwrite of " +
+			name +
+			" after a spread whose source may not have it (its type makes " +
+			name +
+			" optional), so the copied object may have no slot to write", nil
 	}
-	held, err := l.typeOfSymbol(source, field)
-	if err != nil {
-		return nil, "", err
+	held, typeOfSymbolError := l.typeOfSymbol(source, field)
+	if typeOfSymbolError != nil {
+		return nil, "", typeOfSymbolError
 	}
 	if held == ir.Union {
 		// Spread keeps its source shape. Overrides must retain that slot's counted representation rather
@@ -47,7 +51,15 @@ func (l *lowering) spreadOverwrite(literal *ast.Node, name string, value ir.Expr
 		value = fit(value, held)
 	}
 	if value.Type().IsReference() != held.IsReference() {
-		return value, "an overwrite of " + name + " with " + typeName(value.Type()) + " after a spread whose source holds " + name + " as " + typeName(held) + ", so the write would take a scalar slot for a reference or a reference for a scalar", nil
+		return value, "an overwrite of " +
+			name +
+			" with " +
+			typeName(value.Type()) +
+			" after a spread whose source holds " +
+			name +
+			" as " +
+			typeName(held) +
+			", so the write would take a scalar slot for a reference or a reference for a scalar", nil
 	}
 	return value, "", nil
 }

@@ -32,18 +32,18 @@ func TestSyntacticResultMembers(test *testing.T) {
 	})
 	test.Run("cast", func(test *testing.T) {
 		test.Parallel()
-		path, err := filepath.Abs(
+		path, absolutePathError := filepath.Abs(
 			filepath.Join(repository, "internal/oracle/testdata/syntactic_result_members/cast.ts"),
 		)
-		if err != nil {
-			test.Fatal(err)
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		_, err = lowered(test, path)
+		_, loweredError := lowered(test, path)
 		var refusal *lower.Refused
 		const what = "a cast the runtime can't check: a cast from { type: TypeNode | undefined; reportFallback: boolean; } to SyntacticResult, whose member { type: TypeNode; reportFallback: true; } can't be seen as { type: TypeNode | undefined; reportFallback: boolean; }, which can write TypeNode | undefined where TypeNode is read"
-		if !errors.As(err, &refusal) || refusal.Where != path+":12:12" || refusal.What != what {
-			test.Fatalf("cast: got %v, want refusal at 12:12: %s", err, what)
+		if !errors.As(loweredError, &refusal) || refusal.Where != path+":12:12" || refusal.What != what {
+			test.Fatalf("cast: got %v, want refusal at 12:12: %s", loweredError, what)
 		}
-		test.Log(err)
+		test.Log(loweredError)
 	})
 }

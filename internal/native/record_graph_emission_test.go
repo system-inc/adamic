@@ -54,16 +54,16 @@ func recordGraphBumps(name string) *regexp.Regexp {
 func TestRecordGraphArraysAdoptedUnretained(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "main.a")
-	if err := os.WriteFile(path, []byte(recordGraphSource), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(recordGraphSource), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	checked, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	checked, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.LowerWithOptions(context.Background(), checked, lower.Options{})
-	if err != nil {
-		test.Fatal(err)
+	program, lowerWithOptionsError := lower.LowerWithOptions(context.Background(), checked, lower.Options{})
+	if lowerWithOptionsError != nil {
+		test.Fatal(lowerWithOptionsError)
 	}
 	if len(program.GraphTypes) == 0 {
 		test.Fatal("no graph types selected: the program pins nothing of graph adoption")

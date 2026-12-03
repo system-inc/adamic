@@ -23,16 +23,16 @@ func TestHostBindingAliasesStayJudged(test *testing.T) {
 	} {
 		test.Run(probe.body, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerModules(test, processModules(probe.body))
+			_, lowerModulesError := lowerModules(test, processModules(probe.body))
 			if probe.lower {
-				if err != nil {
-					test.Fatalf("want it to lower, got %v", err)
+				if lowerModulesError != nil {
+					test.Fatalf("want it to lower, got %v", lowerModulesError)
 				}
 				return
 			}
 			var notYet *NotYet
-			if !errors.As(err, &notYet) {
-				test.Fatalf("want a NotYet, got %v", err)
+			if !errors.As(lowerModulesError, &notYet) {
+				test.Fatalf("want a NotYet, got %v", lowerModulesError)
 			}
 		})
 	}

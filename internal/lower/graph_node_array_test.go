@@ -32,12 +32,12 @@ declare const counts: number[];
 console.log(String(nodes.length + plain.length + counts.length));
 `
 	path := filepath.Join(test.TempDir(), "main.ts")
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	checked, release := program.Checker(context.Background(), program.Files()[0])
 	test.Cleanup(release)
@@ -61,18 +61,19 @@ console.log(String(nodes.length + plain.length + counts.length));
 		}
 		return (&cycleFinder{l: l, selected: selected}).graphAdoptionBoundary()
 	}
-	stops := func(name string, err error) {
+	stops := func(name string, boundaryError error) {
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "a NodeArray on a cycle in a graph program") {
-			test.Errorf("%s: got %v, want the NodeArray stop", name, err)
+		if !errors.As(boundaryError, &notYet) ||
+			!strings.Contains(notYet.What, "a NodeArray on a cycle in a graph program") {
+			test.Errorf("%s: got %v, want the NodeArray stop", name, boundaryError)
 		}
 	}
 	stops("a graph type", boundary([]*checker.Type{nodesType}))
 	stops("held as one", boundary([]*checker.Type{plainType}))
-	if err := boundary([]*checker.Type{countsType}); err != nil {
-		test.Errorf("not assignable: got %v, want nil", err)
+	if boundaryError := boundary([]*checker.Type{countsType}); boundaryError != nil {
+		test.Errorf("not assignable: got %v, want nil", boundaryError)
 	}
-	if err := boundary(nil); err != nil {
-		test.Errorf("nothing selected: got %v, want nil", err)
+	if boundaryError := boundary(nil); boundaryError != nil {
+		test.Errorf("nothing selected: got %v, want nil", boundaryError)
 	}
 }

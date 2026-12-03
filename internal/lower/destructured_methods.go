@@ -15,8 +15,8 @@ type destructuredMethodProof struct {
 }
 
 func (l *lowering) detachableDestructuredMethod(where *ast.Node, field string) bool {
-	modules, err := l.moduleOrder(l.program.Files()[0])
-	if err != nil || where.Parent == nil || where.Parent.Parent == nil {
+	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	if moduleOrderError != nil || where.Parent == nil || where.Parent.Parent == nil {
 		return false
 	}
 	proof := destructuredMethodProof{l, modules, make(map[*ast.Node]bool)}
@@ -29,7 +29,9 @@ func (l *lowering) detachableDestructuredMethod(where *ast.Node, field string) b
 		return proof.patternSource(owner, field)
 	case ast.KindBinaryExpression:
 		binary := owner.AsBinaryExpression()
-		return binary.Left == where.Parent && binary.OperatorToken.Kind == ast.KindEqualsToken && proof.value(binary.Right, field)
+		return binary.Left == where.Parent &&
+			binary.OperatorToken.Kind == ast.KindEqualsToken &&
+			proof.value(binary.Right, field)
 	}
 	return false
 }
@@ -94,7 +96,10 @@ func (p *destructuredMethodProof) value(node *ast.Node, field string) bool {
 		return field == ""
 	case ast.KindCallExpression:
 		callee := ast.SkipParentheses(node.AsCallExpression().Expression)
-		if field == "" && callee.Kind == ast.KindPropertyAccessExpression && callee.Name().Text() == "bind" && p.libraryMember(callee) {
+		if field == "" &&
+			callee.Kind == ast.KindPropertyAccessExpression &&
+			callee.Name().Text() == "bind" &&
+			p.libraryMember(callee) {
 			return true // Ordinary lowering still judges the bind and its arguments.
 		}
 		fn := p.directFunction(callee)

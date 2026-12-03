@@ -11,9 +11,9 @@ var ruling12APrograms embed.FS
 
 func ruling12ASource(test *testing.T, name string) string {
 	test.Helper()
-	content, err := ruling12APrograms.ReadFile("testdata/ruling12a/" + name + ".ts")
-	if err != nil {
-		test.Fatal(err)
+	content, readFileError := ruling12APrograms.ReadFile("testdata/ruling12a/" + name + ".ts")
+	if readFileError != nil {
+		test.Fatal(readFileError)
 	}
 	return string(content)
 }
@@ -74,9 +74,10 @@ func TestClosedNeverRemainderWrongFalseStops(test *testing.T) {
 
 func TestClosedNeverRemainderRefusesAccessorTag(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, ruling12ASource(test, "a5"), ".ts")
-	if err == nil || !strings.Contains(err.Error(), "checked predicate membership over an open tag domain") {
-		test.Fatalf("want the open tag domain refusal, got %v", err)
+	_, lowerSourceAsError := lowerSourceAs(test, ruling12ASource(test, "a5"), ".ts")
+	if lowerSourceAsError == nil ||
+		!strings.Contains(lowerSourceAsError.Error(), "checked predicate membership over an open tag domain") {
+		test.Fatalf("want the open tag domain refusal, got %v", lowerSourceAsError)
 	}
 }
 

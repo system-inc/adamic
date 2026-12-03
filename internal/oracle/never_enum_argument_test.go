@@ -30,15 +30,15 @@ func TestNeverEnumArgumentAgreesWithNode(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/never_enum_argument", name+".ts"),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			truth := onNode(test, path)
 			if truth.exitCode != 0 || string(truth.stdout) != stdout {
@@ -93,15 +93,15 @@ func TestNeverEnumArgumentTrapsBeforeTheCall(test *testing.T) {
 	} {
 		test.Run(pin.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/never_enum_argument", pin.name+".ts"),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			truth := onNode(test, path)
 			if truth.exitCode != 70 ||
@@ -152,15 +152,17 @@ func TestNeverEnumArgumentStops(test *testing.T) {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
 			file := name + ".ts"
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/never_enum_argument", file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/never_enum_argument", file),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			_, err = lowered(test, path)
+			_, loweredError := lowered(test, path)
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) ||
-				!strings.Contains(err.Error(), file+":"+location+": stage 0 can't lower "+condition+" yet") {
-				test.Fatalf("want a stop at %s:%s with %q, got %v", file, location, condition, err)
+			if !errors.As(loweredError, &notYet) ||
+				!strings.Contains(loweredError.Error(), file+":"+location+": stage 0 can't lower "+condition+" yet") {
+				test.Fatalf("want a stop at %s:%s with %q, got %v", file, location, condition, loweredError)
 			}
 		})
 	}

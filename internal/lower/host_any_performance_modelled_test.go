@@ -77,9 +77,9 @@ func TestHostAnyModelledPerformanceForms(test *testing.T) {
 			test.Fatalf("form-scoped performance must not allow-list %s", location)
 		}
 	}
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	paths := regexp.MustCompile(`(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+`).FindAllString(
 		performance["Fixtures and divergences"],
@@ -89,8 +89,8 @@ func TestHostAnyModelledPerformanceForms(test *testing.T) {
 		test.Fatal("performance's Modelled row names no repository evidence paths")
 	}
 	for _, path := range paths {
-		if info, err := os.Stat(filepath.Join(root, filepath.FromSlash(path))); err != nil || info.IsDir() {
-			test.Fatalf("performance's Modelled evidence %s does not name a repository file: %v", path, err)
+		if info, statError := os.Stat(filepath.Join(root, filepath.FromSlash(path))); statError != nil || info.IsDir() {
+			test.Fatalf("performance's Modelled evidence %s does not name a repository file: %v", path, statError)
 		}
 	}
 }
@@ -135,13 +135,13 @@ func TestHostAnyPerformanceToJSONMutantIsCaught(test *testing.T) {
 			ctx, cancel := context.WithTimeout(test.Context(), 30*time.Second)
 			defer cancel()
 			command := exec.CommandContext(ctx, binary, "-test.run", "^"+pin.name+"$", "-test.count=1", "-test.v")
-			stdout, stderr, err := childguard.Capture(ctx, command)
+			stdout, stderr, captureError := childguard.Capture(ctx, command)
 			var exited *exec.ExitError
-			if !errors.As(err, &exited) ||
+			if !errors.As(captureError, &exited) ||
 				exited.ExitCode() != 1 ||
 				!strings.Contains(string(stdout), pin.line) ||
 				!strings.Contains(string(stdout), pin.location) {
-				test.Fatalf("performance toJSON mutant: err=%v stdout=%s stderr=%s", err, stdout, stderr)
+				test.Fatalf("performance toJSON mutant: err=%v stdout=%s stderr=%s", captureError, stdout, stderr)
 			}
 			for _, line := range strings.Split(string(stdout), "\n") {
 				if strings.Contains(line, pin.line) {

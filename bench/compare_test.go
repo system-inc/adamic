@@ -37,9 +37,9 @@ var fakeFloors = [3]measurement{
 func TestSignTestRankIsTheBinomialTailsOrderStatistic(test *testing.T) {
 	test.Parallel()
 	for pairs, want := range map[int]int{6: 1, 15: 4, 30: 10} {
-		rank, err := signTestRank(pairs)
-		if err != nil {
-			test.Fatalf("n = %d was refused: %v", pairs, err)
+		rank, signTestRankError := signTestRank(pairs)
+		if signTestRankError != nil {
+			test.Fatalf("n = %d was refused: %v", pairs, signTestRankError)
 		}
 		if rank != want {
 			test.Fatalf("n = %d gave k = %d; want %d", pairs, rank, want)
@@ -52,7 +52,7 @@ func TestSignTestRankIsTheBinomialTailsOrderStatistic(test *testing.T) {
 func TestRefusesFewerThanSixSamples(test *testing.T) {
 	test.Parallel()
 	for _, pairs := range []int{0, 1, 5} {
-		if _, err := signTestRank(pairs); err == nil {
+		if _, signTestRankError := signTestRank(pairs); signTestRankError == nil {
 			test.Fatalf("n = %d gave a rank; want it refused", pairs)
 		}
 	}
@@ -121,16 +121,16 @@ func TestVerdictNeedsTheWholeIntervalOnOneSide(test *testing.T) {
 			)
 		}
 	}
-	median, low, high, err := signTestInterval(
+	median, low, high, signTestIntervalError := signTestInterval(
 		[]float64{1.10, 0.90, 1.02, 0.95, 1.05, 0.97, 1.12, 0.93, 1.00, 1.08, 0.96, 1.03, 0.92, 1.04, 0.98},
 	)
-	if err != nil || median != 1.00 || low != 0.95 || high != 1.05 {
+	if signTestIntervalError != nil || median != 1.00 || low != 0.95 || high != 1.05 {
 		test.Fatalf(
 			"the straddling mix gave median %v, interval %v to %v, %v; want 1.00, 0.95 to 1.05",
 			median,
 			low,
 			high,
-			err,
+			signTestIntervalError,
 		)
 	}
 }

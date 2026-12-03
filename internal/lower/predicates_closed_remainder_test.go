@@ -159,11 +159,11 @@ console.log(textOf(id));
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, closedRemainderPrelude+probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, closedRemainderPrelude+probe.source, ".ts")
 			var pending *NotYet
-			if !errors.As(err, &pending) ||
-				!strings.Contains(err.Error(), "checked predicate membership over an open tag domain") {
-				test.Fatalf("want NotYet over an open tag domain, got %v", err)
+			if !errors.As(lowerSourceAsError, &pending) ||
+				!strings.Contains(lowerSourceAsError.Error(), "checked predicate membership over an open tag domain") {
+				test.Fatalf("want NotYet over an open tag domain, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -185,14 +185,14 @@ function textOf(holder: Holder): string {
 }
 console.log(textOf({ name: ns }));
 `
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
 		var pending *NotYet
 		var refused *Refused
-		if !errors.As(err, &pending) && !errors.As(err, &refused) {
-			test.Fatal(err)
+		if !errors.As(lowerSourceAsError, &pending) && !errors.As(lowerSourceAsError, &refused) {
+			test.Fatal(lowerSourceAsError)
 		}
-		test.Logf("stops at compile time: %v", err)
+		test.Logf("stops at compile time: %v", lowerSourceAsError)
 		return
 	}
 	code, stdout, stderr := brandedNative(test, program)
@@ -221,14 +221,14 @@ console.log(textOf(id));
 	// .a stops earlier at isIdentifier under rulings.md:142, so it's judged in .ts, where the open refinement takes
 	// the swing's checked view (enumTagSwingSites) before this rule could see it. The program then stops at
 	// isIdentifier's call, R-T80's false side over the open domain, never at the closed remainder's rule.
-	_, sites, err := lowerSourceSwung(test, source)
+	_, sites, lowerSourceSwungError := lowerSourceSwung(test, source)
 	if len(sites) == 0 ||
-		err == nil ||
-		!strings.Contains(err.Error(), "checked predicate membership over an open tag domain") {
+		lowerSourceSwungError == nil ||
+		!strings.Contains(lowerSourceSwungError.Error(), "checked predicate membership over an open tag domain") {
 		test.Fatalf(
 			"want the open refinement taken by the swing and the stop at R-T80's open domain, got sites %v and %v",
 			sites,
-			err,
+			lowerSourceSwungError,
 		)
 	}
 }

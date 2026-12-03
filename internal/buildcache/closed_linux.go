@@ -38,39 +38,50 @@ func closedProof(root string) (string, error) {
 // ownerOf is the uid owning path, the path itself and never what a link names (lstat).
 func ownerOf(path string) (int, error) {
 	var stat syscall.Stat_t
-	if err := syscall.Lstat(path, &stat); err != nil {
-		return 0, err
+	if lstatError := syscall.Lstat(path, &stat); lstatError != nil {
+		return 0, lstatError
 	}
 	return int(stat.Uid), nil
 }
 
 // writableByThisProcess asks the kernel whether this process's effective uid and groups may write path: faccessat2 with
-// AT_EACCESS, called directly rather than through syscall.Faccessat, which tries faccessat2 too but, where the kernel or
-// a seccomp filter refuses it, judges by mode bits instead, which an ACL granting a write gets past. The kernel's
+// AT_EACCESS, called directly rather than through syscall.Faccessat, which tries faccessat2 too but, where the kernel
+// or a seccomp filter refuses it, judges by mode bits instead, which an ACL granting a write gets past. The kernel's
 // answer weighs ACLs and a read-only mount (EROFS). EPERM is faccessat2 refused by a seccomp filter as often as an
 // immutable file, so it proves nothing, as ENOSYS doesn't.
 func writableByThisProcess(path string) (bool, error) {
-	switch err := faccessat2(path, writeAccess, effectiveIdentities); {
-	case err == nil:
+	switch faccessat2Error := faccessat2(path, writeAccess, effectiveIdentities); {
+	case faccessat2Error == nil:
 		return true, nil
-	case errors.Is(err, syscall.EACCES), errors.Is(err, syscall.EROFS):
+	case errors.Is(faccessat2Error, syscall.EACCES), errors.Is(faccessat2Error, syscall.EROFS):
 		return false, nil
-	case errors.Is(err, syscall.ENOSYS), errors.Is(err, syscall.EPERM):
-		return false, fmt.Errorf("faccessat2 answers %v, and mode bits alone would miss an ACL that grants a write", err)
+	case errors.Is(faccessat2Error, syscall.ENOSYS), errors.Is(faccessat2Error, syscall.EPERM):
+		return false, fmt.Errorf(
+			"faccessat2 answers %v, and mode bits alone would miss an ACL that grants a write",
+			faccessat2Error,
+		)
 	default:
-		return false, err
+		return false, faccessat2Error
 	}
 }
 
 // faccessat2 asks the kernel whether this process may access path with mode, relative to the working directory.
 func faccessat2(path string, mode, flags int) error {
-	name, err := syscall.BytePtrFromString(path)
-	if err != nil {
-		return err
+	name, bytePointerFromStringError := syscall.BytePtrFromString(path)
+	if bytePointerFromStringError != nil {
+		return bytePointerFromStringError
 	}
 	// A variable, since the constant -100 can't convert to uintptr; the kernel reads the word back as an int.
 	directory := currentDirectory
-	if _, _, errno := syscall.Syscall6(faccessat2Call, uintptr(directory), uintptr(unsafe.Pointer(name)), uintptr(mode), uintptr(flags), 0, 0); errno != 0 {
+	if _, _, errno := syscall.Syscall6(
+		faccessat2Call,
+		uintptr(directory),
+		uintptr(unsafe.Pointer(name)),
+		uintptr(mode),
+		uintptr(flags),
+		0,
+		0,
+	); errno != 0 {
 		return errno
 	}
 	return nil

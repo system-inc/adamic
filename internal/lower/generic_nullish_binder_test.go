@@ -96,9 +96,10 @@ func TestNullishBinderGivenAVoidCallback(test *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run("widened void value"+extension, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, widened, extension)
-			if err == nil || !strings.Contains(err.Error(), "a void-returning function at the argument site") {
-				test.Fatalf("want the widened void value refused at the argument, got %v", err)
+			_, lowerSourceAsError := lowerSourceAs(test, widened, extension)
+			if lowerSourceAsError == nil ||
+				!strings.Contains(lowerSourceAsError.Error(), "a void-returning function at the argument site") {
+				test.Fatalf("want the widened void value refused at the argument, got %v", lowerSourceAsError)
 			}
 		})
 	}

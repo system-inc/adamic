@@ -273,8 +273,8 @@ func TestContainerIsNotYetWhereAShapeIsHeld(test *testing.T) {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
 				path := filepath.Join(test.TempDir(), probe.name+extension)
-				if err := os.WriteFile(path, []byte(probe.source), 0o644); err != nil {
-					test.Fatal(err)
+				if writeError := os.WriteFile(path, []byte(probe.source), 0o644); writeError != nil {
+					test.Fatal(writeError)
 				}
 				truth := onNode(test, path)
 				if disagreement(run{stdout: []byte(probe.node)}, truth) != "" {
@@ -285,11 +285,11 @@ func TestContainerIsNotYetWhereAShapeIsHeld(test *testing.T) {
 						truth.stderr,
 					)
 				}
-				_, err := lowered(test, path)
+				_, loweredError := lowered(test, path)
 				var notYet *lower.NotYet
 				want := path + probe.where + ": stage 0 can't lower " + probe.stop + " yet"
-				if !errors.As(err, &notYet) || err.Error() != want {
-					test.Fatalf("want NotYet %q, got %v", want, err)
+				if !errors.As(loweredError, &notYet) || loweredError.Error() != want {
+					test.Fatalf("want NotYet %q, got %v", want, loweredError)
 				}
 			})
 		}
@@ -386,8 +386,8 @@ func TestContainerIsNotYetWhereAShapeIsHeld(test *testing.T) {
 			test.Run(control.name+extension, func(test *testing.T) {
 				test.Parallel()
 				path := filepath.Join(test.TempDir(), control.name+extension)
-				if err := os.WriteFile(path, []byte(control.source), 0o644); err != nil {
-					test.Fatal(err)
+				if writeError := os.WriteFile(path, []byte(control.source), 0o644); writeError != nil {
+					test.Fatal(writeError)
 				}
 				truth := onNode(test, path)
 				if disagreement(run{stdout: []byte(control.node)}, truth) != "" {
@@ -398,9 +398,9 @@ func TestContainerIsNotYetWhereAShapeIsHeld(test *testing.T) {
 						truth.stderr,
 					)
 				}
-				program, err := lowered(test, path)
-				if err != nil {
-					test.Fatalf("want it lowered, got %v", err)
+				program, loweredError := lowered(test, path)
+				if loweredError != nil {
+					test.Fatalf("want it lowered, got %v", loweredError)
 				}
 				sanitized, binary := nativelyUncached(test, program)
 				for backend, got := range map[string]run{

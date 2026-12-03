@@ -77,8 +77,8 @@ func TestKindPredicateCallIsItsComparison(test *testing.T) {
 			test.Parallel()
 			source := kindPredicateTypes + probe.source
 			for _, extension := range []string{".ts", ".a"} {
-				if _, err := lowerSourceAs(test, source, extension); err != nil {
-					test.Fatalf("%s: want it lowered, got %v", extension, err)
+				if _, lowerSourceAsError := lowerSourceAs(test, source, extension); lowerSourceAsError != nil {
+					test.Fatalf("%s: want it lowered, got %v", extension, lowerSourceAsError)
 				}
 			}
 			program := lowersAndAgreesWithNodeAs(test, source, ".ts")
@@ -147,12 +147,12 @@ type N = A | B;
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			if probe.refusal != "" {
-				if _, err := lowerSourceAs(
+				if _, lowerSourceAsError := lowerSourceAs(
 					test,
 					probe.source,
 					".ts",
-				); err == nil || !strings.Contains(err.Error(), probe.refusal) {
-					test.Fatalf("want %q, got %v", probe.refusal, err)
+				); lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), probe.refusal) {
+					test.Fatalf("want %q, got %v", probe.refusal, lowerSourceAsError)
 				}
 				return
 			}
@@ -285,15 +285,18 @@ func TestKindPredicateWalkRefusals(test *testing.T) {
 			if probe.refusal == "share a value" {
 				// .a keeps the shared-value refusal (Adamic's condition 3); in .ts the swing reads the refinement
 				// through the checked view at the same site, and its agreement is enumTagSwingRows' row.
-				if _, err := lowerSourceAs(
+				if _, lowerSourceAsError := lowerSourceAs(
 					test,
 					probe.types+probe.source,
 					".a",
-				); err == nil || !strings.Contains(err.Error(), probe.refusal) {
-					test.Fatalf("want %q in .a, got %v", probe.refusal, err)
+				); lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), probe.refusal) {
+					test.Fatalf("want %q in .a, got %v", probe.refusal, lowerSourceAsError)
 				}
-				if _, sites, err := lowerSourceSwung(test, probe.types+probe.source); err != nil || len(sites) == 0 {
-					test.Fatalf("want .ts lowered through the swing, got sites %v and %v", sites, err)
+				if _, sites, lowerSourceSwungError := lowerSourceSwung(
+					test,
+					probe.types+probe.source,
+				); lowerSourceSwungError != nil || len(sites) == 0 {
+					test.Fatalf("want .ts lowered through the swing, got sites %v and %v", sites, lowerSourceSwungError)
 				}
 				return
 			}
@@ -301,15 +304,15 @@ func TestKindPredicateWalkRefusals(test *testing.T) {
 			if probe.refusal == kindPredicateRefusal {
 				ext = ".a"
 			}
-			_, err := lowerSourceAs(test, probe.types+probe.source, ext)
+			_, lowerSourceAsError := lowerSourceAs(test, probe.types+probe.source, ext)
 			if probe.refusal == "" {
-				if err != nil {
-					test.Fatalf("want it lowered, got %v", err)
+				if lowerSourceAsError != nil {
+					test.Fatalf("want it lowered, got %v", lowerSourceAsError)
 				}
 				return
 			}
-			if err == nil || !strings.Contains(err.Error(), probe.refusal) {
-				test.Fatalf("want %q, got %v", probe.refusal, err)
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), probe.refusal) {
+				test.Fatalf("want %q, got %v", probe.refusal, lowerSourceAsError)
 			}
 		})
 	}
@@ -348,18 +351,22 @@ func TestKindPredicateThroughModules(test *testing.T) {
 				"relay.ts":   "export { isA as isBeta, K, F } from './library';\nexport type { N } from './library';\n",
 				"main.ts":    probe.main,
 			} {
-				if err := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); err != nil {
-					test.Fatal(err)
+				if writeError := os.WriteFile(
+					filepath.Join(directory, name),
+					[]byte(source),
+					0o644,
+				); writeError != nil {
+					test.Fatal(writeError)
 				}
 			}
-			program, err := load.Load([]string{filepath.Join(directory, "main.ts")})
-			if err != nil {
-				test.Fatalf("Load: %v", err)
+			program, loadError := load.Load([]string{filepath.Join(directory, "main.ts")})
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
-			_, err = Lower(context.Background(), program)
+			_, lowerError := Lower(context.Background(), program)
 			swung := enumTagSwungAt(filepath.Join(directory, "main.ts"))
-			if err != nil {
-				test.Fatalf("want it lowered, got %v", err)
+			if lowerError != nil {
+				test.Fatalf("want it lowered, got %v", lowerError)
 			}
 			if (probe.refusal != "") != (len(swung) > 0) {
 				test.Fatalf("want the swing at a site %v, got sites %v", probe.refusal != "", swung)
@@ -389,8 +396,8 @@ func TestEnumTagTypePositions(test *testing.T) {
 			test.Run(probe.name+extension, func(test *testing.T) {
 				test.Parallel()
 				source := enumTagTypePositionTypes + "interface NodeFactory { " + probe.methods + " }\n"
-				if _, err := lowerSourceAs(test, source, extension); err != nil {
-					test.Fatalf("want type-only method signatures lowered, got %v", err)
+				if _, lowerSourceAsError := lowerSourceAs(test, source, extension); lowerSourceAsError != nil {
+					test.Fatalf("want type-only method signatures lowered, got %v", lowerSourceAsError)
 				}
 			})
 		}
@@ -409,23 +416,27 @@ func TestEnumTagRuntimeRefinementPosition(test *testing.T) {
 		// In .ts the swing reads the refinement at 4:71 through the checked view instead, and the
 		// program stops next at wide's build, a number into the Kind.A slot.
 		test.Parallel()
-		_, sites, err := lowerSourceSwung(test, enumTagTypePositionTypes+read+wide)
-		if !swungAtSuffix(sites, "/main.ts:4:71") || err == nil || !strings.Contains(
-			err.Error(),
+		_, sites, lowerSourceSwungError := lowerSourceSwung(test, enumTagTypePositionTypes+read+wide)
+		if !swungAtSuffix(sites, "/main.ts:4:71") || lowerSourceSwungError == nil || !strings.Contains(
+			lowerSourceSwungError.Error(),
 			"main.ts:6:25: Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot Kind.A",
 		) {
-			test.Fatalf("want the swing at main.ts:4:71 and the stop at wide's build, got sites %v and %v", sites, err)
+			test.Fatalf(
+				"want the swing at main.ts:4:71 and the stop at wide's build, got sites %v and %v",
+				sites,
+				lowerSourceSwungError,
+			)
 		}
 	})
 	for _, extension := range []string{".a"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, enumTagTypePositionTypes+read+wide, extension)
+			_, lowerSourceAsError := lowerSourceAs(test, enumTagTypePositionTypes+read+wide, extension)
 			var refused *Refused
-			if !errors.As(err, &refused) || refused.What != kindPredicateRefusal ||
+			if !errors.As(lowerSourceAsError, &refused) || refused.What != kindPredicateRefusal ||
 				refused.Fix != "use a member-specific tag from a multi-member enum, a string enum, or a plain literal tag (adamic/enum-tag)" ||
 				!strings.HasSuffix(refused.Where, "/main"+extension+":4:71") {
-				test.Fatalf("want exact open-enum tag refusal at main%s:4:71, got %v", extension, err)
+				test.Fatalf("want exact open-enum tag refusal at main%s:4:71, got %v", extension, lowerSourceAsError)
 			}
 		})
 	}
@@ -471,17 +482,17 @@ func TestEnumTagHeritageExpressionRefusal(test *testing.T) {
 			if read == nil {
 				test.Fatal("missing refined union read")
 			}
-			err := l.enumRefusal(read)
+			enumRefusalError := l.enumRefusal(read)
 			var refused *Refused
-			if !errors.As(err, &refused) ||
+			if !errors.As(enumRefusalError, &refused) ||
 				refused.What != kindPredicateRefusal ||
 				refused.Where != l.program.Where(read) {
-				test.Fatalf("want enum-tag Refused at the refined read, got %v", err)
+				test.Fatalf("want enum-tag Refused at the refined read, got %v", enumRefusalError)
 			}
 			if probe.name == "ordinary" {
 				ordinary = refused
 			} else if ordinary == nil || refused.What != ordinary.What || refused.Fix != ordinary.Fix {
-				test.Fatalf("want the ordinary read's exact refusal, got %v", err)
+				test.Fatalf("want the ordinary read's exact refusal, got %v", enumRefusalError)
 			}
 		})
 	}

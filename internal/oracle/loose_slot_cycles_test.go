@@ -86,13 +86,15 @@ var looseSlotControls = []struct {
 // looseSlotSource writes a pin's committed text into a file of its own.
 func looseSlotSource(test *testing.T, name string) string {
 	test.Helper()
-	source, err := os.ReadFile(filepath.Join(repository, "internal/oracle/testdata/loose_slot_cycles", name+".ts"))
-	if err != nil {
-		test.Fatal(err)
+	source, readError := os.ReadFile(
+		filepath.Join(repository, "internal/oracle/testdata/loose_slot_cycles", name+".ts"),
+	)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	path := filepath.Join(test.TempDir(), name+".ts")
-	if err := os.WriteFile(path, source, 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, source, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return path
 }
@@ -105,15 +107,15 @@ func TestLooseSlotCyclesStop(test *testing.T) {
 		test.Run(pin.name, func(test *testing.T) {
 			test.Parallel()
 			path := looseSlotSource(test, pin.name)
-			program, err := lowered(test, path)
-			if err == nil {
+			program, loweredError := lowered(test, path)
+			if loweredError == nil {
 				binary := filepath.Join(test.TempDir(), "counted")
-				if buildErr := native.Build(
+				if buildError := native.Build(
 					native.C(program),
 					binary,
 					native_runtime.Options{Count: true},
-				); buildErr != nil {
-					test.Fatalf("lowered, want a stop; the counted build failed: %v", buildErr)
+				); buildError != nil {
+					test.Fatalf("lowered, want a stop; the counted build failed: %v", buildError)
 				}
 				got := execute(test, binary)
 				counts := "no counts line"
@@ -122,15 +124,15 @@ func TestLooseSlotCyclesStop(test *testing.T) {
 				}
 				test.Fatalf("lowered, want a stop; counted: %s, stdout %q", counts, got.stdout)
 			}
-			test.Logf("stop: %v", err)
+			test.Logf("stop: %v", loweredError)
 			if pin.other {
 				return
 			}
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) ||
+			if !errors.As(loweredError, &notYet) ||
 				!strings.HasSuffix(notYet.What, looseSlotWords) ||
 				!strings.Contains(notYet.Where, pin.name+".ts"+pin.at) {
-				test.Fatalf("got %v, want the loose-slot stop, a NotYet, at %s.ts%s", err, pin.name, pin.at)
+				test.Fatalf("got %v, want the loose-slot stop, a NotYet, at %s.ts%s", loweredError, pin.name, pin.at)
 			}
 		})
 	}
@@ -144,9 +146,9 @@ func TestLooseSlotControlsBalance(test *testing.T) {
 		test.Run(pin.name, func(test *testing.T) {
 			test.Parallel()
 			path := looseSlotSource(test, pin.name)
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			if pin.region && len(program.GraphTypes) == 0 {
 				test.Fatalf("no graph types, so %s no longer forms its region", pin.name)

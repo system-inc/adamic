@@ -48,9 +48,9 @@ console.log(String(Tool.extra()));
 // expectStaticsAdmitted lowers source and holds each object contract want names to its StaticsAdmitted.
 func expectStaticsAdmitted(test *testing.T, label, source string, want map[string]bool) {
 	test.Helper()
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatalf("%s: %v", label, err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("%s: %v", label, lowerSourceAsError)
 	}
 	found := map[string]bool{}
 	for _, contract := range program.ViewContracts {

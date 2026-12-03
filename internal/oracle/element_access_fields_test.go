@@ -24,16 +24,18 @@ func init() {
 func TestComputedFieldsWriteRefusalPin(test *testing.T) {
 	test.Parallel()
 	path := "internal/oracle/testdata/notyet_element_access/fields.a"
-	absolute, err := filepath.Abs(filepath.Join(repository, path))
-	if err != nil {
-		test.Fatal(err)
+	absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	_, err = lowered(test, absolute)
+	_, loweredError := lowered(test, absolute)
 	const reason = "a computed field name"
 	const location = "fields.a:26:"
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(err.Error(), reason) || !strings.Contains(notYet.Where, location) {
-		test.Fatalf("want located refusal %q at %s: %v", reason, location, err)
+	if !errors.As(loweredError, &notYet) ||
+		!strings.Contains(loweredError.Error(), reason) ||
+		!strings.Contains(notYet.Where, location) {
+		test.Fatalf("want located refusal %q at %s: %v", reason, location, loweredError)
 	}
-	test.Logf("%v", err)
+	test.Logf("%v", loweredError)
 }

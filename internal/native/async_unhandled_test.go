@@ -34,17 +34,17 @@ func asyncUnhandledBuild(test *testing.T, variant string, options native_runtime
 	} else {
 		directory := test.TempDir()
 		// Reads: internal/native_runtime/c/*
-		entries, readErr := os.ReadDir("../native_runtime/c")
-		if readErr != nil {
-			test.Fatal(readErr)
+		entries, readError := os.ReadDir("../native_runtime/c")
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		for _, entry := range entries {
 			if entry.IsDir() || (!strings.HasSuffix(entry.Name(), ".c") && !strings.HasSuffix(entry.Name(), ".h")) {
 				continue
 			}
-			contents, readErr := os.ReadFile(filepath.Join("../native_runtime/c", entry.Name()))
-			if readErr != nil {
-				test.Fatal(readErr)
+			contents, readError := os.ReadFile(filepath.Join("../native_runtime/c", entry.Name()))
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			if entry.Name() == "async.c" {
 				var before, after string
@@ -64,13 +64,13 @@ func asyncUnhandledBuild(test *testing.T, variant string, options native_runtime
 				}
 				contents = []byte(strings.ReplaceAll(string(contents), before, after))
 			}
-			if err := os.WriteFile(filepath.Join(directory, entry.Name()), contents, 0600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(filepath.Join(directory, entry.Name()), contents, 0600); writeError != nil {
+				test.Fatal(writeError)
 			}
 		}
-		library, buildErr := native_runtime.RuntimeLibraryForSource(directory, code, options)
-		if buildErr != nil {
-			test.Fatal(buildErr)
+		library, buildError := native_runtime.RuntimeLibraryForSource(directory, code, options)
+		if buildError != nil {
+			test.Fatal(buildError)
 		}
 		err = native.BuildWithRuntime(code, binary, options, library)
 	}

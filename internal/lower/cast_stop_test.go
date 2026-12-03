@@ -245,21 +245,22 @@ func TestCastStopNamesItsCause(test *testing.T) {
 	for _, probe := range castStopProbes {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var refused *Refused
 			var notYet *NotYet
 			switch {
-			case err == nil:
+			case lowerSourceAsError == nil:
 				test.Fatalf(".ts: lowered, want a stop saying %q", probe.words)
-			case probe.refused && !errors.As(err, &refused), !probe.refused && !errors.As(err, &notYet):
-				test.Fatalf(".ts: want refused=%v, got %T: %v", probe.refused, err, err)
-			case !strings.Contains(err.Error(), probe.words):
-				test.Fatalf(".ts: want %q in the stop, got %v", probe.words, err)
+			case probe.refused &&
+				!errors.As(lowerSourceAsError, &refused), !probe.refused && !errors.As(lowerSourceAsError, &notYet):
+				test.Fatalf(".ts: want refused=%v, got %T: %v", probe.refused, lowerSourceAsError, lowerSourceAsError)
+			case !strings.Contains(lowerSourceAsError.Error(), probe.words):
+				test.Fatalf(".ts: want %q in the stop, got %v", probe.words, lowerSourceAsError)
 			}
-			_, err = lowerSourceAs(test, probe.source, ".a")
-			if !errors.As(err, &refused) ||
-				!strings.Contains(err.Error(), "Adamic 0.1 refuses a cast the runtime can't check; ") {
-				test.Fatalf(".a: want main's refusal word for word, got %v", err)
+			_, lowerSourceAsError = lowerSourceAs(test, probe.source, ".a")
+			if !errors.As(lowerSourceAsError, &refused) ||
+				!strings.Contains(lowerSourceAsError.Error(), "Adamic 0.1 refuses a cast the runtime can't check; ") {
+				test.Fatalf(".a: want main's refusal word for word, got %v", lowerSourceAsError)
 			}
 		})
 	}

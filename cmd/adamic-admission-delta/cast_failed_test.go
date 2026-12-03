@@ -52,11 +52,11 @@ func TestNegativeCastFailedMetadata(test *testing.T) {
 	source, witness, list := castFailedFixture("input.ts")
 	path := filepath.Join(test.TempDir(), "negatives.json")
 	writeNegativeList(test, path, list)
-	if _, err := readNegativeWitnesses(path); err != nil {
-		test.Fatal("ruled cast_failed witness rejected:", err)
+	if _, readNegativeWitnessesError := readNegativeWitnesses(path); readNegativeWitnessesError != nil {
+		test.Fatal("ruled cast_failed witness rejected:", readNegativeWitnessesError)
 	}
-	if err := validateWitnessSource(source, witness); err != nil {
-		test.Fatal("ruled cast_failed source rejected:", err)
+	if validateWitnessSourceError := validateWitnessSource(source, witness); validateWitnessSourceError != nil {
+		test.Fatal("ruled cast_failed source rejected:", validateWitnessSourceError)
 	}
 	for name, change := range map[string]func(*negativeWitness){
 		"compiler bug": func(w *negativeWitness) {
@@ -85,7 +85,7 @@ func TestNegativeCastFailedMetadata(test *testing.T) {
 			path,
 			negativeWitnessList{Comment: list.Comment, Witnesses: map[string]negativeWitness{contentHash(source): bad}},
 		)
-		if _, err := readNegativeWitnesses(path); err == nil {
+		if _, readNegativeWitnessesError := readNegativeWitnesses(path); readNegativeWitnessesError == nil {
 			test.Errorf("%s accepted", name)
 		}
 	}
@@ -109,7 +109,7 @@ func TestNegativeCastFailedPosition(test *testing.T) {
 		bad := witness
 		change(&bad)
 		bad.TypeCorrectSHA256 = contentHash(repairedSource(source, bad))
-		if err := validateWitnessSource(source, bad); err == nil {
+		if validateWitnessSourceError := validateWitnessSource(source, bad); validateWitnessSourceError == nil {
 			test.Errorf("%s accepted", name)
 		}
 	}
@@ -159,12 +159,13 @@ func TestNegativeCastFailedOneCast(test *testing.T) {
 		source := []byte(castFailedSource + testCase.added)
 		bad := witness
 		bad.TypeCorrectSHA256 = contentHash(repairedSource(source, bad))
-		err := validateWitnessSource(source, bad)
-		if testCase.refused && (err == nil || !strings.Contains(err.Error(), "holds another as")) {
-			test.Errorf("%s: a second as accepted: %v", name, err)
+		validateWitnessSourceError := validateWitnessSource(source, bad)
+		if testCase.refused && (validateWitnessSourceError == nil ||
+			!strings.Contains(validateWitnessSourceError.Error(), "holds another as")) {
+			test.Errorf("%s: a second as accepted: %v", name, validateWitnessSourceError)
 		}
-		if !testCase.refused && err != nil {
-			test.Errorf("%s: refused: %v", name, err)
+		if !testCase.refused && validateWitnessSourceError != nil {
+			test.Errorf("%s: refused: %v", name, validateWitnessSourceError)
 		}
 	}
 }
@@ -195,31 +196,31 @@ func castFailedCommand(test *testing.T, name, declared, printed string) (observa
 		");process.exit(70);}" +
 		"console.log('42');console.log(s.includes(\"kind: 'Square', side: 1\")?'undefined':'1');\n"
 	for path, data := range map[string]string{"corpus/" + name: string(source), "oracle/node.mjs": node} {
-		if err := os.WriteFile(filepath.Join(dir, path), []byte(data), 0755); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(dir, path), []byte(data), 0755); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	if name != "input.a" {
-		if _, err := git(dir, "rm", "-q", "corpus/input.a"); err != nil {
-			test.Fatal(err)
+		if _, gitError := git(dir, "rm", "-q", "corpus/input.a"); gitError != nil {
+			test.Fatal(gitError)
 		}
 	}
 	writeNegativeList(test, filepath.Join(dir, "cloud/admission-corpus/negative-witnesses.json"), list)
-	if _, err := git(
+	if _, gitError := git(
 		dir,
 		"add",
 		"corpus/"+name,
 		"oracle/node.mjs",
 		"cloud/admission-corpus/negative-witnesses.json",
-	); err != nil {
-		test.Fatal(err)
+	); gitError != nil {
+		test.Fatal(gitError)
 	}
-	if _, err := git(dir, "commit", "-qm", "cast_failed witness"); err != nil {
-		test.Fatal(err)
+	if _, gitError := git(dir, "commit", "-qm", "cast_failed witness"); gitError != nil {
+		test.Fatal(gitError)
 	}
-	sha, err := git(dir, "rev-parse", "HEAD")
-	if err != nil {
-		test.Fatal(err)
+	sha, gitError := git(dir, "rev-parse", "HEAD")
+	if gitError != nil {
+		test.Fatal(gitError)
 	}
 	o := invokeCommand(
 		test,
@@ -240,8 +241,8 @@ func castFailedCommand(test *testing.T, name, declared, printed string) (observa
 	if name != declared {
 		return o, r
 	}
-	if err := json.Unmarshal([]byte(o.Stdout), &r); err != nil {
-		test.Fatal(err, o.Stderr, o.Stdout)
+	if decodeError := json.Unmarshal([]byte(o.Stdout), &r); decodeError != nil {
+		test.Fatal(decodeError, o.Stderr, o.Stdout)
 	}
 	return o, r
 }

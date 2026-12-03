@@ -53,10 +53,11 @@ func TestForwardedPredicateIntoLibraryFilter(test *testing.T) {
 	if code, out, errs := brandedNative(test, program); code != 0 || out != "x 1\n" || errs != "" {
 		test.Fatalf("native: exit %d stdout %q stderr %q; want exit 0 and %q, as Node prints", code, out, errs, "x 1\n")
 	}
-	_, err := lowerSourceAs(test, source, ".a")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".a")
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.Contains(refused.What, "a parameter carries no proof of its claim") {
-		test.Fatalf("want .a to keep refusing the forwarded predicate, naming why, got %v", err)
+	if !errors.As(lowerSourceAsError, &refused) ||
+		!strings.Contains(refused.What, "a parameter carries no proof of its claim") {
+		test.Fatalf("want .a to keep refusing the forwarded predicate, naming why, got %v", lowerSourceAsError)
 	}
 }
 
@@ -76,8 +77,8 @@ func TestForwardedPredicateIntoLibraryFilterStopsALie(test *testing.T) {
 	}
 	program := lowerAgreementEntry(test, path)
 	generated := filepath.Join(test.TempDir(), "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	backend := runAgreementNode(test, generated)
 	if backend.code != 70 ||

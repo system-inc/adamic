@@ -36,11 +36,11 @@ func (l *lowering) nodeTimer(node *ast.Node) (ir.Expression, bool, error) {
 		}
 	}
 	if name == nodeClearTimeoutName {
-		value, err := l.nodeClearTimeout(node, written)
-		return value, true, err
+		value, nodeClearTimeoutError := l.nodeClearTimeout(node, written)
+		return value, true, nodeClearTimeoutError
 	}
-	value, err := l.nodeSetTimeout(node, written)
-	return value, true, err
+	value, nodeSetTimeoutError := l.nodeSetTimeout(node, written)
+	return value, true, nodeSetTimeoutError
 }
 
 // nodeSetTimeout admits a callback that's one plain function the program can call, a delay that's a
@@ -71,17 +71,17 @@ func (l *lowering) nodeSetTimeout(node *ast.Node, written []*ast.Node) (ir.Expre
 			return nil, l.notYet(written[0], nodeSetTimeoutName+" with a callback returning a promise")
 		}
 	}
-	callback, err := l.expression(written[0])
-	if err != nil {
-		return nil, err
+	callback, expressionError := l.expression(written[0])
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	if callback.Type() != ir.Closure {
 		return nil, l.notYet(written[0], nodeSetTimeoutName+" with a callback that isn't a function value")
 	}
 	delay := ir.Expression(ir.NumberConstant{Value: 1})
 	if len(written) > 1 {
-		if delay, err = l.expression(written[1]); err != nil {
-			return nil, err
+		if delay, expressionError = l.expression(written[1]); expressionError != nil {
+			return nil, expressionError
 		}
 		if delay.Type() != ir.Number {
 			return nil, l.notYet(written[1], nodeSetTimeoutName+" with a delay that isn't a number")
@@ -90,19 +90,24 @@ func (l *lowering) nodeSetTimeout(node *ast.Node, written []*ast.Node) (ir.Expre
 	arguments := []ir.Expression{callback, delay}
 	parameters := signature.Parameters()
 	for index, argument := range written[min(len(written), 2):] {
-		value, err := l.expression(argument)
-		if err != nil {
-			return nil, err
+		value, expressionError := l.expression(argument)
+		if expressionError != nil {
+			return nil, expressionError
 		}
 		if index < len(parameters) {
 			parameter := parameters[index]
 			takes, known := l.representation(l.checker.GetTypeOfSymbol(parameter))
 			if !known {
-				return nil, l.notYet(argument, nodeSetTimeoutName+" with a callback whose parameter "+parameter.Name+" can't be held")
+				return nil, l.notYet(
+					argument,
+					nodeSetTimeoutName+" with a callback whose parameter "+parameter.Name+" can't be held",
+				)
 			}
 			// The checker describes a defaulted parameter by its present type, but its incoming slot
 			// must preserve undefined until the body runs.
-			if len(parameter.Declarations) > 0 && parameter.Declarations[0].Kind == ast.KindParameter && parameter.Declarations[0].AsParameterDeclaration().Initializer != nil {
+			if len(parameter.Declarations) > 0 &&
+				parameter.Declarations[0].Kind == ast.KindParameter &&
+				parameter.Declarations[0].AsParameterDeclaration().Initializer != nil {
 				takes = ir.Maybe(takes)
 			}
 			value = fit(value, takes)
@@ -112,7 +117,12 @@ func (l *lowering) nodeSetTimeout(node *ast.Node, written []*ast.Node) (ir.Expre
 		}
 		arguments = append(arguments, value)
 	}
-	return ir.NodeFSFile{Operation: "set_timeout", Arguments: arguments, Of: ir.Object, CallbackType: int(l.concrete(l.checker.GetTypeAtLocation(written[0])).Id())}, nil
+	return ir.NodeFSFile{
+		Operation:    "set_timeout",
+		Arguments:    arguments,
+		Of:           ir.Object,
+		CallbackType: int(l.concrete(l.checker.GetTypeAtLocation(written[0])).Id()),
+	}, nil
 }
 
 // nodeClearTimeout takes any value (Adamic's ruling on #b5w3ycg, point 2, and host_axioms.json's
@@ -140,20 +150,27 @@ func (l *lowering) nodeClearTimeout(node *ast.Node, written []*ast.Node) (ir.Exp
 	opaque := false
 	for _, member := range members {
 		timeout := nodeLibraryName(member.Symbol()) == nodeTimeoutName
-		if member.Flags()&checker.TypeFlagsObject != 0 && !timeout && l.checker.GetPropertyOfType(member, "_onTimeout") != nil {
-			return nil, l.notYet(written[0], nodeClearTimeoutName+" of an object with an _onTimeout property, which Node unenrolls")
+		if member.Flags()&checker.TypeFlagsObject != 0 &&
+			!timeout &&
+			l.checker.GetPropertyOfType(member, "_onTimeout") != nil {
+			return nil, l.notYet(
+				written[0],
+				nodeClearTimeoutName+" of an object with an _onTimeout property, which Node unenrolls",
+			)
 		}
-		opaque = opaque || !timeout && member.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsNonPrimitive|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter|checker.TypeFlagsIntersection) != 0
+		opaque = opaque || !timeout &&
+			member.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsNonPrimitive|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter|checker.TypeFlagsIntersection) != 0
 	}
 	// The run-time check reads an object's own fields and a record's keys by name. A method or an
 	// accessor named _onTimeout is neither, natively, though Node reads it (calling a getter), so where
 	// the program declares one and the value might be an object, it's NotYet here instead.
 	if opaque && l.declaresTimeoutMember() {
-		return nil, l.notYet(written[0], nodeClearTimeoutName+" of a value that may be an object with an _onTimeout method or accessor, which Node reads")
+		return nil, l.notYet(written[0], nodeClearTimeoutName+
+			" of a value that may be an object with an _onTimeout method or accessor, which Node reads")
 	}
-	value, err := l.expression(written[0])
-	if err != nil {
-		return nil, err
+	value, expressionError := l.expression(written[0])
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	return ir.NodeFSFile{Operation: "clear_timeout", Arguments: []ir.Expression{value}, Of: ir.Number}, nil
 }
@@ -207,7 +224,10 @@ func (l *lowering) nodeTimerValueName(node *ast.Node) string {
 			symbol = l.checker.GetAliasedSymbol(symbol)
 		}
 	} else {
-		if node.Kind != ast.KindIdentifier || !ast.IsExpressionNode(node) || ast.IsPartOfTypeNode(node) || called(node) {
+		if node.Kind != ast.KindIdentifier ||
+			!ast.IsExpressionNode(node) ||
+			ast.IsPartOfTypeNode(node) ||
+			called(node) {
 			return ""
 		}
 		if node.Parent != nil && node.Parent.Kind == ast.KindPropertyAccessExpression && node.Parent.Name() == node {
@@ -217,7 +237,11 @@ func (l *lowering) nodeTimerValueName(node *ast.Node) string {
 		for use.Parent != nil && use.Parent.Kind == ast.KindParenthesizedExpression {
 			use = use.Parent
 		}
-		if use.Parent == nil || use.Parent.Kind == ast.KindTypeOfExpression || use.Parent.Kind == ast.KindPropertyAccessExpression && use.Parent.Expression() == use && l.namespaceMember(use.Parent) {
+		if use.Parent == nil ||
+			use.Parent.Kind == ast.KindTypeOfExpression ||
+			use.Parent.Kind == ast.KindPropertyAccessExpression &&
+				use.Parent.Expression() == use &&
+				l.namespaceMember(use.Parent) {
 			return ""
 		}
 		symbol = l.symbol(node)
@@ -251,13 +275,21 @@ func (l *lowering) nodeTimerValueRefusal(node *ast.Node, name string) error {
 	}
 	expected := l.slotType(node)
 	if expected == nil {
-		return l.notYet(node, name+" value needs exactly "+view+", not "+l.checker.TypeToString(l.checker.GetTypeAtLocation(node))+" with no slot")
+		return l.notYet(node, name+
+			" value needs exactly "+
+			view+
+			", not "+
+			l.checker.TypeToString(l.checker.GetTypeAtLocation(node))+
+			" with no slot")
 	}
 	if !l.nodeTimerView(expected, name) {
 		return l.notYet(node, name+" value needs exactly "+view+", not "+l.checker.TypeToString(expected))
 	}
 	if name == nodeClearTimeoutName && l.declaresTimeoutMember() {
-		return l.notYet(node, nodeClearTimeoutName+" value where the program declares an _onTimeout method or accessor, which Node reads")
+		return l.notYet(
+			node,
+			nodeClearTimeoutName+" value where the program declares an _onTimeout method or accessor, which Node reads",
+		)
 	}
 	return nil
 }
@@ -274,22 +306,32 @@ func (l *lowering) nodeTimerView(slot *checker.Type, name string) bool {
 	parameters := signature.Parameters()
 	returned := l.concrete(l.checker.GetReturnTypeOfSignature(signature)).Flags()
 	if name == nodeClearTimeoutName {
-		return len(parameters) == 1 && signature.MinArgumentCount() == 1 && l.concrete(l.checker.GetTypeOfSymbol(parameters[0])).Flags() == checker.TypeFlagsUnknown && returned == checker.TypeFlagsVoid
+		return len(parameters) == 1 &&
+			signature.MinArgumentCount() == 1 &&
+			l.concrete(l.checker.GetTypeOfSymbol(parameters[0])).Flags() == checker.TypeFlagsUnknown &&
+			returned == checker.TypeFlagsVoid
 	}
-	if len(parameters) != nodeSetTimeoutForwards || signature.MinArgumentCount() != 2 || l.concrete(l.checker.GetTypeOfSymbol(parameters[1])).Flags() != checker.TypeFlagsNumber || l.concrete(l.checker.GetTypeOfSymbol(parameters[2])).Flags() != checker.TypeFlagsUnknown || returned != checker.TypeFlagsUnknown {
+	if len(parameters) != nodeSetTimeoutForwards ||
+		signature.MinArgumentCount() != 2 ||
+		l.concrete(l.checker.GetTypeOfSymbol(parameters[1])).Flags() != checker.TypeFlagsNumber ||
+		l.concrete(l.checker.GetTypeOfSymbol(parameters[2])).Flags() != checker.TypeFlagsUnknown ||
+		returned != checker.TypeFlagsUnknown {
 		return false
 	}
 	callback, plain := l.nodeTimerSignature(l.concrete(l.checker.GetTypeOfSymbol(parameters[0])))
 	if !plain || len(callback.Parameters()) != 1 || callback.MinArgumentCount() != 0 {
 		return false
 	}
-	return l.concrete(l.checker.GetTypeOfSymbol(callback.Parameters()[0])).Flags() == checker.TypeFlagsUnknown && l.concrete(l.checker.GetReturnTypeOfSignature(callback)).Flags() == checker.TypeFlagsVoid
+	return l.concrete(l.checker.GetTypeOfSymbol(callback.Parameters()[0])).Flags() == checker.TypeFlagsUnknown &&
+		l.concrete(l.checker.GetReturnTypeOfSignature(callback)).Flags() == checker.TypeFlagsVoid
 }
 
 // nodeTimerSignature is a function type's one call signature, when it has exactly one, not generic,
 // with no this and no rest parameter, and the type has no construct signature or property beside it.
 func (l *lowering) nodeTimerSignature(proven *checker.Type) (*checker.Signature, bool) {
-	if proven.Flags()&checker.TypeFlagsObject == 0 || len(l.checker.GetPropertiesOfType(proven)) != 0 || len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0 {
+	if proven.Flags()&checker.TypeFlagsObject == 0 ||
+		len(l.checker.GetPropertiesOfType(proven)) != 0 ||
+		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0 {
 		return nil, false
 	}
 	signatures := l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)
@@ -297,7 +339,9 @@ func (l *lowering) nodeTimerSignature(proven *checker.Type) (*checker.Signature,
 		return nil, false
 	}
 	signature := signatures[0]
-	if len(signature.TypeParameters()) != 0 || signature.ThisParameter() != nil || signature.Flags()&checker.SignatureFlagsHasRestParameter != 0 {
+	if len(signature.TypeParameters()) != 0 ||
+		signature.ThisParameter() != nil ||
+		signature.Flags()&checker.SignatureFlagsHasRestParameter != 0 {
 		return nil, false
 	}
 	return signature, true
@@ -320,8 +364,8 @@ func (l *lowering) nodeTimerValue(node *ast.Node) (ir.Expression, bool, error) {
 	if name == "" {
 		return nil, false, nil
 	}
-	if err := l.nodeTimerValueRefusal(node, name); err != nil {
-		return nil, true, err
+	if nodeTimerValueRefusalError := l.nodeTimerValueRefusal(node, name); nodeTimerValueRefusalError != nil {
+		return nil, true, nodeTimerValueRefusalError
 	}
 	return l.nodeTimerClosure(node, name), true, nil
 }
@@ -368,7 +412,9 @@ func (l *lowering) nodeTimerClosure(node *ast.Node, name string) ir.Expression {
 	if name == nodeClearTimeoutName {
 		timer := parameter("timer", ir.Union)
 		function.SourceLength = 1
-		function.Body = []ir.Statement{ir.Evaluate{Value: ir.NodeFSFile{Operation: "clear_timeout", Arguments: []ir.Expression{timer}, Of: ir.Number}}}
+		function.Body = []ir.Statement{ir.Evaluate{
+			Value: ir.NodeFSFile{Operation: "clear_timeout", Arguments: []ir.Expression{timer}, Of: ir.Number},
+		}}
 	} else {
 		callback := parameter("callback", ir.Closure)
 		after := parameter("after", ir.Number)
@@ -381,20 +427,34 @@ func (l *lowering) nodeTimerClosure(node *ast.Node, name string) ir.Expression {
 		count := ir.Read{Local: function.ArgumentsCount - 1, Of: ir.Number}
 		forwards := ir.NumberConstant{Value: nodeSetTimeoutForwards}
 		set := func(arguments ...ir.Expression) ir.Statement {
-			return ir.Return{Value: fit(ir.NodeFSFile{Operation: "set_timeout", Arguments: arguments, Of: ir.Object}, ir.Union)}
+			return ir.Return{
+				Value: fit(ir.NodeFSFile{Operation: "set_timeout", Arguments: arguments, Of: ir.Object}, ir.Union),
+			}
 		}
 		function.SourceLength = 2
 		function.Returns = ir.Union
 		function.Body = []ir.Statement{
-			ir.If{Condition: ir.Binary{Operator: ir.Greater, Left: count, Right: forwards}, Then: []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(ir.HostForwardStop)}}}},
-			ir.If{Condition: ir.Binary{Operator: ir.Less, Left: count, Right: forwards}, Then: []ir.Statement{set(callback, after)}},
+			ir.If{
+				Condition: ir.Binary{Operator: ir.Greater, Left: count, Right: forwards},
+				Then:      []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(ir.HostForwardStop)}}},
+			},
+			ir.If{
+				Condition: ir.Binary{Operator: ir.Less, Left: count, Right: forwards},
+				Then:      []ir.Statement{set(callback, after)},
+			},
 			set(callback, after, label),
 		}
 	}
 	l.result.Functions = append(l.result.Functions, function)
-	l.closureRecords = append(l.closureRecords, closureRecord{proven: l.concrete(l.checker.GetTypeAtLocation(node)), function: index, node: node})
+	l.closureRecords = append(
+		l.closureRecords,
+		closureRecord{proven: l.concrete(l.checker.GetTypeAtLocation(node)), function: index, node: node},
+	)
 	held := len(l.result.Locals)
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: role + "_value", Type: ir.Closure, Global: true, Function: -1})
+	l.result.Locals = append(
+		l.result.Locals,
+		ir.Local{Name: role + "_value", Type: ir.Closure, Global: true, Function: -1},
+	)
 	l.forwarderValues = append(l.forwarderValues, ir.Declare{Local: held, Value: ir.MakeClosure{Function: index}})
 	if l.forwarders == nil {
 		l.forwarders = map[int]int{}

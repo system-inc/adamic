@@ -110,15 +110,15 @@ func hostOriginWalk(test *testing.T, core string) (*lowering, *ast.SourceFile) {
 		"performanceCore.ts": core,
 		"main.ts":            routedPerformanceMain("present", "console.log(present());"),
 	} {
-		if err := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	program, err := load.Load(
+	program, loadError := load.Load(
 		[]string{filepath.Join(directory, "main.ts"), filepath.Join(directory, "performanceCore.ts")},
 	)
-	if err != nil {
-		test.Fatal(err)
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	var file *ast.SourceFile
 	for _, candidate := range program.Files() {
@@ -170,34 +170,34 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 			"\n" +
 			tscPerformanceHooks(test) +
 			"\nexport function hookedNow(): string {\n\tconst hooks = tryGetPerformanceHooks();\n\treturn hooks?.performanceTime ? typeof hooks.performanceTime.now() : \"absent\";\n}\n"
-		_, err := lowerModules(test, map[string]string{
+		_, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": source,
 			"main.ts":            routedPerformanceMain("hookedNow", "console.log(hookedNow());"),
 		})
-		if err == nil {
+		if lowerModulesError == nil {
 			return
 		}
 		for _, member := range []string{"now", "mark", "measure", "clearMarks", "clearMeasures"} {
 			if stop := hostOriginAt(test, source, member) +
 				": stage 0 can't lower " +
 				methodPresenceUnproven +
-				" yet"; strings.Contains(err.Error(), stop) {
-				test.Errorf("the presence test of %s still stops: %v", member, err)
+				" yet"; strings.Contains(lowerModulesError.Error(), stop) {
+				test.Errorf("the presence test of %s still stops: %v", member, lowerModulesError)
 			}
 		}
-		test.Errorf("want it to lower, got %v", err)
+		test.Errorf("want it to lower, got %v", lowerModulesError)
 	})
 
 	// The Node branch alone, adaptation 99's road with nothing between: performance here is
 	// node:perf_hooks' own Performance, whose now the existing observation admits
 	// (nodeProcessMethodObservation), so this holds the road beside the walk.
 	test.Run("the Node branch alone", func(test *testing.T) {
-		_, err := lowerModules(test, map[string]string{
+		_, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": "import * as perfHooks from \"node:perf_hooks\";\nconst { performance } = perfHooks;\nexport function present(): string {\n\treturn typeof performance.now === \"function\" ? \"yes\" : \"no\";\n}\n",
 			"main.ts":            routedPerformanceMain("present", "console.log(present());"),
 		})
-		if err != nil {
-			test.Errorf("want it to lower, got %v", err)
+		if lowerModulesError != nil {
+			test.Errorf("want it to lower, got %v", lowerModulesError)
 		}
 	})
 
@@ -211,12 +211,12 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 			hostOriginReturnType +
 			" {\n    const { performance } = perfHooks;\n    return { shouldWriteNativeEvents: false, performance };\n}\n" +
 			hostOriginPresent("tryGetPerformance()", "")
-		_, err := lowerModules(test, map[string]string{
+		_, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": source,
 			"main.ts":            routedPerformanceMain("present", "console.log(present());"),
 		})
-		if err != nil {
-			test.Errorf("want it to lower, got %v", err)
+		if lowerModulesError != nil {
+			test.Errorf("want it to lower, got %v", lowerModulesError)
 		}
 	})
 
@@ -269,14 +269,14 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			source := hostOriginCore(test, probe.body)
-			_, err := lowerModules(test, map[string]string{
+			_, lowerModulesError := lowerModules(test, map[string]string{
 				"performanceCore.ts": source,
 				"main.ts":            routedPerformanceMain("present", "console.log(present());"),
 			})
 			want := hostOriginAt(test, source, "now") + ": stage 0 can't lower " + methodPresenceUnproven + " yet"
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(err.Error(), want) {
-				test.Errorf("got %v, want %s", err, want)
+			if !errors.As(lowerModulesError, &notYet) || !strings.Contains(lowerModulesError.Error(), want) {
+				test.Errorf("got %v, want %s", lowerModulesError, want)
 			}
 		})
 	}
@@ -299,12 +299,12 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			source := hostOriginCore(test, probe.body)
-			_, err := lowerModules(test, map[string]string{
+			_, lowerModulesError := lowerModules(test, map[string]string{
 				"performanceCore.ts": source,
 				"main.ts":            routedPerformanceMain("present", "console.log(present());"),
 			})
-			if err == nil || !strings.Contains(err.Error(), probe.want) {
-				test.Errorf("got %v, want %s", err, probe.want)
+			if lowerModulesError == nil || !strings.Contains(lowerModulesError.Error(), probe.want) {
+				test.Errorf("got %v, want %s", lowerModulesError, probe.want)
 			}
 		})
 	}
@@ -331,7 +331,7 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 				"export function present(): string {\n    const p = tryGetPerformance();\n    if (!p) return \"absent\";\n    const { performance } = p;\n"+
 				probe.write+
 				hostOriginTested)
-			_, err := lowerModules(test, map[string]string{
+			_, lowerModulesError := lowerModules(test, map[string]string{
 				"performanceCore.ts": source,
 				"main.ts":            routedPerformanceMain("present", "console.log(present());"),
 			})
@@ -339,8 +339,15 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 				test,
 				source,
 				strings.TrimSpace(probe.write),
-			); err == nil || !strings.Contains(err.Error(), want) || !strings.Contains(err.Error(), probe.words) {
-				test.Errorf("got %v, want a stop on the write's line, %s, saying %s", err, want, probe.words)
+			); lowerModulesError == nil ||
+				!strings.Contains(lowerModulesError.Error(), want) ||
+				!strings.Contains(lowerModulesError.Error(), probe.words) {
+				test.Errorf(
+					"got %v, want a stop on the write's line, %s, saying %s",
+					lowerModulesError,
+					want,
+					probe.words,
+				)
 			}
 		})
 	}

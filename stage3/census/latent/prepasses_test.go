@@ -28,9 +28,9 @@ var latentPrepassTemplates = []string{
 
 func latentPrepassRead(test *testing.T, path string) string {
 	test.Helper()
-	data, err := os.ReadFile(path)
-	if err != nil {
-		test.Fatal(err)
+	data, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return string(data)
 }
@@ -39,9 +39,9 @@ func latentPrepassRead(test *testing.T, path string) string {
 // reachable moduleOrder-to-refuse window, rather than silently matching any
 // unrelated function or pinning the wrapper's current name.
 func latentProductionPrepasses(source string) ([]string, error) {
-	file, err := parser.ParseFile(token.NewFileSet(), "internal/lower/lower.go", source, 0)
-	if err != nil {
-		return nil, err
+	file, parseFileError := parser.ParseFile(token.NewFileSet(), "internal/lower/lower.go", source, 0)
+	if parseFileError != nil {
+		return nil, parseFileError
 	}
 	functions := map[string]*ast.FuncDecl{}
 	for _, decl := range file.Decls {
@@ -110,9 +110,9 @@ func latentProductionPrepasses(source string) ([]string, error) {
 }
 
 func latentPrepassGaps(production string, templates map[string]string) []string {
-	passes, err := latentProductionPrepasses(production)
-	if err != nil {
-		return []string{err.Error()}
+	passes, latentProductionPrepassesError := latentProductionPrepasses(production)
+	if latentProductionPrepassesError != nil {
+		return []string{latentProductionPrepassesError.Error()}
 	}
 	known := map[string]bool{}
 	for _, method := range passes {
@@ -125,9 +125,9 @@ func latentPrepassGaps(production string, templates map[string]string) []string 
 		}
 	}
 	for path, source := range templates {
-		file, err := parser.ParseFile(token.NewFileSet(), path, source, 0)
-		if err != nil {
-			gaps = append(gaps, err.Error())
+		file, parseFileError := parser.ParseFile(token.NewFileSet(), path, source, 0)
+		if parseFileError != nil {
+			gaps = append(gaps, parseFileError.Error())
 			continue
 		}
 		var calls []string
@@ -186,26 +186,26 @@ func TestLatentCensusPrepassesTrackProductionSygfnmc(test *testing.T) {
 // Discover error results from production declarations, rather than maintaining
 // another list of signatures that can drift when a prepass gains an error.
 func latentErrorPrepasses(root string, production string) (map[string]bool, error) {
-	passes, err := latentProductionPrepasses(production)
-	if err != nil {
-		return nil, err
+	passes, latentProductionPrepassesError := latentProductionPrepasses(production)
+	if latentProductionPrepassesError != nil {
+		return nil, latentProductionPrepassesError
 	}
 	known := map[string]bool{}
 	for _, pass := range passes {
 		known[pass] = true
 	}
-	paths, err := filepath.Glob(filepath.Join(root, "internal/lower/*.go"))
-	if err != nil {
-		return nil, err
+	paths, globError := filepath.Glob(filepath.Join(root, "internal/lower/*.go"))
+	if globError != nil {
+		return nil, globError
 	}
 	results := map[string]bool{}
 	for _, path := range paths {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
-		if err != nil {
-			return nil, err
+		file, parseFileError := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		if parseFileError != nil {
+			return nil, parseFileError
 		}
 		for _, decl := range file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
@@ -234,9 +234,9 @@ func latentDiscardedPrepassErrors(methods map[string]bool, templates map[string]
 	var gaps []string
 	for path, source := range templates {
 		positions := token.NewFileSet()
-		file, err := parser.ParseFile(positions, path, source, 0)
-		if err != nil {
-			gaps = append(gaps, err.Error())
+		file, parseFileError := parser.ParseFile(positions, path, source, 0)
+		if parseFileError != nil {
+			gaps = append(gaps, parseFileError.Error())
 			continue
 		}
 		ast.Inspect(file, func(node ast.Node) bool {
@@ -266,15 +266,18 @@ func latentDiscardedPrepassErrors(methods map[string]bool, templates map[string]
 func TestLatentPrepassErrorsAreRecorded(test *testing.T) {
 	test.Parallel()
 	root := "../../.."
-	methods, err := latentErrorPrepasses(root, latentPrepassRead(test, filepath.Join(root, "internal/lower/lower.go")))
-	if err != nil {
-		test.Fatal(err)
+	methods, latentErrorPrepassesError := latentErrorPrepasses(
+		root,
+		latentPrepassRead(test, filepath.Join(root, "internal/lower/lower.go")),
+	)
+	if latentErrorPrepassesError != nil {
+		test.Fatal(latentErrorPrepassesError)
 	}
 	templates := map[string]string{}
 	for _, pattern := range []string{"stage3/census/latent/*.go.txt", "stage3/census/predicates/tools/*.go.txt"} {
-		paths, err := filepath.Glob(filepath.Join(root, pattern))
-		if err != nil {
-			test.Fatal(err)
+		paths, globError := filepath.Glob(filepath.Join(root, pattern))
+		if globError != nil {
+			test.Fatal(globError)
 		}
 		if len(paths) == 0 {
 			test.Fatalf("no overlay templates for %s", pattern)

@@ -39,19 +39,19 @@ func pinnedStack(name string, arguments ...string) (string, []string) {
 
 // bounded is a command that can't outlive its run: it has a deadline, it runs in a process group of its own, and when
 // the deadline passes the whole group is killed, so a fixture that loops, or a child left with nowhere to write, is
-// stopped instead of orphaned. A bare name runs the program toolchain.Path finds; one Path can't find fails as it starts,
-// with Path's error. It returns the deadline's context and its cancel with the command: its caller runs it with
+// stopped instead of orphaned. A bare name runs the program toolchain.Path finds; one Path can't find fails as it
+// starts, with Path's error. It returns the deadline's context and its cancel with the command: its caller runs it with
 // childguard.Capture under the same deadline (captured), so the output is read to its end rather than cut off a fixed
 // time after the exit, and cancels the deadline once it's done.
 func bounded(name string, arguments ...string) (context.Context, context.CancelFunc, *exec.Cmd) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-	path, err := toolchain.Path(name)
-	if err != nil {
+	path, pathError := toolchain.Path(name)
+	if pathError != nil {
 		path = name
 	}
 	command := exec.CommandContext(ctx, path, arguments...)
-	if err != nil {
-		command.Err = err
+	if pathError != nil {
+		command.Err = pathError
 	}
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error {
@@ -63,21 +63,21 @@ func bounded(name string, arguments ...string) (context.Context, context.CancelF
 // captured runs command, named name, to its end under ctx and returns what it observed. An exit status is the run's;
 // any other failure is captured's.
 func captured(ctx context.Context, name string, command *exec.Cmd) (run, error) {
-	stdout, stderr, err := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(ctx, command)
 	var exitError *exec.ExitError
-	if err != nil && !errors.As(err, &exitError) {
-		return run{}, fmt.Errorf("running %s: %w", name, err)
+	if captureError != nil && !errors.As(captureError, &exitError) {
+		return run{}, fmt.Errorf("running %s: %w", name, captureError)
 	}
 	return run{stdout: stdout, stderr: stderr, exitCode: command.ProcessState.ExitCode()}, nil
 }
 
 // runEnvironment is the whole environment every Plain and Input row runs with, and a ParallelMap row's before its pool
-// and sanitizer settings, a fresh slice each time, with temporary, the run's own temporary directory (makeTemporary), as
-// its TMPDIR. What a counted program reads from its environment decides its counts (node_process_os_namespace.a reads
-// ADAMIC_PROCESS_NAMESPACE_MISSING, the runtime ADAMIC_THREADS at parallel.c's start, and node:os's tmpdir reads TMPDIR,
-// whose spelling and mode move host_watch's, host_watch_file's and stats_fields' mode counts), and a count is reused on
-// every box and across landings, so it's a function of its row and never of its host: nothing of the process's
-// environment reaches it (adamic-loom's must and ruling on #a4frknq), and both variables are the harness's.
+// and sanitizer settings, a fresh slice each time, with temporary, the run's own temporary directory (makeTemporary),
+// as its TMPDIR. What a counted program reads from its environment decides its counts (node_process_os_namespace.a
+// reads ADAMIC_PROCESS_NAMESPACE_MISSING, the runtime ADAMIC_THREADS at parallel.c's start, and node:os's tmpdir reads
+// TMPDIR, whose spelling and mode move host_watch's, host_watch_file's and stats_fields' mode counts), and a count is
+// reused on every box and across landings, so it's a function of its row and never of its host: nothing of the
+// process's environment reaches it (adamic-loom's must and ruling on #a4frknq), and both variables are the harness's.
 func runEnvironment(temporary string) []string {
 	return []string{"PATH=/usr/bin:/bin", "TMPDIR=" + temporary}
 }
@@ -96,17 +96,17 @@ const (
 // temporaryMode. Its caller removes it.
 func makeTemporary() (string, error) {
 	var random [temporaryHexDigits / 2]byte
-	if _, err := rand.Read(random[:]); err != nil {
-		return "", err
+	if _, readError := rand.Read(random[:]); readError != nil {
+		return "", readError
 	}
 	directory := temporaryParent + hex.EncodeToString(random[:])
-	if err := os.Mkdir(directory, 0o700); err != nil {
-		return "", err
+	if createDirectoryError := os.Mkdir(directory, 0o700); createDirectoryError != nil {
+		return "", createDirectoryError
 	}
 	// Mkdir's mode passes through the umask, and drops the sticky bit; this one is meant whole.
-	if err := os.Chmod(directory, temporaryMode); err != nil {
+	if changeModeError := os.Chmod(directory, temporaryMode); changeModeError != nil {
 		os.Remove(directory)
-		return "", err
+		return "", changeModeError
 	}
 	return directory, nil
 }
@@ -132,9 +132,9 @@ type inputRun struct {
 // executeInput runs a command as an input fixture runs, with environment as its whole environment, its umask 0, so
 // 0644 and 0666 create modes differ.
 func executeInput(how inputRun, environment []string, name string, arguments ...string) (run, error) {
-	path, err := toolchain.Path(name)
-	if err != nil {
-		return run{}, err
+	path, pathError := toolchain.Path(name)
+	if pathError != nil {
+		return run{}, pathError
 	}
 	ctx, cancel, command := bounded("/bin/sh", append([]string{"-c", `umask 0; exec "$0" "$@"`, path}, arguments...)...)
 	defer cancel()
@@ -155,14 +155,18 @@ func executeParallel(threads string, environment []string, name string, argument
 	if threads != "" {
 		command.Env = append(command.Env, "ADAMIC_THREADS="+threads)
 	}
-	command.Env = append(command.Env, "TSAN_OPTIONS=halt_on_error=1:history_size=4:report_atomic_races=1", "ADAMIC_TSAN_PERTURB=1")
+	command.Env = append(
+		command.Env,
+		"TSAN_OPTIONS=halt_on_error=1:history_size=4:report_atomic_races=1",
+		"ADAMIC_TSAN_PERTURB=1",
+	)
 	if runtime.GOOS == "linux" {
 		command.Env = append(command.Env, "ASAN_OPTIONS=detect_leaks=0")
 	}
-	stdout, stderr, err := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(ctx, command)
 	var failure *exec.ExitError
-	if err != nil && !errors.As(err, &failure) {
-		return run{}, fmt.Errorf("%s: %w", name, err)
+	if captureError != nil && !errors.As(captureError, &failure) {
+		return run{}, fmt.Errorf("%s: %w", name, captureError)
 	}
 	return run{stdout: stdout, stderr: stderr, exitCode: command.ProcessState.ExitCode()}, nil
 }
@@ -170,13 +174,13 @@ func executeParallel(threads string, environment []string, name string, argument
 // sharedDirectory is a directory for what an input run needs, which a run dropped to nobody can still reach: a
 // temporary directory of its own is its maker's alone. Its caller removes it.
 func sharedDirectory() (string, error) {
-	directory, err := os.MkdirTemp("", "adamic-input-")
-	if err != nil {
-		return "", err
+	directory, temporaryDirectoryError := os.MkdirTemp("", "adamic-input-")
+	if temporaryDirectoryError != nil {
+		return "", temporaryDirectoryError
 	}
-	if err := os.Chmod(directory, 0o755); err != nil {
+	if changeModeError := os.Chmod(directory, 0o755); changeModeError != nil {
 		os.RemoveAll(directory)
-		return "", err
+		return "", changeModeError
 	}
 	return directory, nil
 }
@@ -185,33 +189,33 @@ func sharedDirectory() (string, error) {
 // it, locked, that it may not, two it may not list or enter, and a file whose name isn't valid UTF-8.
 func writable(shared string, name string) (string, error) {
 	directory := filepath.Join(shared, name)
-	if err := os.Mkdir(directory, 0o777); err != nil {
-		return "", err
+	if createDirectoryError := os.Mkdir(directory, 0o777); createDirectoryError != nil {
+		return "", createDirectoryError
 	}
 	// Mkdir's mode passes through the umask; this one is meant whole.
-	if err := os.Chmod(directory, 0o777); err != nil {
-		return "", err
+	if changeModeError := os.Chmod(directory, 0o777); changeModeError != nil {
+		return "", changeModeError
 	}
-	if err := os.Mkdir(filepath.Join(directory, "locked"), 0o555); err != nil {
-		return "", err
+	if createDirectoryError := os.Mkdir(filepath.Join(directory, "locked"), 0o555); createDirectoryError != nil {
+		return "", createDirectoryError
 	}
 	// A file whose name isn't valid UTF-8, which Node lists decoded, the bad byte as U+FFFD. Linux keeps any bytes;
-	// macOS's file system refuses such a name, so there the file is named what Node reads it back as, which lists, sorts
-	// among the rest and counts the same, and only the decoding goes unasked.
-	if err := os.WriteFile(filepath.Join(directory, "bad\xff name"), nil, 0o644); err != nil {
-		if err := os.WriteFile(filepath.Join(directory, "bad� name"), nil, 0o644); err != nil {
-			return "", err
+	// macOS's file system refuses such a name, so there the file is named what Node reads it back as, which lists,
+	// sorts among the rest and counts the same, and only the decoding goes unasked.
+	if writeError := os.WriteFile(filepath.Join(directory, "bad\xff name"), nil, 0o644); writeError != nil {
+		if writeError := os.WriteFile(filepath.Join(directory, "bad� name"), nil, 0o644); writeError != nil {
+			return "", writeError
 		}
 	}
 	// And two a walk can't go into: unlisted can be passed through but not listed, and closed not even passed through.
 	// Mkdir's mode passes through the umask, so each is set whole.
 	for entry, mode := range map[string]os.FileMode{"unlisted": 0o311, "closed": 0o000} {
 		path := filepath.Join(directory, entry)
-		if err := os.Mkdir(path, 0o700); err != nil {
-			return "", err
+		if createDirectoryError := os.Mkdir(path, 0o700); createDirectoryError != nil {
+			return "", createDirectoryError
 		}
-		if err := os.Chmod(path, mode); err != nil {
-			return "", err
+		if changeModeError := os.Chmod(path, mode); changeModeError != nil {
+			return "", changeModeError
 		}
 	}
 	return directory, nil
@@ -222,45 +226,52 @@ func writable(shared string, name string) (string, error) {
 // can be removed: its caller calls it first.
 func fsFilePrepare(shared string, name string) (inputRun, func() error, error) {
 	root := filepath.Join(shared, name)
-	if err := os.Mkdir(root, 0o777); err != nil {
-		return inputRun{}, nil, err
+	if createDirectoryError := os.Mkdir(root, 0o777); createDirectoryError != nil {
+		return inputRun{}, nil, createDirectoryError
 	}
-	if err := os.Chmod(root, 0o777); err != nil {
-		return inputRun{}, nil, err
+	if changeModeError := os.Chmod(root, 0o777); changeModeError != nil {
+		return inputRun{}, nil, changeModeError
 	}
 	for _, directory := range []string{"directory", "locked", "closed"} {
-		if err := os.Mkdir(filepath.Join(root, directory), 0o755); err != nil {
-			return inputRun{}, nil, err
+		if createDirectoryError := os.Mkdir(filepath.Join(root, directory), 0o755); createDirectoryError != nil {
+			return inputRun{}, nil, createDirectoryError
 		}
 	}
 	for file, data := range map[string][]byte{
-		"file": []byte("abc"), "utf8": []byte("héllo 🌍"), "bom": []byte("\xef\xbb\xbfhello"), "bad": {0xe2, 0x82, 0xff, 0xed, 0xa0, 0x80},
-		"utf16le": {0xff, 0xfe, 0x61, 0, 0x3d, 0xd8, 0, 0xde}, "utf16be": {0xfe, 0xff, 0, 0x61, 0xd8, 0x3d, 0xde, 0}, "utf16be-odd": {0xfe, 0xff, 0, 0x61, 0x62}, "empty": {},
-		"locked/file": []byte("locked"), "closed/file": []byte("closed"),
+		"file":        []byte("abc"),
+		"utf8":        []byte("héllo 🌍"),
+		"bom":         []byte("\xef\xbb\xbfhello"),
+		"bad":         {0xe2, 0x82, 0xff, 0xed, 0xa0, 0x80},
+		"utf16le":     {0xff, 0xfe, 0x61, 0, 0x3d, 0xd8, 0, 0xde},
+		"utf16be":     {0xfe, 0xff, 0, 0x61, 0xd8, 0x3d, 0xde, 0},
+		"utf16be-odd": {0xfe, 0xff, 0, 0x61, 0x62},
+		"empty":       {},
+		"locked/file": []byte("locked"),
+		"closed/file": []byte("closed"),
 	} {
-		if err := os.WriteFile(filepath.Join(root, file), data, 0o644); err != nil {
-			return inputRun{}, nil, err
+		if writeError := os.WriteFile(filepath.Join(root, file), data, 0o644); writeError != nil {
+			return inputRun{}, nil, writeError
 		}
 	}
 	for link, target := range map[string]string{"link": "file", "dangling": "missing", "directory-link": "directory"} {
-		if err := os.Symlink(target, filepath.Join(root, link)); err != nil {
-			return inputRun{}, nil, err
+		if symlinkError := os.Symlink(target, filepath.Join(root, link)); symlinkError != nil {
+			return inputRun{}, nil, symlinkError
 		}
 	}
 	restore := func() error {
 		for _, directory := range []string{"locked", "closed"} {
-			if err := os.Chmod(filepath.Join(root, directory), 0o755); err != nil {
-				return fmt.Errorf("%s stays unremovable: %w", directory, err)
+			if changeModeError := os.Chmod(filepath.Join(root, directory), 0o755); changeModeError != nil {
+				return fmt.Errorf("%s stays unremovable: %w", directory, changeModeError)
 			}
 		}
 		return nil
 	}
-	if err := os.Chmod(filepath.Join(root, "locked"), 0o555); err != nil {
-		return inputRun{}, nil, err
+	if changeModeError := os.Chmod(filepath.Join(root, "locked"), 0o555); changeModeError != nil {
+		return inputRun{}, nil, changeModeError
 	}
-	if err := os.Chmod(filepath.Join(root, "closed"), 0o000); err != nil {
+	if changeModeError := os.Chmod(filepath.Join(root, "closed"), 0o000); changeModeError != nil {
 		restore()
-		return inputRun{}, nil, err
+		return inputRun{}, nil, changeModeError
 	}
 	how := inputRun{directory: root, arguments: []string{root}}
 	if os.Geteuid() == 0 {
@@ -280,24 +291,30 @@ func environmentRun(variables []string, name string) (run, error) {
 
 // realpathLayout makes root, a directory that isn't there, the filesystem node:fs's realpath fixtures observe.
 func realpathLayout(root string) error {
-	if err := os.Mkdir(root, 0o700); err != nil {
-		return err
+	if createDirectoryError := os.Mkdir(root, 0o700); createDirectoryError != nil {
+		return createDirectoryError
 	}
-	if err := os.Mkdir(filepath.Join(root, "dir"), 0o700); err != nil {
-		return err
+	if createDirectoryError := os.Mkdir(filepath.Join(root, "dir"), 0o700); createDirectoryError != nil {
+		return createDirectoryError
 	}
 	for _, name := range []string{"file", "café-雪"} {
-		if err := os.WriteFile(filepath.Join(root, "dir", name), []byte("data"), 0o600); err != nil {
-			return err
+		if writeError := os.WriteFile(filepath.Join(root, "dir", name), []byte("data"), 0o600); writeError != nil {
+			return writeError
 		}
 	}
 	// The NUL mutant must resolve the truncated path, rather than fail ENOENT.
-	if err := os.WriteFile(filepath.Join(root, "a"), []byte("data"), 0o600); err != nil {
-		return err
+	if writeError := os.WriteFile(filepath.Join(root, "a"), []byte("data"), 0o600); writeError != nil {
+		return writeError
 	}
-	for name, target := range map[string]string{"link": "dir", "chain": "link", "dangling": "absent-target", "loop-a": "loop-b", "loop-b": "loop-a"} {
-		if err := os.Symlink(target, filepath.Join(root, name)); err != nil {
-			return err
+	for name, target := range map[string]string{
+		"link":     "dir",
+		"chain":    "link",
+		"dangling": "absent-target",
+		"loop-a":   "loop-b",
+		"loop-b":   "loop-a",
+	} {
+		if symlinkError := os.Symlink(target, filepath.Join(root, name)); symlinkError != nil {
+			return symlinkError
 		}
 	}
 	return nil

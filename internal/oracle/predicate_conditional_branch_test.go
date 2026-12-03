@@ -13,19 +13,19 @@ import (
 // ConditionalExpression inside a condition.
 func TestPredicateConditionalBranchAgrees(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(
+	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/predicate_conditional_branch/branches.ts"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	truth := onNode(test, path)
 	if truth.exitCode != 0 || len(truth.stderr) != 0 || len(truth.stdout) == 0 {
 		test.Fatalf("Node: %+v", truth)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	if program.PredicateChecks.Checked == 0 {
 		test.Fatalf("no checked predicate call: %+v", program.PredicateChecks)
@@ -70,15 +70,15 @@ console.log(String(falseRead(statement, true)));
 func TestPredicateConditionalBranchFalseLieStops(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "false_lie.ts")
-	if err := os.WriteFile(path, []byte(predicateConditionalBranchLie), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(predicateConditionalBranchLie), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	if difference := disagreement(run{stdout: []byte("0\n")}, onNode(test, path)); difference != "" {
 		test.Fatal("source Node: " + difference)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	where := ""
 	for _, site := range program.PredicateChecks.Sites {

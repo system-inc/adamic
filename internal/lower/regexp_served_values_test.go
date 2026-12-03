@@ -17,12 +17,12 @@ func TestRegExpServedReceiverExemption(test *testing.T) {
 	test.Parallel()
 	const source = `function probe<T extends RegExp>(typed: RegExp, union: RegExp | { test?: (text: string) => boolean }, intersection: RegExp & { readonly label: string }, parameter: T, unknown: unknown, any: any): void {}`
 	path := filepath.Join(test.TempDir(), "main.ts")
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	types, release := program.Checker(test.Context(), program.Files()[0])
 	defer release()

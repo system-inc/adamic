@@ -22,21 +22,30 @@ func (l *lowering) objectCallArguments(node *ast.Node, name string, written []*a
 	for _, argument := range written {
 		l.recordRegExpServedWhole(node, l.checker.GetTypeAtLocation(argument), reader, class == viewReadsNoField)
 	}
-	if value, handled, err := l.recordObjectCallArguments(node, name, written); handled {
-		return value, true, err
+	if value, handled, recordObjectCallArgumentsError := l.recordObjectCallArguments(node, name, written); handled {
+		return value, true, recordObjectCallArgumentsError
 	}
 	refused := func(reason string) (ir.Expression, bool, error) {
 		return nil, true, &Refused{Where: l.program.Where(node), What: "Object." + name, Fix: reason}
 	}
 	switch name {
 	case "defineProperty", "defineProperties", "getOwnPropertyDescriptor", "getOwnPropertyDescriptors":
-		return refused("property descriptors can change the presence, type or access behavior of fields; Adamic fields have a fixed shape and are plain loads and stores")
+		return refused(
+			"property descriptors can change the presence, type or access behavior of fields; Adamic fields have a fixed shape and are plain loads and stores",
+		)
 	case "getPrototypeOf", "setPrototypeOf", "create":
-		return refused("prototypes expose or replace fields outside the declared shape; use a declared object or class with composition")
+		return refused(
+			"prototypes expose or replace fields outside the declared shape; use a declared object or class with composition",
+		)
 	case "fromEntries":
-		return refused("tsc returns an index-signature object with unproven keys; Adamic fixes object shapes and refuses index signatures; use Map")
+		return refused(
+			"tsc returns an index-signature object with unproven keys; Adamic fixes object shapes and refuses index signatures; use Map",
+		)
 	case "groupBy":
-		return nil, true, l.notYet(node, "Object.groupBy's partial record with dynamically present keys (use Map and an explicitly typed grouping loop)")
+		return nil, true, l.notYet(
+			node,
+			"Object.groupBy's partial record with dynamically present keys (use Map and an explicitly typed grouping loop)",
+		)
 	}
 	count := 1
 	if name == "is" || name == "hasOwn" {
@@ -52,32 +61,32 @@ func (l *lowering) objectCallArguments(node *ast.Node, name string, written []*a
 	if name == "freeze" {
 		proven := l.checker.GetTypeAtLocation(written[0])
 		if proven.Flags()&(checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|checker.TypeFlagsStringLike|checker.TypeFlagsUndefined) != 0 {
-			value, err := l.expression(written[0])
-			return value, true, err
+			value, expressionError := l.expression(written[0])
+			return value, true, expressionError
 		}
 	}
 	call := ir.ObjectCall{Method: name, Returns: ir.Boolean}
 	switch name {
 	case "is":
 		for _, argument := range written {
-			value, err := l.expression(argument)
-			if err != nil {
-				return nil, true, err
+			value, expressionError := l.expression(argument)
+			if expressionError != nil {
+				return nil, true, expressionError
 			}
 			call.Arguments = append(call.Arguments, fit(value, ir.Union))
 		}
 	case "isFrozen":
-		value, err := l.expression(written[0])
-		if err != nil {
-			return nil, true, err
+		value, expressionError := l.expression(written[0])
+		if expressionError != nil {
+			return nil, true, expressionError
 		}
 		call.Arguments = []ir.Expression{fit(value, ir.Union)}
 	case "keys", "values", "entries", "freeze", "hasOwn", "assign":
 		if name == "keys" && !l.includesUndefined(l.checker.GetTypeAtLocation(written[0])) {
 			if _, _, known := l.nodeArrayLayoutOf(l.checker.GetTypeAtLocation(written[0])); known {
-				value, err := l.expression(written[0])
-				if err != nil {
-					return nil, true, err
+				value, expressionError := l.expression(written[0])
+				if expressionError != nil {
+					return nil, true, expressionError
 				}
 				call.Arguments = []ir.Expression{value}
 				call.Returns = ir.Array
@@ -89,25 +98,41 @@ func (l *lowering) objectCallArguments(node *ast.Node, name string, written []*a
 		shape := ast.SkipParentheses(written[0])
 		if shape.Kind == ast.KindAsExpression {
 			assertion := shape.AsAsExpression()
-			if assertion.Type.Kind == ast.KindTypeReference && assertion.Type.AsTypeReferenceNode().TypeName.Text() == "const" {
+			if assertion.Type.Kind == ast.KindTypeReference &&
+				assertion.Type.AsTypeReferenceNode().TypeName.Text() == "const" {
 				shape = ast.SkipParentheses(assertion.Expression)
 			}
 		}
 		if name == "keys" || name == "values" || name == "entries" {
 			// As in objectKeys: Node enumerates none of an Error's own properties.
 			if !l.exactObject(shape, 0) && l.errorMayHide(written[0]) {
-				return nil, true, l.notYet(node, "Object."+name+" of a value that may hold an Error, whose own properties Node doesn't enumerate")
+				return nil, true, l.notYet(
+					node,
+					"Object."+name+" of a value that may hold an Error, whose own properties Node doesn't enumerate",
+				)
 			}
-			if err := l.enumerationDescriptors(node, written[0], false, false); err != nil {
-				return nil, true, err
+			if enumerationDescriptorsError := l.enumerationDescriptors(
+				node,
+				written[0],
+				false,
+				false,
+			); enumerationDescriptorsError != nil {
+				return nil, true, enumerationDescriptorsError
 			}
 		}
-		if name != "keys" && name != "values" && name != "entries" && !l.exactObject(shape, 0) && !(name == "hasOwn" && isClassInstance(l.checker.GetTypeAtLocation(written[0]))) {
-			return nil, true, l.notYet(written[0], "Object."+name+" on a shape not proven by a plain literal or its const binding")
+		if name != "keys" &&
+			name != "values" &&
+			name != "entries" &&
+			!l.exactObject(shape, 0) &&
+			!(name == "hasOwn" && isClassInstance(l.checker.GetTypeAtLocation(written[0]))) {
+			return nil, true, l.notYet(
+				written[0],
+				"Object."+name+" on a shape not proven by a plain literal or its const binding",
+			)
 		}
-		value, err := l.expression(written[0])
-		if err != nil {
-			return nil, true, err
+		value, expressionError := l.expression(written[0])
+		if expressionError != nil {
+			return nil, true, expressionError
 		}
 		if name == "keys" && value.Type() == ir.Array {
 			if _, _, known := l.nodeArrayLayoutOf(l.checker.GetTypeAtLocation(written[0])); known {
@@ -116,19 +141,25 @@ func (l *lowering) objectCallArguments(node *ast.Node, name string, written []*a
 				return call, true, nil
 			}
 		}
-		if value.Type() != ir.Object || l.includesUndefined(l.checker.GetTypeAtLocation(written[0])) || checker.IsTupleType(l.checker.GetTypeAtLocation(written[0])) {
+		if value.Type() != ir.Object ||
+			l.includesUndefined(l.checker.GetTypeAtLocation(written[0])) ||
+			checker.IsTupleType(l.checker.GetTypeAtLocation(written[0])) {
 			return nil, true, l.notYet(written[0], "Object."+name+" on other than a present plain object")
 		}
 		call.Arguments = []ir.Expression{value}
 		switch name {
 		case "hasOwn":
 			key := ast.SkipParentheses(written[1])
-			if key.Kind != ast.KindStringLiteral || !l.hasProperty(written[0], key.Text()) || len(key.Text()) > 0 && key.Text()[0] == '#' {
-				return refused("hasOwn requires a string literal naming a declared public field or method; use Map for arbitrary keys")
+			if key.Kind != ast.KindStringLiteral ||
+				!l.hasProperty(written[0], key.Text()) ||
+				len(key.Text()) > 0 && key.Text()[0] == '#' {
+				return refused(
+					"hasOwn requires a string literal naming a declared public field or method; use Map for arbitrary keys",
+				)
 			}
-			keyValue, err := l.expression(key)
-			if err != nil {
-				return nil, true, err
+			keyValue, expressionError := l.expression(key)
+			if expressionError != nil {
+				return nil, true, expressionError
 			}
 			call.Arguments = append(call.Arguments, keyValue)
 		case "freeze":
@@ -156,7 +187,8 @@ func (l *lowering) objectCallArguments(node *ast.Node, name string, written []*a
 				// asking anything else for them (#egxccg8). It isn't read through a Weak: entries makes
 				// strong pairs, and tsc lets them into an element of Weak<[string, V]>.
 				var pair []*checker.Type
-				if element.Flags()&checker.TypeFlagsObject != 0 && element.ObjectFlags()&checker.ObjectFlagsReference != 0 {
+				if element.Flags()&checker.TypeFlagsObject != 0 &&
+					element.ObjectFlags()&checker.ObjectFlagsReference != 0 {
 					pair = l.checker.GetTypeArguments(element)
 				}
 				if len(pair) != 2 {
@@ -166,23 +198,29 @@ func (l *lowering) objectCallArguments(node *ast.Node, name string, written []*a
 			}
 			call.Element, _ = l.representation(element)
 			if call.Element != ir.Number && call.Element != ir.String && call.Element != ir.Boolean {
-				return refused("tsc's result must have one homogeneous number, string or boolean value type; any and widened field views are unsound")
+				return refused(
+					"tsc's result must have one homogeneous number, string or boolean value type; any and widened field views are unsound",
+				)
 			}
 			if declaration := l.enumObject(written[0]); declaration != nil {
-				fields, err := l.enumFields(declaration)
-				if err != nil {
-					return nil, true, err
+				fields, enumFieldsError := l.enumFields(declaration)
+				if enumFieldsError != nil {
+					return nil, true, enumFieldsError
 				}
 				for _, field := range fields {
 					if field.Value.Type() != call.Element {
-						return refused("numeric enum reverse mappings add string values; use Object.keys or read members individually")
+						return refused(
+							"numeric enum reverse mappings add string values; use Object.keys or read members individually",
+						)
 					}
 				}
 			}
 			for _, field := range l.checker.GetPropertiesOfType(l.checker.GetTypeAtLocation(written[0])) {
 				of, known := l.representation(l.checker.GetTypeOfSymbol(field))
 				if !known || of != call.Element || field.Flags&ast.SymbolFlagsOptional != 0 {
-					return refused("every present field must have tsc's result element representation; optional or heterogeneous fields cannot be read soundly")
+					return refused(
+						"every present field must have tsc's result element representation; optional or heterogeneous fields cannot be read soundly",
+					)
 				}
 			}
 			call.Checked = !l.enumerationProven(written[0], element, 0)
@@ -195,19 +233,28 @@ func (l *lowering) objectCallArguments(node *ast.Node, name string, written []*a
 				return nil, true, l.notYet(node, "checked Object enumeration of a non-primitive value contract")
 			}
 			if call.Checked {
-				if err := l.enumerationDescriptors(node, written[0], false, true); err != nil {
-					return nil, true, err
+				if enumerationDescriptorsError := l.enumerationDescriptors(
+					node,
+					written[0],
+					false,
+					true,
+				); enumerationDescriptorsError != nil {
+					return nil, true, enumerationDescriptorsError
 				}
 			}
 			call.Returns = ir.Array
 		case "assign":
 			if l.checker.GetTypeAtLocation(node).Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
-				return refused("tsc's result is any or unknown, not a proven object type; use one to three typed sources")
+				return refused(
+					"tsc's result is any or unknown, not a proven object type; use one to three typed sources",
+				)
 			}
 			target := l.checker.GetTypeAtLocation(written[0])
 			for _, argument := range written[1:] {
 				if !l.exactObject(argument, 0) {
-					return refused("each source must have its complete shape proven by a literal or const binding; a widened source can hide overwriting fields")
+					return refused(
+						"each source must have its complete shape proven by a literal or const binding; a widened source can hide overwriting fields",
+					)
 				}
 				source := l.checker.GetTypeAtLocation(argument)
 				for _, field := range l.checker.GetPropertiesOfType(source) {
@@ -217,21 +264,33 @@ func (l *lowering) objectCallArguments(node *ast.Node, name string, written []*a
 					}
 					fromType, toType := l.checker.GetTypeOfSymbol(field), l.checker.GetTypeOfSymbol(into)
 					of, known := l.representation(fromType)
-					if !known || (of != ir.Number && of != ir.Boolean && of != ir.String) || !l.enumAssignable(fromType, toType) || !l.enumAssignable(toType, fromType) || !l.checker.IsTypeAssignableTo(fromType, toType) || !l.checker.IsTypeAssignableTo(toType, fromType) {
-						return refused("source and target field types must agree in both directions with tsc's intersection result; widening, conflicting fields and reference cycles are refused")
+					if !known ||
+						(of != ir.Number && of != ir.Boolean && of != ir.String) ||
+						!l.enumAssignable(fromType, toType) ||
+						!l.enumAssignable(toType, fromType) ||
+						!l.checker.IsTypeAssignableTo(fromType, toType) ||
+						!l.checker.IsTypeAssignableTo(toType, fromType) {
+						return refused(
+							"source and target field types must agree in both directions with tsc's intersection result; widening, conflicting fields and reference cycles are refused",
+						)
 					}
 				}
-				lowered, err := l.expression(argument)
-				if err != nil {
-					return nil, true, err
+				lowered, expressionError := l.expression(argument)
+				if expressionError != nil {
+					return nil, true, expressionError
 				}
-				l.wholeObjectCopies = append(l.wholeObjectCopies, wholeObjectCopy{node: argument, source: lowered, copied: l.concrete(source)})
+				l.wholeObjectCopies = append(
+					l.wholeObjectCopies,
+					wholeObjectCopy{node: argument, source: lowered, copied: l.concrete(source)},
+				)
 				call.Arguments = append(call.Arguments, lowered)
 			}
 			// Object.assign returns its target, so its result is admitted only as the target's own type: tsc's T & U
 			// must claim nothing the target doesn't already hold (Adamic's ruling on #ny0c3gb, #k8aak04).
 			if !l.checker.IsTypeAssignableTo(target, l.checker.GetTypeAtLocation(node)) {
-				return refused("Object.assign returns its target, and tsc's result type claims more than the target's own type holds")
+				return refused(
+					"Object.assign returns its target, and tsc's result type claims more than the target's own type holds",
+				)
 			}
 			call.Returns = ir.Object
 		}
@@ -262,7 +321,9 @@ func (l *lowering) exactObject(node *ast.Node, depth int) bool {
 			if field.Name().Kind != ast.KindIdentifier && field.Name().Kind != ast.KindStringLiteral {
 				return false
 			}
-			if strings.ContainsRune(field.Name().Text(), 0) || field.Name().Text() == "__proto__" || len(field.Name().Text()) > 0 && field.Name().Text()[0] == '#' {
+			if strings.ContainsRune(field.Name().Text(), 0) ||
+				field.Name().Text() == "__proto__" ||
+				len(field.Name().Text()) > 0 && field.Name().Text()[0] == '#' {
 				return false
 			}
 		}
@@ -317,7 +378,9 @@ func (l *lowering) objectCanFreeze() bool {
 // (intersectionMembersHoldMaybeBoolean), and stops otherwise. A field held as a closure waits on its
 // own ruling. A field that holds the intersection itself is the object being proven.
 func (l *lowering) objectIntersection(proven *checker.Type) (ir.Type, bool, string) {
-	if compare := objectIntersectionCompared.Load(); compare != nil && len(l.objectIntersections) == 0 && l.objectIntersectionReference == nil {
+	if compare := objectIntersectionCompared.Load(); compare != nil &&
+		len(l.objectIntersections) == 0 &&
+		l.objectIntersectionReference == nil {
 		held, known, reason := l.objectIntersectionProven(proven)
 		(*compare)(l, proven, objectIntersectionVerdict{held: held, known: known, reason: reason})
 		return held, known, reason
@@ -356,7 +419,11 @@ func (l *lowering) objectIntersectionProven(proven *checker.Type) (ir.Type, bool
 			}
 		}
 		if kind != "" {
-			return 0, false, "an intersection whose member " + l.checker.TypeToString(part) + " isn't a plain object shape (" + kind + ")"
+			return 0, false, "an intersection whose member " +
+				l.checker.TypeToString(part) +
+				" isn't a plain object shape (" +
+				kind +
+				")"
 		}
 	}
 	// A field that holds an intersection already being proven ends there, assumed held. The assumption is
@@ -407,7 +474,12 @@ func (l *lowering) objectIntersectionProven(proven *checker.Type) (ir.Type, bool
 		return held, known, reason
 	}()
 	if l.objectIntersectionReference == nil {
-		l.objectIntersectionSettle(key, depth, pending, objectIntersectionVerdict{held: held, known: known, reason: reason})
+		l.objectIntersectionSettle(
+			key,
+			depth,
+			pending,
+			objectIntersectionVerdict{held: held, known: known, reason: reason},
+		)
 	}
 	l.objectIntersectionLow = min(outerLow, l.objectIntersectionLow)
 	return held, known, reason
@@ -429,7 +501,11 @@ func (l *lowering) objectIntersectionProven(proven *checker.Type) (ir.Type, bool
 // | T), every arm's expression field holds the union of every arm, so each arm's walk leans on the arm
 // above it, and kept no success: the walk crossed every order of the arms, namedEvaluation.ts's units ran
 // past 25 minutes (J-eyfdhrk). With the provisional answers kept, each arm is walked once.
-func (l *lowering) objectIntersectionSettle(key objectIntersectionKey, depth, pending int, verdict objectIntersectionVerdict) {
+func (l *lowering) objectIntersectionSettle(
+	key objectIntersectionKey,
+	depth, pending int,
+	verdict objectIntersectionVerdict,
+) {
 	if l.objectIntersectionVerdicts == nil {
 		l.objectIntersectionVerdicts = map[objectIntersectionKey]objectIntersectionVerdict{}
 	}
@@ -517,7 +593,10 @@ func (l *lowering) objectIntersectionFields(proven *checker.Type) (ir.Type, bool
 	for _, field := range l.checker.GetPropertiesOfType(proven) {
 		fieldType := l.checker.GetTypeOfSymbol(field)
 		if held, known := l.recordStorageType(fieldType); !known || held == ir.Closure {
-			if plain, plainKnown := l.representation(fieldType); held == ir.MaybeBoolean && plainKnown && plain == ir.MaybeBoolean && l.intersectionMembersHoldMaybeBoolean(proven, field.Name) {
+			if plain, plainKnown := l.representation(fieldType); held == ir.MaybeBoolean &&
+				plainKnown &&
+				plain == ir.MaybeBoolean &&
+				l.intersectionMembersHoldMaybeBoolean(proven, field.Name) {
 				continue
 			}
 			kind := "of a type with no representation"
@@ -533,7 +612,11 @@ func (l *lowering) objectIntersectionFields(proven *checker.Type) (ir.Type, bool
 					return 0, false, "an intersection whose field " + field.Name + " has no representation: " + reason
 				}
 			}
-			return 0, false, "an intersection whose field " + field.Name + " is " + kind + ", which its record storage doesn't hold"
+			return 0, false, "an intersection whose field " +
+				field.Name +
+				" is " +
+				kind +
+				", which its record storage doesn't hold"
 		}
 	}
 	return ir.Object, true, ""
@@ -594,12 +677,22 @@ func (l *lowering) objectAssignCallableSourceRefusal(node *ast.Node) error {
 			sources = l.checker.GetTypeArguments(l.checker.GetTypeAtLocation(source))
 			// A spread whose element types can't be read could hold a function: it fails closed.
 			if len(sources) == 0 {
-				return &Refused{Where: l.program.Where(argument), What: "Object.assign with a spread source whose element types aren't known", Fix: "Object.assign copies own properties, never callability; pass each source as its own argument"}
+				return &Refused{
+					Where: l.program.Where(argument),
+					What:  "Object.assign with a spread source whose element types aren't known",
+					Fix:   "Object.assign copies own properties, never callability; pass each source as its own argument",
+				}
 			}
 		}
 		for _, proven := range sources {
 			if l.callableOrConstructable(proven, map[*checker.Type]bool{}) {
-				return &Refused{Where: l.program.Where(argument), What: "Object.assign with the callable source " + l.checker.TypeToString(proven), Fix: "Object.assign copies own properties, never callability, so its result is no function though tsc types it as one; keep the function as its own value"}
+				return &Refused{
+					Where: l.program.Where(argument),
+					What: "Object.assign with the callable source " + l.checker.TypeToString(
+						proven,
+					),
+					Fix: "Object.assign copies own properties, never callability, so its result is no function though tsc types it as one; keep the function as its own value",
+				}
 			}
 		}
 	}
@@ -614,11 +707,17 @@ func (l *lowering) objectAssignCall(call *ast.Node) bool {
 	}
 	declaration := signature.Declaration()
 	// A method's name may be computed ([Symbol.iterator]), whose node has no text: only an identifier is asked.
-	if declaration.Kind != ast.KindMethodSignature || !ast.IsIdentifier(declaration.Name()) || declaration.Name().Text() != "assign" || !load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
+	if declaration.Kind != ast.KindMethodSignature ||
+		!ast.IsIdentifier(declaration.Name()) ||
+		declaration.Name().Text() != "assign" ||
+		!load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
 		return false
 	}
 	owner := declaration.Parent
-	return owner != nil && owner.Kind == ast.KindInterfaceDeclaration && ast.IsIdentifier(owner.Name()) && owner.Name().Text() == "ObjectConstructor"
+	return owner != nil &&
+		owner.Kind == ast.KindInterfaceDeclaration &&
+		ast.IsIdentifier(owner.Name()) &&
+		owner.Name().Text() == "ObjectConstructor"
 }
 
 // callableOrConstructable reports whether any part of a type has a call or construct signature, or is lib's
@@ -631,7 +730,9 @@ func (l *lowering) callableOrConstructable(proven *checker.Type, seen map[*check
 	}
 	seen[proven] = true
 	if proven.Flags()&checker.TypeFlagsInstantiable != 0 {
-		if constraint := l.checker.GetBaseConstraintOfType(proven); constraint != nil && constraint != proven && l.callableOrConstructable(constraint, seen) {
+		if constraint := l.checker.GetBaseConstraintOfType(
+			proven,
+		); constraint != nil && constraint != proven && l.callableOrConstructable(constraint, seen) {
 			return true
 		}
 	}
@@ -643,7 +744,9 @@ func (l *lowering) callableOrConstructable(proven *checker.Type, seen map[*check
 		}
 		return false
 	}
-	return l.isLibraryType(proven, "Function", "CallableFunction", "NewableFunction") || len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) != 0 || len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0
+	return l.isLibraryType(proven, "Function", "CallableFunction", "NewableFunction") ||
+		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) != 0 ||
+		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0
 }
 
 func init() {

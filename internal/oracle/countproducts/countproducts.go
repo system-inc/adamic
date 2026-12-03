@@ -162,9 +162,9 @@ func Rows(rows []Row, repository string) ([]byte, [][]string, error) {
 	slices.SortFunc(file.Sets, func(first, second []string) int {
 		return strings.Compare(strings.Join(first, " "), strings.Join(second, " "))
 	})
-	encoded, err := json.Marshal(file)
-	if err != nil {
-		return nil, nil, err
+	encoded, encodeError := json.Marshal(file)
+	if encodeError != nil {
+		return nil, nil, encodeError
 	}
 	return append(encoded, '\n'), file.Sets, nil
 }
@@ -173,8 +173,8 @@ func Rows(rows []Row, repository string) ([]byte, [][]string, error) {
 // back in place of repositoryMark.
 func readRows(contents []byte, repository string) ([]Row, [][]string, error) {
 	var file rowsFile
-	if err := json.Unmarshal(contents, &file); err != nil {
-		return nil, nil, fmt.Errorf("countproducts: a rows file: %w", err)
+	if decodeError := json.Unmarshal(contents, &file); decodeError != nil {
+		return nil, nil, fmt.Errorf("countproducts: a rows file: %w", decodeError)
 	}
 	if file.Version != rowsVersion {
 		return nil, nil, fmt.Errorf("countproducts: a rows file written as %q, read as %q", file.Version, rowsVersion)
@@ -245,13 +245,13 @@ func Product(test testing.TB, rows string, repository string, archives []string)
 			rows,
 		)
 	}
-	contents, err := os.ReadFile(rows)
-	if err != nil {
-		test.Fatal(err)
+	contents, readError := os.ReadFile(rows)
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	_, sets, err := readRows(contents, repository)
-	if err != nil {
-		test.Fatalf("countproducts: %s: %v", rows, err)
+	_, sets, readRowsError := readRows(contents, repository)
+	if readRowsError != nil {
+		test.Fatalf("countproducts: %s: %v", rows, readRowsError)
 	}
 	if len(archives) != len(sets) {
 		test.Fatalf(
@@ -262,13 +262,13 @@ func Product(test testing.TB, rows string, repository string, archives []string)
 			len(archives),
 		)
 	}
-	compiler, err := toolchain.Path(native_runtime.CompilerName(options()))
-	if err != nil {
-		test.Fatal(err)
+	compiler, pathError := toolchain.Path(native_runtime.CompilerName(options()))
+	if pathError != nil {
+		test.Fatal(pathError)
 	}
-	keyed, err := keyingOf(contents, compiler)
-	if err != nil {
-		test.Fatal(err)
+	keyed, keyingOfError := keyingOf(contents, compiler)
+	if keyingOfError != nil {
+		test.Fatal(keyingOfError)
 	}
 	paths := append([]string{rows, compiler, repository}, archives...)
 	return buildcache.LeanProductOf(
@@ -298,13 +298,13 @@ type keying struct {
 // keyingOf is the keying of the shard whose rows file holds rows, measured with compiler, an absolute path, on this
 // machine.
 func keyingOf(rows []byte, compiler string) (keying, error) {
-	resolved, err := native_runtime.ResolveTarget(options())
-	if err != nil {
-		return keying{}, err
+	resolved, resolveTargetError := native_runtime.ResolveTarget(options())
+	if resolveTargetError != nil {
+		return keying{}, resolveTargetError
 	}
-	sources, err := native_runtime.RuntimeSourceDigest()
-	if err != nil {
-		return keying{}, err
+	sources, runtimeSourceDigestError := native_runtime.RuntimeSourceDigest()
+	if runtimeSourceDigestError != nil {
+		return keying{}, runtimeSourceDigestError
 	}
 	goos, goarch := toolchain.Platform(os.Environ())
 	return keying{
@@ -371,13 +371,13 @@ func BuildCountMeasurements(handed buildcache.Handed, directory string) error {
 			handed.Paths,
 		)
 	}
-	contents, err := os.ReadFile(handed.Paths[0])
-	if err != nil {
-		return err
+	contents, readError := os.ReadFile(handed.Paths[0])
+	if readError != nil {
+		return readError
 	}
-	rows, sets, err := readRows(contents, handed.Paths[2])
-	if err != nil {
-		return err
+	rows, sets, readRowsError := readRows(contents, handed.Paths[2])
+	if readRowsError != nil {
+		return readRowsError
 	}
 	archives := handed.Paths[3:]
 	if len(archives) != len(sets) {
@@ -481,18 +481,24 @@ func Measure(row Row, compiler string, repository string, archive string) (strin
 
 // measured builds row's C, written into scratch, a directory of its own, and runs it as its row runs, a Plain or Input
 // row with a temporary directory of the harness's own as its TMPDIR (runEnvironment).
-func measured(row Row, compiler string, repository string, archive string, scratch string) (result run, err error) {
+func measured(
+	row Row,
+	compiler string,
+	repository string,
+	archive string,
+	scratch string,
+) (result run, measuredError error) {
 	source := filepath.Join(scratch, "main.c")
-	if err := os.WriteFile(source, []byte(row.C), 0o644); err != nil {
-		return run{}, err
+	if writeError := os.WriteFile(source, []byte(row.C), 0o644); writeError != nil {
+		return run{}, writeError
 	}
-	temporary, err := makeTemporary()
-	if err != nil {
-		return run{}, err
+	temporary, measuredError := makeTemporary()
+	if measuredError != nil {
+		return run{}, measuredError
 	}
 	defer func() {
-		if removed := os.RemoveAll(temporary); removed != nil && err == nil {
-			err = fmt.Errorf("its temporary directory stays behind: %w", removed)
+		if removed := os.RemoveAll(temporary); removed != nil && measuredError == nil {
+			measuredError = fmt.Errorf("its temporary directory stays behind: %w", removed)
 		}
 	}()
 	environment := runEnvironment(temporary)
@@ -500,16 +506,16 @@ func measured(row Row, compiler string, repository string, archive string, scrat
 		return measuredInput(row, compiler, repository, archive, source, environment)
 	}
 	binary := filepath.Join(scratch, "program")
-	if err := buildCounted(compiler, source, archive, binary); err != nil {
-		return run{}, err
+	if buildCountedError := buildCounted(compiler, source, archive, binary); buildCountedError != nil {
+		return run{}, buildCountedError
 	}
 	switch row.Run {
 	case Environment:
 		return environmentRun(row.Variables, binary)
 	case Realpath:
 		directory := filepath.Join(scratch, "realpath")
-		if err := realpathLayout(directory); err != nil {
-			return run{}, err
+		if realpathLayoutError := realpathLayout(directory); realpathLayoutError != nil {
+			return run{}, realpathLayoutError
 		}
 		return realpathRun(directory, binary)
 	}
@@ -531,14 +537,14 @@ func measuredInput(
 	archive string,
 	source string,
 	environment []string,
-) (result run, err error) {
-	shared, err := sharedDirectory()
-	if err != nil {
-		return run{}, err
+) (result run, measuredInputError error) {
+	shared, measuredInputError := sharedDirectory()
+	if measuredInputError != nil {
+		return run{}, measuredInputError
 	}
 	defer func() {
-		if removed := os.RemoveAll(shared); removed != nil && err == nil {
-			err = fmt.Errorf("the shared directory stays behind: %w", removed)
+		if removed := os.RemoveAll(shared); removed != nil && measuredInputError == nil {
+			measuredInputError = fmt.Errorf("the shared directory stays behind: %w", removed)
 		}
 	}()
 	how := inputRun{directory: filepath.Join(repository, filepath.FromSlash(row.Directory)), arguments: row.Arguments}
@@ -547,37 +553,37 @@ func measuredInput(
 	}
 	if row.Unreadable {
 		path := filepath.Join(shared, "unreadable.txt")
-		if err := os.WriteFile(path, []byte("secret\n"), 0o000); err != nil {
-			return run{}, err
+		if writeError := os.WriteFile(path, []byte("secret\n"), 0o000); writeError != nil {
+			return run{}, writeError
 		}
 		how.arguments = append(append([]string{}, how.arguments...), path)
 	}
 	if row.Writes {
-		written, err := writable(shared, "counted")
-		if err != nil {
-			return run{}, err
+		written, writableError := writable(shared, "counted")
+		if writableError != nil {
+			return run{}, writableError
 		}
 		how.arguments = append([]string{written}, how.arguments...)
 	}
 	if row.FSFile {
 		var prepared inputRun
 		var restore func() error
-		prepared, restore, err = fsFilePrepare(shared, "counted")
-		if err != nil {
-			return run{}, err
+		prepared, restore, measuredInputError = fsFilePrepare(shared, "counted")
+		if measuredInputError != nil {
+			return run{}, measuredInputError
 		}
 		// Deferred after the shared directory's removal, so it runs first: locked and closed keep their files from
 		// RemoveAll until they get their permissions back.
 		defer func() {
-			if restored := restore(); restored != nil && err == nil {
-				err = restored
+			if restored := restore(); restored != nil && measuredInputError == nil {
+				measuredInputError = restored
 			}
 		}()
 		how = prepared
 	}
 	binary := filepath.Join(shared, "program")
-	if err := buildCounted(compiler, source, archive, binary); err != nil {
-		return run{}, err
+	if buildCountedError := buildCounted(compiler, source, archive, binary); buildCountedError != nil {
+		return run{}, buildCountedError
 	}
 	name, pinned := pinnedStack(binary, how.arguments...)
 	return executeInput(how, environment, name, pinned...)
@@ -587,9 +593,9 @@ func measuredInput(
 // output, as a counted native.Build would with the archive it would link (native.BuildLean, which reads nothing of the
 // process but its platform).
 func buildCounted(compiler string, source string, archive string, output string) error {
-	jobserver, err := ccjobserver.Process()
-	if err != nil {
-		return err
+	jobserver, processError := ccjobserver.Process()
+	if processError != nil {
+		return processError
 	}
 	return native.BuildLean(compiler, source, archive, output, options(), jobserver)
 }

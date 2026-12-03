@@ -32,15 +32,19 @@ func TestStdoutAliasModules(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/stdout_alias_modules", name))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/stdout_alias_modules", name),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if want.notYet != "" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || notYet.What != want.notYet || !strings.HasSuffix(notYet.Where, want.at) {
-					test.Fatalf("want NotYet %q at %s, got %v", want.notYet, want.at, err)
+				if !errors.As(loweredError, &notYet) ||
+					notYet.What != want.notYet ||
+					!strings.HasSuffix(notYet.Where, want.at) {
+					test.Fatalf("want NotYet %q at %s, got %v", want.notYet, want.at, loweredError)
 				}
 				return
 			}
@@ -54,8 +58,8 @@ func TestStdoutAliasModules(test *testing.T) {
 					want.printed,
 				)
 			}
-			if err != nil {
-				test.Fatalf("an imported alias of process.stdout must lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("an imported alias of process.stdout must lower: %v", loweredError)
 			}
 			sanitized, binary := natively(test, program)
 			for backend, got := range map[string]run{

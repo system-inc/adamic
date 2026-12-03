@@ -15,9 +15,9 @@ import (
 
 func workerdAsyncProduct(test *testing.T, build bool) string {
 	test.Helper()
-	inputs, err := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
-	if err != nil {
-		test.Fatal(err)
+	inputs, goBuildInInputsError := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
+	if goBuildInInputsError != nil {
+		test.Fatal(goBuildInInputsError)
 	}
 	inputs.Files = slices.Clone(inputs.Files)
 	inputs.Flags = slices.Clone(inputs.Flags)
@@ -34,9 +34,9 @@ func workerdAsyncProduct(test *testing.T, build bool) string {
 		return findWorkerProduct(test, inputs)
 	}
 	compiler := workerCompilerProduct(test, nil, false)
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return buildcache.Product(test, inputs, func(directory string) error {
 		command := exec.CommandContext(
@@ -48,12 +48,12 @@ func workerdAsyncProduct(test *testing.T, build bool) string {
 			filepath.Join(directory, "worker"),
 		)
 		command.Dir = root
-		if report, err := command.CombinedOutput(); err != nil {
-			return fmt.Errorf("async Worker build: %w\n%s", err, report)
+		if report, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+			return fmt.Errorf("async Worker build: %w\n%s", combinedOutputError, report)
 		}
 		twin := filepath.Join(directory, "twin")
-		if err := os.Mkdir(twin, 0755); err != nil {
-			return err
+		if createDirectoryError := os.Mkdir(twin, 0755); createDirectoryError != nil {
+			return createDirectoryError
 		}
 		command = exec.CommandContext(
 			test.Context(),
@@ -64,9 +64,9 @@ func workerdAsyncProduct(test *testing.T, build bool) string {
 			`import {readFileSync} from 'node:fs'; import {stripTypeScriptTypes} from 'node:module'; process.stdout.write(stripTypeScriptTypes(readFileSync(process.argv[1],'utf8')));`,
 			filepath.Join(root, "workers/async/twin/worker.ts"),
 		)
-		source, err := command.Output()
-		if err != nil {
-			return fmt.Errorf("async twin build: %w", err)
+		source, outputError := command.Output()
+		if outputError != nil {
+			return fmt.Errorf("async twin build: %w", outputError)
 		}
 		return os.WriteFile(filepath.Join(twin, "worker.mjs"), source, 0644)
 	})
@@ -80,14 +80,14 @@ func TestWorkerdAsyncHandler(test *testing.T) {
 	test.Parallel()
 	requireWorkerd(test)
 	product := workerdAsyncProduct(test, false)
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	for _, name := range []string{"worker", "twin"} {
-		server, err := startWorkerd(test, filepath.Join(product, name), "127.0.0.1:0")
-		if err != nil {
-			test.Fatal(err)
+		server, startWorkerdError := startWorkerd(test, filepath.Join(product, name), "127.0.0.1:0")
+		if startWorkerdError != nil {
+			test.Fatal(startWorkerdError)
 		}
 		command := exec.CommandContext(
 			test.Context(),
@@ -99,14 +99,14 @@ func TestWorkerdAsyncHandler(test *testing.T) {
 			"--compare",
 			filepath.Join(root, "workers/async/corpus/responses.jsonl"),
 		)
-		if report, err := command.CombinedOutput(); err != nil {
-			test.Fatalf("async %s corpus: %v\n%s", name, err, report)
+		if report, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+			test.Fatalf("async %s corpus: %v\n%s", name, combinedOutputError, report)
 		}
 		deadline := time.Now().Add(time.Second)
 		for {
-			log, err := os.ReadFile(server.logPath)
-			if err != nil {
-				test.Fatal(err)
+			log, readError := os.ReadFile(server.logPath)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			if strings.Contains(string(log), "after await") &&
 				strings.Contains(string(log), "helper panic") &&

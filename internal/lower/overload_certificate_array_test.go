@@ -40,11 +40,15 @@ const overloadCertificateStorageWords = "a certified overload whose implementati
 // native run is the one that matters: the JavaScript backend has no representations to confuse.
 func overloadCertificateInstanceRow(test *testing.T, source, want string, stops bool) {
 	test.Helper()
-	_, err := lowerSourceAs(test, source, ".ts")
-	if err != nil || stops {
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil || stops {
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || !strings.HasPrefix(notYet.What, overloadCertificateStorageWords) {
-			test.Fatalf("want NotYet at the call in the words %q, got %v", overloadCertificateStorageWords, err)
+		if !errors.As(lowerSourceAsError, &notYet) || !strings.HasPrefix(notYet.What, overloadCertificateStorageWords) {
+			test.Fatalf(
+				"want NotYet at the call in the words %q, got %v",
+				overloadCertificateStorageWords,
+				lowerSourceAsError,
+			)
 		}
 		test.Logf("stops at the call: %s", notYet.What)
 		return
@@ -294,10 +298,10 @@ function bad(values: string[]): (string | number)[] {
 const actual = bad(["ok"])[0];
 console.log(` + "`expected string, got ${typeof actual}`" + `);
 `
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
-	if !errors.As(err, &refused) || refused.What != "Object.defineProperty" {
-		test.Fatalf("want the prototype rewrite refused where it's written, got %v", err)
+	if !errors.As(lowerSourceAsError, &refused) || refused.What != "Object.defineProperty" {
+		test.Fatalf("want the prototype rewrite refused where it's written, got %v", lowerSourceAsError)
 	}
 }
 
@@ -323,10 +327,11 @@ try {
 }
 console.log(out);
 `
-	_, err := lowerSourceAs(test, source, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.Contains(refused.What, "parameter iterator cannot be served") {
-		test.Fatalf("want the overload refused at its declaration for parameter iterator, got %v", err)
+	if !errors.As(lowerSourceAsError, &refused) ||
+		!strings.Contains(refused.What, "parameter iterator cannot be served") {
+		test.Fatalf("want the overload refused at its declaration for parameter iterator, got %v", lowerSourceAsError)
 	}
 }
 
@@ -342,13 +347,13 @@ func overloadCertificateProbe(
 	test.Helper()
 	directory := test.TempDir()
 	for module, source := range modules {
-		if err := os.WriteFile(filepath.Join(directory, module), []byte(source), 0o644); err != nil {
-			test.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(directory, module), []byte(source), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	program, err := load.Load([]string{filepath.Join(directory, "main.ts")})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	program, loadError := load.Load([]string{filepath.Join(directory, "main.ts")})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	var file *ast.SourceFile
 	for _, candidate := range program.Files() {
@@ -454,17 +459,22 @@ func TestOverloadCertificateArrayGate(test *testing.T) {
 			if erase := l.overloadCertificateEntry(node, overload); erase != probe.direct {
 				test.Fatalf("overloadCertificateEntry: got %v, want %v", erase, probe.direct)
 			}
-			_, err := lowerModules(test, probe.modules)
+			_, lowerModulesError := lowerModules(test, probe.modules)
 			if probe.direct {
-				if err != nil && strings.Contains(err.Error(), overloadCertificateGateWords) {
-					test.Fatalf("a direct entry stopped at the gate: %v", err)
+				if lowerModulesError != nil &&
+					strings.Contains(lowerModulesError.Error(), overloadCertificateGateWords) {
+					test.Fatalf("a direct entry stopped at the gate: %v", lowerModulesError)
 				}
-				test.Logf("lowered whole: %v", err)
+				test.Logf("lowered whole: %v", lowerModulesError)
 				return
 			}
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || notYet.What != overloadCertificateGateWords+probe.form {
-				test.Fatalf("want NotYet %q at the call, got %v", overloadCertificateGateWords+probe.form, err)
+			if !errors.As(lowerModulesError, &notYet) || notYet.What != overloadCertificateGateWords+probe.form {
+				test.Fatalf(
+					"want NotYet %q at the call, got %v",
+					overloadCertificateGateWords+probe.form,
+					lowerModulesError,
+				)
 			}
 		})
 	}

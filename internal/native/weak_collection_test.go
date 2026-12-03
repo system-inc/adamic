@@ -255,8 +255,8 @@ func TestWeakCollection(test *testing.T) {
 	binaries := map[string]string{}
 	for _, build := range builds {
 		binary := filepath.Join(test.TempDir(), build.name)
-		if err := native.Build(weakCollectionHarness, binary, build.options); err != nil {
-			test.Fatalf("%s: %v", build.name, err)
+		if buildError := native.Build(weakCollectionHarness, binary, build.options); buildError != nil {
+			test.Fatalf("%s: %v", build.name, buildError)
 		}
 		binaries[build.name] = binary
 	}
@@ -265,9 +265,9 @@ func TestWeakCollection(test *testing.T) {
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1")
 		var stdout, stderr strings.Builder
 		command.Stdout, command.Stderr = &stdout, &stderr
-		err := command.Run()
+		runError := command.Run()
 		exit := 0
-		if err != nil {
+		if runError != nil {
 			exit = -1
 			if command.ProcessState != nil {
 				exit = command.ProcessState.ExitCode()
@@ -358,9 +358,9 @@ func TestWeakCollection(test *testing.T) {
 			if string(match[1]) != "0" {
 				test.Fatalf("loops %s: %s entries live at exit", loops, match[1])
 			}
-			value, err := strconv.Atoi(string(match[2]))
-			if err != nil {
-				test.Fatal(err)
+			value, parseError := strconv.Atoi(string(match[2]))
+			if parseError != nil {
+				test.Fatal(parseError)
 			}
 			return value
 		}

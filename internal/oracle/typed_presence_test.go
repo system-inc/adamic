@@ -41,17 +41,19 @@ func TestTypedPresenceAgrees(test *testing.T) {
 	} {
 		test.Run(file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/typed_presence", file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/typed_presence", file),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if disagreement(run{stdout: []byte(node)}, truth) != "" {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("Lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			native, _ := natively(test, program)
 			for name, got := range map[string]run{
@@ -88,20 +90,20 @@ func TestTypedPresenceStops(test *testing.T) {
 	} {
 		test.Run(pin.file, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata", pin.file))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata", pin.file))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			truth := onNode(test, path)
 			if disagreement(run{stdout: []byte(pin.node)}, truth) != "" {
 				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			want, err := spreadOverwriteLocation(path, pin.at)
-			if err != nil {
-				test.Fatal(err)
+			want, spreadOverwriteLocationError := spreadOverwriteLocation(path, pin.at)
+			if spreadOverwriteLocationError != nil {
+				test.Fatal(spreadOverwriteLocationError)
 			}
-			program, err := lowered(test, path)
-			if err == nil {
+			program, loweredError := lowered(test, path)
+			if loweredError == nil {
 				native, _ := natively(test, program)
 				test.Fatalf(
 					"lowered; want a stop at %s saying %q. Sanitized native: exit %d, stdout %q, stderr %q",
@@ -113,11 +115,11 @@ func TestTypedPresenceStops(test *testing.T) {
 				)
 			}
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) {
-				test.Fatalf("want a NotYet, got %v", err)
+			if !errors.As(loweredError, &notYet) {
+				test.Fatalf("want a NotYet, got %v", loweredError)
 			}
-			if notYet.Where != want || !strings.Contains(err.Error(), pin.words) {
-				test.Fatalf("got %q at %s; want %q at %s", err.Error(), notYet.Where, pin.words, want)
+			if notYet.Where != want || !strings.Contains(loweredError.Error(), pin.words) {
+				test.Fatalf("got %q at %s; want %q at %s", loweredError.Error(), notYet.Where, pin.words, want)
 			}
 		})
 	}
@@ -130,34 +132,38 @@ func TestTypedPresenceOverwriteRefusals(test *testing.T) {
 	test.Parallel()
 	test.Run("65-overwrite.ts", func(test *testing.T) {
 		test.Parallel()
-		path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/typed_presence/65-overwrite.ts"))
-		if err != nil {
-			test.Fatal(err)
+		path, absolutePathError := filepath.Abs(
+			filepath.Join(repository, "internal/oracle/testdata/typed_presence/65-overwrite.ts"),
+		)
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		_, err = load.Load([]string{path})
+		_, loadError := load.Load([]string{path})
 		var checked *load.CheckError
 		const diagnostic = ":1:16: error TS2783: 'k' is specified more than once, so this usage will be overwritten."
-		if !errors.As(err, &checked) || !strings.Contains(err.Error(), filepath.ToSlash(path)+diagnostic) {
-			test.Fatalf("want tsc's %q, got %v", diagnostic, err)
+		if !errors.As(loadError, &checked) || !strings.Contains(loadError.Error(), filepath.ToSlash(path)+diagnostic) {
+			test.Fatalf("want tsc's %q, got %v", diagnostic, loadError)
 		}
 	})
 	test.Run("65-overwrite-view.ts", func(test *testing.T) {
 		test.Parallel()
-		path, err := filepath.Abs(
+		path, absolutePathError := filepath.Abs(
 			filepath.Join(repository, "internal/oracle/testdata/typed_presence/65-overwrite-view.ts"),
 		)
-		if err != nil {
-			test.Fatal(err)
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		want, err := spreadOverwriteLocation(path, "...source")
-		if err != nil {
-			test.Fatal(err)
+		want, spreadOverwriteLocationError := spreadOverwriteLocation(path, "...source")
+		if spreadOverwriteLocationError != nil {
+			test.Fatal(spreadOverwriteLocationError)
 		}
-		_, err = lowered(test, path)
+		_, loweredError := lowered(test, path)
 		var refused *lower.Refused
 		const words = "Adamic 0.1 refuses a spread after the first field; spread once, first: { ...source, field: value } (adamic/single-spread)"
-		if !errors.As(err, &refused) || refused.Where != want || !strings.Contains(err.Error(), words) {
-			test.Fatalf("want %q at %s, got %v", words, want, err)
+		if !errors.As(loweredError, &refused) ||
+			refused.Where != want ||
+			!strings.Contains(loweredError.Error(), words) {
+			test.Fatalf("want %q at %s, got %v", words, want, loweredError)
 		}
 	})
 }

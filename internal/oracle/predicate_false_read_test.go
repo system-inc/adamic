@@ -54,26 +54,27 @@ func TestPredicateFalseRead(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/predicate_false_read", probe.name+".ts"),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			node := onNode(test, path)
 			if difference := disagreement(run{stdout: []byte(probe.nodeOut)}, node); difference != "" {
 				test.Fatal("source Node: " + difference)
 			}
-			program, err := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if probe.stop != "" {
 				var pending *lower.NotYet
-				if !errors.As(err, &pending) || !strings.HasSuffix(err.Error(), "/"+probe.name+".ts:"+probe.stop) {
-					test.Fatalf("want NotYet ending %q, got %v", probe.stop, err)
+				if !errors.As(loweredError, &pending) ||
+					!strings.HasSuffix(loweredError.Error(), "/"+probe.name+".ts:"+probe.stop) {
+					test.Fatalf("want NotYet ending %q, got %v", probe.stop, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			where, status := "", ""
 			for _, site := range program.PredicateChecks.Sites {

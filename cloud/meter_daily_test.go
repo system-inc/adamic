@@ -17,9 +17,9 @@ import (
 func TestMeterDailyOutcomes(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "meter-daily-outcomes.txt")
-	output, err := os.Create(path)
-	if err != nil {
-		test.Fatal(err)
+	output, createError := os.Create(path)
+	if createError != nil {
+		test.Fatal(createError)
 	}
 	// -B writes no bytecode, and -X pycache_prefix reads it only under an empty directory of the test's own, never a
 	// __pycache__ in the tree, which no key holds; -s leaves the user site, and a usercustomize there, off sys.path.
@@ -40,12 +40,12 @@ func TestMeterDailyOutcomes(test *testing.T) {
 	command.Stdout = output
 	command.Stderr = output
 	runError := command.Run()
-	if err := output.Close(); err != nil {
-		test.Fatal(err)
+	if closeError := output.Close(); closeError != nil {
+		test.Fatal(closeError)
 	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		test.Fatal(err)
+	data, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if runError != nil {
 		test.Fatalf("meter-daily outcome tests: %v\n%s", runError, data)
@@ -104,8 +104,8 @@ func TestMeterDailyNeverStartsBesideAHandJob(test *testing.T) {
 func runHandJobWait(test *testing.T, keeper string, heldReads int) string {
 	test.Helper()
 	counter := filepath.Join(test.TempDir(), "held-reads")
-	if err := os.WriteFile(counter, []byte(strings.Repeat("x", heldReads)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(counter, []byte(strings.Repeat("x", heldReads)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	script := `pgrep() {
 	case "$1" in
@@ -132,9 +132,9 @@ printf 'code=%s step=%s\n' "$code" "$step"
 	}
 	command.Env = append(environment, "FAKE_KEEPER="+keeper, "FAKE_HELD_READS="+counter,
 		"METER_HAND_JOB_WAIT=2", "METER_HAND_JOB_STEP=1")
-	output, err := command.CombinedOutput()
-	if err != nil {
-		test.Fatalf("sh: %v\n%s", err, output)
+	output, combinedOutputError := command.CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("sh: %v\n%s", combinedOutputError, output)
 	}
 	return string(output)
 }

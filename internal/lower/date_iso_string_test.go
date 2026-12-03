@@ -13,11 +13,11 @@ import (
 
 func TestDateISOStringOtherMethodStopsByName(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(test, `console.log(new Date(0).toUTCString());`, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, `console.log(new Date(0).toUTCString());`, ".ts")
 	var missing *NotYet
-	if !errors.As(err, &missing) ||
+	if !errors.As(lowerSourceAsError, &missing) ||
 		missing.What != "toUTCString: Date methods other than getTime, valueOf and toISOString in the fs file host" {
-		test.Fatalf("Date method boundary must retain named NotYet: %v", err)
+		test.Fatalf("Date method boundary must retain named NotYet: %v", lowerSourceAsError)
 	}
 }
 
@@ -32,21 +32,29 @@ func TestDateLocaleFormIsRefused(test *testing.T) {
 		"getTimezoneOffset",
 		"toString",
 	} {
-		_, err := lowerSourceAs(test, "const date = new Date(0);\nconsole.log(`${date."+method+"()}`);\n", ".ts")
+		_, lowerSourceAsError := lowerSourceAs(
+			test,
+			"const date = new Date(0);\nconsole.log(`${date."+method+"()}`);\n",
+			".ts",
+		)
 		var refused *Refused
 		want := "Adamic 0.1 refuses " +
 			method +
 			", a locale or local-timezone Date form; Adamic keeps time in UTC and ISO forms: read getTime(), valueOf() or toISOString() and build the text from those"
-		if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-			test.Fatalf("%s: want the refusal ending %q, got %v", method, want, err)
+		if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+			test.Fatalf("%s: want the refusal ending %q, got %v", method, want, lowerSourceAsError)
 		}
 	}
 }
 
 func TestDateISOStringTscShapeLowers(test *testing.T) {
 	test.Parallel()
-	if _, err := lowerSourceAs(test, `console.log((new Date()).toISOString().replace(/:/g, "-"));`, ".ts"); err != nil {
-		test.Fatal(err)
+	if _, lowerSourceAsError := lowerSourceAs(
+		test,
+		`console.log((new Date()).toISOString().replace(/:/g, "-"));`,
+		".ts",
+	); lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 }
 
@@ -74,7 +82,7 @@ func TestDateISOStringMethodMutantIsCaught(test *testing.T) {
 	binary := dateISOStringMethodMutant(test)
 	ctx, cancel := context.WithTimeout(test.Context(), 5*time.Minute)
 	defer cancel()
-	stdout, stderr, err := childguard.Capture(ctx, exec.CommandContext(
+	stdout, stderr, captureError := childguard.Capture(ctx, exec.CommandContext(
 		ctx,
 		binary,
 		"-test.run",
@@ -83,10 +91,10 @@ func TestDateISOStringMethodMutantIsCaught(test *testing.T) {
 		"-test.v",
 	))
 	var exited *exec.ExitError
-	if !errors.As(err, &exited) ||
+	if !errors.As(captureError, &exited) ||
 		exited.ExitCode() != 1 ||
 		!strings.Contains(string(stdout), "Date method boundary must retain named NotYet") {
-		test.Fatalf("Date arm mutant must fail boundary pin: err=%v stdout=%s stderr=%s", err, stdout, stderr)
+		test.Fatalf("Date arm mutant must fail boundary pin: err=%v stdout=%s stderr=%s", captureError, stdout, stderr)
 	}
 	test.Logf("Date arm mutant caught: %s", stdout)
 }

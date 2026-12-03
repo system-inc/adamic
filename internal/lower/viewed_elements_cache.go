@@ -155,7 +155,10 @@ func (l *lowering) viewedElementsCompared(answer viewedElementsAnswer) {
 	scratch := *l
 	stop := scratch.walkViewedElements(answer.modules)
 	if differences := viewedElementsDifferences(answer, &scratch, stop); len(differences) != 0 {
-		panic("viewed elements comparison (#hjspb3b): the cached answer for this checker and program isn't a fresh walk's; " + strings.Join(differences, "; "))
+		panic(
+			"viewed elements comparison (#hjspb3b): the cached answer for this checker and program isn't a fresh walk's; " +
+				strings.Join(differences, "; "),
+		)
 	}
 }
 
@@ -167,32 +170,58 @@ func viewedElementsDifferences(answer viewedElementsAnswer, walked *lowering, st
 	}
 	switch cached, fresh := answer.moduleOrdered, walked.moduleOrdered; {
 	case (cached == nil) != (fresh == nil):
-		differences = append(differences, "moduleOrdered: cached held "+strconv.FormatBool(cached != nil)+", fresh held "+strconv.FormatBool(fresh != nil))
-	case cached != nil && (cached.entry != fresh.entry || !slices.Equal(cached.order, fresh.order) || viewedElementsErrorText(cached.err) != viewedElementsErrorText(fresh.err)):
-		differences = append(differences, "moduleOrdered: cached "+strconv.Itoa(len(cached.order))+" modules, error "+strconv.Quote(viewedElementsErrorText(cached.err))+", fresh "+strconv.Itoa(len(fresh.order))+" modules, error "+strconv.Quote(viewedElementsErrorText(fresh.err)))
+		differences = append(differences, "moduleOrdered: cached held "+
+			strconv.FormatBool(cached != nil)+
+			", fresh held "+
+			strconv.FormatBool(fresh != nil))
+	case cached != nil && (cached.entry != fresh.entry ||
+		!slices.Equal(cached.order, fresh.order) ||
+		viewedElementsErrorText(cached.err) != viewedElementsErrorText(fresh.err)):
+		differences = append(differences, "moduleOrdered: cached "+
+			strconv.Itoa(len(cached.order))+
+			" modules, error "+
+			strconv.Quote(viewedElementsErrorText(cached.err))+
+			", fresh "+
+			strconv.Itoa(len(fresh.order))+
+			" modules, error "+
+			strconv.Quote(viewedElementsErrorText(fresh.err)))
 	}
 	if answer.moduleOrders != walked.moduleOrders {
-		differences = append(differences, "moduleOrders: cached "+strconv.Itoa(answer.moduleOrders)+", fresh "+strconv.Itoa(walked.moduleOrders))
+		differences = append(
+			differences,
+			"moduleOrders: cached "+strconv.Itoa(answer.moduleOrders)+", fresh "+strconv.Itoa(walked.moduleOrders),
+		)
 	}
 	if answer.cyclicModules != walked.cyclicModules {
-		differences = append(differences, "cyclicModules: cached "+strconv.FormatBool(answer.cyclicModules)+", fresh "+strconv.FormatBool(walked.cyclicModules))
+		differences = append(differences, "cyclicModules: cached "+
+			strconv.FormatBool(answer.cyclicModules)+
+			", fresh "+
+			strconv.FormatBool(walked.cyclicModules))
 	}
 	if !maps.Equal(answer.provenModuleReads, walked.provenModuleReads) {
-		differences = append(differences, "provenModuleReads: cached "+strconv.Itoa(len(answer.provenModuleReads))+" reads, fresh "+strconv.Itoa(len(walked.provenModuleReads)))
+		differences = append(differences, "provenModuleReads: cached "+
+			strconv.Itoa(len(answer.provenModuleReads))+
+			" reads, fresh "+
+			strconv.Itoa(len(walked.provenModuleReads)))
 	}
 	if !maps.Equal(answer.entriesRecords, walked.entriesRecords) {
-		differences = append(differences, "entriesRecords: cached "+strconv.Itoa(len(answer.entriesRecords))+" literals, fresh "+strconv.Itoa(len(walked.entriesRecords)))
+		differences = append(differences, "entriesRecords: cached "+
+			strconv.Itoa(len(answer.entriesRecords))+
+			" literals, fresh "+
+			strconv.Itoa(len(walked.entriesRecords)))
 	}
 	if len(walked.objectIntersections) != 0 {
-		differences = append(differences, "objectIntersections: the fresh walk left "+strconv.Itoa(len(walked.objectIntersections))+", which the cache doesn't carry")
+		differences = append(differences, "objectIntersections: the fresh walk left "+
+			strconv.Itoa(len(walked.objectIntersections))+
+			", which the cache doesn't carry")
 	}
 	return differences
 }
 
 // viewedElementsErrorText is an error's text, "" for none.
-func viewedElementsErrorText(err error) string {
-	if err == nil {
+func viewedElementsErrorText(sourceError error) string {
+	if sourceError == nil {
 		return ""
 	}
-	return err.Error()
+	return sourceError.Error()
 }

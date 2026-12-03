@@ -33,13 +33,13 @@ func TestNothingOutsideItsCommandReadsPerformanceJsonc(test *testing.T) {
 	submodules := submodulePaths(test, root)
 	read := 0
 	var readers []string
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkError error) error {
-		if walkError != nil {
-			return walkError
+	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
-		relative, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
+		relative, relativePathError := filepath.Rel(root, path)
+		if relativePathError != nil {
+			return relativePathError
 		}
 		relative = filepath.ToSlash(relative)
 		if entry.Name() == ".git" ||
@@ -54,9 +54,9 @@ func TestNothingOutsideItsCommandReadsPerformanceJsonc(test *testing.T) {
 			!slices.Contains(codeExtensions, filepath.Ext(relative)) {
 			return nil
 		}
-		contents, err := os.ReadFile(path)
-		if err != nil {
-			return err
+		contents, readError := os.ReadFile(path)
+		if readError != nil {
+			return readError
 		}
 		read++
 		if bytes.Contains(contents, []byte(performanceFile)) {
@@ -64,8 +64,8 @@ func TestNothingOutsideItsCommandReadsPerformanceJsonc(test *testing.T) {
 		}
 		return nil
 	})
-	if err != nil {
-		test.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	// A walk that read nothing would pass on any tree, so it fails here instead.
 	if read == 0 {
@@ -88,13 +88,13 @@ func TestNothingOutsideItsCommandReadsPerformanceJsonc(test *testing.T) {
 // repositoryRoot is the directory above the test's that holds Adamic's go.mod.
 func repositoryRoot(test *testing.T) string {
 	test.Helper()
-	directory, err := os.Getwd()
-	if err != nil {
-		test.Fatal(err)
+	directory, workingDirectoryError := os.Getwd()
+	if workingDirectoryError != nil {
+		test.Fatal(workingDirectoryError)
 	}
 	for {
-		module, err := os.ReadFile(filepath.Join(directory, "go.mod"))
-		if err == nil && strings.Contains(string(module), "module github.com/system-inc/adamic\n") {
+		module, readError := os.ReadFile(filepath.Join(directory, "go.mod"))
+		if readError == nil && strings.Contains(string(module), "module github.com/system-inc/adamic\n") {
 			return directory
 		}
 		parent := filepath.Dir(directory)
@@ -108,9 +108,9 @@ func repositoryRoot(test *testing.T) string {
 // submodulePaths are the paths .gitmodules lists, which are other repositories and never read.
 func submodulePaths(test *testing.T, root string) []string {
 	test.Helper()
-	modules, err := os.ReadFile(filepath.Join(root, ".gitmodules"))
-	if err != nil && !os.IsNotExist(err) {
-		test.Fatal(err)
+	modules, readError := os.ReadFile(filepath.Join(root, ".gitmodules"))
+	if readError != nil && !os.IsNotExist(readError) {
+		test.Fatal(readError)
 	}
 	var paths []string
 	for _, line := range strings.Split(string(modules), "\n") {

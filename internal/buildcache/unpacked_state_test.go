@@ -71,9 +71,9 @@ func proofForTest(reads closureReads) func(root string) (string, error) {
 // Mutant: the submodule's HEAD left out of manifestHeads: red.
 func TestAClosedUnpackedSourceRecordsTheManifestsHeads(test *testing.T) {
 	test.Parallel()
-	state, err := unpackedTreeState(unpackedSourceForTest(test), proofForTest(closedReadsForTest()))
-	if err != nil {
-		test.Fatal(err)
+	state, unpackedTreeStateError := unpackedTreeState(unpackedSourceForTest(test), proofForTest(closedReadsForTest()))
+	if unpackedTreeStateError != nil {
+		test.Fatal(unpackedTreeStateError)
 	}
 	want := "unpacked closed no-write uid 1000\nhead . " +
 		unpackedTreeHead +
@@ -201,9 +201,15 @@ func TestTheNoWriteProofRefusesWhatTheProcessCouldChange(test *testing.T) {
 			file := filepath.Join(root, "source/a.c")
 			reads := closedReadsForTest()
 			testCase.open(&reads, file)
-			state, err := unpackedTreeState(root, proofForTest(reads))
-			if !errors.Is(err, ErrSourceNotClosed) || !strings.Contains(err.Error(), testCase.want(file)) {
-				test.Fatalf("recorded %q, err %v, want a refusal saying %q", state, err, testCase.want(file))
+			state, unpackedTreeStateError := unpackedTreeState(root, proofForTest(reads))
+			if !errors.Is(unpackedTreeStateError, ErrSourceNotClosed) ||
+				!strings.Contains(unpackedTreeStateError.Error(), testCase.want(file)) {
+				test.Fatalf(
+					"recorded %q, err %v, want a refusal saying %q",
+					state,
+					unpackedTreeStateError,
+					testCase.want(file),
+				)
 			}
 		})
 	}
@@ -273,8 +279,11 @@ func TestAReadOnlyMountHoldsOnlyWhenEveryMountUnderTheRootIsReadOnly(test *testi
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			if err := mountsReadOnly(testCase.root, []byte(testCase.mountInfo)); (err == nil) != testCase.holds {
-				test.Fatalf("held %t (%v), want %t", err == nil, err, testCase.holds)
+			if mountsReadOnlyError := mountsReadOnly(
+				testCase.root,
+				[]byte(testCase.mountInfo),
+			); (mountsReadOnlyError == nil) != testCase.holds {
+				test.Fatalf("held %t (%v), want %t", mountsReadOnlyError == nil, mountsReadOnlyError, testCase.holds)
 			}
 		})
 	}
@@ -305,12 +314,13 @@ func TestTheReadOnlyMountProofNeedsMountinfo(test *testing.T) {
 			reads.mountInfo = testCase.mountInfo
 			// Every path is writable, so a refused mount proof leaves no proof standing.
 			reads.writable = func(string) (bool, error) { return true, nil }
-			proof, err := closedProofWith(test.TempDir(), reads)
-			if testCase.want == "" && (err != nil || proof != "read-only-mount") {
-				test.Fatalf("proved %q, err %v, want read-only-mount", proof, err)
+			proof, closedProofWithError := closedProofWith(test.TempDir(), reads)
+			if testCase.want == "" && (closedProofWithError != nil || proof != "read-only-mount") {
+				test.Fatalf("proved %q, err %v, want read-only-mount", proof, closedProofWithError)
 			}
-			if testCase.want != "" && (err == nil || !strings.Contains(err.Error(), testCase.want)) {
-				test.Fatalf("proved %q, err %v, want a refusal saying %q", proof, err, testCase.want)
+			if testCase.want != "" &&
+				(closedProofWithError == nil || !strings.Contains(closedProofWithError.Error(), testCase.want)) {
+				test.Fatalf("proved %q, err %v, want a refusal saying %q", proof, closedProofWithError, testCase.want)
 			}
 		})
 	}
@@ -352,8 +362,15 @@ func TestTheReadOnlyMountProofRefusesAProcessThatCanRemount(test *testing.T) {
 				return []byte("21 0 8:1 / / ro,relatime - ext4 /dev/sda1 ro\n"), nil
 			}
 			reads.status = testCase.status
-			if err := readOnlyMountProof("/src", reads); err == nil || !strings.Contains(err.Error(), testCase.want) {
-				test.Fatalf("the mount proof answered %v, want a refusal saying %q", err, testCase.want)
+			if readOnlyMountProofError := readOnlyMountProof(
+				"/src",
+				reads,
+			); readOnlyMountProofError == nil || !strings.Contains(readOnlyMountProofError.Error(), testCase.want) {
+				test.Fatalf(
+					"the mount proof answered %v, want a refusal saying %q",
+					readOnlyMountProofError,
+					testCase.want,
+				)
 			}
 		})
 	}
@@ -389,11 +406,15 @@ func TestBothProofsRefuseAProcessThatCanGainPrivileges(test *testing.T) {
 			test.Parallel()
 			reads := closedReadsForTest()
 			reads.status = testCase.status
-			if _, err := noWriteProof(
+			if _, noWriteProofError := noWriteProof(
 				test.TempDir(),
 				reads,
-			); err == nil || !strings.Contains(err.Error(), testCase.want) {
-				test.Fatalf("the no-write proof answered %v, want a refusal saying %q", err, testCase.want)
+			); noWriteProofError == nil || !strings.Contains(noWriteProofError.Error(), testCase.want) {
+				test.Fatalf(
+					"the no-write proof answered %v, want a refusal saying %q",
+					noWriteProofError,
+					testCase.want,
+				)
 			}
 			reads.readOnlyMount = func(string) bool { return true }
 			reads.mountInfo = func() (
@@ -402,8 +423,15 @@ func TestBothProofsRefuseAProcessThatCanGainPrivileges(test *testing.T) {
 			) {
 				return []byte("21 0 8:1 / / ro,relatime - ext4 /dev/sda1 ro\n"), nil
 			}
-			if err := readOnlyMountProof("/src", reads); err == nil || !strings.Contains(err.Error(), testCase.want) {
-				test.Fatalf("the mount proof answered %v, want a refusal saying %q", err, testCase.want)
+			if readOnlyMountProofError := readOnlyMountProof(
+				"/src",
+				reads,
+			); readOnlyMountProofError == nil || !strings.Contains(readOnlyMountProofError.Error(), testCase.want) {
+				test.Fatalf(
+					"the mount proof answered %v, want a refusal saying %q",
+					readOnlyMountProofError,
+					testCase.want,
+				)
 			}
 		})
 	}
@@ -431,12 +459,12 @@ func TestARootThatIsALinkIsProvenOverItsTree(test *testing.T) {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
 			link := filepath.Join(test.TempDir(), "source")
-			if err := os.Symlink(unpackedSourceForTest(test), link); err != nil {
-				test.Fatal(err)
+			if symlinkError := os.Symlink(unpackedSourceForTest(test), link); symlinkError != nil {
+				test.Fatal(symlinkError)
 			}
 			reads := closedReadsForTest()
 			open(&reads, link)
-			if proof, err := closedProofWith(link, reads); err == nil {
+			if proof, closedProofWithError := closedProofWith(link, reads); closedProofWithError == nil {
 				test.Fatalf("proved %q over a link to a tree the process could change", proof)
 			}
 		})
@@ -449,14 +477,14 @@ func TestARootThatIsALinkIsProvenOverItsTree(test *testing.T) {
 func TestAManifestMissingASubmodulesHeadIsRefused(test *testing.T) {
 	test.Parallel()
 	root := unpackedSourceForTest(test)
-	if err := os.Remove(filepath.Join(root, ".tracked/module/HEAD")); err != nil {
-		test.Fatal(err)
+	if removeError := os.Remove(filepath.Join(root, ".tracked/module/HEAD")); removeError != nil {
+		test.Fatal(removeError)
 	}
-	if state, err := unpackedTreeState(
+	if state, unpackedTreeStateError := unpackedTreeState(
 		root,
 		proofForTest(closedReadsForTest()),
-	); err == nil || !strings.Contains(err.Error(), "no commit for module") {
-		test.Fatalf("recorded %q, err %v", state, err)
+	); unpackedTreeStateError == nil || !strings.Contains(unpackedTreeStateError.Error(), "no commit for module") {
+		test.Fatalf("recorded %q, err %v", state, unpackedTreeStateError)
 	}
 }
 
@@ -467,9 +495,9 @@ func TestAManifestMissingASubmodulesHeadIsRefused(test *testing.T) {
 // Mutant: the proof skipped, so a closed source is claimed unasked: red.
 func TestAWritableUnpackedSourceIsRefused(test *testing.T) {
 	test.Parallel()
-	state, err := treeStateAt(unpackedSourceForTest(test))
-	if !errors.Is(err, ErrSourceNotClosed) {
-		test.Fatalf("recorded %q, err %v", state, err)
+	state, treeStateAtError := treeStateAt(unpackedSourceForTest(test))
+	if !errors.Is(treeStateAtError, ErrSourceNotClosed) {
+		test.Fatalf("recorded %q, err %v", state, treeStateAtError)
 	}
 }
 
@@ -482,13 +510,13 @@ func TestACheckoutWithAManifestTakesGitsPath(test *testing.T) {
 	gitIn(test, root, "init", "-q")
 	gitIn(test, root, "add", "source")
 	gitIn(test, root, "commit", "-q", "-m", "tree")
-	head, err := toolchain.GitCommand("-C", root, "rev-parse", "HEAD").Output()
-	if err != nil {
-		test.Fatal(err)
+	head, outputError := toolchain.GitCommand("-C", root, "rev-parse", "HEAD").Output()
+	if outputError != nil {
+		test.Fatal(outputError)
 	}
-	state, err := treeStateAt(root)
-	if err != nil {
-		test.Fatal(err)
+	state, treeStateAtError := treeStateAt(root)
+	if treeStateAtError != nil {
+		test.Fatal(treeStateAtError)
 	}
 	if !strings.HasPrefix(state, string(head)) || strings.Contains(state, "unpacked closed") {
 		test.Fatalf("recorded\n%s\nwant git's HEAD %s first and no manifest", state, head)

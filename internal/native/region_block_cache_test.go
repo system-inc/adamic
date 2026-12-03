@@ -159,21 +159,25 @@ int main(int count, char **arguments) {
 func TestRegionBlockCache(test *testing.T) {
 	test.Parallel()
 	counted := filepath.Join(test.TempDir(), "counted")
-	if err := Build(regionBlockCacheHarness, counted, native_runtime.Options{Count: true}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(regionBlockCacheHarness, counted, native_runtime.Options{Count: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	sanitized := filepath.Join(test.TempDir(), "sanitized")
-	if err := Build(regionBlockCacheHarness, sanitized, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := Build(
+		regionBlockCacheHarness,
+		sanitized,
+		native_runtime.Options{Sanitize: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	run := func(binary, mode, rounds string) (string, string, int) {
 		command := exec.Command(binary, mode, rounds)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1")
 		var stdout, stderr strings.Builder
 		command.Stdout, command.Stderr = &stdout, &stderr
-		err := command.Run()
+		runError := command.Run()
 		exit := 0
-		if err != nil {
+		if runError != nil {
 			exit = -1
 			if command.ProcessState != nil {
 				exit = command.ProcessState.ExitCode()
@@ -186,9 +190,9 @@ func TestRegionBlockCache(test *testing.T) {
 		if match == nil {
 			test.Fatalf("no %q in %q", pattern, text)
 		}
-		value, err := strconv.Atoi(match[1])
-		if err != nil {
-			test.Fatal(err)
+		value, parseError := strconv.Atoi(match[1])
+		if parseError != nil {
+			test.Fatal(parseError)
 		}
 		return value
 	}

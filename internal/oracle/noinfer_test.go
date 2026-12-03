@@ -14,17 +14,17 @@ import (
 // leaves total's T unread, and its inner loop stops at "an array of T".
 func TestNoInferIsItsType(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/noinfer/noinfer.ts"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/noinfer/noinfer.ts"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	truth := onNode(test, path)
 	if truth.exitCode != 0 || len(truth.stderr) != 0 || len(truth.stdout) == 0 {
 		test.Fatalf("Node: %+v", truth)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	sanitized, _ := nativelyUncached(test, program)
 	for _, got := range []run{sanitized, onJavaScriptBackend(test, program)} {

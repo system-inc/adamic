@@ -42,10 +42,10 @@ func TestRecordStorageNestingStopsAtTheView(test *testing.T) {
 					"const o: Own<number> = { next: undefined, m: new Map<string, number>([['a', 1]]) };\n" +
 					"const d: Deep<number> = o;\n" +
 					"console.log(String(d.m.has('a')));\n"
-				program, err := lowerSourceAs(test, source, extension)
+				program, lowerSourceAsError := lowerSourceAs(test, source, extension)
 				var refused *Refused
-				if !errors.As(err, &refused) || !strings.Contains(refused.What, expansiveGenericsWords) {
-					test.Fatalf("got %v, want a refusal saying %q", err, expansiveGenericsWords)
+				if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(refused.What, expansiveGenericsWords) {
+					test.Fatalf("got %v, want a refusal saying %q", lowerSourceAsError, expansiveGenericsWords)
 				}
 				if program != nil {
 					test.Fatal("a stopped program came back lowered")
@@ -66,12 +66,12 @@ func TestRecordStorageNestingBoundsTheWalk(test *testing.T) {
 			path := filepath.Join(test.TempDir(), "main.a")
 			source := recordStorageNestingTypes(shape.deep, shape.own) +
 				"function view(own: Own<number>, deep: Deep<number>): void {}\n"
-			if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+				test.Fatal(writeError)
 			}
-			program, err := load.Load([]string{path})
-			if err != nil {
-				test.Fatal(err)
+			program, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
@@ -111,8 +111,8 @@ func TestRecordStorageNestingControlLowers(test *testing.T) {
 				"const o: OwnBox<number> = { inner: 1, m: new Map<string, number>([['a', 1]]) };\n" +
 				"const d: DeepBox<number> = o;\n" +
 				"console.log(String(d.m.has('a')));\n"
-			if _, err := lowerSourceAs(test, source, extension); err != nil {
-				test.Fatalf("got %v, want it lowered", err)
+			if _, lowerSourceAsError := lowerSourceAs(test, source, extension); lowerSourceAsError != nil {
+				test.Fatalf("got %v, want it lowered", lowerSourceAsError)
 			}
 		})
 	}
@@ -128,12 +128,12 @@ func TestRecordStorageComparesPromisesByWhatTheySettleTo(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "main.a")
 	source := "function view(promise: Promise<number>, like: PromiseLike<number>, dictionary: Promise<Record<string, number>>, fixed: PromiseLike<{ readonly a: number }>): void {}\n"
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
@@ -211,22 +211,22 @@ func TestRecordStoragePromiseArmMeetsNoThenable(test *testing.T) {
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, thenable+row.tail, extension)
+				_, lowerSourceAsError := lowerSourceAs(test, thenable+row.tail, extension)
 				want := "main" + extension + row.where
 				var notYet *NotYet
 				var refused *Refused
 				if row.refused {
-					if !errors.As(err, &refused) ||
+					if !errors.As(lowerSourceAsError, &refused) ||
 						!strings.HasSuffix(refused.Where, want) ||
 						!strings.Contains(refused.What, row.words) {
-						test.Fatalf("got %v, want refused at %s saying %q", err, want, row.words)
+						test.Fatalf("got %v, want refused at %s saying %q", lowerSourceAsError, want, row.words)
 					}
 					return
 				}
-				if !errors.As(err, &notYet) ||
+				if !errors.As(lowerSourceAsError, &notYet) ||
 					!strings.HasSuffix(notYet.Where, want) ||
 					!strings.Contains(notYet.What, row.words) {
-					test.Fatalf("got %v, want a NotYet at %s saying %q", err, want, row.words)
+					test.Fatalf("got %v, want a NotYet at %s saying %q", lowerSourceAsError, want, row.words)
 				}
 			})
 		}

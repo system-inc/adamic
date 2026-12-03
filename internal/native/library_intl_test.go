@@ -16,9 +16,9 @@ import (
 // of library_intl.c's compare message changed.
 func TestIntlCollatorStopsAreIRsWords(test *testing.T) {
 	test.Parallel()
-	source, err := native_runtime.Sources.ReadFile("c/library_intl.c")
-	if err != nil {
-		test.Fatal(err)
+	source, readFileError := native_runtime.Sources.ReadFile("c/library_intl.c")
+	if readFileError != nil {
+		test.Fatal(readFileError)
 	}
 	for _, message := range []string{ir.IntlCollatorCompareStop, ir.IntlCollatorLocaleStop} {
 		if !strings.Contains(string(source), "static const char message[] = "+strconv.Quote(message)+";") {
@@ -35,9 +35,9 @@ func TestIntlCollatorStopsAreIRsWords(test *testing.T) {
 // 0 where Node throws and prints -1.
 func TestIntlCollatorShapeNamesNoCompare(test *testing.T) {
 	test.Parallel()
-	source, err := native_runtime.Sources.ReadFile("c/library_intl.c")
-	if err != nil {
-		test.Fatal(err)
+	source, readFileError := native_runtime.Sources.ReadFile("c/library_intl.c")
+	if readFileError != nil {
+		test.Fatal(readFileError)
 	}
 	names := regexp.MustCompile(`static const char \*const collator_names\[\] = \{([^}]*)\};`).FindSubmatch(source)
 	if names == nil {

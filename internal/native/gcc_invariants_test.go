@@ -72,13 +72,13 @@ func gccInvariantProduct(test *testing.T, kind string) string {
 		test.Fatal(kind)
 	}
 	options := native_runtime.Options{Sanitize: true}
-	files, flags, compiler, version, err := native_runtime.RuntimeInputs("", options, nil)
-	if err != nil {
-		test.Fatal(err)
+	files, flags, compiler, version, runtimeInputsError := native_runtime.RuntimeInputs("", options, nil)
+	if runtimeInputsError != nil {
+		test.Fatal(runtimeInputsError)
 	}
-	headers, err := native_runtime.HeadersRead(files, flags, compiler)
-	if err != nil {
-		test.Fatal(err)
+	headers, headersReadError := native_runtime.HeadersRead(files, flags, compiler)
+	if headersReadError != nil {
+		test.Fatal(headersReadError)
 	}
 	inputs := buildcache.Inputs{Name: "gcc-invariant-" + kind, Files: []string{
 		"go.mod",
@@ -95,17 +95,17 @@ func gccInvariantProduct(test *testing.T, kind string) string {
 		buildcache.Tool(native_runtime.ArchiverName(compiler), "--version"),
 	}}
 	return buildcache.Product(test, inputs, func(directory string) error {
-		cache, err := native_runtime.CacheDirectory("gcc-invariant")
-		if err != nil {
-			return err
+		cache, cacheDirectoryError := native_runtime.CacheDirectory("gcc-invariant")
+		if cacheDirectoryError != nil {
+			return cacheDirectoryError
 		}
-		library, err := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
-		if err != nil {
-			return err
+		library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
+		if cachedRuntimeError != nil {
+			return cachedRuntimeError
 		}
-		data, err := native_runtime.Sources.ReadFile("c/" + spec.file)
-		if err != nil {
-			return err
+		data, readFileError := native_runtime.Sources.ReadFile("c/" + spec.file)
+		if readFileError != nil {
+			return readFileError
 		}
 		text := string(data)
 		if strings.Count(text, spec.guard) != 1 {
@@ -132,8 +132,13 @@ func gccInvariantProduct(test *testing.T, kind string) string {
 				fmt.Fprintf(&renames, "#define %s probe_%s\n", match[1], match[1])
 			}
 			source = "#include <stdio.h>\n" + renames.String() + source + spec.main
-			if err := BuildWithRuntime(source, filepath.Join(directory, variant), options, library); err != nil {
-				return err
+			if buildWithRuntimeError := BuildWithRuntime(
+				source,
+				filepath.Join(directory, variant),
+				options,
+				library,
+			); buildWithRuntimeError != nil {
+				return buildWithRuntimeError
 			}
 		}
 		return nil

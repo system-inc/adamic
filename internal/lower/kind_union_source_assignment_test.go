@@ -13,9 +13,9 @@ import (
 // oracle's read fixture so a permissive assignment test cannot go unnoticed.
 func TestKindUnionSourceAssignmentReadUsesWideProof(test *testing.T) {
 	test.Parallel()
-	program, err := load.Load([]string{"../oracle/testdata/kind_union_sources/read-right.ts"})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{"../oracle/testdata/kind_union_sources/read-right.ts"})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	check, release := program.Checker(context.Background(), file)

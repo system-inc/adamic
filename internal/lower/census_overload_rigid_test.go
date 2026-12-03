@@ -36,12 +36,12 @@ function f(x: Base): Base {
 const b: Base = { n: 1 };
 console.log(String(f(b).n));
 `
-	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
@@ -63,10 +63,10 @@ console.log(String(f(b).n));
 	refuses := func(l *lowering, when string) {
 		test.Helper()
 		var refused *Refused
-		if err := l.overloadSetVerdict(
+		if overloadSetVerdictError := l.overloadSetVerdict(
 			implementation,
-		); !errors.As(err, &refused) || !strings.Contains(refused.What, refusal) {
-			test.Fatalf("%s: want %q, got %v", when, refusal, err)
+		); !errors.As(overloadSetVerdictError, &refused) || !strings.Contains(refused.What, refusal) {
+			test.Fatalf("%s: want %q, got %v", when, refusal, overloadSetVerdictError)
 		}
 	}
 

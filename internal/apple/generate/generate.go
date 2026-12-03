@@ -55,30 +55,40 @@ func Generate(input io.Reader, configuration Configuration) (Output, error) {
 		if !safeName(f.Name) || f.Headers == "" {
 			return Output{}, fmt.Errorf("invalid framework %q", f.Name)
 		}
-		absolute, err := filepath.Abs(f.Headers)
-		if err != nil {
-			return Output{}, err
+		absolute, absolutePathError := filepath.Abs(f.Headers)
+		if absolutePathError != nil {
+			return Output{}, absolutePathError
 		}
 		configuration.Frameworks[i].Headers = filepath.Clean(absolute)
 	}
-	g := &generator{configuration: configuration, types: map[string]*definition{}, sources: map[string][]byte{}, modules: map[string]*module{}, bound: map[string]bool{}}
-	err := readAST(input, func(n *node) error {
+	g := &generator{
+		configuration: configuration,
+		types:         map[string]*definition{},
+		sources:       map[string][]byte{},
+		modules:       map[string]*module{},
+		bound:         map[string]bool{},
+	}
+	readAstError := readAST(input, func(n *node) error {
 		if !n.Location.Valid {
 			return nil
 		}
-		file, err := filepath.Abs(n.Location.File)
-		if err != nil {
-			return err
+		file, absolutePathError := filepath.Abs(n.Location.File)
+		if absolutePathError != nil {
+			return absolutePathError
 		}
 		for _, f := range configuration.Frameworks {
-			relative, err := filepath.Rel(f.Headers, file)
+			relative, relativePathError := filepath.Rel(f.Headers, file)
 			home := ""
 			for moved, framework := range movedHeaders {
 				if strings.HasSuffix(filepath.ToSlash(file), "/"+moved) {
 					home = framework
 				}
 			}
-			if home == f.Name || home == "" && err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator)) && strings.HasSuffix(strings.ToLower(file), ".h") {
+			if home == f.Name || home == "" &&
+				relativePathError == nil &&
+				relative != ".." &&
+				!strings.HasPrefix(relative, ".."+string(filepath.Separator)) &&
+				strings.HasSuffix(strings.ToLower(file), ".h") {
 				n.Framework = f.Name
 				g.nodes = append(g.nodes, n)
 				break
@@ -86,8 +96,8 @@ func Generate(input io.Reader, configuration Configuration) (Output, error) {
 		}
 		return nil
 	})
-	if err != nil {
-		return Output{}, fmt.Errorf("clang JSON: %w", err)
+	if readAstError != nil {
+		return Output{}, fmt.Errorf("clang JSON: %w", readAstError)
 	}
 	return g.build()
 }
@@ -98,7 +108,10 @@ func Generate(input io.Reader, configuration Configuration) (Output, error) {
 //
 // NSObject is declared by the Objective-C runtime's objc/NSObject.h; the rename table already names
 // it FoundationObject, so it's generated with Foundation, and any object (id) binds to it.
-var movedHeaders = map[string]string{"CoreFoundation.framework/Headers/CFCGTypes.h": "CoreGraphics", "usr/include/objc/NSObject.h": "Foundation"}
+var movedHeaders = map[string]string{
+	"CoreFoundation.framework/Headers/CFCGTypes.h": "CoreGraphics",
+	"usr/include/objc/NSObject.h":                  "Foundation",
+}
 
 func safeName(s string) bool {
 	if s == "" {
@@ -116,14 +129,14 @@ func safeName(s string) bool {
 // one byte slice. Failed clang invocations never produce a successful binding.
 func RunClang(ctx context.Context, clang string, arguments []string, configuration Configuration) (Output, error) {
 	command := exec.CommandContext(ctx, clang, arguments...)
-	stream, err := command.StdoutPipe()
-	if err != nil {
-		return Output{}, err
+	stream, stdoutPipeError := command.StdoutPipe()
+	if stdoutPipeError != nil {
+		return Output{}, stdoutPipeError
 	}
 	var diagnostics strings.Builder
 	command.Stderr = &diagnostics
-	if err := command.Start(); err != nil {
-		return Output{}, err
+	if startError := command.Start(); startError != nil {
+		return Output{}, startError
 	}
 	output, generateError := Generate(stream, configuration)
 	if generateError != nil {
@@ -152,7 +165,12 @@ const HoldsFile = "holds.txt"
 // successful exit have completed before this function can be called.
 func (o Output) Write(directory string) error {
 	files := append([]File{}, o.Files...)
-	files = append(files, File{Path: "bindings-check.m", Content: o.Check}, File{Path: LeavesFile, Content: o.Leaves}, File{Path: HoldsFile, Content: o.Holds})
+	files = append(
+		files,
+		File{Path: "bindings-check.m", Content: o.Check},
+		File{Path: LeavesFile, Content: o.Leaves},
+		File{Path: HoldsFile, Content: o.Holds},
+	)
 	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
 	for _, file := range files {
 		clean := filepath.Clean(filepath.FromSlash(file.Path))
@@ -160,11 +178,11 @@ func (o Output) Write(directory string) error {
 			return fmt.Errorf("invalid output path %q", file.Path)
 		}
 		name := filepath.Join(directory, clean)
-		if err := os.MkdirAll(filepath.Dir(name), 0755); err != nil {
-			return err
+		if createDirectoryError := os.MkdirAll(filepath.Dir(name), 0755); createDirectoryError != nil {
+			return createDirectoryError
 		}
-		if err := os.WriteFile(name, file.Content, 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(name, file.Content, 0644); writeError != nil {
+			return writeError
 		}
 	}
 	return nil

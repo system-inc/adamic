@@ -140,8 +140,16 @@ func run(arguments []string) (code int) {
 		}
 		fmt.Print(javascript.JavaScript(lowered))
 		return 0
-	case len(arguments) >= 7 && arguments[0] == "build" && arguments[1] == "--target" && arguments[3] == "--reactor" && arguments[5] == "-o":
-		return build(arguments[4], arguments[6], append([]string{"--target", arguments[2], "--reactor"}, arguments[7:]...))
+	case len(arguments) >= 7 &&
+		arguments[0] == "build" &&
+		arguments[1] == "--target" &&
+		arguments[3] == "--reactor" &&
+		arguments[5] == "-o":
+		return build(
+			arguments[4],
+			arguments[6],
+			append([]string{"--target", arguments[2], "--reactor"}, arguments[7:]...),
+		)
 	case len(arguments) >= 6 && arguments[0] == "build" && arguments[1] == "--target" && arguments[4] == "-o":
 		return build(arguments[3], arguments[5], append([]string{"--target", arguments[2]}, arguments[6:]...))
 	case len(arguments) >= 4 && arguments[0] == "build" && arguments[2] == "-o":
@@ -186,13 +194,14 @@ func reportCompilerBug(code *int, output io.Writer) {
 }
 
 // releaseVersion is the version a release build is stamped with, `0.7.<block>` for the Loom block it was built from,
-// by `go build -ldflags "-X main.releaseVersion=<version>"`. A dev build leaves it empty. The release build reads the stamp back from the binary's --version before it ships, so a stamp that names
-// a variable no longer here, which go build accepts in silence, fails the release rather than shipping unversioned.
+// by `go build -ldflags "-X main.releaseVersion=<version>"`. A dev build leaves it empty. The release build reads the
+// stamp back from the binary's --version before it ships, so a stamp that names a variable no longer here, which go
+// build accepts in silence, fails the release rather than shipping unversioned.
 var releaseVersion string
 
 // releaseCommit is the commit a release build names, stamped beside releaseVersion by `-X main.releaseCommit=<sha>`. go
-// build's own vcs.revision is empty wherever the tree's git isn't one it reads (a sealed build box's, an archive's), and
-// a release that says `(unknown)` can't be traced to its block, so the release build names it outright.
+// build's own vcs.revision is empty wherever the tree's git isn't one it reads (a sealed build box's, an archive's),
+// and a release that says `(unknown)` can't be traced to its block, so the release build names it outright.
 var releaseCommit string
 
 // writeVersion names what a bug report needs, a line each: the version and commit adamic was built from, the Go that
@@ -245,13 +254,13 @@ func revision(information *debug.BuildInfo, ok bool) string {
 
 // clangVersion is `clang <path>: <its --version's first line>`, or `clang: not found (<why>)`.
 func clangVersion() string {
-	compiler, err := toolchain.Path("clang")
-	if err != nil {
-		return fmt.Sprintf("clang: not found (%v)", err)
+	compiler, pathError := toolchain.Path("clang")
+	if pathError != nil {
+		return fmt.Sprintf("clang: not found (%v)", pathError)
 	}
-	report, err := toolchain.Command(compiler, "--version").Output()
-	if err != nil {
-		return fmt.Sprintf("clang: not found (%v)", err)
+	report, outputError := toolchain.Command(compiler, "--version").Output()
+	if outputError != nil {
+		return fmt.Sprintf("clang: not found (%v)", outputError)
 	}
 	first, _, _ := strings.Cut(string(report), "\n")
 	return fmt.Sprintf("clang %s: %s", compiler, strings.TrimSpace(first))
@@ -282,7 +291,15 @@ func types(paths []string, lowered bool) int {
 		}
 	}
 	for _, declaration := range declarations {
-		fmt.Printf("%s:%d:%d: %s %s: %s\n", relative(declaration.File), declaration.Line, declaration.Column, declaration.Kind, declaration.Name, declaration.Type)
+		fmt.Printf(
+			"%s:%d:%d: %s %s: %s\n",
+			relative(declaration.File),
+			declaration.Line,
+			declaration.Column,
+			declaration.Kind,
+			declaration.Name,
+			declaration.Type,
+		)
 	}
 	return 0
 }
@@ -293,27 +310,30 @@ func check(paths []string) (*load.Program, int) {
 }
 
 func checkWithLoader(paths []string, loader func([]string) (*load.Program, error)) (*load.Program, int) {
-	program, err := loader(paths)
-	if err != nil {
-		if compilerErrorExit(err) == platform.MissingExitCode {
-			fmt.Fprintf(os.Stderr, "adamic: %v\n", err)
-			return nil, compilerErrorExit(err)
+	program, loaderError := loader(paths)
+	if loaderError != nil {
+		if compilerErrorExit(loaderError) == platform.MissingExitCode {
+			fmt.Fprintf(os.Stderr, "adamic: %v\n", loaderError)
+			return nil, compilerErrorExit(loaderError)
 		}
 		var checkError *load.CheckError
-		if errors.As(err, &checkError) {
+		if errors.As(loaderError, &checkError) {
 			for _, diagnostic := range checkError.Diagnostics {
 				fmt.Fprintln(os.Stderr, relative(diagnostic))
 			}
 			return nil, 1
 		}
-		fmt.Fprintf(os.Stderr, "adamic: %v\n", err)
+		fmt.Fprintf(os.Stderr, "adamic: %v\n", loaderError)
 		return nil, 1
 	}
 	return program, 0
 }
 
 // moduleFormats are the words --module-format takes, and the format each declares.
-var moduleFormats = map[string]lower.ModuleFormat{"commonjs-bundle": lower.ModuleFormatCommonJSBundle, "esm": lower.ModuleFormatEcmaScript}
+var moduleFormats = map[string]lower.ModuleFormat{
+	"commonjs-bundle": lower.ModuleFormatCommonJSBundle,
+	"esm":             lower.ModuleFormatEcmaScript,
+}
 
 // moduleFormatRefusals are words --module-format refuses by name, each with what it says in place of the usage: a
 // word that reads as a format Adamic doesn't build is told what it isn't and what to write. Each is a usage error,
@@ -346,7 +366,12 @@ func compile(path string) (*ir.Program, int) {
 // loweringOptions is what every command lowers with: the environment's opt-ins, as lower.Lower reads
 // them, debug, and the module format the command was given.
 func loweringOptions(debug bool, format lower.ModuleFormat) lower.Options {
-	return lower.Options{ProgramRegion: programRegionRequested(), OwnershipQuery: os.Getenv("ADAMIC_OWNERSHIP_QUERY") == "1", Debug: debug, ModuleFormat: format}
+	return lower.Options{
+		ProgramRegion:  programRegionRequested(),
+		OwnershipQuery: os.Getenv("ADAMIC_OWNERSHIP_QUERY") == "1",
+		Debug:          debug,
+		ModuleFormat:   format,
+	}
 }
 
 func compileLibrary(path string, tsgo, debug bool, format lower.ModuleFormat) (*ir.Program, int) {
@@ -357,10 +382,14 @@ func compileLibrary(path string, tsgo, debug bool, format lower.ModuleFormat) (*
 	if tsgo {
 		program.EnableTSGo()
 	}
-	lowered, err := lower.LowerWithOptions(context.Background(), program, loweringOptions(debug, format))
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "adamic: "+relative(err.Error()))
-		return nil, compilerErrorExit(err)
+	lowered, lowerWithOptionsError := lower.LowerWithOptions(
+		context.Background(),
+		program,
+		loweringOptions(debug, format),
+	)
+	if lowerWithOptionsError != nil {
+		fmt.Fprintln(os.Stderr, "adamic: "+relative(lowerWithOptionsError.Error()))
+		return nil, compilerErrorExit(lowerWithOptionsError)
 	}
 	return lowered, 0
 }
@@ -369,8 +398,8 @@ func compileLibrary(path string, tsgo, debug bool, format lower.ModuleFormat) (*
 // typed. Anything else passes through unchanged, so a text that starts with a prefix ("adamic: ") is
 // never shortened: the prefix goes outside the call (#vr4g8tk).
 func relative(text string) string {
-	workingDirectory, err := os.Getwd()
-	if err != nil {
+	workingDirectory, workingDirectoryError := os.Getwd()
+	if workingDirectoryError != nil {
 		return text
 	}
 	prefix := filepath.ToSlash(workingDirectory) + "/"
@@ -382,9 +411,9 @@ func relative(text string) string {
 
 // compilerErrorExit reserves 5 for the typed platform stop, never an error's text
 // or a child process's exit code. Usage, machine and panic paths keep 2, 3 and 4.
-func compilerErrorExit(err error) int {
+func compilerErrorExit(sourceError error) int {
 	var missing *platform.Missing
-	if errors.As(err, &missing) {
+	if errors.As(sourceError, &missing) {
 		return platform.MissingExitCode
 	}
 	return 1

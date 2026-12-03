@@ -57,7 +57,9 @@ const intlCollatorOnly = `(only tsc's { usage: "sort", sensitivity: "variant", n
 // Intl global.
 func (l *lowering) isIntlCollator(node *ast.Node) bool {
 	node = ast.SkipParentheses(node)
-	return node.Kind == ast.KindPropertyAccessExpression && node.Name().Text() == "Collator" && l.isLibraryGlobal(node.AsPropertyAccessExpression().Expression, "Intl")
+	return node.Kind == ast.KindPropertyAccessExpression &&
+		node.Name().Text() == "Collator" &&
+		l.isLibraryGlobal(node.AsPropertyAccessExpression().Expression, "Intl")
 }
 
 // isIntlCollatorType reports whether a type is the library's Intl.Collator, the interface a collator
@@ -87,8 +89,11 @@ func (l *lowering) intlCollatorRefusal(node *ast.Node) error {
 		if l.isIntlCollator(callee) {
 			return l.notYet(node, "Intl.Collator called without new")
 		}
-		if err := l.intlCollatorOwnProperties(node, callee); err != nil {
-			return err
+		if intlCollatorOwnPropertiesError := l.intlCollatorOwnProperties(
+			node,
+			callee,
+		); intlCollatorOwnPropertiesError != nil {
+			return intlCollatorOwnPropertiesError
 		}
 		// Called, a member is judged at its call, which the walk meets before the member, so the call's
 		// other rules can't speak for it first.
@@ -109,8 +114,8 @@ func (l *lowering) intlCollatorRefusal(node *ast.Node) error {
 			}
 		}
 	case ast.KindPropertyAccessExpression:
-		if err := l.intlCollatorWrite(node, node.Name().Text()); err != nil {
-			return err
+		if intlCollatorWriteError := l.intlCollatorWrite(node, node.Name().Text()); intlCollatorWriteError != nil {
+			return intlCollatorWriteError
 		}
 		return l.intlCollatorMember(node)
 	case ast.KindElementAccessExpression:
@@ -128,17 +133,28 @@ func (l *lowering) intlCollatorRefusal(node *ast.Node) error {
 // (library_object.c), and the others would copy or list its slots, compare among them, where Node's
 // collator has no own property at all. Object.keys isn't one: it stops at run time on the host shape
 // (#0sps03r's keyless form, own_keys.a).
-var intlCollatorOwnPropertyCalls = map[string]bool{"assign": true, "entries": true, "getOwnPropertyNames": true, "hasOwn": true, "values": true}
+var intlCollatorOwnPropertyCalls = map[string]bool{
+	"assign":              true,
+	"entries":             true,
+	"getOwnPropertyNames": true,
+	"hasOwn":              true,
+	"values":              true,
+}
 
 // intlCollatorOwnProperties is the stop for an Object call of intlCollatorOwnPropertyCalls handed a
 // collator in any argument, Object.assign's target and sources alike, or nil for any other call.
 func (l *lowering) intlCollatorOwnProperties(node, callee *ast.Node) error {
-	if callee.Kind != ast.KindPropertyAccessExpression || !intlCollatorOwnPropertyCalls[callee.Name().Text()] || !l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Object") {
+	if callee.Kind != ast.KindPropertyAccessExpression ||
+		!intlCollatorOwnPropertyCalls[callee.Name().Text()] ||
+		!l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Object") {
 		return nil
 	}
 	for _, argument := range node.AsCallExpression().Arguments.Nodes {
 		if l.isIntlCollatorType(l.checker.GetTypeAtLocation(argument)) {
-			return l.notYet(node, "Object."+callee.Name().Text()+" on an Intl.Collator, which has no own property on Node")
+			return l.notYet(
+				node,
+				"Object."+callee.Name().Text()+" on an Intl.Collator, which has no own property on Node",
+			)
 		}
 	}
 	return nil
@@ -151,7 +167,9 @@ func (l *lowering) intlCollatorWrite(node *ast.Node, member string) error {
 	if !ast.IsAssignmentTarget(node) || !l.isIntlCollatorType(l.checker.GetTypeAtLocation(node.Expression())) {
 		return nil
 	}
-	return l.notYet(node, "a write to an Intl.Collator's "+member+", which Node's collator holds only on Intl.Collator.prototype (compare there is a getter, and writing it throws a TypeError)")
+	return l.notYet(node, "a write to an Intl.Collator's "+
+		member+
+		", which Node's collator holds only on Intl.Collator.prototype (compare there is a getter, and writing it throws a TypeError)")
 }
 
 // intlCollatorMember is the stop for Intl.Collator.supportedLocalesOf and a collator's
@@ -188,10 +206,16 @@ func (l *lowering) intlCollatorArguments(node *ast.Node) error {
 		return l.notYet(node, "new Intl.Collator without exactly a locale and options "+intlCollatorOnly)
 	}
 	if !l.intlCollatorLocaleType(l.checker.GetTypeAtLocation(arguments[0])) {
-		return l.notYet(arguments[0], "new Intl.Collator with a locale that isn't a string or undefined (a list of locales isn't built yet)")
+		return l.notYet(
+			arguments[0],
+			"new Intl.Collator with a locale that isn't a string or undefined (a list of locales isn't built yet)",
+		)
 	}
 	if arguments[1].Kind != ast.KindObjectLiteralExpression {
-		return l.notYet(arguments[1], "new Intl.Collator with options that aren't an object literal written in place "+intlCollatorOnly)
+		return l.notYet(
+			arguments[1],
+			"new Intl.Collator with options that aren't an object literal written in place "+intlCollatorOnly,
+		)
 	}
 	fields := arguments[1].AsObjectLiteralExpression().Properties.Nodes
 	for index, field := range fields {
@@ -210,14 +234,20 @@ func (l *lowering) intlCollatorArguments(node *ast.Node) error {
 		}
 		want, value := intlCollatorOptions[known], field.AsPropertyAssignment().Initializer
 		if value.Kind != want.kind || want.kind == ast.KindStringLiteral && value.Text() != want.text {
-			return l.notYet(field, "new Intl.Collator with the option "+name+": "+sourceExpression(value)+" "+intlCollatorOnly)
+			return l.notYet(
+				field,
+				"new Intl.Collator with the option "+name+": "+sourceExpression(value)+" "+intlCollatorOnly,
+			)
 		}
 		if known != index {
 			return l.notYet(field, "new Intl.Collator with its options in another order than tsc's "+intlCollatorOnly)
 		}
 	}
 	if len(fields) < len(intlCollatorOptions) {
-		return l.notYet(arguments[1], "new Intl.Collator without the option "+intlCollatorOptions[len(fields)].name+" "+intlCollatorOnly)
+		return l.notYet(
+			arguments[1],
+			"new Intl.Collator without the option "+intlCollatorOptions[len(fields)].name+" "+intlCollatorOnly,
+		)
 	}
 	return nil
 }
@@ -241,16 +271,19 @@ func (l *lowering) intlCollatorLocaleType(proven *checker.Type) bool {
 // walk held them: the locale, a string or undefined, makes the collator, and the options, constants
 // whose every value is tsc's, lower to nothing.
 func (l *lowering) intlCollatorNew(node *ast.Node) (ir.Expression, error) {
-	if err := l.intlCollatorArguments(node); err != nil {
-		return nil, err
+	if intlCollatorArgumentsError := l.intlCollatorArguments(node); intlCollatorArgumentsError != nil {
+		return nil, intlCollatorArgumentsError
 	}
-	locale, err := l.expression(node.AsNewExpression().Arguments.Nodes[0])
-	if err != nil {
-		return nil, err
+	locale, expressionError := l.expression(node.AsNewExpression().Arguments.Nodes[0])
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	locale = fit(locale, ir.String)
 	if locale.Type() != ir.String {
-		return nil, l.notYet(node.AsNewExpression().Arguments.Nodes[0], "new Intl.Collator with a locale not held as a string")
+		return nil, l.notYet(
+			node.AsNewExpression().Arguments.Nodes[0],
+			"new Intl.Collator with a locale not held as a string",
+		)
 	}
 	return ir.IntlCollatorNew{Locale: locale}, nil
 }
@@ -283,18 +316,18 @@ func (l *lowering) intlCollatorCompare(node *ast.Node) (ir.Expression, bool, err
 	if len(written) != 2 {
 		return nil, true, l.notYet(node, "Intl.Collator's compare without exactly two strings")
 	}
-	collator, err := l.expression(receiver)
-	if err != nil {
-		return nil, true, err
+	collator, expressionError := l.expression(receiver)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	if collator.Type() != ir.Object {
 		return nil, true, l.notYet(receiver, "Intl.Collator's compare on a collator not held as an object")
 	}
 	arguments := []ir.Expression{}
 	for _, argument := range written {
-		value, err := l.expression(argument)
-		if err != nil {
-			return nil, true, err
+		value, expressionError := l.expression(argument)
+		if expressionError != nil {
+			return nil, true, expressionError
 		}
 		if value.Type() != ir.String {
 			return nil, true, l.notYet(argument, "Intl.Collator's compare of a value not held as a string")
@@ -302,7 +335,12 @@ func (l *lowering) intlCollatorCompare(node *ast.Node) (ir.Expression, bool, err
 		arguments = append(arguments, value)
 	}
 	compare := ir.Property{Object: collator, Name: "compare", Of: ir.Closure, Method: true}
-	return ir.CallClosure{Closure: compare, Arguments: arguments, FunctionType: int(l.concrete(l.checker.GetTypeAtLocation(callee)).Id()), Returns: ir.Number}, true, nil
+	return ir.CallClosure{
+		Closure:      compare,
+		Arguments:    arguments,
+		FunctionType: int(l.concrete(l.checker.GetTypeAtLocation(callee)).Id()),
+		Returns:      ir.Number,
+	}, true, nil
 }
 
 // A new collator's compare read as a value, not called, lowers to the closure in its #compare slot
@@ -341,7 +379,10 @@ func (l *lowering) intlCollatorCompare(node *ast.Node) (ir.Expression, bool, err
 // compare answer, the closure's unboxed number result must be judged at every slot it reaches, or
 // refused there, and that head owes it.
 func (l *lowering) intlCollatorCompareRead(node *ast.Node) bool {
-	if node.Kind != ast.KindPropertyAccessExpression || node.Name().Text() != "compare" || called(node) || node.Flags&ast.NodeFlagsOptionalChain != 0 {
+	if node.Kind != ast.KindPropertyAccessExpression ||
+		node.Name().Text() != "compare" ||
+		called(node) ||
+		node.Flags&ast.NodeFlagsOptionalChain != 0 {
 		return false
 	}
 	receiver := ast.SkipParentheses(node.AsPropertyAccessExpression().Expression)
@@ -374,9 +415,9 @@ func (l *lowering) intlCollatorCompareValue(node *ast.Node) (ir.Expression, bool
 	if !l.intlCollatorCompareRead(node) {
 		return nil, false, nil
 	}
-	collator, err := l.expression(node.AsPropertyAccessExpression().Expression)
-	if err != nil {
-		return nil, true, err
+	collator, expressionError := l.expression(node.AsPropertyAccessExpression().Expression)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	if _, made := collator.(ir.IntlCollatorNew); !made {
 		return nil, true, l.notYet(node, "Intl.Collator's compare read as a value off a collator this read didn't make")

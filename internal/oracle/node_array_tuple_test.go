@@ -17,9 +17,9 @@ const nodeArrayTupleDirectory = "internal/oracle/testdata/node_array_tuple"
 // nodeArrayTuplePath is a program of the directory, by name, as an absolute path, which a stop names.
 func nodeArrayTuplePath(test *testing.T, name string) string {
 	test.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, nodeArrayTupleDirectory, name))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, nodeArrayTupleDirectory, name))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }
@@ -36,10 +36,10 @@ func TestNodeArrayTupleExactT01Declines(test *testing.T) {
 	if truth := onNode(test, path); truth.exitCode != 0 || string(truth.stdout) != "text undefined\n" {
 		test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	_, err := lowered(test, path)
+	_, loweredError := lowered(test, path)
 	want := "t01.ts:13:7: stage 0 can't lower a value of type NodeArray<Node>, an array type with its own member pos, held as neither an array nor an object"
-	if err == nil || !strings.Contains(err.Error(), want) {
-		test.Fatalf("got %v, want a stop saying %q", err, want)
+	if loweredError == nil || !strings.Contains(loweredError.Error(), want) {
+		test.Fatalf("got %v, want a stop saying %q", loweredError, want)
 	}
 }
 
@@ -71,9 +71,9 @@ func TestNodeArrayTupleAliasStops(test *testing.T) {
 			if truth := onNode(test, path); truth.exitCode != 0 || string(truth.stdout) != "text undefined\n" {
 				test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatalf("the program must lower and stop at run time: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("the program must lower and stop at run time: %v", loweredError)
 			}
 			want := run{
 				stderr:   []byte("adamic: panic: " + strings.ReplaceAll(stop.stderr, "{path}", path) + "\n"),
@@ -165,9 +165,9 @@ func TestNodeArrayTupleShrunkAgrees(test *testing.T) {
 		string(want.stderr) != "adamic: panic: TypeError: Cannot read properties of undefined (reading 'text')\n" {
 		test.Fatalf("Node: exit %d, stdout %q, stderr %q", want.exitCode, want.stdout, want.stderr)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatalf("the program must lower and stop at run time: %v", err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("the program must lower and stop at run time: %v", loweredError)
 	}
 	native, _ := natively(test, program)
 	for backendName, got := range map[string]run{
@@ -200,12 +200,12 @@ func TestNodeArrayTupleStaticBlockStops(test *testing.T) {
 	if truth := onNode(test, path); truth.exitCode != 0 || string(truth.stdout) != "block value\n" {
 		test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	_, err := lowered(test, path)
+	_, loweredError := lowered(test, path)
 	want := "static-block.ts:7:11: Adamic 0.1 refuses a function taking (value: Statement, index: number, array: readonly Statement[]) => value is S"
-	if err == nil ||
-		!strings.Contains(err.Error(), want) ||
-		!strings.Contains(err.Error(), "(method-signature-style)") {
-		test.Fatalf("got %v, want a stop saying %q, (method-signature-style)", err, want)
+	if loweredError == nil ||
+		!strings.Contains(loweredError.Error(), want) ||
+		!strings.Contains(loweredError.Error(), "(method-signature-style)") {
+		test.Fatalf("got %v, want a stop saying %q, (method-signature-style)", loweredError, want)
 	}
 }
 
@@ -230,10 +230,10 @@ func TestNodeArrayTupleImpliedMemberStops(test *testing.T) {
 			if truth := onNode(test, path); truth.exitCode != 0 || string(truth.stdout) != stop.node {
 				test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			_, err := lowered(test, path)
+			_, loweredError := lowered(test, path)
 			want := stop.name + stop.at + "stage 0 can't lower checked predicate overload target"
-			if err == nil || !strings.Contains(err.Error(), want) {
-				test.Fatalf("got %v, want a stop saying %q", err, want)
+			if loweredError == nil || !strings.Contains(loweredError.Error(), want) {
+				test.Fatalf("got %v, want a stop saying %q", loweredError, want)
 			}
 		})
 	}
@@ -250,10 +250,10 @@ func TestNodeArrayTupleImpliedMemberParameterStops(test *testing.T) {
 	if truth := onNode(test, path); truth.exitCode != 0 || string(truth.stdout) != "define name 3 3\n" {
 		test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	_, err := lowered(test, path)
+	_, loweredError := lowered(test, path)
 	want := "implied-extra-field-param.ts:25:21: stage 0 can't lower a value of type NodeArray<Node> & readonly [Ident, Ident | Literal, Shape] & FlaggedRange, an intersection whose member NodeArray<Node> isn't a plain object shape"
-	if err == nil || !strings.Contains(err.Error(), want) {
-		test.Fatalf("got %v, want a stop saying %q", err, want)
+	if loweredError == nil || !strings.Contains(loweredError.Error(), want) {
+		test.Fatalf("got %v, want a stop saying %q", loweredError, want)
 	}
 }
 
@@ -262,9 +262,9 @@ func TestNodeArrayTupleImpliedMemberParameterStops(test *testing.T) {
 // stops' await Adamic's ruling on their held-stops rows, which the admission delta reads.
 func TestNodeArrayTupleProgramsArePinned(test *testing.T) {
 	test.Parallel()
-	entries, err := os.ReadDir(filepath.Join(repository, nodeArrayTupleDirectory))
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, nodeArrayTupleDirectory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	pinned := map[string]bool{
 		"t01.ts":                       true,

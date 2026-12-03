@@ -36,11 +36,11 @@ func asyncCountProtocolRun(test *testing.T, command string, arguments ...string)
 	)
 	var stdout, stderr bytes.Buffer
 	process.Stdout, process.Stderr = &stdout, &stderr
-	err := process.Run()
+	runError := process.Run()
 	exit := 0
-	if err != nil {
+	if runError != nil {
 		if process.ProcessState == nil {
-			test.Fatal(err)
+			test.Fatal(runError)
 		}
 		exit = process.ProcessState.ExitCode()
 	}
@@ -76,13 +76,13 @@ int main(int argc,char **argv){
 func asyncCountProtocolProduct(test *testing.T) string {
 	test.Helper()
 	options := native_runtime.Options{Sanitize: true}
-	files, flags, compiler, version, err := native_runtime.RuntimeInputs("", options, nil)
-	if err != nil {
-		test.Fatal(err)
+	files, flags, compiler, version, runtimeInputsError := native_runtime.RuntimeInputs("", options, nil)
+	if runtimeInputsError != nil {
+		test.Fatal(runtimeInputsError)
 	}
-	headers, err := native_runtime.HeadersRead(files, flags, compiler)
-	if err != nil {
-		test.Fatal(err)
+	headers, headersReadError := native_runtime.HeadersRead(files, flags, compiler)
+	if headersReadError != nil {
+		test.Fatal(headersReadError)
 	}
 	inputs := buildcache.Inputs{Name: "async-count-protocol", Files: []string{
 		"internal/native/async_counts_test.go",
@@ -97,25 +97,25 @@ func asyncCountProtocolProduct(test *testing.T) string {
 		buildcache.Tool(native_runtime.ArchiverName(compiler), "--version"),
 	}}
 	return buildcache.Product(test, inputs, func(directory string) error {
-		cache, err := native_runtime.CacheDirectory("async-count-protocol")
-		if err != nil {
-			return err
+		cache, cacheDirectoryError := native_runtime.CacheDirectory("async-count-protocol")
+		if cacheDirectoryError != nil {
+			return cacheDirectoryError
 		}
-		baseline, err := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
-		if err != nil {
-			return err
+		baseline, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
+		if cachedRuntimeError != nil {
+			return cachedRuntimeError
 		}
-		if err := BuildWithRuntime(
+		if buildWithRuntimeError := BuildWithRuntime(
 			asyncCountProtocol,
 			filepath.Join(directory, "control"),
 			options,
 			baseline,
-		); err != nil {
-			return err
+		); buildWithRuntimeError != nil {
+			return buildWithRuntimeError
 		}
-		source, err := native_runtime.Sources.ReadFile("c/async.c")
-		if err != nil {
-			return err
+		source, readFileError := native_runtime.Sources.ReadFile("c/async.c")
+		if readFileError != nil {
+			return readFileError
 		}
 		for _, mutant := range []struct{ name, before, after string }{
 			{"promise", "reaction->promise = adamic_retain(promise);", "reaction->promise = promise;"},
@@ -130,17 +130,21 @@ func asyncCountProtocolProduct(test *testing.T) string {
 			scratch := test.TempDir()
 			for _, file := range files {
 				if strings.HasSuffix(file.Name, ".h") {
-					if err := os.WriteFile(filepath.Join(scratch, file.Name), file.Contents, 0600); err != nil {
-						return err
+					if writeError := os.WriteFile(
+						filepath.Join(scratch, file.Name),
+						file.Contents,
+						0600,
+					); writeError != nil {
+						return writeError
 					}
 				}
 			}
-			if err := os.WriteFile(
+			if writeError := os.WriteFile(
 				filepath.Join(scratch, "async.c"),
 				[]byte(strings.ReplaceAll(text, mutant.before, mutant.after)),
 				0600,
-			); err != nil {
-				return err
+			); writeError != nil {
+				return writeError
 			}
 			object := filepath.Join(scratch, "async.o")
 			arguments := append(
@@ -154,27 +158,27 @@ func asyncCountProtocolProduct(test *testing.T) string {
 			)
 			command, release := boundedrun.Command(45*time.Second, compiler, arguments...)
 			command.Dir = scratch
-			output, compileErr := command.CombinedOutput()
+			output, compileError := command.CombinedOutput()
 			release()
-			if compileErr != nil {
-				return fmt.Errorf("mutant must compile: %w\n%s", compileErr, output)
+			if compileError != nil {
+				return fmt.Errorf("mutant must compile: %w\n%s", compileError, output)
 			}
-			archive, err := os.ReadFile(baseline)
-			if err != nil {
-				return err
+			archive, readError := os.ReadFile(baseline)
+			if readError != nil {
+				return readError
 			}
 			library := filepath.Join(scratch, "runtime.a")
-			if err := os.WriteFile(library, archive, 0600); err != nil {
-				return err
+			if writeError := os.WriteFile(library, archive, 0600); writeError != nil {
+				return writeError
 			}
 			staticsCompile(test, native_runtime.ArchiverName(compiler), "r", library, object)
-			if err := BuildWithRuntime(
+			if buildWithRuntimeError := BuildWithRuntime(
 				asyncCountProtocol,
 				filepath.Join(directory, mutant.name),
 				options,
 				library,
-			); err != nil {
-				return err
+			); buildWithRuntimeError != nil {
+				return buildWithRuntimeError
 			}
 		}
 		return nil

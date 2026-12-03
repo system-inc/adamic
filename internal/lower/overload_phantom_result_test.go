@@ -113,10 +113,10 @@ console.log(String(comps("a" as Path, ["x"]).length));
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, probe.source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.Contains(refused.What, probe.what) {
-				test.Fatalf("want %q refused, got %v", probe.what, err)
+			if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(refused.What, probe.what) {
+				test.Fatalf("want %q refused, got %v", probe.what, lowerSourceAsError)
 			}
 		})
 	}
@@ -135,9 +135,9 @@ function tag(node: Node, sure: boolean): Node;
 function tag(node: Node, sure: boolean): Node { return node; }
 console.log(String(tag({ kind: 1 }, true).kind));
 `
-	_, err := lowerSourceAs(test, source, ".a")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".a")
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.Contains(refused.What, "overload 1 of tag result") {
-		test.Fatalf("want overload 1 of tag refused, got %v", err)
+	if !errors.As(lowerSourceAsError, &refused) || !strings.Contains(refused.What, "overload 1 of tag result") {
+		test.Fatalf("want overload 1 of tag refused, got %v", lowerSourceAsError)
 	}
 }

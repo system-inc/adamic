@@ -17,11 +17,14 @@ func nodeBufferModule(symbol *ast.Symbol) string {
 	}
 	for _, declaration := range symbol.Declarations {
 		source := ast.GetSourceFileOfNode(declaration)
-		if source == nil || !strings.Contains(strings.ReplaceAll(source.FileName().AsString(), "\\", "/"), "/@types/node/") {
+		if source == nil ||
+			!strings.Contains(strings.ReplaceAll(source.FileName().AsString(), "\\", "/"), "/@types/node/") {
 			continue
 		}
 		for parent := declaration; parent != nil; parent = parent.Parent {
-			if parent.Kind == ast.KindModuleDeclaration && parent.Name() != nil && parent.Name().Kind == ast.KindStringLiteral {
+			if parent.Kind == ast.KindModuleDeclaration &&
+				parent.Name() != nil &&
+				parent.Name().Kind == ast.KindStringLiteral {
 				switch name := parent.Name().Text(); name {
 				case "node:buffer", "node:crypto":
 					return name
@@ -45,9 +48,10 @@ func (l *lowering) nodeBufferType(proven *checker.Type, name string) bool {
 
 // nodeBufferAccessRefusal checks a member read that isn't called.
 func (l *lowering) nodeBufferAccessRefusal(node *ast.Node) error {
-	if (node.Kind == ast.KindPropertyAccessExpression || node.Kind == ast.KindElementAccessExpression) && !called(node) {
-		if err := l.nodeBufferUnsupportedUse(node); err != nil {
-			return err
+	if (node.Kind == ast.KindPropertyAccessExpression || node.Kind == ast.KindElementAccessExpression) &&
+		!called(node) {
+		if nodeBufferUnsupportedUseError := l.nodeBufferUnsupportedUse(node); nodeBufferUnsupportedUseError != nil {
+			return nodeBufferUnsupportedUseError
 		}
 	}
 	return nil
@@ -82,16 +86,23 @@ func (l *lowering) nodeBufferUnsupportedUse(node *ast.Node) error {
 		receiver := l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(access.Expression))
 		if member.Kind == ast.KindStringLiteral {
 			for _, name := range []string{"Buffer", "Hash"} {
-				if l.nodeBufferType(receiver, name) || (name == "Buffer" && l.nodeBufferSymbol(access.Expression, name)) {
+				if l.nodeBufferType(receiver, name) ||
+					(name == "Buffer" && l.nodeBufferSymbol(access.Expression, name)) {
 					return l.notYet(node, name+"."+member.Text()+" accessed through a string index")
 				}
 			}
 		}
 	}
-	if node.Kind == ast.KindIdentifier || node.Kind == ast.KindPropertyAccessExpression || node.Kind == ast.KindElementAccessExpression {
+	if node.Kind == ast.KindIdentifier ||
+		node.Kind == ast.KindPropertyAccessExpression ||
+		node.Kind == ast.KindElementAccessExpression {
 		symbol := l.symbol(node)
 		if module := nodeBufferModule(symbol); module != "" {
-			if symbol.Name == "Buffer" && node.Parent != nil && node.Parent.Kind == ast.KindPropertyAccessExpression && (node.Parent.Name().Text() == "from" || node.Parent.Name().Text() == "allocUnsafe") && called(node.Parent) {
+			if symbol.Name == "Buffer" &&
+				node.Parent != nil &&
+				node.Parent.Kind == ast.KindPropertyAccessExpression &&
+				(node.Parent.Name().Text() == "from" || node.Parent.Name().Text() == "allocUnsafe") &&
+				called(node.Parent) {
 				return nil
 			}
 			return l.notYet(node, module+"."+symbol.Name+" read as a value")
@@ -116,7 +127,11 @@ func (l *lowering) nodeBufferReadArgument(node *ast.Node) bool {
 	}
 	call := parent.AsCallExpression()
 	callee := ast.SkipParentheses(call.Expression)
-	return len(call.Arguments.Nodes) > 0 && call.Arguments.Nodes[0] == outer && callee.Kind == ast.KindPropertyAccessExpression && callee.Name().Text() == "from" && l.nodeBufferSymbol(callee.AsPropertyAccessExpression().Expression, "Buffer")
+	return len(call.Arguments.Nodes) > 0 &&
+		call.Arguments.Nodes[0] == outer &&
+		callee.Kind == ast.KindPropertyAccessExpression &&
+		callee.Name().Text() == "from" &&
+		l.nodeBufferSymbol(callee.AsPropertyAccessExpression().Expression, "Buffer")
 }
 func (l *lowering) nodeBufferView(from, to *checker.Type) bool {
 	for _, name := range []string{"Buffer", "Hash"} {
@@ -232,7 +247,8 @@ func (l *lowering) libraryNodeBuffer(node *ast.Node) (ir.Expression, bool, error
 			return nil, true, l.notYet(node, "Buffer."+name+" outside from(input, encoding)")
 		}
 		operation = "buffer_from"
-	case l.nodeBufferType(l.checker.GetTypeAtLocation(access.Expression), "Buffer") && (name == "slice" || name == "subarray"):
+	case l.nodeBufferType(l.checker.GetTypeAtLocation(access.Expression), "Buffer") &&
+		(name == "slice" || name == "subarray"):
 		return l.nodeBufferSubarray(node, access.Expression, name)
 	case l.nodeBufferType(l.checker.GetTypeAtLocation(access.Expression), "Buffer") && name == "indexOf":
 		return l.nodeBufferIndexOf(node, access.Expression)
@@ -279,9 +295,9 @@ func (l *lowering) libraryNodeBuffer(node *ast.Node) (ir.Expression, bool, error
 	} else if len(args) > 1 {
 		encodingNode = args[1]
 	}
-	var err error
-	if encoding, err = l.nodeBufferEncoding(encodingNode, 0); err != nil {
-		return nil, true, err
+	var nodeBufferEncodingError error
+	if encoding, nodeBufferEncodingError = l.nodeBufferEncoding(encodingNode, 0); nodeBufferEncodingError != nil {
+		return nil, true, nodeBufferEncodingError
 	}
 	if encoding == nodeBufferAscii && operation != "buffer_string" {
 		writer := "Buffer.from"
@@ -292,9 +308,9 @@ func (l *lowering) libraryNodeBuffer(node *ast.Node) (ir.Expression, bool, error
 	}
 	values := []ir.Expression{}
 	if receiver != nil {
-		value, err := l.expression(receiver)
-		if err != nil {
-			return nil, true, err
+		value, expressionError := l.expression(receiver)
+		if expressionError != nil {
+			return nil, true, expressionError
 		}
 		values = append(values, value)
 	}
@@ -305,9 +321,10 @@ func (l *lowering) libraryNodeBuffer(node *ast.Node) (ir.Expression, bool, error
 				value = ir.NumberConstant{Value: math.Inf(1)}
 			}
 			if len(args) > index {
-				value, err = l.expression(args[index])
-				if err != nil {
-					return nil, true, err
+				var expressionError error
+				value, expressionError = l.expression(args[index])
+				if expressionError != nil {
+					return nil, true, expressionError
 				}
 				if value.Type() != ir.Number {
 					return nil, true, l.notYet(args[index], "a non-number Buffer byte offset")
@@ -317,23 +334,25 @@ func (l *lowering) libraryNodeBuffer(node *ast.Node) (ir.Expression, bool, error
 		}
 	} else {
 		if operation != "hash_digest" {
-			value, err := l.expression(args[0])
-			if err != nil {
-				return nil, true, err
+			value, expressionError := l.expression(args[0])
+			if expressionError != nil {
+				return nil, true, expressionError
 			}
 			if operation == "buffer_from" && value.Type() == ir.Array {
 				if len(args) != 1 {
 					return nil, true, l.notYet(node, "Buffer.from(array) with an encoding")
 				}
-				element, err := l.elementType(args[0])
-				if err != nil {
-					return nil, true, err
+				element, elementTypeError := l.elementType(args[0])
+				if elementTypeError != nil {
+					return nil, true, elementTypeError
 				}
 				if element != ir.Number {
 					return nil, true, l.notYet(node, "Buffer.from with non-number elements")
 				}
 				operation = "buffer_copy"
-			} else if operation == "buffer_from" && value.Type() == ir.Uint8Array && l.nodeBufferType(l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(args[0])), "Buffer") {
+			} else if operation == "buffer_from" &&
+				value.Type() == ir.Uint8Array &&
+				l.nodeBufferType(l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(args[0])), "Buffer") {
 				// Buffer.from(aBuffer) copies its bytes. Only a Buffer: Buffer.from(aUint8Array) isn't in the census.
 				if len(args) != 1 {
 					return nil, true, l.notYet(node, "Buffer.from(buffer) with an encoding")
@@ -373,25 +392,38 @@ func (l *lowering) nodeBufferUnionToString(node, receiver *ast.Node) (ir.Express
 	if len(args) != 1 || args[0].Kind == ast.KindSpreadElement {
 		return nil, true, l.notYet(node, "node:buffer.toString outside the host census")
 	}
-	if err := l.optionalCall(node); err != nil {
-		return nil, true, err
+	if optionalCallError := l.optionalCall(node); optionalCallError != nil {
+		return nil, true, optionalCallError
 	}
-	encoding, err := l.nodeBufferEncoding(args[0], 0)
-	if err != nil {
-		return nil, true, err
+	encoding, nodeBufferEncodingError := l.nodeBufferEncoding(args[0], 0)
+	if nodeBufferEncodingError != nil {
+		return nil, true, nodeBufferEncodingError
 	}
-	union, err := l.expression(receiver)
-	if err != nil {
-		return nil, true, err
+	union, expressionError := l.expression(receiver)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	if union.Type() != ir.Union {
 		return nil, true, l.notYet(node, "Buffer.toString on a string | Buffer receiver not held as a union")
 	}
 	b := l.libraryArrayBuilder([]ir.Expression{union})
 	held := b.read(b.parameters[0])
-	isString := ir.Binary{Operator: ir.Equal, Left: ir.TypeOf{Value: held}, Right: ir.StringConstant{Index: l.constant("string")}}
-	decoded := ir.NodeBufferCall{Function: "buffer_string", Arguments: []ir.Expression{ir.Narrow{Value: held, To: ir.Uint8Array}, ir.NumberConstant{Value: 0}, ir.NumberConstant{Value: math.Inf(1)}}, Encoding: encoding, Returns: ir.String}
-	return b.finish("buffer_union_to_string", ir.Conditional{Condition: isString, WhenTrue: ir.Narrow{Value: held, To: ir.String}, WhenNot: decoded, Of: ir.String}), true, nil
+	isString := ir.Binary{
+		Operator: ir.Equal,
+		Left:     ir.TypeOf{Value: held},
+		Right:    ir.StringConstant{Index: l.constant("string")},
+	}
+	decoded := ir.NodeBufferCall{Function: "buffer_string", Arguments: []ir.Expression{
+		ir.Narrow{Value: held, To: ir.Uint8Array},
+		ir.NumberConstant{Value: 0},
+		ir.NumberConstant{Value: math.Inf(1)},
+	}, Encoding: encoding, Returns: ir.String}
+	return b.finish("buffer_union_to_string", ir.Conditional{
+		Condition: isString,
+		WhenTrue:  ir.Narrow{Value: held, To: ir.String},
+		WhenNot:   decoded,
+		Of:        ir.String,
+	}), true, nil
 }
 
 // nodeBufferAllocUnsafe lowers Buffer.allocUnsafe(size) of one number to a Buffer of that many bytes.
@@ -403,14 +435,18 @@ func (l *lowering) nodeBufferAllocUnsafe(node *ast.Node) (ir.Expression, bool, e
 	if len(args) != 1 || args[0].Kind == ast.KindSpreadElement {
 		return nil, true, l.notYet(node, "Buffer.allocUnsafe outside allocUnsafe(size)")
 	}
-	size, err := l.expression(args[0])
-	if err != nil {
-		return nil, true, err
+	size, expressionError := l.expression(args[0])
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	if size.Type() != ir.Number {
 		return nil, true, l.notYet(node, "Buffer.allocUnsafe of a size that isn't a number")
 	}
-	return ir.NodeBufferCall{Function: "buffer_alloc_unsafe", Arguments: []ir.Expression{size}, Returns: ir.Uint8Array}, true, nil
+	return ir.NodeBufferCall{
+		Function:  "buffer_alloc_unsafe",
+		Arguments: []ir.Expression{size},
+		Returns:   ir.Uint8Array,
+	}, true, nil
 }
 
 // nodeBufferSubarray lowers buffer.slice(start, end) and buffer.subarray(start, end) to a view sharing
@@ -432,18 +468,18 @@ func (l *lowering) nodeBufferSubarray(node, receiver *ast.Node, name string) (ir
 	}
 	// A ?. call meets optional_host_call.go's stop for a host method first (#3625x53); this one is the
 	// guard behind it.
-	if err := l.optionalCall(node); err != nil {
-		return nil, true, err
+	if optionalCallError := l.optionalCall(node); optionalCallError != nil {
+		return nil, true, optionalCallError
 	}
-	array, err := l.expression(receiver)
-	if err != nil {
-		return nil, true, err
+	array, expressionError := l.expression(receiver)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	lowered := []ir.Expression{}
 	for _, argument := range args {
-		value, err := l.expression(argument)
-		if err != nil {
-			return nil, true, err
+		value, expressionError := l.expression(argument)
+		if expressionError != nil {
+			return nil, true, expressionError
 		}
 		value = fit(value, ir.MaybeNumber)
 		if value.Type() != ir.MaybeNumber {
@@ -473,16 +509,16 @@ func (l *lowering) nodeBufferIndexOf(node, receiver *ast.Node) (ir.Expression, b
 	}
 	// A ?. call meets optional_host_call.go's stop for a host method first (#3625x53); this one is the
 	// guard behind it.
-	if err := l.optionalCall(node); err != nil {
-		return nil, true, err
+	if optionalCallError := l.optionalCall(node); optionalCallError != nil {
+		return nil, true, optionalCallError
 	}
-	buffer, err := l.expression(receiver)
-	if err != nil {
-		return nil, true, err
+	buffer, expressionError := l.expression(receiver)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
-	value, err := l.expression(args[0])
-	if err != nil {
-		return nil, true, err
+	value, expressionError := l.expression(args[0])
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	if value.Type() != ir.String && value.Type() != ir.Number {
 		return nil, true, l.notYet(args[0], "a Buffer.indexOf value that isn't a string or a number")
@@ -493,14 +529,17 @@ func (l *lowering) nodeBufferIndexOf(node, receiver *ast.Node) (ir.Expression, b
 	if value.Type() == ir.String {
 		constant, isConstant := value.(ir.StringConstant)
 		if !isConstant || holdsLoneSurrogate(l.result.Strings[constant.Index]) {
-			return nil, true, l.notYet(args[0], "a Buffer.indexOf string other than a literal free of lone surrogates, on which Node aborts,")
+			return nil, true, l.notYet(
+				args[0],
+				"a Buffer.indexOf string other than a literal free of lone surrogates, on which Node aborts,",
+			)
 		}
 	}
 	lowered := []ir.Expression{buffer, value}
 	if len(args) == 2 {
-		offset, err := l.expression(args[1])
-		if err != nil {
-			return nil, true, err
+		offset, expressionError := l.expression(args[1])
+		if expressionError != nil {
+			return nil, true, expressionError
 		}
 		offset = fit(offset, ir.MaybeNumber)
 		if offset.Type() != ir.MaybeNumber {

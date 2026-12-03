@@ -9,10 +9,10 @@ import (
 // firstLinkOneTrap holds a first-link lowering to the one trap its program stops at: every whole-program pass
 // passes over what the trapped unit left in its tables, so the lowering returns no error, Traps is that one
 // row, no row is Suspect, no rewriting pass skipped its work, and no judging pass gave up.
-func firstLinkOneTrap(test *testing.T, program *ir.Program, err error, want ir.Trap) {
+func firstLinkOneTrap(test *testing.T, program *ir.Program, sourceError error, want ir.Trap) {
 	test.Helper()
-	if err != nil {
-		test.Fatal(err)
+	if sourceError != nil {
+		test.Fatal(sourceError)
 	}
 	rows := firstLinkLocalSites(program)
 	if len(rows) != 1 ||
@@ -38,9 +38,14 @@ func firstLinkOneTrap(test *testing.T, program *ir.Program, err error, want ir.T
 // firstLinkStopsPartway is firstLinkOneTrap for a unit that stops partway through lowering, at Math.random, a
 // NotYet that traps the unit after what it holds before the call has lowered and been recorded, since a trap
 // rolls nothing back.
-func firstLinkStopsPartway(test *testing.T, program *ir.Program, err error, unit string) {
+func firstLinkStopsPartway(test *testing.T, program *ir.Program, sourceError error, unit string) {
 	test.Helper()
-	firstLinkOneTrap(test, program, err, ir.Trap{Kind: "NotYet", Reason: "Math.random", Unit: unit, Phase: "Body"})
+	firstLinkOneTrap(
+		test,
+		program,
+		sourceError,
+		ir.Trap{Kind: "NotYet", Reason: "Math.random", Unit: unit, Phase: "Body"},
+	)
 }
 
 // A for-of over a generator's call handed into a nested callee's Iterable parameter is an iterable view
@@ -51,8 +56,8 @@ func firstLinkStopsPartway(test *testing.T, program *ir.Program, err error, unit
 func TestFirstLinkIterableViewInATrappedUnitIsPassedOver(test *testing.T) {
 	test.Parallel()
 	source := "function* numbers(): Generator<number, undefined, undefined> { yield 1; yield 2; }\nfunction host(): number {\nfunction total(items: Iterable<number>): number { let sum = 0; for (const value of items) { sum += value; } return sum; }\nconsole.log(String(total(numbers())));\nreturn Math.random();\n}\nconsole.log(`${host()}`);\n"
-	program, err := lowerFirstLink(test, source, true)
-	firstLinkStopsPartway(test, program, err, "main.a host")
+	program, lowerFirstLinkError := lowerFirstLink(test, source, true)
+	firstLinkStopsPartway(test, program, lowerFirstLinkError, "main.a host")
 }
 
 // A for-of over a generator's call holds the generator in a local of its own, which the loop's block declares,
@@ -63,8 +68,8 @@ func TestFirstLinkIterableViewInATrappedUnitIsPassedOver(test *testing.T) {
 func TestFirstLinkGeneratorLocalInATrappedUnitIsPassedOver(test *testing.T) {
 	test.Parallel()
 	source := "function* numbers(): Generator<number, undefined, undefined> { yield 1; yield 2; }\nfunction second(): number {\nfor (const value of numbers()) { console.log(String(value)); }\nreturn Math.random();\n}\nconsole.log(`${second()}`);\n"
-	program, err := lowerFirstLink(test, source, true)
-	firstLinkStopsPartway(test, program, err, "main.a second")
+	program, lowerFirstLinkError := lowerFirstLink(test, source, true)
+	firstLinkStopsPartway(test, program, lowerFirstLinkError, "main.a second")
 }
 
 // A function constructor the refusal pass refuses, for an ==, is trapped before anything lowers, and its
@@ -79,11 +84,11 @@ func TestFirstLinkFunctionConstructorInATrappedUnitIsPassedOver(test *testing.T)
 		"    this.end = end;\n" +
 		"    this.kind = kind == 7 ? 7 : kind;\n" +
 		"}\n"
-	program, err := lowerFirstLinkTS(test, functionConstructorProgram(constructor, "", ""), true)
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, functionConstructorProgram(constructor, "", ""), true)
 	firstLinkOneTrap(
 		test,
 		program,
-		err,
+		lowerFirstLinkTsError,
 		ir.Trap{Kind: "Refused", Reason: "==", Unit: "main.ts NodeObject", Phase: "Refusal"},
 	)
 }
@@ -96,8 +101,8 @@ func TestFirstLinkFunctionConstructorInATrappedUnitIsPassedOver(test *testing.T)
 func TestFirstLinkTryInATrappedUnitIsPassedOver(test *testing.T) {
 	test.Parallel()
 	source := "function second(count: number): number {\n\ttry {\n\t\tconsole.log('ab'.repeat(count));\n\t} catch (error) {\n\t\tconsole.log('caught');\n\t}\n\treturn Math.random();\n}\nconsole.log(`${second(2)}`);\n"
-	program, err := lowerFirstLinkTS(test, source, true)
-	firstLinkStopsPartway(test, program, err, "main.ts second")
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, source, true)
+	firstLinkStopsPartway(test, program, lowerFirstLinkTsError, "main.ts second")
 }
 
 // A write of an object field through a checked view is recorded for the source-slot certificate as the view
@@ -121,6 +126,6 @@ func TestFirstLinkSourceSlotWriteInATrappedUnitIsPassedOver(test *testing.T) {
 		"\treturn Math.random();\n" +
 		"}\n" +
 		"console.log(`${second()}`);\n"
-	program, err := lowerFirstLinkTS(test, source, true)
-	firstLinkStopsPartway(test, program, err, "main.ts second")
+	program, lowerFirstLinkTsError := lowerFirstLinkTS(test, source, true)
+	firstLinkStopsPartway(test, program, lowerFirstLinkTsError, "main.ts second")
 }

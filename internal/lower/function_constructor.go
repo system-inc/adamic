@@ -83,7 +83,12 @@ func (l *lowering) functionConstructorRoads() *allocatorRoads {
 	if l.functionConstructorScan != nil {
 		return l.functionConstructorScan
 	}
-	roads := &allocatorRoads{constructors: map[*ast.Symbol]*functionConstructor{}, casts: map[*ast.Node]*functionConstructor{}, arrows: map[*ast.Node]*functionConstructor{}, literals: map[*ast.Node]bool{}}
+	roads := &allocatorRoads{
+		constructors: map[*ast.Symbol]*functionConstructor{},
+		casts:        map[*ast.Node]*functionConstructor{},
+		arrows:       map[*ast.Node]*functionConstructor{},
+		literals:     map[*ast.Node]bool{},
+	}
 	l.functionConstructorScan = roads
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
@@ -122,7 +127,8 @@ func (l *lowering) functionConstructorRoads() *allocatorRoads {
 		}
 		whole := true
 		for _, property := range literal.AsObjectLiteralExpression().Properties.Nodes {
-			if property.Kind != ast.KindPropertyAssignment || roads.arrows[property.AsPropertyAssignment().Initializer] == nil {
+			if property.Kind != ast.KindPropertyAssignment ||
+				roads.arrows[property.AsPropertyAssignment().Initializer] == nil {
 				whole = false
 			}
 		}
@@ -141,18 +147,20 @@ func allocatorGetterArrowOf(cast *ast.Node) *ast.Node {
 }
 
 // allocatorGetterShape is the function declaration a cast to any, or to allocatorIntersectionCast's intersection,
-// names when the cast is an allocator getter's whole result, as utilities.ts's `getNodeConstructor: () => Node as any` is, and nil otherwise. The cast is
-// written in .ts, its operand names a function declaration, and it's the expression body of an arrow with no
-// parameters that is a property of an object literal initializing a typed const at a module's top level. The
-// const's type gives that property one call signature with no parameters, returning a type with exactly one
-// construct signature and no call signature, with one construct parameter for each function parameter after this.
+// names when the cast is an allocator getter's whole result, as utilities.ts's `getNodeConstructor: () => Node as any`
+// is, and nil otherwise. The cast is written in .ts, its operand names a function declaration, and it's the expression
+// body of an arrow with no parameters that is a property of an object literal initializing a typed const at a module's
+// top level. The const's type gives that property one call signature with no parameters, returning a type with exactly
+// one construct signature and no call signature, with one construct parameter for each function parameter after this.
 // Admitting a generic construct signature here claims nothing about its type parameters. The synthesized
 // layout comes from the eligible non-generic function's declared types at its this writes, and the object is
 // born as a checked view of the new site's non-generic signature. The getter's type parameters supply no
 // representation.
 func (l *lowering) allocatorGetterShape(cast *ast.Node) *ast.Node {
 	as := cast.AsAsExpression()
-	if as.Type == nil || (as.Type.Kind != ast.KindAnyKeyword && as.Type.Kind != ast.KindIntersectionType) || strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(cast)), ".a") {
+	if as.Type == nil ||
+		(as.Type.Kind != ast.KindAnyKeyword && as.Type.Kind != ast.KindIntersectionType) ||
+		strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(cast)), ".a") {
 		return nil
 	}
 	operand := ast.SkipParentheses(as.Expression)
@@ -160,14 +168,21 @@ func (l *lowering) allocatorGetterShape(cast *ast.Node) *ast.Node {
 		return nil
 	}
 	arrow := allocatorGetterArrowOf(cast)
-	if arrow == nil || arrow.Kind != ast.KindArrowFunction || len(arrow.Parameters()) != 0 || len(arrow.TypeParameters()) != 0 || ast.HasSyntacticModifier(arrow, ast.ModifierFlagsAsync) {
+	if arrow == nil ||
+		arrow.Kind != ast.KindArrowFunction ||
+		len(arrow.Parameters()) != 0 ||
+		len(arrow.TypeParameters()) != 0 ||
+		ast.HasSyntacticModifier(arrow, ast.ModifierFlagsAsync) {
 		return nil
 	}
 	if body := arrow.Body(); body == nil || ast.SkipParentheses(body) != cast {
 		return nil
 	}
 	property := arrow.Parent
-	if property == nil || property.Kind != ast.KindPropertyAssignment || property.AsPropertyAssignment().Initializer != arrow || !ast.IsIdentifier(property.Name()) {
+	if property == nil ||
+		property.Kind != ast.KindPropertyAssignment ||
+		property.AsPropertyAssignment().Initializer != arrow ||
+		!ast.IsIdentifier(property.Name()) {
 		return nil
 	}
 	literal := property.Parent
@@ -175,11 +190,20 @@ func (l *lowering) allocatorGetterShape(cast *ast.Node) *ast.Node {
 		return nil
 	}
 	variable := literal.Parent
-	if variable == nil || variable.Kind != ast.KindVariableDeclaration || variable.AsVariableDeclaration().Initializer != literal || variable.Type() == nil || !ast.IsIdentifier(variable.Name()) {
+	if variable == nil ||
+		variable.Kind != ast.KindVariableDeclaration ||
+		variable.AsVariableDeclaration().Initializer != literal ||
+		variable.Type() == nil ||
+		!ast.IsIdentifier(variable.Name()) {
 		return nil
 	}
 	list := variable.Parent
-	if list == nil || list.Flags&ast.NodeFlagsConst == 0 || list.Parent == nil || list.Parent.Kind != ast.KindVariableStatement || list.Parent.Parent == nil || list.Parent.Parent.Kind != ast.KindSourceFile {
+	if list == nil ||
+		list.Flags&ast.NodeFlagsConst == 0 ||
+		list.Parent == nil ||
+		list.Parent.Kind != ast.KindVariableStatement ||
+		list.Parent.Parent == nil ||
+		list.Parent.Parent.Kind != ast.KindSourceFile {
 		return nil
 	}
 	member := l.checker.GetPropertyOfType(l.checker.GetTypeAtLocation(variable.Name()), property.Name().Text())
@@ -208,7 +232,9 @@ func (l *lowering) allocatorGetterShape(cast *ast.Node) *ast.Node {
 			declaration = candidate
 		}
 	}
-	if declaration == nil || l.closedKindFunctionSymbol(declaration) != symbol || len(constructs[0].Parameters()) != len(declaration.Parameters())-1 {
+	if declaration == nil ||
+		l.closedKindFunctionSymbol(declaration) != symbol ||
+		len(constructs[0].Parameters()) != len(declaration.Parameters())-1 {
 		return nil
 	}
 	if as.Type.Kind == ast.KindIntersectionType && !l.allocatorIntersectionCast(as.Type, symbol, made) {
@@ -261,10 +287,15 @@ func (l *lowering) allocatorIntersectionCast(intersection *ast.Node, symbol *ast
 // read this, and the dispatch maps a new's arguments onto the parameters one to one, by equal arity (Language's
 // f09; tsc's constructors take none).
 func (l *lowering) functionConstructorEligible(declaration *ast.Node, symbol *ast.Symbol) *functionConstructor {
-	if symbol == nil || declaration.Name() == nil || !closedKindDeclaresThis(declaration) || !l.closedKindNewOnlyFunctions()[symbol] {
+	if symbol == nil ||
+		declaration.Name() == nil ||
+		!closedKindDeclaresThis(declaration) ||
+		!l.closedKindNewOnlyFunctions()[symbol] {
 		return nil
 	}
-	if len(declaration.TypeParameters()) != 0 || ast.HasSyntacticModifier(declaration, ast.ModifierFlagsAsync) || generatorDeclaration(declaration) {
+	if len(declaration.TypeParameters()) != 0 ||
+		ast.HasSyntacticModifier(declaration, ast.ModifierFlagsAsync) ||
+		generatorDeclaration(declaration) {
 		return nil
 	}
 	body := declaration.Body()
@@ -274,18 +305,28 @@ func (l *lowering) functionConstructorEligible(declaration *ast.Node, symbol *as
 	parameters := declaration.Parameters()
 	for _, parameter := range parameters[1:] {
 		declared := parameter.AsParameterDeclaration()
-		if !ast.IsIdentifier(parameter.Name()) || declared.Initializer != nil || declared.QuestionToken != nil || declared.DotDotDotToken != nil {
+		if !ast.IsIdentifier(parameter.Name()) ||
+			declared.Initializer != nil ||
+			declared.QuestionToken != nil ||
+			declared.DotDotDotToken != nil {
 			return nil
 		}
 	}
-	if returns := l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(declaration)); returns.Flags()&checker.TypeFlagsVoid == 0 {
+	if returns := l.checker.GetReturnTypeOfSignature(
+		l.checker.GetSignatureFromDeclaration(declaration),
+	); returns.Flags()&checker.TypeFlagsVoid == 0 {
 		return nil
 	}
 	writes, admitted := functionConstructorWrites(body.AsBlock().Statements.Nodes, nil)
 	if !admitted {
 		return nil
 	}
-	return &functionConstructor{declaration: declaration, thisType: l.checker.GetTypeAtLocation(parameters[0].Name()), writes: writes, constructor: -1}
+	return &functionConstructor{
+		declaration: declaration,
+		thisType:    l.checker.GetTypeAtLocation(parameters[0].Name()),
+		writes:      writes,
+		constructor: -1,
+	}
 }
 
 // functionConstructorWrites appends to writes every `this.name` target a function constructor's statements
@@ -298,11 +339,14 @@ func functionConstructorWrites(statements []*ast.Node, writes []*ast.Node) ([]*a
 		switch statement.Kind {
 		case ast.KindExpressionStatement:
 			assignment := ast.SkipParentheses(statement.AsExpressionStatement().Expression)
-			if assignment.Kind != ast.KindBinaryExpression || assignment.AsBinaryExpression().OperatorToken.Kind != ast.KindEqualsToken {
+			if assignment.Kind != ast.KindBinaryExpression ||
+				assignment.AsBinaryExpression().OperatorToken.Kind != ast.KindEqualsToken {
 				return nil, false
 			}
 			target := ast.SkipParentheses(assignment.AsBinaryExpression().Left)
-			if target.Kind != ast.KindPropertyAccessExpression || ast.SkipParentheses(target.AsPropertyAccessExpression().Expression).Kind != ast.KindThisKeyword || !ast.IsIdentifier(target.Name()) {
+			if target.Kind != ast.KindPropertyAccessExpression ||
+				ast.SkipParentheses(target.AsPropertyAccessExpression().Expression).Kind != ast.KindThisKeyword ||
+				!ast.IsIdentifier(target.Name()) {
 				return nil, false
 			}
 			if containsThis(assignment.AsBinaryExpression().Right) {
@@ -404,8 +448,8 @@ func (l *lowering) anyRoadStop() error {
 // identity class. The road lets the value go nowhere but a new's callee, so its identity is never observed, and a
 // fresh object needs no hoisted binding and no readiness check.
 func (l *lowering) functionConstructorIdentity(constructor *functionConstructor) (ir.Expression, error) {
-	if err := l.buildFunctionConstructor(constructor); err != nil {
-		return nil, err
+	if buildFunctionConstructorError := l.buildFunctionConstructor(constructor); buildFunctionConstructorError != nil {
+		return nil, buildFunctionConstructorError
 	}
 	return ir.ObjectLiteral{ProgramRegion: l.programClass(constructor.static), Class: constructor.static}, nil
 }
@@ -422,12 +466,18 @@ func (l *lowering) buildFunctionConstructor(constructor *functionConstructor) er
 	name := declaration.Name().Text()
 	source := l.functionSource(declaration)
 	constructor.static = len(l.result.Classes) + 1
-	l.result.Classes = append(l.result.Classes, ir.Class{Source: source, Name: name + "_static", Constructor: -1, Static: true})
+	l.result.Classes = append(
+		l.result.Classes,
+		ir.Class{Source: source, Name: name + "_static", Constructor: -1, Static: true},
+	)
 	constructor.constructor = len(l.result.Functions)
 	allocate := source
 	allocate.Role = "allocate"
 	allocate.Declaration = append(append([]string{}, source.Declaration...), "allocate")
-	l.result.Functions = append(l.result.Functions, ir.Function{Name: name + "_new", Source: allocate, Returns: ir.Object})
+	l.result.Functions = append(
+		l.result.Functions,
+		ir.Function{Name: name + "_new", Source: allocate, Returns: ir.Object},
+	)
 	constructor.class = len(l.result.Classes) + 1
 	l.classHolder(constructor.class, constructor.thisType)
 	fields := []ir.Field{}
@@ -442,14 +492,20 @@ func (l *lowering) buildFunctionConstructor(constructor *functionConstructor) er
 		if symbol == nil {
 			return l.notYet(target, "a function constructor's write of a field its this doesn't declare")
 		}
-		of, err := l.typeOfSymbol(target, symbol)
-		if err != nil {
-			return err
+		of, typeOfSymbolError := l.typeOfSymbol(target, symbol)
+		if typeOfSymbolError != nil {
+			return typeOfSymbolError
 		}
-		if slotless(of) && (of != ir.MaybeBoolean || len(symbol.Declarations) == 0 || slices.ContainsFunc(symbol.Declarations, func(member *ast.Node) bool {
-			return (member.Kind != ast.KindPropertySignature && member.Kind != ast.KindPropertyDeclaration) || member.PostfixToken() != nil
-		})) {
-			return l.notYet(target, "a function constructor field of type "+l.checker.TypeToString(l.checker.GetTypeOfSymbol(symbol)))
+		if slotless(of) && (of != ir.MaybeBoolean ||
+			len(symbol.Declarations) == 0 ||
+			slices.ContainsFunc(symbol.Declarations, func(member *ast.Node) bool {
+				return (member.Kind != ast.KindPropertySignature && member.Kind != ast.KindPropertyDeclaration) ||
+					member.PostfixToken() != nil
+			})) {
+			return l.notYet(
+				target,
+				"a function constructor field of type "+l.checker.TypeToString(l.checker.GetTypeOfSymbol(symbol)),
+			)
 		}
 		// The packed MaybeBoolean zero value carries the undefined tag until the field is written.
 		value := zeroValue(of)
@@ -458,12 +514,21 @@ func (l *lowering) buildFunctionConstructor(constructor *functionConstructor) er
 		}
 		fields = append(fields, ir.Field{Name: field, Value: value})
 	}
-	l.result.Classes = append(l.result.Classes, ir.Class{Source: source, Name: name, Definition: constructor.class, Constructor: constructor.constructor, Fields: fields})
+	l.result.Classes = append(l.result.Classes, ir.Class{
+		Source:      source,
+		Name:        name,
+		Definition:  constructor.class,
+		Constructor: constructor.constructor,
+		Fields:      fields,
+	})
 
 	// The body is lowered as a class's constructor is: with locals of its own beside the globals, and no class,
 	// instantiation or mapper of whatever was being lowered when the first new needed it.
 	this := len(l.result.Locals)
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: "this", Type: ir.Object, Function: constructor.constructor})
+	l.result.Locals = append(
+		l.result.Locals,
+		ir.Local{Name: "this", Type: ir.Object, Function: constructor.constructor},
+	)
 	outerLocals, outerInstance, outerSubstitution := l.locals, l.instance, l.substitution
 	outerClassType, outerClassNode, outerMapper, outerUnset := l.classType, l.classNode, l.typeMapper, l.unsetUntil
 	l.instance, l.substitution, l.classType, l.classNode, l.typeMapper, l.unsetUntil = nil, nil, nil, nil, nil, 0
@@ -474,14 +539,18 @@ func (l *lowering) buildFunctionConstructor(constructor *functionConstructor) er
 		}
 	}
 	l.noteLocal(this, constructor.thisType, declaration.Name())
-	err := l.lowerFunction(constructor.constructor, declaration, this)
+	lowerFunctionError := l.lowerFunction(constructor.constructor, declaration, this)
 	l.locals, l.instance, l.substitution = outerLocals, outerInstance, outerSubstitution
 	l.classType, l.classNode, l.typeMapper, l.unsetUntil = outerClassType, outerClassNode, outerMapper, outerUnset
-	if err != nil {
-		return err
+	if lowerFunctionError != nil {
+		return lowerFunctionError
 	}
 	function := l.result.Functions[constructor.constructor]
-	function.Body = append([]ir.Statement{ir.Declare{Local: this, Value: ir.ObjectLiteral{ProgramRegion: l.programClass(constructor.class), Fields: fields, Class: constructor.class}}}, function.Body...)
+	function.Body = append([]ir.Statement{ir.Declare{Local: this, Value: ir.ObjectLiteral{
+		ProgramRegion: l.programClass(constructor.class),
+		Fields:        fields,
+		Class:         constructor.class,
+	}}}, function.Body...)
 	function.Body = append(function.Body, ir.Return{Value: ir.Read{Local: this, Of: ir.Object}})
 	function.Returns = ir.Object
 	l.result.Functions[constructor.constructor] = function
@@ -504,14 +573,17 @@ func (l *lowering) functionConstructorCandidates(node *ast.Node, target *checker
 		if len(constructor.declaration.Parameters())-1 != len(signature.Parameters()) {
 			continue
 		}
-		if !l.checker.IsTypeAssignableTo(constructor.thisType, made) && !l.checker.IsTypeAssignableTo(made, constructor.thisType) {
+		if !l.checker.IsTypeAssignableTo(constructor.thisType, made) &&
+			!l.checker.IsTypeAssignableTo(made, constructor.thisType) {
 			continue
 		}
 		if len(signature.TypeParameters()) != 0 {
 			return nil, l.notYet(node, "a new through a generic construct signature a function constructor may answer")
 		}
-		if err := l.buildFunctionConstructor(constructor); err != nil {
-			return nil, err
+		if buildFunctionConstructorError := l.buildFunctionConstructor(
+			constructor,
+		); buildFunctionConstructorError != nil {
+			return nil, buildFunctionConstructorError
 		}
 		candidates = append(candidates, constructor)
 	}
@@ -610,7 +682,10 @@ func (l *lowering) checkFunctionConstructorRoads() error {
 	allocators := map[int]map[string]int{}
 	running(func(node any) bool {
 		declared, isDeclare := node.(ir.Declare)
-		if !isDeclare || declared.Local < 0 || declared.Local >= len(l.result.Locals) || !l.result.Locals[declared.Local].Global {
+		if !isDeclare ||
+			declared.Local < 0 ||
+			declared.Local >= len(l.result.Locals) ||
+			!l.result.Locals[declared.Local].Global {
 			return true
 		}
 		literal, isLiteral := declared.Value.(ir.ObjectLiteral)
@@ -741,14 +816,20 @@ func (l *lowering) checkFunctionConstructorRoads() error {
 		if stop := l.anyRoadStop(); stop != nil {
 			return stop
 		}
-		return l.notYet(l.functionConstructorNews[0].node, "a function constructor's value used other than as a new's constructor")
+		return l.notYet(
+			l.functionConstructorNews[0].node,
+			"a function constructor's value used other than as a new's constructor",
+		)
 	}
 
 	// A cache fill assigns the getter's value and returns that same cache.
 	fills := map[int]int{}
 	fillReads := map[int]int{}
 	for index, function := range l.result.Functions {
-		if function.Name != "class_constructor_cache" || index >= len(graph.running) || !graph.running[index] || len(function.Body) != 2 {
+		if function.Name != "class_constructor_cache" ||
+			index >= len(graph.running) ||
+			!graph.running[index] ||
+			len(function.Body) != 2 {
 			continue
 		}
 		assignment, assigns := function.Body[0].(ir.Assign)
@@ -842,7 +923,12 @@ func (l *lowering) checkFunctionConstructorRoads() error {
 				if unsealed {
 					return l.notYet(record.node, functionConstructorUnsealed)
 				}
-				return l.notYet(record.node, "a new of a function constructor whose constructor value's reach isn't known ("+strings.Join(reaches.Reasons, "; ")+")")
+				return l.notYet(
+					record.node,
+					"a new of a function constructor whose constructor value's reach isn't known ("+
+						strings.Join(reaches.Reasons, "; ")+
+						")",
+				)
 			}
 			// A value no allocation reaches would meet the dispatch's panic, where Node throws a TypeError a program
 			// can catch, so it stops here instead.
@@ -851,7 +937,10 @@ func (l *lowering) checkFunctionConstructorRoads() error {
 			}
 			for _, site := range reaches.Sites {
 				if !candidates[site] {
-					return l.notYet(record.node, "a new whose constructor value may be something other than its function constructors")
+					return l.notYet(
+						record.node,
+						"a new whose constructor value may be something other than its function constructors",
+					)
 				}
 			}
 		}
@@ -895,13 +984,22 @@ func (l *lowering) layFunctionConstructorWindows() error {
 			return isLiteral && literal.Class == constructor.class
 		})
 		if allocation < 0 {
-			return l.notYet(constructor.declaration, "a function constructor whose allocation of this can't be found to lay its fields")
+			return l.notYet(
+				constructor.declaration,
+				"a function constructor whose allocation of this can't be found to lay its fields",
+			)
 		}
 		declared := body[allocation].(ir.Declare)
 		literal := declared.Value.(ir.ObjectLiteral)
-		laid, unwritten := windowLayout(literal.Fields, fresh.ConstructionWindow(l.result, constructor.constructor, &body[allocation]))
+		laid, unwritten := windowLayout(
+			literal.Fields,
+			fresh.ConstructionWindow(l.result, constructor.constructor, &body[allocation]),
+		)
 		if unwritten != "" {
-			return l.notYet(constructor.declaration, "a function constructor whose object may be seen before it writes "+unwritten)
+			return l.notYet(
+				constructor.declaration,
+				"a function constructor whose object may be seen before it writes "+unwritten,
+			)
 		}
 		literal.Fields = laid
 		declared.Value = literal

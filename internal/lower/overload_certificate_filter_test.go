@@ -114,9 +114,9 @@ const kept = filter(numbers, (n: number): boolean => {
 });
 console.log(kept.join(","));
 `
-	program, err := lowerSourceAs(test, source, ".ts")
-	if err != nil {
-		test.Fatal(err)
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 	if code, stdout, stderr := brandedNative(
 		test,
@@ -190,14 +190,14 @@ func TestOverloadCertificateFilterPredicateOverloadsStayRefused(test *testing.T)
 			test.Parallel()
 			source := overloadCertificateFilter + probe.use
 			line := strings.Count(source[:strings.Index(source, "= filter(")], "\n") + 1
-			_, err := lowerSourceAs(test, source, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 			var refused *Refused
 			words := fmt.Sprintf("overload %d of filter result", probe.ordinal)
-			if !errors.As(err, &refused) ||
+			if !errors.As(lowerSourceAsError, &refused) ||
 				!strings.Contains(refused.What, words) ||
 				!strings.Contains(refused.What, "cannot be served by implementation result") ||
 				!strings.Contains(refused.Where, fmt.Sprintf("main.ts:%d:", line)) {
-				test.Fatalf("want %q refused at the call on line %d, got %v", words, line, err)
+				test.Fatalf("want %q refused at the call on line %d, got %v", words, line, lowerSourceAsError)
 			}
 		})
 	}

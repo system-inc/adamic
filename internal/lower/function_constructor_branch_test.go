@@ -62,8 +62,8 @@ func TestFunctionConstructorOnePathSkippedStopsAtTheRead(test *testing.T) {
 	}
 	program := lowerAgreementEntry(test, path)
 	generated := filepath.Join(test.TempDir(), "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	backend := runAgreementNode(test, generated)
 	if backend.code != 70 ||
@@ -171,9 +171,9 @@ func TestFunctionConstructorBranchRoadsStop(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, functionConstructorProgram(probe.constructor, "", ""), ".ts")
-			if err == nil || !strings.Contains(err.Error(), refused) {
-				test.Fatalf("want a stop holding %q, got %v", refused, err)
+			_, lowerSourceAsError := lowerSourceAs(test, functionConstructorProgram(probe.constructor, "", ""), ".ts")
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), refused) {
+				test.Fatalf("want a stop holding %q, got %v", refused, lowerSourceAsError)
 			}
 		})
 	}
@@ -201,17 +201,17 @@ func TestFunctionConstructorRegionAbsentField(test *testing.T) {
 		}
 	}
 	binary := filepath.Join(test.TempDir(), "native")
-	if err := native.Build(code, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		test.Fatal(err)
+	if buildError := native.Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	command := exec.Command(binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
 	var out, errs bytes.Buffer
 	command.Stdout, command.Stderr = &out, &errs
-	if err := command.Run(); err != nil {
+	if runError := command.Run(); runError != nil {
 		var exit *exec.ExitError
-		if !errors.As(err, &exit) {
-			test.Fatal(err)
+		if !errors.As(runError, &exit) {
+			test.Fatal(runError)
 		}
 	}
 	const want = "7 -1\n9\n2\nkind,pos\n"

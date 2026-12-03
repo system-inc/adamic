@@ -111,26 +111,26 @@ func TestDispatchCastKeepsTodaysStops(test *testing.T) {
 	} {
 		test.Run(probe.file, func(test *testing.T) {
 			test.Parallel()
-			absolute, err := filepath.Abs(
+			absolute, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/dispatch_cast", probe.file),
 			)
-			if err != nil {
-				test.Fatal(err)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			_, err = lowered(test, absolute)
+			_, loweredError := lowered(test, absolute)
 			where, what := "", ""
 			var notYet *lower.NotYet
 			var refused *lower.Refused
 			switch {
-			case !probe.refused && errors.As(err, &notYet):
+			case !probe.refused && errors.As(loweredError, &notYet):
 				where, what = notYet.Where, notYet.What
-			case probe.refused && errors.As(err, &refused):
+			case probe.refused && errors.As(loweredError, &refused):
 				where, what = refused.Where, refused.What
 			}
 			if !strings.Contains(what, probe.words) || !strings.Contains(where, probe.location) {
-				test.Fatalf("want located stop %q at %s: %v", probe.words, probe.location, err)
+				test.Fatalf("want located stop %q at %s: %v", probe.words, probe.location, loweredError)
 			}
-			test.Logf("%v", err)
+			test.Logf("%v", loweredError)
 		})
 	}
 }

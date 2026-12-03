@@ -35,13 +35,13 @@ func TestTsSysSelfReadingLiteralLowers(test *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			loaded, err := load.Load([]string{"../oracle/testdata/tssys_presence/main" + extension})
-			if err != nil {
-				test.Fatalf("Load: %v", err)
+			loaded, loadError := load.Load([]string{"../oracle/testdata/tssys_presence/main" + extension})
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
-			program, err := Lower(context.Background(), loaded)
-			if err != nil {
-				test.Fatalf("want tsc's shape to lower, every presence test admitted, got %v", err)
+			program, lowerError := Lower(context.Background(), loaded)
+			if lowerError != nil {
+				test.Fatalf("want tsc's shape to lower, every presence test admitted, got %v", lowerError)
 			}
 			for _, member := range tsSysPresenceMembers {
 				if optionalPresenceSlotReads(program, member) == 0 {
@@ -68,13 +68,13 @@ func TestTsSysPresenceLowers(test *testing.T) {
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
 			test.Parallel()
-			loaded, err := load.Load([]string{"../oracle/testdata/tssys_presence_twin/main" + extension})
-			if err != nil {
-				test.Fatalf("Load: %v", err)
+			loaded, loadError := load.Load([]string{"../oracle/testdata/tssys_presence_twin/main" + extension})
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
-			program, err := Lower(context.Background(), loaded)
-			if err != nil {
-				test.Fatalf("want it to lower, every presence test admitted, got %v", err)
+			program, lowerError := Lower(context.Background(), loaded)
+			if lowerError != nil {
+				test.Fatalf("want it to lower, every presence test admitted, got %v", lowerError)
 			}
 			for _, member := range tsSysPresenceMembers {
 				reads := optionalPresenceSlotReads(program, member)

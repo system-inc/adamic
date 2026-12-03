@@ -38,13 +38,13 @@ func TestToPrimitiveStopsOnlyWhereReached(test *testing.T) {
 	}
 	test.Run("toString getter", func(test *testing.T) {
 		test.Parallel()
-		program, err := lowerSourceAs(
+		program, lowerSourceAsError := lowerSourceAs(
 			test,
 			"class Late { get toString(): () => string { return (): string => 'g'; } }\nconst v: unknown = new Late();\nconsole.log(String(v));\n",
 			".ts",
 		)
-		if err != nil {
-			test.Fatalf("want it lowered to its run-time stop, got %v", err)
+		if lowerSourceAsError != nil {
+			test.Fatalf("want it lowered to its run-time stop, got %v", lowerSourceAsError)
 		}
 		brandedStopsProgram(
 			test,

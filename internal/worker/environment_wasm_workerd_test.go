@@ -19,9 +19,9 @@ import (
 func workerdEnvironmentWasmProduct(test *testing.T, build bool) string {
 	test.Helper()
 	requireWasm(test)
-	inputs, err := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
-	if err != nil {
-		test.Fatal(err)
+	inputs, goBuildInInputsError := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
+	if goBuildInInputsError != nil {
+		test.Fatal(goBuildInInputsError)
 	}
 	inputs.Files = slices.Clone(inputs.Files)
 	inputs.Flags = slices.Clone(inputs.Flags)
@@ -34,9 +34,11 @@ func workerdEnvironmentWasmProduct(test *testing.T, build bool) string {
 		"workers/environment-wasm/twin/worker.ts",
 	)
 	inputs.Toolchain = append(inputs.Toolchain, buildcache.Tool("node", "--version"))
-	request, err := native_runtime.RuntimeRequestFor(native_runtime.Options{Release: true, Target: "wasm32-wasi"})
-	if err != nil {
-		test.Fatal(err)
+	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(
+		native_runtime.Options{Release: true, Target: "wasm32-wasi"},
+	)
+	if runtimeRequestForError != nil {
+		test.Fatal(runtimeRequestForError)
 	}
 	inputs.Flags = append(inputs.Flags, request.Portable...)
 	inputs.Flags = append(inputs.Flags, "selected compute")
@@ -49,9 +51,9 @@ func workerdEnvironmentWasmProduct(test *testing.T, build bool) string {
 		return findWorkerProduct(test, inputs)
 	}
 	compiler := workerCompilerProduct(test, nil, false)
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return buildcache.Product(test, inputs, func(directory string) error {
 		command := exec.CommandContext(
@@ -65,12 +67,12 @@ func workerdEnvironmentWasmProduct(test *testing.T, build bool) string {
 			"compute",
 		)
 		command.Dir = root
-		if report, err := command.CombinedOutput(); err != nil {
-			return fmt.Errorf("environment/Wasm Worker build: %w\n%s", err, report)
+		if report, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+			return fmt.Errorf("environment/Wasm Worker build: %w\n%s", combinedOutputError, report)
 		}
 		twin := filepath.Join(directory, "twin")
-		if err := os.Mkdir(twin, 0755); err != nil {
-			return err
+		if createDirectoryError := os.Mkdir(twin, 0755); createDirectoryError != nil {
+			return createDirectoryError
 		}
 		command = exec.CommandContext(
 			test.Context(),
@@ -81,9 +83,9 @@ func workerdEnvironmentWasmProduct(test *testing.T, build bool) string {
 			`import {readFileSync} from 'node:fs'; import {stripTypeScriptTypes} from 'node:module'; process.stdout.write(stripTypeScriptTypes(readFileSync(process.argv[1],'utf8')));`,
 			filepath.Join(root, "workers/environment-wasm/twin/worker.ts"),
 		)
-		source, err := command.Output()
-		if err != nil {
-			return err
+		source, outputError := command.Output()
+		if outputError != nil {
+			return outputError
 		}
 		return os.WriteFile(filepath.Join(twin, "worker.mjs"), source, 0644)
 	})
@@ -97,19 +99,19 @@ func TestWorkerdEnvironmentWasmPairing(test *testing.T) {
 	test.Parallel()
 	requireWorkerd(test)
 	product := workerdEnvironmentWasmProduct(test, false)
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	for _, kind := range []string{"worker", "twin"} {
-		server, err := startWorkerdWithBindings(
+		server, startWorkerdWithBindingsError := startWorkerdWithBindings(
 			test,
 			filepath.Join(product, kind),
 			"127.0.0.1:0",
 			`(name="PREFIX",text="zone"),(name="EXTRA",text="SECRET_UNDECLARED_f391")`,
 		)
-		if err != nil {
-			test.Fatal(err)
+		if startWorkerdWithBindingsError != nil {
+			test.Fatal(startWorkerdWithBindingsError)
 		}
 		command := exec.CommandContext(
 			test.Context(),
@@ -121,8 +123,8 @@ func TestWorkerdEnvironmentWasmPairing(test *testing.T) {
 			"--compare",
 			filepath.Join(root, "workers/environment-wasm/corpus/responses.jsonl"),
 		)
-		if report, err := command.CombinedOutput(); err != nil {
-			test.Fatalf("environment/Wasm %s corpus: %v\n%s", kind, err, report)
+		if report, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+			test.Fatalf("environment/Wasm %s corpus: %v\n%s", kind, combinedOutputError, report)
 		}
 	}
 }
@@ -132,27 +134,32 @@ func TestWorkerdEnvironmentWasmMissingBinding(test *testing.T) {
 	product := workerdEnvironmentWasmProduct(test, false)
 	const message = `environment binding "PREFIX" is missing or not a string`
 	for _, kind := range []string{"worker", "twin"} {
-		server, err := startWorkerdWithBindings(
+		server, startWorkerdWithBindingsError := startWorkerdWithBindings(
 			test,
 			filepath.Join(product, kind),
 			"127.0.0.1:0",
 			`(name="EXTRA",text="SECRET_UNDECLARED_f391")`,
 		)
-		if err != nil {
-			test.Fatal(err)
+		if startWorkerdWithBindingsError != nil {
+			test.Fatal(startWorkerdWithBindingsError)
 		}
-		request, err := http.NewRequestWithContext(test.Context(), "GET", "http://"+server.address+"/two", nil)
-		if err != nil {
-			test.Fatal(err)
+		request, newRequestWithContextError := http.NewRequestWithContext(
+			test.Context(),
+			"GET",
+			"http://"+server.address+"/two",
+			nil,
+		)
+		if newRequestWithContextError != nil {
+			test.Fatal(newRequestWithContextError)
 		}
-		response, err := http.DefaultClient.Do(request)
-		if err != nil {
-			test.Fatal(err)
+		response, requestError := http.DefaultClient.Do(request)
+		if requestError != nil {
+			test.Fatal(requestError)
 		}
-		body, err := io.ReadAll(response.Body)
+		body, readError := io.ReadAll(response.Body)
 		response.Body.Close()
-		if err != nil {
-			test.Fatal(err)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if response.StatusCode != 500 || string(body) != "internal error" {
 			test.Fatalf("environment/Wasm missing binding: status %d body %q", response.StatusCode, body)
@@ -160,9 +167,9 @@ func TestWorkerdEnvironmentWasmMissingBinding(test *testing.T) {
 		var log []byte
 		deadline := time.Now().Add(time.Second)
 		for {
-			log, err = os.ReadFile(server.logPath)
-			if err != nil {
-				test.Fatal(err)
+			log, readError = os.ReadFile(server.logPath)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			if strings.Contains(string(log), message) || time.Now().After(deadline) {
 				break

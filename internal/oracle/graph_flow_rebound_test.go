@@ -43,12 +43,12 @@ for (let i = 0; i < 4 && at !== undefined; i++) {
 console.log(names + String(cells.length));
 `
 			path := filepath.Join(test.TempDir(), "main.a")
-			if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-				test.Fatal(err)
+			if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+				test.Fatal(writeError)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			if len(program.GraphTypes) == 0 {
 				test.Fatal("no graph types selected, so the loop measures nothing of graph regions")
@@ -65,8 +65,12 @@ console.log(names + String(cells.length));
 				)
 			}
 			counted := filepath.Join(test.TempDir(), "counted")
-			if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-				test.Fatal(err)
+			if buildError := native.Build(
+				native.C(program),
+				counted,
+				native_runtime.Options{Count: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
 			ran := execute(test, counted)
 			if report := leakcheck.Unbalanced(

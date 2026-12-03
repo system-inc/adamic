@@ -44,14 +44,14 @@ func TestCaptureSignalsTheGroupOnlyBeforeTheReap(test *testing.T) {
 	defer cancel()
 	var watch reapWatch
 	var stdout strings.Builder
-	if err := captureTo(
+	if captureToError := captureTo(
 		ctx,
 		child("descendant"),
 		&stdout,
 		nil,
 		watch.signal,
-	); err != nil || !strings.HasPrefix(stdout.String(), "parent ") {
-		test.Fatalf("err %v, stdout %q", err, stdout.String())
+	); captureToError != nil || !strings.HasPrefix(stdout.String(), "parent ") {
+		test.Fatalf("err %v, stdout %q", captureToError, stdout.String())
 	}
 	if kills := watch.kills(); len(kills) != 1 || kills[0] {
 		test.Fatalf("signals, true where after the reap: %v, want one before it", kills)
@@ -65,10 +65,10 @@ func TestCaptureCancelSignalsTheGroupOnlyBeforeTheReap(test *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	var watch reapWatch
-	err := captureTo(ctx, child("silent"), nil, nil, watch.signal)
+	captureToError := captureTo(ctx, child("silent"), nil, nil, watch.signal)
 	var exit *exec.ExitError
-	if !errors.As(err, &exit) {
-		test.Fatalf("a silent leader at ctx's end: err %v, want its kill's exit", err)
+	if !errors.As(captureToError, &exit) {
+		test.Fatalf("a silent leader at ctx's end: err %v, want its kill's exit", captureToError)
 	}
 	// ctx's kill while the leader runs, then the kill of what it left.
 	if kills := watch.kills(); len(kills) != 2 || kills[0] || kills[1] {

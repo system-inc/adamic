@@ -32,11 +32,13 @@ const values: readonly (Node | Counted)[] = view._children;
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			_, err := lowerSourceAs(test, prelude+row.loop, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, prelude+row.loop, ".ts")
 			want := "a checked view's array read through for-of (not checked yet)"
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || notYet.What != want || !strings.HasSuffix(notYet.Where, "main.ts:9:1") {
-				test.Fatalf("got %v, want %q at main.ts:9:1", err, want)
+			if !errors.As(lowerSourceAsError, &notYet) ||
+				notYet.What != want ||
+				!strings.HasSuffix(notYet.Where, "main.ts:9:1") {
+				test.Fatalf("got %v, want %q at main.ts:9:1", lowerSourceAsError, want)
 			}
 		})
 	}

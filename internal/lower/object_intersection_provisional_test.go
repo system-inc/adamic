@@ -121,14 +121,16 @@ func TestObjectIntersectionWrappedTakesLinearSteps(test *testing.T) {
 // A program reading tsc's nine-armed shape lowers in time (#abmdp8b).
 func TestObjectIntersectionWrappedLowersInTime(test *testing.T) {
 	test.Parallel()
-	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", objectIntersectionWrappedProgram(9))})
-	if err != nil {
-		test.Fatalf("Load: %v", err)
+	program, loadError := load.Load(
+		[]string{writeAgreementSource(test, "main.ts", objectIntersectionWrappedProgram(9))},
+	)
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	done := make(chan error, 1)
 	go func() {
-		_, err := Lower(context.Background(), program)
-		done <- err
+		_, lowerError := Lower(context.Background(), program)
+		done <- lowerError
 	}()
 	select {
 	case err := <-done:
@@ -258,9 +260,9 @@ func TestObjectIntersectionKeepsTheReferenceWalksAnswers(test *testing.T) {
 		test.Run(row.name, func(test *testing.T) {
 			before := comparison.compared.Load()
 			path := writeAgreementSource(test, "main.ts", row.source)
-			loaded, err := load.Load([]string{path})
-			if err != nil {
-				test.Fatalf("Load: %v", err)
+			loaded, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
 			comparison.lower(test, path, loaded)
 			if comparison.compared.Load() == before {
@@ -268,9 +270,9 @@ func TestObjectIntersectionKeepsTheReferenceWalksAnswers(test *testing.T) {
 			}
 		})
 	}
-	names, err := viewWalkPrograms()
-	if err != nil {
-		test.Fatal(err)
+	names, viewWalkProgramsError := viewWalkPrograms()
+	if viewWalkProgramsError != nil {
+		test.Fatal(viewWalkProgramsError)
 	}
 	var programs []string
 	for _, name := range names {
@@ -278,9 +280,9 @@ func TestObjectIntersectionKeepsTheReferenceWalksAnswers(test *testing.T) {
 			continue
 		}
 		// Reads: internal/oracle/testdata/*
-		source, err := os.ReadFile(filepath.Join("../oracle/testdata", filepath.FromSlash(name)))
-		if err != nil {
-			test.Fatal(err)
+		source, readError := os.ReadFile(filepath.Join("../oracle/testdata", filepath.FromSlash(name)))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if objectIntersectionProgramShape.Match(source) {
 			programs = append(programs, name)
@@ -292,8 +294,8 @@ func TestObjectIntersectionKeepsTheReferenceWalksAnswers(test *testing.T) {
 			test.Run(name, func(test *testing.T) {
 				test.Parallel()
 				path := filepath.Join("../oracle/testdata", filepath.FromSlash(name))
-				loaded, err := load.Load([]string{path})
-				if err != nil {
+				loaded, loadError := load.Load([]string{path})
+				if loadError != nil {
 					return // A program that doesn't load asks nothing.
 				}
 				comparison.lower(test, path, loaded)

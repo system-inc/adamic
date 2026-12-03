@@ -32,13 +32,13 @@ func TestRegExpStructuralMethods(test *testing.T) {
 	for _, fixture := range regexpStructuralFixtures {
 		test.Run(fixture.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, fixture.path))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, fixture.path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(test, path)
-			if err != nil {
-				test.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			truth := onNode(test, path)
 			want := run{stdout: []byte(fixture.stdout)}
@@ -71,13 +71,15 @@ func TestRegExpStructuralMethods(test *testing.T) {
 
 func TestRegExpStructuralInKeepsHostStop(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/regexp_structural/in.a"))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/regexp_structural/in.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(test, path)
-	if err != nil {
-		test.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	truth := onNode(test, path)
 	if difference := disagreement(run{stdout: []byte("true\nfalse\n")}, truth); difference != "" {
@@ -100,15 +102,15 @@ func TestRegExpStructuralInKeepsHostStop(test *testing.T) {
 
 func TestRegExpStructuralRequiredDetachIsRefused(test *testing.T) {
 	test.Parallel()
-	path, err := filepath.Abs(
+	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/regexp_structural/required_detached.a"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	_, err = lowered(test, path)
+	_, loweredError := lowered(test, path)
 	want := ":3:11: Adamic 0.1 refuses a method read as a value (test would lose its object, and this with it); call it in an arrow that keeps the object: (text) => t.test(text) (unbound-method)"
-	if err == nil || !strings.HasSuffix(err.Error(), want) {
-		test.Fatalf("want %q, got %v", want, err)
+	if loweredError == nil || !strings.HasSuffix(loweredError.Error(), want) {
+		test.Fatalf("want %q, got %v", want, loweredError)
 	}
 }

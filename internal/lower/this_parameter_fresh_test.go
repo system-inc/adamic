@@ -62,8 +62,8 @@ console.log(String(seen.tag));
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(fixture.name+extension, func(test *testing.T) {
 				test.Parallel()
-				if _, err := lowerSourceAs(test, fixture.source, extension); err != nil {
-					test.Fatal(err)
+				if _, lowerSourceAsError := lowerSourceAs(test, fixture.source, extension); lowerSourceAsError != nil {
+					test.Fatal(lowerSourceAsError)
 				}
 			})
 		}
@@ -139,8 +139,8 @@ console.log(String(seen.tag));
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(fixture.name+extension, func(test *testing.T) {
 				test.Parallel()
-				if _, err := lowerSourceAs(test, fixture.source, extension); err != nil {
-					test.Fatal(err)
+				if _, lowerSourceAsError := lowerSourceAs(test, fixture.source, extension); lowerSourceAsError != nil {
+					test.Fatal(lowerSourceAsError)
 				}
 			})
 		}
@@ -231,7 +231,7 @@ seen.tag = undefined;
 const held = stash[0];
 if (held !== undefined) console.log(String(held.tag.length));
 `
-	if _, err := lowerSourceAs(test, source, ".ts"); err != nil {
-		test.Fatal(err)
+	if _, lowerSourceAsError := lowerSourceAs(test, source, ".ts"); lowerSourceAsError != nil {
+		test.Fatal(lowerSourceAsError)
 	}
 }

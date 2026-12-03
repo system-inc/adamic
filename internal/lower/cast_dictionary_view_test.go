@@ -155,17 +155,17 @@ func TestDictionaryViewCasts(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			program, err := lowerSourceAs(test, dictionaryViewDeclarations+probe.source, ".ts")
+			program, lowerSourceAsError := lowerSourceAs(test, dictionaryViewDeclarations+probe.source, ".ts")
 			if probe.stop != "" {
 				var notYet *NotYet
-				if !errors.As(err, &notYet) ||
-					!strings.Contains(err.Error(), "stage 0 can't lower "+probe.stop+" yet") {
-					test.Fatalf("want the NotYet %q at the cast, got %v", probe.stop, err)
+				if !errors.As(lowerSourceAsError, &notYet) ||
+					!strings.Contains(lowerSourceAsError.Error(), "stage 0 can't lower "+probe.stop+" yet") {
+					test.Fatalf("want the NotYet %q at the cast, got %v", probe.stop, lowerSourceAsError)
 				}
 				return
 			}
-			if err != nil {
-				test.Fatalf("want the view admitted, got %v", err)
+			if lowerSourceAsError != nil {
+				test.Fatalf("want the view admitted, got %v", lowerSourceAsError)
 			}
 			found := false
 			for _, function := range program.Functions {
@@ -199,7 +199,7 @@ func TestDictionaryViewCasts(test *testing.T) {
 // index signature makes the cast an upcast tsc takes: an interface would be TS2352 before any rule is reached.
 func TestDictionaryViewKeepsAFixedSourceStopped(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(
+	_, lowerSourceAsError := lowerSourceAs(
 		test,
 		dictionaryViewDeclarations+
 			"type Package = { readonly name: string }; function f(x: Package): MapLike<unknown> { return x as MapLike<unknown>; }",
@@ -207,22 +207,22 @@ func TestDictionaryViewKeepsAFixedSourceStopped(test *testing.T) {
 	)
 	var notYet *NotYet
 	var refused *Refused
-	if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-		test.Fatalf("want the fixed source stopped, NotYet or Refused, got %v", err)
+	if !errors.As(lowerSourceAsError, &notYet) && !errors.As(lowerSourceAsError, &refused) {
+		test.Fatalf("want the fixed source stopped, NotYet or Refused, got %v", lowerSourceAsError)
 	}
 }
 
 // .a keeps main's refusal for the view's own cast, as item 8 refuses every checked downcast there.
 func TestDictionaryViewRefusedInAdamic(test *testing.T) {
 	test.Parallel()
-	_, err := lowerSourceAs(
+	_, lowerSourceAsError := lowerSourceAs(
 		test,
 		dictionaryViewDeclarations+"function f(x: object): MapLike<unknown> { return x as MapLike<unknown>; }",
 		".a",
 	)
 	var refused *Refused
-	if !errors.As(err, &refused) ||
-		!strings.Contains(err.Error(), "Adamic 0.1 refuses a cast the runtime can't check; ") {
-		test.Fatalf(".a: want main's refusal word for word, got %v", err)
+	if !errors.As(lowerSourceAsError, &refused) ||
+		!strings.Contains(lowerSourceAsError.Error(), "Adamic 0.1 refuses a cast the runtime can't check; ") {
+		test.Fatalf(".a: want main's refusal word for word, got %v", lowerSourceAsError)
 	}
 }

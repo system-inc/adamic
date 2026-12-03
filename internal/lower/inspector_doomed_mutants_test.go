@@ -120,13 +120,13 @@ func inspectorDoomedCaught(test *testing.T, mode, pin string, lines ...string) {
 	binary := inspectorDoomedMutant(test, mode)
 	ctx, cancel := context.WithTimeout(test.Context(), 60*time.Second)
 	defer cancel()
-	stdout, stderr, err := childguard.Capture(
+	stdout, stderr, captureError := childguard.Capture(
 		ctx,
 		exec.CommandContext(ctx, binary, "-test.run", "^"+pin+"$", "-test.count=1", "-test.v"),
 	)
 	var exited *exec.ExitError
-	if !errors.As(err, &exited) || exited.ExitCode() != 1 {
-		test.Fatalf("%s mutant: err=%v stdout=%s stderr=%s", mode, err, stdout, stderr)
+	if !errors.As(captureError, &exited) || exited.ExitCode() != 1 {
+		test.Fatalf("%s mutant: err=%v stdout=%s stderr=%s", mode, captureError, stdout, stderr)
 	}
 	for _, line := range lines {
 		if !strings.Contains(string(stdout), line) {

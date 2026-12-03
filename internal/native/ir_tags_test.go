@@ -12,9 +12,9 @@ import (
 
 func TestIRTypeTags(test *testing.T) {
 	test.Parallel()
-	contents, err := native_runtime.Sources.ReadFile("c/adamic.h")
-	if err != nil {
-		test.Fatal(err)
+	contents, readFileError := native_runtime.Sources.ReadFile("c/adamic.h")
+	if readFileError != nil {
+		test.Fatal(readFileError)
 	}
 	body := regexp.MustCompile(`(?s)enum adamic_ir_type\s*\{([^}]+)\};`).FindStringSubmatch(string(contents))
 	if body == nil {
