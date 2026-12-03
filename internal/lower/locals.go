@@ -100,6 +100,7 @@ func (lowering *lowering) variables(list *ast.Node) ([]ir.Statement, error) {
 		}
 
 		var value ir.Expression
+		var expressionError error
 		if initializer := declaration.AsVariableDeclaration().Initializer; initializer != nil {
 			if lowering.initializing == nil {
 				lowering.initializing = map[int]*ast.Node{}
@@ -109,11 +110,11 @@ func (lowering *lowering) variables(list *ast.Node) ([]ir.Statement, error) {
 			if lowering.detachedOwnDeclaration(declaration) && lowering.detachedOwnMethod(initializer) {
 				value = ir.BooleanConstant{Value: true}
 			} else {
-				value, err = lowering.expression(initializer)
+				value, expressionError = lowering.expression(initializer)
 			}
 			delete(lowering.initializing, local)
-			if err != nil {
-				return nil, err
+			if expressionError != nil {
+				return nil, expressionError
 			}
 			if ready := lowering.result.Locals[local].Ready; ready != 0 && readyBefore == 0 {
 				// The initializer captured its own variable (touch): its storage and readiness cell exist
