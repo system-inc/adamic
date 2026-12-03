@@ -115,7 +115,7 @@ func TestArrayArmCastStaysNotYet(test *testing.T) {
 			"interface TextRange { pos: number; end: number } interface NodeArray<T> extends ReadonlyArray<T>, TextRange { readonly hasTrailingComma?: boolean } function f(x: TextRange | readonly string[]): readonly string[] { return x as readonly string[]; }",
 			true,
 		},
-		{"tuple", p + "function f(x: P | readonly [string, string]): P { return x as P; }", true},
+		{"tuple", interfaceP + "function f(x: P | readonly [string, string]): P { return x as P; }", true},
 		{
 			"null",
 			interfaceP + "function f(x: P | readonly string[] | null): readonly string[] { return x as readonly string[]; }",

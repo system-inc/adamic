@@ -149,9 +149,9 @@ func buildTSGo(source, output, archive string, options native_runtime.Options, o
 			return native_runtime.Timed(
 				&compiling,
 				func() (combinedOutputError error) {
-				combined, combinedOutputError = compile.CombinedOutput()
-				return combinedOutputError
-			},
+					combined, combinedOutputError = compile.CombinedOutput()
+					return combinedOutputError
+				},
 			)
 		}); holdError != nil {
 			return fmt.Errorf("native: clang with checker archive failed: %w\n%s", holdError, combined)

@@ -1223,6 +1223,7 @@ func (lowering *lowering) useOfThis(node *ast.Node) error {
 //
 // Unsafe: the checker go.mod pins declares isTypeIdenticalTo(source *Type, target *Type) bool, the signature this
 // repeats, and answers through its own identity relation, so a call here is one the checker makes of itself.
+//
 //go:linkname identicalTypes github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isTypeIdenticalTo
 func identicalTypes(checker *checker.Checker, source, target *checker.Type) bool
 
@@ -1234,6 +1235,7 @@ func identicalTypes(checker *checker.Checker, source, target *checker.Type) bool
 //
 // Unsafe: the checker go.mod pins declares isGenericObjectType(t *Type) bool, the signature this repeats, and answers
 // from the generic flags it computes and caches on t, as it does for its own calls.
+//
 //go:linkname allocationGeneric github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isGenericObjectType
 func allocationGeneric(checker *checker.Checker, proven *checker.Type) bool
 

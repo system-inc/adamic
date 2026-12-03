@@ -59,8 +59,8 @@ type generator struct {
 }
 type nativeType struct {
 	tag, adamic, cType, header string
-	reference              *definition
-	nullable               bool
+	reference                  *definition
+	nullable                   bool
 	// A block's parameters, what Apple hands the closure; their types are imports too.
 	members []nativeType
 	// hidden is a target whose action argument carries it: the two are one closure.

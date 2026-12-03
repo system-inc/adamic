@@ -206,6 +206,7 @@ func (stream *astStream) readLocation() (location, error) {
 	}
 	return result, stream.expect('}')
 }
+
 // readRange reads a range's begin and end, each the zero location when the range names none.
 func (stream *astStream) readRange() (location, location, error) {
 	var begin location

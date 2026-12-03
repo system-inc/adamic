@@ -315,6 +315,7 @@ func splitBase(name string, omissionType omissionType, parameter string) (string
 	}
 	return base, strings.Join(ws[argumentStart:], "")
 }
+
 // omitNeedlessWords returns base and labels with Swift's needless words omitted, labels as a new slice, leaving the
 // caller's as they were.
 func omitNeedlessWords(base string, labels []string, declaration Declaration) (string, []string) {

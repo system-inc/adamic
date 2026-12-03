@@ -157,6 +157,7 @@ func doc(original string, tags []string, indent string) string {
 	}
 	return text + indent + " */\n"
 }
+
 // propertyNames is every property def declares, then its superclass's, up its chain of bound superclasses, each
 // class read once.
 func (generator *generator) propertyNames(def *definition) []string {
@@ -170,6 +171,7 @@ func (generator *generator) propertyNames(def *definition) []string {
 	}
 	return names
 }
+
 // emitClass writes a class or protocol's declaration and gives back its text.
 //
 // Mutates: def sets its surface, every member the class has by Adamic name, which its subclasses read when they are

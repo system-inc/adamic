@@ -46,7 +46,7 @@ func TestBridgeUnitsCoverEveryPiece(test *testing.T) {
 	files := []string{"sample.ts", "checker.ts", "parser.ts", "types.ts", "utilities.ts"}
 	pieces := []string{"oracle", "timing-1", "timing-2", "timing-3", "wrong-position"}
 	seen := map[string]bool{}
-	nameOf := func(binding func(*testing.T)) string {
+	nameOf := func(binding func(*bridgeRun, string, int)) string {
 		name := runtime.FuncForPC(reflect.ValueOf(binding).Pointer()).Name()
 		return name[strings.LastIndex(name, ".")+1:]
 	}

@@ -230,7 +230,7 @@ func carryFactGuardGaps(root, lowerInput string) []string {
 	declared := map[string]string{}
 	lowering, isLowering := generator.types["lowering"].(*ast.StructType)
 	if !isLowering {
-		test.Fatal("lowering isn't a struct")
+		return []string{"lowering in " + lowerInput + " isn't a struct"}
 	}
 	for _, field := range lowering.Fields.List {
 		for _, id := range field.Names {

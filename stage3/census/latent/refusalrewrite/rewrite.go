@@ -20,6 +20,7 @@ func ident(node ast.Node, name string) bool {
 	ident, ok := node.(*ast.Ident)
 	return ok && ident.Name == name
 }
+
 // printed is node as gofmt prints it, or "" for no node, as a variable declared without a type has no type to print.
 func printed(node ast.Node) string {
 	if node == nil {

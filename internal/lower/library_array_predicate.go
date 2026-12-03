@@ -597,6 +597,7 @@ func (lowering *lowering) constraintMayHoldArray(
 // Unsafe: the checker go.mod pins declares createArrayTypeEx(elementType *Type, readonly bool) *Type, the
 // signature this repeats, and builds the type from its own global Array or ReadonlyArray, as it does for its own
 // calls.
+//
 //go:linkname predicateReadonlyArray github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).createArrayTypeEx
 func predicateReadonlyArray(receiver *checker.Checker, element *checker.Type, readonly bool) *checker.Type
 

@@ -204,4 +204,3 @@ func Lookup(expression string, unicodeSets bool) (Property, bool) {
 	}
 	return Property{}, false
 }
-

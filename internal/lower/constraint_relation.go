@@ -59,6 +59,7 @@ import (
 //
 // Unsafe: the checker go.mod pins declares getRegularTypeOfObjectLiteral(t *Type) *Type, the signature this repeats,
 // and builds the regular type through its own cache, as it does for its own calls.
+//
 //go:linkname regularTypeOfObjectLiteral github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getRegularTypeOfObjectLiteral
 func regularTypeOfObjectLiteral(receiver *checker.Checker, proven *checker.Type) *checker.Type
 

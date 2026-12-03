@@ -366,4 +366,3 @@ func graphFlowSourcesOf[T ir.Expression](
 		return sources(typed, program)
 	}
 }
-
