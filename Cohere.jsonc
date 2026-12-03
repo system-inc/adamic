@@ -61,5 +61,10 @@
             "reason": "npm writes every package-lock.json and rewrites it in its own layout on each install, so formatted bytes would churn back at the next install, and only npm reads them (Adamic's ruling, Dec 3, #h2c34ad).",
             "kind": "generated",
         },
+        {
+            "pattern": "**/package.json",
+            "reason": "npm owns a package.json's layout: it rewrites the file in its own on every install that adds or moves a dependency, and writes node_modules' hidden lockfile in the indent it reads there, so cohere's 4-space layout changed stage3/api's install bytes and node_modules.sha256 refused them (J-wf88gga). Adamic's ruling, Dec 3, #h2c34ad: a package.json is formatted only if npm leaves the formatted bytes alone, and npm doesn't.",
+            "kind": "generated",
+        },
     ],
 }
