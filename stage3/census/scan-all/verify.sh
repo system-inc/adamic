@@ -32,7 +32,7 @@ repo, scratch = map(pathlib.Path, sys.argv[1:])
 name = 'TestScanAllMainAnchorsMatchExactly'
 lower_anchor = 'lowering.refuse(module)'
 refusal_anchor = 'contracts = func(node *ast.Node) bool {'
-signature = 'func (l *lowering) refuse(module *ast.SourceFile) error {'
+signature = 'func (lowering *lowering) refuse(module *ast.SourceFile) error {'
 files = ['internal/lower/lower.go', 'internal/lower/refusals.go',
          'stage3/census/scan-all/make_overlay.py', 'stage3/census/scan-all/scan_all_test.go']
 real_go = shutil.which('go')

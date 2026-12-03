@@ -9,7 +9,7 @@ repo = pathlib.Path(__file__).resolve().parents[3]
 LOWER_REWRITES = [
     ('defer func() { err = lowering.hostMemberPending(lowering.regexpServedPending(err)) }()', 'defer func() { if err != nil { stop := scoutDescribe(err); scoutUnderlying = &stop }; err = lowering.hostMemberPending(lowering.regexpServedPending(err)) }()'),
     ('func LowerWithOptions(', 'func scoutLowerWithOptions('),
-    ('return LowerWithOptions(ctx, program, environmentOptions())', 'return scoutLowerWithOptions(ctx, program, environmentOptions())'),
+    ('return LowerWithOptions(callerContext, program, environmentOptions())', 'return scoutLowerWithOptions(callerContext, program, environmentOptions())'),
     ('func Lower(', 'func scoutLower('),
     ('lowering.refuse(module)', 'lowering.scoutRefuse(module)'),
     ('modules, err := lowering.moduleOrder(entry)', 'scoutPhase = "lowering.moduleOrder"\nmodules, err := lowering.moduleOrder(entry)'),
@@ -19,10 +19,10 @@ LOWER_REWRITES = [
 # A first-link lowering hands every whole-program pass to firstLinkPass, stopped or not, so its sites read
 # `err != nil || lowering.firstLinkTraps`, and each is still the pipeline site of the call it names.
 PIPELINE_PATTERN = r'(\t*)(if err := ([^;\n]+); err != nil(?: \|\| lowering\.firstLinkTraps)? \{)'
-PREFLIGHT_PATTERN = r'if err := l\.(\w+)\(module\); err != nil \{'
-REFUSE_SIGNATURE = 'func (l *lowering) refuse(module *ast.SourceFile) error {'
+PREFLIGHT_PATTERN = r'if (\w+)Error := lowering\.\1\(module\); \1Error != nil \{'
+REFUSE_SIGNATURE = 'func (lowering *lowering) refuse(module *ast.SourceFile) error {'
 PRAGMA_ANCHOR = 'for _, pragma := range module.Pragmas {'
-RULE_ANCHOR = 'prune, err := rule.check(l, node)'
+RULE_ANCHOR = 'prune, checkError := rule.check(lowering, node)'
 
 
 def exactly_once(source, anchor, location):
@@ -128,9 +128,9 @@ for visitor, binding in (('contracts','contractError'), ('visit','found')):
     s = s[:start]+s[end:]
 
 # Only the clone is instrumented, leaving refuseNode and original refuse untouched.
-anchor = 'func (l *lowering) latentRefuse('
+anchor = 'func (lowering *lowering) latentRefuse('
 pos = exactly_once(s, anchor, 'post-rewrite clone')
-s = s[:pos] + once(s[pos:], RULE_ANCHOR, 'scoutPhase = "refusal_scan/" + rule.name\nprune, err := rule.check(l, node)')
+s = s[:pos] + once(s[pos:], RULE_ANCHOR, 'scoutPhase = "refusal_scan/" + rule.name\nprune, checkError := rule.check(lowering, node)')
 # Name non-registry scans too; do not carry a previous validator's label.
 head, clone = s[:pos], s[pos:]
 clone = once(clone, PRAGMA_ANCHOR, 'scoutPhase = "refusal_scan/checking-pragma"\nfor _, pragma := range module.Pragmas {')
