@@ -263,6 +263,8 @@ func recordedProduct(test *testing.T, rig *rig, nameKey string, entries []readEn
 // Not parallel: newRig, and treeValuesRead counts the whole process's reads.
 func TestAProcessWhoseTreeCannotChangeValuesEachProductOnce(test *testing.T) {
 	for _, mode := range []string{"read", "traced", "unpacked"} {
+		// Not parallel: newRig changes the working directory and sets ADAMIC_BUILD_CACHE_DIR and ADAMIC_BUILD_TRACE,
+		// and each mode counts treeValuesRead, which the whole process shares.
 		test.Run(mode, func(test *testing.T) { processValuesEachProductOnce(test, mode) })
 	}
 }

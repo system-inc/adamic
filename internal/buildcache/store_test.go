@@ -172,6 +172,8 @@ func TestAStoredProductThatDoesntCheckIsPoisoning(test *testing.T) {
 		},
 	}
 	for name, plant := range cases {
+		// Not parallel: shared sets ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG, ADAMIC_BUILD_STORE and ADAMIC_BUILD_AUDIT
+		// through test.Setenv.
 		test.Run(name, func(test *testing.T) {
 			store, _ := shared(test)
 			key := recorded(test)
@@ -194,6 +196,8 @@ func TestAStoredProductThatDoesntCheckIsPoisoning(test *testing.T) {
 // through test.Setenv.
 func TestAnUnstoredOrUnreachableProductIsBuiltHere(test *testing.T) {
 	for _, address := range []string{"", "http://127.0.0.1:1", "failing mid-fetch"} {
+		// Not parallel: shared and cached set ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG and ADAMIC_BUILD_STORE through
+		// test.Setenv.
 		test.Run(address, func(test *testing.T) {
 			var store *fakeStore
 			if address == "" {
@@ -470,6 +474,8 @@ func pushOut(test *testing.T, cache, nameKey string) {
 // through test.Setenv.
 func TestTheSetThatFoundAProductUnderAnotherKeyIsRecordedAgainFirst(test *testing.T) {
 	for _, how := range []string{"found in the cache", "fetched from the store", "found by Find"} {
+		// Not parallel: shared sets ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG and ADAMIC_BUILD_STORE through
+		// test.Setenv, and rerecorded is the package's.
 		test.Run(how, func(test *testing.T) {
 			store, _ := shared(test)
 			rerecorded.Clear()
@@ -523,6 +529,8 @@ func TestTheSetThatFoundAProductUnderAnotherKeyIsRecordedAgainFirst(test *testin
 // Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
 // through test.Setenv.
 func TestALookupThatFoundItsStoredKeyOrReadsOnlyLeavesTheFile(test *testing.T) {
+	// Not parallel: shared sets ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG and ADAMIC_BUILD_STORE, this subtest
+	// ADAMIC_BUILD_CACHE, all through test.Setenv, and rerecorded is the package's.
 	test.Run("read mode", func(test *testing.T) {
 		shared(test)
 		rerecorded.Clear()
@@ -537,6 +545,8 @@ func TestALookupThatFoundItsStoredKeyOrReadsOnlyLeavesTheFile(test *testing.T) {
 			test.Fatal("read mode wrote the read sets")
 		}
 	})
+	// Not parallel: shared sets ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG and ADAMIC_BUILD_STORE through test.Setenv,
+	// and rerecorded is the package's.
 	test.Run("its own key", func(test *testing.T) {
 		shared(test)
 		rerecorded.Clear()

@@ -106,6 +106,8 @@ func TestTreeStateSeesASubmodulesChangeHoweverDeep(test *testing.T) {
 			gitIn(test, filepath.Join(parent, "module/deep"), "add", "deeper.c")
 		},
 	} {
+		// Not parallel: inRepository changes the working directory, and forgetTracked clears the process's
+		// repositories.
 		test.Run(name, func(test *testing.T) {
 			deepSource := test.TempDir()
 			write(test, deepSource, "deeper.c", "int deeper;\n")

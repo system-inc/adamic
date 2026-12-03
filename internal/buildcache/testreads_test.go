@@ -97,6 +97,8 @@ func TestATestReadSetHoldsTheWholeRunsReads(test *testing.T) {
 // Not parallel: newRig.
 func TestAFailedRunRecordsNoTestReadSet(test *testing.T) {
 	for _, exit := range []string{"+++ exited with 2 +++", "+++ killed by SIGKILL +++"} {
+		// Not parallel: testReadsRig changes the working directory, sets ADAMIC_TRACE_TEST_KEY and ADAMIC_BUILD_TRACE,
+		// and resets the package's journalProcess.
 		test.Run(exit, func(test *testing.T) {
 			rig := testReadsRig(test)
 			Product(test, port, building("built"))
@@ -252,6 +254,8 @@ func TestATestReadSetIsTheSameWhetherItsProductWasBuiltOrFound(test *testing.T) 
 // Not parallel: newRig.
 func TestATestReadSetMovesWithItsProductsInputsByItsKey(test *testing.T) {
 	for _, used := range []string{"built", "found"} {
+		// Not parallel: testReadsRig changes the working directory, sets ADAMIC_TRACE_TEST_KEY and ADAMIC_BUILD_TRACE,
+		// and resets the package's journalProcess.
 		test.Run(used, func(test *testing.T) {
 			rig := testReadsRig(test)
 			if used == "found" {
