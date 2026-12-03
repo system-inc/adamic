@@ -8,8 +8,8 @@ import (
 
 // Not parallel: changes the working directory and enables production before tests run.
 func TestMain(m *testing.M) {
-	if err := os.Chdir(".."); err != nil {
-		panic(err)
+	if chdirError := os.Chdir(".."); chdirError != nil {
+		panic(chdirError)
 	}
 	producer = true
 	os.Exit(m.Run())
@@ -17,14 +17,14 @@ func TestMain(m *testing.M) {
 
 func TestProduct_TypedOwnership(test *testing.T) {
 	test.Parallel()
-	root, err := filepath.Abs("../../../../..")
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs("../../../../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	oracle := TypedOwnership(test, root)
-	info, err := os.Stat(oracle)
-	if err != nil {
-		test.Fatal(err)
+	info, statError := os.Stat(oracle)
+	if statError != nil {
+		test.Fatal(statError)
 	}
 	if info.Mode()&0o111 == 0 {
 		test.Fatal("typed oracle is not executable")

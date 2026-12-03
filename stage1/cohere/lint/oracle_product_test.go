@@ -21,9 +21,9 @@ func TestProduct_LintFindsGoOracle(test *testing.T) {
 
 func TestProduct_LintFindsTypedOwnership(test *testing.T) {
 	test.Parallel()
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	typed.TypedOwnership(test, root)
 }

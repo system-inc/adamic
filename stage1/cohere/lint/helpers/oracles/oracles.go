@@ -22,9 +22,9 @@ func Helpers(test *testing.T) string {
 	virtual := filepath.Join(root, "adamic_helper_oracle.go")
 	// Retain the typed registrations for the descriptor oracle before Entry erases the decoder type.
 	registerPath := filepath.Join(root, "internal/lint/rule/register.go")
-	register, err := os.ReadFile(registerPath)
-	if err != nil {
-		test.Fatal(err)
+	register, readError := os.ReadFile(registerPath)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	anchor := "func Register(registrations ...Registrant) {"
 	if strings.Count(string(register), anchor) != 1 {
@@ -37,9 +37,9 @@ func Helpers(test *testing.T) string {
 		1,
 	)
 	capturedPath, _ := filepath.Abs("testdata/register_capture.go")
-	stored, err := os.ReadFile(capturedPath)
-	if err != nil {
-		test.Fatal(err)
+	stored, readError := os.ReadFile(capturedPath)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if string(stored) != captured {
 		test.Fatal("registration capture overlay differs from pinned register.go")
@@ -55,8 +55,8 @@ func Helpers(test *testing.T) string {
 		filepath.Join(root, "adamic_helper_descriptors.go"): descriptors,
 	}})
 	path := filepath.Join(test.TempDir(), "overlay.json")
-	if err := os.WriteFile(path, overlay, 0644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, overlay, 0644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	// Cohere with the oracle laid over it is a product built ahead, keyed through the overlay (#5qykzj5).
 	return stock(
@@ -73,9 +73,9 @@ func stock(test testing.TB, output, pkg string, arguments []string, environment 
 	if producer {
 		return buildcache.GoBuildIn(test, "cohere", output, pkg, arguments, environment...)
 	}
-	inputs, err := buildcache.GoBuildInInputs("cohere", output, pkg, arguments, nil, environment...)
-	if err != nil {
-		test.Fatal(err)
+	inputs, goBuildInInputsError := buildcache.GoBuildInInputs("cohere", output, pkg, arguments, nil, environment...)
+	if goBuildInInputsError != nil {
+		test.Fatal(goBuildInInputsError)
 	}
 	directory := buildcache.BuiltElsewhere(
 		test,

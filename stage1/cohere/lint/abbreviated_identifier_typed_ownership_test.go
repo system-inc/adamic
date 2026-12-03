@@ -35,24 +35,24 @@ func contextualKeyGapAgreement(path string, got, want []byte) error {
 
 func TestAbbreviatedIdentifierTypedOwnershipGap(test *testing.T) {
 	test.Parallel()
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		test.Fatal(err)
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	oracle := typed.TypedOwnership(test, root)
 	binary, module := ownedWitnessProducts(test, packageDirectory)
-	data, err := os.ReadFile("rules/nexus-consistency-no-abbreviated-identifier/testdata/contextual-key.ts.txt")
-	if err != nil {
-		test.Fatal(err)
+	data, readError := os.ReadFile("rules/nexus-consistency-no-abbreviated-identifier/testdata/contextual-key.ts.txt")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	directory := test.TempDir()
 	path := filepath.Join(directory, "subject.tsx")
-	if err := os.WriteFile(path, data, 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(path, data, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	config := `{"compilerOptions":{"strict":true,"target":"ES2022","lib":["ES2022"],"types":[]},"files":["subject.tsx"]}`
-	if err := os.WriteFile(filepath.Join(directory, "tsconfig.json"), []byte(config), 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(filepath.Join(directory, "tsconfig.json"), []byte(config), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	// The typed oracle's run owns its deadline, and each side below owns its own, started when the side starts: the
 	// sides are parallel, so they wait for the parent to return and for a free slot, and a deadline the parent started
@@ -84,8 +84,12 @@ func TestAbbreviatedIdentifierTypedOwnershipGap(test *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 			defer cancel()
 			got := ownedWitnessExecute(test, ctx, side.command, side.arguments...).output
-			if err := contextualKeyGapAgreement(path, got, want); err != nil {
-				test.Fatal(err)
+			if contextualKeyGapAgreementError := contextualKeyGapAgreement(
+				path,
+				got,
+				want,
+			); contextualKeyGapAgreementError != nil {
+				test.Fatal(contextualKeyGapAgreementError)
 			}
 			test.Log("whole output matches typed cohere after removing exactly the pinned 68..78 finding")
 		})

@@ -25,22 +25,22 @@ func typedOwnership(test *testing.T, repository string) string {
 		"stage1/cohere/lint/rules/nexus-consistency-no-abbreviated-identifier/testdata/contextual_key_oracle.go",
 	)
 	virtual := filepath.Join(repository, "cohere/adamic_abbreviated_typed_ownership/main.go")
-	data, err := json.Marshal(map[string]any{"Replace": map[string]string{virtual: source}})
-	if err != nil {
-		test.Fatal(err)
+	data, encodeError := json.Marshal(map[string]any{"Replace": map[string]string{virtual: source}})
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	overlay := filepath.Join(test.TempDir(), "overlay.json")
-	if err := os.WriteFile(overlay, data, 0o644); err != nil {
-		test.Fatal(err)
+	if writeError := os.WriteFile(overlay, data, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	arguments := []string{"-overlay=" + overlay}
 	const output = "typed-ownership-oracle"
 	if producer {
 		return buildcache.GoBuildIn(test, "cohere", output, virtual, arguments)
 	}
-	inputs, err := buildcache.GoBuildInInputs("cohere", output, virtual, arguments, nil)
-	if err != nil {
-		test.Fatal(err)
+	inputs, goBuildInInputsError := buildcache.GoBuildInInputs("cohere", output, virtual, arguments, nil)
+	if goBuildInInputsError != nil {
+		test.Fatal(goBuildInInputsError)
 	}
 	directory := buildcache.BuiltElsewhere(test, "typed ownership oracle", inputs,
 		"stage1/cohere/lint/rules/nexus-consistency-no-abbreviated-identifier/oracles TestProduct_TypedOwnership",
