@@ -75,7 +75,13 @@ func installFlowCorpusRemainderProduct(test *testing.T, path string) {
 	if openError != nil {
 		test.Fatal(openError)
 	}
-	defer file.Close()
+	defer func() {
+		// The file is only read, so a failed close loses nothing the decode didn't already check; it is still
+		// reported, since a close that fails says something about the cache.
+		if closeError := file.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	}()
 	var program ir.Program
 	if decodeError := gob.NewDecoder(file).Decode(&program); decodeError != nil {
 		test.Fatal(decodeError)
@@ -90,6 +96,9 @@ func installFlowCorpusRemainderProduct(test *testing.T, path string) {
 		test.Fatal(absolutePathError)
 	}
 	value, _ := loweredPrograms.LoadOrStore(absolute, &loweredProgram{})
-	entry := value.(*loweredProgram)
+	entry, isEntry := value.(*loweredProgram)
+	if !isEntry {
+		test.Fatalf("%s: the lowered program cache holds %T", path, value)
+	}
 	entry.once.Do(func() { entry.program = &program })
 }

@@ -76,10 +76,10 @@ func programs(test *testing.T) []string {
 // Package tests use immutable, hash-pinned source inputs. Each program is lowered
 // once per package process; graph construction never changes this shared IR.
 type loweredProgram struct {
-	once    sync.Once
-	program *ir.Program
-	err     error
-	phase   string
+	once       sync.Once
+	program    *ir.Program
+	setupError error
+	phase      string
 }
 
 var loweredPrograms sync.Map
@@ -101,18 +101,21 @@ func lowered(test *testing.T, path string) *ir.Program {
 		test.Fatal(absolutePathError)
 	}
 	value, _ := loweredPrograms.LoadOrStore(absolute, &loweredProgram{})
-	entry := value.(*loweredProgram)
+	entry, isEntry := value.(*loweredProgram)
+	if !isEntry {
+		test.Fatalf("%s: the lowered program cache holds %T", path, value)
+	}
 	entry.once.Do(func() {
 		entry.phase = "Load"
 		program, loadError := load.Load([]string{absolute})
-		entry.err = loadError
+		entry.setupError = loadError
 		if loadError == nil {
 			entry.phase = "Lower"
-			entry.program, entry.err = Lower(context.Background(), program)
+			entry.program, entry.setupError = Lower(context.Background(), program)
 		}
 	})
-	if entry.err != nil {
-		test.Fatalf("%s: %s: %v", path, entry.phase, entry.err)
+	if entry.setupError != nil {
+		test.Fatalf("%s: %s: %v", path, entry.phase, entry.setupError)
 	}
 	return entry.program
 }
@@ -160,6 +163,8 @@ func checkSingleAssignmentProgram(test *testing.T, path string) {
 	)
 }
 
+var readPrinted = regexp.MustCompile(`ir\.Read\{Local:(\d+),`)
+
 // checkReads counts the tracked reads in an IR function from fmt's %#v of it, where each read is
 // printed as ir.Read{Local:N, ...}, and holds Build's uses to that count. fmt walks the IR with its
 // own code, not Build's, so a read Build's walk missed shows as a difference.
@@ -192,8 +197,6 @@ func checkReads(test *testing.T, where string, program *ir.Program, function int
 		test.Errorf("%s: the graph reads tracked locals %d times, the IR %d", where, got, want)
 	}
 }
-
-var readPrinted = regexp.MustCompile(`ir\.Read\{Local:(\d+),`)
 
 // site is where a variable gets a value: a parameter (instruction -1, its index) or an instruction's
 // definition (its id, its index among the instruction's definitions).
@@ -369,6 +372,9 @@ func (definitions definitions) of(value IdentifierId) []site {
 	return definitions.walk(value, map[IdentifierId]bool{})
 }
 
+// walk is every site a value comes to, passing over a phi seen already.
+//
+// Mutates: seen gains each phi walked, so a cycle of phis ends.
 func (definitions definitions) walk(value IdentifierId, seen map[IdentifierId]bool) []site {
 	if each, ok := definitions.definedBy[value]; ok {
 		return []site{each}
@@ -440,7 +446,8 @@ func runtimeBoundaryLoweringReason(path string) string {
 		return "stage 0 can't lower Object.keys on a non-object yet"
 	case "coverage_regexp_call.a", "coverage_regexp_literal.a", "coverage_regexp_new.a":
 		return "stage 0 can't lower spreading a RegExp or its iterator yet"
-	case "coverage_view_array.a", "coverage_view_boolean.a", "coverage_view_closure.a", "coverage_view_number.a", "coverage_view_string.a":
+	case "coverage_view_array.a", "coverage_view_boolean.a", "coverage_view_closure.a", "coverage_view_number.a",
+		"coverage_view_string.a":
 		return "Adamic 0.1 refuses an object spread through a view that may hold library class Array (its internal fields are not own enumerable properties); copy the fields you mean by name"
 	case "cast_kind_union_write_lie.ts":
 		return "stage 0 can't lower a write of flags through a kind-checked cast's union, where a value reaching it is built as Node without flags yet"

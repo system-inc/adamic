@@ -42,6 +42,8 @@ func referenceFinalize(function *Function) {
 // that part, and the placeholder block it keeps for a fallthrough nothing reaches, isn't here. The
 // order is still a reverse postorder, which is what single assignment needs. Mutable ranges, when
 // they're lifted, will want the loop-body-first order back, and with it a fallthrough on If.
+//
+// Mutates: function its Blocks are reordered and its unreachable blocks dropped, which is what this pass is for.
 func referenceReversePostorder(function *Function) {
 	if function == nil {
 		return
@@ -210,5 +212,7 @@ func referenceSetTerminalOrder(terminal Terminal, order EvaluationOrder) {
 		typed.Order = order
 	case *Yield:
 		typed.Order = order
+	case *Suspend:
+		// Build backfills a suspension's order itself, as cohereGraph's SetTerminalOrder leaves it.
 	}
 }

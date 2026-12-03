@@ -21,8 +21,15 @@ func (cohereGraph) BlockBound(function *Function) int {
 func (cohereGraph) Block(function *Function, id ssa.BlockId) (*BasicBlock, bool) {
 	return function.Block(BlockId(id))
 }
-func (cohereGraph) Blocks(function *Function) []*BasicBlock            { return function.Blocks }
-func (cohereGraph) SetBlocks(function *Function, blocks []*BasicBlock) { function.Blocks = blocks }
+func (cohereGraph) Blocks(function *Function) []*BasicBlock { return function.Blocks }
+
+// SetBlocks puts function's blocks in the order ReversePostorder found.
+//
+// Mutates: function its Blocks become blocks, which is what ssa.Graph asks of SetBlocks.
+func (cohereGraph) SetBlocks(function *Function, blocks []*BasicBlock) {
+	function.Blocks = blocks
+}
+
 func (cohereGraph) Retain(function *Function, keep func(id ssa.BlockId) bool) {
 	for id := range function.blocksById {
 		if !keep(ssa.BlockId(id)) {
@@ -38,6 +45,10 @@ func (cohereGraph) Predecessors(block *BasicBlock) []ssa.BlockId {
 	}
 	return predecessors
 }
+
+// SetPredecessors gives block the predecessors MarkPredecessors found, reusing its slice.
+//
+// Mutates: block its Predecessors become predecessors, which is what ssa.Graph asks of SetPredecessors.
 func (cohereGraph) SetPredecessors(block *BasicBlock, predecessors []ssa.BlockId) {
 	block.Predecessors = block.Predecessors[:0]
 	for _, id := range predecessors {
@@ -78,77 +89,113 @@ func (cohereGraph) SetTerminalOrder(block *BasicBlock, order ssa.EvaluationOrder
 		terminal.Order = EvaluationOrder(order)
 	case *Yield:
 		terminal.Order = EvaluationOrder(order)
+	case *Suspend:
+		// Build backfills a suspension's order itself.
 	}
-	// Suspend is backfilled by Build, as before.
 }
 
 // Placeholder panics because flow's terminals have only real and exceptional edges: ReversePostorder asks
 // for a placeholder only for a block reached by a used fallthrough, and EachEdge never reports
 // ssa.Fallthrough. If it ever does, this is where that's caught.
 func (cohereGraph) Placeholder(function *Function, block *BasicBlock) *BasicBlock {
+	// Invariant: EachEdge never reports ssa.Fallthrough, the only edge ReversePostorder asks a placeholder for.
 	panic("flow: cohereGraph.Placeholder is reached only through an ssa.Fallthrough edge, which EachEdge never reports")
 }
 
 func (cohereGraph) Phis(block *BasicBlock) []*ssa.Phi[Place] {
+	// Invariant: Finalize runs only the passes that never call this; single assignment is built here until
+	// #5jxpf6r head 2.
 	panic("flow: cohereGraph.Phis unused until #5jxpf6r head 2")
 }
 
 func (cohereGraph) SetPhis(block *BasicBlock, phis []*ssa.Phi[Place]) {
+	// Invariant: Finalize runs only the passes that never call this; single assignment is built here until
+	// #5jxpf6r head 2.
 	panic("flow: cohereGraph.SetPhis unused until #5jxpf6r head 2")
 }
 
 func (cohereGraph) EndsInReturn(block *BasicBlock) bool {
+	// Invariant: Finalize runs only the passes that never call this; single assignment is built here until
+	// #5jxpf6r head 2.
 	panic("flow: cohereGraph.EndsInReturn unused until #5jxpf6r head 2")
 }
 
-func (cohereGraph) EachInstructionPlace(function *Function, block *BasicBlock, index int, visit func(place *Place, role ssa.Role)) {
+func (cohereGraph) EachInstructionPlace(
+	function *Function, block *BasicBlock, index int, visit func(place *Place, role ssa.Role),
+) {
+	// Invariant: Finalize runs only the passes that never call this; single assignment is built here until
+	// #5jxpf6r head 2.
 	panic("flow: cohereGraph.EachInstructionPlace unused until #5jxpf6r head 2")
 }
 
 func (cohereGraph) IsContextStore(function *Function, block *BasicBlock, index int) bool {
+	// Invariant: Finalize runs only the passes that never call this; single assignment is built here until
+	// #5jxpf6r head 2.
 	panic("flow: cohereGraph.IsContextStore unused until #5jxpf6r head 2")
 }
 
 func (cohereGraph) ContextStoreDefines(function *Function, block *BasicBlock, index int, place Place) bool {
+	// Invariant: Finalize runs only the passes that never call this; single assignment is built here until
+	// #5jxpf6r head 2.
 	panic("flow: cohereGraph.ContextStoreDefines unused until #5jxpf6r head 2")
 }
 
 func (cohereGraph) EachTerminalPlace(block *BasicBlock, visit func(place *Place, role ssa.Role)) {
+	// Invariant: Finalize runs only the passes that never call this; single assignment is built here until
+	// #5jxpf6r head 2.
 	panic("flow: cohereGraph.EachTerminalPlace unused until #5jxpf6r head 2")
 }
 
 func (cohereGraph) Parameters(function *Function) []Place {
+	// Invariant: Finalize runs only the passes that never call this; single assignment is built here until
+	// #5jxpf6r head 2.
 	panic("flow: cohereGraph.Parameters unused until #5jxpf6r head 2")
 }
 
 func (cohereGraph) Returns(function *Function) *Place {
+	// Invariant: Finalize runs only the passes that never call this; single assignment is built here until
+	// #5jxpf6r head 2.
 	panic("flow: cohereGraph.Returns unused until #5jxpf6r head 2")
 }
 
 func (cohereGraph) Declaration(function *Function, identifier ssa.IdentifierId) ssa.DeclarationId {
+	// Invariant: Finalize runs only the passes that never call this; single assignment is built here until
+	// #5jxpf6r head 2.
 	panic("flow: cohereGraph.Declaration unused until #5jxpf6r head 2")
 }
 
 func (cohereGraph) Contextual(function *Function, declaration ssa.DeclarationId) bool {
+	// Invariant: Finalize runs only the passes that never call this; single assignment is built here until
+	// #5jxpf6r head 2.
 	panic("flow: cohereGraph.Contextual unused until #5jxpf6r head 2")
 }
 
 func (cohereGraph) Mint(function *Function, original ssa.IdentifierId) ssa.IdentifierId {
+	// Invariant: Finalize runs only the passes that never call this; single assignment is built here until
+	// #5jxpf6r head 2.
 	panic("flow: cohereGraph.Mint unused until #5jxpf6r head 2")
 }
 
 func (cohereGraph) Named(function *Function, identifier ssa.IdentifierId) bool {
+	// Invariant: Finalize runs only the passes that never call this; single assignment is built here until
+	// #5jxpf6r head 2.
 	panic("flow: cohereGraph.Named unused until #5jxpf6r head 2")
 }
 
 func (cohereGraph) PlaceString(function *Function, identifier ssa.IdentifierId) string {
+	// Invariant: Finalize runs only the passes that never call this; single assignment is built here until
+	// #5jxpf6r head 2.
 	panic("flow: cohereGraph.PlaceString unused until #5jxpf6r head 2")
 }
 
 func (cohereGraph) IdentifierOf(place Place) ssa.IdentifierId {
+	// Invariant: Finalize runs only the passes that never call this; single assignment is built here until
+	// #5jxpf6r head 2.
 	panic("flow: cohereGraph.IdentifierOf unused until #5jxpf6r head 2")
 }
 
 func (cohereGraph) WithIdentifier(place Place, identifier ssa.IdentifierId) Place {
+	// Invariant: Finalize runs only the passes that never call this; single assignment is built here until
+	// #5jxpf6r head 2.
 	panic("flow: cohereGraph.WithIdentifier unused until #5jxpf6r head 2")
 }

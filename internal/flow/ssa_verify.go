@@ -5,14 +5,14 @@
 // property is checked directly, over whatever function is handed in:
 //
 //  1. Every value is defined at most once.
-//  2. EVERY USE IS DOMINATED BY ITS DEFINITION.
+//  2. Every use is dominated by its definition.
 //
 // The second is the real one. It is what makes SSA worth having: a pass that sees a use can reach
 // the single definition and know it has already executed. A construction that places a phi at the
 // wrong block, or renames a use to a definition sitting on a sibling branch, breaks exactly this
 // and breaks nothing that a structural well-formedness check would notice.
 //
-// # Phi operands are checked against the PREDECESSOR, not the phi's own block
+// # Phi operands are checked against the predecessor, not the phi's own block
 //
 // A phi is not an ordinary instruction. Its operand for predecessor P is read on the edge from P,
 // so the definition must dominate P's exit, not the block holding the phi. Checking it the naive
@@ -63,7 +63,7 @@ const (
 
 // VerifySSA checks that a function is in single static assignment form and returns every violation.
 //
-// An empty result means the property holds. It does NOT mean the function was worth checking: a
+// An empty result means the property holds. It does not mean the function was worth checking: a
 // function whose variables are all globals or captured has almost nothing in the graph and
 // passes trivially. `SSAStats` is how a caller tells a real pass from a vacuous one.
 //
@@ -162,7 +162,7 @@ func VerifySSA(function *Function) []SSAViolation {
 
 	for _, block := range function.Blocks {
 		// A phi operand is read on the edge from its predecessor, so it must be dominated by the
-		// PREDECESSOR's exit rather than by the phi's own block. See the file comment.
+		// predecessor's exit rather than by the phi's own block. See the file comment.
 		for _, phi := range block.Phis {
 			for _, predecessorId := range PhiOperandsInOrder(phi) {
 				operand := phi.Operands[predecessorId]
@@ -274,15 +274,17 @@ func computeDominance(function *Function) *dominanceTree {
 	tree.immediate[0] = 0
 
 	intersect := func(left, right int) int {
-		for left != right {
-			for left > right {
-				left = tree.immediate[left]
+		leftFinger := left
+		rightFinger := right
+		for leftFinger != rightFinger {
+			for leftFinger > rightFinger {
+				leftFinger = tree.immediate[leftFinger]
 			}
-			for right > left {
-				right = tree.immediate[right]
+			for rightFinger > leftFinger {
+				rightFinger = tree.immediate[rightFinger]
 			}
 		}
-		return left
+		return leftFinger
 	}
 
 	for changed := true; changed; {

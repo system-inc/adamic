@@ -59,8 +59,9 @@ func corpusTestName(prefix, path string) string {
 	return prefix + "_" + label.String() + "_" + digest[:12]
 }
 
-func functionName(function any) string {
-	name := runtime.FuncForPC(reflect.ValueOf(function).Pointer()).Name()
+// functionName is the declared name of the function function reflects.
+func functionName(function reflect.Value) string {
+	name := runtime.FuncForPC(function.Pointer()).Name()
 	return name[strings.LastIndex(name, ".")+1:]
 }
 
@@ -98,14 +99,14 @@ func TestFlowCorpusUnitsCoverEveryProgram(test *testing.T) {
 				prefix = "TestFlow" + families[family]
 			}
 			want := corpusTestName(prefix, path)
-			if got := functionName(bindings[index]); got != want {
+			if got := functionName(reflect.ValueOf(bindings[index])); got != want {
 				test.Fatalf("unit for %s/%s: %s, want %s", families[family], path, got, want)
 			}
 			units[want] = true
 		}
 	}
 	for index, check := range flowProgramChecks {
-		if got := functionName(check); got != checks[index] {
+		if got := functionName(reflect.ValueOf(check)); got != checks[index] {
 			test.Fatalf("check %d: %s, want %s", index, got, checks[index])
 		}
 	}
@@ -115,10 +116,14 @@ func TestFlowCorpusUnitsCoverEveryProgram(test *testing.T) {
 func TestFlowCorpusSetupIsShared(test *testing.T) {
 	test.Parallel()
 	path := "../../dedication/dedication.a"
-	if lowered(test, path) != lowered(test, path) {
+	firstLowered := lowered(test, path)
+	secondLowered := lowered(test, path)
+	if firstLowered != secondLowered {
 		test.Fatal("lowered program setup was rebuilt")
 	}
-	if tracePrepared(test, path) != tracePrepared(test, path) {
+	firstPrepared := tracePrepared(test, path)
+	secondPrepared := tracePrepared(test, path)
+	if firstPrepared != secondPrepared {
 		test.Fatal("trace setup was rebuilt")
 	}
 }

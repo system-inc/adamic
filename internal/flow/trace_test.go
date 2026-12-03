@@ -231,7 +231,10 @@ var preparedTraces sync.Map
 func tracePrepared(test *testing.T, path string) *traceSetup {
 	test.Helper()
 	value, _ := preparedTraces.LoadOrStore(path, &preparedTrace{})
-	entry := value.(*preparedTrace)
+	entry, isEntry := value.(*preparedTrace)
+	if !isEntry {
+		test.Fatalf("%s: the prepared trace cache holds %T", path, value)
+	}
 	entry.once.Do(func() { setup := prepareTrace(test, path); entry.setup = &setup })
 	return entry.setup
 }
@@ -318,7 +321,8 @@ func walk(graphs map[int]*Function, marked []point, events []string) []string {
 		// resumed is whether the call came back from a park and has run no point since.
 		resumed bool
 	}
-	var problems, ends []string
+	var problems []string
+	var ends []string
 	stack := []frame{{function: -1}}
 	parked := map[int]frame{}
 	end := func(current frame) {
@@ -337,14 +341,27 @@ func walk(graphs map[int]*Function, marked []point, events []string) []string {
 			)
 		case strings.HasPrefix(event, "enter "):
 			fields := strings.Fields(event)
-			function, _ := strconv.Atoi(fields[1])
+			function, functionError := strconv.Atoi(fields[1])
+			if functionError != nil {
+				problems = append(problems, fmt.Sprintf("a trace line that isn't an event: %q", event))
+				continue
+			}
 			id := len(stack)
 			if len(fields) > 2 {
-				id, _ = strconv.Atoi(fields[2])
+				frameId, frameIdError := strconv.Atoi(fields[2])
+				if frameIdError != nil {
+					problems = append(problems, fmt.Sprintf("a trace line that isn't an event: %q", event))
+					continue
+				}
+				id = frameId
 			}
 			stack = append(stack, frame{function: function, id: id})
 		case strings.HasPrefix(event, "park "):
-			id, _ := strconv.Atoi(strings.TrimPrefix(event, "park "))
+			id, idError := strconv.Atoi(strings.TrimPrefix(event, "park "))
+			if idError != nil {
+				problems = append(problems, fmt.Sprintf("a trace line that isn't an event: %q", event))
+				continue
+			}
 			if top.last == nil {
 				problems = append(problems, "park without its active invocation")
 			} else {
@@ -357,7 +374,11 @@ func walk(graphs map[int]*Function, marked []point, events []string) []string {
 			parked[id] = *top
 			stack = stack[:len(stack)-1]
 		case strings.HasPrefix(event, "resume "):
-			id, _ := strconv.Atoi(strings.TrimPrefix(event, "resume "))
+			id, idError := strconv.Atoi(strings.TrimPrefix(event, "resume "))
+			if idError != nil {
+				problems = append(problems, fmt.Sprintf("a trace line that isn't an event: %q", event))
+				continue
+			}
 			current, ok := parked[id]
 			if !ok {
 				problems = append(problems, "resume without a parked invocation")
@@ -485,6 +506,9 @@ func leaves(terminal Terminal) bool {
 	switch terminal.(type) {
 	case *Return, *Throw:
 		return true
+	case *Goto, *If, *Unreachable, *MayThrow, *Choose, *Suspend, *Yield:
+		// Each goes on within the call, ends a path that never continues, or comes back to it later.
+		return false
 	}
 	return false
 }
@@ -549,7 +573,7 @@ func checkLivenessProgram(test *testing.T, path string) {
 		live[function] = LiveOut(graph)
 	}
 	count := 0
-	for _, sequence := range frames(run) {
+	for _, sequence := range frames(test, run) {
 		graph := run.graphs[sequence.function]
 		throwers := throwingInstructions(graph)
 		// Backward: readNext says whether the next thing to touch a variable is a read.
@@ -596,7 +620,7 @@ func checkLivenessProgram(test *testing.T, path string) {
 func checkDefinitionsRan(test *testing.T, path string, run run) {
 	test.Helper()
 	count := 0
-	for _, sequence := range frames(run) {
+	for _, sequence := range frames(test, run) {
 		graph := run.graphs[sequence.function]
 		throwers := throwingInstructions(graph)
 		named := definitionSites(graph)
@@ -711,22 +735,33 @@ type sequence struct {
 
 // frames splits a trace into its calls' sequences. A call still parked when the program ends (an
 // await that never settled, a generator its consumer dropped part way) is a sequence too: its points
-// ran, and its last is a suspension's, which can't throw, so it reads as it would have resumed.
-func frames(run run) []sequence {
+// ran, and its last is a suspension's, which can't throw, so it reads as it would have resumed. A
+// call or frame number that doesn't parse fails the test, since every frame after it would be misread.
+func frames(test *testing.T, run run) []sequence {
+	test.Helper()
 	var done []sequence
 	stack := []sequence{{function: -1}}
 	parked := map[int]sequence{}
 	for _, event := range run.events {
 		switch {
 		case strings.HasPrefix(event, "enter "):
-			function, _ := strconv.Atoi(strings.TrimPrefix(event, "enter "))
+			function, functionError := strconv.Atoi(strings.TrimPrefix(event, "enter "))
+			if functionError != nil {
+				test.Fatalf("a trace line that isn't an event: %q: %v", event, functionError)
+			}
 			stack = append(stack, sequence{function: function})
 		case strings.HasPrefix(event, "park "):
-			id, _ := strconv.Atoi(strings.TrimPrefix(event, "park "))
+			id, idError := strconv.Atoi(strings.TrimPrefix(event, "park "))
+			if idError != nil {
+				test.Fatalf("a trace line that isn't an event: %q: %v", event, idError)
+			}
 			parked[id] = stack[len(stack)-1]
 			stack = stack[:len(stack)-1]
 		case strings.HasPrefix(event, "resume "):
-			id, _ := strconv.Atoi(strings.TrimPrefix(event, "resume "))
+			id, idError := strconv.Atoi(strings.TrimPrefix(event, "resume "))
+			if idError != nil {
+				test.Fatalf("a trace line that isn't an event: %q: %v", event, idError)
+			}
 			stack = append(stack, parked[id])
 			delete(parked, id)
 		case strings.HasPrefix(event, "leave "):

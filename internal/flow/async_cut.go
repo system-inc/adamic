@@ -22,6 +22,7 @@ func (graph suspensionGraph) BlockOrder() []BlockId {
 func (graph suspensionGraph) Successors(id BlockId, visit func(BlockId)) {
 	block, ok := graph.function.Block(id)
 	if !ok {
+		// Invariant: cutting asks only for ids from BlockOrder and their successors, every one a block of the function.
 		panic("flow: state cutting reached a missing block")
 	}
 	EachSuccessor(block.Terminal, visit)
@@ -34,6 +35,8 @@ func (graph suspensionGraph) Suspension(id BlockId) (BlockId, BlockId, bool) {
 	case *Yield:
 		// A generator resumes only by its next step, so its one way back is both roots.
 		return terminal.Next, terminal.Next, true
+	case *Goto, *If, *Return, *Unreachable, *MayThrow, *Throw, *Choose:
+		// Only an await or a yield leaves and comes back; every other terminal goes on in the same region.
 	}
 	return 0, 0, false
 }
@@ -99,6 +102,7 @@ func CutSuspensionGraph(graph SuspensionGraph) AsyncRegions {
 		for _, id := range order {
 			owner, ok := owners[id]
 			if !ok {
+				// Invariant: Finalize leaves only blocks the entry reaches, so the walk from some root owns each.
 				panic("flow: block has no suspension region")
 			}
 			index := indices[owner]

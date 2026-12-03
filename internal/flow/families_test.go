@@ -64,6 +64,7 @@ func runFlowCorpusRemainderShard(test *testing.T, shard int) {
 	paths := flowCorpusRemainderShardPaths(test, shard)
 	for _, path := range paths {
 		test.Run(filepath.ToSlash(path), func(test *testing.T) {
+			test.Parallel()
 			// Only lowering is a product. Build/Construct and all three independent
 			// Node observations still run through the same four checks as before.
 			installFlowCorpusRemainderProduct(test, path)

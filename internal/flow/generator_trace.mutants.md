@@ -12,7 +12,7 @@ File: internal/javascript/javascript.go, `statement`, the `ir.Evaluate` case.
 Old:
 
 ```go
-		if yield, ok := statement.Value.(ir.Yield); ok && e.options.Suspend != nil {
+		if yield, ok := statement.Value.(ir.Yield); ok && javascriptEmitter.options.Suspend != nil {
 ```
 
 New:

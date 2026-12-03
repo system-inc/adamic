@@ -51,6 +51,8 @@ func Build(program *ir.Program, function int) *Function {
 			terminal.Order = order
 		case *Yield:
 			terminal.Order = order
+		case *Goto, *If, *Return, *Unreachable, *MayThrow, *Throw, *Choose:
+			// General ordering owns these; only the suspensions are ordered here.
 		}
 		order++
 	}
@@ -139,8 +141,8 @@ func (builder *builder) throwTarget() BlockId {
 // outermost to target.
 func (builder *builder) route(target BlockId, index int) BlockId {
 	next := target
-	for ; index < len(builder.attempts); index++ {
-		if attempt := builder.attempts[index]; attempt.finally != nil {
+	for position := index; position < len(builder.attempts); position++ {
+		if attempt := builder.attempts[position]; attempt.finally != nil {
 			attempt.exits = append(attempt.exits, next)
 			next = attempt.finally.Id
 		}
@@ -199,9 +201,9 @@ func (builder *builder) statement(at *ir.Statement) {
 		}
 		builder.emit(at, 0, statement.Value, builder.uses(statement.Value), nil)
 	case ir.SetIndex:
-		builder.emit(at, 0, nil, builder.uses(statement), nil)
+		builder.emit(at, 0, nil, builder.statementUses(statement), nil)
 	case ir.SetProperty:
-		builder.emit(at, 0, nil, builder.uses(statement), nil)
+		builder.emit(at, 0, nil, builder.statementUses(statement), nil)
 	case ir.AllocateEnvironment:
 		builder.emit(at, 0, nil, nil, nil)
 	case ir.Declare:
@@ -235,7 +237,9 @@ func (builder *builder) statement(at *ir.Statement) {
 		builder.statements(statement.Body)
 	case ir.If:
 		builder.emit(at, 0, statement.Condition, builder.uses(statement.Condition), nil)
-		consequent, alternate, after := builder.function.NewBlock(), builder.function.NewBlock(), builder.function.NewBlock()
+		consequent := builder.function.NewBlock()
+		alternate := builder.function.NewBlock()
+		after := builder.function.NewBlock()
 		builder.current.Terminal = &If{Consequent: consequent.Id, Alternate: alternate.Id}
 		builder.current = consequent
 		builder.statements(statement.Then)
@@ -267,6 +271,7 @@ func (builder *builder) statement(at *ir.Statement) {
 			depth--
 		}
 		if depth < 0 {
+			// Invariant: lowering gives a break only a label or depth that an open loop, switch or label answers.
 			panic("flow: unknown break target")
 		}
 		builder.terminate(&Goto{Block: builder.route(builder.jumps[depth].breakTo, builder.leaving(depth))})
@@ -279,6 +284,7 @@ func (builder *builder) statement(at *ir.Statement) {
 				return
 			}
 		}
+		// Invariant: lowering gives a continue only inside a loop, under its label when it names one.
 		panic("flow: a continue outside every loop")
 	case ir.Throw:
 		builder.emit(at, 0, statement.Value, builder.uses(statement.Value), nil)
@@ -288,6 +294,7 @@ func (builder *builder) statement(at *ir.Statement) {
 	default:
 		// Lowering only produces statements this switch knows. A new one has to be taught here, or
 		// every analysis over the graph would miss what it reads and writes.
+		// Invariant: every ir.Statement has a case above, so only one added to ir and not yet taught here comes.
 		panic(fmt.Sprintf("flow: no graph for %T", statement))
 	}
 }
@@ -295,7 +302,10 @@ func (builder *builder) statement(at *ir.Statement) {
 // loop lays out every loop: the test before the body (for, while) or after it (do...while), the
 // update after the body, and continue going to the update.
 func (builder *builder) loop(at *ir.Statement, statement ir.Loop) {
-	test, body, update, after := builder.function.NewBlock(), builder.function.NewBlock(), builder.function.NewBlock(), builder.function.NewBlock()
+	test := builder.function.NewBlock()
+	body := builder.function.NewBlock()
+	update := builder.function.NewBlock()
+	after := builder.function.NewBlock()
 	if statement.CheckAfter {
 		builder.enter(body)
 	} else {
@@ -383,14 +393,27 @@ func (builder *builder) defines(local int) []Place {
 	return []Place{builder.place(local)}
 }
 
-// uses is every tracked local an IR node reads, found by walking every field it holds.
+var readType = reflect.TypeOf(ir.Read{})
+
+// uses is every tracked local an expression reads, none for no expression.
+func (builder *builder) uses(expression ir.Expression) []Place {
+	return builder.reads(reflect.ValueOf(expression))
+}
+
+// statementUses is every tracked local a statement holding its own expressions reads: a property or an index write.
+func (builder *builder) statementUses(statement ir.Statement) []Place {
+	return builder.reads(reflect.ValueOf(statement))
+}
+
+// reads is every tracked local an IR node reads, found by walking every field it holds, and none for the zero
+// Value, which is what a nil node reflects as.
 //
 // The walk is by reflection rather than a switch over the IR's expressions, which grow with every
 // stream's work: a switch that missed a new expression would silently drop its reads, and a missing
 // use is a wrong answer from every analysis built on this, while the reflective walk can't miss one.
 // It never meets a statement inside an expression, because the IR has none (only statements hold
 // statements), so the only reads it can find are ir.Read.
-func (builder *builder) uses(node any) []Place {
+func (builder *builder) reads(node reflect.Value) []Place {
 	var places []Place
 	var walk func(value reflect.Value)
 	walk = func(value reflect.Value) {
@@ -415,13 +438,11 @@ func (builder *builder) uses(node any) []Place {
 			}
 		}
 	}
-	if node != nil {
-		walk(reflect.ValueOf(node))
+	if node.IsValid() {
+		walk(node)
 	}
 	return places
 }
-
-var readType = reflect.TypeOf(ir.Read{})
 
 // try lays out a try: a throw in its body goes to its catch, or to its finally when it has none; one
 // in its catch goes to its finally, or on out; one in its finally goes on out. The catch begins by
@@ -504,11 +525,11 @@ func CanThrowBeyondStringLength(program *ir.Program, instruction *Instruction) b
 }
 
 func canThrow(program *ir.Program, instruction *Instruction, lengths bool) bool {
-	var node any = instruction.Expression
+	node := reflect.ValueOf(instruction.Expression)
 	if instruction.Expression == nil {
 		switch statement := (*instruction.At).(type) {
 		case ir.SetIndex, ir.SetProperty:
-			node = statement
+			node = reflect.ValueOf(statement)
 		default:
 			return false
 		}
@@ -578,50 +599,54 @@ func canThrow(program *ir.Program, instruction *Instruction, lengths bool) bool 
 			if program.DeadZoneMayThrow(value.Interface()) {
 				throws = true
 			}
-			switch value.Type() {
-			case reflect.TypeOf(ir.Defined{}):
-				if value.Interface().(ir.Defined).Throws() {
+			switch typed := value.Interface().(type) {
+			case ir.Defined:
+				if typed.Throws() {
 					throws = true
 				}
-			case reflect.TypeOf(ir.PhantomMember{}):
-				throws = throws || !value.Interface().(ir.PhantomMember).Optional
-			case reflect.TypeOf(ir.BoundMethod{}):
-				throws = throws || value.Interface().(ir.BoundMethod).Throws()
-			case reflect.TypeOf(ir.ProcessCall{}):
-				operation := value.Interface().(ir.ProcessCall).Operation
+			case ir.PhantomMember:
+				throws = throws || !typed.Optional
+			case ir.BoundMethod:
+				throws = throws || typed.Throws()
+			case ir.ProcessCall:
+				operation := typed.Operation
 				throws = throws ||
 					operation == "exit" ||
 					operation == "setExitCode" ||
 					operation == "cwd" ||
 					operation == "chdir" ||
 					operation == "measure"
-			case reflect.TypeOf(ir.NodeHostCall{}):
-				throws = throws || value.Interface().(ir.NodeHostCall).Throws
-			case reflect.TypeOf(ir.DynamicKeyedProperty{}):
-				throws = throws || program.DynamicKeyedMayThrow(value.Interface().(ir.DynamicKeyedProperty))
-			case callType:
-				if program.CallMayThrow(value.Interface().(ir.Call)) {
+			case ir.NodeHostCall:
+				throws = throws || typed.Throws
+			case ir.DynamicKeyedProperty:
+				throws = throws || program.DynamicKeyedMayThrow(typed)
+			case ir.Call:
+				if program.CallMayThrow(typed) {
 					throws = true
 				}
-			case generatorNextType:
+			case ir.GeneratorNext:
 				// A step runs the generator's body, which a throw can leave.
-				if program.GeneratorNextMayThrow(value.Interface().(ir.GeneratorNext)) {
+				if program.GeneratorNextMayThrow(typed) {
 					throws = true
 				}
-			case iteratorNextType:
+			case ir.IteratorNext:
 				// A hand-driven next steps a generator as GeneratorNext does.
-				if program.IteratorNextMayThrow(value.Interface().(ir.IteratorNext)) {
+				if program.IteratorNextMayThrow(typed) {
 					throws = true
 				}
-			case callClosureType, arrayMapType, arrayVisitType, arrayReduceType, arrayFromType, mapForEachType:
+			case ir.CallClosure, ir.ArrayMap, ir.ArrayVisit, ir.ArrayReduce, ir.ArrayFrom, ir.MapForEach:
 				// A call through a function value, written out or made by the runtime's loop.
-				if program.ClosureMayThrow(value.Interface().(ir.Expression)) {
+				closureCall, isExpression := typed.(ir.Expression)
+				if !isExpression {
+					// Invariant: every type this case names is an ir.Expression.
+					panic(fmt.Sprintf("flow: %T is not an expression", typed))
+				}
+				if program.ClosureMayThrow(closureCall) {
 					throws = true
 				}
-			case arraySortType:
-				sort := value.Interface().(ir.ArraySort)
-				if (sort.Callback != nil && program.ClosuresMayThrow) ||
-					(sort.Callback == nil && program.Functions[sort.Comparator].MayThrow) {
+			case ir.ArraySort:
+				if (typed.Callback != nil && program.ClosuresMayThrow) ||
+					(typed.Callback == nil && program.Functions[typed.Comparator].MayThrow) {
 					throws = true
 				}
 			}
@@ -634,23 +659,9 @@ func canThrow(program *ir.Program, instruction *Instruction, lengths bool) bool 
 			}
 		}
 	}
-	walk(reflect.ValueOf(node))
+	walk(node)
 	return throws
 }
-
-var (
-	callType        = reflect.TypeOf(ir.Call{})
-	callClosureType = reflect.TypeOf(ir.CallClosure{})
-	arrayMapType    = reflect.TypeOf(ir.ArrayMap{})
-	arrayVisitType  = reflect.TypeOf(ir.ArrayVisit{})
-	arrayReduceType = reflect.TypeOf(ir.ArrayReduce{})
-	arrayFromType   = reflect.TypeOf(ir.ArrayFrom{})
-	arraySortType   = reflect.TypeOf(ir.ArraySort{})
-	mapForEachType  = reflect.TypeOf(ir.MapForEach{})
-
-	generatorNextType = reflect.TypeOf(ir.GeneratorNext{})
-	iteratorNextType  = reflect.TypeOf(ir.IteratorNext{})
-)
 
 func (builder *builder) linkLabels(names []string, target BlockId) {
 	for _, name := range names {
@@ -685,6 +696,7 @@ func (builder *builder) suspend(at *ir.Statement, wait ir.Await, local int) {
 func (builder *builder) yield(at *ir.Statement, yield ir.Yield) {
 	builder.emit(at, 0, yield.Value, builder.uses(yield.Value), nil)
 	if len(builder.current.Instructions) == 0 {
+		// Invariant: normalization makes a yielded value a read of its own snapshot, which can't throw.
 		panic("flow: a yield whose value can throw was not normalized")
 	}
 	next := builder.function.NewBlock()

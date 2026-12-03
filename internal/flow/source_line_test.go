@@ -54,7 +54,12 @@ func TestEveryStatementIsClassified(test *testing.T) {
 			if !ok || method.Recv == nil || method.Name.Name != "statement" {
 				continue
 			}
-			name := method.Recv.List[0].Type.(*ast.Ident).Name
+			receiver, isIdentifier := method.Recv.List[0].Type.(*ast.Ident)
+			if !isIdentifier {
+				test.Errorf("%s: a statement method's receiver is %T, not a plain name", path, method.Recv.List[0].Type)
+				continue
+			}
+			name := receiver.Name
 			found[name] = true
 			if classified[name] == "" {
 				test.Errorf("statement %s is unclassified", name)
@@ -93,7 +98,11 @@ func TestEveryStatementIsClassified(test *testing.T) {
 			}
 			debugger, source, exhaustive := false, false, false
 			for _, clause := range sw.Body.List {
-				caseClause := clause.(*ast.CaseClause)
+				caseClause, isCaseClause := clause.(*ast.CaseClause)
+				if !isCaseClause {
+					test.Errorf("%s: a type switch holds a %T among its cases", path, clause)
+					continue
+				}
 				for _, choice := range caseClause.List {
 					if expression, ok := choice.(*ast.SelectorExpr); ok {
 						debugger = debugger || expression.Sel.Name == "Debugger"
@@ -127,8 +136,10 @@ func TestEveryStatementIsClassified(test *testing.T) {
 	if dispatchers < 4 {
 		test.Fatalf("census found only %d dispatchers", dispatchers)
 	}
-	typ := reflect.TypeOf(ir.SourceLine{})
-	if typ.NumField() != 2 || typ.Field(0).Type.Kind() != reflect.String || typ.Field(1).Type.Kind() != reflect.Int {
+	sourceLineType := reflect.TypeOf(ir.SourceLine{})
+	if sourceLineType.NumField() != 2 ||
+		sourceLineType.Field(0).Type.Kind() != reflect.String ||
+		sourceLineType.Field(1).Type.Kind() != reflect.Int {
 		test.Fatal("SourceLine acquired executable fields")
 	}
 	test.Logf(

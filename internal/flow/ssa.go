@@ -19,7 +19,7 @@
 // a lookup actually crosses a join with disagreeing predecessors, which means it never places one
 // that redundancy elimination would immediately remove, and it needs no dominance frontier at all.
 //
-// Dominance is still what CORRECTNESS is stated against - see `VerifySSA` - but it is computed
+// Dominance is still what correctness is stated against - see `VerifySSA` - but it is computed
 // there, over this graph, for checking rather than for construction.
 //
 // (cohere's comment here also covers its other control-flow graph and the doubled `finally`. Adamic
@@ -46,7 +46,7 @@
 // has not been processed when the header is. Braun's answer is the incomplete phi: when a lookup
 // reaches a block with unprocessed predecessors, mint the phi's result immediately, record it as
 // the block's definition so the loop body's reads bind to it, and leave the operands to be filled
-// when the last predecessor lands. Recording the definition BEFORE recursing is also what stops the
+// when the last predecessor lands. Recording the definition before recursing is also what stops the
 // lookup recursing forever around the cycle.
 //
 // # What is deliberately not here
@@ -76,7 +76,7 @@ func Construct(function *Function) {
 	// forgot would otherwise get a wrong answer with no symptom.
 	Finalize(function)
 
-	// Phis from a previous run are dropped, because this pass APPENDS them and cannot reconcile
+	// Phis from a previous run are dropped, because this pass only appends them and cannot reconcile
 	// what it did not mint.
 	//
 	// A caller that restructures the graph and runs construction again is the case: inlining an
@@ -97,10 +97,10 @@ func Construct(function *Function) {
 	}
 
 	builder := &ssaBuilder{
-		function:      function,
-		states:        map[BlockId]*ssaState{},
-		unsealedPreds: map[BlockId]int{},
-		unknown:       map[DeclarationId]bool{},
+		function:             function,
+		states:               map[BlockId]*ssaState{},
+		unsealedPredecessors: map[BlockId]int{},
+		unknown:              map[DeclarationId]bool{},
 	}
 	builder.run()
 
@@ -116,7 +116,7 @@ func Construct(function *Function) {
 // ssaState is one block's view: what each original binding currently resolves to, and the phis
 // whose operands are still waiting on an unprocessed predecessor.
 type ssaState struct {
-	// defs maps a BINDING to the value it holds on entry to, or within, this block.
+	// defs maps a binding, not a value, to the value it holds on entry to, or within, this block.
 	//
 	// The key is the DeclarationId rather than the IdentifierId, and that is the single most
 	// important decision in this file. Lowering already mints a fresh IdentifierId for every store
@@ -162,12 +162,12 @@ type ssaBuilder struct {
 
 	states map[BlockId]*ssaState
 
-	// unsealedPreds counts, per block, how many predecessors have not yet been processed. A block
+	// unsealedPredecessors counts, per block, how many predecessors have not yet been processed. A block
 	// whose count reaches zero is sealed and its incomplete phis can be filled.
 	//
 	// Absent from the map means "not yet decremented", which is not the same as zero; the read sites
 	// initialise from len(Predecessors) on first touch for exactly that reason.
-	unsealedPreds map[BlockId]int
+	unsealedPredecessors map[BlockId]int
 
 	// unknown holds bindings a lookup walked off the entry block without finding, and they are left
 	// un-renamed: there is no definition in this function to merge, so a phi over them would be an
@@ -190,21 +190,21 @@ func (builder *ssaBuilder) run() {
 	if !ok {
 		return
 	}
-	builder.states[entry.Id] = newSSAState()
+	builder.states[entry.Id] = newSsaState()
 	for index := range builder.function.Params {
 		builder.defineIn(entry.Id, &builder.function.Params[index])
 	}
 
 	for _, block := range builder.function.Blocks {
 		if _, exists := builder.states[block.Id]; !exists {
-			builder.states[block.Id] = newSSAState()
+			builder.states[block.Id] = newSsaState()
 		}
 		builder.visited[block.Id] = true
 
 		_, endsInThrow := block.Terminal.(*MayThrow)
 		for position, instructionId := range block.Instructions {
 			instruction := builder.function.Instructions[instructionId]
-			// Uses first, then definitions. `x = x + 1` must read the OLD x before the store mints
+			// Uses first, then definitions. `x = x + 1` must read the old x before the store mints
 			// the new one; visiting in the other order would make the increment read itself.
 			EachInstructionPlacePointer(instruction, func(place *Place, role PlaceRole) {
 				if role != PlaceRoleDefine {
@@ -238,12 +238,12 @@ func (builder *ssaBuilder) run() {
 			if !ok {
 				return
 			}
-			remaining, seen := builder.unsealedPreds[successorId]
+			remaining, seen := builder.unsealedPredecessors[successorId]
 			if !seen {
 				remaining = len(successor.Predecessors)
 			}
 			remaining--
-			builder.unsealedPreds[successorId] = remaining
+			builder.unsealedPredecessors[successorId] = remaining
 			if remaining == 0 && builder.visited[successorId] {
 				builder.fixIncompletePhis(successorId)
 			}
@@ -251,7 +251,7 @@ func (builder *ssaBuilder) run() {
 	}
 }
 
-func newSSAState() *ssaState {
+func newSsaState() *ssaState {
 	return &ssaState{defs: map[DeclarationId]IdentifierId{}}
 }
 
@@ -260,6 +260,8 @@ func newSSAState() *ssaState {
 // Adamic: cohere's defineIn reuses a context binding's first definition for every later write
 // through a closure (upstream's `SSA/EnterSSA.ts:124`). No captured variable is in this graph, so
 // every definition here mints.
+//
+// Mutates: place its identifier becomes the fresh value, which is the renaming this pass makes.
 func (builder *ssaBuilder) defineIn(blockId BlockId, place *Place) {
 	binding := builder.function.Identifiers[place.Identifier].Declaration
 	renamed := builder.mint(place.Identifier)
@@ -290,6 +292,8 @@ func (builder *ssaBuilder) recordBeforeThrow(blockId BlockId, instruction *Instr
 }
 
 // useIn rewrites a use to whatever value reaches this block.
+//
+// Mutates: place its identifier becomes the value that reaches it, which is the renaming this pass makes.
 func (builder *ssaBuilder) useIn(blockId BlockId, place *Place) {
 	place.Identifier = builder.valueAt(place, blockId)
 }
@@ -312,11 +316,11 @@ func (builder *ssaBuilder) mint(original IdentifierId) IdentifierId {
 //  1. Defined here already - the local answer wins.
 //  2. No predecessors - the entry block, and the binding was never defined. It is a global or a
 //     capture; record it and hand back the original rather than inventing a definition.
-//  3. Some predecessor unprocessed - a loop. Mint an incomplete phi. Recording it in defs BEFORE
+//  3. Some predecessor unprocessed - a loop. Mint an incomplete phi. Recording it in defs before
 //     recursing is what terminates the walk around the cycle.
 //  4. Exactly one predecessor - no merge, so recurse and cache. A phi here would be redundant by
 //     construction.
-//  5. Several predecessors - a real join. Mint the result, record it, THEN collect operands; a
+//  5. Several predecessors - a real join. Mint the result, record it, and only then collect operands; a
 //     predecessor whose lookup comes back around to this block must find the result already bound.
 //
 // Cases 2 to 5 are lookupEntry, which valueOnEntry shares, and a predecessor is read through
@@ -330,7 +334,7 @@ func (builder *ssaBuilder) valueAt(place *Place, blockId BlockId) IdentifierId {
 
 	state, ok := builder.states[blockId]
 	if !ok {
-		state = newSSAState()
+		state = newSsaState()
 		builder.states[blockId] = state
 	}
 	if renamed, defined := state.defs[binding]; defined {
@@ -361,6 +365,9 @@ func (builder *ssaBuilder) valueOnEntry(place *Place, blockId BlockId) Identifie
 // lookupEntry is valueAt's cases 2 to 5: the binding isn't defined in the block, so its value is
 // what the predecessors hand it, and the answer is recorded in record (the block's defs, or its
 // entry for valueOnEntry) before any recursion that could come back around to it.
+//
+// Mutates: record gains the binding's answer, which keeps a lookup around a cycle from recursing forever.
+// Mutates: state its incomplete phis gain one when a predecessor is still unprocessed, for sealing to fill.
 func (builder *ssaBuilder) lookupEntry(
 	place *Place,
 	blockId BlockId,
@@ -380,7 +387,7 @@ func (builder *ssaBuilder) lookupEntry(
 		return original
 	}
 
-	remaining, seen := builder.unsealedPreds[blockId]
+	remaining, seen := builder.unsealedPredecessors[blockId]
 	if !seen {
 		remaining = len(block.Predecessors)
 	}

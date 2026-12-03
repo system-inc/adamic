@@ -6,7 +6,7 @@ import "github.com/system-inc/adamic/internal/ir"
 // edges used to analyze synchronous finally. Each finally has its own selector and
 // payload cells, so an await or a nested try cannot overwrite an outer completion.
 type asyncCompletion struct {
-	n               *asyncNormalizer
+	normalizer      *asyncNormalizer
 	next            int
 	source, emitted []int
 	loops           map[int]bool
@@ -25,18 +25,19 @@ type asyncExit struct {
 }
 
 func (completion *asyncCompletion) temporary(of ir.Type) int {
-	local := completion.n.temporary(of)
+	local := completion.normalizer.temporary(of)
 	completion.locals = append(completion.locals, ir.Declare{Local: local})
 	return local
 }
 
 func (completion *asyncCompletion) id() int { completion.next++; return completion.next }
 func (completion *asyncCompletion) read(local int) ir.Read {
-	return ir.Read{Local: local, Of: completion.n.program.Locals[local].Type}
+	return ir.Read{Local: local, Of: completion.normalizer.program.Locals[local].Type}
 }
 
 // Named wrappers participate in lexical lookup, but never in an unlabeled break's depth.
 func (completion *asyncCompletion) target(label string, depth int, continued bool) int {
+	remaining := depth
 	for index := len(completion.source) - 1; index >= 0; index-- {
 		id := completion.source[index]
 		if label != "" {
@@ -48,11 +49,12 @@ func (completion *asyncCompletion) target(label string, depth int, continued boo
 		if completion.names[id] != "" || (continued && !completion.loops[id]) {
 			continue
 		}
-		if depth == 0 {
+		if remaining == 0 {
 			return id
 		}
-		depth--
+		remaining--
 	}
+	// Invariant: lower gives a break or continue only a target that encloses it in its own function.
 	panic("async completion target outside function")
 }
 func (completion *asyncCompletion) depth(target int) int {
@@ -67,6 +69,7 @@ func (completion *asyncCompletion) depth(target int) int {
 		}
 		depth++
 	}
+	// Invariant: every target asked for is a breakable or a finally still open on the emitted stack.
 	panic("async completion target outside function")
 }
 func (completion *asyncCompletion) abrupt(statement ir.Statement, target int) []ir.Statement {
@@ -79,18 +82,19 @@ func (completion *asyncCompletion) abrupt(statement ir.Statement, target int) []
 			continue
 		}
 		var before []ir.Statement
-		if ret, ok := statement.(ir.Return); ok && ret.Value != nil {
-			if ret.Value.Type() == 0 {
-				before = append(before, ir.Evaluate{Value: ret.Value})
-				statement = ir.Return{}
+		exit := statement
+		if returned, ok := statement.(ir.Return); ok && returned.Value != nil {
+			if returned.Value.Type() == 0 {
+				before = append(before, ir.Evaluate(returned))
+				exit = ir.Return{}
 			} else {
-				local := completion.temporary(ret.Value.Type())
-				completion.n.program.Locals[local].Name = "pending return"
-				before = append(before, ir.Assign{Local: local, Value: ret.Value})
-				statement = ir.Return{Value: completion.read(local)}
+				local := completion.temporary(returned.Value.Type())
+				completion.normalizer.program.Locals[local].Name = "pending return"
+				before = append(before, ir.Assign{Local: local, Value: returned.Value})
+				exit = ir.Return{Value: completion.read(local)}
 			}
 		}
-		attempt.exits = append(attempt.exits, asyncExit{statement, target})
+		attempt.exits = append(attempt.exits, asyncExit{exit, target})
 		before = append(
 			before,
 			ir.Assign{Local: attempt.selector, Value: ir.NumberConstant{Value: float64(len(attempt.exits))}},
@@ -100,10 +104,9 @@ func (completion *asyncCompletion) abrupt(statement ir.Statement, target int) []
 	}
 	if _, ok := statement.(ir.Break); ok {
 		if name := completion.names[target]; name != "" {
-			statement = ir.Break{Label: name}
-		} else {
-			statement = ir.Break{Depth: completion.depth(target)}
+			return []ir.Statement{ir.Break{Label: name}}
 		}
+		return []ir.Statement{ir.Break{Depth: completion.depth(target)}}
 	}
 	return []ir.Statement{statement}
 }
@@ -153,6 +156,10 @@ func (completion *asyncCompletion) statements(body []ir.Statement) []ir.Statemen
 				}
 				value.Default = completion.statements(value.Default)
 				statement = value
+			case ir.AllocateEnvironment, ir.Assign, ir.Block, ir.Break, ir.Continue, ir.Debugger, ir.Declare,
+				ir.Evaluate, ir.If, ir.Panic, ir.Return, ir.SetIndex, ir.SetProperty, ir.SourceLine, ir.Throw,
+				ir.Try, ir.WriteLine:
+				// The case around this switch lets in only the four statements above.
 			}
 			completion.source = completion.source[:len(completion.source)-1]
 			completion.emitted = completion.emitted[:len(completion.emitted)-1]
@@ -164,7 +171,7 @@ func (completion *asyncCompletion) statements(body []ir.Statement) []ir.Statemen
 				break
 			}
 			selector := completion.temporary(ir.Number)
-			caught := completion.n.temporary(ir.Object)
+			caught := completion.normalizer.temporary(ir.Object)
 			payload := completion.temporary(ir.Object)
 			attempt := &asyncFinally{boundary: completion.id(), selector: selector, outside: map[int]bool{}}
 			for _, id := range completion.source {
@@ -206,6 +213,9 @@ func (completion *asyncCompletion) statements(body []ir.Statement) []ir.Statemen
 				}, Then: completion.abrupt(exit.statement, exit.target)})
 			}
 			continue
+		case ir.AllocateEnvironment, ir.Assign, ir.Debugger, ir.Declare, ir.Evaluate, ir.Panic, ir.SetIndex,
+			ir.SetProperty, ir.SourceLine, ir.Throw, ir.WriteLine:
+			// None of these holds a body or leaves for a target a finally must route, so each stands as written.
 		}
 		out = append(out, statement)
 	}

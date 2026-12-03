@@ -28,7 +28,8 @@ func TestDynamicKeyedGetterThrowEdge(test *testing.T) {
 			},
 		}
 		graph := Build(program, 0)
-		var readBlock, catchBlock *BasicBlock
+		var readBlock *BasicBlock
+		var catchBlock *BasicBlock
 		for _, block := range graph.Blocks {
 			for position, id := range block.Instructions {
 				switch graph.Instructions[id].Expression.(type) {

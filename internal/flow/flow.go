@@ -224,6 +224,9 @@ func Suspends(terminal Terminal) bool {
 	switch terminal.(type) {
 	case *Suspend, *Yield:
 		return true
+	case *Goto, *If, *Return, *Unreachable, *MayThrow, *Throw, *Choose:
+		// Each of these goes on within the same run of the function, or leaves it for good.
+		return false
 	}
 	return false
 }
@@ -257,6 +260,9 @@ func (function *Function) NewIdentifier(name string, declaration DeclarationId) 
 }
 
 // AddInstruction appends an instruction to the table and to a block.
+//
+// Mutates: instruction its Id is set to where it stands in the table, so it names itself.
+// Mutates: block its Instructions gain the new id at the end, which is what adding to a block means.
 func (function *Function) AddInstruction(block *BasicBlock, instruction *Instruction) InstructionId {
 	id := InstructionId(len(function.Instructions))
 	instruction.Id = id
@@ -287,11 +293,15 @@ func EachInstructionPlace(instruction *Instruction, visit func(place Place, role
 }
 
 // EachTerminalPlace visits a terminal's places: none, as EachTerminalPlacePointer says.
-func EachTerminalPlace(terminal Terminal, visit func(place Place, role PlaceRole)) {}
+func EachTerminalPlace(terminal Terminal, visit func(place Place, role PlaceRole)) {
+	// No terminal holds a place, so there is nothing to visit.
+}
 
 // EachTerminalPlacePointer visits a terminal's places. Adamic's terminals hold none: whatever a
 // branch tests or a return returns is read by an instruction just before it.
-func EachTerminalPlacePointer(terminal Terminal, visit func(place *Place, role PlaceRole)) {}
+func EachTerminalPlacePointer(terminal Terminal, visit func(place *Place, role PlaceRole)) {
+	// No terminal holds a place, so there is nothing to visit.
+}
 
 // EachSuccessor visits every block control can go to next.
 func EachSuccessor(terminal Terminal, visit func(block BlockId)) {
@@ -315,6 +325,8 @@ func EachSuccessor(terminal Terminal, visit func(block BlockId)) {
 		}
 	case *Return, *Unreachable, *Throw:
 	default:
+		// Invariant: every Terminal is named above, so only a nil terminal reaches here, and a finished block never
+		// holds one.
 		panic(fmt.Sprintf("flow: no successors known for %T", terminal))
 	}
 }
@@ -329,6 +341,7 @@ func throwsTo(block *BasicBlock, successor BlockId) bool {
 	// Build always continues in a new block, so the two edges are never one. If they were, the one
 	// edge would carry both the definition and its absence, and no single value could say which.
 	if throws.Next == successor {
+		// Invariant: Build always continues a MayThrow in a new block, so its two edges never meet.
 		panic(fmt.Sprintf("flow: bb%d's MayThrow goes on and throws to the same block", block.Id))
 	}
 	return true
