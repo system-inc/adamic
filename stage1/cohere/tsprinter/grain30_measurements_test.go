@@ -5,18 +5,20 @@ package tsprinter
 // Action: keep all existing units. No new splits or budget exemptions.
 // Measured on one instance: cpu.max=400000 100000 (4 CPU quota), Go 1.27.1, clang 20.1.8, Node 24.19.0.
 // Initial origin/main: e77a4ae41f473c149aee910c51b73637686a804a.
-// Rebased evidence onto origin/main 619e7a4cf33741cc04bc78dc4c0c8ba0e31d73fb; tsprinter, cohere, internal/buildcache, internal/native, internal/lower and internal sources unchanged.
-// R2 restored cohere 7945d102a6c18dd36adf9114a758ce646e8b2359 before submodule commands.
-// TypeScript source 050880ce59e30b356b686bd3144efe24f875ebc8; npm Prettier 3.9.6.
-// One-time setup: 232.035s; go test -c -o /dev/null ./stage1/cohere/tsprinter: 203.993s.
+// Rebased evidence onto origin/main 619e7a4cf33741cc04bc78dc4c0c8ba0e31d73fb; tsprinter, cohere, internal/buildcache,
+// internal/native, internal/lower and internal sources unchanged. R2 restored cohere
+// 7945d102a6c18dd36adf9114a758ce646e8b2359 before submodule commands. TypeScript source
+// 050880ce59e30b356b686bd3144efe24f875ebc8; npm Prettier 3.9.6. One-time setup: 232.035s; go test -c -o /dev/null
+// ./stage1/cohere/tsprinter: 203.993s.
 // Products: each alone, go test ./stage1/cohere/tsprinter -run ^<product>$ -count=1 -v -timeout 10m.
 // Units: each fresh process, go test ./stage1/cohere/tsprinter -run ^<unit>$ -count=1 -v -timeout 90s -test.skip ^TestProduct_.
 // Go cache warm; product cache prepared by declared products; no whole test run.
 // Checkpoint validation overlapped a few runs; isolated repeats replace those values below.
-// Checkpoint comments changed directory product keys: initial TSC_007 wall 23.649s, expression_000 wall 25.787s, expression_060 wall 29.537s. All remained under budget; expression_060 isolated repeats are below.
-// The old TestExpressionsAgainstGoAndPrettier setup unit (Loom 89.0s) is absent; _000 through _064 replace it.
-// All values seconds. Setup/own entries are run 1 then run 2; command overhead is included only in walls.
-// Union test does not log setup and own work separately.
+// Checkpoint comments changed directory product keys: initial TSC_007 wall 23.649s, expression_000 wall 25.787s,
+// expression_060 wall 29.537s. All remained under budget; expression_060 isolated repeats are below. The old
+// TestExpressionsAgainstGoAndPrettier setup unit (Loom 89.0s) is absent; _000 through _064 replace it. All values
+// seconds. Setup/own entries are run 1 then run 2; command overhead is included only in walls. Union test does not log
+// setup and own work separately.
 //
 // | Unit | Loom | Alone 1 | Alone 2 | Setup / own (1; 2) | Action |
 // |---|---:|---:|---:|---|---|

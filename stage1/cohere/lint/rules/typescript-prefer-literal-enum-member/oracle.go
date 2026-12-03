@@ -13,8 +13,8 @@ func oraclePreferLiteralEnumMember(options any) rule.Bound {
 	return bindOracle(typescript.PreferLiteralEnumMember, options)
 }
 
-// oraclePreferLiteralEnumMemberOptions decodes field 5's captured options into the upstream type, and with none leaves the
-// rule its defaults, as the shared oracle's decoder did before this rule moved.
+// oraclePreferLiteralEnumMemberOptions decodes field 5's captured options into the upstream type, and with none leaves
+// the rule its defaults, as the shared oracle's decoder did before this rule moved.
 func oraclePreferLiteralEnumMemberOptions(fields []string) any {
 	if fields[5] == "" {
 		return nil
