@@ -12,7 +12,7 @@ import (
 // shardsAgreeHeavyWrapper is a heavy row's test as the file spells it: the name it carries, the pass it runs, and the
 // arguments it hands testShardsAgreeHeavyPass, which must say the same.
 var shardsAgreeHeavyWrapper = regexp.MustCompile(
-	`(?m)^func TestShardsAgree([A-Z][A-Za-z]*)_([0-9A-Z]+)_(Output|Count)\(t \*testing\.T\) \{\n\tt\.Parallel\(\)\n\ttestShardsAgreeHeavyPass\(t, "([A-Za-z]*)", "([0-9A-Z]*)", (true|false)\)\n\}$`,
+	`(?m)^func TestShardsAgree([A-Z][A-Za-z]*)_([0-9A-Z]+)_(Output|Count)\(test \*testing\.T\) \{\n\ttest\.Parallel\(\)\n\ttestShardsAgreeHeavyPass\(test, "([A-Za-z]*)", "([0-9A-Z]*)", (true|false)\)\n\}$`,
 )
 
 func TestShardsAgree_Union(test *testing.T) {

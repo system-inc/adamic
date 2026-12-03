@@ -28,7 +28,7 @@ var compilerAgreementCheckerSanitizedDeclaration = regexp.MustCompile(
 )
 var compilerAgreementCheckerSanitizedWrapper = regexp.MustCompile(`(?m)^func ` +
 	compilerAgreementCheckerSanitizedPrefix +
-	`(\w+)\(t \*testing.T\) \{\s*t.Parallel\(\)\s*;?\s*compilerAgreementCheckerSanitized\(t, "([a-z0-9-]+)"\)\s*\}`)
+	`(\w+)\(test \*testing.T\) \{\s*test.Parallel\(\)\s*;?\s*compilerAgreementCheckerSanitized\(test, "([a-z0-9-]+)"\)\s*\}`)
 
 // compilerAgreementSplit names the owner sides heavy enough to split, each into Parts sub-shards
 // (compilerAgreementPart). The first six are side 4 under ASan, their cases dealt by a hash of the case's key and rule,
@@ -133,7 +133,7 @@ func compilerAgreementUnit(agreementCase compilerAgreementCase, side int) int {
 // compilerAgreementSubShardWrapper is a sub-shard's test as the file spells it: the shard and part it carries, and the
 // shard and part it hands compilerAgreementSubShard, which must say the same.
 var compilerAgreementSubShardWrapper = regexp.MustCompile(
-	`(?m)^func TestCompilerAndStage1Agree_([0-9]+)_([0-9]+)\(t \*testing\.T\) \{\n\tt\.Parallel\(\)\n\tcompilerAgreementSubShard\(t, ([0-9]+), ([0-9]+)\)\n\}$`,
+	`(?m)^func TestCompilerAndStage1Agree_([0-9]+)_([0-9]+)\(test \*testing\.T\) \{\n\ttest\.Parallel\(\)\n\tcompilerAgreementSubShard\(test, ([0-9]+), ([0-9]+)\)\n\}$`,
 )
 var compilerAgreementSubShardDeclaration = regexp.MustCompile(`(?m)^func TestCompilerAndStage1Agree_[0-9]+_[0-9]+\(`)
 
@@ -313,7 +313,7 @@ func compilerAgreementCheckUnits(test *testing.T, cases []compilerAgreementCase)
 		source = append(append(source, '\n'), data...)
 	}
 	units := map[int]bool{}
-	old := regexp.MustCompile(`(?m)^func TestCompilerAndStage1Agree_([0-9]+)\(t \*testing.T\)`).FindAllSubmatch(
+	old := regexp.MustCompile(`(?m)^func TestCompilerAndStage1Agree_([0-9]+)\(test \*testing.T\)`).FindAllSubmatch(
 		source,
 		-1,
 	)
@@ -356,7 +356,7 @@ func compilerAgreementCheckUnits(test *testing.T, cases []compilerAgreementCase)
 	firstSub := compilerAgreementSubShardWrapper.FindSubmatch(source)
 	subWrapper := func(shard, part, runsShard, runsPart string) []byte {
 		return []byte(fmt.Sprintf(
-			"\nfunc TestCompilerAndStage1Agree_%s_%s(t *testing.T) {\n\tt.Parallel()\n\tcompilerAgreementSubShard(t, %s, %s)\n}\n",
+			"\nfunc TestCompilerAndStage1Agree_%s_%s(test *testing.T) {\n\ttest.Parallel()\n\tcompilerAgreementSubShard(test, %s, %s)\n}\n",
 			shard,
 			part,
 			runsShard,
@@ -389,7 +389,7 @@ func compilerAgreementCheckUnits(test *testing.T, cases []compilerAgreementCase)
 	first := compilerAgreementCheckerSanitizedWrapper.FindSubmatch(source)
 	wrapper := func(test, slug string) []byte {
 		return []byte(fmt.Sprintf(
-			"\nfunc %s%s(t *testing.T) {\n\tt.Parallel()\n\tcompilerAgreementCheckerSanitized(t, %q)\n}\n",
+			"\nfunc %s%s(test *testing.T) {\n\ttest.Parallel()\n\tcompilerAgreementCheckerSanitized(test, %q)\n}\n",
 			compilerAgreementCheckerSanitizedPrefix,
 			test,
 			slug,

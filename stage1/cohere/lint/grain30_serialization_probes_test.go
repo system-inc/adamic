@@ -193,7 +193,7 @@ func TestCompleteSuggestionSerialization_ProbeUnion(test *testing.T) {
 		test.Fatal(readError)
 	}
 	pattern := regexp.MustCompile(
-		`(?s)func TestCompleteSuggestionSerialization_(IsolatedShard|PlantedFailure)_([0-9]+)\(t \*testing.T\) \{\s*t\.Parallel\(\)\s*(grain30Isolation|grain30Plant)\(t, ([0-9]+)\)\s*\}`,
+		`(?s)func TestCompleteSuggestionSerialization_(IsolatedShard|PlantedFailure)_([0-9]+)\(test \*testing.T\) \{\s*test\.Parallel\(\)\s*(grain30Isolation|grain30Plant)\(test, ([0-9]+)\)\s*\}`,
 	)
 	matches := pattern.FindAllSubmatch(source, -1)
 	if len(matches) != len(grain30IsolationCases)+len(completeSuggestionCases) {

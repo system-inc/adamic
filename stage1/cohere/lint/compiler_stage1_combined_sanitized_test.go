@@ -389,7 +389,7 @@ func compilerAgreementCombinedOutputWitness(test *testing.T, part int) {
 }
 
 var compilerAgreementCombinedWitnessWrapper = regexp.MustCompile(
-	`(?m)^func TestCompilerAndStage1AgreeCombinedOutputWitness_([0-9]+)\(t \*testing.T\) \{\s*t.Parallel\(\)\s*compilerAgreementCombinedOutputWitness\(t, ([0-9]+)\)\s*\}`,
+	`(?m)^func TestCompilerAndStage1AgreeCombinedOutputWitness_([0-9]+)\(test \*testing.T\) \{\s*test.Parallel\(\)\s*compilerAgreementCombinedOutputWitness\(test, ([0-9]+)\)\s*\}`,
 )
 var compilerAgreementCombinedWitnessDeclaration = regexp.MustCompile(
 	`(?m)^func TestCompilerAndStage1AgreeCombinedOutputWitness_[0-9]+\(`,

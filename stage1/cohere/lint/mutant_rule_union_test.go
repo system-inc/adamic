@@ -36,6 +36,11 @@ func mutantRuleDeclarations(test *testing.T, prefix, helper string) []mutantRule
 		if fn.Body == nil || len(fn.Body.List) != 2 {
 			test.Fatalf("%s must parallelize then call its shared helper", fn.Name.Name)
 		}
+		// The receiver and the helper's argument must be the wrapper's own test handle, whatever it is named.
+		if len(fn.Type.Params.List) != 1 || len(fn.Type.Params.List[0].Names) != 1 {
+			test.Fatalf("%s must take one named test handle", fn.Name.Name)
+		}
+		handle := fn.Type.Params.List[0].Names[0].Name
 		first, ok := fn.Body.List[0].(*ast.ExprStmt)
 		if !ok {
 			test.Fatalf("%s does not parallelize first", fn.Name.Name)
@@ -49,7 +54,7 @@ func mutantRuleDeclarations(test *testing.T, prefix, helper string) []mutantRule
 			test.Fatalf("%s does not parallelize first", fn.Name.Name)
 		}
 		receiver, ok := selector.X.(*ast.Ident)
-		if !ok || receiver.Name != "t" {
+		if !ok || receiver.Name != handle {
 			test.Fatalf("%s parallelizes the wrong receiver", fn.Name.Name)
 		}
 		second, ok := fn.Body.List[1].(*ast.ExprStmt)
@@ -65,7 +70,7 @@ func mutantRuleDeclarations(test *testing.T, prefix, helper string) []mutantRule
 			test.Fatalf("%s calls the wrong helper", fn.Name.Name)
 		}
 		argument, ok := call.Args[0].(*ast.Ident)
-		if !ok || argument.Name != "t" {
+		if !ok || argument.Name != handle {
 			test.Fatalf("%s passes the wrong test", fn.Name.Name)
 		}
 		literal, ok := call.Args[1].(*ast.BasicLit)
