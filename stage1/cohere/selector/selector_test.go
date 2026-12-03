@@ -590,14 +590,14 @@ type parserEntry struct {
 }
 
 func (output *parserEntry) Write(data []byte) (int, error) {
-	n, writeError := output.Buffer.Write(data)
+	written, writeError := output.Buffer.Write(data)
 	if !output.sent {
 		if end := bytes.IndexByte(output.Bytes(), '\n'); end >= 0 {
 			output.sent = true
 			output.entered <- string(output.Bytes()[:end+1])
 		}
 	}
-	return n, writeError
+	return written, writeError
 }
 
 // The explicit exception to JS agreement is observable, not an inference from Go.

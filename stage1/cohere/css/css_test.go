@@ -268,8 +268,8 @@ func prepareThePortParsesAsGoCohereDoesSetup(test *testing.T) {
 					}
 					postCSS := oracles.CachedPostCSSAnswers(test, script, library, shardCases, libraryIdentity)
 					slice := make([]string, len(unit.Cases))
-					for i, index := range unit.Cases {
-						slice[i] = corpus.Inputs[index]
+					for position, index := range unit.Cases {
+						slice[position] = corpus.Inputs[index]
 					}
 					checkCSSParserPostCSS(test, unit, slice, want, postCSS)
 				} else {

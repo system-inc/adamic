@@ -97,8 +97,8 @@ func tscAgreementLoad(test *testing.T) oracles.TSCAgreementData {
 	}
 	for familyIndex := range data.Families {
 		data.Families[familyIndex].Directory = filepath.Join(directory, data.Families[familyIndex].Directory)
-		for j := range data.Families[familyIndex].Cases {
-			data.Families[familyIndex].Cases[j].Label = buildcache.Absolute(data.Families[familyIndex].Cases[j].Label)
+		for caseIndex := range data.Families[familyIndex].Cases {
+			data.Families[familyIndex].Cases[caseIndex].Label = buildcache.Absolute(data.Families[familyIndex].Cases[caseIndex].Label)
 		}
 		source, absolutePathError := filepath.Abs(data.Families[familyIndex].Source)
 		if absolutePathError != nil {

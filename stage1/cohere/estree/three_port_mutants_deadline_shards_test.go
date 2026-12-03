@@ -68,10 +68,10 @@ func threePortShards(test *testing.T) []threePortShard {
 	}
 	names := map[string]bool{}
 	for _, decl := range file.Decls {
-		if f, ok := decl.(*ast.FuncDecl); ok &&
-			strings.HasPrefix(f.Name.Name, "TestThreePortMutants_") &&
-			len(f.Name.Name) == len("TestThreePortMutants_000") {
-			names[f.Name.Name] = true
+		if function, ok := decl.(*ast.FuncDecl); ok &&
+			strings.HasPrefix(function.Name.Name, "TestThreePortMutants_") &&
+			len(function.Name.Name) == len("TestThreePortMutants_000") {
+			names[function.Name.Name] = true
 		}
 	}
 	if len(names) != testThreePortMutantsShards {
@@ -89,11 +89,11 @@ func threePortShardPlan(test *testing.T, cases []string, mutations []threePortMu
 	test.Helper()
 	var shards []threePortShard
 	var unsplit []threePortCase
-	for m, mutation := range mutations {
+	for mutant, mutation := range mutations {
 		witnesses := 0
 		var pairs []threePortCase
 		for index, text := range cases {
-			pair := threePortCase{m, index, strings.Contains(text, mutation.witness)}
+			pair := threePortCase{mutant, index, strings.Contains(text, mutation.witness)}
 			if pair.witness {
 				witnesses++
 			}
@@ -452,10 +452,10 @@ func runThreePortShard(test *testing.T, index int) {
 	prepared := threePortReady(test)
 	ctx, cancel := threePortOwnWorkContext(90 * time.Second)
 	defer cancel()
-	m := shard.cases[0].mutant
-	mutation := threePortMutations()[m]
+	mutant := shard.cases[0].mutant
+	mutation := threePortMutations()[mutant]
 	oracle := prepared.Oracle
-	sourcePath, binary := prepared.Ports[m].Source, prepared.Ports[m].Native
+	sourcePath, binary := prepared.Ports[mutant].Source, prepared.Ports[mutant].Native
 	texts := make([]string, len(shard.cases))
 	for index, pair := range shard.cases {
 		texts[index] = generated()[pair.index]
@@ -508,18 +508,18 @@ func TestThreePortMutants_ShardProof(test *testing.T) {
 	if executableError != nil {
 		test.Fatal(executableError)
 	}
-	for m, mutation := range threePortMutations() {
+	for mutant, mutation := range threePortMutations() {
 		failed, caught, expected, caseID := 0, -1, -1, -1
-		for s, shard := range shards {
+		for shardIndex, shard := range shards {
 			for _, pair := range shard.cases {
-				if pair.mutant == m && pair.witness {
-					expected = s
+				if pair.mutant == mutant && pair.witness {
+					expected = shardIndex
 					caseID = pair.index
 				}
 			}
 		}
-		for s := range shards {
-			name := fmt.Sprintf("TestThreePortMutants_%03d", s)
+		for shardIndex := range shards {
+			name := fmt.Sprintf("TestThreePortMutants_%03d", shardIndex)
 			timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 			command := threePortCommand(
 				timeoutContext,
@@ -528,7 +528,7 @@ func TestThreePortMutants_ShardProof(test *testing.T) {
 				"-test.timeout=90s",
 				"-test.v",
 			)
-			command.Env = append(os.Environ(), fmt.Sprintf("ADAMIC_THREE_PORT_PROOF=%d", m))
+			command.Env = append(os.Environ(), fmt.Sprintf("ADAMIC_THREE_PORT_PROOF=%d", mutant))
 			stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
 			output := append(stdout, stderr...)
 			deadlineError := timeoutContext.Err()
@@ -542,8 +542,8 @@ func TestThreePortMutants_ShardProof(test *testing.T) {
 					test.Fatalf("proof child: %v: %s", captureError, output)
 				}
 				failed++
-				caught = s
-				if s != expected || !strings.Contains(
+				caught = shardIndex
+				if shardIndex != expected || !strings.Contains(
 					string(output),
 					fmt.Sprintf("case %03d: sanitized native mutant survived", caseID),
 				) {

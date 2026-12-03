@@ -207,22 +207,22 @@ func comparisonError(name string, result run, expected string, cases []textCase)
 			if index < len(cases) {
 				label = cases[index].Name
 			}
-			a, b := got[index], want[index]
+			gotLine, wantLine := got[index], want[index]
 			first := 0
-			for first < len(a) && first < len(b) && a[first] == b[first] {
+			for first < len(gotLine) && first < len(wantLine) && gotLine[first] == wantLine[first] {
 				first++
 			}
 			start := max(0, first-80)
-			endA := min(len(a), first+200)
-			endB := min(len(b), first+200)
+			endA := min(len(gotLine), first+200)
+			endB := min(len(wantLine), first+200)
 			return fmt.Errorf(
 				"%s case %d %s byte %d: got %q; Go %q",
 				name,
 				index,
 				label,
 				first,
-				a[start:endA],
-				b[start:endB],
+				gotLine[start:endA],
+				wantLine[start:endB],
 			)
 		}
 	}
@@ -333,9 +333,9 @@ func jsonPortAgree(
 		}
 		testguard.Each(len(present), func(index int) {
 			side := present[index]
-			s := sides[side]
+			runner := sides[side]
 			began := time.Now()
-			results[side].result, results[side].err = executeResult(s.environment, s.binary, s.arguments...)
+			results[side].result, results[side].err = executeResult(runner.environment, runner.binary, runner.arguments...)
 			timings[side] = time.Since(began)
 		})
 	}
@@ -405,11 +405,11 @@ func jsonPortAgree(
 			test.Fatal(createDirectoryError)
 		}
 		writeJSON(test, filepath.Join(directory, "cases.json"), items)
-		for side, s := range sides {
+		for side, runner := range sides {
 			if !runs[side] {
 				continue
 			}
-			name := strings.NewReplacer("/", "-", " ", "-").Replace(s.name)
+			name := strings.NewReplacer("/", "-", " ", "-").Replace(runner.name)
 			if writeError := os.WriteFile(
 				filepath.Join(directory, name+".txt"),
 				results[side].result.stdout,
@@ -462,18 +462,18 @@ func jsonPortTopShard(test *testing.T, target int) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	c := string(cBytes)
+	cSource := string(cBytes)
 	releaseDir := jsonTopProduct(
 		test,
 		"release",
-		jsonNativePortInputs(c, false, jsonTopState.clangTools),
-		buildJSONReleasePort(c),
+		jsonNativePortInputs(cSource, false, jsonTopState.clangTools),
+		buildJSONReleasePort(cSource),
 	)
 	sanitizedDir := jsonTopProduct(
 		test,
 		"sanitized",
-		jsonNativePortInputs(c, true, jsonTopState.clangTools),
-		buildJSONSanitizedPort(c),
+		jsonNativePortInputs(cSource, true, jsonTopState.clangTools),
+		buildJSONSanitizedPort(cSource),
 	)
 	entry, script := filepath.Join(loweredDir, "main.ts"), filepath.Join(loweredDir, "program.mjs")
 	release, sanitized := filepath.Join(releaseDir, "port"), filepath.Join(sanitizedDir, "port")

@@ -59,10 +59,10 @@ func TestPortAnswerPreparedUnitPlan(test *testing.T) {
 	}
 	declared := map[string]bool{}
 	for _, decl := range file.Decls {
-		if f, ok := decl.(*ast.FuncDecl); ok &&
-			strings.HasPrefix(f.Name.Name, "TestThePortAnswersAsGoCohereAndGitDo_") &&
-			!strings.HasSuffix(f.Name.Name, "_Setup") {
-			declared[f.Name.Name] = true
+		if function, ok := decl.(*ast.FuncDecl); ok &&
+			strings.HasPrefix(function.Name.Name, "TestThePortAnswersAsGoCohereAndGitDo_") &&
+			!strings.HasSuffix(function.Name.Name, "_Setup") {
+			declared[function.Name.Name] = true
 		}
 	}
 	for index := 0; index < testThePortAnswersAsGoCohereAndGitDoShards; index++ {

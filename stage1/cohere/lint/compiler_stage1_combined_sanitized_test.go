@@ -348,11 +348,11 @@ func compilerAgreementCombinedOutputNative(test *testing.T) string {
 		if lowerError != nil {
 			return lowerError
 		}
-		c := native.C(lowered)
-		if writeError := os.WriteFile(filepath.Join(directory, "lint.c"), []byte(c), 0o644); writeError != nil {
+		cSource := native.C(lowered)
+		if writeError := os.WriteFile(filepath.Join(directory, "lint.c"), []byte(cSource), 0o644); writeError != nil {
 			return writeError
 		}
-		return native.Build(c, filepath.Join(directory, "lint"), options)
+		return native.Build(cSource, filepath.Join(directory, "lint"), options)
 	})
 	return filepath.Join(product, "lint")
 }

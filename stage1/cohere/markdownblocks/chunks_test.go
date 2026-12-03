@@ -40,15 +40,15 @@ func TestMicromarkInputChunks(test *testing.T) {
 		for index := 0; index < length; index++ {
 			count *= len(alphabet)
 		}
-		for n := 0; n < count; n++ {
+		for ordinal := 0; ordinal < count; ordinal++ {
 			units := make([]uint16, length)
-			number := n
+			number := ordinal
 			for unitIndex := range units {
 				units[unitIndex] = alphabet[number%len(alphabet)]
 				number /= len(alphabet)
 			}
 			inputs = append(inputs, units)
-			names = append(names, fmt.Sprintf("sequence/%d/%d", length, n))
+			names = append(names, fmt.Sprintf("sequence/%d/%d", length, ordinal))
 		}
 	}
 	for _, prefix := range []string{"", "a", "ab", "abc", "abcd", "abcde", "中", "😀", "a😀"} {

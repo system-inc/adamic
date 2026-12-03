@@ -85,8 +85,8 @@ func runVolumeProfileMutantShard(test *testing.T, shardIndex int) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	h := &harness{t: test, repository: repository, directory: test.TempDir()}
-	oracle := volumeProfileMutantOracle(h)
+	typeawareHarness := &harness{t: test, repository: repository, directory: test.TempDir()}
+	oracle := volumeProfileMutantOracle(typeawareHarness)
 	configuration := filepath.Join(repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
 	sources := append(volumeControls(),
 		"function first(){const value=1;}function second(){const value=2;}",
@@ -94,15 +94,15 @@ func runVolumeProfileMutantShard(test *testing.T, shardIndex int) {
 		"const a=1;const b=2;function f(a:number,b:number){return a+b;}")
 	var paths []string
 	for index, text := range sources {
-		paths = append(paths, h.write(fmt.Sprintf("control-%03d.ts", index), text+"\nexport {};\n"))
+		paths = append(paths, typeawareHarness.write(fmt.Sprintf("control-%03d.ts", index), text+"\nexport {};\n"))
 	}
 	paths = append(
 		paths,
-		h.write("native-globals.d.ts", "declare const console: {log():void};\n"),
-		h.write("native-console.ts", "const detached=console.log;\nexport {};\n"),
+		typeawareHarness.write("native-globals.d.ts", "declare const console: {log():void};\n"),
+		typeawareHarness.write("native-console.ts", "const detached=console.log;\nexport {};\n"),
 	)
-	manifest := h.write("controls.manifest", strings.Join(paths, "\n")+"\n")
-	truth := h.must("controls-go", exec.Command(oracle, configuration, manifest))
+	manifest := typeawareHarness.write("controls.manifest", strings.Join(paths, "\n")+"\n")
+	truth := typeawareHarness.must("controls-go", exec.Command(oracle, configuration, manifest))
 	test.Logf(
 		"%s (setup): %.6fs; slice coverage: %d source mutants, %d controls",
 		test.Name(),
@@ -111,7 +111,7 @@ func runVolumeProfileMutantShard(test *testing.T, shardIndex int) {
 		len(paths),
 	)
 	for _, change := range changes {
-		binary := volumeProfileMutantProduct(h, change)
+		binary := volumeProfileMutantProduct(typeawareHarness, change)
 		leafStarted := time.Now()
 		shard := &harness{t: test, repository: repository, directory: test.TempDir()}
 		got := shard.must(change.name+"-run", exec.Command(binary, configuration, manifest))
@@ -129,9 +129,9 @@ func runVolumeProfileMutantShard(test *testing.T, shardIndex int) {
 	}
 }
 
-func volumeProfileMutantProduct(h *harness, change volumeProfileMutantChange) string {
-	test, repository := h.t, h.repository
-	stage0, archive := h.stage0(), h.archive(false)
+func volumeProfileMutantProduct(typeawareHarness *harness, change volumeProfileMutantChange) string {
+	test, repository := typeawareHarness.t, typeawareHarness.repository
+	stage0, archive := typeawareHarness.stage0(), typeawareHarness.archive(false)
 	// Hash the actual build executables as well as the imported source tree.
 	var products []string
 	for _, path := range []string{stage0, archive} {

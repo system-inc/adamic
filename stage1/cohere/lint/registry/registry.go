@@ -226,8 +226,8 @@ func Discover(root string) ([]Descriptor, error) {
 		}
 		functions := map[string]bool{}
 		for _, decl := range adapter.Decls {
-			if f, ok := decl.(*ast.FuncDecl); ok {
-				functions[f.Name.Name] = true
+			if function, ok := decl.(*ast.FuncDecl); ok {
+				functions[function.Name.Name] = true
 			}
 		}
 		if adapter.Name.Name != "main" || !functions[descriptor.Oracle] || !functions[descriptor.Oracle+"Options"] {
@@ -261,17 +261,17 @@ func Discover(root string) ([]Descriptor, error) {
 		result = append(result, descriptor)
 	}
 	sort.Slice(result, func(left, right int) bool {
-		a, b := result[left], result[right]
-		if a.Order != b.Order {
-			if a.Order == 0 {
+		leftDescriptor, rightDescriptor := result[left], result[right]
+		if leftDescriptor.Order != rightDescriptor.Order {
+			if leftDescriptor.Order == 0 {
 				return false
 			}
-			if b.Order == 0 {
+			if rightDescriptor.Order == 0 {
 				return true
 			}
-			return a.Order < b.Order
+			return leftDescriptor.Order < rightDescriptor.Order
 		}
-		return a.Name < b.Name
+		return leftDescriptor.Name < rightDescriptor.Name
 	})
 	return result, nil
 }

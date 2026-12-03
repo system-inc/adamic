@@ -170,9 +170,9 @@ func TestScalarEdgesUnion(test *testing.T) {
 			seen[index]++
 		}
 	}
-	for index, n := range seen {
-		if n != 1 {
-			test.Fatalf("case %d appears %d times", index, n)
+	for index, occurrences := range seen {
+		if occurrences != 1 {
+			test.Fatalf("case %d appears %d times", index, occurrences)
 		}
 	}
 	// This table is also the top-level test enumeration, so changing N alone fails.

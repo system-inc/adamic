@@ -111,14 +111,14 @@ func difference(got, want []byte) string {
 	if bytes.Equal(got, want) {
 		return ""
 	}
-	a, b := strings.Split(string(got), "\n"), strings.Split(string(want), "\n")
-	for index := 0; index < len(a) || index < len(b); index++ {
+	gotLines, wantLines := strings.Split(string(got), "\n"), strings.Split(string(want), "\n")
+	for index := 0; index < len(gotLines) || index < len(wantLines); index++ {
 		left, right := "<EOF>", "<EOF>"
-		if index < len(a) {
-			left = a[index]
+		if index < len(gotLines) {
+			left = gotLines[index]
 		}
-		if index < len(b) {
-			right = b[index]
+		if index < len(wantLines) {
+			right = wantLines[index]
 		}
 		if left != right {
 			return fmt.Sprintf("line %d: port %q, Go %q", index+1, left, right)

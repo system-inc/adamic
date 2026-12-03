@@ -174,19 +174,19 @@ func statementSelection(value string) (func(int) bool, error) {
 		return nil, fmt.Errorf("ADAMIC_TEST_SHARD must be i/n, got %q", value)
 	}
 	index, e1 := strconv.Atoi(parts[0])
-	n, e2 := strconv.Atoi(parts[1])
-	if e1 != nil || e2 != nil || index < 0 || n <= 0 || index >= n {
+	count, e2 := strconv.Atoi(parts[1])
+	if e1 != nil || e2 != nil || index < 0 || count <= 0 || index >= count {
 		return nil, fmt.Errorf("ADAMIC_TEST_SHARD must have 0 <= i < n, got %q", value)
 	}
-	return func(shard int) bool { return shard%n == index }, nil
+	return func(shard int) bool { return shard%count == index }, nil
 }
 
 func TestStatementsShardSelection(test *testing.T) {
 	test.Parallel()
-	for n := 1; n <= 2*oracles.StatementsAgainstGoAndPrettierShards; n++ {
+	for boxes := 1; boxes <= 2*oracles.StatementsAgainstGoAndPrettierShards; boxes++ {
 		counts := make([]int, oracles.StatementsAgainstGoAndPrettierShards)
-		for i := 0; i < n; i++ {
-			selected, statementSelectionError := statementSelection(fmt.Sprintf("%d/%d", i, n))
+		for box := 0; box < boxes; box++ {
+			selected, statementSelectionError := statementSelection(fmt.Sprintf("%d/%d", box, boxes))
 			if statementSelectionError != nil {
 				test.Fatal(statementSelectionError)
 			}
@@ -198,7 +198,7 @@ func TestStatementsShardSelection(test *testing.T) {
 		}
 		for shard, count := range counts {
 			if count != 1 {
-				test.Fatalf("%d boxes: shard-%03d selected %d times", n, shard, count)
+				test.Fatalf("%d boxes: shard-%03d selected %d times", boxes, shard, count)
 			}
 		}
 	}

@@ -47,8 +47,8 @@ func jsonTopCorpus(test *testing.T) ([]textCase, []nativeChunk) {
 func jsonTopProduct(test *testing.T, key string, in buildcache.Inputs, build func(string) error) string {
 	test.Helper()
 	portMatchesPrepare(test)
-	v, ready := jsonTopState.products.Load(key)
-	product, isBuild := v.(*jsonTopBuild)
+	stored, ready := jsonTopState.products.Load(key)
+	product, isBuild := stored.(*jsonTopBuild)
 	if !ready || !isBuild || product.dir == "" {
 		test.Fatal("shared setup did not prepare product: " + key)
 	}

@@ -126,13 +126,13 @@ func selectCSSParserShards(value string, units []oracles.ParserShard) ([]oracles
 		return nil, fmt.Errorf("ADAMIC_TEST_SHARD must be zero-based i/n, got %q", value)
 	}
 	index, iError := strconv.Atoi(parts[0])
-	n, nError := strconv.Atoi(parts[1])
-	if iError != nil || nError != nil || n <= 0 || index < 0 || index >= n {
+	count, nError := strconv.Atoi(parts[1])
+	if iError != nil || nError != nil || count <= 0 || index < 0 || index >= count {
 		return nil, fmt.Errorf("ADAMIC_TEST_SHARD must satisfy 0 <= i < n, got %q", value)
 	}
 	var selected []oracles.ParserShard
 	for ordinal, unit := range units {
-		if ordinal%n == index {
+		if ordinal%count == index {
 			selected = append(selected, unit)
 		}
 	}
@@ -406,10 +406,10 @@ func TestThePortParsesAsGoCohereDoesUnion(test *testing.T) {
 			test.Fatalf("a mutant group %s was accepted", edit.name)
 		}
 	}
-	for _, n := range []int{1, 2, 7, len(units) + 1} {
+	for _, count := range []int{1, 2, 7, len(units) + 1} {
 		var all []oracles.ParserShard
-		for index := 0; index < n; index++ {
-			selected, selectCssParserShardsError := selectCSSParserShards(fmt.Sprintf("%d/%d", index, n), units)
+		for index := 0; index < count; index++ {
+			selected, selectCssParserShardsError := selectCSSParserShards(fmt.Sprintf("%d/%d", index, count), units)
 			if selectCssParserShardsError != nil {
 				test.Fatal(selectCssParserShardsError)
 			}

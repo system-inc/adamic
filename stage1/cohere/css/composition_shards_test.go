@@ -267,13 +267,13 @@ func TestCompositionMatchesGoUnion(test *testing.T) {
 	for shardIndex, shard := range shards {
 		var got strings.Builder
 		var want strings.Builder
-		for j := range shard {
-			fmt.Fprintf(&got, "case %d\nanswer\n", j)
+		for caseIndex := range shard {
+			fmt.Fprintf(&got, "case %d\nanswer\n", caseIndex)
 			answer := "answer"
-			if shardIndex == owner && j == 0 {
+			if shardIndex == owner && caseIndex == 0 {
 				answer = "planted disagreement"
 			}
-			fmt.Fprintf(&want, "case %d\n%s\n", j, answer)
+			fmt.Fprintf(&want, "case %d\n%s\n", caseIndex, answer)
 			offset++
 		}
 		if firstDifference(got.String(), want.String()) != "" {

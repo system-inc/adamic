@@ -227,17 +227,17 @@ func typeSymbolNativeProduct(harness *harness) string {
 	return filepath.Join(buildcache.Product(harness.t, inputs, build), "native")
 }
 
-func typeSymbolFixtures(h *harness) ([]string, string) {
+func typeSymbolFixtures(typeawareHarness *harness) ([]string, string) {
 	cases := typeSymbolCases()
 	data, encodeError := json.Marshal(cases)
 	if encodeError != nil {
-		h.t.Fatal(encodeError)
+		typeawareHarness.t.Fatal(encodeError)
 	}
-	directory := buildcache.Product(h.t, buildcache.Inputs{
+	directory := buildcache.Product(typeawareHarness.t, buildcache.Inputs{
 		Name:  "volume-type-symbol-fixtures",
 		Flags: []string{string(data)},
 	}, func(directory string) error {
-		local := &harness{t: h.t, repository: h.repository, directory: directory}
+		local := &harness{t: typeawareHarness.t, repository: typeawareHarness.repository, directory: directory}
 		var paths []string
 		for _, id := range typeSymbolIDs(0) {
 			name := fmt.Sprintf("control-%03d.ts", id)
@@ -261,13 +261,13 @@ func typeSymbolFixtures(h *harness) ([]string, string) {
 	manifest := filepath.Join(directory, "controls.manifest")
 	data, readError := os.ReadFile(manifest)
 	if readError != nil {
-		h.t.Fatal(readError)
+		typeawareHarness.t.Fatal(readError)
 	}
 	var paths []string
 	for _, name := range strings.Split(strings.TrimSpace(string(data)), "\n") {
 		paths = append(paths, filepath.Join(directory, name))
 	}
-	return paths, h.write("controls.manifest", strings.Join(paths, "\n")+"\n")
+	return paths, typeawareHarness.write("controls.manifest", strings.Join(paths, "\n")+"\n")
 }
 
 func typeSymbolTruth(harness *harness, oracle string, paths []string, manifest string) result {
@@ -320,13 +320,13 @@ func TestVolumeTypeSymbol_000(test *testing.T) {
 	test.Parallel()
 	if selector := os.Getenv("ADAMIC_TEST_SHARD"); selector != "" {
 		var index int
-		var n int
+		var count int
 		if _, scanError := fmt.Sscanf(
 			selector,
 			"%d/%d",
 			&index,
-			&n,
-		); scanError != nil || n < 1 || index < 0 || index >= n {
+			&count,
+		); scanError != nil || count < 1 || index < 0 || index >= count {
 			test.Fatalf("invalid ADAMIC_TEST_SHARD %q", selector)
 		}
 		if index != 0 {

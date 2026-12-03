@@ -433,45 +433,45 @@ func TestJSONDedicatedShardOwnership(test *testing.T) {
 					}
 				}
 			}
-			f, ok := decl.(*ast.FuncDecl)
-			if !ok || !strings.HasPrefix(f.Name.Name, "TestPortMatchesGoCohere") {
+			function, ok := decl.(*ast.FuncDecl)
+			if !ok || !strings.HasPrefix(function.Name.Name, "TestPortMatchesGoCohere") {
 				continue
 			}
-			if strings.HasPrefix(f.Name.Name, "TestPortMatchesGoCohereClassOrder_") {
-				statement, _ := f.Body.List[len(f.Body.List)-1].(*ast.ExprStmt)
+			if strings.HasPrefix(function.Name.Name, "TestPortMatchesGoCohereClassOrder_") {
+				statement, _ := function.Body.List[len(function.Body.List)-1].(*ast.ExprStmt)
 				var call *ast.CallExpr
 				if statement != nil {
 					call, _ = statement.X.(*ast.CallExpr)
 				}
 				if call == nil || len(call.Args) != 2 {
-					test.Fatalf("%s: not a class-order side", f.Name.Name)
+					test.Fatalf("%s: not a class-order side", function.Name.Name)
 				}
 				helper, _ := call.Fun.(*ast.Ident)
 				side, _ := call.Args[1].(*ast.Ident)
 				if helper == nil || helper.Name != "jsonPortClassOrderRun" || side == nil {
-					test.Fatalf("%s: not a class-order side", f.Name.Name)
+					test.Fatalf("%s: not a class-order side", function.Name.Name)
 				}
 				if owner, taken := sides[side.Name]; taken {
-					test.Fatalf("%s and %s both run %s", owner, f.Name.Name, side.Name)
+					test.Fatalf("%s and %s both run %s", owner, function.Name.Name, side.Name)
 				}
-				sides[side.Name] = f.Name.Name
+				sides[side.Name] = function.Name.Name
 			}
 			if file != "dedicated_test.go" {
 				continue
 			}
-			statement, _ := f.Body.List[len(f.Body.List)-1].(*ast.ExprStmt)
+			statement, _ := function.Body.List[len(function.Body.List)-1].(*ast.ExprStmt)
 			if statement == nil {
-				test.Fatalf("%s: not a dedicated owner", f.Name.Name)
+				test.Fatalf("%s: not a dedicated owner", function.Name.Name)
 			}
 			call, _ := statement.X.(*ast.CallExpr)
 			if call == nil || len(call.Args) != 3 {
-				test.Fatalf("%s: not a dedicated owner", f.Name.Name)
+				test.Fatalf("%s: not a dedicated owner", function.Name.Name)
 			}
 			helper, _ := call.Fun.(*ast.Ident)
 			key, _ := call.Args[1].(*ast.Ident)
 			part, _ := call.Args[2].(*ast.Ident)
 			if helper == nil || helper.Name != "jsonPortDedicatedAgree" || key == nil || part == nil {
-				test.Fatalf("%s: not a dedicated owner", f.Name.Name)
+				test.Fatalf("%s: not a dedicated owner", function.Name.Name)
 			}
 			owned[key.Name] = append(owned[key.Name], part.Name)
 		}

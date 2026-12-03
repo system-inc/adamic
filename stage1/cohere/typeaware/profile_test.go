@@ -57,9 +57,9 @@ func profileSourceMutant(harness *harness, stage0, archive, name, from, to strin
 	return binary
 }
 
-func volumeProfileMissingBinding(h *harness, stage0, archive string) string {
+func volumeProfileMissingBinding(typeawareHarness *harness, stage0, archive string) string {
 	return volumeProfileNative(
-		h,
+		typeawareHarness,
 		stage0,
 		archive,
 		false,

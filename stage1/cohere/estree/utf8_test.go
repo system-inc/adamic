@@ -34,8 +34,8 @@ func TestCookedSurrogates(test *testing.T) {
 		"native":  execute(test, "", binary, "--manifest", list),
 		"emitted": onNode(test, script, "--manifest", list),
 	} {
-		if d := firstDifference(want, got); d != "" {
-			test.Fatal(name + ": " + d)
+		if difference := firstDifference(want, got); difference != "" {
+			test.Fatal(name + ": " + difference)
 		}
 	}
 	test.Logf("%d cooked-surrogate files, %d bytes match Go", len(cookedSurrogates()), len(want))
@@ -51,10 +51,10 @@ func TestCookedSurrogateMutant(test *testing.T) {
 		"Node":   onNode(test, path, "--manifest", list),
 		"native": execute(test, "", binary, "--manifest", list),
 	} {
-		if d := firstDifference(want, got); d == "" {
+		if difference := firstDifference(want, got); difference == "" {
 			test.Fatal(name + " mutant survived")
 		} else {
-			test.Log(name + ": " + d)
+			test.Log(name + ": " + difference)
 		}
 	}
 }

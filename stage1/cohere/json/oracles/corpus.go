@@ -118,15 +118,15 @@ func CorpusPinError(want, got CorpusPin) error {
 	}
 	var differences []string
 	for _, group := range []string{"provisioned", "TypeScript", "cohere", "generated"} {
-		a, b := want.Groups[group], got.Groups[group]
-		if a != b {
+		wantGroup, gotGroup := want.Groups[group], got.Groups[group]
+		if wantGroup != gotGroup {
 			differences = append(differences, fmt.Sprintf(
 				"%s: got %d, pinned %d (identity SHA256 got %s, pinned %s)",
 				group,
-				b.Count,
-				a.Count,
-				b.SHA256,
-				a.SHA256,
+				gotGroup.Count,
+				wantGroup.Count,
+				gotGroup.SHA256,
+				wantGroup.SHA256,
 			))
 		}
 	}
@@ -414,13 +414,13 @@ func pinnedCorpusFiles(test testing.TB, root string) ([]ComparisonCase, error) {
 		cases = append(cases, ComparisonCase{Name: item.Path, Text: string(data)})
 	}
 	sort.Slice(cases, func(left, right int) bool {
-		a, b := strings.Split(cases[left].Name, "/"), strings.Split(cases[right].Name, "/")
-		for index := 0; index < len(a) && index < len(b); index++ {
-			if a[index] != b[index] {
-				return a[index] < b[index]
+		leftParts, rightParts := strings.Split(cases[left].Name, "/"), strings.Split(cases[right].Name, "/")
+		for index := 0; index < len(leftParts) && index < len(rightParts); index++ {
+			if leftParts[index] != rightParts[index] {
+				return leftParts[index] < rightParts[index]
 			}
 		}
-		return len(a) < len(b)
+		return len(leftParts) < len(rightParts)
 	})
 	return cases, nil
 }

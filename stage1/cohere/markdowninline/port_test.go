@@ -214,11 +214,11 @@ func collectInlineCorpus(test *testing.T) inlineCorpusData {
 	files := len(texts)
 	alphabet := []string{"a", "*", "_", "\\", "`", " ", "\n", "😀"}
 	var generate func(string, int)
-	generate = func(text string, n int) {
+	generate = func(text string, depth int) {
 		texts = append(texts, text)
-		if n > 0 {
-			for _, c := range alphabet {
-				generate(text+c, n-1)
+		if depth > 0 {
+			for _, letter := range alphabet {
+				generate(text+letter, depth-1)
 			}
 		}
 	}
@@ -257,9 +257,9 @@ func collectInlineCorpus(test *testing.T) inlineCorpusData {
 	}
 	return inlineCorpusData{paths, texts, files, generatedEnd, selected}
 }
-func write(test *testing.T, path string, b []byte) {
+func write(test *testing.T, path string, data []byte) {
 	test.Helper()
-	if writeError := os.WriteFile(path, b, 0o644); writeError != nil {
+	if writeError := os.WriteFile(path, data, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
 }

@@ -46,20 +46,20 @@ func TestMain(suite *testing.M) {
 
 func sharedProduct(key string, build func(string) (string, error)) (string, error) {
 	stored, _ := products.LoadOrStore(key, &product{})
-	value, isProduct := stored.(*product)
+	entry, isProduct := stored.(*product)
 	if !isProduct {
 		// Invariant: sharedProduct is the only writer of products, and it stores only *product.
 		panic(fmt.Sprintf("products holds a %T for %s, not a product", stored, key))
 	}
-	value.once.Do(func() {
+	entry.once.Do(func() {
 		directory, temporaryDirectoryError := os.MkdirTemp(productDirectory, "product-")
 		if temporaryDirectoryError != nil {
-			value.err = temporaryDirectoryError
+			entry.err = temporaryDirectoryError
 			return
 		}
-		value.value, value.err = build(directory)
+		entry.value, entry.err = build(directory)
 	})
-	return value.value, value.err
+	return entry.value, entry.err
 }
 
 // Shared commands write their logs beside the product. Failed builders return

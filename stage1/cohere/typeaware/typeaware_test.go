@@ -425,26 +425,26 @@ func TestTypeAwareKeysCarryNoMachinePath(test *testing.T) {
 			test.Fatal(typeAwareNativeKeyError)
 		}
 		checkout := filepath.Join(machine, "checkout")
-		c, typeAwareLoweredKeyError := typeAwareLoweredKey(
+		loweredKey, typeAwareLoweredKeyError := typeAwareLoweredKey(
 			checkout,
 			filepath.Join(checkout, "stage1/cohere/typeaware/main.ts"),
 		)
 		if typeAwareLoweredKeyError != nil {
 			test.Fatal(typeAwareLoweredKeyError)
 		}
-		natives, lowered = append(natives, native), append(lowered, c)
+		natives, lowered = append(natives, native), append(lowered, loweredKey)
 	}
 	for _, keys := range []struct {
 		name string
 		keys []string
 	}{{"native", natives}, {"emitted C", lowered}} {
 		first, second := typeAwareSharedInputs(keys.keys[0]), typeAwareSharedInputs(keys.keys[1])
-		if a, b := buildcache.NameKey(repository, first), buildcache.NameKey(repository, second); a != b {
+		if firstKey, secondKey := buildcache.NameKey(repository, first), buildcache.NameKey(repository, second); firstKey != secondKey {
 			test.Fatalf(
 				"%s: name key %s on one machine, %s on the other (%q, %q)",
 				keys.name,
-				a[:12],
-				b[:12],
+				firstKey[:12],
+				secondKey[:12],
 				keys.keys[0],
 				keys.keys[1],
 			)
@@ -587,7 +587,7 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 			test.Fatal(createDirectoryError)
 		}
 	}
-	h := &harness{t: test, repository: repository, directory: directory, sixBuilds: true, setupStarted: started}
+	typeawareHarness := &harness{t: test, repository: repository, directory: directory, sixBuilds: true, setupStarted: started}
 	traceGroup(test)
 	stage0 := "" // Native builds use the in-process compiler; only refusal shards need stage zero.
 	normal := func(harness *harness) string { return typeAwareArchive(harness, "checker", false) }
@@ -600,14 +600,14 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		return typeAwareBuild(harness, stage0, "native", entry, normal(harness), false)
 	}
 	// Common products are ready before any case deadline starts.
-	typeAwareStage0(h)
-	readyBinary, readyOptimized := binary(h), optimized(h)
+	typeAwareStage0(typeawareHarness)
+	readyBinary, readyOptimized := binary(typeawareHarness), optimized(typeawareHarness)
 	binary = func(*harness) string { return readyBinary }
 	optimized = func(*harness) string { return readyOptimized }
-	readyNormal, readySanitized := normal(h), sanitized(h)
+	readyNormal, readySanitized := normal(typeawareHarness), sanitized(typeawareHarness)
 	normal = func(*harness) string { return readyNormal }
 	sanitized = func(*harness) string { return readySanitized }
-	oracle := typeAwareOracle(h, "typeaware")
+	oracle := typeAwareOracle(typeawareHarness, "typeaware")
 	configuration := filepath.Join(repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
 	var generatedPathsForUnion []string
 	var shards []sixShard
@@ -624,7 +624,7 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		); sixUnionError != nil {
 			test.Fatal(sixUnionError)
 		}
-		return newTypeAwarePlan(test, h, unsplit, shards, testTypeAwareAgreementAndMutantsShards)
+		return newTypeAwarePlan(test, typeawareHarness, unsplit, shards, testTypeAwareAgreementAndMutantsShards)
 	}
 	add := func(name string, ids []string, run func(*harness)) {
 		shards = append(shards, sixShard{name: name, ids: ids, run: run})
@@ -643,11 +643,11 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		if !ok || len(literal.Elts) < 2 {
 			return true
 		}
-		value, ok := literal.Elts[1].(*goast.BasicLit)
-		if !ok || value.Kind != token.STRING {
+		basicLiteral, ok := literal.Elts[1].(*goast.BasicLit)
+		if !ok || basicLiteral.Kind != token.STRING {
 			return true
 		}
-		text, unquoteError := strconv.Unquote(value.Value)
+		text, unquoteError := strconv.Unquote(basicLiteral.Value)
 		if unquoteError == nil && strings.Contains(text, ";") {
 			unique[text] = true
 		}
@@ -668,12 +668,12 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	var paths []string
 	for index, text := range keys {
 		// Treat every fixture as a module so declarations do not contaminate each other.
-		paths = append(paths, h.write(fmt.Sprintf("case-%03d.ts", index), text+"\nexport {};\n"))
+		paths = append(paths, typeawareHarness.write(fmt.Sprintf("case-%03d.ts", index), text+"\nexport {};\n"))
 	}
-	helper := h.write("helper.ts", "export const text: string = 'x';\n")
-	paths = append(paths, h.write("import.ts", "import { text } from './helper.js'; -text;\n"), helper)
-	manifest := h.write("generated.manifest", strings.Join(paths, "\n")+"\n")
-	truth := h.must("generated-go", exec.Command(oracle, configuration, manifest))
+	helper := typeawareHarness.write("helper.ts", "export const text: string = 'x';\n")
+	paths = append(paths, typeawareHarness.write("import.ts", "import { text } from './helper.js'; -text;\n"), helper)
+	manifest := typeawareHarness.write("generated.manifest", strings.Join(paths, "\n")+"\n")
+	truth := typeawareHarness.must("generated-go", exec.Command(oracle, configuration, manifest))
 	generatedPaths := append([]string(nil), paths...)
 	generatedPathsForUnion = generatedPaths
 	expected = append(expected, sixIDs("agreement/generated", generatedPaths)...)
@@ -717,7 +717,7 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		}
 	})
 
-	partsOnly := h.write(
+	partsOnly := typeawareHarness.write(
 		"parts-unlinked.ts",
 		"import { tsgoTypeParts } from 'adamic'; console.log(tsgoTypeParts(1, 'source.ts', 0, 1, 'Identifier'));\n",
 	)
@@ -755,7 +755,7 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		)
 	})
 
-	probe := h.write("cost-probe.ts", "-1;\n")
+	probe := typeawareHarness.write("cost-probe.ts", "-1;\n")
 	releasedEntry := filepath.Join(repository, "stage1/cohere/typeaware/testdata/released.ts")
 	expected = append(expected, []string{"refusal/released"}...)
 	add("refusal/released", []string{"refusal/released"}, func(harness *harness) {
@@ -819,7 +819,7 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	cost := func(harness *harness) string {
 		return typeAwareBuild(harness, stage0, "query-cost", costEntry, normal(harness), false)
 	}
-	readyCost := cost(h)
+	readyCost := cost(typeawareHarness)
 	cost = func(*harness) string { return readyCost }
 	expected = append(expected, []string{"refusal/bad-kind"}...)
 	add("refusal/bad-kind", []string{"refusal/bad-kind"}, func(harness *harness) {
@@ -847,7 +847,7 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		test.Log("exact kind guard mutant: mismatch-refusal expectation catches exit 0")
 	})
 
-	probeManifest := h.write("probe.manifest", probe+"\n")
+	probeManifest := typeawareHarness.write("probe.manifest", probe+"\n")
 	for round := 1; round <= 3; round++ {
 
 		id := fmt.Sprintf("cost/query-%d", round)
@@ -891,7 +891,7 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		paths = pinnedCompilerFiles(test, corpus)
 	}
 	sort.Strings(paths)
-	compilerManifest := h.write("compiler.manifest", strings.Join(paths, "\n")+"\n")
+	compilerManifest := typeawareHarness.write("compiler.manifest", strings.Join(paths, "\n")+"\n")
 	compilerConfiguration := filepath.Join(corpus, "src/compiler/tsconfig.json")
 	test.Logf("compiler corpus: %d files, original compiler tsconfig", len(paths))
 	expected = append(expected, sixIDs("agreement/compiler", paths)...)

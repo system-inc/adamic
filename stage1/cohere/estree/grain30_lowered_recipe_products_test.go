@@ -30,15 +30,15 @@ func TestRecoveryLoweredRecipe(test *testing.T) {
 	)
 	runRecoveryShards(test, shards, func(test *testing.T, _ int, _ []recoveryCase) {
 		for _, name := range []string{"port.c", "port.mjs"} {
-			a, readError := os.ReadFile(filepath.Join(products[0], name))
+			firstProduct, readError := os.ReadFile(filepath.Join(products[0], name))
 			if readError != nil {
 				test.Fatal(readError)
 			}
-			b, readError := os.ReadFile(filepath.Join(products[1], name))
+			secondProduct, readError := os.ReadFile(filepath.Join(products[1], name))
 			if readError != nil {
 				test.Fatal(readError)
 			}
-			if !bytes.Equal(a, b) {
+			if !bytes.Equal(firstProduct, secondProduct) {
 				test.Fatalf("%s differs across source paths", name)
 			}
 		}

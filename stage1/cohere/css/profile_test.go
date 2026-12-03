@@ -62,16 +62,16 @@ func TestCSSProfileArtifacts(test *testing.T) {
 	var manifest strings.Builder
 	largest, largestSize := 0, 0
 	for index, input := range inputs {
-		var a string
-		var b string
-		if json.Unmarshal([]byte(goLines[index*2+1]), &a) == nil &&
-			json.Unmarshal([]byte(jsLines[index*2+1]), &b) == nil &&
-			a == b {
+		var goValue string
+		var jsValue string
+		if json.Unmarshal([]byte(goLines[index*2+1]), &goValue) == nil &&
+			json.Unmarshal([]byte(jsLines[index*2+1]), &jsValue) == nil &&
+			goValue == jsValue {
 			if len(input) > largestSize {
 				largest, largestSize = len(shared), len(input)
 			}
 			shared = append(shared, input)
-			units = append(units, len(utf16.Encode([]rune(a))))
+			units = append(units, len(utf16.Encode([]rune(goValue))))
 		}
 	}
 	var sample []string

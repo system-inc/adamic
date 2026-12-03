@@ -77,8 +77,8 @@ func TestProduct_YepestaSetup(test *testing.T) {
 	test.Parallel()
 	timed(test, func() { requireYepestaBundle(test, yepestaPrepare(test)) })
 }
-func timed(test *testing.T, f func()) {
+func timed(test *testing.T, action func()) {
 	start := time.Now()
-	f()
+	action()
 	test.Logf("cold/fetch wall %.6fs", time.Since(start).Seconds())
 }

@@ -52,8 +52,8 @@ func tokenizerEventTopLevelUnit(test *testing.T, unit int) {
 	binary, fast := setup.products.sanitized, setup.products.release
 	slots := setup.slots
 	runMutant := func(test *testing.T, mutant int) {
-		m := mutants[mutant]
-		test.Logf("mutant: %s; all %d case ids", m.name, len(inputs))
+		mutation := mutants[mutant]
+		test.Logf("mutant: %s; all %d case ids", mutation.name, len(inputs))
 
 		cases, want, names := fullCases, fullWant, fullNames
 		scratch := test.TempDir()
@@ -72,17 +72,17 @@ func tokenizerEventTopLevelUnit(test *testing.T, unit int) {
 				test.Fatal(readError)
 			}
 			if file == "tokenizerEvents.ts" {
-				if strings.Count(string(data), m.from) != 1 {
+				if strings.Count(string(data), mutation.from) != 1 {
 					test.Fatal("mutation anchor")
 				}
-				data = []byte(strings.Replace(string(data), m.from, m.to, 1))
+				data = []byte(strings.Replace(string(data), mutation.from, mutation.to, 1))
 			}
 			write(test, filepath.Join(scratch, file), data)
 		}
 		slots <- struct{}{}
 		defer func() { <-slots }()
 		result := malformedEventsNode(test, ctx, filepath.Join(scratch, "testdata/events_probe.ts"), cases)
-		clean(test, m.name, result)
+		clean(test, mutation.name, result)
 		if bytes.Equal(result.stdout, want.stdout) {
 			test.Fatal("survived")
 		}

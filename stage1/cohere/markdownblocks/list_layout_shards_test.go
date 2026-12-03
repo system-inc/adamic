@@ -255,9 +255,9 @@ func TestMarkdownListLayoutUnion(test *testing.T) {
 			}
 		}
 	}
-	for index, n := range seen {
-		if n != 1 {
-			test.Fatalf("case %d covered %d times", index, n)
+	for index, occurrences := range seen {
+		if occurrences != 1 {
+			test.Fatalf("case %d covered %d times", index, occurrences)
 		}
 	}
 	if caught != 1 || catcher != listLayoutBucket(inputs[planted].Name) {
@@ -753,16 +753,16 @@ func listLayoutShardFixture(test *testing.T, products listLayoutProducts, inputs
 			case "T":
 				fields[2] = ""
 				rows := strings.Split(fields[3], ":")
-				for r, row := range rows {
+				for rowIndex, row := range rows {
 					cells := strings.Split(row, ";")
-					for c, cell := range cells {
+					for cellIndex, cell := range cells {
 						pair := strings.Split(cell, ",")
 						if len(pair) == 2 {
 							pair[1] = "-777"
-							cells[c] = strings.Join(pair, ",")
+							cells[cellIndex] = strings.Join(pair, ",")
 						}
 					}
-					rows[r] = strings.Join(cells, ";")
+					rows[rowIndex] = strings.Join(cells, ";")
 				}
 				fields[3] = strings.Join(rows, ":")
 			}

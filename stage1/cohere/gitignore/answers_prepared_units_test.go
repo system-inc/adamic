@@ -107,36 +107,36 @@ func portCaseShards(test *testing.T, asked cases) []portShard {
 			}
 			for index, query := range tr.Queries {
 				key := fmt.Sprintf("tree/%s/%s/%t", tr.Name, query.Path, query.IsDirectory)
-				b := portBucket(key)
-				add(key, b)
-				parts[b].Queries = append(parts[b].Queries, query)
+				bucket := portBucket(key)
+				add(key, bucket)
+				parts[bucket].Queries = append(parts[bucket].Queries, query)
 				if len(tr.Expected) > 0 {
-					parts[b].Expected = append(parts[b].Expected, tr.Expected[index])
+					parts[bucket].Expected = append(parts[bucket].Expected, tr.Expected[index])
 				}
 			}
-			for b, part := range parts {
+			for bucket, part := range parts {
 				if len(part.Queries) > 0 {
-					shards[b].asked.Trees = append(shards[b].asked.Trees, part)
+					shards[bucket].asked.Trees = append(shards[bucket].asked.Trees, part)
 				}
 			}
 		} else {
 			key := "tree/" + tr.Name
-			b := portBucket(key)
-			add(key, b)
+			bucket := portBucket(key)
+			add(key, bucket)
 			for index, query := range tr.Queries {
-				add(fmt.Sprintf("%s/query-%d/%s/%t", key, index, query.Path, query.IsDirectory), b)
+				add(fmt.Sprintf("%s/query-%d/%s/%t", key, index, query.Path, query.IsDirectory), bucket)
 			}
-			shards[b].asked.Trees = append(shards[b].asked.Trees, tr)
+			shards[bucket].asked.Trees = append(shards[bucket].asked.Trees, tr)
 		}
 	}
 	for _, pattern := range asked.Patterns {
 		key := "patterns/" + pattern.Name
-		b := portBucket(key)
-		add(key, b)
+		bucket := portBucket(key)
+		add(key, bucket)
 		for index, query := range pattern.Queries {
-			add(fmt.Sprintf("%s/query-%d/%s/%t", key, index, query.Path, query.IsDirectory), b)
+			add(fmt.Sprintf("%s/query-%d/%s/%t", key, index, query.Path, query.IsDirectory), bucket)
 		}
-		shards[b].asked.Patterns = append(shards[b].asked.Patterns, pattern)
+		shards[bucket].asked.Patterns = append(shards[bucket].asked.Patterns, pattern)
 	}
 	// Globs are enumerated by the pinned Git corpus and the fixed generated corpus.
 	// Their pattern/text/mode keys stay stable even if an earlier corpus adds a case.
@@ -146,9 +146,9 @@ func portCaseShards(test *testing.T, asked cases) []portShard {
 		index := occurrences[base]
 		occurrences[base]++
 		key := fmt.Sprintf("%s/%d", base, index)
-		b := portBucket(key)
-		add(key, b)
-		shards[b].asked.Globs = append(shards[b].asked.Globs, glob)
+		bucket := portBucket(key)
+		add(key, bucket)
+		shards[bucket].asked.Globs = append(shards[bucket].asked.Globs, glob)
 	}
 	seen := map[string]bool{}
 	total := 0
@@ -189,12 +189,12 @@ func portSelected(test *testing.T, index int) bool {
 	if len(fields) != 2 {
 		test.Fatalf("ADAMIC_TEST_SHARD must be i/n")
 	}
-	i, e1 := strconv.Atoi(fields[0])
-	n, e2 := strconv.Atoi(fields[1])
-	if e1 != nil || e2 != nil || n <= 0 || i < 0 || i >= n {
+	box, e1 := strconv.Atoi(fields[0])
+	boxes, e2 := strconv.Atoi(fields[1])
+	if e1 != nil || e2 != nil || boxes <= 0 || box < 0 || box >= boxes {
 		test.Fatalf("invalid ADAMIC_TEST_SHARD %q", value)
 	}
-	return index%n == i
+	return index%boxes == box
 }
 
 // Build products are inputs. Each callback writes only inside its product directory.

@@ -84,11 +84,11 @@ func runGrainWidth(test *testing.T, shard int) {
 		} {
 			clean(test, side.name, side.result)
 			if grainDifference(side.result.stdout, want.stdout) != nil {
-				a := strings.Split(string(side.result.stdout), "\n")
-				b := strings.Split(string(want.stdout), "\n")
-				for index := range b {
-					if index >= len(a) || a[index] != b[index] {
-						test.Fatalf("%s mismatch %q got %q want %q", side.name, inputs[index].Name, a[index], b[index])
+				gotLines := strings.Split(string(side.result.stdout), "\n")
+				wantLines := strings.Split(string(want.stdout), "\n")
+				for index := range wantLines {
+					if index >= len(gotLines) || gotLines[index] != wantLines[index] {
+						test.Fatalf("%s mismatch %q got %q want %q", side.name, inputs[index].Name, gotLines[index], wantLines[index])
 					}
 				}
 			}
@@ -114,7 +114,7 @@ func runGrainWidth(test *testing.T, shard int) {
 			); createDirectoryError != nil {
 				test.Fatal(createDirectoryError)
 			}
-			for _, f := range []string{
+			for _, fileName := range []string{
 				"width.ts",
 				"widthTables.ts",
 				"widthRuneRanges.ts",
@@ -122,17 +122,17 @@ func runGrainWidth(test *testing.T, shard int) {
 				"codec.ts",
 				"testdata/width_probe.ts",
 			} {
-				content, readError := os.ReadFile(f)
+				content, readError := os.ReadFile(fileName)
 				if readError != nil {
 					test.Fatal(readError)
 				}
-				if f == "width.ts" {
+				if fileName == "width.ts" {
 					if strings.Count(string(content), testCase.from) != 1 {
 						test.Fatal("mutation anchor")
 					}
 					content = []byte(strings.Replace(string(content), testCase.from, testCase.to, 1))
 				}
-				write(test, filepath.Join(scratch, f), content)
+				write(test, filepath.Join(scratch, fileName), content)
 			}
 			run := grainNode(test, filepath.Join(scratch, "testdata/width_probe.ts"), cases)
 			clean(test, testCase.name, run)
@@ -191,8 +191,8 @@ func grainWidthFork(root string) string { return oracles.GrainWidthFork(root) }
 // product keyed by the Go oracle's bytes, the fork bundle's, the fork script, Node's version and the whole batch.
 // The corpus shards still run Go and the fork live on their own groups, and the original dependencies run live here.
 func grainWidthFullAnswers(test *testing.T, binary, fork string, batch []byte) (run, run) {
-	a, b := oracles.GrainWidthFullAnswers(test, binary, fork, batch)
-	return run{stdout: a}, run{stdout: b}
+	goWidths, forkWidths := oracles.GrainWidthFullAnswers(test, binary, fork, batch)
+	return run{stdout: goWidths}, run{stdout: forkWidths}
 }
 
 func TestMarkdownUnicodeWidths_000(test *testing.T) { test.Parallel(); runGrainWidth(test, 0) }

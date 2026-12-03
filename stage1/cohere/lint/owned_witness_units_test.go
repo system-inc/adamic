@@ -93,8 +93,8 @@ func TestOwnedWitnessesAssignmentStable(test *testing.T) {
 		}
 	}
 	grown := append([]ownedWitnessCase{{id: "rules/new-rule/witness/new.ts"}}, cases...)
-	for i, j := 0, len(grown)-1; i < j; i, j = i+1, j-1 {
-		grown[i], grown[j] = grown[j], grown[i]
+	for front, back := 0, len(grown)-1; front < back; front, back = front+1, back-1 {
+		grown[front], grown[back] = grown[back], grown[front]
 	}
 	plan, planOwnedWitnessesError := planOwnedWitnesses(grown, testOwnedWitnessesShards)
 	if planOwnedWitnessesError != nil {
@@ -161,11 +161,11 @@ func ownedWitnessUnit(test *testing.T, shard int) {
 			test.Fatal("ADAMIC_TEST_SHARD must be i/n")
 		}
 		index, e1 := strconv.Atoi(parts[0])
-		n, e2 := strconv.Atoi(parts[1])
-		if e1 != nil || e2 != nil || n < 1 || index < 0 || index >= n {
+		count, e2 := strconv.Atoi(parts[1])
+		if e1 != nil || e2 != nil || count < 1 || index < 0 || index >= count {
 			test.Fatal("invalid ADAMIC_TEST_SHARD")
 		}
-		if shard%n != index {
+		if shard%count != index {
 			test.Skip("assigned to another box")
 		}
 	}

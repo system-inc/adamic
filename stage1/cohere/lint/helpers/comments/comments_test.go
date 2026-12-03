@@ -199,10 +199,10 @@ func compare(test *testing.T, got, want []byte) {
 	if bytes.Equal(got, want) {
 		return
 	}
-	a, b := strings.Split(string(got), "\n"), strings.Split(string(want), "\n")
-	for index := 0; index < len(a) && index < len(b); index++ {
-		if a[index] != b[index] {
-			test.Fatalf("output line %d: got %q, Go %q", index+1, a[index], b[index])
+	gotLines, wantLines := strings.Split(string(got), "\n"), strings.Split(string(want), "\n")
+	for index := 0; index < len(gotLines) && index < len(wantLines); index++ {
+		if gotLines[index] != wantLines[index] {
+			test.Fatalf("output line %d: got %q, Go %q", index+1, gotLines[index], wantLines[index])
 		}
 	}
 	test.Fatalf("output size: got %d Go %d", len(got), len(want))

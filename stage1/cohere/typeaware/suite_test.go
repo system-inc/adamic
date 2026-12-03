@@ -199,7 +199,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 			test.Fatal(createDirectoryError)
 		}
 	}
-	h := &harness{
+	typeawareHarness := &harness{
 		t:            test,
 		repository:   repository,
 		directory:    directory,
@@ -223,17 +223,17 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	var readySanitized string
 	var builds sync.WaitGroup
 	builds.Add(3)
-	go func() { defer builds.Done(); typeAwareStage0(h) }()
-	go func() { defer builds.Done(); readyNormal = normal(h) }()
-	go func() { defer builds.Done(); readySanitized = sanitized(h) }()
+	go func() { defer builds.Done(); typeAwareStage0(typeawareHarness) }()
+	go func() { defer builds.Done(); readyNormal = normal(typeawareHarness) }()
+	go func() { defer builds.Done(); readySanitized = sanitized(typeawareHarness) }()
 	builds.Wait()
 	normal = func(*harness) string { return readyNormal }
 	sanitized = func(*harness) string { return readySanitized }
 	var readyBinary string
 	var readyOptimized string
 	builds.Add(2)
-	go func() { defer builds.Done(); readyBinary = binary(h) }()
-	go func() { defer builds.Done(); readyOptimized = optimized(h) }()
+	go func() { defer builds.Done(); readyBinary = binary(typeawareHarness) }()
+	go func() { defer builds.Done(); readyOptimized = optimized(typeawareHarness) }()
 	builds.Wait()
 	binary = func(*harness) string { return readyBinary }
 	optimized = func(*harness) string { return readyOptimized }
@@ -271,11 +271,11 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		}
 		test.Logf("six-rule generated coverage: %d files", len(paths))
 	})
-	nonstrict := h.write(
+	nonstrict := typeawareHarness.write(
 		"nonstrict.json",
 		`{"compilerOptions":{"strict":false,"target":"ES2022","module":"NodeNext","lib":["ES2022"]}}`,
 	)
-	one := h.write("one.manifest", paths[0]+"\n")
+	one := typeawareHarness.write("one.manifest", paths[0]+"\n")
 	add("agreement/nonstrict", sixIDs("agreement/nonstrict", paths[:1]), func(harness *harness) {
 		test := harness.t
 		strictTruth := harness.compare("six-nonstrict", oracle, binary(harness), nonstrict, one)
@@ -284,16 +284,16 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		}
 	})
 
-	globalConfiguration := h.write(
+	globalConfiguration := typeawareHarness.write(
 		"global.json",
 		`{"compilerOptions":{"strict":true,"target":"ES2022","module":"ESNext","moduleDetection":"legacy","lib":["ES2022"]}}`,
 	)
-	globalManifest := h.write("global.manifest", h.write(
+	globalManifest := typeawareHarness.write("global.manifest", typeawareHarness.write(
 		"global-interface.ts",
 		"/* first file */ interface Shared {}\n",
-	)+"\n"+h.write("global-class.ts", "class Shared {}\n")+"\n")
-	globalPaths := strings.Split(strings.TrimSpace(globalManifestText(h, globalManifest)), "\n")
-	globalTruth := h.must("global-truth", exec.Command(oracle, globalConfiguration, globalManifest))
+	)+"\n"+typeawareHarness.write("global-class.ts", "class Shared {}\n")+"\n")
+	globalPaths := strings.Split(strings.TrimSpace(globalManifestText(typeawareHarness, globalManifest)), "\n")
+	globalTruth := typeawareHarness.must("global-truth", exec.Command(oracle, globalConfiguration, globalManifest))
 	add("agreement/cross-file", sixIDs("agreement/cross-file", globalPaths), func(harness *harness) {
 		test := harness.t
 		actual := harness.sixCompare(
@@ -360,11 +360,11 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 			generated.caught(harness, name, mutant, cases)
 		})
 	}
-	probe := h.write("probe.ts", "-1;\n")
+	probe := typeawareHarness.write("probe.ts", "-1;\n")
 	// A testdata program, so the control's native and the retained-handle mutant's are keyed products built ahead
 	// (TestProduct_released_inspect_native, TestProduct_six_retained_handle_native), never linked in a check
 	// (#5gf3w8q).
-	releasedEntry := filepath.Join(h.repository, "stage1/cohere/typeaware/testdata/released_inspect.ts")
+	releasedEntry := filepath.Join(typeawareHarness.repository, "stage1/cohere/typeaware/testdata/released_inspect.ts")
 	add("control/released-handle", []string{"control/released-handle"}, func(harness *harness) {
 		test := harness.t
 		released := typeAwareBuild(harness, stage0, "released-inspect", releasedEntry, normal(harness), false)
@@ -425,11 +425,11 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	directCost := func(harness *harness) string {
 		return sixFactsCostGo(harness)
 	}
-	readyNativeCost, readyDirectCost := nativeCost(h), directCost(h)
+	readyNativeCost, readyDirectCost := nativeCost(typeawareHarness), directCost(typeawareHarness)
 	nativeCost = func(*harness) string { return readyNativeCost }
 	directCost = func(*harness) string { return readyDirectCost }
 	costSource := "-1;\ninterface Pair { get value(): number; set value(v: string); }\ninterface Merge {}\nclass Merge {}\ndeclare function accept(x:number):void;\ndeclare const x:any;\naccept(x);\ndeclare const nullable:boolean|undefined;\nnullable === true;\ndeclare const nr:number|bigint;\nnr + nr;\n"
-	costProbe := h.write("facts-probe.ts", costSource)
+	costProbe := typeawareHarness.write("facts-probe.ts", costSource)
 	getter := strings.Index(costSource, "get value") - 1
 	getterEnd := getter + strings.Index(costSource[getter:], ";") + 1
 	setter := strings.Index(costSource, "v: string")
@@ -514,7 +514,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		compilerPaths = pinnedCompilerFiles(test, corpus)
 		sort.Strings(compilerPaths)
 	}
-	compilerManifest := h.write("compiler.manifest", strings.Join(compilerPaths, "\n")+"\n")
+	compilerManifest := typeawareHarness.write("compiler.manifest", strings.Join(compilerPaths, "\n")+"\n")
 	compilerConfiguration := filepath.Join(corpus, "src/compiler/tsconfig.json")
 	groups := make([][]string, 8)
 	if len(compilerPaths) != 0 {
@@ -573,7 +573,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	}
 	// Independent unsplit enumeration: membership is not derived from assignments.
 	expected := sixUnsplitIDs(paths, globalPaths, compilerPaths, rounds, os.Getenv("ADAMIC_TYPEAWARE_BENCH") == "1")
-	return newTypeAwarePlan(test, h, expected, shards, testSixRuleAgreementAndMutantsShards)
+	return newTypeAwarePlan(test, typeawareHarness, expected, shards, testSixRuleAgreementAndMutantsShards)
 }
 
 func TestSixPinnedFlags(test *testing.T) {
@@ -796,8 +796,8 @@ func sixCorpusOnce(test *testing.T) *sixCorpus {
 }
 
 // sixMutants are the 13 planted mutants that run over the generated corpus, by name.
-func sixMutants(h *harness, repository string) map[string]sixMutant {
-	test := h.t
+func sixMutants(typeawareHarness *harness, repository string) map[string]sixMutant {
+	test := typeawareHarness.t
 	normal := func(harness *harness) string { return typeAwareArchive(harness, "checker", false) }
 	entry := filepath.Join(repository, "stage1/cohere/typeaware/testdata/sharded_suite.ts")
 	mutants := map[string]sixMutant{}
@@ -828,7 +828,7 @@ func sixMutants(h *harness, repository string) map[string]sixMutant {
 			filepath.Join(repository, "stage1/cohere/typeaware", file),
 		)
 	}
-	factsPath := h.write(
+	factsPath := typeawareHarness.write(
 		"union-mutant.ts",
 		strings.Replace(factsSource, from, "return mask === 0 ? type.parts : [type.id];", 1),
 	)
@@ -844,12 +844,12 @@ func sixMutants(h *harness, repository string) map[string]sixMutant {
 			filepath.Join(repository, "stage1/cohere/typeaware", file),
 		)
 	}
-	decoderPath := h.write("union-decoder.ts", decoderText)
+	decoderPath := typeawareHarness.write("union-decoder.ts", decoderText)
 	parameters, readError := os.ReadFile(filepath.Join(repository, "stage1/cohere/typeaware/parameters.ts"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	parametersPath := h.write(
+	parametersPath := typeawareHarness.write(
 		"union-parameters.ts",
 		strings.Replace(string(parameters), "from './types.ts'", "from '"+factsPath+"'", 1),
 	)

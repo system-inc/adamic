@@ -161,12 +161,12 @@ func wholeMutantShardSelected(test *testing.T, index int) bool {
 	if len(parts) != 2 {
 		test.Fatalf("invalid ADAMIC_TEST_SHARD %q", selection)
 	}
-	i, firstError := strconv.Atoi(parts[0])
-	n, secondError := strconv.Atoi(parts[1])
-	if firstError != nil || secondError != nil || n <= 0 || i < 0 || i >= n {
+	box, firstError := strconv.Atoi(parts[0])
+	boxes, secondError := strconv.Atoi(parts[1])
+	if firstError != nil || secondError != nil || boxes <= 0 || box < 0 || box >= boxes {
 		test.Fatalf("invalid ADAMIC_TEST_SHARD %q", selection)
 	}
-	return index%n == i
+	return index%boxes == box
 }
 
 func wholeMutantShardUnion(test *testing.T, ids []string, groups [][]string, count int) {

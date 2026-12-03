@@ -95,11 +95,11 @@ func inlineWrite(dir, name string, data []byte) error {
 	return os.WriteFile(filepath.Join(dir, name), data, 0o644)
 }
 func buildInlineProgram(main, dir string) error {
-	p, loadError := load.Load([]string{main})
+	loaded, loadError := load.Load([]string{main})
 	if loadError != nil {
 		return loadError
 	}
-	program, lowerError := lower.Lower(context.Background(), p)
+	program, lowerError := lower.Lower(context.Background(), loaded)
 	if lowerError != nil {
 		return lowerError
 	}
@@ -318,11 +318,11 @@ func inlineBox() (int, int, error) {
 		return 0, 0, fmt.Errorf("ADAMIC_TEST_SHARD must be zero-based i/n")
 	}
 	index, parseError := strconv.Atoi(parts[0])
-	n, f := strconv.Atoi(parts[1])
-	if parseError != nil || f != nil || n < 1 || index < 0 || index >= n {
+	count, countError := strconv.Atoi(parts[1])
+	if parseError != nil || countError != nil || count < 1 || index < 0 || index >= count {
 		return 0, 0, fmt.Errorf("invalid ADAMIC_TEST_SHARD=%q", value)
 	}
-	return index, n, nil
+	return index, count, nil
 }
 
 var inlineEncoder = strings.NewReplacer(`\`, `\\`, "\n", `\n`, "\r", `\r`, "\t", `\t`)
@@ -469,8 +469,8 @@ func prepareInlineShards(
 	// avoids sending every large repository text through known-wrong programs.
 	type mutantProduct struct{ name, binary, fast, node string }
 	var mutants []mutantProduct
-	for i, mutation := range inlineMutations[1:] {
-		index := i + 1
+	for offset, mutation := range inlineMutations[1:] {
+		index := offset + 1
 		bin := inlineNativeProduct(test, index, true)
 		node := inlineMutationNodeProduct(test, index)
 		mf := fast
@@ -550,13 +550,13 @@ func prepareInlineShards(
 			if inlineDifferenceError == nil {
 				test.Fatal("planted mutant survived")
 			}
-			a, b := bytes.Split(run.stdout, []byte("\n")), bytes.Split(want.stdout, []byte("\n"))
+			gotLines, wantLines := bytes.Split(run.stdout, []byte("\n")), bytes.Split(want.stdout, []byte("\n"))
 			differences := 0
-			if len(a) != len(b) {
+			if len(gotLines) != len(wantLines) {
 				test.Fatal("planted mutant changed row count")
 			}
-			for row := range b {
-				if !bytes.Equal(a[row], b[row]) {
+			for row := range wantLines {
+				if !bytes.Equal(gotLines[row], wantLines[row]) {
 					differences++
 					if row >= len(shard.ids) || shard.ids[row] != target {
 						test.Fatalf("mutant changed foreign case %d", row)

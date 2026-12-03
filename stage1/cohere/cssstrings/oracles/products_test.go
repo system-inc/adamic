@@ -16,18 +16,18 @@ func TestProduct_CSSStringsGoOracle(test *testing.T) { test.Parallel(); Printer(
 func TestProduct_CSSStringsGoAnswers(test *testing.T) {
 	test.Parallel()
 	corpus := Enumerate(test)
-	p := Printer(test)
-	FullAnswers(test, p, nil, Input(corpus.Texts), Identity(test, p))
+	printer := Printer(test)
+	FullAnswers(test, printer, nil, Input(corpus.Texts), Identity(test, printer))
 }
 func TestProduct_CSSStringsGoBatchAnswers(test *testing.T) {
 	test.Parallel()
 	corpus := Enumerate(test)
-	p := Printer(test)
-	BatchAnswers(test, p, Identity(test, p), BatchCases(corpus))
+	printer := Printer(test)
+	BatchAnswers(test, printer, Identity(test, printer), BatchCases(corpus))
 }
 func TestProduct_CSSStringsGoRawAnswers(test *testing.T) {
 	test.Parallel()
 	corpus := Enumerate(test)
-	p := Printer(test)
-	RawAnswers(test, p, Identity(test, p), RawCases(corpus))
+	printer := Printer(test)
+	RawAnswers(test, printer, Identity(test, printer), RawCases(corpus))
 }

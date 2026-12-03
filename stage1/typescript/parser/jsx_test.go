@@ -44,9 +44,9 @@ func jsxManifest(test *testing.T) (string, int) {
 	}
 	directory := test.TempDir()
 	var rows []string
-	for i, source := range cases {
-		for j, variant := range []string{source, "/* é 😀 */\r\n" + strings.ReplaceAll(source, "\n", "\r\n")} {
-			path := filepath.Join(directory, fmt.Sprintf("jsx-%d-%d.tsx", i, j))
+	for caseIndex, source := range cases {
+		for variantIndex, variant := range []string{source, "/* é 😀 */\r\n" + strings.ReplaceAll(source, "\n", "\r\n")} {
+			path := filepath.Join(directory, fmt.Sprintf("jsx-%d-%d.tsx", caseIndex, variantIndex))
 			if writeError := os.WriteFile(path, []byte(variant), 0o644); writeError != nil {
 				test.Fatal(writeError)
 			}

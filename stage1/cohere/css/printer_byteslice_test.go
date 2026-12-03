@@ -24,14 +24,14 @@ func TestCSSPrinterByteSlicesMatchGo(test *testing.T) {
 			return min(offset, size)
 		}
 		for start := -size - 2; start <= size+2; start++ {
-			a := clamp(start)
-			fmt.Fprintln(&want, len(utf16.Encode([]rune(text[:a]))))
+			clampedStart := clamp(start)
+			fmt.Fprintln(&want, len(utf16.Encode([]rune(text[:clampedStart]))))
 			for end := -size - 2; end <= size+2; end++ {
-				b := clamp(end)
+				clampedEnd := clamp(end)
 				value := ""
 				// One RuneError per invalid byte is Go's JSON-rendered slice value.
-				if a < b {
-					value = string([]rune(text[a:b]))
+				if clampedStart < clampedEnd {
+					value = string([]rune(text[clampedStart:clampedEnd]))
 				}
 				if encodeError := encoder.Encode(value); encodeError != nil {
 					test.Fatal(encodeError)

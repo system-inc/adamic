@@ -149,8 +149,8 @@ func TestCSSGoOraclesKeyTheCompilersEnvGivesGo(test *testing.T) {
 	defaults := oracles.GoCompilerConfiguration()
 	inputs := oracles.ParserOracleInputs("Go parser oracle", defaults)
 	// clang and clang++ for the build's triple (toolchain.Compilers, #5xsd2ha).
-	c, cPlusPlus := toolchain.Compilers(os.Environ())
-	if !slices.Contains(inputs.Flags, "CC="+c) ||
+	cCompiler, cPlusPlus := toolchain.Compilers(os.Environ())
+	if !slices.Contains(inputs.Flags, "CC="+cCompiler) ||
 		!slices.Contains(inputs.Flags, "CXX="+cPlusPlus) ||
 		!slices.Contains(inputs.Toolchain, buildcache.CompilerReport("clang")) {
 		test.Fatalf(

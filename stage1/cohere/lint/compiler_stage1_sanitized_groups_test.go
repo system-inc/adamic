@@ -331,14 +331,14 @@ func compilerAgreementCheckUnits(test *testing.T, cases []compilerAgreementCase)
 	if len(old) != want {
 		test.Fatalf("enumerated %d original shards, want %d", len(old), want)
 	}
-	for _, m := range old {
-		index, parseError := strconv.Atoi(string(m[1]))
+	for _, match := range old {
+		index, parseError := strconv.Atoi(string(match[1]))
 		if parseError != nil ||
 			index < 0 ||
 			index >= testCompilerAndStage1AgreeShards ||
 			units[index] ||
 			index%compilerAgreementSides < compilerAgreementFirstSide {
-			test.Fatalf("invalid original shard %s", m[1])
+			test.Fatalf("invalid original shard %s", match[1])
 		}
 		units[index] = true
 	}

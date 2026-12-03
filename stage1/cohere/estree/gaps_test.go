@@ -61,11 +61,11 @@ func TestRawInputGap(test *testing.T) {
 	dir := test.TempDir()
 	first := filepath.Join(dir, "malformed.ts")
 	second := filepath.Join(dir, "replacement.ts")
-	a := append([]byte("//"), 0xf0, 0x90, 0x80)
-	b := append([]byte("//"), 0xef, 0xbf, 0xbd)
-	a = append(a, []byte("\nx;")...)
-	b = append(b, []byte("\nx;")...)
-	for path, data := range map[string][]byte{first: a, second: b} {
+	malformed := append([]byte("//"), 0xf0, 0x90, 0x80)
+	replacement := append([]byte("//"), 0xef, 0xbf, 0xbd)
+	malformed = append(malformed, []byte("\nx;")...)
+	replacement = append(replacement, []byte("\nx;")...)
+	for path, data := range map[string][]byte{first: malformed, second: replacement} {
 		if writeError := os.WriteFile(path, data, 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}

@@ -68,10 +68,10 @@ func TestMarkdownGoBuildsKeyTheCompilersEnvGivesGo(test *testing.T) {
 	builds := markdownGoBuilds()
 	keys := map[string]string{}
 	// clang and clang++ for the build's triple (toolchain.Compilers, #5xsd2ha).
-	c, cPlusPlus := toolchain.Compilers(os.Environ())
+	cCompiler, cPlusPlus := toolchain.Compilers(os.Environ())
 	for _, build := range builds {
 		inputs := build.inputs(defaults)
-		if !slices.Contains(inputs.Flags, "CC="+c) ||
+		if !slices.Contains(inputs.Flags, "CC="+cCompiler) ||
 			!slices.Contains(inputs.Flags, "CXX="+cPlusPlus) ||
 			!slices.Contains(inputs.Toolchain, buildcache.CompilerReport("clang")) {
 			test.Fatalf(

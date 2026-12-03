@@ -950,15 +950,15 @@ func TokenizerEventLiveEnumeration(test *testing.T) (string, [][]uint16, []strin
 		for index := 0; index < length; index++ {
 			count *= len(alphabet)
 		}
-		for n := 0; n < count; n++ {
+		for ordinal := 0; ordinal < count; ordinal++ {
 			units := make([]uint16, length)
-			number := n
+			number := ordinal
 			for unitIndex := range units {
 				units[unitIndex] = alphabet[number%len(alphabet)]
 				number /= len(alphabet)
 			}
 			inputs = append(inputs, units)
-			names = append(names, fmt.Sprintf("sequence/%d/%d", length, n))
+			names = append(names, fmt.Sprintf("sequence/%d/%d", length, ordinal))
 		}
 	}
 	for _, prefix := range []string{"", "a", "ab", "abc", "abcd", "abcde", "中", "😀", "a😀"} {
@@ -1020,10 +1020,10 @@ func GrainWidthInputs(test *testing.T) (string, []AuditInput, int) {
 		"🦯",
 		"➡",
 	}
-	for _, a := range atoms {
-		for _, b := range atoms {
-			for _, c := range atoms {
-				inputs = append(inputs, AuditInput{Name: "sequence/" + a + b + c, Text: a + b + c})
+	for _, first := range atoms {
+		for _, second := range atoms {
+			for _, third := range atoms {
+				inputs = append(inputs, AuditInput{Name: "sequence/" + first + second + third, Text: first + second + third})
 			}
 		}
 	}
@@ -1457,7 +1457,7 @@ func MalformedEventsGoOracle(test *testing.T) string {
 	}, func(dir string) (productError error) {
 		mainPath := filepath.Join(cohere, "cmd/adamic_mdast_errors/main.go")
 		replace := map[string]string{}
-		for _, p := range []struct{ target, source string }{
+		for _, mapping := range []struct{ target, source string }{
 			{mainPath, "testdata/mdast_go.go"},
 			{filepath.Join(cohere, "internal/format/markdown/mdast/adamic_mdast.go"), "testdata/mdast_bridge.go"},
 			{
@@ -1465,11 +1465,11 @@ func MalformedEventsGoOracle(test *testing.T) string {
 				"testdata/events_transport.go",
 			},
 		} {
-			source, absolutePathError := filepath.Abs(p.source)
+			source, absolutePathError := filepath.Abs(mapping.source)
 			if absolutePathError != nil {
 				return absolutePathError
 			}
-			replace[p.target] = source
+			replace[mapping.target] = source
 		}
 		overlayPath, writeOverlayError := writeOverlay(dir, "overlay.json", replace)
 		if writeOverlayError != nil {

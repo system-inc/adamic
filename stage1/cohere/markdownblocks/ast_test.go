@@ -65,22 +65,22 @@ func TestMarkdownASTPreprocessing(test *testing.T) {
 	} {
 		clean(test, side.name, side.result)
 		if !bytes.Equal(side.result.stdout, want.stdout) {
-			a := strings.Split(string(side.result.stdout), "\n")
-			b := strings.Split(string(want.stdout), "\n")
-			if len(a) != len(b) {
-				test.Fatalf("%s result count %d want %d", side.name, len(a), len(b))
+			gotLines := strings.Split(string(side.result.stdout), "\n")
+			wantLines := strings.Split(string(want.stdout), "\n")
+			if len(gotLines) != len(wantLines) {
+				test.Fatalf("%s result count %d want %d", side.name, len(gotLines), len(wantLines))
 			}
-			for index, line := range b {
-				if a[index] != line {
-					offset := firstDifference(a[index], line)
+			for index, line := range wantLines {
+				if gotLines[index] != line {
+					offset := firstDifference(gotLines[index], line)
 					test.Fatalf(
 						"%s mismatch %s byte%d; lengths %d/%d, nearby got %q want %q",
 						side.name,
 						inputs[index].Name,
 						offset,
-						len(a[index]),
+						len(gotLines[index]),
 						len(line),
-						a[index][max(0, offset-100):min(len(a[index]), offset+100)],
+						gotLines[index][max(0, offset-100):min(len(gotLines[index]), offset+100)],
 						line[max(0, offset-100):min(len(line), offset+100)],
 					)
 				}

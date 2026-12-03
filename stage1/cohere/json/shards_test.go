@@ -28,9 +28,9 @@ func jsonCaseShard(key string, count int) int {
 // remain real units, so the static census does not depend on corpus size.
 func jsonHashShards(cases []textCase, count int) []nativeChunk {
 	sort.Slice(cases, func(left, right int) bool {
-		a, b := jsonCaseShard(cases[left].Name, count), jsonCaseShard(cases[right].Name, count)
-		if a != b {
-			return a < b
+		leftShard, rightShard := jsonCaseShard(cases[left].Name, count), jsonCaseShard(cases[right].Name, count)
+		if leftShard != rightShard {
+			return leftShard < rightShard
 		}
 		return cases[left].Name < cases[right].Name
 	})
@@ -110,9 +110,9 @@ func jsonPortSelection(value string) (int, int, error) {
 	}
 	parts := strings.Split(value, "/")
 	if len(parts) == 2 {
-		index, a := strconv.Atoi(parts[0])
-		count, b := strconv.Atoi(parts[1])
-		if a == nil && b == nil && count > 0 && index >= 0 && index < count {
+		index, indexError := strconv.Atoi(parts[0])
+		count, countError := strconv.Atoi(parts[1])
+		if indexError == nil && countError == nil && count > 0 && index >= 0 && index < count {
 			return index, count, nil
 		}
 	}
@@ -153,12 +153,12 @@ func TestJSONPortShardUnion(test *testing.T) {
 	for boxes := 1; boxes <= 7; boxes++ {
 		seen := make([]int, len(shards))
 		for box := 0; box < boxes; box++ {
-			index, n, jsonPortSelectionError := jsonPortSelection(fmt.Sprintf("%d/%d", box, boxes))
+			index, shardCount, jsonPortSelectionError := jsonPortSelection(fmt.Sprintf("%d/%d", box, boxes))
 			if jsonPortSelectionError != nil {
 				test.Fatal(jsonPortSelectionError)
 			}
 			for ordinal := range shards {
-				if ordinal%n == index {
+				if ordinal%shardCount == index {
 					seen[ordinal]++
 				}
 			}

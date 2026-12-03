@@ -30,14 +30,14 @@ func TestInspectRequestRefusals(test *testing.T) {
 			test.Fatal(createDirectoryError)
 		}
 	}
-	h := &harness{t: test, repository: repository, directory: directory, sixBuilds: true, setupStarted: started}
+	typeawareHarness := &harness{t: test, repository: repository, directory: directory, sixBuilds: true, setupStarted: started}
 	traceGroup(test)
-	stage0 := h.stage0()
-	normal := h.archive(false)
+	stage0 := typeawareHarness.stage0()
+	normal := typeawareHarness.archive(false)
 	entry := filepath.Join(repository, "stage1/cohere/typeaware/testdata/fact_cost.ts")
-	binary := h.build(stage0, "request", entry, normal, false)
+	binary := typeawareHarness.build(stage0, "request", entry, normal, false)
 	configuration := filepath.Join(repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
-	probe := h.write("probe.ts", "-1;\n")
+	probe := typeawareHarness.write("probe.ts", "-1;\n")
 	var shards []sixShard
 	expected := []string{
 		"request-valid",
@@ -59,7 +59,7 @@ func TestInspectRequestRefusals(test *testing.T) {
 	// A testdata program, so its native is keyed and built ahead (TestProduct_released_name_native), where a scratch
 	// copy was linked inside this check every run (#5gf3w8q).
 	releasedEntry := filepath.Join(repository, "stage1/cohere/typeaware/testdata/released_name.ts")
-	released := h.build(stage0, "released-name", releasedEntry, normal, false)
+	released := typeawareHarness.build(stage0, "released-name", releasedEntry, normal, false)
 	add("released-name", func(harness *harness) {
 		stale := harness.run("released-name-run", exec.Command(released, configuration, probe))
 		if code, ok := stale.err.(*exec.ExitError); !ok ||
@@ -84,11 +84,11 @@ func TestInspectRequestRefusals(test *testing.T) {
 		})
 		// The guard mutant's native is a product over its checker mutant archive (TestProduct_inspect_<name>_native),
 		// where h.build linked it here, keyed by nothing, since its archive isn't the unchanged checker.
-		mutant := h.mutantNative("inspect-"+change.name, entry, checkerMutantArchive(test, change.name), false)
+		mutant := typeawareHarness.mutantNative("inspect-"+change.name, entry, checkerMutantArchive(test, change.name), false)
 		add(change.name+"/mutant", func(harness *harness) {
 			harness.must(change.name+"-mutant-run", exec.Command(mutant, args...))
 			harness.t.Logf("%s guard mutant exits 0", change.name)
 		})
 	}
-	sixRunShards(test, h, expected, shards, os.Getenv("ADAMIC_TEST_SHARD"), testInspectRequestRefusalsShards)
+	sixRunShards(test, typeawareHarness, expected, shards, os.Getenv("ADAMIC_TEST_SHARD"), testInspectRequestRefusalsShards)
 }

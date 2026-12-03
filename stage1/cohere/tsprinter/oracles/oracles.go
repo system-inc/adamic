@@ -401,8 +401,8 @@ func expressionPartition(keys []string, count int) ([][]int, error) {
 
 // The executable and every ordered input are inputs to corpus generation.
 // Only reference answers are cached; every tested printer still runs each case.
-func tsPrinterOracleProduct(t *testing.T, root string, files []string, gaps, family, oracle string) string {
-	t.Helper()
+func tsPrinterOracleProduct(caller *testing.T, root string, files []string, gaps, family, oracle string) string {
+	caller.Helper()
 	test, variable := "TestAdamicExpressionCorpus", "ADAMIC_TS_EXPRESSION_REQUEST"
 	if family == "statements" {
 		test, variable = "TestAdamicStatementCorpus", "ADAMIC_TS_STATEMENT_REQUEST"
@@ -412,7 +412,7 @@ func tsPrinterOracleProduct(t *testing.T, root string, files []string, gaps, fam
 		var absolutePathError error
 		external, absolutePathError = filepath.Abs(external)
 		if absolutePathError != nil {
-			t.Fatal(absolutePathError)
+			caller.Fatal(absolutePathError)
 		}
 	}
 	flags := []string{"test-run=" + test, "metadata=canonical-v1"}
@@ -420,7 +420,7 @@ func tsPrinterOracleProduct(t *testing.T, root string, files []string, gaps, fam
 		flags = append(flags, "input-id="+tsPrinterOutputLabel(file, root, external, true))
 	}
 	inputs := append([]string{oracle, gaps, root + "/stage1/cohere/tsprinter/oracles/oracles.go"}, files...)
-	product := oracleExpressionBuild(t, PrinterBuildInputs{
+	product := oracleExpressionBuild(caller, PrinterBuildInputs{
 		Name:      "TS " + family + " oracle outputs",
 		Files:     inputs,
 		Flags:     flags,
@@ -431,7 +431,7 @@ func tsPrinterOracleProduct(t *testing.T, root string, files []string, gaps, fam
 			return encodeError
 		}
 		// Requests name this builder's paths and must never become shared outputs.
-		requestPath := filepath.Join(t.TempDir(), "request.json")
+		requestPath := filepath.Join(caller.TempDir(), "request.json")
 		if writeError := os.WriteFile(requestPath, request, 0o644); writeError != nil {
 			return writeError
 		}
@@ -442,7 +442,7 @@ func tsPrinterOracleProduct(t *testing.T, root string, files []string, gaps, fam
 		if combinedOutputError != nil {
 			return fmt.Errorf("Go %s corpus: %w\n%s", family, combinedOutputError, output)
 		}
-		t.Log(string(output))
+		caller.Log(string(output))
 		return TSPrinterRewriteMetadata(directory, root, external, true)
 	})
 	return product

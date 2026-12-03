@@ -366,10 +366,10 @@ func TestJsxLintTreesShardCoverage(test *testing.T) {
 			}
 		})
 	}
-	for n := 1; n <= testJsxLintTreesShards; n++ {
+	for boxes := 1; boxes <= testJsxLintTreesShards; boxes++ {
 		counts := make([]int, len(shards))
-		for i := 0; i < n; i++ {
-			selectShard, jsxShardSelectionError := jsxShardSelection(fmt.Sprintf("%d/%d", i, n))
+		for box := 0; box < boxes; box++ {
+			selectShard, jsxShardSelectionError := jsxShardSelection(fmt.Sprintf("%d/%d", box, boxes))
 			if jsxShardSelectionError != nil {
 				test.Fatal(jsxShardSelectionError)
 			}
@@ -381,7 +381,7 @@ func TestJsxLintTreesShardCoverage(test *testing.T) {
 		}
 		for shard, count := range counts {
 			if count != 1 {
-				test.Fatalf("%d boxes select shard-%03d %d times", n, shard, count)
+				test.Fatalf("%d boxes select shard-%03d %d times", boxes, shard, count)
 			}
 		}
 	}
@@ -678,8 +678,8 @@ func jsxFetchTrees(test *testing.T) (jsxTreeBundle, string) {
 		bundle.Paths[index] = filepath.Join(directory, path)
 	}
 	for shardIndex, cases := range bundle.Shards {
-		for j, path := range cases {
-			bundle.Shards[shardIndex][j] = filepath.Join(directory, path)
+		for caseIndex, path := range cases {
+			bundle.Shards[shardIndex][caseIndex] = filepath.Join(directory, path)
 		}
 	}
 	return bundle, directory

@@ -144,12 +144,12 @@ func compilationInputs(test *testing.T) buildcache.Inputs {
 		}
 	}
 	for {
-		var p struct {
+		var listedPackage struct {
 			Dir                                                             string
 			GoFiles, CgoFiles, CFiles, CXXFiles, HFiles, SFiles, EmbedFiles []string
 			Module                                                          *struct{ GoMod string }
 		}
-		decodeError := decoder.Decode(&p)
+		decodeError := decoder.Decode(&listedPackage)
 		if decodeError == io.EOF {
 			break
 		}
@@ -157,21 +157,21 @@ func compilationInputs(test *testing.T) buildcache.Inputs {
 			test.Fatal(decodeError)
 		}
 		for _, names := range [][]string{
-			p.GoFiles,
-			p.CgoFiles,
-			p.CFiles,
-			p.CXXFiles,
-			p.HFiles,
-			p.SFiles,
-			p.EmbedFiles,
+			listedPackage.GoFiles,
+			listedPackage.CgoFiles,
+			listedPackage.CFiles,
+			listedPackage.CXXFiles,
+			listedPackage.HFiles,
+			listedPackage.SFiles,
+			listedPackage.EmbedFiles,
 		} {
 			for _, name := range names {
-				add(filepath.Join(p.Dir, name))
+				add(filepath.Join(listedPackage.Dir, name))
 			}
 		}
-		if p.Module != nil && p.Module.GoMod != "" {
-			add(p.Module.GoMod)
-			sum := filepath.Join(filepath.Dir(p.Module.GoMod), "go.sum")
+		if listedPackage.Module != nil && listedPackage.Module.GoMod != "" {
+			add(listedPackage.Module.GoMod)
+			sum := filepath.Join(filepath.Dir(listedPackage.Module.GoMod), "go.sum")
 			if _, statError := os.Stat(sum); statError == nil {
 				add(sum)
 			}

@@ -401,8 +401,8 @@ func printerShardSelection(value string, count int) ([]bool, error) {
 		}
 	}
 	selected := make([]bool, count)
-	for i := range selected {
-		selected[i] = i%boxes == index
+	for ordinal := range selected {
+		selected[ordinal] = ordinal%boxes == index
 	}
 	return selected, nil
 }

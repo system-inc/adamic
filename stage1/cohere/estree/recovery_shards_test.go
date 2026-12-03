@@ -190,11 +190,11 @@ func recoveryShardSelection(test *testing.T) (int, int) {
 		test.Fatalf("invalid ADAMIC_TEST_SHARD %q", value)
 	}
 	index, e1 := strconv.Atoi(parts[0])
-	n, e2 := strconv.Atoi(parts[1])
-	if e1 != nil || e2 != nil || n < 1 || index < 0 || index >= n {
+	count, e2 := strconv.Atoi(parts[1])
+	if e1 != nil || e2 != nil || count < 1 || index < 0 || index >= count {
 		test.Fatalf("invalid ADAMIC_TEST_SHARD %q", value)
 	}
-	return index, n
+	return index, count
 }
 func runRecoveryShards(test *testing.T, shards [][]recoveryCase, run func(*testing.T, int, []recoveryCase)) {
 	test.Helper()

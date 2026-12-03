@@ -130,38 +130,38 @@ func recoveryDependencies(test *testing.T, repo string) recoverySources {
 		files[filepath.ToSlash(relative)] = true
 	}
 	for {
-		var p struct {
+		var listedPackage struct {
 			Standard                                                                   bool
 			Dir                                                                        string
 			GoFiles, CgoFiles, CFiles, CXXFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
 			Module                                                                     *struct{ GoMod string }
 		}
-		if decodeError := decoder.Decode(&p); decodeError == io.EOF {
+		if decodeError := decoder.Decode(&listedPackage); decodeError == io.EOF {
 			break
 		} else if decodeError != nil {
 			test.Fatal(decodeError)
 		}
-		if p.Standard {
+		if listedPackage.Standard {
 			continue
 		}
 		for _, group := range [][]string{
-			p.GoFiles,
-			p.CgoFiles,
-			p.CFiles,
-			p.CXXFiles,
-			p.HFiles,
-			p.SFiles,
-			p.SysoFiles,
-			p.EmbedFiles,
+			listedPackage.GoFiles,
+			listedPackage.CgoFiles,
+			listedPackage.CFiles,
+			listedPackage.CXXFiles,
+			listedPackage.HFiles,
+			listedPackage.SFiles,
+			listedPackage.SysoFiles,
+			listedPackage.EmbedFiles,
 		} {
 			for _, name := range group {
-				add(filepath.Join(p.Dir, name))
+				add(filepath.Join(listedPackage.Dir, name))
 			}
 		}
-		if p.Module != nil && p.Module.GoMod != "" {
-			add(p.Module.GoMod)
-			if _, statError := os.Stat(filepath.Join(filepath.Dir(p.Module.GoMod), "go.sum")); statError == nil {
-				add(filepath.Join(filepath.Dir(p.Module.GoMod), "go.sum"))
+		if listedPackage.Module != nil && listedPackage.Module.GoMod != "" {
+			add(listedPackage.Module.GoMod)
+			if _, statError := os.Stat(filepath.Join(filepath.Dir(listedPackage.Module.GoMod), "go.sum")); statError == nil {
+				add(filepath.Join(filepath.Dir(listedPackage.Module.GoMod), "go.sum"))
 			}
 		}
 	}
@@ -344,15 +344,15 @@ func TestRecoveryNativeRecipe(test *testing.T) {
 	setup := beginRecoverySetup(test)
 	defer setup.report(test)
 	first, second := recoveryNativeRecipe(test, setup)
-	a, readError := os.ReadFile(filepath.Join(first, "port"))
+	firstPort, readError := os.ReadFile(filepath.Join(first, "port"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	b, readError := os.ReadFile(filepath.Join(second, "port"))
+	secondPort, readError := os.ReadFile(filepath.Join(second, "port"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	if !bytes.Equal(a, b) {
+	if !bytes.Equal(firstPort, secondPort) {
 		test.Fatal("native products differ across independent build directories")
 	}
 	cases := recoveryCases("native-recipe", []string{"normal", "address", "undefined", "leak"})

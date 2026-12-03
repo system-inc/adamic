@@ -70,10 +70,10 @@ func TestLossyInputControl(test *testing.T) {
 		),
 		"native": threePortExecute(test, timeoutContext, lossyInputControlShared.native, path),
 	} {
-		if d := firstDifference(want, got); d == "" {
+		if difference := firstDifference(want, got); difference == "" {
 			test.Fatal(name + " lossy-input mutant survived")
 		} else {
-			test.Log(name + ": " + d)
+			test.Log(name + ": " + difference)
 		}
 	}
 }

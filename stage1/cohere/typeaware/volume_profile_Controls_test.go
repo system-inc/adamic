@@ -191,16 +191,16 @@ func volumeProfileNativeInputs(
 }
 
 func volumeProfileNative(
-	h *harness,
+	typeawareHarness *harness,
 	stage0, archive string,
 	sanitize bool,
 	name string,
 	build func(*harness) string,
 	variant ...string,
 ) string {
-	inputs := volumeProfileNativeInputs(h, stage0, archive, sanitize, name, variant...)
-	directory := buildcache.Product(h.t, inputs, func(directory string) error {
-		local := &harness{t: h.t, repository: h.repository, directory: directory}
+	inputs := volumeProfileNativeInputs(typeawareHarness, stage0, archive, sanitize, name, variant...)
+	directory := buildcache.Product(typeawareHarness.t, inputs, func(directory string) error {
+		local := &harness{t: typeawareHarness.t, repository: typeawareHarness.repository, directory: directory}
 		product := build(local)
 		return os.Rename(product, filepath.Join(directory, "volume"))
 	})
@@ -275,14 +275,14 @@ func TestVolumeProfileControlsUnion(test *testing.T) {
 	test.Logf("controls union: %d live source/mode cases in %d shards", len(seen), len(cases))
 }
 
-func volumeProfileControlsBinary(h *harness, stage0, archive string, sanitize bool) string {
-	test := h.t
+func volumeProfileControlsBinary(typeawareHarness *harness, stage0, archive string, sanitize bool) string {
+	test := typeawareHarness.t
 	name := "typeaware volume"
 	if sanitize {
 		name += " asan"
 	}
-	lowered := volumeProfileControlsLowered(h, stage0)
-	binary := volumeProfileNative(h, stage0, archive, sanitize, name, func(local *harness) string {
+	lowered := volumeProfileControlsLowered(typeawareHarness, stage0)
+	binary := volumeProfileNative(typeawareHarness, stage0, archive, sanitize, name, func(local *harness) string {
 		source, readError := os.ReadFile(lowered)
 		if readError != nil {
 			test.Fatal(readError)
@@ -304,7 +304,7 @@ func volumeProfileControlsBinary(h *harness, stage0, archive string, sanitize bo
 func runVolumeProfileControls(test *testing.T, index int) {
 	started := time.Now()
 	controlCase := volumeProfileControlsCases()[index]
-	h := volumeProfileHarness(test)
+	typeawareHarness := volumeProfileHarness(test)
 	var stage0 string
 	var archive string
 	var oracle string
@@ -326,14 +326,14 @@ func runVolumeProfileControls(test *testing.T, index int) {
 		return
 	}
 	test.Logf("setup: %.3fs", time.Since(started).Seconds())
-	binary := volumeProfileControlsBinary(h, stage0, archive, controlCase.sanitize)
+	binary := volumeProfileControlsBinary(typeawareHarness, stage0, archive, controlCase.sanitize)
 	checkStarted := time.Now()
-	h.compare(
+	typeawareHarness.compare(
 		controlCase.name,
 		oracle,
 		binary,
-		filepath.Join(h.repository, "stage1/cohere/typeaware/testdata/tsconfig.json"),
-		volumeProfileControlsManifest(h),
+		filepath.Join(typeawareHarness.repository, "stage1/cohere/typeaware/testdata/tsconfig.json"),
+		volumeProfileControlsManifest(typeawareHarness),
 	)
 	test.Logf("check after product fetch: %.3fs; cooked=false", time.Since(checkStarted).Seconds())
 }

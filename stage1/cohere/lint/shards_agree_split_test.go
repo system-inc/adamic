@@ -311,7 +311,7 @@ func testShardsAgreeUpstream(test *testing.T) []string {
 	return oracles.ShardsAgreeCapture(test)
 }
 func testShardsAgreeLowered(test *testing.T, directory string) string {
-	return buildcache.Product(test, testShardsAgreeInputs(test, "lowered"), func(d string) error {
+	return buildcache.Product(test, testShardsAgreeInputs(test, "lowered"), func(loweredDirectory string) error {
 		prepareRegistry(test, directory)
 		program, loadError := load.Load([]string{filepath.Join(directory, "main.ts")})
 		if loadError != nil {
@@ -321,15 +321,15 @@ func testShardsAgreeLowered(test *testing.T, directory string) string {
 		if lowerError != nil {
 			return lowerError
 		}
-		return os.WriteFile(filepath.Join(d, "main.c"), []byte(native.C(lowered)), 0o644)
+		return os.WriteFile(filepath.Join(loweredDirectory, "main.c"), []byte(native.C(lowered)), 0o644)
 	})
 }
 func testShardsAgreeBinary(test *testing.T, directory string) string {
-	c := testShardsAgreeLowered(test, directory)
+	loweredDirectory := testShardsAgreeLowered(test, directory)
 	inputs := testShardsAgreeInputs(test, "native")
 	// The lowered input is already content-addressed by all its source inputs.
 	d := buildcache.Product(test, inputs, func(d string) error {
-		data, readError := os.ReadFile(filepath.Join(c, "main.c"))
+		data, readError := os.ReadFile(filepath.Join(loweredDirectory, "main.c"))
 		if readError != nil {
 			return readError
 		}
@@ -600,7 +600,7 @@ func testShardsAgreeReferences(test *testing.T) string {
 	inputs, sources := testShardsAgreePreparedInputs(test)
 	inputs.Name = "shards-agree-references-v1"
 	inputs.Flags = append(inputs.Flags, "reads shards-agree-prepared-v1 shards-agree-native lint-rules-agree-capture")
-	return buildcache.Product(test, inputs, func(d string) error {
+	return buildcache.Product(test, inputs, func(referencesDirectory string) error {
 		products := testShardsAgreeRead(test, root)
 		type job struct {
 			label string
@@ -625,7 +625,7 @@ func testShardsAgreeReferences(test *testing.T) string {
 		for index, job := range jobs {
 			copied, restore := testShardsAgreeSourceSnapshots(test, job.rows, sources)
 			path := manifest(test, copied)
-			for m, mode := range []struct {
+			for modeIndex, mode := range []struct {
 				extension string
 				arguments []string
 			}{{".output", nil}, {".count", []string{"--count"}}} {
@@ -649,10 +649,10 @@ func testShardsAgreeReferences(test *testing.T) string {
 						if buildcache.Absolute(relative) != string(output) {
 							err = fmt.Errorf("%s%s does not read back through Absolute", job.label, mode.extension)
 						} else {
-							err = os.WriteFile(filepath.Join(d, job.label+mode.extension), []byte(relative), 0o644)
+							err = os.WriteFile(filepath.Join(referencesDirectory, job.label+mode.extension), []byte(relative), 0o644)
 						}
 					}
-					failures[2*index+m] = err
+					failures[2*index+modeIndex] = err
 				}()
 			}
 		}
@@ -665,9 +665,9 @@ func testShardsAgreeReferences(test *testing.T) string {
 		return nil
 	})
 }
-func testShardsAgreeRead(test *testing.T, d string) testShardsAgreeProducts {
+func testShardsAgreeRead(test *testing.T, preparedDirectory string) testShardsAgreeProducts {
 	test.Helper()
-	data, readError := os.ReadFile(filepath.Join(d, "prepared.json"))
+	data, readError := os.ReadFile(filepath.Join(preparedDirectory, "prepared.json"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -675,7 +675,7 @@ func testShardsAgreeRead(test *testing.T, d string) testShardsAgreeProducts {
 	if decodeError := json.Unmarshal([]byte(buildcache.Absolute(string(data))), &products); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	products.Root = d
+	products.Root = preparedDirectory
 	return products
 }
 

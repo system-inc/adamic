@@ -197,19 +197,19 @@ func suggestionAlongsideShard(test *testing.T, index int) {
 	test.Helper()
 	suggestionAlongsideReady(test)
 	defer suggestionAlongsideDeadline(test)()
-	s := &suggestionAlongside
-	want := execute(test, "", s.oracle, "--manifest", s.manifest).output
+	alongside := &suggestionAlongside
+	want := execute(test, "", alongside.oracle, "--manifest", alongside.manifest).output
 	if !bytes.Contains(want, []byte("fixed\t/*\\ud83d\\ude00*/;\\u000a")) {
 		test.Fatalf("automatic fix lost: %s", want)
 	}
 	var got []byte
 	switch index {
 	case 0:
-		got = node(test, s.directory, s.manifest, false).output
+		got = node(test, alongside.directory, alongside.manifest, false).output
 	case 1:
-		got = runJavaScript(test, s.module, s.manifest, false).output
+		got = runJavaScript(test, alongside.module, alongside.manifest, false).output
 	case 2:
-		got = execute(test, "", s.binary, "--manifest", s.manifest).output
+		got = execute(test, "", alongside.binary, "--manifest", alongside.manifest).output
 	default:
 		test.Fatalf("unknown shard %d", index)
 	}

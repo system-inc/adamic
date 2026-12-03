@@ -25,19 +25,19 @@ import (
 
 func run(test *testing.T, cwd, command string, args ...string) []byte {
 	test.Helper()
-	c := exec.Command(command, args...)
-	c.Dir = cwd
+	process := exec.Command(command, args...)
+	process.Dir = cwd
 	if !strings.ContainsRune(command, filepath.Separator) {
 		// A bare name (node) is a tool: the one internal/toolchain resolves, with a tool's environment, not PATH's, run
 		// in cwd with PWD to match. A program a test built (an oracle, the native runner) runs as named, with this
 		// process's environment.
-		c = toolchain.CommandIn(cwd, command, args...)
+		process = toolchain.CommandIn(cwd, command, args...)
 	}
 	var out bytes.Buffer
 	var err bytes.Buffer
-	c.Stdout = &out
-	c.Stderr = &err
-	if runError := c.Run(); runError != nil || err.Len() != 0 {
+	process.Stdout = &out
+	process.Stderr = &err
+	if runError := process.Run(); runError != nil || err.Len() != 0 {
 		test.Fatalf("%s: %v stderr=%s", command, runError, err.String())
 	}
 	return out.Bytes()
@@ -194,9 +194,9 @@ func cohereProgram(test *testing.T, file, output string) string {
 
 // firstDifference names the first row where a and b differ: the id of the pattern its row number names, or the row
 // itself when it doesn't start with a row number of ids, or that b runs on past a's end.
-func firstDifference(ids []string, a, b []byte) string {
-	left := strings.Split(string(a), "\n")
-	right := strings.Split(string(b), "\n")
+func firstDifference(ids []string, got, want []byte) string {
+	left := strings.Split(string(got), "\n")
+	right := strings.Split(string(want), "\n")
 	for index, text := range left {
 		if index >= len(right) || text != right[index] {
 			number, atoiError := strconv.Atoi(strings.Split(text, ":")[0])

@@ -50,10 +50,10 @@ func TestMarkdownParserPrefixes(test *testing.T) {
 		inputs = append(inputs, auditInput{Name: fmt.Sprintf("generated/prefix/short/%d", len(inputs)), Text: text})
 	}
 	units := []string{"a", " ", "\t", "\r", "\n", "\x00", "\ufeff", "😀", ">"}
-	for _, a := range units {
-		for _, b := range units {
-			for _, c := range units {
-				text := a + b + c
+	for _, first := range units {
+		for _, second := range units {
+			for _, third := range units {
+				text := first + second + third
 				inputs = append(inputs, auditInput{Name: "generated/prefix/" + text, Text: text})
 			}
 		}

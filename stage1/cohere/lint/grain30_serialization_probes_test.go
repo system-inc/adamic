@@ -188,9 +188,9 @@ func grain30ProbeUnion(groups [][]int, count int) error {
 			seen[id]++
 		}
 	}
-	for id, n := range seen {
-		if n != 1 {
-			return fmt.Errorf("case %d occurs %d times", id, n)
+	for id, occurrences := range seen {
+		if occurrences != 1 {
+			return fmt.Errorf("case %d occurs %d times", id, occurrences)
 		}
 	}
 	return nil

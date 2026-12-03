@@ -82,11 +82,11 @@ func tokenizerEventSelection(test *testing.T) func(int) bool {
 		test.Fatalf("ADAMIC_TEST_SHARD=%q: expected zero-based i/n", value)
 	}
 	index, iError := strconv.Atoi(parts[0])
-	n, nError := strconv.Atoi(parts[1])
-	if iError != nil || nError != nil || n <= 0 || index < 0 || index >= n {
+	count, nError := strconv.Atoi(parts[1])
+	if iError != nil || nError != nil || count <= 0 || index < 0 || index >= count {
 		test.Fatalf("ADAMIC_TEST_SHARD=%q: require 0 <= i < n", value)
 	}
-	return func(ordinal int) bool { return ordinal%n == index }
+	return func(ordinal int) bool { return ordinal%count == index }
 }
 
 // The ordinal is the case id from the unsplit enumeration. It distinguishes

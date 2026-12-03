@@ -557,16 +557,16 @@ func whitespaceLayoutFixture(
 			case "T":
 				fields[2] = ""
 				rows := strings.Split(fields[3], ":")
-				for r, row := range rows {
+				for rowIndex, row := range rows {
 					cells := strings.Split(row, ";")
-					for c, cell := range cells {
+					for cellIndex, cell := range cells {
 						pair := strings.Split(cell, ",")
 						if len(pair) == 2 {
 							pair[1] = "-777"
-							cells[c] = strings.Join(pair, ",")
+							cells[cellIndex] = strings.Join(pair, ",")
 						}
 					}
-					rows[r] = strings.Join(cells, ";")
+					rows[rowIndex] = strings.Join(cells, ";")
 				}
 				fields[3] = strings.Join(rows, ":")
 			}
@@ -791,7 +791,7 @@ func whitespaceLayoutPolicyMutant(
 	test *testing.T,
 	callerContext context.Context,
 	cases string,
-	m struct{ name, from, to string },
+	mutation struct{ name, from, to string },
 ) {
 	test.Helper()
 	want, _ := whitespaceLayoutPolicyWant(test, cases)
@@ -816,22 +816,22 @@ func whitespaceLayoutPolicyMutant(
 			test.Fatal(readError)
 		}
 		if file == "whitespace.ts" {
-			if strings.Count(string(content), m.from) != 1 {
+			if strings.Count(string(content), mutation.from) != 1 {
 				test.Fatal("mutation anchor")
 			}
-			content = []byte(strings.Replace(string(content), m.from, m.to, 1))
+			content = []byte(strings.Replace(string(content), mutation.from, mutation.to, 1))
 		}
 		write(test, filepath.Join(scratch, file), content)
 	}
 	result := whitespaceLayoutNode(test, callerContext, filepath.Join(scratch, "testdata/whitespace_probe.ts"), cases)
-	clean(test, m.name, result)
+	clean(test, mutation.name, result)
 	if whitespaceLayoutMutantSurvivedError := whitespaceLayoutMutantSurvived(
 		result.stdout,
 		want,
 	); whitespaceLayoutMutantSurvivedError != nil {
-		test.Fatalf("%s: %v", m.name, whitespaceLayoutMutantSurvivedError)
+		test.Fatalf("%s: %v", mutation.name, whitespaceLayoutMutantSurvivedError)
 	}
-	test.Logf("%s caught by Go policy document classification", m.name)
+	test.Logf("%s caught by Go policy document classification", mutation.name)
 }
 
 // loweringCompilerInputs is the generated compiler projection for this product.

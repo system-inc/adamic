@@ -367,9 +367,9 @@ func leaks(test *testing.T, program *ir.Program, sanitized string, arguments ...
 	return ""
 }
 
-func write(test *testing.T, path string, b []byte) {
+func write(test *testing.T, path string, data []byte) {
 	test.Helper()
-	if writeError := os.WriteFile(path, b, 0o644); writeError != nil {
+	if writeError := os.WriteFile(path, data, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
 }

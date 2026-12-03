@@ -188,10 +188,10 @@ func runHelperMutant(test *testing.T, index int) {
 	want := execute(goOracle, cases)
 	got := execute(binary, cases, catalog)
 	requireHelperMutantKilled(test, got, want)
-	a, b := strings.Split(string(got), "\n"), strings.Split(string(want), "\n")
-	for i := 0; i < len(a) && i < len(b); i++ {
-		if a[i] != b[i] {
-			test.Logf("%s mutant caught at output line %d", helperMutations()[index].file, i+1)
+	gotLines, wantLines := strings.Split(string(got), "\n"), strings.Split(string(want), "\n")
+	for lineIndex := 0; lineIndex < len(gotLines) && lineIndex < len(wantLines); lineIndex++ {
+		if gotLines[lineIndex] != wantLines[lineIndex] {
+			test.Logf("%s mutant caught at output line %d", helperMutations()[index].file, lineIndex+1)
 			break
 		}
 	}

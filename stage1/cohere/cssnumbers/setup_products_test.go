@@ -432,18 +432,18 @@ func TestCSSNumbersCompilerProductsKeyWhatTheCompilerLinks(test *testing.T) {
 	}
 	// A native product is keyed by its C's content and the toolchain's report; any C and any report stand in, since
 	// only Files are checked.
-	c := filepath.Join(test.TempDir(), "program.c")
-	write(test, c, []byte("int main(void) { return 0; }\n"))
+	cFile := filepath.Join(test.TempDir(), "program.c")
+	write(test, cFile, []byte("int main(void) { return 0; }\n"))
 	products := []numbersInputs{
 		numbersProgramInputs("port", main),
-		numbersNativeInputs("sanitized", c, native_runtime.Options{Sanitize: true}, "toolchain"),
-		numbersNativeInputs("native-fast", c, native_runtime.Options{Sanitize: false}, "toolchain"),
+		numbersNativeInputs("sanitized", cFile, native_runtime.Options{Sanitize: true}, "toolchain"),
+		numbersNativeInputs("native-fast", cFile, native_runtime.Options{Sanitize: false}, "toolchain"),
 	}
 	for _, mutation := range numbersMutations {
 		products = append(
 			products,
 			numbersProgramInputs(mutation.name, prepareNumbersMutant(test, mutation)),
-			numbersNativeInputs(mutation.name+"-sanitized", c, native_runtime.Options{Sanitize: true}, "toolchain"),
+			numbersNativeInputs(mutation.name+"-sanitized", cFile, native_runtime.Options{Sanitize: true}, "toolchain"),
 		)
 	}
 	covers := func(entry, path string) bool { return entry == path || strings.HasPrefix(path, entry+"/") }

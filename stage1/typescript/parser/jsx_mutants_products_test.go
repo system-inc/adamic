@@ -73,8 +73,8 @@ func jsxMutantsSelection(test *testing.T) int {
 		test.Fatalf("ADAMIC_TEST_SHARD must be i/%d", testJsxMutantsShards)
 	}
 	index, parseError := strconv.Atoi(fields[0])
-	n, nerr := strconv.Atoi(fields[1])
-	if parseError != nil || nerr != nil || n != testJsxMutantsShards || index < 0 || index >= n {
+	count, nerr := strconv.Atoi(fields[1])
+	if parseError != nil || nerr != nil || count != testJsxMutantsShards || index < 0 || index >= count {
 		test.Fatalf("invalid ADAMIC_TEST_SHARD %q; want i/%d", value, testJsxMutantsShards)
 	}
 	return index

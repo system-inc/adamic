@@ -190,13 +190,13 @@ func numbersSelection(value string, units []numbersUnit) ([]numbersUnit, error) 
 		return nil, fmt.Errorf("ADAMIC_TEST_SHARD must be zero-based i/n, got %q", value)
 	}
 	index, iError := strconv.Atoi(parts[0])
-	n, nError := strconv.Atoi(parts[1])
-	if iError != nil || nError != nil || n <= 0 || index < 0 || index >= n {
+	count, nError := strconv.Atoi(parts[1])
+	if iError != nil || nError != nil || count <= 0 || index < 0 || index >= count {
 		return nil, fmt.Errorf("ADAMIC_TEST_SHARD must satisfy 0 <= i < n, got %q", value)
 	}
 	var selected []numbersUnit
 	for ordinal, unit := range units {
-		if ordinal%n == index {
+		if ordinal%count == index {
 			selected = append(selected, unit)
 		}
 	}
@@ -296,10 +296,10 @@ func numbersClangToolchain(test *testing.T) string {
 
 // numbersNativeInputs keys the native binary native.Build makes from c: the compiler, whose native.Build links more
 // than internal/native (internal/ir, internal/flow, internal/toolchain, bridge/tsgo), and c by content.
-func numbersNativeInputs(name, c string, options native_runtime.Options, clang string) numbersInputs {
+func numbersNativeInputs(name, cFile string, options native_runtime.Options, clang string) numbersInputs {
 	return numbersInputs{
 		Name:      name,
-		Files:     append(numbersCompilerFiles(), c),
+		Files:     append(numbersCompilerFiles(), cFile),
 		Flags:     native_runtime.Flags(options),
 		Toolchain: clang,
 	}
@@ -394,19 +394,19 @@ func numbersOutputError(unit numbersUnit, side string, got, want []byte) error {
 		}
 		return bytes.Split(bytes.TrimSuffix(output, []byte("\n")), []byte("\n"))
 	}
-	a, b := lines(got), lines(want)
-	if len(a) != len(unit.ids) || len(b) != len(unit.ids) {
+	gotLines, wantLines := lines(got), lines(want)
+	if len(gotLines) != len(unit.ids) || len(wantLines) != len(unit.ids) {
 		return fmt.Errorf(
 			"%s %s: output count got %d want %d census %d",
 			unit.name,
 			side,
-			len(a),
-			len(b),
+			len(gotLines),
+			len(wantLines),
 			len(unit.ids),
 		)
 	}
-	for index := range b {
-		if !bytes.Equal(a[index], b[index]) {
+	for index := range wantLines {
+		if !bytes.Equal(gotLines[index], wantLines[index]) {
 			return fmt.Errorf("%s %s: disagreement in case %s", unit.name, side, unit.ids[index])
 		}
 	}
@@ -438,10 +438,10 @@ func TestCSSNumbersUnion(test *testing.T) {
 		test.Fatalf("repeated range: %v", err)
 	}
 	// Gate selections partition every unit once, even when n exceeds the unit count.
-	for _, n := range []int{1, 2, 7, len(units) + 1} {
+	for _, count := range []int{1, 2, 7, len(units) + 1} {
 		var union []numbersUnit
-		for index := 0; index < n; index++ {
-			selected, numbersSelectionError := numbersSelection(fmt.Sprintf("%d/%d", index, n), units)
+		for index := 0; index < count; index++ {
+			selected, numbersSelectionError := numbersSelection(fmt.Sprintf("%d/%d", index, count), units)
 			if numbersSelectionError != nil {
 				test.Fatal(numbersSelectionError)
 			}

@@ -50,10 +50,10 @@ func BatchRanges(count int) [][2]int {
 }
 func BatchCases(corpus Corpus) []AnswerCase {
 	var cases []AnswerCase
-	for _, r := range BatchRanges(len(corpus.Texts)) {
+	for _, batchRange := range BatchRanges(len(corpus.Texts)) {
 		cases = append(
 			cases,
-			AnswerCase{fmt.Sprintf("batch-%06d-%06d.txt", r[0], r[1]-1), Input(corpus.Texts[r[0]:r[1]])},
+			AnswerCase{fmt.Sprintf("batch-%06d-%06d.txt", batchRange[0], batchRange[1]-1), Input(corpus.Texts[batchRange[0]:batchRange[1]])},
 		)
 	}
 	return cases
@@ -61,10 +61,10 @@ func BatchCases(corpus Corpus) []AnswerCase {
 func RawCases(corpus Corpus) []AnswerCase {
 	var cases []AnswerCase
 	for index, text := range corpus.Raw {
-		for _, p := range []string{"d", "s"} {
+		for _, prefix := range []string{"d", "s"} {
 			cases = append(
 				cases,
-				AnswerCase{fmt.Sprintf("raw-%06d-%s.txt", index, p), []byte(p + stringsEncode.Replace(text) + "\n")},
+				AnswerCase{fmt.Sprintf("raw-%06d-%s.txt", index, prefix), []byte(prefix + stringsEncode.Replace(text) + "\n")},
 			)
 		}
 	}
@@ -254,11 +254,11 @@ func enumerateStrings(test *testing.T) stringsCorpus {
 	files := len(texts)
 	alphabet := []string{"a", "'", "\"", "\\", "\n", "😀"}
 	var generate func(string, int)
-	generate = func(text string, n int) {
+	generate = func(text string, depth int) {
 		texts = append(texts, text)
-		if n > 0 {
-			for _, c := range alphabet {
-				generate(text+c, n-1)
+		if depth > 0 {
+			for _, letter := range alphabet {
+				generate(text+letter, depth-1)
 			}
 		}
 	}

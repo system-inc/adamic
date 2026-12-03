@@ -31,12 +31,12 @@ func sixSelection(value string) (int, int, error) {
 	if len(parts) != 2 {
 		return 0, 0, fmt.Errorf("ADAMIC_TEST_SHARD must be i/n (zero based), got %q", value)
 	}
-	index, a := strconv.Atoi(parts[0])
-	n, b := strconv.Atoi(parts[1])
-	if a != nil || b != nil || n < 1 || index < 0 || index >= n {
+	index, indexError := strconv.Atoi(parts[0])
+	count, countError := strconv.Atoi(parts[1])
+	if indexError != nil || countError != nil || count < 1 || index < 0 || index >= count {
 		return 0, 0, fmt.Errorf("invalid ADAMIC_TEST_SHARD %q", value)
 	}
-	return index, n, nil
+	return index, count, nil
 }
 
 func sixUnion(expected []string, shards []sixShard) error {
@@ -111,7 +111,7 @@ func sixRanges(paths []string, width int) [][]string {
 	return result
 }
 
-func sixRunShards(test *testing.T, h *harness, expected []string, shards []sixShard, value string, required int) {
+func sixRunShards(test *testing.T, typeawareHarness *harness, expected []string, shards []sixShard, value string, required int) {
 	test.Helper()
 	if len(shards) != required {
 		test.Fatalf("enumerated shard count %d differs from declared %d", len(shards), required)
@@ -124,7 +124,7 @@ func sixRunShards(test *testing.T, h *harness, expected []string, shards []sixSh
 		test.Fatal(sixSelectionError)
 	}
 	test.Logf("six-union count=%d unique=%d shards=%d", len(expected), len(expected), len(shards))
-	started := h.setupStarted
+	started := typeawareHarness.setupStarted
 	if started.IsZero() {
 		started = time.Now()
 	}
@@ -178,11 +178,11 @@ func sixRunShards(test *testing.T, h *harness, expected []string, shards []sixSh
 				completed = append(completed, shard)
 				mutex.Unlock()
 			}()
-			directory := filepath.Join(h.directory, "shards", unit)
+			directory := filepath.Join(typeawareHarness.directory, "shards", unit)
 			if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
 				test.Fatal(createDirectoryError)
 			}
-			local := &harness{t: test, repository: h.repository, directory: directory, parallel: true}
+			local := &harness{t: test, repository: typeawareHarness.repository, directory: directory, parallel: true}
 			shard.run(local)
 		})
 	}
@@ -208,14 +208,14 @@ func sixOutputError(name string, want, got, stderr []byte) error {
 
 func sixWritten(text string) string {
 	var out strings.Builder
-	for _, r := range text {
-		if r >= 32 && r <= 126 && r != 92 {
-			out.WriteRune(r)
-		} else if r <= 65535 {
-			fmt.Fprintf(&out, `\u%04x`, r)
+	for _, character := range text {
+		if character >= 32 && character <= 126 && character != 92 {
+			out.WriteRune(character)
+		} else if character <= 65535 {
+			fmt.Fprintf(&out, `\u%04x`, character)
 		} else {
-			h, l := utf16.EncodeRune(r)
-			fmt.Fprintf(&out, `\u%04x\u%04x`, h, l)
+			high, low := utf16.EncodeRune(character)
+			fmt.Fprintf(&out, `\u%04x\u%04x`, high, low)
 		}
 	}
 	return out.String()
@@ -229,8 +229,8 @@ func sixFindingUnion(stdout []byte, paths []string) error {
 		}
 	}
 	expected := make([]string, len(paths))
-	for index, p := range paths {
-		expected[index] = sixWritten(p)
+	for index, path := range paths {
+		expected[index] = sixWritten(path)
 	}
 	return sixUnion(expected, []sixShard{{name: "finding-output", ids: ids}})
 }
@@ -374,8 +374,8 @@ func sixCompilerRanges(test *testing.T, paths []string, count int) [][]string {
 		size  int64
 	}
 	files := make([]file, len(paths))
-	for index, p := range paths {
-		info, statError := os.Stat(p)
+	for index, path := range paths {
+		info, statError := os.Stat(path)
 		if statError != nil {
 			test.Fatal(statError)
 		}

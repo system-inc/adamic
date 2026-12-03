@@ -46,7 +46,7 @@ func appendWideRanges(ranges [][2]int, spec *ast.ValueSpec) ([][2]int, error) {
 		if !isPair {
 			return nil, fmt.Errorf("a wideRanges entry is a %T, not a pair", elt)
 		}
-		var r [2]int
+		var wideRange [2]int
 		for index, x := range pair.Elts {
 			literal, isLiteral := x.(*ast.BasicLit)
 			if !isLiteral {
@@ -56,9 +56,9 @@ func appendWideRanges(ranges [][2]int, spec *ast.ValueSpec) ([][2]int, error) {
 			if parseError != nil {
 				return nil, fmt.Errorf("a wideRanges bound: %w", parseError)
 			}
-			r[index] = int(value)
+			wideRange[index] = int(value)
 		}
-		ranges = append(ranges, r)
+		ranges = append(ranges, wideRange)
 	}
 	return ranges, nil
 }

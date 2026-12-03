@@ -36,21 +36,21 @@ func oracleProduct(test *testing.T, inputs buildcache.Inputs, build func(string)
 	})
 }
 func stockOracle(
-	t *testing.T,
+	caller *testing.T,
 	output, packagePath string,
 	args []string,
 	mutations []buildcache.Mutation,
 	test bool,
 ) string {
-	t.Helper()
+	caller.Helper()
 	if oracleProducer {
 		if !test {
-			return buildcache.GoBuildIn(t, "cohere", output, packagePath, args)
+			return buildcache.GoBuildIn(caller, "cohere", output, packagePath, args)
 		}
 		if len(mutations) == 0 {
-			return buildcache.GoTest(t, "cohere", output, packagePath, args)
+			return buildcache.GoTest(caller, "cohere", output, packagePath, args)
 		}
-		return buildcache.GoTestMutated(t, "cohere", output, packagePath, args, mutations)
+		return buildcache.GoTestMutated(caller, "cohere", output, packagePath, args, mutations)
 	}
 	var inputs buildcache.Inputs
 	var err error
@@ -60,10 +60,10 @@ func stockOracle(
 		inputs, err = buildcache.GoBuildInInputs("cohere", output, packagePath, args, mutations)
 	}
 	if err != nil {
-		t.Fatal(err)
+		caller.Fatal(err)
 	}
 	directory := buildcache.BuiltElsewhere(
-		t,
+		caller,
 		output,
 		inputs,
 		"stage1/cohere/json/oracles owner",

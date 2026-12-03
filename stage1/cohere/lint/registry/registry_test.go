@@ -49,16 +49,16 @@ func TestDescriptorRejections(test *testing.T) {
 		mutate func(map[string]any)
 		want   string
 	}{
-		{"duplicate public name", func(d map[string]any) { d["name"] = "no-empty" }, "duplicate rule name"},
-		{"unknown field", func(d map[string]any) { d["vist"] = "visit" }, "unknown field"},
-		{"missing named export", func(d map[string]any) { d["visit"] = "missing" }, "missing named hook"},
-		{"bad kind", func(d map[string]any) { d["kinds"] = []string{"NotARealNode"} }, "invalid or duplicate kind"},
-		{"missing oracle export", func(d map[string]any) { d["oracle"] = "missing" }, "missing oracle adapter exports"},
-		{"no listener", func(d map[string]any) { d["kinds"] = []string{} }, "visit and kinds required"},
-		{"missing factory", func(d map[string]any) { d["factory"] = "missing" }, "missing named factory or class"},
-		{"missing class", func(d map[string]any) { d["class"] = "Missing" }, "missing named factory or class"},
-		{"missing finish hook", func(d map[string]any) { d["finish"] = "missing" }, "missing named hook"},
-		{"unsafe public name", func(d map[string]any) { d["name"] = "bad\\name" }, "invalid or duplicate rule name"},
+		{"duplicate public name", func(descriptor map[string]any) { descriptor["name"] = "no-empty" }, "duplicate rule name"},
+		{"unknown field", func(descriptor map[string]any) { descriptor["vist"] = "visit" }, "unknown field"},
+		{"missing named export", func(descriptor map[string]any) { descriptor["visit"] = "missing" }, "missing named hook"},
+		{"bad kind", func(descriptor map[string]any) { descriptor["kinds"] = []string{"NotARealNode"} }, "invalid or duplicate kind"},
+		{"missing oracle export", func(descriptor map[string]any) { descriptor["oracle"] = "missing" }, "missing oracle adapter exports"},
+		{"no listener", func(descriptor map[string]any) { descriptor["kinds"] = []string{} }, "visit and kinds required"},
+		{"missing factory", func(descriptor map[string]any) { descriptor["factory"] = "missing" }, "missing named factory or class"},
+		{"missing class", func(descriptor map[string]any) { descriptor["class"] = "Missing" }, "missing named factory or class"},
+		{"missing finish hook", func(descriptor map[string]any) { descriptor["finish"] = "missing" }, "missing named hook"},
+		{"unsafe public name", func(descriptor map[string]any) { descriptor["name"] = "bad\\name" }, "invalid or duplicate rule name"},
 	} {
 		test.Run(change.name, func(test *testing.T) {
 			test.Parallel()
@@ -68,12 +68,12 @@ func TestDescriptorRejections(test *testing.T) {
 			if readError != nil {
 				test.Fatal(readError)
 			}
-			var d map[string]any
-			if decodeError := json.Unmarshal(data, &d); decodeError != nil {
+			var descriptor map[string]any
+			if decodeError := json.Unmarshal(data, &descriptor); decodeError != nil {
 				test.Fatal(decodeError)
 			}
-			change.mutate(d)
-			data, encodeError := json.Marshal(d)
+			change.mutate(descriptor)
+			data, encodeError := json.Marshal(descriptor)
 			if encodeError != nil {
 				test.Fatal(encodeError)
 			}

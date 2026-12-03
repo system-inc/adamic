@@ -133,8 +133,8 @@ func checkRecoveryMutantUnion(test *testing.T) {
 }
 
 func runRecoveryMutantTop(test *testing.T, shard int) {
-	selected, n := recoveryShardSelection(test)
-	if shard%n != selected {
+	selected, shardCount := recoveryShardSelection(test)
+	if shard%shardCount != selected {
 		test.Skip("ADAMIC_TEST_SHARD selects another shard")
 	}
 	sources := recoveredGrammar()

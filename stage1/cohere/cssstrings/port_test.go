@@ -232,9 +232,9 @@ func prepareCSSStringsSetup(test *testing.T) {
 					if bytes.Equal(run.stdout, want.stdout) {
 						test.Fatal("mutant survived")
 					}
-					a, b := strings.Split(string(run.stdout), "\n"), strings.Split(string(want.stdout), "\n")
-					for index := range b {
-						if index >= len(a) || a[index] != b[index] {
+					gotLines, wantLines := strings.Split(string(run.stdout), "\n"), strings.Split(string(want.stdout), "\n")
+					for index := range wantLines {
+						if index >= len(gotLines) || gotLines[index] != wantLines[index] {
 							test.Logf("mutant %s caught by %s holding batch case %d", mutation.name, unit.name, index)
 							break
 						}
@@ -317,9 +317,9 @@ func runCSSStringsShard(test *testing.T, ordinal int) {
 	test.Skip("excluded by ADAMIC_TEST_SHARD")
 }
 
-func write(test *testing.T, path string, b []byte) {
+func write(test *testing.T, path string, data []byte) {
 	test.Helper()
-	if writeError := os.WriteFile(path, b, 0o644); writeError != nil {
+	if writeError := os.WriteFile(path, data, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
 }

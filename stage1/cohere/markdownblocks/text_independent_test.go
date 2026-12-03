@@ -34,10 +34,10 @@ func textSplittingInputs(test *testing.T) (string, []auditInput) {
 		inputs = append(inputs, auditInput{Name: fmt.Sprintf("U+%06X", code), Text: string(code)})
 	}
 	atoms := []string{"a", "!", "中", "。", "한", "\u3000", "\t", "\n", " ", "\ufe0f", "\U000e0100", "😀", "\U00020000"}
-	for _, a := range atoms {
-		for _, b := range atoms {
-			for _, c := range atoms {
-				inputs = append(inputs, auditInput{Name: "sequence/" + a + b + c, Text: a + b + c})
+	for _, first := range atoms {
+		for _, second := range atoms {
+			for _, third := range atoms {
+				inputs = append(inputs, auditInput{Name: "sequence/" + first + second + third, Text: first + second + third})
 			}
 		}
 	}
@@ -149,7 +149,7 @@ func textSplittingShard(test *testing.T, shard int) {
 			); createDirectoryError != nil {
 				test.Fatal(createDirectoryError)
 			}
-			for _, f := range []string{
+			for _, fileName := range []string{
 				"splitText.ts",
 				"textTokens.ts",
 				"textClasses.ts",
@@ -159,17 +159,17 @@ func textSplittingShard(test *testing.T, shard int) {
 				"codec.ts",
 				"testdata/text_probe.ts",
 			} {
-				content, readError := os.ReadFile(f)
+				content, readError := os.ReadFile(fileName)
 				if readError != nil {
 					test.Fatal(readError)
 				}
-				if f == testCase.file {
+				if fileName == testCase.file {
 					if strings.Count(string(content), testCase.from) != 1 {
 						test.Fatal("mutation anchor")
 					}
 					content = []byte(strings.Replace(string(content), testCase.from, testCase.to, 1))
 				}
-				write(test, filepath.Join(scratch, f), content)
+				write(test, filepath.Join(scratch, fileName), content)
 			}
 			run := textOnNode(test, filepath.Join(scratch, "testdata/text_probe.ts"), cases)
 			clean(test, testCase.name, run)

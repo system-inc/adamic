@@ -125,20 +125,20 @@ type cssOracleRequest struct {
 	Roots      []string `json:",omitempty"`
 }
 
-func cssOracleRun(t *testing.T, binary, test string, request cssOracleRequest) {
-	t.Helper()
+func cssOracleRun(caller *testing.T, binary, test string, request cssOracleRequest) {
+	caller.Helper()
 	data, encodeError := json.Marshal(request)
 	if encodeError != nil {
-		t.Fatal(encodeError)
+		caller.Fatal(encodeError)
 	}
-	path := filepath.Join(t.TempDir(), "request.json")
+	path := filepath.Join(caller.TempDir(), "request.json")
 	if writeError := os.WriteFile(path, data, 0o644); writeError != nil {
-		t.Fatal(writeError)
+		caller.Fatal(writeError)
 	}
-	command := bounded(t, binary, "-test.run=^"+test+"$", "-test.timeout=0", "-test.v")
+	command := bounded(caller, binary, "-test.run=^"+test+"$", "-test.timeout=0", "-test.v")
 	repo, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
-		t.Fatal(absolutePathError)
+		caller.Fatal(absolutePathError)
 	}
 	command.Dir = filepath.Join(repo, "cohere", "internal", "format", "css")
 	if test == "TestAdamicPortCases" {
@@ -150,9 +150,9 @@ func cssOracleRun(t *testing.T, binary, test string, request cssOracleRequest) {
 		childguard.Options{Stall: oracles.ChildStallLimit},
 	)
 	if combinedOutputError != nil {
-		t.Fatalf("oracle: %v %s", combinedOutputError, output)
+		caller.Fatalf("oracle: %v %s", combinedOutputError, output)
 	}
-	t.Logf("%s", output)
+	caller.Logf("%s", output)
 }
 
 func cssPrinterCases(test *testing.T, oracle string) string {
@@ -289,8 +289,8 @@ func cssPrinterUnmutatedPlan(lines []string) []cssModeShard {
 	for modeIndex, mode := range cssPrinterModes {
 		for _, part := range cssPartition(lines, cssPrinterPartitions) {
 			unit := cssModeShard{mode: mode, mutant: -1}
-			for _, c := range part {
-				unit.cases = append(unit.cases, cssCase{modeIndex*len(lines) + c.id, c.line})
+			for _, entry := range part {
+				unit.cases = append(unit.cases, cssCase{modeIndex*len(lines) + entry.id, entry.line})
 			}
 			plan = append(plan, unit)
 		}

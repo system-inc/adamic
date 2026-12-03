@@ -37,8 +37,8 @@ var witnessScriptKindState witnessScriptKindProducts
 var witnessScriptKindOnce sync.Once
 
 func witnessScriptKindShard(key string) int {
-	h := sha256.Sum256([]byte(key))
-	return int(binary.BigEndian.Uint64(h[:8]) % testWitnessScriptKindShards)
+	digest := sha256.Sum256([]byte(key))
+	return int(binary.BigEndian.Uint64(digest[:8]) % testWitnessScriptKindShards)
 }
 
 // Products depend on code, not the renamed raw-text witness. The copied port

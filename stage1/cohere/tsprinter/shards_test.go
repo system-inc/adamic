@@ -91,19 +91,19 @@ func corpusDifference(test *testing.T, cases, got, want string) string {
 	plan := oracles.PlanCorpus(test, cases)
 	actual, expected := strings.Split(got, "\n"), strings.Split(want, "\n")
 	for index := 0; index < max(len(actual), len(expected)); index++ {
-		a, b := "", ""
+		actualLine, expectedLine := "", ""
 		if index < len(actual) {
-			a = actual[index]
+			actualLine = actual[index]
 		}
 		if index < len(expected) {
-			b = expected[index]
+			expectedLine = expected[index]
 		}
-		if a != b {
+		if actualLine != expectedLine {
 			label := cases
 			if index < len(plan.Labels) {
 				label = plan.Labels[index]
 			}
-			return fmt.Sprintf("%s: %s", label, firstDifference(a, b))
+			return fmt.Sprintf("%s: %s", label, firstDifference(actualLine, expectedLine))
 		}
 	}
 	return firstDifference(got, want)

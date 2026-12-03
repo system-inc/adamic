@@ -171,38 +171,38 @@ func difference(got, want []byte) string {
 	if bytes.Equal(got, want) {
 		return ""
 	}
-	a, b := strings.Split(string(got), "\n"), strings.Split(string(want), "\n")
-	for i := 0; i < len(a) || i < len(b); i++ {
+	gotLines, wantLines := strings.Split(string(got), "\n"), strings.Split(string(want), "\n")
+	for lineIndex := 0; lineIndex < len(gotLines) || lineIndex < len(wantLines); lineIndex++ {
 		left, right := "<EOF>", "<EOF>"
-		if i < len(a) {
-			left = a[i]
+		if lineIndex < len(gotLines) {
+			left = gotLines[lineIndex]
 		}
-		if i < len(b) {
-			right = b[i]
+		if lineIndex < len(wantLines) {
+			right = wantLines[lineIndex]
 		}
 		if left != right {
 			caseLine := ""
-			for j := i; j >= 0; j-- {
-				if j < len(b) && strings.HasPrefix(b[j], "case ") {
-					caseLine = b[j]
+			for earlier := lineIndex; earlier >= 0; earlier-- {
+				if earlier < len(wantLines) && strings.HasPrefix(wantLines[earlier], "case ") {
+					caseLine = wantLines[earlier]
 					break
 				}
 			}
-			start := i - 5
+			start := lineIndex - 5
 			if start < 0 {
 				start = 0
 			}
-			end := i + 5
-			if end > len(b) {
-				end = len(b)
+			end := lineIndex + 5
+			if end > len(wantLines) {
+				end = len(wantLines)
 			}
 			return fmt.Sprintf(
 				"%s line %d: port %q, Go %q\nGo context:\n%s",
 				caseLine,
-				i+1,
+				lineIndex+1,
 				left,
 				right,
-				strings.Join(b[start:end], "\n"),
+				strings.Join(wantLines[start:end], "\n"),
 			)
 		}
 	}

@@ -527,16 +527,16 @@ func structureLayoutFixture(test *testing.T, inputs []auditInput, products struc
 			case "T":
 				fields[2] = ""
 				rows := strings.Split(fields[3], ":")
-				for r, row := range rows {
+				for rowIndex, row := range rows {
 					cells := strings.Split(row, ";")
-					for c, cell := range cells {
+					for cellIndex, cell := range cells {
 						pair := strings.Split(cell, ",")
 						if len(pair) == 2 {
 							pair[1] = "-777"
-							cells[c] = strings.Join(pair, ",")
+							cells[cellIndex] = strings.Join(pair, ",")
 						}
 					}
-					rows[r] = strings.Join(cells, ";")
+					rows[rowIndex] = strings.Join(cells, ";")
 				}
 				fields[3] = strings.Join(rows, ":")
 			}

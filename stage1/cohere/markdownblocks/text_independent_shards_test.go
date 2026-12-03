@@ -291,11 +291,11 @@ func textShardSelected(test *testing.T, shard int) bool {
 		test.Fatalf("invalid ADAMIC_TEST_SHARD %q", value)
 	}
 	index, parseError := strconv.Atoi(fields[0])
-	n, f := strconv.Atoi(fields[1])
-	if parseError != nil || f != nil || n < 1 || index < 0 || index >= n || n > testMarkdownTextSplittingShards {
+	count, countError := strconv.Atoi(fields[1])
+	if parseError != nil || countError != nil || count < 1 || index < 0 || index >= count || count > testMarkdownTextSplittingShards {
 		test.Fatalf("invalid ADAMIC_TEST_SHARD %q", value)
 	}
-	return shard%n == index
+	return shard%count == index
 }
 
 func textMutantWitness(name string) string {
@@ -465,14 +465,14 @@ func textOutputDifference(inputs []auditInput, got, want []byte) error {
 	if bytes.Equal(got, want) {
 		return nil
 	}
-	a := bytes.Split(bytes.TrimSuffix(got, []byte("\n")), []byte("\n"))
-	b := bytes.Split(bytes.TrimSuffix(want, []byte("\n")), []byte("\n"))
+	gotLines := bytes.Split(bytes.TrimSuffix(got, []byte("\n")), []byte("\n"))
+	wantLines := bytes.Split(bytes.TrimSuffix(want, []byte("\n")), []byte("\n"))
 	for index, input := range inputs {
-		if index >= len(a) || index >= len(b) || !bytes.Equal(a[index], b[index]) {
+		if index >= len(gotLines) || index >= len(wantLines) || !bytes.Equal(gotLines[index], wantLines[index]) {
 			return fmt.Errorf("mismatch in %q", input.Name)
 		}
 	}
-	return fmt.Errorf("output count or framing differs: got %d lines, want %d", len(a), len(b))
+	return fmt.Errorf("output count or framing differs: got %d lines, want %d", len(gotLines), len(wantLines))
 }
 
 // An injected output difference must be caught once, in the case's owning shard.

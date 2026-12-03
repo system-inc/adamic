@@ -141,20 +141,20 @@ func runGrainMdast(test *testing.T, shard int) {
 		} {
 			clean(test, side.name, side.result)
 			if grainDifference(side.result.stdout, want.stdout) != nil {
-				a := strings.Split(string(side.result.stdout), "\n")
+				gotLines := strings.Split(string(side.result.stdout), "\n")
 				z := strings.Split(string(want.stdout), "\n")
-				if len(a) != len(z) {
-					test.Fatalf("%s tree count%d/%d", side.name, len(a), len(z))
+				if len(gotLines) != len(z) {
+					test.Fatalf("%s tree count%d/%d", side.name, len(gotLines), len(z))
 				}
 				for index, row := range z {
-					if row != a[index] {
-						offset := firstDifference(a[index], row)
+					if row != gotLines[index] {
+						offset := firstDifference(gotLines[index], row)
 						test.Fatalf(
 							"%s %s byte%d got%q want%q",
 							side.name,
 							inputs[index].Name,
 							offset,
-							a[index][max(0, offset-100):min(len(a[index]), offset+100)],
+							gotLines[index][max(0, offset-100):min(len(gotLines[index]), offset+100)],
 							row[max(0, offset-100):min(len(row), offset+100)],
 						)
 					}
@@ -224,14 +224,14 @@ func runGrainMdast(test *testing.T, shard int) {
 			if bytes.Equal(result.stdout, want.stdout) {
 				test.Fatal("survived")
 			}
-			a := strings.Split(string(result.stdout), "\n")
+			gotLines := strings.Split(string(result.stdout), "\n")
 			z := strings.Split(string(want.stdout), "\n")
 			for index, row := range z {
-				if index >= len(a) || a[index] != row {
-					if index >= len(a) {
+				if index >= len(gotLines) || gotLines[index] != row {
+					if index >= len(gotLines) {
 						test.Logf("caught by missing tree%d", index)
 					} else {
-						test.Logf("caught by %s at byte%d", inputs[index].Name, firstDifference(a[index], row))
+						test.Logf("caught by %s at byte%d", inputs[index].Name, firstDifference(gotLines[index], row))
 					}
 					break
 				}
