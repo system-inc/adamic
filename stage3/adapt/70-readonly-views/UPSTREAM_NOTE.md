@@ -29,7 +29,7 @@ The stock TypeScript 6.0.3 checker proves this consumer compiles before the chan
 and reports two TS2540 diagnostics after it:
 
 ```typescript
-import type * as ts from "typescript";
+import type * as ts from 'typescript';
 type View = NonNullable<Parameters<typeof ts.setTextRange>[1]>;
 function adjust(view: View): void {
     view.pos = 1;

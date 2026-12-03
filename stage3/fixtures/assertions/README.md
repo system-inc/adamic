@@ -18,15 +18,15 @@ and `isTypeAssignableTo` in both directions. It does not use the spelling of a
 cast's type as a substitute for its actual type. Every original compiler file's
 SHA256 is checked against the census. Generated diagnostics are excluded.
 
-| Exclusive category | Sites |
-| --- | ---: |
-| Upcast | 208 |
-| `as const` | 16 |
-| Downcast from a discriminated union | 136 |
+| Exclusive category                                                    | Sites |
+| --------------------------------------------------------------------- | ----: |
+| Upcast                                                                |   208 |
+| `as const`                                                            |    16 |
+| Downcast from a discriminated union                                   |   136 |
 | Downcast between structural interfaces without a narrowed runtime tag | 1,178 |
-| Nodes in `as unknown as` chains | 10 |
-| Other | 2,553 |
-| Total | 4,101 |
+| Nodes in `as unknown as` chains                                       |    10 |
+| Other                                                                 | 2,553 |
+| Total                                                                 | 4,101 |
 
 All 4,101 are `as` expressions, in 61 files; there are no angle-bracket assertions
 in this population. [ledger.json](ledger.json) has every file, line, column,
@@ -142,28 +142,28 @@ stubs and drivers are reduced scaffolding. Numeric syntax/flag constants use
 6.0.3 values. They are ordinary constant objects so no alternate enum/namespace
 Node runner is required. No source function's statements were rewritten.
 
-| Fixture | Usage represented | Stage0 |
-| --- | --- | --- |
-| 01 map_call | Generic Map.get call unwrap; hit and miss | Refused |
-| 02 code_point_call | Scanner codePointAt call; BMP and supplementary input | Refused |
-| 03 exports_field | Required symbol exports field before lookup | Refused |
-| 04 field_then_call | Optional token spelling call before length | Refused |
-| 05 regex_call_index | Regex exec unwrap, followed by indexed capture | Refused |
-| 06 memoize_clear | Deliberate undefined unwrap used to clear state | Refused |
-| 07 indexed_operation | Generator operation/argument arrays, including indexed unwrap | Refused |
-| 08 optional_start | Scanner's optional start unwrap in setText | Refused |
-| 09 interface_kind | Node interface to ObjectLiteralExpression by kind | Refused |
-| 10 union_kind | Closed support union to ArrayLiteralExpression by kind | Compiles |
-| 11 parenthesized_kind | Repeated interface kind downcast to peel parentheses | Refused |
-| 12 union_target | Node interface to two access-expression interfaces | Refused |
-| 13 flag_downcast | TransientSymbol selected by flag bit | Refused |
-| 14 structural_cache | Untagged Type to optional iteration-cache interface | NotYet |
-| 15 mutable_view | Generic readonly text range asserted writable | Refused |
-| 16 unknown_chain | Polling option conversion through unknown | NotYet |
-| 17 brand_upcast | Branded escaped name read as string | NotYet |
-| 18 const_tuple | Real readonly signature-cache tuple | Compiles |
-| 19 identifier_kind | Real Identifier and property-access switch | NotYet |
-| 20 type_flag_mask | Type to ObjectFlagsType by flag mask | Refused |
+| Fixture               | Usage represented                                             | Stage0   |
+| --------------------- | ------------------------------------------------------------- | -------- |
+| 01 map_call           | Generic Map.get call unwrap; hit and miss                     | Refused  |
+| 02 code_point_call    | Scanner codePointAt call; BMP and supplementary input         | Refused  |
+| 03 exports_field      | Required symbol exports field before lookup                   | Refused  |
+| 04 field_then_call    | Optional token spelling call before length                    | Refused  |
+| 05 regex_call_index   | Regex exec unwrap, followed by indexed capture                | Refused  |
+| 06 memoize_clear      | Deliberate undefined unwrap used to clear state               | Refused  |
+| 07 indexed_operation  | Generator operation/argument arrays, including indexed unwrap | Refused  |
+| 08 optional_start     | Scanner's optional start unwrap in setText                    | Refused  |
+| 09 interface_kind     | Node interface to ObjectLiteralExpression by kind             | Refused  |
+| 10 union_kind         | Closed support union to ArrayLiteralExpression by kind        | Compiles |
+| 11 parenthesized_kind | Repeated interface kind downcast to peel parentheses          | Refused  |
+| 12 union_target       | Node interface to two access-expression interfaces            | Refused  |
+| 13 flag_downcast      | TransientSymbol selected by flag bit                          | Refused  |
+| 14 structural_cache   | Untagged Type to optional iteration-cache interface           | NotYet   |
+| 15 mutable_view       | Generic readonly text range asserted writable                 | Refused  |
+| 16 unknown_chain      | Polling option conversion through unknown                     | NotYet   |
+| 17 brand_upcast       | Branded escaped name read as string                           | NotYet   |
+| 18 const_tuple        | Real readonly signature-cache tuple                           | Compiles |
+| 19 identifier_kind    | Real Identifier and property-access switch                    | NotYet   |
+| 20 type_flag_mask     | Type to ObjectFlagsType by flag mask                          | Refused  |
 
 Fixture 10 deliberately gives the unchanged function a closed support union;
 upstream Node is still an interface. It isolates the available union mechanism

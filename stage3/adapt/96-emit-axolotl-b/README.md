@@ -40,9 +40,9 @@ It also refuses trees that emit the same JavaScript, so it can't pass by compari
 
 - **The shape:** the adapter parses with stock TypeScript 6.0.3 and finds each function by name. It accepts only a body of the `Debug.assert` state guard and then the one write, in its before or after text. It refuses a half-adapted file and plans both edits before its single write.
 - **Diagnostics:** `adamic types` on the adapted tree at main a23ba096, alone:
-  - whole program, 144 before and 142 after
-  - transformer.ts own-file, 6 before and 4 after
-  - The two removed are exactly 367 and 395, with no new diagnostic anywhere. The four left are 96a's.
+    - whole program, 144 before and 142 after
+    - transformer.ts own-file, 6 before and 4 after
+    - The two removed are exactly 367 and 395, with no new diagnostic anywhere. The four left are 96a's.
 - **Idempotence:** a second run edits nothing.
 
 **Lane:** run as part of Correctness's wave, which carries the manifest regeneration. The gap: no lane run before the wave's own, since no box could run one on Nov 1.

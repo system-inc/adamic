@@ -17,7 +17,7 @@ All commands ran after sourcing /workspace/adamic-tools/env.sh. Test output was 
 - go test -v -count=1 -timeout=30m ./stage1/cohere/lint -run '^(TestOwnedWitnesses|TestMutants|TestRulesAgree)$': PASS, 823.372s. TestRulesAgree covered 2,031 unique upstream source/rule/options combinations; 13,057,439 output bytes matched Go, source Node, emitted JavaScript and ASan/UBSan native. All 41 registered mutants were caught. TestOwnedWitnesses matched 100,110 output bytes, including selected-rule and all-rule runs for both owned witnesses.
 - ADAMIC_TYPESCRIPT_SOURCE=/tmp/no-proto-typescript ADAMIC_LINT_BENCH=1 go test -v -count=1 -timeout=20m ./stage1/cohere/lint -run '^(TestCompilerAndStage1Agree|TestThroughput)$': PASS, 120.214s. The checkout was fetched at the harness's exact pinned TypeScript commit. Compiler/repository parity covered 397 files and 20,439,895 output bytes on all four implementations.
 
-The owned mutant changes the key comparison from __proto__ to __never_proto__. It compiles and executes, and Go comparison catches its missing findings on source Node, emitted JavaScript and sanitized native. Its full differences are retained in evidence/unified.log.
+The owned mutant changes the key comparison from **proto** to **never_proto**. It compiles and executes, and Go comparison catches its missing findings on source Node, emitted JavaScript and sanitized native. Its full differences are retained in evidence/unified.log.
 
 Throughput is for all 41 registered rules on 77 compiler files, not isolated no-proto cost. Best of five: Go 0.770242s, native 2.771740s, Node 1.816030s; each reported 15,027 findings. Native is 3.60 times Go's time on this machine. Builds are excluded and the timing binary is unsanitized.
 

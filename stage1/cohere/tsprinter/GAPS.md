@@ -38,23 +38,23 @@ recorded above. The compiler and runtime are unchanged.
 formats every input, and upstream Prettier must accept them; their one known upstream difference is
 recorded below. The composed driver, natively with leak detection, on Node and through the JavaScript backend, must return these exact reasons:
 
-| Input | Reason | Work still needed |
-|---|---|---|
-| `(x: number) => x` | `function-types` | Typed signatures belong to the type-printing slice |
-| `({method(x:number){return x;}})` | `function-types` | Typed method signatures |
-| `[a,b]=items` | `assignment-pattern` | Destructuring target patterns and their assignment layout |
-| `` test.each`a\|b\n${1}\|${2}` `` | `jest-template-table` | Jest column layout |
-| `(function () {return 1;})` | `FunctionExpression` | Anonymous-function spacing differs upstream; named functions and supported bodies are ported |
-| `f<T>(x)` | `type-arguments` | Type printing and type-argument layout |
-| `a as T` | `AsExpression` | Cast/type composition |
-| `a /* comment */ + b` | `comment-attachment` | Shared comment attachment and printer hooks |
-| `a +` then a blank line then `b` | `source-trivia` | Preserve source-driven empty-line decisions |
-| `a; b` | `expression-file` | Statement and document composition |
-| String with a backslash-newline continuation | `string-literal-layout` | Multiline raw literal layout |
-| `async x=>await (x as T)` | `AsExpression` | Await composes; cast/type syntax remains a type-printer gap |
-| Numeric array with a whitespace-only blank line | `source-trivia` | Preserve empty lines containing spaces |
-| Hashbang followed by `f()` | `comment-attachment` | Preserve program headers rather than silently dropping them |
-| ``tag<T>`a${b}``` | `tag-type-arguments` | Type-argument printing |
+| Input                                           | Reason                  | Work still needed                                                                            |
+| ----------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
+| `(x: number) => x`                              | `function-types`        | Typed signatures belong to the type-printing slice                                           |
+| `({method(x:number){return x;}})`               | `function-types`        | Typed method signatures                                                                      |
+| `[a,b]=items`                                   | `assignment-pattern`    | Destructuring target patterns and their assignment layout                                    |
+| `` test.each`a\|b\n${1}\|${2}` ``               | `jest-template-table`   | Jest column layout                                                                           |
+| `(function () {return 1;})`                     | `FunctionExpression`    | Anonymous-function spacing differs upstream; named functions and supported bodies are ported |
+| `f<T>(x)`                                       | `type-arguments`        | Type printing and type-argument layout                                                       |
+| `a as T`                                        | `AsExpression`          | Cast/type composition                                                                        |
+| `a /* comment */ + b`                           | `comment-attachment`    | Shared comment attachment and printer hooks                                                  |
+| `a +` then a blank line then `b`                | `source-trivia`         | Preserve source-driven empty-line decisions                                                  |
+| `a; b`                                          | `expression-file`       | Statement and document composition                                                           |
+| String with a backslash-newline continuation    | `string-literal-layout` | Multiline raw literal layout                                                                 |
+| `async x=>await (x as T)`                       | `AsExpression`          | Await composes; cast/type syntax remains a type-printer gap                                  |
+| Numeric array with a whitespace-only blank line | `source-trivia`         | Preserve empty lines containing spaces                                                       |
+| Hashbang followed by `f()`                      | `comment-attachment`    | Preserve program headers rather than silently dropping them                                  |
+| ``tag<T>`a${b}```                               | `tag-type-arguments`    | Type-argument printing                                                                       |
 
 Comments are conservatively detected by raw marker substrings. This also declines a marker inside
 a string or regex; it never pretends to attach it. Blank lines, including whitespace-only lines, and CR source are likewise declined. Parentheses that stop an active optional chain are preserved, including in flat interpolation previews.
@@ -75,7 +75,9 @@ not label their complete source files green. No whole-file formatter result is c
 [testdata/prettier-differences.json](testdata/prettier-differences.json) records the exact pair:
 
 ```ts
-(function () {return 1;})
+(function() {
+    return 1;
+});
 ```
 
 Go cohere produces `(function() {\n    return 1;\n});\n`; npm Prettier 3.9.6 produces
@@ -89,10 +91,10 @@ comparison remains strict, with no exceptions. All 149,852 accepted fragments ag
 
 The following remaining gaps are rechecked against main b6b1538b. `TestCompilerGaps` executes each program on Node and requires stage 0's recorded diagnostic.
 
-| Program | Node output | Stage 0 | Port treatment |
-|---|---|---|---|
-| [prefixUpdateValue.ts](gaps/prefixUpdateValue.ts) | `2` | Closed by compiler/area-stack (views slice 1); `TestClosedPrefixUpdateValueGap` holds native and the JavaScript backend to Node | Decrement as its own statement, then read the resulting index |
-| [defaultSort.ts](gaps/defaultSort.ts) | `im` | `Refused`: sort without comparator | Supply an explicit lexical comparator for regex flags |
+| Program                                           | Node output | Stage 0                                                                                                                         | Port treatment                                                |
+| ------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [prefixUpdateValue.ts](gaps/prefixUpdateValue.ts) | `2`         | Closed by compiler/area-stack (views slice 1); `TestClosedPrefixUpdateValueGap` holds native and the JavaScript backend to Node | Decrement as its own statement, then read the resulting index |
+| [defaultSort.ts](gaps/defaultSort.ts)             | `im`        | `Refused`: sort without comparator                                                                                              | Supply an explicit lexical comparator for regex flags         |
 
 The last is an intentional 0.1 rule, not a compiler gap to relax. Logical assignment is intentionally
 refused too; array classifiers write `false` when an element fails their predicate. Array `length`
@@ -217,10 +219,10 @@ The module split first encountered the intentional refusal of import cycles, inc
 cycles. The final layout uses pure syntax helpers instead of a callback contract. Two further observations on this branch's
 scanner/parser base are recorded with standalone programs: these are not claims about current main.
 
-| Program | Node | Stage 0/native observation | Port accommodation |
-|---|---|---|---|
-| [classInterfaceMethod.ts.txt](gaps/classInterfaceMethod.ts.txt) | `17` | Lowering and clang succeed; native exits 70, `compiler bug: a field the checker proved is there is missing` | Keep stateful methods on the concrete printer; the proving workaround constructs explicit function properties |
-| [optionalBooleanFunction.ts.txt](gaps/optionalBooleanFunction.ts.txt) | `absent` | Closed by `f69bf6082b6db19ec0037ef8d2a51a9a5d46a8d8` | Required-parameter proving workaround removed; the final layout has no optional callback contract |
+| Program                                                               | Node     | Stage 0/native observation                                                                                  | Port accommodation                                                                                            |
+| --------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| [classInterfaceMethod.ts.txt](gaps/classInterfaceMethod.ts.txt)       | `17`     | Lowering and clang succeed; native exits 70, `compiler bug: a field the checker proved is there is missing` | Keep stateful methods on the concrete printer; the proving workaround constructs explicit function properties |
+| [optionalBooleanFunction.ts.txt](gaps/optionalBooleanFunction.ts.txt) | `absent` | Closed by `f69bf6082b6db19ec0037ef8d2a51a9a5d46a8d8`                                                        | Required-parameter proving workaround removed; the final layout has no optional callback contract             |
 
 `TestClassInterfaceMethodGap` still requires its recorded failure and checks the
 explicit-function-property workaround. `TestClosedOptionalBooleanFunctionGap`

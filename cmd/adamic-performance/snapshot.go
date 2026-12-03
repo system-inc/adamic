@@ -197,7 +197,10 @@ func (list executions) lookup(name string) (execution, bool) {
 
 // MarshalJSON writes the executions as one object, keyed by name in their order.
 func (list executions) MarshalJSON() ([]byte, error) {
-	return orderedObject(len(list), func(index int) (string, execution) { return list[index].Name, list[index].Execution })
+	return orderedObject(
+		len(list),
+		func(index int) (string, execution) { return list[index].Name, list[index].Execution },
+	)
 }
 
 // UnmarshalJSON reads the object of executions in the order it holds them (readOrderedObject).

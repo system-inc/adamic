@@ -109,15 +109,15 @@ The parallel Go wrapper `TestWaveCensusPython` runs the suite from
 runner and disposable Git repositories. The suite runs each mutant in a
 temporary copy and requires its named test to go red.
 
-| Mutant | Named red test |
-| --- | --- |
-| Always blame the last head | `test_one_move_blames_first_head_not_last` |
-| Skip the restricted base check | `test_restricted_base_disagreement_aborts_attribution` |
-| Skip the restricted stack check | `test_restricted_stack_disagreement_aborts_attribution` |
-| Substitute the whole base for the restricted base | `test_attribution_requires_independent_restricted_base_and_runs_the_isolated_pair` |
-| Treat an added unit as missing | `test_added_stopping_unit_is_attributed_and_fails_verdict` |
-| Treat every absence as a removal | `test_unit_gone_from_untouched_file_aborts_attribution` |
-| Pair without stripping positions | `test_job_sites_collapse_to_68_relocations` |
-| Always lay from the merge base with main | `test_two_head_chain_lays_child_from_parent_and_applies_both_prefixes` |
-| Probe a pair without its prerequisite chain | `test_pair_probe_lays_stacked_child_ancestors_in_wave_order` |
-| Check only adjacent heads for out-of-order ancestry | `test_refuses_a_nonadjacent_ancestor_listed_after_its_child` |
+| Mutant                                              | Named red test                                                                     |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Always blame the last head                          | `test_one_move_blames_first_head_not_last`                                         |
+| Skip the restricted base check                      | `test_restricted_base_disagreement_aborts_attribution`                             |
+| Skip the restricted stack check                     | `test_restricted_stack_disagreement_aborts_attribution`                            |
+| Substitute the whole base for the restricted base   | `test_attribution_requires_independent_restricted_base_and_runs_the_isolated_pair` |
+| Treat an added unit as missing                      | `test_added_stopping_unit_is_attributed_and_fails_verdict`                         |
+| Treat every absence as a removal                    | `test_unit_gone_from_untouched_file_aborts_attribution`                            |
+| Pair without stripping positions                    | `test_job_sites_collapse_to_68_relocations`                                        |
+| Always lay from the merge base with main            | `test_two_head_chain_lays_child_from_parent_and_applies_both_prefixes`             |
+| Probe a pair without its prerequisite chain         | `test_pair_probe_lays_stacked_child_ancestors_in_wave_order`                       |
+| Check only adjacent heads for out-of-order ancestry | `test_refuses_a_nonadjacent_ancestor_listed_after_its_child`                       |

@@ -28,11 +28,11 @@ All 81 entry-reach source hashes matched
 `bash stage3/apply.sh /tmp/census-replay-adapted` completed. The checker retained
 324 diagnostics. No source reduction or binding/declaration deletion was used.
 
-| Finding | Exact reason | Full command wall time | Load/register/lower |
-| --- | --- | ---: | ---: |
-| binder.ts:331:22, NotYet | a PrefixUnaryExpression on a value | 6.764s | 1.977s |
-| parser.ts:433:39, NotYet | new a ParenthesizedExpression | 2.297s | 1.977s |
-| scanner.ts:150:5, NotYet | a computed field name | 2.175s | 1.882s |
+| Finding                  | Exact reason                       | Full command wall time | Load/register/lower |
+| ------------------------ | ---------------------------------- | ---------------------: | ------------------: |
+| binder.ts:331:22, NotYet | a PrefixUnaryExpression on a value |                 6.764s |              1.977s |
+| parser.ts:433:39, NotYet | new a ParenthesizedExpression      |                 2.297s |              1.977s |
+| scanner.ts:150:5, NotYet | a computed field name              |                 2.175s |              1.882s |
 
 Each command was `go run ./stage3/census/latent/replay -project
 /tmp/census-replay-adapted/src/tsc/tsc.ts -where

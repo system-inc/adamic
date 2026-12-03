@@ -13,8 +13,8 @@ export function fixedPatterns(): RegExp[] {
         /^page\.[jt]sx?(?![\s\S])/gu, // next/no_html_link_for_pages_routes.go:182
         /^layout\.[jt]sx?(?![\s\S])/gu, // next/no_html_link_for_pages_routes.go:183
         /\[[^\n\r\u2028\u2029]*\]/gu, // next/no_html_link_for_pages_routes.go:292
-        /^(?:[a-z][0-9+.a-z-]*:|\/\/)/gui, // next/no_location_assign_relative_destination.go:26
-        /handle|on[A-Z]|event/gui, // nexus/consistency_no_ambiguous_identifier.go:17
+        /^(?:[a-z][0-9+.a-z-]*:|\/\/)/giu, // next/no_location_assign_relative_destination.go:26
+        /handle|on[A-Z]|event/giu, // nexus/consistency_no_ambiguous_identifier.go:17
         /^on[A-Z]/gu, // nexus/consistency_no_ambiguous_identifier.go:18
         /^[a-z](?![\s\S])/gu, // nexus/consistency_no_ambiguous_identifier.go:19
         /(Interface|Type|Result|Response|Properties)+(?![\s\S])/gu, // nexus/consistency_no_boolean_outcome.go:48
@@ -34,7 +34,7 @@ export function fixedPatterns(): RegExp[] {
         /^([^\n]*):/gu, // tailwind/class_order_strict.go:54
         /^--[A-Za-z0-9_-]+(?![\s\S])/gu, // tailwind/collapse/canonicalizer_arbitrary.go:615
         /(\d+)_(\d+)/gu, // tailwind/collapse/class_list.go:68
-        /#(?:[a-f0-9]{8}|[a-f0-9]{6}|[a-f0-9]{4}|[a-f0-9]{3})/gui, // tailwind/collapse/signature.go:71
+        /#(?:[a-f0-9]{8}|[a-f0-9]{6}|[a-f0-9]{4}|[a-f0-9]{3})/giu, // tailwind/collapse/signature.go:71
         /--alpha\(|--spacing\(|--theme\(|theme\(/gu, // tailwind/collapse/signature_compile.go:74
         /\\\*/gu, // tailwind/collapse/utility_nodes.go:134
         /--([^\n]*?)[ \t\n\f\r]--([^\n]*?)/gu, // tailwind/collapse/utility_nodes.go:141
@@ -73,5 +73,9 @@ export function fixedPatterns(): RegExp[] {
         /\$(?![\s\S])/gu, // typescript/no_unnecessary_template_expression.go:579
     ];
 }
-export function inlineCommentDirective(): RegExp { return /^(?:eslint[- ]|(?:globals?|exported) )/u; }
-export function warningSelfDirective(): RegExp { return /\bno-warning-comments\b/u; }
+export function inlineCommentDirective(): RegExp {
+    return /^(?:eslint[- ]|(?:globals?|exported) )/u;
+}
+export function warningSelfDirective(): RegExp {
+    return /\bno-warning-comments\b/u;
+}

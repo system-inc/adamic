@@ -160,7 +160,14 @@ func (proof *predicateFlowProof) narrowed(path predicateFlowPath, initial *check
 		initialType = proof.admitted
 	}
 	return proof.l.concrete(
-		predicateFlowType(proof.l.checker, proof.parameter.Name(), proof.declared, initialType, proof.function, path.flow),
+		predicateFlowType(
+			proof.l.checker,
+			proof.parameter.Name(),
+			proof.declared,
+			initialType,
+			proof.function,
+			path.flow,
+		),
 	)
 }
 
@@ -767,7 +774,9 @@ func plainCallbackType(written *ast.Node) bool {
 		}
 		callbackType = defined
 	}
-	return callbackType.Kind == ast.KindFunctionType && callbackType.Type() != nil && callbackType.Type().Kind != ast.KindTypePredicate
+	return callbackType.Kind == ast.KindFunctionType &&
+		callbackType.Type() != nil &&
+		callbackType.Type().Kind != ast.KindTypePredicate
 }
 
 // Every producer is checked by predicateArguments before annotations are admitted.

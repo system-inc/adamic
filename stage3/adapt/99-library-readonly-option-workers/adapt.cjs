@@ -16,38 +16,53 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const ts = require(process.env.CENSUS_TYPESCRIPT || 'typescript');
-if (ts.version !== '6.0.3') throw new Error(`expected stock TypeScript 6.0.3, got ${ts.version}`);
-if (process.argv.length !== 3) throw new Error('usage: node adapt.cjs <tree>');
+if(ts.version !== '6.0.3') throw new Error(`expected stock TypeScript 6.0.3, got ${ts.version}`);
+if(process.argv.length !== 3) throw new Error('usage: node adapt.cjs <tree>');
 const tree = path.resolve(process.argv[2]);
 const relative = 'src/compiler/commandLineParser.ts';
 const fileName = path.join(tree, relative);
 const text = fs.readFileSync(fileName, 'utf8');
 const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
 // The worker's options parameter as upstream writes it and as this leaves it.
-const workers = [
-    { name: 'serializeOptionBaseObject', before: 'OptionsBase', after: 'Readonly<OptionsBase>' },
-];
-const edits = [], report = [];
-for (const worker of workers) {
-    const found = source.statements.filter(node => ts.isFunctionDeclaration(node) && node.body && node.name?.text === worker.name);
-    if (found.length !== 1) throw new Error(`expected one top-level ${worker.name} in ${relative}, found ${found.length}`);
+const workers = [{ name: 'serializeOptionBaseObject', before: 'OptionsBase', after: 'Readonly<OptionsBase>' }];
+const edits = [],
+    report = [];
+for(const worker of workers) {
+    const found = source.statements.filter(
+        (node) => ts.isFunctionDeclaration(node) && node.body && node.name?.text === worker.name,
+    );
+    if(found.length !== 1)
+        throw new Error(`expected one top-level ${worker.name} in ${relative}, found ${found.length}`);
     const declaration = found[0];
     const parameter = declaration.parameters[0];
-    if (!parameter || !ts.isIdentifier(parameter.name) || parameter.name.text !== 'options' || !parameter.type)
+    if(!parameter || !ts.isIdentifier(parameter.name) || parameter.name.text !== 'options' || !parameter.type)
         throw new Error(`${worker.name}'s first parameter isn't a typed options`);
     const now = parameter.type.getText(source);
-    if (now !== worker.before && now !== worker.after)
+    if(now !== worker.before && now !== worker.after)
         throw new Error(`${worker.name}'s options is ${JSON.stringify(now)}, want ${JSON.stringify(worker.before)}`);
     const parameterEdited = now === worker.before;
-    if (parameterEdited) edits.push({ start: parameter.type.getStart(source), end: parameter.type.end, text: worker.after });
+    if(parameterEdited)
+        edits.push({ start: parameter.type.getStart(source), end: parameter.type.end, text: worker.after });
     const at = source.getLineAndCharacterOfPosition(parameter.getStart(source));
-    report.push({ owner: worker.name, where: `${relative}:${at.line + 1}:${at.character + 1}`, edited: parameterEdited });
+    report.push({
+        owner: worker.name,
+        where: `${relative}:${at.line + 1}:${at.character + 1}`,
+        edited: parameterEdited,
+    });
 }
-if ([...new Set(report.map(edit => edit.edited))].length !== 1) throw new Error(`${relative} is partly adapted: ${JSON.stringify(report)}`);
-if (edits.length) {
-    if (fs.readFileSync(fileName, 'utf8') !== text) throw new Error(`source changed during adaptation: ${fileName}`);
+if([...new Set(report.map((edit) => edit.edited))].length !== 1)
+    throw new Error(`${relative} is partly adapted: ${JSON.stringify(report)}`);
+if(edits.length) {
+    if(fs.readFileSync(fileName, 'utf8') !== text) throw new Error(`source changed during adaptation: ${fileName}`);
     let result = text;
-    for (const edit of edits.sort((a, b) => b.start - a.start)) result = result.slice(0, edit.start) + edit.text + result.slice(edit.end);
+    for(const edit of edits.sort((a, b) => b.start - a.start))
+        result = result.slice(0, edit.start) + edit.text + result.slice(edit.end);
     fs.writeFileSync(fileName, result);
 }
-console.log(JSON.stringify({ typescript: ts.version, task: '#6c4swvt', certificate: "the compiled program's gate", edits: report }, null, 2));
+console.log(
+    JSON.stringify(
+        { typescript: ts.version, task: '#6c4swvt', certificate: "the compiled program's gate", edits: report },
+        null,
+        2,
+    ),
+);

@@ -506,7 +506,11 @@ func cycleLowerForComparison(
 	return built.result, resolved, records, nil
 }
 
-func cycleFirstDifferenceResolved(scanning, indexed reflect.Value, path string, scanTypes, indexTypes map[int]string) string {
+func cycleFirstDifferenceResolved(
+	scanning, indexed reflect.Value,
+	path string,
+	scanTypes, indexTypes map[int]string,
+) string {
 	if !scanning.IsValid() || !indexed.IsValid() {
 		return fmt.Sprintf("%s: validity %t/%t", path, scanning.IsValid(), indexed.IsValid())
 	}

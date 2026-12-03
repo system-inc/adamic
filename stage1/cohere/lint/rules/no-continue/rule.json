@@ -1,13 +1,11 @@
 {
-  "name": "no-continue",
-  "kinds": [
-    "ContinueStatement"
-  ],
-  "visit": "visit",
-  "node": true,
-  "oracle": "oracleNoContinue",
-  "upstreamPackage": "core",
-  "upstreamTest": "TestNoContinue",
-  "factory": "create",
-  "class": "Rule"
+    "name": "no-continue",
+    "kinds": ["ContinueStatement"],
+    "visit": "visit",
+    "node": true,
+    "oracle": "oracleNoContinue",
+    "upstreamPackage": "core",
+    "upstreamTest": "TestNoContinue",
+    "factory": "create",
+    "class": "Rule"
 }

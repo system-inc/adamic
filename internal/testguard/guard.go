@@ -102,7 +102,12 @@ func Run(command *exec.Cmd, budget, ceiling time.Duration) error {
 		killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
 		<-done
 		if killError != nil && !errors.Is(killError, syscall.ESRCH) {
-			return fmt.Errorf("%s: wall backstop exceeded: ceiling %s: killing its process group: %w", label, ceiling, killError)
+			return fmt.Errorf(
+				"%s: wall backstop exceeded: ceiling %s: killing its process group: %w",
+				label,
+				ceiling,
+				killError,
+			)
 		}
 		return fmt.Errorf("%s: wall backstop exceeded: ceiling %s", label, ceiling)
 	}

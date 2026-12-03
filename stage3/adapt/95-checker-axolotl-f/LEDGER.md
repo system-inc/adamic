@@ -43,12 +43,11 @@ Save the following as repro.cjs beside an installed typescript@6.0.3 and run
 const ts = require('typescript');
 const file = '/repro.js';
 const text = '/** @template T */ class C {}\n/** @type {C<string, number, boolean>} */ let value;';
-const host = ts.createCompilerHost({allowJs: true, checkJs: true, noEmit: true});
+const host = ts.createCompilerHost({ allowJs: true, checkJs: true, noEmit: true });
 const original = host.getSourceFile;
-host.getSourceFile = (name, ...args) => name === file
-    ? ts.createSourceFile(name, text, ts.ScriptTarget.Latest, true)
-    : original.call(host, name, ...args);
-const program = ts.createProgram([file], {allowJs: true, checkJs: true, noEmit: true}, host);
+host.getSourceFile = (name, ...args) =>
+    name === file ? ts.createSourceFile(name, text, ts.ScriptTarget.Latest, true) : original.call(host, name, ...args);
+const program = ts.createProgram([file], { allowJs: true, checkJs: true, noEmit: true }, host);
 const checker = program.getTypeChecker();
 const source = program.getSourceFile(file);
 const argument = source.statements[1].jsDoc[0].tags[0].typeExpression.type.typeArguments[1];

@@ -226,7 +226,12 @@ func selectFiles(checkout, pin string, roots, patterns, skip []string) ([]string
 			)
 		}
 		if counts[index] == 0 {
-			return nil, actual, nil, fmt.Errorf("%s root %s: no tracked files match %q", absoluteCheckout, root, patterns)
+			return nil, actual, nil, fmt.Errorf(
+				"%s root %s: no tracked files match %q",
+				absoluteCheckout,
+				root,
+				patterns,
+			)
 		}
 	}
 	var files []string

@@ -12,7 +12,7 @@
 declare var console: Console;
 
 declare namespace NodeJS {
-	interface Process {
-		recordreplay?: unknown;
-	}
+    interface Process {
+        recordreplay?: unknown;
+    }
 }

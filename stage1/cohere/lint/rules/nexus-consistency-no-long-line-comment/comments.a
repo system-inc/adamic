@@ -50,8 +50,12 @@ function isBracedListKind(kind: string): boolean {
 export function trim(value: string): string {
     let start = 0;
     let end = value.length;
-    while(start < end && commentSpace(value[start] ?? '')) { start++; }
-    while(end > start && commentSpace(value[end - 1] ?? '')) { end--; }
+    while(start < end && commentSpace(value[start] ?? '')) {
+        start++;
+    }
+    while(end > start && commentSpace(value[end - 1] ?? '')) {
+        end--;
+    }
     return value.slice(start, end);
 }
 export function commentRanges(context: RuleContext, node: ParseNode, index: number): readonly CommentRange[] {
@@ -146,24 +150,18 @@ export function reachableComments(context: RuleContext, anchors: readonly boolea
         for(;;) {
             while(
                 position < context.source.length &&
-                (isSpace(context.source.charCodeAt(position)) ||
-                    isLineBreak(context.source.charCodeAt(position)))
+                (isSpace(context.source.charCodeAt(position)) || isLineBreak(context.source.charCodeAt(position)))
             ) {
                 position++;
             }
             const opening =
-                context.source.charCodeAt(position) === 47
-                    ? context.source.slice(position, position + 2)
-                    : '';
+                context.source.charCodeAt(position) === 47 ? context.source.slice(position, position + 2) : '';
             if(opening !== '//' && opening !== '/*') {
                 break;
             }
             reachable[position] = true;
             if(opening === '//') {
-                while(
-                    position < context.source.length &&
-                    !isLineBreak(context.source.charCodeAt(position))
-                ) {
+                while(position < context.source.length && !isLineBreak(context.source.charCodeAt(position))) {
                     position++;
                 }
             }

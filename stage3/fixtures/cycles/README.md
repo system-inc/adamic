@@ -27,18 +27,18 @@ initialized during module instantiation, before their bodies execute; fixture
 10 must remain safe. Current main still refuses every cycle here, including
 all nine successful Node cases.
 
-| Fixture | Real source form | Node stdout / exit |
-| --- | --- | --- |
-| 01_call_time | `path.fileExtensionIs` calls `core.endsWith` through the barrel | four filename results; 0 |
-| 02_reverse_barrel | same functions, dependency order reversed | same four results; 0 |
-| 03_extensions | `fileExtensionIsOneOf` loops and calls across the cycle | four extension-list results; 0 |
-| 04_directory_callback | `startsWithDirectory` calls the canonicalizer and `startsWith` | three directory-prefix results; 0 |
-| 05_safe_load_read | `utilities.emptyFileSystemEntries` copies `core.emptyArray` | `0 0 true`; 0 |
-| 06_import_order_mutant | identical to 05 except main's two imports are reversed | empty; 70 through oracle, 1 on raw Node |
-| 07_namespace_barrel | star barrel plus a namespace barrel, as with `ts.performance` | `true false`; 0 |
-| 08_named_reexports | named re-export list instead of star exports | same four filename results; 0 |
-| 09_function_value_load | real `performance.nullTimer` stores `core.noop` twice | `true true`; 0 |
-| 10_hoisted_before_body | same initializer runs before core's body; noop is already initialized | `true true`; 0 |
+| Fixture                | Real source form                                                      | Node stdout / exit                      |
+| ---------------------- | --------------------------------------------------------------------- | --------------------------------------- |
+| 01_call_time           | `path.fileExtensionIs` calls `core.endsWith` through the barrel       | four filename results; 0                |
+| 02_reverse_barrel      | same functions, dependency order reversed                             | same four results; 0                    |
+| 03_extensions          | `fileExtensionIsOneOf` loops and calls across the cycle               | four extension-list results; 0          |
+| 04_directory_callback  | `startsWithDirectory` calls the canonicalizer and `startsWith`        | three directory-prefix results; 0       |
+| 05_safe_load_read      | `utilities.emptyFileSystemEntries` copies `core.emptyArray`           | `0 0 true`; 0                           |
+| 06_import_order_mutant | identical to 05 except main's two imports are reversed                | empty; 70 through oracle, 1 on raw Node |
+| 07_namespace_barrel    | star barrel plus a namespace barrel, as with `ts.performance`         | `true false`; 0                         |
+| 08_named_reexports     | named re-export list instead of star exports                          | same four filename results; 0           |
+| 09_function_value_load | real `performance.nullTimer` stores `core.noop` twice                 | `true true`; 0                          |
+| 10_hoisted_before_body | same initializer runs before core's body; noop is already initialized | `true true`; 0                          |
 
 `status.json` uses relative paths to each directory's `main.a`, and stores the
 exact Node oracle stdout, stderr and exit. Stage0 records the exact diagnostic

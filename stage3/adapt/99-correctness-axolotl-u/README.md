@@ -35,13 +35,13 @@ check supplies stage3/api's existing pinned Node ambient declarations and has
 zero diagnostics over all 79 roots both before and after. Adamic types also
 reads zero over the same 79 roots before and after.
 
-| Owner | Pin before | Pin after |
-| --- | --- | --- |
-| isDeclarationWithTypeParameters | `assertType<DeclarationWithTypeParameterChildren>(node)` | `deleted` |
-| isDeclarationWithTypeParameterChildren | `assertType<never>(node)` | `assertType<Exclude<SyntaxKind, DeclarationWithTypeParameterChildren["kind"]>>(node.kind)` |
-| isPrimitiveLiteralValue | `assertType<never>(node)` | `assertType<Exclude<SyntaxKind, PrimitiveLiteral["kind"]>>(node.kind)` |
-| hasInferredType | `assertType<never>(node)` | `assertType<Exclude<SyntaxKind, HasInferredType["kind"]>>(node.kind)` |
-| createGetIsolatedDeclarationErrors.getDiagnostic | `assertType<never>(node)` | `assertType<Exclude<SyntaxKind, WithIsolatedDeclarationDiagnostic["kind"]>>(node.kind)` |
+| Owner                                            | Pin before                                               | Pin after                                                                                  |
+| ------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| isDeclarationWithTypeParameters                  | `assertType<DeclarationWithTypeParameterChildren>(node)` | `deleted`                                                                                  |
+| isDeclarationWithTypeParameterChildren           | `assertType<never>(node)`                                | `assertType<Exclude<SyntaxKind, DeclarationWithTypeParameterChildren["kind"]>>(node.kind)` |
+| isPrimitiveLiteralValue                          | `assertType<never>(node)`                                | `assertType<Exclude<SyntaxKind, PrimitiveLiteral["kind"]>>(node.kind)`                     |
+| hasInferredType                                  | `assertType<never>(node)`                                | `assertType<Exclude<SyntaxKind, HasInferredType["kind"]>>(node.kind)`                      |
+| createGetIsolatedDeclarationErrors.getDiagnostic | `assertType<never>(node)`                                | `assertType<Exclude<SyntaxKind, WithIsolatedDeclarationDiagnostic["kind"]>>(node.kind)`    |
 
 Each Debug.type line is deleted. Case-local narrowing uses only existing tsc
 guards through Debug.assert. Return-only cases need no new guard. The first
@@ -58,19 +58,19 @@ unmodified stage3/oracle/run.sh: all runners, eight workers, no filter, default
 timeout. counter-preload.cjs observes original Mocha events in workers and host
 replay and exposes the same counter in new VM contexts, following 99t's method.
 
-| ID | Owner and case group | Existing guard condition | Runs | Would fail | Decision |
-| --- | --- | --- | ---: | ---: | --- |
-| G01 | isPrimitiveLiteralValue: PrefixUnaryExpression | `isPrefixUnaryExpression(node)` | 288 | 0 | ship |
-| G02 | getDiagnostic: GetAccessor / SetAccessor | `isGetAccessor(node) || isSetAccessor(node)` | 29 | 0 | ship |
-| G03 | getDiagnostic: ComputedPropertyName / ShorthandPropertyAssignment / SpreadAssignment | `isComputedPropertyName(node) || isShorthandPropertyAssignment(node) || isSpreadAssignment(node)` | 126 | 0 | ship |
-| G04 | getDiagnostic: ArrayLiteralExpression / SpreadElement | `isArrayLiteralExpression(node) || isSpreadElement(node)` | 23 | 0 | ship |
-| G05 | getDiagnostic: MethodDeclaration / ConstructSignature / FunctionExpression / ArrowFunction / FunctionDeclaration | `isMethodDeclaration(node) || isConstructSignatureDeclaration(node) || isFunctionExpression(node) || isArrowFunction(node) || isFunctionDeclaration(node)` | 311 | 0 | ship |
-| G06 | getDiagnostic: BindingElement | `isBindingElement(node)` | 24 | 0 | ship |
-| G07 | getDiagnostic: PropertyDeclaration / VariableDeclaration | `isPropertyDeclaration(node) || isVariableDeclaration(node)` | 308 | 0 | ship |
-| G08 | getDiagnostic: Parameter | `isParameter(node)` | 88 | 0 | ship |
-| G09 | getDiagnostic: PropertyAssignment | `isPropertyAssignment(node)` | 61 | 0 | ship |
-| G10 | getDiagnostic: ClassExpression | `isClassExpression(node)` | 18 | 0 | ship |
-| G11 | getDiagnostic: default | `isExpression(node)` | 26 | 12 | no assertion; widen helper parameter to Node |
+| ID  | Owner and case group                                                                                             | Existing guard condition        | Runs |                            Would fail | Decision                                     |
+| --- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------- | ---: | ------------------------------------: | -------------------------------------------- |
+| G01 | isPrimitiveLiteralValue: PrefixUnaryExpression                                                                   | `isPrefixUnaryExpression(node)` |  288 |                                     0 | ship                                         |
+| G02 | getDiagnostic: GetAccessor / SetAccessor                                                                         | `isGetAccessor(node)            |      |                  isSetAccessor(node)` | 29                                           | 0                          | ship |
+| G03 | getDiagnostic: ComputedPropertyName / ShorthandPropertyAssignment / SpreadAssignment                             | `isComputedPropertyName(node)   |      |   isShorthandPropertyAssignment(node) |                                              | isSpreadAssignment(node)`  | 126  | 0                     | ship |
+| G04 | getDiagnostic: ArrayLiteralExpression / SpreadElement                                                            | `isArrayLiteralExpression(node) |      |                isSpreadElement(node)` | 23                                           | 0                          | ship |
+| G05 | getDiagnostic: MethodDeclaration / ConstructSignature / FunctionExpression / ArrowFunction / FunctionDeclaration | `isMethodDeclaration(node)      |      | isConstructSignatureDeclaration(node) |                                              | isFunctionExpression(node) |      | isArrowFunction(node) |      | isFunctionDeclaration(node)` | 311 | 0   | ship |
+| G06 | getDiagnostic: BindingElement                                                                                    | `isBindingElement(node)`        |   24 |                                     0 | ship                                         |
+| G07 | getDiagnostic: PropertyDeclaration / VariableDeclaration                                                         | `isPropertyDeclaration(node)    |      |          isVariableDeclaration(node)` | 308                                          | 0                          | ship |
+| G08 | getDiagnostic: Parameter                                                                                         | `isParameter(node)`             |   88 |                                     0 | ship                                         |
+| G09 | getDiagnostic: PropertyAssignment                                                                                | `isPropertyAssignment(node)`    |   61 |                                     0 | ship                                         |
+| G10 | getDiagnostic: ClassExpression                                                                                   | `isClassExpression(node)`       |   18 |                                     0 | ship                                         |
+| G11 | getDiagnostic: default                                                                                           | `isExpression(node)`            |   26 |                                    12 | no assertion; widen helper parameter to Node |
 
 Grouped case labels share one condition and one counter; their runs are the
 combined group total. The other three owners have no new Debug.assert site.
@@ -81,10 +81,10 @@ shipped. The original 99u retained `return createExpressionError(node as Express
 The amended ruling instead accepts Node in createExpressionError and calls it
 with `node`, without any new check. The kind pin stays.
 
-| Default census | Runs | Non-Expressions | Kinds |
-| --- | ---: | ---: | --- |
-| Original 99u | 26 | 12 | six MethodSignature, six TypeReference |
-| Amended Node parameter | 26 | 12 | six MethodSignature, six TypeReference |
+| Default census         | Runs | Non-Expressions | Kinds                                  |
+| ---------------------- | ---: | --------------: | -------------------------------------- |
+| Original 99u           |   26 |              12 | six MethodSignature, six TypeReference |
+| Amended Node parameter |   26 |              12 | six MethodSignature, six TypeReference |
 
 The amended recount has the identical title-and-kind multiset, including all
 twelve occurrences listed below. See amended-default-recount.json. Its full
@@ -357,20 +357,20 @@ probe. Numeric kinds are independently resolved with pinned TypeScript 6.0.3:
 The amended fallback is `return createExpressionError(node);`, with the same kind pin.
 No isExpression assertion is shipped.
 
-| Occurrence | Exact active title | Node kind | Numeric kind |
-| ---: | --- | --- | ---: |
-| 1 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts "before all" hook for "Correct errors for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts"` | MethodSignature | 174 |
-| 2 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts "before all" hook for "Correct errors for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts"` | MethodSignature | 174 |
-| 3 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts "before all" hook for "Correct errors for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts"` | MethodSignature | 174 |
-| 4 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts Correct JS output for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts` | MethodSignature | 174 |
-| 5 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts Correct JS output for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts` | MethodSignature | 174 |
-| 6 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts Correct JS output for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts` | MethodSignature | 174 |
-| 7 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts "before all" hook for "Correct errors for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts"` | TypeReference | 184 |
-| 8 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts "before all" hook for "Correct errors for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts"` | TypeReference | 184 |
-| 9 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts "before all" hook for "Correct errors for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts"` | TypeReference | 184 |
-| 10 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts Correct JS output for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts` | TypeReference | 184 |
-| 11 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts Correct JS output for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts` | TypeReference | 184 |
-| 12 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts Correct JS output for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts` | TypeReference | 184 |
+| Occurrence | Exact active title                                                                                                                                                                               | Node kind       | Numeric kind |
+| ---------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | -----------: |
+|          1 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts "before all" hook for "Correct errors for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts"` | MethodSignature |          174 |
+|          2 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts "before all" hook for "Correct errors for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts"` | MethodSignature |          174 |
+|          3 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts "before all" hook for "Correct errors for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts"` | MethodSignature |          174 |
+|          4 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts Correct JS output for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts`                      | MethodSignature |          174 |
+|          5 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts Correct JS output for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts`                      | MethodSignature |          174 |
+|          6 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts Correct JS output for tests/cases/compiler/isolatedDeclarationErrorsClasses.ts`                      | MethodSignature |          174 |
+|          7 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts "before all" hook for "Correct errors for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts"` | TypeReference   |          184 |
+|          8 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts "before all" hook for "Correct errors for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts"` | TypeReference   |          184 |
+|          9 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts "before all" hook for "Correct errors for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts"` | TypeReference   |          184 |
+|         10 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts Correct JS output for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts`                      | TypeReference   |          184 |
+|         11 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts Correct JS output for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts`                      | TypeReference   |          184 |
+|         12 | `compiler tests compiler tests for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts Correct JS output for tests/cases/compiler/isolatedDeclarationsAddUndefined.ts`                      | TypeReference   |          184 |
 
 default-expression-failures.json and the compressed raw event stream retain
 the twelve observations. combined-stack-counts.json records 26 default runs,

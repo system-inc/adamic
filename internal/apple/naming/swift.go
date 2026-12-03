@@ -45,7 +45,8 @@ func matchWord(nameWord, typeWord string) bool {
 	if strings.EqualFold(nameWord, typeWord) {
 		return true
 	}
-	if strings.HasSuffix(strings.ToLower(typeWord), strings.ToLower(nameWord)) && !lower(typeWord[len(typeWord)-len(nameWord)]) {
+	if strings.HasSuffix(strings.ToLower(typeWord), strings.ToLower(nameWord)) &&
+		!lower(typeWord[len(typeWord)-len(nameWord)]) {
 		for index := 0; index < len(nameWord); index++ {
 			if lower(typeWord[index]) || typeWord[index] == '_' {
 				return false
@@ -119,7 +120,8 @@ func matchBack(name string, omitted omissionType) int {
 			typeIndex -= 2
 			continue
 		}
-		if strings.EqualFold(nw[nameIndex], "Index") && (matchWord("Int", tw[typeIndex]) || matchWord("Integer", tw[typeIndex])) {
+		if strings.EqualFold(nw[nameIndex], "Index") &&
+			(matchWord("Int", tw[typeIndex]) || matchWord("Integer", tw[typeIndex])) {
 			nameIndex--
 			typeIndex--
 			continue
@@ -298,7 +300,8 @@ func splitBase(name string, omissionType omissionType, parameter string) (string
 		start--
 	}
 	argumentStart, baseEnd := start, start
-	if prepositionIndex+1 == len(ws)-1 && (ws[prepositionIndex+1] == "X" || ws[prepositionIndex+1] == "Y" || ws[prepositionIndex+1] == "Z") {
+	if prepositionIndex+1 == len(ws)-1 &&
+		(ws[prepositionIndex+1] == "X" || ws[prepositionIndex+1] == "Y" || ws[prepositionIndex+1] == "Z") {
 		argumentStart = prepositionIndex + 1
 		baseEnd = prepositionIndex + 1
 	}

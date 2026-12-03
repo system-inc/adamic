@@ -420,7 +420,7 @@ disagrees. Two more judgments then count apart what would otherwise disagree:
   `{"path", "stderr", "hatch", "test"}`. `stderr` writes the checkout the run
   judges as `{root}`, since a stop naming its program's file names it there.
   `hatch` is the hatch the program uses, `<kind>[ (<detail>)], line <n>:
-  <text>`, the kind one of cast, non-null, predicate, definite-assignment,
+<text>`, the kind one of cast, non-null, predicate, definite-assignment,
   relation-lie, index-write, index-read, computed-key, library-claim and
   language, the text that line of the program, trimmed. A `language` hatch is the
   checker's own unsoundness a ruling makes a checked stop, so its detail cites
@@ -434,12 +434,12 @@ disagrees. Two more judgments then count apart what would otherwise disagree:
   plus `.pending`, whose message is `awaits #<task>: <reason>`. The sidecar
   excuses the program only while that task is open, and the run is sealed and
   can't ask, so the entry carries the task in `task`, a `pending <path>: awaits
-  #<task>` line names it on stderr. The run can't ask the task store, so
+#<task>` line names it on stderr. The run can't ask the task store, so
   `--open-tasks` names the tasks open when it was asked, one id a line without
   its `#`, an empty file holding none open and a line of any other form refused.
   A sidecar naming a task the list doesn't hold excuses nothing: its program is
   judged as if it had none, a `closed sidecar <path>: names #<task>, which isn't
-  open, so it excuses nothing` line names it, and `closed_sidecars` lists it.
+open, so it excuses nothing` line names it, and `closed_sidecars` lists it.
   That is how two live wrong answers hid for three weeks (#92cnfpf). A pending
   program that times out is pending, never void. A sidecar naming a
   branch, `awaits <branch>: <reason>`, names no task, so its program disagrees.

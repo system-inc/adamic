@@ -40,6 +40,7 @@ emitted JavaScript and ASan/UBSan native. No sanitizer failure substitutes for
 this counterexample. Full mutant run results are recorded below.
 
 Current area checks:
+
 - go run ./cmd/lint-registry: PASS.
 - gofmt -l cmd internal plus owned oracle.go: empty output.
 - go vet ./...: exit 0, empty output.

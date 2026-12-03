@@ -26,7 +26,7 @@ Setup reports Go, clang, Node and submodules ready in 0s each; cache warm 49s; t
 --- PASS: TestRulesAgree (50.71s)
 --- PASS: TestMutants (727.47s)
 --- PASS: TestOwnedWitnesses (21.39s)
-ok  	github.com/system-inc/adamic/stage1/cohere/lint	799.592s
+ok github.com/system-inc/adamic/stage1/cohere/lint 799.592s
 
 Go, source Node, emitted JavaScript and sanitized native match 13068145, 94587 serialized bytes for the upstream/corner-case corpus and owned witnesses respectively. Full descriptions, byte ranges, finding order and unchanged fixed-source output are compared. Existing explicit parser-recovery refusals in other rules retain the harness assertions; no new exclusion is introduced for this rule.
 

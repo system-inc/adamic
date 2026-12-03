@@ -51,10 +51,10 @@ eight contract mutants still reject without writes.
 
 ## Counts and names
 
-| Input class | Real calls | Equal original/proposed names | Counterexamples |
-| --- | ---: | ---: | ---: |
-| Function with an own data name | 6 | 6, all noop | 0 |
-| All other real input classes | 0 | not observed | 0 |
+| Input class                    | Real calls | Equal original/proposed names | Counterexamples |
+| ------------------------------ | ---------: | ----------------------------: | --------------: |
+| Function with an own data name |          6 |                   6, all noop |               0 |
+| All other real input classes   |          0 |                  not observed |               0 |
 
 All 398 ordinary lane units pass their identity, API, count and baseline guards.
 Raw before/proposed comparisons use each exact function object, not a parsed

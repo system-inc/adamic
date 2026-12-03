@@ -78,7 +78,10 @@ func TestBridgeUnitsCoverEveryPiece(test *testing.T) {
 				round = 0
 			}
 		}
-		if unit.piece != piece || unit.file != file || unit.round != round || nameOf(reflect.ValueOf(unit.check).Pointer()) != helper {
+		if unit.piece != piece ||
+			unit.file != file ||
+			unit.round != round ||
+			nameOf(reflect.ValueOf(unit.check).Pointer()) != helper {
 			test.Fatalf("bridge piece %d changed: %+v, want %s/%s/%d/%s", index, unit, piece, file, round, helper)
 		}
 	}

@@ -14,15 +14,15 @@ Until Oct 11 a second family, 512 hash buckets over the same corpus, ran the sam
 
 Tracked repository JSON inputs follow Git HEAD instead of a stored identity pin. The walker must include every path returned by `git ls-files --cached -z -- '*.json'`, excluding cohere and `.git` trees. It must contain no duplicate path. The index must match HEAD and the worktree must match the index for those paths. Both comparisons are necessary: comparing worktree directly with HEAD can hide a staged change whose working file was restored. Missing, dirty and unexpected untracked inputs fail with their paths named. Git must be usable and its root must match the walk root; exports without Git metadata fail rather than fall back to walking.
 
-| Group | Count at this checkout | How checked |
-| --- | ---: | --- |
-| repository | 1516 | Current Git paths and clean checkout, no stored count or identity pin |
-| provisioned | 18 | Identity pin |
-| TypeScript | 203 | Identity pin |
-| cohere | 839 | Identity pin |
-| generated | 34 | Identity pin |
-| Pinned total | 1094 | Count and aggregate identity pin |
-| Full corpus | 2610 | Repository plus pinned groups, before sampling |
+| Group        | Count at this checkout | How checked                                                           |
+| ------------ | ---------------------: | --------------------------------------------------------------------- |
+| repository   |                   1516 | Current Git paths and clean checkout, no stored count or identity pin |
+| provisioned  |                     18 | Identity pin                                                          |
+| TypeScript   |                    203 | Identity pin                                                          |
+| cohere       |                    839 | Identity pin                                                          |
+| generated    |                     34 | Identity pin                                                          |
+| Pinned total |                   1094 | Count and aggregate identity pin                                      |
+| Full corpus  |                   2610 | Repository plus pinned groups, before sampling                        |
 
 Current pinned aggregate SHA256: `3d987e9a388d0e354db2ee0dc5b6ce8a780f39a3e30d41e52bedc9973fc1e000`.
 
@@ -40,11 +40,11 @@ Box: AMD EPYC 7763, `nproc` 5, four-CPU cgroup quota, 16 GiB memory; Go 1.27.1, 
 
 Commands use `go test -v -count=1 -timeout 30m ./stage1/cohere/json`, with `ADAMIC_JSON_PRETTIER` pointing to the pinned install. Both sample variables are unset for these measurements. The after runs also enable `ADAMIC_JSON_GUARD_CALIBRATE=1`, so their wall times include additional isolated-case calibration absent in the baseline.
 
-| Whole JSON package | Wall time | Inputs |
-| --- | ---: | ---: |
-| Prior unsharded baseline on this box | 455.054s | 2492 |
-| Sharded, unloaded, including calibration | 242.280s | 2492 |
-| Sharded and pinned, one concurrent `yes` CPU load, including calibration | 278.041s | 2496 |
+| Whole JSON package                                                       | Wall time | Inputs |
+| ------------------------------------------------------------------------ | --------: | -----: |
+| Prior unsharded baseline on this box                                     |  455.054s |   2492 |
+| Sharded, unloaded, including calibration                                 |  242.280s |   2492 |
+| Sharded and pinned, one concurrent `yes` CPU load, including calibration |  278.041s |   2496 |
 
 The loaded run's port comparison took 271.37s and upstream report 84.31s, with the exact nine known discrepancies. The load process was killed and reaped after the run. These are package measurements, not a claim about Threadripper timing; the four additional meter inputs and calibration prevent treating the final pair as an identical-work benchmark.
 

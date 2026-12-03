@@ -834,7 +834,11 @@ func (verifier *predicateVerifier) statements(
 				}
 				next = append(next, path)
 			default:
-				return nil, predicateFailure(verifier.l, statement, "unsupported control flow or mutation on this return path")
+				return nil, predicateFailure(
+					verifier.l,
+					statement,
+					"unsupported control flow or mutation on this return path",
+				)
 			}
 		}
 		reached = next
@@ -1250,7 +1254,8 @@ func (lowering *lowering) predicateMembership(
 	// own literal and layout included (#c7w6j0y's compound-node cause, J-cjhxcz6). A part that's a class
 	// instance keeps it out, since a class's object is told apart by its identity, not its tag. An
 	// intersection takes the branded-supertype road only as a branded base with refined parts (ruling 9).
-	intersection := lowering.plainObjectIntersection(concreteTarget) && !slices.ContainsFunc(concreteTarget.Types(), isClassInstance)
+	intersection := lowering.plainObjectIntersection(concreteTarget) &&
+		!slices.ContainsFunc(concreteTarget.Types(), isClassInstance)
 	if (concreteTarget.Flags()&checker.TypeFlagsObject != 0 || intersection) &&
 		!isClassInstance(concreteTarget) &&
 		value.Type() == ir.Object {
@@ -1298,7 +1303,16 @@ func (lowering *lowering) predicateMembership(
 			// A branded base with refined parts, tsc's NamedDeclaration & { name: DeclarationName }: ruling 9
 			// of Nov 24, #c7w6j0y's rule 2 with a branded base, under Language's two conditions
 			// (brandedRefinementMembership).
-			return lowering.brandedRefinementMembership(node, value, concreteSource, concreteTarget, base, fields, local, depth)
+			return lowering.brandedRefinementMembership(
+				node,
+				value,
+				concreteSource,
+				concreteTarget,
+				base,
+				fields,
+				local,
+				depth,
+			)
 		} else if !intersection && lowering.brandedSupertype(concreteTarget) {
 			// No kind set can say which kinds a branded supertype holds (#c7w6j0y, ruled Oct 31), so the call
 			// checks only that the value is an object, and the views check every field where it's read.
@@ -1335,7 +1349,10 @@ func (lowering *lowering) predicateMembership(
 	if cause != "" {
 		return nil, nil, lowering.notYet(node, cause+" ("+lowering.checker.TypeToString(concreteTarget)+")")
 	}
-	return nil, nil, lowering.notYet(node, "checked predicate overload target "+lowering.checker.TypeToString(concreteTarget))
+	return nil, nil, lowering.notYet(
+		node,
+		"checked predicate overload target "+lowering.checker.TypeToString(concreteTarget),
+	)
 }
 
 // predicateKindSet is the closed kind union that both membership and the false-side domain use.

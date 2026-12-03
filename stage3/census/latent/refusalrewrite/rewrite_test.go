@@ -67,7 +67,12 @@ func TestMissingFunctionMutantFailsLoudly(test *testing.T) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	mutant := strings.Replace(string(source), "func (lowering *lowering) refuse(", "func (lowering *lowering) missingRefuse(", 1)
+	mutant := strings.Replace(
+		string(source),
+		"func (lowering *lowering) refuse(",
+		"func (lowering *lowering) missingRefuse(",
+		1,
+	)
 	output, rewriteError := Rewrite([]byte(mutant))
 	if rewriteError == nil ||
 		!strings.Contains(rewriteError.Error(), "lowering.refuse: expected exactly one function, found 0") {

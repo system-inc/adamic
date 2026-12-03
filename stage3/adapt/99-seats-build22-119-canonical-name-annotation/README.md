@@ -14,13 +14,15 @@ the string-to-string type quoted below.
 ## Before
 
 ```ts
-const getCanonicalFileName = typeof getCanonicalFileNameOrIgnoreCase === "function" ? getCanonicalFileNameOrIgnoreCase : identity;
+const getCanonicalFileName =
+    typeof getCanonicalFileNameOrIgnoreCase === 'function' ? getCanonicalFileNameOrIgnoreCase : identity;
 ```
 
 ## After
 
 ```ts
-const getCanonicalFileName: GetCanonicalFileName = typeof getCanonicalFileNameOrIgnoreCase === "function" ? getCanonicalFileNameOrIgnoreCase : identity;
+const getCanonicalFileName: GetCanonicalFileName =
+    typeof getCanonicalFileNameOrIgnoreCase === 'function' ? getCanonicalFileNameOrIgnoreCase : identity;
 ```
 
 ## Existing type in `src/compiler/core.ts`

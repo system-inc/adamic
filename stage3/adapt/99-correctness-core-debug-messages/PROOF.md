@@ -10,12 +10,12 @@ Base/main/compiler: `d15620712c459baf72b3d359c1829df8d0808fda`. TypeScript 6.0.3
 
 Every manifest unit from `stage3/lane/shard-plan.json` ran through the ordinary `stage3/lane/shard.py` path used to split `stage3/lane/run.sh`, following the referenced record-table measurement. The accepted inventory is exactly 398 units, once each, reconstructed from all 20 raw piece archives. The ordinary test-identity, public-API, baseline-diff and test-count guards all pass. The unchanged expectation is 106366 passes, 1 expected public-API acknowledgement failure, and 0 skips.
 
-| Callback | Whole-oracle executions | Forced failure before | Forced failure after |
-| --- | ---: | ---: | ---: |
-| assertEachNode message | 0 | 1 | 1 |
-| assertNode message | 0 | 1 | 1 |
-| assertNotNode message | 0 | 1 | 1 |
-| assertOptionalNode message | 0 | 1 | 1 |
+| Callback                   | Whole-oracle executions | Forced failure before | Forced failure after |
+| -------------------------- | ----------------------: | --------------------: | -------------------: |
+| assertEachNode message     |                       0 |                     1 |                    1 |
+| assertNode message         |                       0 |                     1 |                    1 |
+| assertNotNode message      |                       0 |                     1 |                    1 |
+| assertOptionalNode message |                       0 |                     1 |                    1 |
 
 The observer instruments the callback body itself, not the enclosing assertion or the predicate. It prepends a counter and returns the original expression. All four callbacks were located independently in each of `_tsc.js`, `typescript.js` and `run.js`. Only private measurement copies of these emitted files were changed. Normal build outputs and compiler source were not instrumented. The preload exposes the counter to Node workers and VM contexts and emits explicit zero rows on process exit. There are 797 retained Node process records. The harness/oracle worker code uses child processes; no worker_threads import is present in those sources.
 
@@ -154,10 +154,10 @@ Only debug.ts differs among all 746 source files. All 10 normal emitted JavaScri
 
 Both public files are byte-identical:
 
-| File | Bytes | SHA256 |
-| --- | ---: | --- |
-| typescript.d.ts | 593502 | `c4edc2ad37cf1afeb4704ccb4bacf7c76b9f538a8e5685e4b276e2e7dd52796b` |
-| tsserverlibrary.d.ts | 866 | `cee9e9bf9a8f67388ee878afd5e172189421bae6625076b774d68563d036fbfd` |
+| File                 |  Bytes | SHA256                                                             |
+| -------------------- | -----: | ------------------------------------------------------------------ |
+| typescript.d.ts      | 593502 | `c4edc2ad37cf1afeb4704ccb4bacf7c76b9f538a8e5685e4b276e2e7dd52796b` |
+| tsserverlibrary.d.ts |    866 | `cee9e9bf9a8f67388ee878afd5e172189421bae6625076b774d68563d036fbfd` |
 
 Both `adamic types` commands load all 79 sorted compiler roots together, exit 0 and report zero checker diagnostics. Source changes are exactly the four pinned failure expressions.
 
@@ -167,11 +167,11 @@ The census tool is unchanged. The same meter-generated guarded overlay, built fr
 
 All three runs have 105 units and zero checker diagnostics. The raw legacy checker-rejected-program label is retained, not interpreted as a rejection in these runs.
 
-| Run | Child exit | Seconds | Raw findings |
-| --- | ---: | ---: | ---: |
-| before | 0 | 143.434 | 112 |
-| after | 0 | 102.840 | 108 |
-| mutant | 0 | 59.106 | 109 |
+| Run    | Child exit | Seconds | Raw findings |
+| ------ | ---------: | ------: | -----------: |
+| before |          0 | 143.434 |          112 |
+| after  |          0 | 102.840 |          108 |
+| mutant |          0 |  59.106 |          109 |
 
 Exactly these four refusal-scan sites disappear: `267:72`, `280:98`, `293:108`, `307:98`. The exact removed reason is:
 
@@ -185,13 +185,13 @@ The restoring mutant is an isolated after-src copy. Only assertEachNode's messag
 
 getFunctionName remains byte-identical in source and emitted JavaScript. The selected census still attempts its standalone unit, named **getFunctionName**. No other recording unit in this debug.ts-only run reaches its body. Its existing findings remain:
 
-| Location | Phase | Kind | Exact reason |
-| --- | --- | --- | --- |
+| Location        | Phase        | Kind    | Exact reason                                                                |
+| --------------- | ------------ | ------- | --------------------------------------------------------------------------- |
 | debug.ts:355:26 | refusal_scan | Refused | a method read as a value (toString would lose its object, and this with it) |
-| debug.ts:352:20 | lowering | Refused | inherited library member name read as an own field |
-| debug.ts:355:26 | lowering | Refused | inherited library member call read as an own field |
-| debug.ts:356:60 | lowering | NotYet | reading text |
-| debug.ts:357:20 | lowering | NotYet | reading match |
+| debug.ts:352:20 | lowering     | Refused | inherited library member name read as an own field                          |
+| debug.ts:355:26 | lowering     | Refused | inherited library member call read as an own field                          |
+| debug.ts:356:60 | lowering     | NotYet  | reading text                                                                |
+| debug.ts:357:20 | lowering     | NotYet  | reading match                                                               |
 
 This remaining getFunctionName unit goes to Adamic. It is not repaired or removed here. The four failure-message callers no longer call it.
 

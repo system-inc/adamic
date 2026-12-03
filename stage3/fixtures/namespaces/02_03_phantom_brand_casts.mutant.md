@@ -8,9 +8,10 @@ Result with the mutant: exit 1, red on exactly 02_jsx_names.a and 03_react_names
 
     fixtures_test.go:474: gap changed: update status.json and check the native output; got {Outcome:Refused What:stage3/fixtures/namespaces/03_react_names.a:7:29: Adamic 0.1 refuses a cast the runtime can't check; use a proven upcast, cast a discriminated object union with unique literal or enum tags to members or a sub-union, or downcast along nominal class ancestry (adamic/no-unchecked-cast) Stdout:}; recorded {Outcome:Compiles What: Stdout:}
     fixtures_test.go:474: gap changed: update status.json and check the native output; got {Outcome:Refused What:stage3/fixtures/namespaces/02_jsx_names.a:7:24: Adamic 0.1 refuses a cast the runtime can't check; use a proven upcast, cast a discriminated object union with unique literal or enum tags to members or a sub-union, or downcast along nominal class ancestry (adamic/no-unchecked-cast) Stdout:}; recorded {Outcome:Compiles What: Stdout:}
+
 --- FAIL: TestFixturesNamespaces (1.10s)
-    --- FAIL: TestFixturesNamespaces/namespaces (0.00s)
-        --- FAIL: TestFixturesNamespaces/namespaces/03_react_names.a (0.13s)
-            --- FAIL: TestFixturesNamespaces/namespaces/03_react_names.a/stage0 (0.00s)
-        --- FAIL: TestFixturesNamespaces/namespaces/02_jsx_names.a (0.23s)
-            --- FAIL: TestFixturesNamespaces/namespaces/02_jsx_names.a/stage0 (0.00s)
+--- FAIL: TestFixturesNamespaces/namespaces (0.00s)
+--- FAIL: TestFixturesNamespaces/namespaces/03_react_names.a (0.13s)
+--- FAIL: TestFixturesNamespaces/namespaces/03_react_names.a/stage0 (0.00s)
+--- FAIL: TestFixturesNamespaces/namespaces/02_jsx_names.a (0.23s)
+--- FAIL: TestFixturesNamespaces/namespaces/02_jsx_names.a/stage0 (0.00s)

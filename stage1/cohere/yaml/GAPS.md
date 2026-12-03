@@ -105,7 +105,6 @@ Logs: [corrected formatter suite](audit/format-suite.log),
 [lint](audit/format-lint.log), [format check](audit/format-check.log),
 [vet](audit/final-vet.log), [gofmt](audit/final-gofmt.log).
 
-
 Validation commands (output redirected to the linked audit logs):
 
 ```sh
@@ -240,11 +239,11 @@ Adamic-ready; `go vet ./stage1/cohere/yaml` passed.
 Three more mutants compile and exit zero with empty stderr on native and Node.
 Only the byte comparisons catch them:
 
-| Mutation | First differing output byte |
-| --- | ---: |
-| Collection indicator presence lost | 63 |
-| Anchor and tag separation unchecked | 309370 |
-| Tab indentation accepted | 318861 |
+| Mutation                            | First differing output byte |
+| ----------------------------------- | --------------------------: |
+| Collection indicator presence lost  |                          63 |
+| Anchor and tag separation unchecked |                      309370 |
+| Tab indentation accepted            |                      318861 |
 
 [dynamicCase.ts](gaps/dynamicCase.ts) prints `1` on Node. It refused before
 clang with `lower.NotYet: a case that isn't a constant` until compiler/area-next,
@@ -283,20 +282,20 @@ package passed in 68.537s; its log is [all parser layers](audit/parser-layers-su
 Three further mutants compile, exit zero and have empty stderr on native and
 Node. Only exact answer comparison catches them:
 
-| Mutation | First differing output byte |
-| --- | ---: |
-| Escaped line feed becomes carriage return | 1431265 |
-| Strip chomping adds a final newline | 1390653 |
-| Flow line break becomes newline rather than space | 1395121 |
+| Mutation                                          | First differing output byte |
+| ------------------------------------------------- | --------------------------: |
+| Escaped line feed becomes carriage return         |                     1431265 |
+| Strip chomping adds a final newline               |                     1390653 |
+| Flow line break becomes newline rather than space |                     1395121 |
 
 Additional compiler gap programs, held by `TestLexerGaps`:
 
-| Program | Node stdout | Observed `lower.NotYet` | Workaround |
-| --- | --- | --- | --- |
-| [stringFallback.ts](gaps/stringFallback.ts) | one space | Closed by compiler/area-next | Explicit empty-string comparison |
-| [valuePresence.ts](gaps/valuePresence.ts) | `false` | Closed by `cdddfee346e70a5cba3e982f808b9ebe426a6dfb` | Direct optional-object truthiness restored in scalar block-line iteration |
-| [valueConjunction.ts](gaps/valueConjunction.ts) | `true` | Lowers on compiler/area-next, but emitting its C panics (`native: no conversion from 4 to 9`) | Separate presence and value branches |
-| [multiplePush.ts](gaps/multiplePush.ts) | `2` | Closed by spread-shorthand; both backends and sanitizers held to Node | Workaround retained |
+| Program                                         | Node stdout | Observed `lower.NotYet`                                                                       | Workaround                                                                |
+| ----------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [stringFallback.ts](gaps/stringFallback.ts)     | one space   | Closed by compiler/area-next                                                                  | Explicit empty-string comparison                                          |
+| [valuePresence.ts](gaps/valuePresence.ts)       | `false`     | Closed by `cdddfee346e70a5cba3e982f808b9ebe426a6dfb`                                          | Direct optional-object truthiness restored in scalar block-line iteration |
+| [valueConjunction.ts](gaps/valueConjunction.ts) | `true`      | Lowers on compiler/area-next, but emitting its C panics (`native: no conversion from 4 to 9`) | Separate presence and value branches                                      |
+| [multiplePush.ts](gaps/multiplePush.ts)         | `2`         | Closed by spread-shorthand; both backends and sanitizers held to Node                         | Workaround retained                                                       |
 
 ### Closed native runtime gap
 
@@ -319,12 +318,12 @@ zero exit and empty stderr. Startup, reading, chunked CST parsing, resolving
 both contexts and writing 8,415,462 answer bytes are included; compilation is
 excluded. These numbers do not measure the unfinished formatter.
 
-| Driver | Median texts/s |
-| --- | ---: |
-| Native release | 6780.09 |
-| Port source on Node | 12923.48 |
-| Go cohere | 22352.18 |
-| Original yaml 2.9.0 on Node | 9123.67 |
+| Driver                      | Median texts/s |
+| --------------------------- | -------------: |
+| Native release              |        6780.09 |
+| Port source on Node         |       12923.48 |
+| Go cohere                   |       22352.18 |
+| Original yaml 2.9.0 on Node |        9123.67 |
 
 Native is 3.30 times slower than Go and 1.91 times slower than source Node.
 Go uses buffered output; the port uses `console.log`.
@@ -356,11 +355,11 @@ The combined lexer/CST/gap/mutant suite passed in 41.094s; the CST comparison
 itself took 13.60s. Three additional mutants compile and exit zero with empty
 stderr on native and Node, and the byte comparison catches each:
 
-| Mutation | First differing output byte |
-| --- | ---: |
-| Key presence lost, including explicit null keys | 8086 |
-| Source token offset advanced by one | 15 |
-| Recorded line start shifted back by one | 180490 |
+| Mutation                                        | First differing output byte |
+| ----------------------------------------------- | --------------------------: |
+| Key presence lost, including explicit null keys |                        8086 |
+| Source token offset advanced by one             |                          15 |
+| Recorded line start shifted back by one         |                      180490 |
 
 [emptyAlternative.ts](gaps/emptyAlternative.ts) proves the additional
 `lower.NotYet` observation `an array of never`: an untyped empty array in a
@@ -404,11 +403,11 @@ library. Go's lexer driver is built through an overlay; cohere is unmodified.
 Each mutant compiles, exits zero, and has empty stderr on native and Node.
 Only the wrong token bytes catch it:
 
-| Mutation | First differing output byte | Control reached |
-| --- | ---: | --- |
-| Keep chomping becomes clip | 859077 | `a: |+` with trailing blank lines |
-| Tab is removed from whitespace classification | 864210 | Tab after a mapping colon |
-| BOM is no longer split as its own token | 858065 | BOM-only input |
+| Mutation                                      | First differing output byte | Control reached           |
+| --------------------------------------------- | --------------------------: | ------------------------- |
+| Keep chomping becomes clip                    |                      859077 | `a:                       | +` with trailing blank lines |
+| Tab is removed from whitespace classification |                      864210 | Tab after a mapping colon |
+| BOM is no longer split as its own token       |                      858065 | BOM-only input            |
 
 ### Stage 0 gap programs
 
@@ -416,11 +415,11 @@ All three programs print the recorded behavior on Node and refuse with
 `lower.NotYet` before clang. `TestLexerGaps` holds these observations so a
 closed gap requires updating the workaround.
 
-| Program | Node stdout | Observed refusal | Port workaround |
-| --- | --- | --- | --- |
-| [prefixIncrement.ts](gaps/prefixIncrement.ts) | `1` | Closed by compiler/area-stack (views slice 1) | Increment in a separate statement |
-| [assignmentValue.ts](gaps/assignmentValue.ts) | `1` | Closed by compiler/area-next | Assign before reading the result |
-| [stringPresence.ts](gaps/stringPresence.ts) | `false` | Closed by `cdddfee346e70a5cba3e982f808b9ebe426a6dfb` | Lexer sentinel tests use native string truthiness and negation |
+| Program                                       | Node stdout | Observed refusal                                     | Port workaround                                                |
+| --------------------------------------------- | ----------- | ---------------------------------------------------- | -------------------------------------------------------------- |
+| [prefixIncrement.ts](gaps/prefixIncrement.ts) | `1`         | Closed by compiler/area-stack (views slice 1)        | Increment in a separate statement                              |
+| [assignmentValue.ts](gaps/assignmentValue.ts) | `1`         | Closed by compiler/area-next                         | Assign before reading the result                               |
+| [stringPresence.ts](gaps/stringPresence.ts)   | `false`     | Closed by `cdddfee346e70a5cba3e982f808b9ebe426a6dfb` | Lexer sentinel tests use native string truthiness and negation |
 
 ## Lexer gaps compiler/area-next closed
 
@@ -447,12 +446,12 @@ Each measured answer is compared to Go; exit zero and empty stderr are required.
 Startup, file input, chunk handling and output are included; compilation is excluded.
 Chunked cases count as texts. This does not measure the unfinished formatter.
 
-| Driver | Median texts/s |
-| --- | ---: |
-| Native release | 8184.87 |
-| Port source on Node | 14155.37 |
-| Go cohere | 40714.98 |
-| Original yaml 2.9.0 on Node | 11382.30 |
+| Driver                      | Median texts/s |
+| --------------------------- | -------------: |
+| Native release              |        8184.87 |
+| Port source on Node         |       14155.37 |
+| Go cohere                   |       40714.98 |
+| Original yaml 2.9.0 on Node |       11382.30 |
 
 The native driver is 4.97 times slower than Go and 1.73 times slower than Node
 on these inputs. This includes different output implementations: buffered Go
@@ -516,12 +515,12 @@ bundle path, and npm does not provide `dist/prettier/standalone.js`.
 A scratch symlink to cohere's vendored bundles supplied that path.
 The corrected run passed all four packages:
 
-| Package | Seconds | Comparisons |
-| --- | ---: | --- |
-| yaml | 11.202 | Formatting fixtures; 36/36 YAML files, full stack and tree loader |
-| compose | 5.278 | 735 fixtures, 30,000 generated texts, 36 corpus files |
-| cst | 2.191 | 586 fixtures, 2,930 chunked parses, 20,000 generated texts, 36 corpus files |
-| unist | 5.110 | 444 fixtures, 20,000 generated texts, 42 corpus inputs |
+| Package | Seconds | Comparisons                                                                 |
+| ------- | ------: | --------------------------------------------------------------------------- |
+| yaml    |  11.202 | Formatting fixtures; 36/36 YAML files, full stack and tree loader           |
+| compose |   5.278 | 735 fixtures, 30,000 generated texts, 36 corpus files                       |
+| cst     |   2.191 | 586 fixtures, 2,930 chunked parses, 20,000 generated texts, 36 corpus files |
+| unist   |   5.110 | 444 fixtures, 20,000 generated texts, 42 corpus inputs                      |
 
 The extra six corpus inputs are Markdown front matter selected by
 cohere's existing tests. Their Go comparisons passed; this does not

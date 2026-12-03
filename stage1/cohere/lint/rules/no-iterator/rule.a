@@ -18,15 +18,25 @@ export class Rule {
         }
         const property = this.context.node(this.context.unwrap(key));
         // The driver selects access nodes. A computed identifier is a variable, not a static key.
-        const staticName = node.kind === 'PropertyAccessExpression' ||
-            property.kind === 'StringLiteral' || property.kind === 'NoSubstitutionTemplateLiteral';
+        const staticName =
+            node.kind === 'PropertyAccessExpression' ||
+            property.kind === 'StringLiteral' ||
+            property.kind === 'NoSubstitutionTemplateLiteral';
         if(!staticName || property.text !== '__iterator__') {
             return;
         }
         this.context.reportRange(
-            this.context.start(index), node.end, 'no-iterator', 'noIterator', messageNoIterator, noEdits,
-            [new Suggestion('useSymbolIterator', messageUseSymbolIterator,
-                [new SuggestionEdit(this.context.node(object).end, node.end, '[Symbol.iterator]')])],
+            this.context.start(index),
+            node.end,
+            'no-iterator',
+            'noIterator',
+            messageNoIterator,
+            noEdits,
+            [
+                new Suggestion('useSymbolIterator', messageUseSymbolIterator, [
+                    new SuggestionEdit(this.context.node(object).end, node.end, '[Symbol.iterator]'),
+                ]),
+            ],
         );
     }
 }

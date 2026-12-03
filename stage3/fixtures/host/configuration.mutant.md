@@ -43,7 +43,6 @@ The status-diff auditor observes a newly declared profile with its selected
 binary, or reports it as skipped. Ordinary records retain the original byte
 guard. Same-profile golden changes and admission regressions still fail.
 
-
 Capability-probe mutant: in `internal/hostconfiguration/configuration.go`, change
 `if err != nil || actual != expected` to `if err != nil`. This accepts stock
 Node for the configured build. Command:
@@ -120,7 +119,6 @@ compares the recorded bytes and the existing JavaScript execution skips by name.
 The fixture harness additionally asserts that ordinary Compiles rows do not
 acquire JavaScript comparisons: only its original CheckedStop path runs them.
 
-
 Call-site classification pin: each Go caller tests `hostconfiguration.Skip`
 in its own `_test.go` file, then calls Require for a verified binary. A missing
 binary is the only skip. An unknown name, invalid metadata, or stock binary
@@ -145,7 +143,6 @@ all five source mutants: ignored configuration, accepted stock probe, error as a
 skip, row-wide skip, and stock Node for generated JavaScript. The wrong-recorded
 bytes and deleted-field controls remain caught by the unmutated reader tests.
 
-
 Literal-message classification: the eight Go sites use site-unique literal
 Skipf messages, with exactly one `%d` for the row. Their Skip conditions are
 unchanged. The Go assertions distinguish the fixture's execution skip from the
@@ -154,7 +151,6 @@ A quick table check validates all eight literals and 13,750 same-package
 substring comparisons for rows 1 through 25, with no overlaps. The helpers,
 fixture suite and oracle readers pass with these messages; all five source
 mutants above still exit 1 at their intended assertions.
-
 
 Fresh-checkout dependency pin (40848821 follow-up)
 ------------------------------------------------

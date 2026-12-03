@@ -8,21 +8,21 @@ All four requested fixtures moved with `git mv`; their source bytes, including p
 
 Before is `.a`, after is `.ts`. Each repeated identifier means equal exits and byte-identical stdout and stderr. N and J denote native and JavaScript.
 
-| File (now .ts) | Native before | Native after | JavaScript before | JavaScript after | Identical |
-| --- | --- | --- | --- | --- | --- |
-| assertions/19_identifier_kind.ts | N1 | N1 | J1 | J1 | yes |
-| lane1/optional-read.ts | N2 | N2 | J2 | J2 | yes |
-| lane4b/fixtures/optional-absent.ts | N3 | N3 | J3 | J3 | yes |
-| lane4b/fixtures/optional-receiver.ts | N4 | N4 | J4 | J4 | yes |
+| File (now .ts)                       | Native before | Native after | JavaScript before | JavaScript after | Identical |
+| ------------------------------------ | ------------- | ------------ | ----------------- | ---------------- | --------- |
+| assertions/19_identifier_kind.ts     | N1            | N1           | J1                | J1               | yes       |
+| lane1/optional-read.ts               | N2            | N2           | J2                | J2               | yes       |
+| lane4b/fixtures/optional-absent.ts   | N3            | N3           | J3                | J3               | yes       |
+| lane4b/fixtures/optional-receiver.ts | N4            | N4           | J4                | J4               | yes       |
 
 Every native result also equals its JavaScript result. None uses a type predicate, non-null assertion, or definite assignment.
 
-| Outcomes | Exit | Stdout (JSON string) | Stderr (JSON string) |
-| --- | --- | --- | --- |
-| N1, J1 | 0 | `"name\nname\nmissing\n"` | `""` |
-| N2, J2 | 0 | `"name\nmissing\n"` | `""` |
-| N3, J3 | 0 | `"absent\n"` | `""` |
-| N4, J4 | 0 | `"ok\nabsent\n"` | `""` |
+| Outcomes | Exit | Stdout (JSON string)      | Stderr (JSON string) |
+| -------- | ---- | ------------------------- | -------------------- |
+| N1, J1   | 0    | `"name\nname\nmissing\n"` | `""`                 |
+| N2, J2   | 0    | `"name\nmissing\n"`       | `""`                 |
+| N3, J3   | 0    | `"absent\n"`              | `""`                 |
+| N4, J4   | 0    | `"ok\nabsent\n"`          | `""`                 |
 
 ## Method and readers
 

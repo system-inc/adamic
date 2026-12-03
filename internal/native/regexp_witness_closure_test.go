@@ -251,7 +251,10 @@ func regexpWitnessClosureInventory(test testing.TB) string {
 			if archive {
 				arguments = append([]string{"-A"}, arguments...)
 			}
-			symbols, regexpGlobalSymbolsError := regexpGlobalSymbols(regexpClosureTool(test, "nm", arguments...), archive)
+			symbols, regexpGlobalSymbolsError := regexpGlobalSymbols(
+				regexpClosureTool(test, "nm", arguments...),
+				archive,
+			)
 			if regexpGlobalSymbolsError != nil {
 				return regexpGlobalSymbolsError
 			}

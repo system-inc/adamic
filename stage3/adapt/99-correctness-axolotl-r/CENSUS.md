@@ -16,24 +16,24 @@ those extra rows are retained and excluded from the 79-root results.
 
 ## main 82b0c076395636800764ed1af7ada569681fc2ae plus 99l, 99m, 99q and 99r
 
-| Roots | Kind | First stop | Exact reason |
-| ---: | --- | --- | --- |
-| 73 | Refused | `src/compiler/core.ts:736:36` | a cast the runtime can't check |
+| Roots | Kind    | First stop                    | Exact reason                   |
+| ----: | ------- | ----------------------------- | ------------------------------ |
+|    73 | Refused | `src/compiler/core.ts:736:36` | a cast the runtime can't check |
 
 ## main 82b0c076395636800764ed1af7ada569681fc2ae plus 99l, 99m, 99q and 99r, plus diagnostics/brand-mints-2 b834a6a4f4e5ca92ae326cbe8f4f2fe9c2e82f4a
 
-| Roots | Kind | First stop | Exact reason |
-| ---: | --- | --- | --- |
-| 73 | Refused | `src/compiler/core.ts:736:36` | a cast the runtime can't check |
+| Roots | Kind    | First stop                    | Exact reason                   |
+| ----: | ------- | ----------------------------- | ------------------------------ |
+|    73 | Refused | `src/compiler/core.ts:736:36` | a cast the runtime can't check |
 
 ## Other six roots, identical in both runs
 
-| Roots | Kind | First stop | Exact reason |
-| ---: | --- | --- | --- |
-| 2 | NotYet | `src/compiler/commandLineParser.ts:293:35` (1); `src/compiler/diagnosticInformationMap.generated.ts:13:45` (1) | reading an enum before its runtime initialization; move the call after the enum declaration |
-| 2 | accepted | - | - |
-| 1 | NotYet | `src/compiler/debug.ts:243:59` | a generic instantiation whose type argument for T, constrained to Node, can't be read |
-| 1 | NotYet | `src/compiler/semver.ts:71:9` | a namespace read before runtime initialization, directly or through a reachable call; move that read or call after the namespace declaration |
+| Roots | Kind     | First stop                                                                                                     | Exact reason                                                                                                                                 |
+| ----: | -------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+|     2 | NotYet   | `src/compiler/commandLineParser.ts:293:35` (1); `src/compiler/diagnosticInformationMap.generated.ts:13:45` (1) | reading an enum before its runtime initialization; move the call after the enum declaration                                                  |
+|     2 | accepted | -                                                                                                              | -                                                                                                                                            |
+|     1 | NotYet   | `src/compiler/debug.ts:243:59`                                                                                 | a generic instantiation whose type argument for T, constrained to Node, can't be read                                                        |
+|     1 | NotYet   | `src/compiler/semver.ts:71:9`                                                                                  | a namespace read before runtime initialization, directly or through a reachable call; move that read or call after the namespace declaration |
 
 The two accepted roots are corePublic.ts and hostErrors.ts. The whole-program row
 retains the ordinary single-entry limit for 79 roots; it is not a per-root result.

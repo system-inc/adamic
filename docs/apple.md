@@ -7,7 +7,12 @@ import { Application } from 'apple/appkit/application';
 import { Button } from 'apple/appkit/button';
 import { Window } from 'apple/appkit/window';
 
-const window = new Window({ contentRectangle: { x: 0, y: 0, width: 480, height: 240 }, styleMask: ['Titled', 'Closable'], backing: 'Buffered', defer: false });
+const window = new Window({
+    contentRectangle: { x: 0, y: 0, width: 480, height: 240 },
+    styleMask: ['Titled', 'Closable'],
+    backing: 'Buffered',
+    defer: false,
+});
 window.title = 'Adamic';
 const button = new Button({ title: 'Press', action: () => console.log('pressed') });
 window.makeKeyAndOrderFront(undefined);
@@ -43,19 +48,19 @@ constructor(options: { readonly contentRectangle: Rectangle; readonly styleMask:
 
 Each argument is `<source>:<type>`, in the selector's order. The source is the Adamic argument's position (`0`), a field of an options object written at the call (`1.styleMask`, or `1.defer?:boolean=no` where the field may be left out), the object the member is called on (`this`), or a constant (`nil`, `yes`, `no`, or a number, `const(4)`). The types:
 
-| Tag | Native | Adamic |
-| --- | --- | --- |
-| `double` | `double`, `CGFloat` | `number` |
-| `integer`, `unsigned` | `NSInteger`, `NSUInteger` | `number`, truncated toward zero, NaN as 0, clamped to the range |
-| `boolean` | `BOOL` | `boolean` |
-| `string` | `NSString *` | `string`, crossing as UTF-16 units, a lone surrogate included |
-| `string?` | `NSString *`, `nil` allowed | `string \| undefined` |
-| `object`, `object?` | any object, `nil` allowed with `?` | a class from a binding file, `T \| undefined` where `nil` is a value |
-| `rectangle` | `CGRect` | `{ x, y, width, height }` |
-| `enum(Name=value,...)` | an integer | a string literal union |
-| `options(Name=bit,...)` | a bit mask | a readonly array of the literals |
-| `action` | a target and its selector | a closure, `() => void` |
-| `block(type,...)` | a block returning nothing | a closure taking those parameters |
+| Tag                     | Native                             | Adamic                                                               |
+| ----------------------- | ---------------------------------- | -------------------------------------------------------------------- |
+| `double`                | `double`, `CGFloat`                | `number`                                                             |
+| `integer`, `unsigned`   | `NSInteger`, `NSUInteger`          | `number`, truncated toward zero, NaN as 0, clamped to the range      |
+| `boolean`               | `BOOL`                             | `boolean`                                                            |
+| `string`                | `NSString *`                       | `string`, crossing as UTF-16 units, a lone surrogate included        |
+| `string?`               | `NSString *`, `nil` allowed        | `string \| undefined`                                                |
+| `object`, `object?`     | any object, `nil` allowed with `?` | a class from a binding file, `T \| undefined` where `nil` is a value |
+| `rectangle`             | `CGRect`                           | `{ x, y, width, height }`                                            |
+| `enum(Name=value,...)`  | an integer                         | a string literal union                                               |
+| `options(Name=bit,...)` | a bit mask                         | a readonly array of the literals                                     |
+| `action`                | a target and its selector          | a closure, `() => void`                                              |
+| `block(type,...)`       | a block returning nothing          | a closure taking those parameters                                    |
 
 A result marked `-> new object` comes back retained (`alloc`, `new`, `copy`); any other object result is retained on its way into Adamic. A result Apple promises isn't `nil` (`object`, `string`), and whatever `new` makes, is checked: `nil` there panics, naming the selector, rather than reaching Adamic as a value its type says can't be. So `new Url({ string: 'not a url' })` panics, as Swift's `URL(string:)!` would.
 
@@ -68,10 +73,10 @@ SwiftUI is Swift only: its views are generic value types no C can name. So `inte
 ```ts
 const count = new State<number>(0);
 function body(): View {
-	return verticalStack({ spacing: 12 }, [
-		text(`Count: ${count.value}`).font('Title'),
-		button('Add one', () => count.set(count.value + 1)),
-	]).padding(20);
+    return verticalStack({ spacing: 12 }, [
+        text(`Count: ${count.value}`).font('Title'),
+        button('Add one', () => count.set(count.value + 1)),
+    ]).padding(20);
 }
 const host = new Host(body());
 renderWhenStateChanges(() => host.render(body()));
@@ -84,13 +89,18 @@ A view may be a class of the program's own, as SwiftUI's are structs of the app'
 
 ```ts
 class SupplementRow implements View {
-	readonly supplement: Supplement;
-	constructor(supplement: Supplement) {
-		this.supplement = supplement;
-	}
-	body(): View {
-		return horizontalStack({ spacing: 8 }, [image(this.supplement.symbol), text(this.supplement.name), spacer(), text(this.supplement.dose).foregroundColor('Secondary')]);
-	}
+    readonly supplement: Supplement;
+    constructor(supplement: Supplement) {
+        this.supplement = supplement;
+    }
+    body(): View {
+        return horizontalStack({ spacing: 8 }, [
+            image(this.supplement.symbol),
+            text(this.supplement.name),
+            spacer(),
+            text(this.supplement.dose).foregroundColor('Secondary'),
+        ]);
+    }
 }
 ```
 
@@ -106,14 +116,14 @@ An object of the program's own class is handed to Apple where Apple takes a dele
 
 ```ts
 class Keeper implements WindowDelegate {
-	asked = 0;
-	windowShouldClose(sender: Window): boolean {
-		this.asked += 1;
-		return this.asked > 1;
-	}
-	windowWillClose(notification: Notification): void {
-		console.log('closing');
-	}
+    asked = 0;
+    windowShouldClose(sender: Window): boolean {
+        this.asked += 1;
+        return this.asked > 1;
+    }
+    windowWillClose(notification: Notification): void {
+        console.log('closing');
+    }
 }
 window.delegate = new Keeper();
 ```
@@ -129,45 +139,46 @@ Lowering makes an Objective-C class for the class, the first time one of its obj
 - **Leaves.** The finder follows Apple's declared properties, and through them nearly every Apple class reaches every other, so it doesn't walk through a leaf: a class whose instances, and every subclass's, hold strong references only to other leaves. `Url`, `String`, `Number`, `Value`, `Data` and `Date` are leaves, so a delegate may hold a URL. Collections never are. The table is derived from the headers (`internal/apple/generate/leaves.go`), never listed by hand: what an object may hold is its non-weak properties, what its initializers, factories and mutators are handed, and any escaping block, and a reference reaches only leaves when its type does. Eight facts the headers can't state (`initWithCoder:` reads its coder, a `locale:` argument is read) are cited in the table. It's generated beside the bindings, so the compiler always reads the one for its SDK, and checked in as `internal/apple/leaves-macos.txt`, which a test holds to the SDK, so a new reference path can't arrive silently. A program's class can't extend an Apple class yet, which is what keeps a leaf's own fields all it holds.
 - **What a class holds.** For an Apple class that isn't a leaf, the finder follows what the same derivation says it may hold, beside its declared properties: what its methods keep (a subclass's `stickTo:` handed a record), read from `holds.txt` beside the bindings. A class the program never loads is followed by its Objective-C name; any object (`id`) is any class's holds; a protocol is the program's classes implementing it; a block is every closure the program hands Apple. So an Apple object that isn't a leaf may reach every closure handed to Apple, and a closure handed to Apple that captures one in a local variable is refused (a label an action sets, built in a function), the fix capturing it `Weak<TextField>` or keeping it in a module-level constant.
 
-  Building UI in a function is the first thing a new app writes, so here is that case whole. The action captures a local label (`internal/apple/testdata/cycles/local-capture.a`):
+    Building UI in a function is the first thing a new app writes, so here is that case whole. The action captures a local label (`internal/apple/testdata/cycles/local-capture.a`):
 
-  ```ts
-  export function panel(): View {
-	const content = new View({ frame: { x: 0, y: 0, width: 200, height: 100 } });
-	const label = TextField.label({ with: 'ready' });
-	let presses = 0;
-	const button = new Button({
-		title: 'Press',
-		action: () => {
-			presses += 1;
-			label.stringValue = `pressed ${presses}`;
-		},
-	});
-	content.addSubview(label);
-	content.addSubview(button);
-	return content;
-  }
-  ```
+    ```ts
+    export function panel(): View {
+        const content = new View({ frame: { x: 0, y: 0, width: 200, height: 100 } });
+        const label = TextField.label({ with: 'ready' });
+        let presses = 0;
+        const button = new Button({
+            title: 'Press',
+            action: () => {
+                presses += 1;
+                label.stringValue = `pressed ${presses}`;
+            },
+        });
+        content.addSubview(label);
+        content.addSubview(button);
+        return content;
+    }
+    ```
 
-  The compiler says:
+    The compiler says:
 
-  ```
-  local-capture.a:12:8: Adamic 0.1 refuses 'label', a variable a function value captures and can be reached from what it holds, so the function holds the variable and the variable holds the function: a cycle reference counting can't free; capture it weakly, const labelHeld: Weak<TextField> = label (import type { Weak } from 'adamic'), and keep it somewhere strong, as its superview does a view; or keep it in a module-level constant, which nothing frees (adamic/cycle-capable)
-  ```
+    ```
+    local-capture.a:12:8: Adamic 0.1 refuses 'label', a variable a function value captures and can be reached from what it holds, so the function holds the variable and the variable holds the function: a cycle reference counting can't free; capture it weakly, const labelHeld: Weak<TextField> = label (import type { Weak } from 'adamic'), and keep it somewhere strong, as its superview does a view; or keep it in a module-level constant, which nothing frees (adamic/cycle-capable)
+    ```
 
-  Captured weakly, it's accepted (`local-capture-weak.a`). The view that holds the label keeps it alive:
+    Captured weakly, it's accepted (`local-capture-weak.a`). The view that holds the label keeps it alive:
 
-  ```ts
-  const label = TextField.label({ with: 'ready' });
-  const labelHeld: Weak<TextField> = label;
-  // ...
-	action: () => {
-		presses += 1;
-		if (labelHeld !== undefined) {
-			labelHeld.stringValue = `pressed ${presses}`;
-		}
-	},
-  ```
+    ```ts
+    const label = TextField.label({ with: 'ready' });
+    const labelHeld: Weak<TextField> = label;
+    // ...
+      action: () => {
+      	presses += 1;
+      	if (labelHeld !== undefined) {
+      		labelHeld.stringValue = `pressed ${presses}`;
+      	}
+      },
+    ```
+
 - **Threads.** Apple calls a delegate's methods on the main thread, where Adamic's counts are kept, and a method answers before Apple goes on, so it can't wait for the main thread as a block's closure does: a call anywhere else panics.
 - **Reading one back.** `window.delegate` reads the Objective-C object Apple holds, the delegate, as an Apple object, not the program's own object that it holds.
 

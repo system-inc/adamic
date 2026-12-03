@@ -136,7 +136,12 @@ func (lowering *lowering) overloadCallbackUse(
 			frame.arrays[lowering.valueSymbol(own.Name())] = admitted
 		}
 	}
-	proof := overloadCallbackProof{lowering: lowering, root: overload, promised: promised, visiting: map[*ast.Node]bool{}}
+	proof := overloadCallbackProof{
+		lowering: lowering,
+		root:     overload,
+		promised: promised,
+		visiting: map[*ast.Node]bool{},
+	}
 	if !proof.body(frame) || !proof.moved {
 		return false
 	}

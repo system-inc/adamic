@@ -160,20 +160,20 @@ in 1.066790 seconds. No new Adamic fixture is added; lane counts.md is refreshed
 to 68. The original combined attempt and final per-file logs and timing ledger
 are retained in evidence/case-shards/fixtures/.
 
-| New guard mutant actually run | Isolated catch |
-|---|---|
-| Remove the anchors from the watcher grep | extra suffixed case matches and the exact-selection assertion fails |
-| Ignore the unit's 30-second budget | over-budget observation with every other predicate green is accepted, failing the fixture |
-| Ignore selected case identity | a substituted case with unchanged counts escapes and fails the fixture |
-| Ignore the unit inputs hash | changed harness bytes are accepted, failing the required rejection |
-| Ignore stock parser corruption | changed API parser bytes are accepted, failing the required rejection |
-| Ignore a failed producer phase | build exit 7 is accepted, failing the required rejection |
-| Ignore changed ready input metadata | inconsistent input identity is accepted, failing the required rejection |
-| Ignore prepared compiler payload corruption | modified compiler bytes are accepted, failing the required rejection |
-| Ignore exact raw diff bytes | newline-only tampering is accepted despite every other check being green, failing the fixture |
-| Ignore the executed union comparison | a swapped test with identical counts escapes; the isolated union fixture fails |
-| Drop a selected-case Mocha event | original event observation is missing and the Node fixture fails |
-| Drop NODE_ENV=development from native workers | the original assertion environment is absent and the Node fixture fails |
+| New guard mutant actually run                 | Isolated catch                                                                                |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Remove the anchors from the watcher grep      | extra suffixed case matches and the exact-selection assertion fails                           |
+| Ignore the unit's 30-second budget            | over-budget observation with every other predicate green is accepted, failing the fixture     |
+| Ignore selected case identity                 | a substituted case with unchanged counts escapes and fails the fixture                        |
+| Ignore the unit inputs hash                   | changed harness bytes are accepted, failing the required rejection                            |
+| Ignore stock parser corruption                | changed API parser bytes are accepted, failing the required rejection                         |
+| Ignore a failed producer phase                | build exit 7 is accepted, failing the required rejection                                      |
+| Ignore changed ready input metadata           | inconsistent input identity is accepted, failing the required rejection                       |
+| Ignore prepared compiler payload corruption   | modified compiler bytes are accepted, failing the required rejection                          |
+| Ignore exact raw diff bytes                   | newline-only tampering is accepted despite every other check being green, failing the fixture |
+| Ignore the executed union comparison          | a swapped test with identical counts escapes; the isolated union fixture fails                |
+| Drop a selected-case Mocha event              | original event observation is missing and the Node fixture fails                              |
+| Drop NODE_ENV=development from native workers | the original assertion environment is absent and the Node fixture fails                       |
 
 All five existing artifact guard mutants and three file-plan guard mutants were
 rerun and caught. The existing dropped-IPC and dropped-error-text mutants remain

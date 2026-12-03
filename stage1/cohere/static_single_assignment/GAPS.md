@@ -20,13 +20,13 @@ A function declaration returning a class instance lowers, and so does an arrow w
 
 ```ts
 class Box {
-	readonly id: number;
-	constructor(id: number) {
-		this.id = id;
-	}
+    readonly id: number;
+    constructor(id: number) {
+        this.id = id;
+    }
 }
 const make = (box: Box): Box => {
-	return new Box(box.id + 1);
+    return new Box(box.id + 1);
 };
 console.log(`${make(new Box(1)).id}`);
 ```

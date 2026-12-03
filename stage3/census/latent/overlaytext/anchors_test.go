@@ -40,7 +40,12 @@ var overlayAnchors = []overlayAnchor{
 		false,
 		"73-75",
 	},
-	{"functions.go", "lowering.signed[index] = signed{this: this, defaults: defaults, patterns: patterns}", false, "78-80"},
+	{
+		"functions.go",
+		"lowering.signed[index] = signed{this: this, defaults: defaults, patterns: patterns}",
+		false,
+		"78-80",
+	},
 	{
 		"functions.go",
 		"func (lowering *lowering) lowerFunction(index int, declaration *ast.Node, this int) error {",
@@ -62,7 +67,12 @@ var overlayAnchors = []overlayAnchor{
 	},
 	{"locals.go", "local, isLocal := lowering.locals[symbol]", true, "99-100"},
 	{"locals.go", "func (lowering *lowering) declareLocal(name *ast.Node) (int, error) {", true, "129, 135"},
-	{"expression.go", "func (lowering *lowering) expression(node *ast.Node) (ir.Expression, error) {", true, "130, 135"},
+	{
+		"expression.go",
+		"func (lowering *lowering) expression(node *ast.Node) (ir.Expression, error) {",
+		true,
+		"130, 135",
+	},
 	{"functions.go", "\tpending := lowering.signed[index]", true, "148-149"},
 }
 
@@ -172,7 +182,9 @@ func TestMakeOverlayTextEditsNameAReshape(test *testing.T) {
 		wanted []string
 	}{
 		{"pending renamed", "functions.go", "\tpending := lowering.signed[index]", "\tpending := lowering.signed[at]",
-			[]string{`functions.go "\tpending := lowering.signed[index]" (make_overlay.py line 148-149): found 0, want 1`}},
+			[]string{
+				`functions.go "\tpending := lowering.signed[index]" (make_overlay.py line 148-149): found 0, want 1`,
+			}},
 		{
 			"signature twice",
 			"functions.go",
@@ -182,11 +194,15 @@ func TestMakeOverlayTextEditsNameAReshape(test *testing.T) {
 				`functions.go "func (lowering *lowering) signature(index int, declaration *ast.Node, this int) error {" (make_overlay.py line 121-122): found 2, want 1`,
 			},
 		},
-		{"instanceTypes anchor gone", "generic.go", "\tconcreteTypes := lowering.instanceTypes(declaration, target, resolved)",
+		{
+			"instanceTypes anchor gone",
+			"generic.go",
+			"\tconcreteTypes := lowering.instanceTypes(declaration, target, resolved)",
 			"\tconcreteTypes := lowering.instanceTypes(declaration, target, resolvedSignature)",
 			[]string{
 				`generic.go "\tconcreteTypes := lowering.instanceTypes(declaration, target, resolved)" (make_overlay.py line 145-147): found 0, want 1`,
-			}},
+			},
+		},
 		{"lowering struct gone", "lower.go", "\ntype lowering struct {", "\ntype lowered struct {",
 			[]string{
 				`lower.go "type lowering struct {" (make_overlay.py line 22): found 0, want at least 1`,

@@ -21,7 +21,15 @@ func waitid(pid, options int) error {
 	for {
 		// Unsafe: info is a local array that outlives the call, sized to siginfo_t's 128 bytes, the most the kernel
 		// writes, and its pointer turns into a uintptr within the call expression itself, which keeps it valid.
-		_, _, errno := syscall.Syscall6(syscall.SYS_WAITID, waitidPid, uintptr(pid), uintptr(unsafe.Pointer(&info)), uintptr(options), 0, 0)
+		_, _, errno := syscall.Syscall6(
+			syscall.SYS_WAITID,
+			waitidPid,
+			uintptr(pid),
+			uintptr(unsafe.Pointer(&info)),
+			uintptr(options),
+			0,
+			0,
+		)
 		if errno != syscall.EINTR {
 			if errno != 0 {
 				return errno

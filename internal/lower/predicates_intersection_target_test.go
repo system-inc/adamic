@@ -171,7 +171,12 @@ func TestCheckedPredicateIntersectionTargetStorageParts(test *testing.T) {
 	for _, probe := range []struct{ name, source, stop string }{
 		{
 			"callable part",
-			intersectionExpression + "type T = Expr & ((x: number) => number);\n" + guard + showPosition + value + "show(e);\n",
+			intersectionExpression +
+				"type T = Expr & ((x: number) => number);\n" +
+				guard +
+				showPosition +
+				value +
+				"show(e);\n",
 			"checked predicate overload target T",
 		},
 		{

@@ -161,7 +161,10 @@ func (generator *generator) pop() {
 }
 
 func (generator *generator) declare(name string, valueType Type, writable bool) {
-	generator.scope.variables = append(generator.scope.variables, variable{name: name, valueType: valueType, writable: writable})
+	generator.scope.variables = append(
+		generator.scope.variables,
+		variable{name: name, valueType: valueType, writable: writable},
+	)
 }
 
 // visible is every variable in scope of a type, innermost last.

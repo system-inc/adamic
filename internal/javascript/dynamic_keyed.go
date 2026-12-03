@@ -28,14 +28,20 @@ func dynamicKeyedRuntime(program *ir.Program) string {
 	for _, list := range []struct {
 		name  string
 		names []string
-	}{{"adamicDynamicKeyedPrototypeNames", ir.DynamicKeyedPrototypeNames}, {"adamicDynamicKeyedArrayPrototypeNames", ir.DynamicKeyedArrayPrototypeNames.Names()}, {"adamicDynamicKeyedErrorNames", ir.DynamicKeyedErrorNames}} {
+	}{
+		{"adamicDynamicKeyedPrototypeNames", ir.DynamicKeyedPrototypeNames},
+		{"adamicDynamicKeyedArrayPrototypeNames", ir.DynamicKeyedArrayPrototypeNames.Names()},
+		{"adamicDynamicKeyedErrorNames", ir.DynamicKeyedErrorNames},
+	} {
 		quoted := []string{}
 		for _, name := range list.names {
 			quoted = append(quoted, quote(name))
 		}
 		builder.WriteString("const " + list.name + " = new Set([" + strings.Join(quoted, ", ") + "]);\n")
 	}
-	builder.WriteString("const adamicDynamicStop = (stop, key) => panic(`${adamicDynamicKeyedStops[stop]} (reading '${key}')`);\n")
+	builder.WriteString(
+		"const adamicDynamicStop = (stop, key) => panic(`${adamicDynamicKeyedStops[stop]} (reading '${key}')`);\n",
+	)
 	// %RegExpStringIteratorPrototype%, held once: a matchAll iterator on this backend is Node's own.
 	builder.WriteString("const adamicRegExpStringIteratorPrototype = Object.getPrototypeOf(''.matchAll(/(?:)/g));\n")
 	// Stats.prototype, held once, for an fs.Stats is Node's own on this backend too. Reading fs.Stats'
@@ -82,12 +88,16 @@ func dynamicKeyedRuntime(program *ir.Program) string {
 	builder.WriteString("\t\tif (adamicDynamicKeyedArrayPrototypeNames.has(key) || adamicDynamicKeyedPrototypeNames.has(key)) return value[key];\n")
 	builder.WriteString("\t\treturn undefined;\n")
 	builder.WriteString("\t}\n")
-	builder.WriteString("\tif (value instanceof Map || value instanceof Set) return adamicDynamicStop('Collection', key);\n")
+	builder.WriteString(
+		"\tif (value instanceof Map || value instanceof Set) return adamicDynamicStop('Collection', key);\n",
+	)
 	builder.WriteString("\tif (ArrayBuffer.isView(value)) return adamicDynamicStop('TypedArray', key);\n")
 	if classes {
 		builder.WriteString("\tconst id = adamicClassIdentities.get(value);\n")
 		// A class's static side is a function on this backend, a class object natively.
-		builder.WriteString("\tif (id !== undefined && adamicClasses[id - 1].static) return adamicDynamicStop('StaticClass', key);\n")
+		builder.WriteString(
+			"\tif (id !== undefined && adamicClasses[id - 1].static) return adamicDynamicStop('StaticClass', key);\n",
+		)
 	}
 	// A program's function is an AdamicClosure, which was answered above, so a function here is Node's
 	// own, one this helper handed out (an array's map, a matchAll iterator's next, Object.prototype's
@@ -96,15 +106,21 @@ func dynamicKeyedRuntime(program *ir.Program) string {
 	// any other key stops in the Function form, as the closure does natively, never as a runtime value.
 	// A program class's static side is a function on this backend too, so its own stop comes first.
 	builder.WriteString("\tif (typeof value === 'function') return key === 'length' || key === 'name' ? value[key] : adamicDynamicStop('Function', key);\n")
-	builder.WriteString("\tif (typeof value !== 'object' || value instanceof Promise) return adamicDynamicStop('RuntimeValue', key);\n")
+	builder.WriteString(
+		"\tif (typeof value !== 'object' || value instanceof Promise) return adamicDynamicStop('RuntimeValue', key);\n",
+	)
 	builder.WriteString("\tif (key.startsWith('#')) return adamicDynamicStop('Private', key);\n")
 	builder.WriteString("\tif (key === '__proto__') return adamicDynamicStop('Proto', key);\n")
 	builder.WriteString("\tconst error = value instanceof Error;\n")
-	builder.WriteString("\tif (error && adamicDynamicKeyedErrorNames.has(key)) return adamicDynamicStop('ErrorProperty', key);\n")
+	builder.WriteString(
+		"\tif (error && adamicDynamicKeyedErrorNames.has(key)) return adamicDynamicStop('ErrorProperty', key);\n",
+	)
 	// A matchAll iterator answers as Node's does (#zhrjf2t), Node's own member or undefined, before the
 	// host test, as native's keyed_regexp_string_iterator does: native knows it by its shape
 	// (adamic_regex_iterator_is), this backend by its prototype.
-	builder.WriteString("\tif (Object.getPrototypeOf(value) === adamicRegExpStringIteratorPrototype) return value[key];\n")
+	builder.WriteString(
+		"\tif (Object.getPrototypeOf(value) === adamicRegExpStringIteratorPrototype) return value[key];\n",
+	)
 	// So does a Stats (#zhrjf2t), Node's own here, every field of which native's keyed_stats answers
 	// too (#6xfkdwj). Only a wasm32-wasi build stops on some (ir.DynamicKeyedStatsFieldNames), and this
 	// backend is never one.
@@ -124,11 +140,15 @@ func dynamicKeyedRuntime(program *ir.Program) string {
 		builder.WriteString("\tif (id !== undefined) {\n")
 		builder.WriteString("\t\tconst accessor = adamicDynamicAccessor(value, key);\n")
 		builder.WriteString("\t\tif (accessor !== undefined) {\n")
-		builder.WriteString("\t\t\tif (adamicClasses[id - 1].literal) return adamicDynamicStop('ObjectLiteralGetter', key);\n")
+		builder.WriteString(
+			"\t\t\tif (adamicClasses[id - 1].literal) return adamicDynamicStop('ObjectLiteralGetter', key);\n",
+		)
 		builder.WriteString("\t\t\tif (accessor.get === undefined) return undefined;\n")
 		builder.WriteString("\t\t\treturn adamicGetAccessor(value, key);\n")
 		builder.WriteString("\t\t}\n")
-		builder.WriteString("\t\tif (adamicDynamicMethodNames[id - 1].includes(key)) return adamicDynamicStop('Method', key);\n")
+		builder.WriteString(
+			"\t\tif (adamicDynamicMethodNames[id - 1].includes(key)) return adamicDynamicStop('Method', key);\n",
+		)
 		// An object literal is a plain object here, whose constructor is Object, as native's is.
 		builder.WriteString("\t\tif (!adamicClasses[id - 1].literal && key === 'constructor') return adamicDynamicStop('ClassConstructor', key);\n")
 		builder.WriteString("\t}\n")
@@ -174,11 +194,19 @@ func dynamicHostRuntime(program *ir.Program) string {
 	var builder strings.Builder
 	builder.WriteString("const adamicHostValue = value => typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Map || value instanceof Set) && !ArrayBuffer.isView(value) && !(value instanceof AdamicClosure) && !(value instanceof Promise) && !(value instanceof Error) && Object.getPrototypeOf(value) !== Object.prototype" + instance + ";\n")
 	builder.WriteString("const adamicHostStop = key => panic(`" + message + " (reading '${key}')`);\n")
-	builder.WriteString("const adamicDynamicHas = (value, key) => adamicHostValue(value) ? adamicHostStop(key) : key in value;\n")
-	builder.WriteString("const adamicDynamicRead = (value, key) => adamicHostValue(value) ? adamicHostStop(key) : value[key];\n")
-	builder.WriteString("const adamicHostKeys = value => adamicHostValue(value) ? panic(" + quote(ir.DynamicKeysStop) + ") : Object.keys(value);\n")
+	builder.WriteString(
+		"const adamicDynamicHas = (value, key) => adamicHostValue(value) ? adamicHostStop(key) : key in value;\n",
+	)
+	builder.WriteString(
+		"const adamicDynamicRead = (value, key) => adamicHostValue(value) ? adamicHostStop(key) : value[key];\n",
+	)
+	builder.WriteString("const adamicHostKeys = value => adamicHostValue(value) ? panic(" +
+		quote(ir.DynamicKeysStop) +
+		") : Object.keys(value);\n")
 	builder.WriteString("const adamicHostHasOwn = (value, key) => adamicHostValue(value) ? adamicHostStop(key) : value.hasOwnProperty(key);\n")
-	builder.WriteString("const adamicHostCheck = (value, key) => adamicHostValue(value) ? adamicHostStop(key) : true;\n")
+	builder.WriteString(
+		"const adamicHostCheck = (value, key) => adamicHostValue(value) ? adamicHostStop(key) : true;\n",
+	)
 	// A SpreadWith literal's source passes only when it's stored as a plain object or a program class's instance,
 	// as native's adamic_object_spread_with decides (a positive test, Adamic on #k7g6f9h), and undefined or null,
 	// which a spread copies nothing of. Anything else, an array or a tuple, a typed array, a Map, a Set, a

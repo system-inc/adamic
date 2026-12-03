@@ -291,7 +291,10 @@ func (cache *cache) get(incoming request) response {
 				}
 				if atomicFileError := atomicFile(cache.blobPath(hash), rb); atomicFileError == nil {
 					// The answer stands without the local reference; the next get reads the store again.
-					if referenceError := atomicFile(cache.referencePath(ns, action), []byte(hash)); referenceError != nil {
+					if referenceError := atomicFile(
+						cache.referencePath(ns, action),
+						[]byte(hash),
+					); referenceError != nil {
 						cache.log("local ref: %v", referenceError)
 					}
 				}
@@ -359,7 +362,10 @@ func (cache *cache) put(incoming request, body []byte) response {
 	out.DiskPath = cache.blobPath(hash)
 	if atomicFileError := atomicFile(cache.blobPath(rh), rb); atomicFileError != nil {
 		cache.log("local record: %v", atomicFileError)
-	} else if atomicFileError = atomicFile(cache.referencePath(cache.namespace, action), []byte(rh)); atomicFileError != nil {
+	} else if atomicFileError = atomicFile(
+		cache.referencePath(cache.namespace, action),
+		[]byte(rh),
+	); atomicFileError != nil {
 		cache.log("local ref: %v", atomicFileError)
 	}
 	if cache.store != "" && cache.token != "" && cache.upload("/blobs/"+hash, body) && cache.upload("/blobs/"+rh, rb) {

@@ -1,4 +1,4 @@
-import type { JSDoc, JSDocTag } from "./types.js";
+import type { JSDoc, JSDocTag } from './types.js';
 
 const cache = new Map<JSDoc[], readonly JSDocTag[]>();
 

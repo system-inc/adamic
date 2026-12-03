@@ -27,7 +27,9 @@ function report(context: RuleContext, run: readonly CommentRange[], maximum: num
     }
     replacement += `${indent} */`;
     const edits: SuggestionEdit[] = [];
-    if(safe) { edits.push(new SuggestionEdit(first.start, last.end, replacement)); }
+    if(safe) {
+        edits.push(new SuggestionEdit(first.start, last.end, replacement));
+    }
     context.reportRange(
         first.start,
         last.end,
@@ -98,9 +100,13 @@ export function noLongLineComment(context: RuleContext, ranges: readonly Comment
 
 export class Rule {
     readonly context: RuleContext;
-    constructor(context: RuleContext) { this.context = context; }
+    constructor(context: RuleContext) {
+        this.context = context;
+    }
     visit(node: ParseNode, index: number): void {
         noLongLineComment(this.context, commentRanges(this.context, node, index));
     }
 }
-export function create(context: RuleContext): Rule { return new Rule(context); }
+export function create(context: RuleContext): Rule {
+    return new Rule(context);
+}

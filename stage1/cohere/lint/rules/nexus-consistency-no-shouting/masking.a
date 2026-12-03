@@ -1,7 +1,20 @@
 import { utf8Length } from 'adamic';
-import { fencedBlock, inlineBackticks, doubleQuoted, singleQuotedToken,
-    singleQuotedCapitalPhrase, jsDocGutter, blockCommentGutter,
-    exampleTag, anyJsDocTag, promptLine, commandWordLine, lowercaseWord, dotBetweenLetters, uppercaseToken } from './patterns.a';
+import {
+    fencedBlock,
+    inlineBackticks,
+    doubleQuoted,
+    singleQuotedToken,
+    singleQuotedCapitalPhrase,
+    jsDocGutter,
+    blockCommentGutter,
+    exampleTag,
+    anyJsDocTag,
+    promptLine,
+    commandWordLine,
+    lowercaseWord,
+    dotBetweenLetters,
+    uppercaseToken,
+} from './patterns.a';
 
 // MatchString has no persistent cursor in Go. Reset JS global literals for each predicate.
 export function accepts(pattern: RegExp, text: string): boolean {
@@ -31,8 +44,11 @@ function blank(text: string, pattern: RegExp, keepNewlines: boolean): string {
 }
 
 function asciiLetterOrDigit(character: string): boolean {
-    return (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
-        (character >= '0' && character <= '9');
+    return (
+        (character >= 'a' && character <= 'z') ||
+        (character >= 'A' && character <= 'Z') ||
+        (character >= '0' && character <= '9')
+    );
 }
 
 function capitalPhrases(text: string): string {
@@ -47,8 +63,10 @@ function capitalPhrases(text: string): string {
         const value = match[0] ?? '';
         const start = match.index;
         const end = start + value.length;
-        if((start > 0 && asciiLetterOrDigit(text[start - 1] ?? '')) ||
-            (end < text.length && asciiLetterOrDigit(text[end] ?? ''))) {
+        if(
+            (start > 0 && asciiLetterOrDigit(text[start - 1] ?? '')) ||
+            (end < text.length && asciiLetterOrDigit(text[end] ?? ''))
+        ) {
             continue;
         }
         result += text.slice(cursor, start) + ' '.repeat(utf8Length(value));
@@ -128,8 +146,13 @@ function indentation(line: string): number {
 
 // Reads: shouting.isCommandShaped.
 function isCommandShaped(word: string): boolean {
-    if('-<["\'`+/~.'.includes(word.slice(0, 1)) || word.includes('/') || word.includes('=') ||
-        accepts(dotBetweenLetters, word) || word.endsWith(':')) {
+    if(
+        '-<["\'`+/~.'.includes(word.slice(0, 1)) ||
+        word.includes('/') ||
+        word.includes('=') ||
+        accepts(dotBetweenLetters, word) ||
+        word.endsWith(':')
+    ) {
         return true;
     }
     uppercaseToken.lastIndex = 0;
@@ -150,7 +173,9 @@ function commandWordReadsAsProse(previousLine: string, line: string, afterWord: 
     if(previous === '' || '.:!?;'.includes(previous.slice(-1)) || indentation(line) > indentation(previousLine)) {
         return false;
     }
-    const words = afterWord.split(/[\t-\r \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/u).filter(word => word !== '');
+    const words = afterWord
+        .split(/[\t-\r \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/u)
+        .filter((word) => word !== '');
     for(let index = 0; index < 3; index++) {
         const word = words[index];
         if(word === undefined || isCommandShaped(word)) {
@@ -173,7 +198,11 @@ function commandLines(text: string): string {
         commandWordLine.lastIndex = 0;
         const starter = commandWordLine.exec(content);
         if(starter !== null) {
-            isCommand = !commandWordReadsAsProse(lines[index - 1] ?? '', line, content.slice((starter[0] ?? '').length));
+            isCommand = !commandWordReadsAsProse(
+                lines[index - 1] ?? '',
+                line,
+                content.slice((starter[0] ?? '').length),
+            );
         }
         if(isCommand) {
             lines[index] = ' '.repeat(utf8Length(line));

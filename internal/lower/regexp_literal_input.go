@@ -9,12 +9,19 @@ func regexLiteralTestInput(node *ast.Node) (string, bool) {
 		return "", false
 	}
 	property := node.Parent
-	if property == nil || property.Kind != ast.KindPropertyAccessExpression || property.Name().Text() != "test" ||
-		property.AsPropertyAccessExpression().Expression != node || property.AsPropertyAccessExpression().QuestionDotToken != nil {
+	if property == nil ||
+		property.Kind != ast.KindPropertyAccessExpression ||
+		property.Name().Text() != "test" ||
+		property.AsPropertyAccessExpression().Expression != node ||
+		property.AsPropertyAccessExpression().QuestionDotToken != nil {
 		return "", false
 	}
 	call := property.Parent
-	if call == nil || call.Kind != ast.KindCallExpression || call.AsCallExpression().Expression != property || call.AsCallExpression().QuestionDotToken != nil || len(call.AsCallExpression().Arguments.Nodes) != 1 {
+	if call == nil ||
+		call.Kind != ast.KindCallExpression ||
+		call.AsCallExpression().Expression != property ||
+		call.AsCallExpression().QuestionDotToken != nil ||
+		len(call.AsCallExpression().Arguments.Nodes) != 1 {
 		return "", false
 	}
 	input := ast.SkipParentheses(call.AsCallExpression().Arguments.Nodes[0])

@@ -62,7 +62,7 @@ write leans on the :318 amendment for an index equal to `length`:
 
 ```ts
 const key = makeKey(value);
-while (result.length <= key) result.push(undefined);
+while(result.length <= key) result.push(undefined);
 result[key] = makeValue(value);
 ```
 

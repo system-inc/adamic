@@ -59,10 +59,22 @@ func trace(
 		return nil
 	}
 	if source.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		return trace(typeChecker, typeChecker.GetBaseConstraintOfType(source), target, path+"/source-constraint", visited)
+		return trace(
+			typeChecker,
+			typeChecker.GetBaseConstraintOfType(source),
+			target,
+			path+"/source-constraint",
+			visited,
+		)
 	}
 	if target.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		return trace(typeChecker, source, typeChecker.GetBaseConstraintOfType(target), path+"/target-constraint", visited)
+		return trace(
+			typeChecker,
+			source,
+			typeChecker.GetBaseConstraintOfType(target),
+			path+"/target-constraint",
+			visited,
+		)
 	}
 	if source.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 ||
 		target.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 {
@@ -186,7 +198,12 @@ func valueTrace(typeChecker *checker.Checker, node *ast.Node, target *checker.Ty
 	if operand.Kind == ast.KindConditionalExpression {
 		expression := operand.AsConditionalExpression()
 		for index, branch := range []*ast.Node{expression.WhenTrue, expression.WhenFalse} {
-			if finding := valueTrace(typeChecker, branch, target, fmt.Sprintf("%s/branch[%d]", path, index)); finding != nil {
+			if finding := valueTrace(
+				typeChecker,
+				branch,
+				target,
+				fmt.Sprintf("%s/branch[%d]", path, index),
+			); finding != nil {
 				return finding
 			}
 		}

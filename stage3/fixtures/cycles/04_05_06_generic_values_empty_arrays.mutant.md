@@ -9,11 +9,12 @@ Result with the mutant: exit 1, red on exactly 04_directory_callback/main.a, 05_
     fixtures_test.go:474: gap changed: update status.json and check the native output; got {Outcome:NotYet What:stage3/fixtures/cycles/04_directory_callback/main.a:9:71: stage 0 can't lower a generic function as a value yet Stdout:}; recorded {Outcome:Compiles What: Stdout:}
     fixtures_test.go:474: gap changed: update status.json and check the native output; got {Outcome:NotYet What:stage3/fixtures/cycles/05_safe_load_read/core.a:4:36: stage 0 can't lower an array of never yet Stdout:}; recorded {Outcome:Compiles What: Stdout:}
     fixtures_test.go:474: gap changed: update status.json and check the native output; got {Outcome:NotYet What:stage3/fixtures/cycles/06_import_order_mutant/core.a:4:36: stage 0 can't lower an array of never yet Stdout:}; recorded {Outcome:Compiles What: Stdout:}
+
 --- FAIL: TestFixturesCycles (1.26s)
-    --- FAIL: TestFixturesCycles/cycles (0.00s)
-        --- FAIL: TestFixturesCycles/cycles/04_directory_callback/main.a (0.20s)
-            --- FAIL: TestFixturesCycles/cycles/04_directory_callback/main.a/stage0 (0.00s)
-        --- FAIL: TestFixturesCycles/cycles/05_safe_load_read/main.a (0.25s)
-            --- FAIL: TestFixturesCycles/cycles/05_safe_load_read/main.a/stage0 (0.00s)
-        --- FAIL: TestFixturesCycles/cycles/06_import_order_mutant/main.a (0.33s)
-            --- FAIL: TestFixturesCycles/cycles/06_import_order_mutant/main.a/stage0 (0.00s)
+--- FAIL: TestFixturesCycles/cycles (0.00s)
+--- FAIL: TestFixturesCycles/cycles/04_directory_callback/main.a (0.20s)
+--- FAIL: TestFixturesCycles/cycles/04_directory_callback/main.a/stage0 (0.00s)
+--- FAIL: TestFixturesCycles/cycles/05_safe_load_read/main.a (0.25s)
+--- FAIL: TestFixturesCycles/cycles/05_safe_load_read/main.a/stage0 (0.00s)
+--- FAIL: TestFixturesCycles/cycles/06_import_order_mutant/main.a (0.33s)
+--- FAIL: TestFixturesCycles/cycles/06_import_order_mutant/main.a/stage0 (0.00s)

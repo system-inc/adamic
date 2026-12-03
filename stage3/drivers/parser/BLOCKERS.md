@@ -14,17 +14,17 @@ ErrorConstructor (second use 114:19). No parser C, clang measurements, binary,
 native dump or native corpus comparison. Attempts take 0.6205s unsplit and
 0.7696s split before clang. Repeat also fails before clang, not a warm build.
 
-| Earlier blocker | Measured result on this scratch |
-|---|---|
-| core.ts:11:52 enum initialization | Still refuses at exactly 11:52 after replacing Debug.fail with a throwing body in a discovery copy. Both enum minimal programs still refuse. |
-| Namespace this/returned method | Declaration probe now compiles and matches Node; byte mutant caught. |
-| Class inside namespace | Declaration probe now compiles and matches Node; byte mutant caught. |
-| Function merged with namespace | Declaration probe now compiles and matches Node; byte mutant caught. |
-| Predicate overload and callback result | Still pass natively with matching output and byte mutants. |
-| Predicate callback parameter | Still refuses at native-predicate-callback-parameter.a:2:90. |
-| arguments.length and function-value forwarding | Both still pass with Node output and byte mutants; forwarding prints 1. |
-| Non-null checked read | Regressed versus prior scratch: now refuses ! at native-nonnull.a:5:16. |
-| Runtime namespace initialization and mutable export | Still refuse in their separate focused probes; three declaration successes do not clear these. |
+| Earlier blocker                                     | Measured result on this scratch                                                                                                              |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| core.ts:11:52 enum initialization                   | Still refuses at exactly 11:52 after replacing Debug.fail with a throwing body in a discovery copy. Both enum minimal programs still refuse. |
+| Namespace this/returned method                      | Declaration probe now compiles and matches Node; byte mutant caught.                                                                         |
+| Class inside namespace                              | Declaration probe now compiles and matches Node; byte mutant caught.                                                                         |
+| Function merged with namespace                      | Declaration probe now compiles and matches Node; byte mutant caught.                                                                         |
+| Predicate overload and callback result              | Still pass natively with matching output and byte mutants.                                                                                   |
+| Predicate callback parameter                        | Still refuses at native-predicate-callback-parameter.a:2:90.                                                                                 |
+| arguments.length and function-value forwarding      | Both still pass with Node output and byte mutants; forwarding prints 1.                                                                      |
+| Non-null checked read                               | Regressed versus prior scratch: now refuses ! at native-nonnull.a:5:16.                                                                      |
+| Runtime namespace initialization and mutable export | Still refuse in their separate focused probes; three declaration successes do not clear these.                                               |
 
 Eight of 21 focused probes match Node stdout, stderr and exit, and all eight
 one-byte output mutants are caught. Three newly green namespace probes only
@@ -83,18 +83,18 @@ also duplicated a helper. These artifacts are excluded, and discovery stops here
 rather than claiming fifteen source failures. Exact diagnostics, failed attempts,
 placeholder patches and merge paths: [front33 evidence](evidence/front33/README.md).
 
-| Order | Original slice location | Exact diagnostic | Minimal program |
-|---|---|---|---|
-| 1 | src/compiler/debug.ts:113:19 | error TS2339: Property 'captureStackTrace' does not exist on type 'ErrorConstructor'. | [native-error-capture-stack.a](native-error-capture-stack.a) |
-| 2 | src/compiler/core.ts:11:52 | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-enum-map.a](native-enum-map.a) |
-| 3 | src/compiler/debug.ts:333:29 | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-enum-map.a](native-enum-map.a) |
-| 4 | src/compiler/performanceCore.ts:37:37 | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-call-before-enum.a](native-call-before-enum.a) |
-| 5 | src/compiler/performance.ts:15:18 | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-call-before-enum.a](native-call-before-enum.a) |
-| 6 | src/compiler/performance.ts:16:15 | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-enum-map.a](native-enum-map.a) |
-| 7 | src/compiler/performance.ts:17:16 | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-enum-map.a](native-enum-map.a) |
-| 8 | src/compiler/performance.ts:18:19 | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-enum-map.a](native-enum-map.a) |
-| 9 | src/compiler/core.ts:11:52 | stage 0 can't lower a call before all runtime namespaces are initialized; put namespaces before executable module code yet | [native-map-before-namespace.a](native-map-before-namespace.a) |
-| 10 | src/compiler/debug.ts:333:29 | stage 0 can't lower a call before all runtime namespaces are initialized; put namespaces before executable module code yet | [native-map-before-namespace.a](native-map-before-namespace.a) |
+| Order | Original slice location               | Exact diagnostic                                                                                                                       | Minimal program                                                |
+| ----- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 1     | src/compiler/debug.ts:113:19          | error TS2339: Property 'captureStackTrace' does not exist on type 'ErrorConstructor'.                                                  | [native-error-capture-stack.a](native-error-capture-stack.a)   |
+| 2     | src/compiler/core.ts:11:52            | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-enum-map.a](native-enum-map.a)                         |
+| 3     | src/compiler/debug.ts:333:29          | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-enum-map.a](native-enum-map.a)                         |
+| 4     | src/compiler/performanceCore.ts:37:37 | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-call-before-enum.a](native-call-before-enum.a)         |
+| 5     | src/compiler/performance.ts:15:18     | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-call-before-enum.a](native-call-before-enum.a)         |
+| 6     | src/compiler/performance.ts:16:15     | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-enum-map.a](native-enum-map.a)                         |
+| 7     | src/compiler/performance.ts:17:16     | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-enum-map.a](native-enum-map.a)                         |
+| 8     | src/compiler/performance.ts:18:19     | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-enum-map.a](native-enum-map.a)                         |
+| 9     | src/compiler/core.ts:11:52            | stage 0 can't lower a call before all runtime namespaces are initialized; put namespaces before executable module code yet             | [native-map-before-namespace.a](native-map-before-namespace.a) |
+| 10    | src/compiler/debug.ts:333:29          | stage 0 can't lower a call before all runtime namespaces are initialized; put namespaces before executable module code yet             | [native-map-before-namespace.a](native-map-before-namespace.a) |
 
 Earlier units below are historical evidence, not this scratch’s green claims.
 
@@ -141,23 +141,23 @@ has the same first stop. Rows 2–15 are found behind uncommitted throwing disco
 placeholders. Exact edits (including overload predicate widening to boolean),
 messages, stdout and stderr are retained; these are not source adaptations.
 
-| Order | Slice file:line:column | Exact diagnostic | Minimal program | Known feature branch (not admitted by this scratch) |
-|---|---|---|---|---|
-| 1 | src/compiler/core.ts:11:52 | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-enum-map.a](native-enum-map.a) | codex/enum-init-reach 2152fc3b (historical covering probe; not merged here) |
-| 2 | src/compiler/debug.ts:333:29 | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-enum-map.a](native-enum-map.a) | codex/enum-init-reach 2152fc3b (historical covering probe; not merged here) |
-| 3 | src/compiler/performanceCore.ts:37:37 | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-call-before-enum.a](native-call-before-enum.a) | codex/enum-init-reach 2152fc3b (historical covering probe; not merged here) |
-| 4 | src/compiler/performance.ts:15:18 | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-call-before-enum.a](native-call-before-enum.a) | codex/enum-init-reach 2152fc3b (historical covering probe; not merged here) |
-| 5 | src/compiler/performance.ts:16:15 | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-enum-map.a](native-enum-map.a) | codex/enum-init-reach 2152fc3b (historical covering probe; not merged here) |
-| 6 | src/compiler/performance.ts:17:16 | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-enum-map.a](native-enum-map.a) | codex/enum-init-reach 2152fc3b (historical covering probe; not merged here) |
-| 7 | src/compiler/performance.ts:18:19 | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet | [native-enum-map.a](native-enum-map.a) | codex/enum-init-reach 2152fc3b (historical covering probe; not merged here) |
-| 8 | src/compiler/corePublic.ts:9:5 | Adamic 0.1 refuses an index signature; use a Map, which keeps keys in the order they were added | [native-maplike-index.a](native-maplike-index.a) | codex/records-lowering (historical branch coverage; not merged here) |
-| 9 | src/compiler/core.ts:28:37 | Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case | [native-nonnull.a](native-nonnull.a) | codex/non-null-check (historical branch coverage; not merged here) |
-| 10 | src/compiler/core.ts:42:30 | Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case | [native-nonnull.a](native-nonnull.a) | codex/non-null-check (historical branch coverage; not merged here) |
-| 11 | src/compiler/core.ts:54:101 | Adamic 0.1 refuses a type predicate whose return is not proven (there is no body proving this parameter); inline the check where you use it, or return a discriminant comparison on the unmodified parameter (adamic/no-type-predicate) | [native-predicate-overload.a](native-predicate-overload.a) | codex/proven-predicates (historical branch coverage; not merged here) |
-| 12 | src/compiler/core.ts:76:113 | Adamic 0.1 refuses a type predicate whose return is not proven (there is no body proving this parameter); inline the check where you use it, or return a discriminant comparison on the unmodified parameter (adamic/no-type-predicate) | [native-predicate-overload.a](native-predicate-overload.a) | codex/proven-predicates (historical branch coverage; not merged here) |
-| 13 | src/compiler/core.ts:99:23 | Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case | [native-nonnull.a](native-nonnull.a) | codex/non-null-check (historical branch coverage; not merged here) |
-| 14 | src/compiler/core.ts:110:34 | Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case | [native-nonnull.a](native-nonnull.a) | codex/non-null-check (historical branch coverage; not merged here) |
-| 15 | src/compiler/core.ts:124:65 | Adamic 0.1 refuses a type predicate whose return is not proven (there is no body proving this parameter); inline the check where you use it, or return a discriminant comparison on the unmodified parameter (adamic/no-type-predicate) | [native-predicate-overload.a](native-predicate-overload.a) | codex/proven-predicates (historical branch coverage; not merged here) |
+| Order | Slice file:line:column                | Exact diagnostic                                                                                                                                                                                                                        | Minimal program                                            | Known feature branch (not admitted by this scratch)                         |
+| ----- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------- |
+| 1     | src/compiler/core.ts:11:52            | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet                                                                                                  | [native-enum-map.a](native-enum-map.a)                     | codex/enum-init-reach 2152fc3b (historical covering probe; not merged here) |
+| 2     | src/compiler/debug.ts:333:29          | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet                                                                                                  | [native-enum-map.a](native-enum-map.a)                     | codex/enum-init-reach 2152fc3b (historical covering probe; not merged here) |
+| 3     | src/compiler/performanceCore.ts:37:37 | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet                                                                                                  | [native-call-before-enum.a](native-call-before-enum.a)     | codex/enum-init-reach 2152fc3b (historical covering probe; not merged here) |
+| 4     | src/compiler/performance.ts:15:18     | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet                                                                                                  | [native-call-before-enum.a](native-call-before-enum.a)     | codex/enum-init-reach 2152fc3b (historical covering probe; not merged here) |
+| 5     | src/compiler/performance.ts:16:15     | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet                                                                                                  | [native-enum-map.a](native-enum-map.a)                     | codex/enum-init-reach 2152fc3b (historical covering probe; not merged here) |
+| 6     | src/compiler/performance.ts:17:16     | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet                                                                                                  | [native-enum-map.a](native-enum-map.a)                     | codex/enum-init-reach 2152fc3b (historical covering probe; not merged here) |
+| 7     | src/compiler/performance.ts:18:19     | stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet                                                                                                  | [native-enum-map.a](native-enum-map.a)                     | codex/enum-init-reach 2152fc3b (historical covering probe; not merged here) |
+| 8     | src/compiler/corePublic.ts:9:5        | Adamic 0.1 refuses an index signature; use a Map, which keeps keys in the order they were added                                                                                                                                         | [native-maplike-index.a](native-maplike-index.a)           | codex/records-lowering (historical branch coverage; not merged here)        |
+| 9     | src/compiler/core.ts:28:37            | Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case                                                                                                           | [native-nonnull.a](native-nonnull.a)                       | codex/non-null-check (historical branch coverage; not merged here)          |
+| 10    | src/compiler/core.ts:42:30            | Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case                                                                                                           | [native-nonnull.a](native-nonnull.a)                       | codex/non-null-check (historical branch coverage; not merged here)          |
+| 11    | src/compiler/core.ts:54:101           | Adamic 0.1 refuses a type predicate whose return is not proven (there is no body proving this parameter); inline the check where you use it, or return a discriminant comparison on the unmodified parameter (adamic/no-type-predicate) | [native-predicate-overload.a](native-predicate-overload.a) | codex/proven-predicates (historical branch coverage; not merged here)       |
+| 12    | src/compiler/core.ts:76:113           | Adamic 0.1 refuses a type predicate whose return is not proven (there is no body proving this parameter); inline the check where you use it, or return a discriminant comparison on the unmodified parameter (adamic/no-type-predicate) | [native-predicate-overload.a](native-predicate-overload.a) | codex/proven-predicates (historical branch coverage; not merged here)       |
+| 13    | src/compiler/core.ts:99:23            | Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case                                                                                                           | [native-nonnull.a](native-nonnull.a)                       | codex/non-null-check (historical branch coverage; not merged here)          |
+| 14    | src/compiler/core.ts:110:34           | Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case                                                                                                           | [native-nonnull.a](native-nonnull.a)                       | codex/non-null-check (historical branch coverage; not merged here)          |
+| 15    | src/compiler/core.ts:124:65           | Adamic 0.1 refuses a type predicate whose return is not proven (there is no body proving this parameter); inline the check where you use it, or return a discriminant comparison on the unmodified parameter (adamic/no-type-predicate) | [native-predicate-overload.a](native-predicate-overload.a) | codex/proven-predicates (historical branch coverage; not merged here)       |
 
 The twelve focused probes all execute on Node and all refuse natively on this
 scratch (0/12). No byte-output native mutant can run for these refused builds.
@@ -198,23 +198,23 @@ are mapped back from edited callback types; the raw observed columns and exact
 messages are retained in ordered-stops.json. Return-predicate stops were reached
 only after widening the preceding overload callback contracts.
 
-| Order | Original slice location | Minimal program | Covered on a branch |
-|---|---|---|---|
-| 1 | src/compiler/debug.ts:113:19 | [native-error-capture-stack.a](native-error-capture-stack.a) | Error checker fact missing on observed main; no covering clean merge verified |
-| 2 | src/compiler/core.ts:11:52 | [native-enum-map.a](native-enum-map.a) | codex/enum-init-reach 2152fc3b, previously reported green; absent from main |
-| 3 | src/compiler/debug.ts:333:29 | [native-enum-map.a](native-enum-map.a) | codex/enum-init-reach 2152fc3b, previously reported green; absent from main |
-| 4 | src/compiler/performanceCore.ts:37:37 | [native-call-before-enum.a](native-call-before-enum.a) | codex/enum-init-reach 2152fc3b, previously reported green; absent from main |
-| 5 | src/compiler/performance.ts:15:18 | [native-call-before-enum.a](native-call-before-enum.a) | codex/enum-init-reach 2152fc3b, previously reported green; absent from main |
-| 6 | src/compiler/performance.ts:16:15 | [native-call-before-enum.a](native-call-before-enum.a) | codex/enum-init-reach 2152fc3b, previously reported green; absent from main |
-| 7 | src/compiler/performance.ts:17:16 | [native-call-before-enum.a](native-call-before-enum.a) | codex/enum-init-reach 2152fc3b, previously reported green; absent from main |
-| 8 | src/compiler/performance.ts:18:19 | [native-call-before-enum.a](native-call-before-enum.a) | codex/enum-init-reach 2152fc3b, previously reported green; absent from main |
-| 9 | src/compiler/corePublic.ts:9:5 | [native-maplike-index.a](native-maplike-index.a) | codex/records-lowering 456c981b, absent from main |
-| 10 | src/compiler/core.ts:28:37 | [native-nonnull.a](native-nonnull.a) | codex/non-null-check a02613ef, absent from main |
-| 11 | src/compiler/core.ts:42:30 | [native-nonnull.a](native-nonnull.a) | codex/non-null-check a02613ef, absent from main |
-| 12 | src/compiler/core.ts:54:101 | [native-predicate-overload.a](native-predicate-overload.a) | codex/notyet-predicates c191f97b, attempted merge conflicted and aborted |
-| 13 | src/compiler/core.ts:54:116 | [native-some-predicate-overload.a](native-some-predicate-overload.a) | R-T80 (#7v4rjr7): the .a witness is a permanent refusal (its overload doesn't prove both directions), and the .ts site in core.ts is a checked predicate |
-| 14 | src/compiler/core.ts:56:128 | [native-some-predicate-overload.a](native-some-predicate-overload.a) | R-T80 (#7v4rjr7): the .a witness is a permanent refusal (its overload doesn't prove both directions), and the .ts site in core.ts is a checked predicate |
-| 15 | src/compiler/core.ts:76:113 | [native-predicate-overload.a](native-predicate-overload.a) | codex/notyet-predicates c191f97b, attempted merge conflicted and aborted |
+| Order | Original slice location               | Minimal program                                                      | Covered on a branch                                                                                                                                      |
+| ----- | ------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | src/compiler/debug.ts:113:19          | [native-error-capture-stack.a](native-error-capture-stack.a)         | Error checker fact missing on observed main; no covering clean merge verified                                                                            |
+| 2     | src/compiler/core.ts:11:52            | [native-enum-map.a](native-enum-map.a)                               | codex/enum-init-reach 2152fc3b, previously reported green; absent from main                                                                              |
+| 3     | src/compiler/debug.ts:333:29          | [native-enum-map.a](native-enum-map.a)                               | codex/enum-init-reach 2152fc3b, previously reported green; absent from main                                                                              |
+| 4     | src/compiler/performanceCore.ts:37:37 | [native-call-before-enum.a](native-call-before-enum.a)               | codex/enum-init-reach 2152fc3b, previously reported green; absent from main                                                                              |
+| 5     | src/compiler/performance.ts:15:18     | [native-call-before-enum.a](native-call-before-enum.a)               | codex/enum-init-reach 2152fc3b, previously reported green; absent from main                                                                              |
+| 6     | src/compiler/performance.ts:16:15     | [native-call-before-enum.a](native-call-before-enum.a)               | codex/enum-init-reach 2152fc3b, previously reported green; absent from main                                                                              |
+| 7     | src/compiler/performance.ts:17:16     | [native-call-before-enum.a](native-call-before-enum.a)               | codex/enum-init-reach 2152fc3b, previously reported green; absent from main                                                                              |
+| 8     | src/compiler/performance.ts:18:19     | [native-call-before-enum.a](native-call-before-enum.a)               | codex/enum-init-reach 2152fc3b, previously reported green; absent from main                                                                              |
+| 9     | src/compiler/corePublic.ts:9:5        | [native-maplike-index.a](native-maplike-index.a)                     | codex/records-lowering 456c981b, absent from main                                                                                                        |
+| 10    | src/compiler/core.ts:28:37            | [native-nonnull.a](native-nonnull.a)                                 | codex/non-null-check a02613ef, absent from main                                                                                                          |
+| 11    | src/compiler/core.ts:42:30            | [native-nonnull.a](native-nonnull.a)                                 | codex/non-null-check a02613ef, absent from main                                                                                                          |
+| 12    | src/compiler/core.ts:54:101           | [native-predicate-overload.a](native-predicate-overload.a)           | codex/notyet-predicates c191f97b, attempted merge conflicted and aborted                                                                                 |
+| 13    | src/compiler/core.ts:54:116           | [native-some-predicate-overload.a](native-some-predicate-overload.a) | R-T80 (#7v4rjr7): the .a witness is a permanent refusal (its overload doesn't prove both directions), and the .ts site in core.ts is a checked predicate |
+| 14    | src/compiler/core.ts:56:128           | [native-some-predicate-overload.a](native-some-predicate-overload.a) | R-T80 (#7v4rjr7): the .a witness is a permanent refusal (its overload doesn't prove both directions), and the .ts site in core.ts is a checked predicate |
+| 15    | src/compiler/core.ts:76:113           | [native-predicate-overload.a](native-predicate-overload.a)           | codex/notyet-predicates c191f97b, attempted merge conflicted and aborted                                                                                 |
 
 The discovery helpers replace function bodies with throw, preserve inferred
 variable types and explicitly preserve tryGetPerformance's return type. The
@@ -305,23 +305,23 @@ Node dependencies are installed; the clean merge lacks their loader. Unsplit
 0.4154s, split 0.4679s, repeat 0.4716s are build-attempt wall times, not clang
 times. No C, binary, native comparison, performance or native-output mutant.
 
-| Order | Slice location | Stop | Minimal program |
-|---|---|---|---|
-| 1 | parser-proof-main.a:3:21 | Node filesystem binding | [native-node-fs-import.a](native-node-fs-import.a) |
-| 2 | src/compiler/core.ts:883:25 | NodeJS namespace | [native-nodejs-process-type.a](native-nodejs-process-type.a) |
-| 3 | src/compiler/performanceCore.ts:37:37 | require / perf_hooks | [native-require-perf-hooks.a](native-require-perf-hooks.a) |
-| 4 | src/compiler/tracing.ts:24:27 | fs type import | [native-fs-type-import.a](native-fs-type-import.a) |
-| 5 | src/compiler/tracing.ts:47:22 | require / process | [native-require-fs.a](native-require-fs.a) |
-| 6 | src/compiler/core.ts:195:37 | sameMap array return cast | [native-same-map-return-cast.a](native-same-map-return-cast.a) |
-| 7 | src/compiler/core.ts:421:34 | toSorted readonly empty conditional | [native-sorted-empty-conditional.a](native-sorted-empty-conditional.a) |
-| 8 | src/compiler/core.ts:525:17 | arguments.length | [native-arguments-length.a](native-arguments-length.a) |
-| 9 | src/compiler/core.ts:594:5 | isArray predicate | [native-array-is-array-predicate.a](native-array-is-array-predicate.a) |
-| 10 | src/compiler/core.ts:616:97 | predicate callback parameter | [native-predicate-callback-parameter.a](native-predicate-callback-parameter.a) |
-| 11 | src/compiler/debug.ts:429:5 | namespace this receiver | [native-namespace-object-receiver.a](native-namespace-object-receiver.a) |
-| 12 | src/compiler/debug.ts:526:5 | namespace this receiver | [native-namespace-object-receiver.a](native-namespace-object-receiver.a) |
-| 13 | src/compiler/debug.ts:739:5 | class inside namespace | [native-namespace-class.a](native-namespace-class.a) |
-| 14 | src/compiler/debug.ts:50:5 | function merged with namespace | [native-callable-namespace.a](native-callable-namespace.a) |
-| 15 | src/compiler/debug.ts:80:31 | key-array cast | [native-key-array-cast.a](native-key-array-cast.a) |
+| Order | Slice location                        | Stop                                | Minimal program                                                                |
+| ----- | ------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------ |
+| 1     | parser-proof-main.a:3:21              | Node filesystem binding             | [native-node-fs-import.a](native-node-fs-import.a)                             |
+| 2     | src/compiler/core.ts:883:25           | NodeJS namespace                    | [native-nodejs-process-type.a](native-nodejs-process-type.a)                   |
+| 3     | src/compiler/performanceCore.ts:37:37 | require / perf_hooks                | [native-require-perf-hooks.a](native-require-perf-hooks.a)                     |
+| 4     | src/compiler/tracing.ts:24:27         | fs type import                      | [native-fs-type-import.a](native-fs-type-import.a)                             |
+| 5     | src/compiler/tracing.ts:47:22         | require / process                   | [native-require-fs.a](native-require-fs.a)                                     |
+| 6     | src/compiler/core.ts:195:37           | sameMap array return cast           | [native-same-map-return-cast.a](native-same-map-return-cast.a)                 |
+| 7     | src/compiler/core.ts:421:34           | toSorted readonly empty conditional | [native-sorted-empty-conditional.a](native-sorted-empty-conditional.a)         |
+| 8     | src/compiler/core.ts:525:17           | arguments.length                    | [native-arguments-length.a](native-arguments-length.a)                         |
+| 9     | src/compiler/core.ts:594:5            | isArray predicate                   | [native-array-is-array-predicate.a](native-array-is-array-predicate.a)         |
+| 10    | src/compiler/core.ts:616:97           | predicate callback parameter        | [native-predicate-callback-parameter.a](native-predicate-callback-parameter.a) |
+| 11    | src/compiler/debug.ts:429:5           | namespace this receiver             | [native-namespace-object-receiver.a](native-namespace-object-receiver.a)       |
+| 12    | src/compiler/debug.ts:526:5           | namespace this receiver             | [native-namespace-object-receiver.a](native-namespace-object-receiver.a)       |
+| 13    | src/compiler/debug.ts:739:5           | class inside namespace              | [native-namespace-class.a](native-namespace-class.a)                           |
+| 14    | src/compiler/debug.ts:50:5            | function merged with namespace      | [native-callable-namespace.a](native-callable-namespace.a)                     |
+| 15    | src/compiler/debug.ts:80:31           | key-array cast                      | [native-key-array-cast.a](native-key-array-cast.a)                             |
 
 [Ordered evidence](evidence/front30/ordered-stops.json) retains exact messages,
 coordinates and placeholder edits. All rows after 1 are found behind stubs;
@@ -476,19 +476,19 @@ throw stub. Its arguments.length read is therefore removed in that copy only;
 it was not reached on the untouched slice. No arguments-length probe was run.
 Then these stops were observed in order, ten behind the first real stop:
 
-| Order | Slice site | Observation | Minimal program |
-| --- | --- | --- | --- |
-| 1 | core.ts:11:52 | Map construction before pending enum | native-enum-map.a |
-| 2 | debug.ts:333:29 | enumMemberCache Map construction before pending enum | native-enum-map.a |
-| 3 | performanceCore.ts:37:37 | require call before pending enum | native-call-before-enum.a |
-| 4 | performance.ts:15:18 | timestamp callable value before pending enum | native-call-before-enum.a |
-| 5 | performance.ts:16:15 | marks Map construction before pending enum | native-enum-map.a |
-| 6 | performance.ts:17:16 | counts Map construction before pending enum | native-enum-map.a |
-| 7 | performance.ts:18:19 | durations Map construction before pending enum | native-enum-map.a |
-| 8 | core.ts:230:22 | never seen as mutable generic U in flatMap fallback | native-generic-empty-array.a |
-| 9 | core.ts:594:5 | isArray(unknown) predicate return is not trusted | native-array-is-array-predicate.a |
-| 10 | core.ts:889:14 | process.nextTick truthiness read refused as unbound method | native-process-next-tick-read.a |
-| 11 | debug.ts:26:1 | namespace refused | native-debug-namespace.a |
+| Order | Slice site               | Observation                                                | Minimal program                   |
+| ----- | ------------------------ | ---------------------------------------------------------- | --------------------------------- |
+| 1     | core.ts:11:52            | Map construction before pending enum                       | native-enum-map.a                 |
+| 2     | debug.ts:333:29          | enumMemberCache Map construction before pending enum       | native-enum-map.a                 |
+| 3     | performanceCore.ts:37:37 | require call before pending enum                           | native-call-before-enum.a         |
+| 4     | performance.ts:15:18     | timestamp callable value before pending enum               | native-call-before-enum.a         |
+| 5     | performance.ts:16:15     | marks Map construction before pending enum                 | native-enum-map.a                 |
+| 6     | performance.ts:17:16     | counts Map construction before pending enum                | native-enum-map.a                 |
+| 7     | performance.ts:18:19     | durations Map construction before pending enum             | native-enum-map.a                 |
+| 8     | core.ts:230:22           | never seen as mutable generic U in flatMap fallback        | native-generic-empty-array.a      |
+| 9     | core.ts:594:5            | isArray(unknown) predicate return is not trusted           | native-array-is-array-predicate.a |
+| 10    | core.ts:889:14           | process.nextTick truthiness read refused as unbound method | native-process-next-tick-read.a   |
+| 11    | debug.ts:26:1            | namespace refused                                          | native-debug-namespace.a          |
 
 Rows after 1 are found behind cumulative stubs, plus the upfront reduceLeft stub;
 this is discovery order, not the eventual unchanged compiler order. Initializers
@@ -658,19 +658,19 @@ Ordered discovery (locations are in the mirrored slice). Only row 1 is observed
 on the validated slice. Every later row is found behind cumulative scratch-only
 stubs and has no native or Node identity claim:
 
-| Row | Slice site | Exact refusal reason or NotYet detail | Minimal program |
-| --- | --- | --- | --- |
-| 1 | core.ts:525:17, reduceLeft | refuses arguments | native-arguments-length.a |
-| 2 | core.ts:594:5, isArray(value: any) | type predicate return expression is not a trusted check on value | native-array-is-array-any.a |
-| 3 | core.ts:616:97, cast callback parameter | type predicate: there is no body proving this parameter | native-predicate-callback-parameter.a |
-| 4 | debug.ts:429:5, attachFlowNodeDebugInfoWorker | this in a namespace function; qualified and detached calls have different receivers | native-namespace-object-receiver.a |
-| 5 | debug.ts:526:5, enableDebugInfo | same namespace receiver refusal | native-namespace-object-receiver.a |
-| 6 | debug.ts:739:5, DebugTypeMapper | class inside a namespace; constructor registration/initialization not proven | native-namespace-class.a |
-| 7 | debug.ts:50:5, namespace log | namespace merged with a function; callable properties/identity/receivers not represented | native-callable-namespace.a |
-| 8 | debug.ts:80:42, getOwnKeys(assertionCache) | Partial<Record<AssertionKeys, ...>> seen as MapLike; fixed objects and records have different storage | native-partial-record-view.a |
-| 9 | debug.ts:102:56, Debug[name] as AnyFunction | invariant-mutable: wider function view can write void where boolean is read | native-function-any-view.a |
-| 10 | debug.ts:111:9, fail | refuses debugger | native-debugger-statement.a |
-| 11 | debug.ts:161:131, assertIsDefined | predicate normal return has not narrowed value to NonNullable<T> | native-generic-assert-non-nullable.a |
+| Row | Slice site                                    | Exact refusal reason or NotYet detail                                                                 | Minimal program                       |
+| --- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| 1   | core.ts:525:17, reduceLeft                    | refuses arguments                                                                                     | native-arguments-length.a             |
+| 2   | core.ts:594:5, isArray(value: any)            | type predicate return expression is not a trusted check on value                                      | native-array-is-array-any.a           |
+| 3   | core.ts:616:97, cast callback parameter       | type predicate: there is no body proving this parameter                                               | native-predicate-callback-parameter.a |
+| 4   | debug.ts:429:5, attachFlowNodeDebugInfoWorker | this in a namespace function; qualified and detached calls have different receivers                   | native-namespace-object-receiver.a    |
+| 5   | debug.ts:526:5, enableDebugInfo               | same namespace receiver refusal                                                                       | native-namespace-object-receiver.a    |
+| 6   | debug.ts:739:5, DebugTypeMapper               | class inside a namespace; constructor registration/initialization not proven                          | native-namespace-class.a              |
+| 7   | debug.ts:50:5, namespace log                  | namespace merged with a function; callable properties/identity/receivers not represented              | native-callable-namespace.a           |
+| 8   | debug.ts:80:42, getOwnKeys(assertionCache)    | Partial<Record<AssertionKeys, ...>> seen as MapLike; fixed objects and records have different storage | native-partial-record-view.a          |
+| 9   | debug.ts:102:56, Debug[name] as AnyFunction   | invariant-mutable: wider function view can write void where boolean is read                           | native-function-any-view.a            |
+| 10  | debug.ts:111:9, fail                          | refuses debugger                                                                                      | native-debugger-statement.a           |
+| 11  | debug.ts:161:131, assertIsDefined             | predicate normal return has not narrowed value to NonNullable<T>                                      | native-generic-assert-non-nullable.a  |
 
 The nine new reductions each run on Node with exit 0 and empty stderr, and each
 reproduces its diagnostic family with C emission exit 1. Rows 4/5 share a
@@ -1097,15 +1097,15 @@ cumulative stubs in a separate copied tree. Function bodies were replaced by
 throwing bodies; the unbound method initializer became a typed uninitialized
 slot. These are discovery stubs, not adaptations, and were never run as proofs.
 
-| Order | Slice location | Stop | Minimal witness |
-| --- | --- | --- | --- |
-| 1 | core.ts:204:12 | sameMap final nullable readonly array cast refused | native-same-map-return-cast.a |
-| 2 | core.ts:421:34 | toSorted conditional emptyArray: never viewed as writable T | native-sorted-empty-conditional.a |
-| 3 | core.ts:525:17 | reduceLeft arguments.length refused (original row 6) | native-arguments-length.a |
-| 4 | core.ts:542:24 | Object.prototype.hasOwnProperty method read refused (original row 7) | native-has-own-property.a |
-| 5 | core.ts:594:5 | Array.isArray predicate return not trusted (original row 8) | native-array-is-array-predicate.a |
-| 6 | core.ts:889:14 | process.nextTick truthiness method read refused | native-process-next-tick-read.a |
-| 7 | debug.ts:26:1 | Debug namespace refused (original row 11) | native-debug-namespace.a |
+| Order | Slice location | Stop                                                                 | Minimal witness                   |
+| ----- | -------------- | -------------------------------------------------------------------- | --------------------------------- |
+| 1     | core.ts:204:12 | sameMap final nullable readonly array cast refused                   | native-same-map-return-cast.a     |
+| 2     | core.ts:421:34 | toSorted conditional emptyArray: never viewed as writable T          | native-sorted-empty-conditional.a |
+| 3     | core.ts:525:17 | reduceLeft arguments.length refused (original row 6)                 | native-arguments-length.a         |
+| 4     | core.ts:542:24 | Object.prototype.hasOwnProperty method read refused (original row 7) | native-has-own-property.a         |
+| 5     | core.ts:594:5  | Array.isArray predicate return not trusted (original row 8)          | native-array-is-array-predicate.a |
+| 6     | core.ts:889:14 | process.nextTick truthiness method read refused                      | native-process-next-tick-read.a   |
+| 7     | debug.ts:26:1  | Debug namespace refused (original row 11)                            | native-debug-namespace.a          |
 
 Row 2's new minimal reproduces adamic/invariant-mutable and Node prints
 `0\n1\n`. Row 6's new minimal activates the pinned Node loader with an otherwise
@@ -1524,7 +1524,7 @@ JSDoc unverified, error recovery unverified. Native green requires the extended
 
 10,406 pinned single-file compiler/conformance cases are identical on full-tree
 and slice Node runs, for every per-case SHA256: 1,323,111 nodes, 1,996 parse
- diagnostic rows and 34 JSDoc diagnostic rows. Cases by group: parser 800/245 rows,
+diagnostic rows and 34 JSDoc diagnostic rows. Cases by group: parser 800/245 rows,
 JSX 175/95, salsa 108/0, remaining 9,323/1,656. The manifest cases-reference.json
 records input paths/source hashes, full-tree and slice hashes, counts, and all
 excluded multi-file cases. No dumps committed. Sources verified against pin
@@ -1690,10 +1690,10 @@ or other declaration was rewritten. Only those two source files differ.
 This deliberately changes evaluation order and is a diagnostic stub, not an
 accepted semantics-preserving repair.
 
-| Measurement | Result |
-| --- | --- |
-| Full slice, **found behind a stub** | debug.ts:333:29: stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet |
-| Minimal probe, **found behind a stub**, moving emptyMap after Pending | /tmp/parser-enum-map-after.a:4:52: stage 0 can't lower a Map whose keys aren't strings, numbers, booleans, objects, arrays, maps or functions yet |
+| Measurement                                                           | Result                                                                                                                                                  |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full slice, **found behind a stub**                                   | debug.ts:333:29: stage 0 can't lower an indirect call or class construction before enum initialization; declare enums before executable module code yet |
+| Minimal probe, **found behind a stub**, moving emptyMap after Pending | /tmp/parser-enum-map-after.a:4:52: stage 0 can't lower a Map whose keys aren't strings, numbers, booleans, objects, arrays, maps or functions yet       |
 
 The exact statement is `const enumMemberCache = new Map<Record<string, string | number>, SortedReadonlyArray<[number, string]>>();`.
 
@@ -1728,7 +1728,7 @@ contains zero files; the second split attempt is not a warm-cache measurement.
 Attempt wall times 0.767176 / 0.770804 / 0.846200 seconds are not clang timings.
 nproc=5; split jobs=5. No source workaround or compiler check suppression.
 
-Type-only MapLike<T> *is admitted on this merge's record integration*: the
+Type-only MapLike<T> _is admitted on this merge's record integration_: the
 minimal native-type-only-map-like.a builds, native and Node print type-only,
 exit 0, empty stderr; cmp 0. One-byte change to that actual native output gives
 cmp 1. This is not a parser-output mutant and not a claim about all runtime
@@ -1852,9 +1852,9 @@ not. Getter/push-getter counterexamples remain real for arbitrary public inputs.
 
 ## Ordered measured lowering list
 
-| Order | Checker | Outcome | Exact location and message |
-| --- | --- | --- | --- |
-| 1 | Zero diagnostics, load.Load accepts | Refused | src/compiler/core.ts:1:1: an import cycle |
+| Order | Checker                             | Outcome | Exact location and message                |
+| ----- | ----------------------------------- | ------- | ----------------------------------------- |
+| 1     | Zero diagnostics, load.Load accepts | Refused | src/compiler/core.ts:1:1: an import cycle |
 
 The unchanged real probe invokes lower.Lower only after load.Load succeeds.
 Evidence: range-checker-lowering.json. No fake checker bypass or manual cycle
@@ -1984,12 +1984,12 @@ temporary-oracle-summary.json.
 This list supersedes the earlier ownership restriction for core.ts only:
 the user now permits that shared file if the scanner oracle remains identical.
 
-| Number | Directory | Exact proposed edit | Removal condition |
-| --- | --- | --- | --- |
-| 60 | 60-temporary-factory-local-symbol | At createBaseDeclaration's localSymbol assignment only, view node as { localSymbol: Declaration["localSymbol"] | undefined }, explicitly admitting absence; retain the assignment and return verbatim. | Factory construction establishes the generic subtype's fields. |
-| 61 | 61-temporary-factory-type-expression | At createJSDocTypeLikeTagWorker's typeExpression assignment only, use a structural write view with JSDocTypeExpression or undefined; retain the assignment and return verbatim. | Factory construction establishes the generic subtype's fields. |
-| 62 | 62-temporary-tracing-write | At writeSync(typesFd, JSON.stringify(descriptor)) only, give writeSync a type-only call view admitting string or undefined. Undefined still reaches Node and throws as before. | Node binding admission models this call's throwing behavior. |
-| 63 | 63-temporary-tracing-legend | At writeFileSync(legendPath, JSON.stringify(legend)) only, give writeFileSync the equivalent type-only data view. Preserve path and data evaluation order. | Node binding admission models this call's throwing behavior. |
+| Number | Directory                            | Exact proposed edit                                                                                                                                                             | Removal condition                                                                     |
+| ------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| 60     | 60-temporary-factory-local-symbol    | At createBaseDeclaration's localSymbol assignment only, view node as { localSymbol: Declaration["localSymbol"]                                                                  | undefined }, explicitly admitting absence; retain the assignment and return verbatim. | Factory construction establishes the generic subtype's fields. |
+| 61     | 61-temporary-factory-type-expression | At createJSDocTypeLikeTagWorker's typeExpression assignment only, use a structural write view with JSDocTypeExpression or undefined; retain the assignment and return verbatim. | Factory construction establishes the generic subtype's fields.                        |
+| 62     | 62-temporary-tracing-write           | At writeSync(typesFd, JSON.stringify(descriptor)) only, give writeSync a type-only call view admitting string or undefined. Undefined still reaches Node and throws as before.  | Node binding admission models this call's throwing behavior.                          |
+| 63     | 63-temporary-tracing-legend          | At writeFileSync(legendPath, JSON.stringify(legend)) only, give writeFileSync the equivalent type-only data view. Preserve path and data evaluation order.                      | Node binding admission models this call's throwing behavior.                          |
 
 The two tracing errors concern serialized data, not paths (columns 35 and
 38 point at JSON.stringify). These views leave runtime Node validation in
@@ -2044,14 +2044,14 @@ The actual unmodified stage0 CLI build exits 1 with **143 diagnostics**, all
 in reached-code slice files; no native binary is produced. The parser-entry
 probe reports the exact same diagnostics. In first-code-occurrence order:
 
-| Code | Count | Intended work |
-| --- | ---: | --- |
-| TS1294 | 85 | enums and namespaces feature branches |
-| TS2345 | 1 | generic indexed read in scanner-shared core.ts |
-| TS7030 | 26 | fallthrough-and-implicit-returns feature |
-| TS7029 | 23 | fallthrough-and-implicit-returns feature |
-| TS2412 | 2 | generic field writes in factory/nodeFactory.ts |
-| TS2591 | 6 | official Node declarations and remaining host types |
+| Code   | Count | Intended work                                       |
+| ------ | ----: | --------------------------------------------------- |
+| TS1294 |    85 | enums and namespaces feature branches               |
+| TS2345 |     1 | generic indexed read in scanner-shared core.ts      |
+| TS7030 |    26 | fallthrough-and-implicit-returns feature            |
+| TS7029 |    23 | fallthrough-and-implicit-returns feature            |
+| TS2412 |     2 | generic field writes in factory/nodeFactory.ts      |
+| TS2591 |     6 | official Node declarations and remaining host types |
 
 The table groups codes; evidence/fixed-slice-baseline-ordered-checker.json
 preserves every diagnostic and message chain in the exact returned order.
@@ -2088,13 +2088,13 @@ import type {} from 'node:fs'; this selects that feature's official declarations
 It changes no gathered statement, option or runtime import: Node still emits
 the exact full oracle dump. With this control, the gate has **five** findings:
 
-| Returned order | Slice location | Exact code and leading message | Ownership |
-| --- | --- | --- | --- |
-| 1 | core.ts:379:21 | TS2345: Argument of type T or undefined is not assignable to parameter of type T | Scanner-shared; outside parser temporary territory |
-| 2 | factory/nodeFactory.ts:5037:9 | TS2412: JSDocTypeExpression or undefined is not assignable to T["typeExpression"] | Parser-exclusive |
-| 3 | factory/nodeFactory.ts:757:9 | TS2412: undefined is not assignable to T["localSymbol"] | Parser-exclusive |
-| 4 | tracing.ts:321:35 | TS2769: No overload matches this call; string or undefined passed where string is required | Parser-exclusive |
-| 5 | tracing.ts:340:38 | TS2345: string or undefined is not assignable to string or ArrayBufferView | Parser-exclusive |
+| Returned order | Slice location                | Exact code and leading message                                                             | Ownership                                          |
+| -------------- | ----------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| 1              | core.ts:379:21                | TS2345: Argument of type T or undefined is not assignable to parameter of type T           | Scanner-shared; outside parser temporary territory |
+| 2              | factory/nodeFactory.ts:5037:9 | TS2412: JSDocTypeExpression or undefined is not assignable to T["typeExpression"]          | Parser-exclusive                                   |
+| 3              | factory/nodeFactory.ts:757:9  | TS2412: undefined is not assignable to T["localSymbol"]                                    | Parser-exclusive                                   |
+| 4              | tracing.ts:321:35             | TS2769: No overload matches this call; string or undefined passed where string is required | Parser-exclusive                                   |
+| 5              | tracing.ts:340:38             | TS2345: string or undefined is not assignable to string or ArrayBufferView                 | Parser-exclusive                                   |
 
 Those table messages are summaries; exact text and full chains are in
 evidence/fixed-slice-features-host-ordered-checker.json. The nine-finding
@@ -2183,32 +2183,32 @@ sort of complete formatted diagnostics, not source execution order.
 The following code groups are listed in first returned occurrence order;
 this table does not replace or reorder the individual diagnostic artifact.
 
-| Code | Count | First slice location | Candidate closing work |
-| --- | ---: | --- | --- |
-| TS7030 | 252 | src/compiler/binder.ts:1672:18 | codex/fallthrough-and-implicit-returns; not merged into this measured compiler |
-| TS1294 | 180 | src/compiler/binder.ts:171:19 | codex/flag-enums and codex/namespaces-tsc; feature compilers not measured here |
-| TS7029 | 83 | src/compiler/binder.ts:2148:13 | codex/fallthrough-and-implicit-returns; not merged into this measured compiler |
-| TS2345 | 88 | src/compiler/builder.ts:1171:69 | No closing feature demonstrated in this raw-slice probe |
-| TS2488 | 6 | src/compiler/builder.ts:1183:65 | No closing feature demonstrated in this raw-slice probe |
-| TS2375 | 14 | src/compiler/builder.ts:2198:9 | exact-optional declarations; no demonstrated closure |
-| TS2769 | 6 | src/compiler/builder.ts:2302:13 | No closing feature demonstrated in this raw-slice probe |
-| TS18048 | 49 | src/compiler/checker.ts:10914:30 | optional/indexed-read contracts; no demonstrated closure |
-| TS2322 | 30 | src/compiler/checker.ts:14025:9 | No closing feature demonstrated in this raw-slice probe |
-| TS2412 | 23 | src/compiler/checker.ts:16770:21 | exact-optional write contracts; no demonstrated closure |
-| TS2722 | 1 | src/compiler/checker.ts:19475:32 | No closing feature demonstrated in this raw-slice probe |
-| TS2379 | 10 | src/compiler/checker.ts:20314:98 | exact-optional arguments; no demonstrated closure |
-| TS2556 | 1 | src/compiler/checker.ts:21378:29 | No closing feature demonstrated in this raw-slice probe |
-| TS2532 | 15 | src/compiler/checker.ts:49033:121 | indexed-read adaptations; remaining sites need individual proof |
-| TS2420 | 1 | src/compiler/checker.ts:53209:7 | No closing feature demonstrated in this raw-slice probe |
-| TS18046 | 6 | src/compiler/commandLineParser.ts:2193:91 | No closing feature demonstrated in this raw-slice probe |
-| TS2740 | 1 | src/compiler/core.ts:1631:11 | No closing feature demonstrated in this raw-slice probe |
-| TS2591 | 50 | src/compiler/performanceCore.ts:36:37 | codex/host-node-types-land; not measured here |
-| TS2304 | 6 | src/compiler/sys.ts:1415:121 | No closing feature demonstrated in this raw-slice probe |
-| TS2307 | 1 | src/compiler/sys.ts:1514:69 | host declarations/resolution; no demonstrated closure |
-| TS7006 | 1 | src/compiler/sys.ts:1613:54 | No closing feature demonstrated in this raw-slice probe |
-| TS7031 | 1 | src/compiler/sys.ts:1613:61 | No closing feature demonstrated in this raw-slice probe |
-| TS2538 | 2 | src/compiler/transformers/classFields.ts:2043:45 | No closing feature demonstrated in this raw-slice probe |
-| TS2339 | 3 | src/compiler/transformers/generators.ts:1798:50 | No closing feature demonstrated in this raw-slice probe |
+| Code    | Count | First slice location                             | Candidate closing work                                                         |
+| ------- | ----: | ------------------------------------------------ | ------------------------------------------------------------------------------ |
+| TS7030  |   252 | src/compiler/binder.ts:1672:18                   | codex/fallthrough-and-implicit-returns; not merged into this measured compiler |
+| TS1294  |   180 | src/compiler/binder.ts:171:19                    | codex/flag-enums and codex/namespaces-tsc; feature compilers not measured here |
+| TS7029  |    83 | src/compiler/binder.ts:2148:13                   | codex/fallthrough-and-implicit-returns; not merged into this measured compiler |
+| TS2345  |    88 | src/compiler/builder.ts:1171:69                  | No closing feature demonstrated in this raw-slice probe                        |
+| TS2488  |     6 | src/compiler/builder.ts:1183:65                  | No closing feature demonstrated in this raw-slice probe                        |
+| TS2375  |    14 | src/compiler/builder.ts:2198:9                   | exact-optional declarations; no demonstrated closure                           |
+| TS2769  |     6 | src/compiler/builder.ts:2302:13                  | No closing feature demonstrated in this raw-slice probe                        |
+| TS18048 |    49 | src/compiler/checker.ts:10914:30                 | optional/indexed-read contracts; no demonstrated closure                       |
+| TS2322  |    30 | src/compiler/checker.ts:14025:9                  | No closing feature demonstrated in this raw-slice probe                        |
+| TS2412  |    23 | src/compiler/checker.ts:16770:21                 | exact-optional write contracts; no demonstrated closure                        |
+| TS2722  |     1 | src/compiler/checker.ts:19475:32                 | No closing feature demonstrated in this raw-slice probe                        |
+| TS2379  |    10 | src/compiler/checker.ts:20314:98                 | exact-optional arguments; no demonstrated closure                              |
+| TS2556  |     1 | src/compiler/checker.ts:21378:29                 | No closing feature demonstrated in this raw-slice probe                        |
+| TS2532  |    15 | src/compiler/checker.ts:49033:121                | indexed-read adaptations; remaining sites need individual proof                |
+| TS2420  |     1 | src/compiler/checker.ts:53209:7                  | No closing feature demonstrated in this raw-slice probe                        |
+| TS18046 |     6 | src/compiler/commandLineParser.ts:2193:91        | No closing feature demonstrated in this raw-slice probe                        |
+| TS2740  |     1 | src/compiler/core.ts:1631:11                     | No closing feature demonstrated in this raw-slice probe                        |
+| TS2591  |    50 | src/compiler/performanceCore.ts:36:37            | codex/host-node-types-land; not measured here                                  |
+| TS2304  |     6 | src/compiler/sys.ts:1415:121                     | No closing feature demonstrated in this raw-slice probe                        |
+| TS2307  |     1 | src/compiler/sys.ts:1514:69                      | host declarations/resolution; no demonstrated closure                          |
+| TS7006  |     1 | src/compiler/sys.ts:1613:54                      | No closing feature demonstrated in this raw-slice probe                        |
+| TS7031  |     1 | src/compiler/sys.ts:1613:61                      | No closing feature demonstrated in this raw-slice probe                        |
+| TS2538  |     2 | src/compiler/transformers/classFields.ts:2043:45 | No closing feature demonstrated in this raw-slice probe                        |
+| TS2339  |     3 | src/compiler/transformers/generators.ts:1798:50  | No closing feature demonstrated in this raw-slice probe                        |
 
 NoImplicitReturns and NoFallthroughCasesInSwitch remain true: 252 TS7030
 and 83 TS7029 findings count as blockers. The feature branch is a candidate
@@ -2296,7 +2296,7 @@ The earlier stopped integration report is retained below as historical evidence.
 Base main remains ef3d907ecdc4c771b016f7d9c52372def057a340 (confirmed against
 origin on this continuation). Feature SHAs are in each integration JSON and
 in the historical input table below. Adaptation source is exactly
- a3ef0dc93d5b2a6cf58f74669c763dc83a1aad0e, adaptation 10 only, followed by normal
+a3ef0dc93d5b2a6cf58f74669c763dc83a1aad0e, adaptation 10 only, followed by normal
 upstream diagnostic regeneration. Upstream source pin remains
 050880ce59e30b356b686bd3144efe24f875ebc8. The Node dump includes 81 files.
 
@@ -2306,7 +2306,7 @@ All compiler options remain those of each merged feature compiler, including
 noUncheckedIndexedAccess, exactOptionalPropertyTypes, noImplicitReturns and
 noFallthroughCasesInSwitch. No upstream-tsconfig relaxation is used. The sound
 regex library adapter remains in force. Each overlay source is saved in
- evidence/*-load.go.txt. Go VCS stamping is disabled because the scratch
+evidence/*-load.go.txt. Go VCS stamping is disabled because the scratch
 worktrees reuse the pinned cohere checkout through a symlink. Absolute module
 replacement paths reference the same pinned source; they change no semantics.
 
@@ -2363,14 +2363,14 @@ list will be pushed before any such adaptation.
 Each entry is an actual load and a successful probe executable. All six final
 compilers build. Each stops at Checker, so no corpus entry reaches Lower.
 
-| Profile | Closure diagnostics | Removed from main | Added | parser.ts diagnostics |
-| --- | ---: | ---: | ---: | ---: |
-| main | 2673 | 0 | 0 | 68 |
-| taste | 2673 | 0 | 0 | 68 |
-| flags | 2493 | 180 | 0 | 58 |
-| namespaces | 2493 | 180 | 0 | 58 |
-| nested | 2673 | 0 | 0 | 68 |
-| combined | 2493 | 180 | 0 | 58 |
+| Profile    | Closure diagnostics | Removed from main | Added | parser.ts diagnostics |
+| ---------- | ------------------: | ----------------: | ----: | --------------------: |
+| main       |                2673 |                 0 |     0 |                    68 |
+| taste      |                2673 |                 0 |     0 |                    68 |
+| flags      |                2493 |               180 |     0 |                    58 |
+| namespaces |                2493 |               180 |     0 |                    58 |
+| nested     |                2673 |                 0 |     0 |                    68 |
+| combined   |                2493 |               180 |     0 |                    58 |
 
 Flags and namespaces each remove the same 180 TS1294 diagnostics by enabling
 non-erasable syntax in their loader options. This gate movement covers enums,
@@ -2397,7 +2397,7 @@ away or credited as byte agreement.
 ## Exact current ordered gate list
 
 The complete diagnostic chains, in the loader's returned order, are in
- evidence/<profile>-ordered-diagnostics.json.gz. Their uncompressed SHA-256s
+evidence/<profile>-ordered-diagnostics.json.gz. Their uncompressed SHA-256s
 are in feature-summary.json. This order is the actual checker report order,
 including its textual-location sorting; it is not an inferred order of future
 lowering refusals. The combined inventory has 58 diagnostics in parser.ts itself.
@@ -2405,33 +2405,33 @@ The full parser.ts lists are also uncompressed in evidence/*-parser-file.json.
 
 The supplementary 13-file value inventory has 1,528 remaining diagnostics
 (1,562 on main); all exact strings and their order are in
- evidence/*-value-exclusive-diagnostics.json.gz. Unreachable declarations in
+evidence/*-value-exclusive-diagnostics.json.gz. Unreachable declarations in
 those files are still checked by today's loader; the count is not restricted
 to only reachable statement spans.
 
 Combined checker-code counts, in first-reported occurrence order:
 
-| Code | Diagnostics |
-| --- | ---: |
-| TS2412 | 617 |
-| TS7029 | 83 |
-| TS2322 | 105 |
-| TS2532 | 225 |
-| TS18048 | 359 |
-| TS7030 | 252 |
-| TS2345 | 688 |
-| TS2375 | 77 |
-| TS2379 | 31 |
-| TS2769 | 6 |
-| TS2722 | 2 |
-| TS2556 | 2 |
-| TS2488 | 1 |
-| TS2339 | 28 |
-| TS2420 | 1 |
-| TS18046 | 6 |
-| TS2538 | 7 |
-| TS2366 | 1 |
-| TS2684 | 2 |
+| Code    | Diagnostics |
+| ------- | ----------: |
+| TS2412  |         617 |
+| TS7029  |          83 |
+| TS2322  |         105 |
+| TS2532  |         225 |
+| TS18048 |         359 |
+| TS7030  |         252 |
+| TS2345  |         688 |
+| TS2375  |          77 |
+| TS2379  |          31 |
+| TS2769  |           6 |
+| TS2722  |           2 |
+| TS2556  |           2 |
+| TS2488  |           1 |
+| TS2339  |          28 |
+| TS2420  |           1 |
+| TS18046 |           6 |
+| TS2538  |           7 |
+| TS2366  |           1 |
+| TS2684  |           2 |
 
 ## TS7030 and TS7029 remain blockers
 
@@ -2442,33 +2442,33 @@ parser.ts itself retains the following 16 return and 9 fallthrough diagnostics
 adaptations if parser ownership is defined by value dependencies; none was
 silently suppressed pending codex/fallthrough-and-implicit-returns.
 
-| Location in parser.ts | Code | Exact message |
-| --- | --- | --- |
-| 10367:18 | TS7030 | Not all code paths return a value. |
-| 1272:199 | TS7030 | Not all code paths return a value. |
-| 1682:21 | TS7029 | Fallthrough case in switch. |
-| 2904:13 | TS7029 | Fallthrough case in switch. |
-| 3791:14 | TS7030 | Not all code paths return a value. |
-| 3987:37 | TS7030 | Not all code paths return a value. |
-| 4095:14 | TS7030 | Not all code paths return a value. |
-| 447:153 | TS7030 | Not all code paths return a value. |
-| 4603:13 | TS7029 | Fallthrough case in switch. |
-| 4609:13 | TS7029 | Fallthrough case in switch. |
-| 4758:14 | TS7030 | Not all code paths return a value. |
-| 4924:14 | TS7030 | Not all code paths return a value. |
-| 5819:13 | TS7029 | Fallthrough case in switch. |
-| 5852:13 | TS7029 | Fallthrough case in switch. |
-| 6610:13 | TS7029 | Fallthrough case in switch. |
-| 7492:53 | TS7030 | Not all code paths return a value. |
-| 7753:14 | TS7030 | Not all code paths return a value. |
-| 7766:25 | TS7030 | Not all code paths return a value. |
-| 8441:14 | TS7030 | Not all code paths return a value. |
-| 8984:25 | TS7029 | Fallthrough case in switch. |
-| 9195:80 | TS7030 | Not all code paths return a value. |
-| 9272:25 | TS7029 | Fallthrough case in switch. |
-| 9346:22 | TS7030 | Not all code paths return a value. |
-| 9446:22 | TS7030 | Not all code paths return a value. |
-| 9707:44 | TS7030 | Not all code paths return a value. |
+| Location in parser.ts | Code   | Exact message                      |
+| --------------------- | ------ | ---------------------------------- |
+| 10367:18              | TS7030 | Not all code paths return a value. |
+| 1272:199              | TS7030 | Not all code paths return a value. |
+| 1682:21               | TS7029 | Fallthrough case in switch.        |
+| 2904:13               | TS7029 | Fallthrough case in switch.        |
+| 3791:14               | TS7030 | Not all code paths return a value. |
+| 3987:37               | TS7030 | Not all code paths return a value. |
+| 4095:14               | TS7030 | Not all code paths return a value. |
+| 447:153               | TS7030 | Not all code paths return a value. |
+| 4603:13               | TS7029 | Fallthrough case in switch.        |
+| 4609:13               | TS7029 | Fallthrough case in switch.        |
+| 4758:14               | TS7030 | Not all code paths return a value. |
+| 4924:14               | TS7030 | Not all code paths return a value. |
+| 5819:13               | TS7029 | Fallthrough case in switch.        |
+| 5852:13               | TS7029 | Fallthrough case in switch.        |
+| 6610:13               | TS7029 | Fallthrough case in switch.        |
+| 7492:53               | TS7030 | Not all code paths return a value. |
+| 7753:14               | TS7030 | Not all code paths return a value. |
+| 7766:25               | TS7030 | Not all code paths return a value. |
+| 8441:14               | TS7030 | Not all code paths return a value. |
+| 8984:25               | TS7029 | Fallthrough case in switch.        |
+| 9195:80               | TS7030 | Not all code paths return a value. |
+| 9272:25               | TS7029 | Fallthrough case in switch.        |
+| 9346:22               | TS7030 | Not all code paths return a value. |
+| 9446:22               | TS7030 | Not all code paths return a value. |
+| 9707:44               | TS7030 | Not all code paths return a value. |
 
 ## Limit of the measured order
 
@@ -2482,7 +2482,7 @@ claim. The dump's successful mutant proves only that its byte comparison can
 catch an actual one-node end change on Node.
 
 The driver command, dump hash and mutant lines are in README.md and
- evidence/node-report.json. Setup from the first pass remains valid: 98 seconds,
+evidence/node-report.json. Setup from the first pass remains valid: 98 seconds,
 nproc 5. Additional checks: bash -n run.sh, probe go vet, Python AST parsing,
 and git diff --check excluding saved patch artifacts. The unfiltered check
 reports whitespace in unified-diff context lines inside those artifacts;
@@ -2501,15 +2501,15 @@ Started from origin/main ef3d907ecdc4c771b016f7d9c52372def057a340 on
 codex/stage3-parser-proof. Fetched the required branches explicitly because the
 checkout's default fetch brought down only main.
 
-| Input | Commit |
-| --- | --- |
-| taste-not-soundness | aa896b5d5ccc82210184fd01b8fe4d0ce0730a50 |
-| flag-enums | f7d62772fa8e52fcfae754e047ceb66dba88b782 |
-| namespaces-tsc | ce8a2acf14e420a9c82345236845a377cd4c7a50 |
-| nested-functions | b15216dabf65ffaa7152f6e64709b7b062ea01a9 |
-| stage3-base | 8728405135d329efc12c837a7a6c293234abbe1c |
-| tsc-census | 429c1177f0130f785c19cf590d1860513b2ddbfc |
-| stage3-type-imports | a3ef0dc93d5b2a6cf58f74669c763dc83a1aad0e |
+| Input                        | Commit                                   |
+| ---------------------------- | ---------------------------------------- |
+| taste-not-soundness          | aa896b5d5ccc82210184fd01b8fe4d0ce0730a50 |
+| flag-enums                   | f7d62772fa8e52fcfae754e047ceb66dba88b782 |
+| namespaces-tsc               | ce8a2acf14e420a9c82345236845a377cd4c7a50 |
+| nested-functions             | b15216dabf65ffaa7152f6e64709b7b062ea01a9 |
+| stage3-base                  | 8728405135d329efc12c837a7a6c293234abbe1c |
+| tsc-census                   | 429c1177f0130f785c19cf590d1860513b2ddbfc |
+| stage3-type-imports          | a3ef0dc93d5b2a6cf58f74669c763dc83a1aad0e |
 | stage3-optional-declarations | e3535e702e285a5dcb4d06364c4f889b8178ea0c |
 
 ## Observed integration sequence
@@ -2574,7 +2574,6 @@ subtraction, sequential source blocker removal, temporary adaptations, stage-3
 baseline oracle, native comparison and the planted Node node.end mutant.
 No dump comparison exists yet, so no claim that it catches that mutant is made.
 No compiler or scanner-worker file was edited on the deliverable branch.
-
 
 ## Replaying the temporary checks
 

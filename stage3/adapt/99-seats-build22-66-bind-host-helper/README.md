@@ -6,8 +6,8 @@ never-assigned parameter. It reads `writeFile` at bind time, captures that
 receiver for the returned callback, and returns `undefined` when the property is
 absent. Each fallback calls the helper only when its supplied `writeFile` is falsy.
 
-| Adapted input site | Before | After |
-| --- | --- | --- |
+| Adapted input site   | Before                                      | After                                    |
+| -------------------- | ------------------------------------------- | ---------------------------------------- |
 | `builder.ts:1750:30` | `writeFile \|\| host.writeFile?.bind(host)` | `writeFile \|\| bindHostWriteFile(host)` |
 | `builder.ts:1838:34` | `writeFile \|\| host.writeFile?.bind(host)` | `writeFile \|\| bindHostWriteFile(host)` |
 | `builder.ts:1937:78` | `writeFile \|\| host.writeFile?.bind(host)` | `writeFile \|\| bindHostWriteFile(host)` |

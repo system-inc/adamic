@@ -16,12 +16,12 @@ source, file and byte-exact port/Go answer.
 
 Paths below are relative to `stage3/drivers/tsc/corpus`; offsets identify the original AST visits.
 
-| Cause | File and offsets | Original port answer | Go answer | Repair |
-|---|---|---|---|---|
-| Yield literal lookahead | `080_builtinIterator/builtinIterator.ts:422` | NotYet `expression-file` | Formats yield statement | Same-line identifier/keyword/literal lookahead in shared parser |
-| Standalone leading block | `146_noImplicitAnyIndexing/noImplicitAnyIndexing.ts:519,577` | Parenthesized object receiver | Block followed by array statement | Share complete-program composition for a leading brace |
-| Bodyless declaration | `065_callOverloads2/callOverloads2.ts:211` | NotYet `FunctionDeclaration` | Formats declaration | Validate all signature children, print terminating semicolon |
-| Ungrouped statement ternary | `114_truthinessPromiseCoercion/truthinessPromiseCoercion.ts:314,350,388` | Unconditionally broken layout | Fits on one line | Group conditionals with no parent |
+| Cause                       | File and offsets                                                         | Original port answer          | Go answer                         | Repair                                                          |
+| --------------------------- | ------------------------------------------------------------------------ | ----------------------------- | --------------------------------- | --------------------------------------------------------------- |
+| Yield literal lookahead     | `080_builtinIterator/builtinIterator.ts:422`                             | NotYet `expression-file`      | Formats yield statement           | Same-line identifier/keyword/literal lookahead in shared parser |
+| Standalone leading block    | `146_noImplicitAnyIndexing/noImplicitAnyIndexing.ts:519,577`             | Parenthesized object receiver | Block followed by array statement | Share complete-program composition for a leading brace          |
+| Bodyless declaration        | `065_callOverloads2/callOverloads2.ts:211`                               | NotYet `FunctionDeclaration`  | Formats declaration               | Validate all signature children, print terminating semicolon    |
+| Ungrouped statement ternary | `114_truthinessPromiseCoercion/truthinessPromiseCoercion.ts:314,350,388` | Unconditionally broken layout | Fits on one line                  | Group conditionals with no parent                               |
 
 After repair, **1,729 expression fragments and 874 statement fragments** match Go on all three
 port builds. Generated boundary cases also cover literal forms, ordinary calls to yield, newline
@@ -43,10 +43,10 @@ The port's byte comparison to Go has no exceptions. The broader gate exposed ext
 that differ from Go. Both npm Prettier and cohere's embedded Prettier are version **3.9.6**.
 An exhaustive comparison of **169,887 expression cases and 57,799 statement cases** found:
 
-| Pattern | Expression cases | Statement cases | Files | Smallest input for routing |
-|---|---:|---:|---|---|
-| Await operator versus identifier call | 2 | 1 | `114_truthinessPromiseCoercion/truthinessPromiseCoercion.ts`, `229_awaitCallExpressionInSyncFunction/awaitCallExpressionInSyncFunction.ts` | `await(x)` |
-| Invalid update target accepted by Go, refused by both Prettiers | 13 | 13 | `170_decrementAndIncrementOperators/decrementAndIncrementOperators.ts` | `1++` |
+| Pattern                                                         | Expression cases | Statement cases | Files                                                                                                                                      | Smallest input for routing |
+| --------------------------------------------------------------- | ---------------: | --------------: | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| Await operator versus identifier call                           |                2 |               1 | `114_truthinessPromiseCoercion/truthinessPromiseCoercion.ts`, `229_awaitCallExpressionInSyncFunction/awaitCallExpressionInSyncFunction.ts` | `await(x)`                 |
+| Invalid update target accepted by Go, refused by both Prettiers |               13 |              13 | `170_decrementAndIncrementOperators/decrementAndIncrementOperators.ts`                                                                     | `1++`                      |
 
 Observation: Go prints the standalone await text as a call; both Prettiers print an await operator.
 Inference: extracting an expression from its enclosing function loses context, and the standalone
@@ -77,16 +77,16 @@ tests log each named root and fail when it is missing or has no tracked `.ts` fi
 and tracked files outside these roots are ignored. Individual missing tracked files are still errors
 when the Go selector reads them.
 
-| Checkout / root | Tracked `.ts` files |
-|---|---:|
-| Adamic / `bench` | 6 |
-| Adamic / `bridge` | 1 |
-| Adamic / `cmd` | 5 |
-| Adamic / `internal` | 18 |
-| Adamic / `stage1` | 476 |
-| Adamic / `stage3/drivers/tsc/corpus` | 300 |
-| TypeScript / `src/compiler` | 77 |
-| Total | **883** |
+| Checkout / root                      | Tracked `.ts` files |
+| ------------------------------------ | ------------------: |
+| Adamic / `bench`                     |                   6 |
+| Adamic / `bridge`                    |                   1 |
+| Adamic / `cmd`                       |                   5 |
+| Adamic / `internal`                  |                  18 |
+| Adamic / `stage1`                    |                 476 |
+| Adamic / `stage3/drivers/tsc/corpus` |                 300 |
+| TypeScript / `src/compiler`          |                  77 |
+| Total                                |             **883** |
 
 TypeScript is pinned to `050880ce59e30b356b686bd3144efe24f875ebc8` through
 `ADAMIC_TYPESCRIPT_SOURCE`; npm Prettier is provided by `ADAMIC_TS_PRETTIER`.
@@ -98,11 +98,11 @@ Both were provisioned on this machine, so no input skip is needed.
 directory and overlays only the test's entry path. It never mutates committed source. Each undone
 repair fails the focused agreement test on **Node, native and backend**, naming the original file:
 
-| Mutant | Named failing file under the tsc root |
-|---|---|
-| `yield-literal` restores old identifier-only lookahead | `080_builtinIterator/builtinIterator.ts` |
-| `leading-block` disables complete-program dispatch | `146_noImplicitAnyIndexing/noImplicitAnyIndexing.ts` |
-| `bodyless-declaration` restores body-assuming validation | `065_callOverloads2/callOverloads2.ts` |
+| Mutant                                                    | Named failing file under the tsc root                        |
+| --------------------------------------------------------- | ------------------------------------------------------------ |
+| `yield-literal` restores old identifier-only lookahead    | `080_builtinIterator/builtinIterator.ts`                     |
+| `leading-block` disables complete-program dispatch        | `146_noImplicitAnyIndexing/noImplicitAnyIndexing.ts`         |
+| `bodyless-declaration` restores body-assuming validation  | `065_callOverloads2/callOverloads2.ts`                       |
 | `statement-conditional` removes root conditional grouping | `114_truthinessPromiseCoercion/truthinessPromiseCoercion.ts` |
 
 All four mutated programs finish normally; the byte assertions catch them. Additional scratch
@@ -150,7 +150,6 @@ tsc outcome pin; `/tmp/tsprinter-tsc-upstream-compatibility.log` records both re
 That package run was stopped after the failure, before restarting the corrected whole package.
 No compiler/runtime language gap blocked these four repairs. Unsupported printer families and the
 one Go full-file parse refusal remain outside this increment's accepted-fragment claim.
-
 
 ## Main merge at 679af4df
 

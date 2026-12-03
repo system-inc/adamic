@@ -3,15 +3,15 @@ Adamic ruled this shape on Nov 5 2026 (#b5w3ycg, the brand mint's `as unknown as
 At `src/compiler/utilities.ts:6100:31` in the `-before` snapshot at `ef741d4f`, unit `createDiagnosticCollection` builds an empty array in its local `add`. The adapter pins both function declarations and the exact cast. It refuses a second array literal in `add` in any spelling, a cast inside a function or a class nested in `add` (a field initializer or a static block included), and an assignment to any `diagnostics` but `add`'s own.
 
 ```ts
-[] as Diagnostic[] as SortedArray<DiagnosticWithLocation>
-[] as unknown as SortedArray<DiagnosticWithLocation>
+[] as Diagnostic[] as SortedArray<DiagnosticWithLocation>;
+[] as unknown as SortedArray<DiagnosticWithLocation>;
 ```
 
 `src/compiler/corePublic.ts:21` gives `SortedArray<T>` one base and one own member.
 
 ```ts
 export interface SortedArray<T> extends Array<T> {
-    " __sortedArrayBrand": undefined;
+    ' __sortedArrayBrand': undefined;
 }
 ```
 

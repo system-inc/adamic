@@ -10,12 +10,12 @@ Not covered: type-aware profiling belongs to the bridge worker by instruction; b
 
 These are new interleaved best-of-five, count-only measurements on the same pinned 77-file corpus. Before/after use identical generated C, integer fast paths a183e50 and numeric Map hash e7ea1a4; only the four runtime fixes differ. Each round rotates among Go, before release, before sanitized, after release and after sanitized. Both stages share the Go result from their group. Every timed execution returns exactly 161 findings (batch8) or 15,119 (batch4), with empty stderr. No compilation or other task tests were run concurrently with this timing sequence.
 
-| Driver | Runtime fixes | Go gc/exe best s | Release -O2, no sanitizers s | Release / Go | Sanitized -O1, ASan + UBSan s | Sanitized / Go |
-|---|---|---:|---:|---:|---:|---:|
-| Batch8 syntax | before | 0.434827 | 2.569821 | 5.91x | 10.386376 | 23.89x |
-| Batch8 syntax | after | 0.434827 | 2.537118 | 5.83x | 10.979861 | 25.25x |
-| Batch4 syntax | before | 1.286065 | 7.714120 | 6.00x | 32.845238 | 25.54x |
-| Batch4 syntax | after | 1.286065 | 6.701798 | 5.21x | 29.862276 | 23.22x |
+| Driver        | Runtime fixes | Go gc/exe best s | Release -O2, no sanitizers s | Release / Go | Sanitized -O1, ASan + UBSan s | Sanitized / Go |
+| ------------- | ------------- | ---------------: | ---------------------------: | -----------: | ----------------------------: | -------------: |
+| Batch8 syntax | before        |         0.434827 |                     2.569821 |        5.91x |                     10.386376 |         23.89x |
+| Batch8 syntax | after         |         0.434827 |                     2.537118 |        5.83x |                     10.979861 |         25.25x |
+| Batch4 syntax | before        |         1.286065 |                     7.714120 |        6.00x |                     32.845238 |         25.54x |
+| Batch4 syntax | after         |         1.286065 |                     6.701798 |        5.21x |                     29.862276 |         23.22x |
 
 Fresh best release times decrease 1.3% for batch8 and 13.1% for batch4; checked batch8 increases 5.7%, while checked batch4 decreases 9.1%. The earlier profiling campaign remains below with its own Go baseline and load.
 
@@ -33,28 +33,28 @@ Go is `go version go1.27.1 linux/amd64`, built with `go build -overlay=<overlay.
 
 Machine and CPU quota are unchanged: Intel Xeon Platinum 8573C, Linux 6.18.44 x86_64, `nproc` 5, `cpu.max` 400000/100000 (four CPUs). No affinity or fixed frequency. Load strings below are `/proc/loadavg` (1/5/15-minute averages, runnable/total processes, last PID), not CPU utilization. Raw samples, rotation order, commands, output hashes and exit status are in `flags-group-*.json`. A measurement-guard mutant changes the expected batch8 count to 162; the first real Go scan returns 161 and the exact-output assertion rejects it (exit 1, `lint-flags-count-mutant.log.gz`). The production expectation remains 161.
 
-| Interleaved group | Load before | Load after |
-|---|---|---|
-| 8 | 3.82 5.08 2.51 1/172 32842 | 1.26 3.39 2.27 1/173 33063 |
-| 4 | 1.26 3.39 2.27 1/173 33065 | 1.01 1.51 1.76 1/174 33265 |
-| original8 | 1.01 1.51 1.76 1/174 33266 | 1.00 1.40 1.70 1/178 33341 |
+| Interleaved group | Load before                | Load after                 |
+| ----------------- | -------------------------- | -------------------------- |
+| 8                 | 3.82 5.08 2.51 1/172 32842 | 1.26 3.39 2.27 1/173 33063 |
+| 4                 | 1.26 3.39 2.27 1/173 33065 | 1.01 1.51 1.76 1/174 33265 |
+| original8         | 1.01 1.51 1.76 1/174 33266 | 1.00 1.40 1.70 1/178 33341 |
 
 ### Audit of the original comparisons
 
 Read the branch-specific BATCH reports and their build harnesses, rather than the older shared REPORT.md. All three historical syntax comparisons used unsanitized release builds, so their roughly 5 to 7x gap was not a sanitizer artifact.
 
-| Original branch/report | Reported native / Go s | Ratio | Native build evidence |
-|---|---:|---:|---|
-| batch8 4189abd, BATCH8.md | 2.898728 / 0.409678 | 7.08x | Says "Release native"; batch8Throughput calls batch8Build with Sanitize=false, and native.go maps false to -O2 without sanitizers. |
-| batch6, BATCH6.md | 1.632241 / 0.311383 | 5.24x | Explicitly says "Native used clang -O2 without sanitizers". |
-| batch4-typescript 63782c5, BATCH4.md | 4.546550 / 0.945173 | 4.81x | Explicitly says "Native uses unsanitized clang -O2". |
+| Original branch/report               | Reported native / Go s | Ratio | Native build evidence                                                                                                              |
+| ------------------------------------ | ---------------------: | ----: | ---------------------------------------------------------------------------------------------------------------------------------- |
+| batch8 4189abd, BATCH8.md            |    2.898728 / 0.409678 | 7.08x | Says "Release native"; batch8Throughput calls batch8Build with Sanitize=false, and native.go maps false to -O2 without sanitizers. |
+| batch6, BATCH6.md                    |    1.632241 / 0.311383 | 5.24x | Explicitly says "Native used clang -O2 without sanitizers".                                                                        |
+| batch4-typescript 63782c5, BATCH4.md |    4.546550 / 0.945173 | 4.81x | Explicitly says "Native uses unsanitized clang -O2".                                                                               |
 
 Batch8 does not spell out `-O2` in its report, so its driver was also regenerated at exactly 4189abd, with its original compiler and runtime, without the later integer/hash integrations or this unit's runtime fixes. Fresh interleaved best-of-five results:
 
-| Original batch8 build | Native best s | Go gc/exe best s | Native / Go |
-|---|---:|---:|---:|
-| Release -O2, no sanitizers | 2.413668 | 0.392837 | 6.14x |
-| Sanitized -O1, ASan + UBSan | 11.048057 | 0.392837 | 28.12x |
+| Original batch8 build       | Native best s | Go gc/exe best s | Native / Go |
+| --------------------------- | ------------: | ---------------: | ----------: |
+| Release -O2, no sanitizers  |      2.413668 |         0.392837 |       6.14x |
+| Sanitized -O1, ASan + UBSan |     11.048057 |         0.392837 |      28.12x |
 
 Batch6 and batch4 reports already name the native flags, so their original revisions were not rebuilt under the conditional request. The fresh before/after batch4 rows above cover both build configurations with current-main runtime and the required scratch integrations. Archived original reports and harness flag evidence are in `evidence/flags-history/`.
 
@@ -94,41 +94,41 @@ Initial full output matches Go byte for byte: batch8 11,441,458 bytes on native,
 4. **0f58c62, Keep destruction off the common release path.** Keep the last-reference queue/destruction path in a noinline helper. Before, clang saved seven registers even for null/immortal/shared releases. After, those cases return without stack work or queue access. Count combined `adamic_release` plus `release_last`, not only the symbol that got smaller. Child callbacks still use `let_go`, and the queue remains nonrecursive and guarded by `draining`.
 
 | Runtime stage | Driver | Native release -O2 best s | Go gc/exe best s | Node best s | core.ts instructions | Load before (1/5/15 min) |
-|---|---|---:|---:|---:|---:|---|
-| both | 8 | 2.434763 | 0.387216 | 1.612352 | 253,140,036 | 0.99 0.98 2.40 |
-| both | 4 | 7.750185 | 1.216820 | 3.186131 | 583,380,074 | 1.14 1.02 2.37 |
-| both-release | 8 | 2.327105 | 0.375348 | 1.327604 | 247,300,964 | 1.04 1.01 2.26 |
-| both-release | 4 | 6.951565 | 1.182298 | 3.034863 | 571,021,695 | 1.29 1.07 2.25 |
-| both-search | 8 | 2.576781 | 0.362114 | 1.461939 | 247,300,933 | 1.18 1.07 2.16 |
-| both-search | 4 | 7.135446 | 1.185969 | 3.684197 | 569,174,756 | 1.37 1.13 2.15 |
-| identity | 8 | 2.388713 | 0.366808 | 1.485478 | 247,527,391 | 0.77 0.83 1.59 |
-| identity | 4 | 6.216240 | 1.212898 | 3.195342 | 562,917,238 | 0.85 0.85 1.57 |
-| split | 8 | 2.236907 | 0.372147 | 1.548837 | 223,796,780 | 1.10 0.97 1.35 |
-| split | 4 | 6.194127 | 1.207319 | 3.163925 | 513,645,338 | 1.06 0.98 1.34 |
+| ------------- | ------ | ------------------------: | ---------------: | ----------: | -------------------: | ------------------------ |
+| both          | 8      |                  2.434763 |         0.387216 |    1.612352 |          253,140,036 | 0.99 0.98 2.40           |
+| both          | 4      |                  7.750185 |         1.216820 |    3.186131 |          583,380,074 | 1.14 1.02 2.37           |
+| both-release  | 8      |                  2.327105 |         0.375348 |    1.327604 |          247,300,964 | 1.04 1.01 2.26           |
+| both-release  | 4      |                  6.951565 |         1.182298 |    3.034863 |          571,021,695 | 1.29 1.07 2.25           |
+| both-search   | 8      |                  2.576781 |         0.362114 |    1.461939 |          247,300,933 | 1.18 1.07 2.16           |
+| both-search   | 4      |                  7.135446 |         1.185969 |    3.684197 |          569,174,756 | 1.37 1.13 2.15           |
+| identity      | 8      |                  2.388713 |         0.366808 |    1.485478 |          247,527,391 | 0.77 0.83 1.59           |
+| identity      | 4      |                  6.216240 |         1.212898 |    3.195342 |          562,917,238 | 0.85 0.85 1.57           |
+| split         | 8      |                  2.236907 |         0.372147 |    1.548837 |          223,796,780 | 1.10 0.97 1.35           |
+| split         | 4      |                  6.194127 |         1.207319 |    3.163925 |          513,645,338 | 1.06 0.98 1.34           |
 
 The stage names correspond to main plus both upstream integrations, then each cumulative runtime fix. Every stage has identical findings. Wall time is noisy: for example search lowers deterministic batch4 instructions while that run's wall time rises. Do not infer a regression or speedup from that one wall observation alone. Final comparison and instruction evidence below separate these effects.
 
 ## Counters and upstream integrations
 
-| Counter (full compiler corpus) | Batch8 before | Batch8 after | Batch4 before | Batch4 after |
-|---|---:|---:|---:|---:|
-| Allocations / frees | 8,203,664 / 8,203,664 | 8,203,664 / 8,203,664 | 26,387,731 / 26,387,731 | 26,387,731 / 26,387,731 |
-| Retains | 110,222,423 | 110,222,423 | 268,796,884 | 268,796,884 |
-| Releases | 100,087,461 | 100,087,461 | 241,069,081 | 241,069,081 |
-| Empty drains | 94,301,585 | 0 | 217,308,954 | 0 |
-| Drain entries (including empty) | 100,087,461 | 5,785,876 | 241,069,081 | 23,760,127 |
-| UTF-16 temporary buffers | 0 | 0 | 2,450 | 0 |
-| UTF-16 units decoded into temporaries | 0 | 0 | 341,788,809 | 0 |
-| String memcmp calls | 13,875,561 | 11,558,605 | 35,250,576 | 11,633,191 |
-| Map probes (upstream hash already included) | 1,387,198 | 1,387,198 | 5,873,485 | 5,873,485 |
-| Peak live values | 730,193 | 730,193 | 746,217 | 746,217 |
+| Counter (full compiler corpus)              |         Batch8 before |          Batch8 after |           Batch4 before |            Batch4 after |
+| ------------------------------------------- | --------------------: | --------------------: | ----------------------: | ----------------------: |
+| Allocations / frees                         | 8,203,664 / 8,203,664 | 8,203,664 / 8,203,664 | 26,387,731 / 26,387,731 | 26,387,731 / 26,387,731 |
+| Retains                                     |           110,222,423 |           110,222,423 |             268,796,884 |             268,796,884 |
+| Releases                                    |           100,087,461 |           100,087,461 |             241,069,081 |             241,069,081 |
+| Empty drains                                |            94,301,585 |                     0 |             217,308,954 |                       0 |
+| Drain entries (including empty)             |           100,087,461 |             5,785,876 |             241,069,081 |              23,760,127 |
+| UTF-16 temporary buffers                    |                     0 |                     0 |                   2,450 |                       0 |
+| UTF-16 units decoded into temporaries       |                     0 |                     0 |             341,788,809 |                       0 |
+| String memcmp calls                         |            13,875,561 |            11,558,605 |              35,250,576 |              11,633,191 |
+| Map probes (upstream hash already included) |             1,387,198 |             1,387,198 |               5,873,485 |               5,873,485 |
+| Peak live values                            |               730,193 |               730,193 |                 746,217 |                 746,217 |
 
-| core.ts release instruction accounting | Batch8 before split | Batch8 after split | Batch4 before split | Batch4 after split |
-|---|---:|---:|---:|---:|
-| adamic_release | 45,815,393 | 11,940,690 | 109,139,504 | 27,444,258 |
-| release_last | 0 | 10,081,639 | 0 | 32,362,812 |
-| total_instructions | 247,527,391 | 223,796,780 | 562,917,238 | 513,645,338 |
-| release + destruction self instructions | 45,815,393 | 22,022,329 | 109,139,504 | 59,807,070 |
+| core.ts release instruction accounting  | Batch8 before split | Batch8 after split | Batch4 before split | Batch4 after split |
+| --------------------------------------- | ------------------: | -----------------: | ------------------: | -----------------: |
+| adamic_release                          |          45,815,393 |         11,940,690 |         109,139,504 |         27,444,258 |
+| release_last                            |                   0 |         10,081,639 |                   0 |         32,362,812 |
+| total_instructions                      |         247,527,391 |        223,796,780 |         562,917,238 |        513,645,338 |
+| release + destruction self instructions |          45,815,393 |         22,022,329 |         109,139,504 |         59,807,070 |
 
 The allocation counters count Adamic heap values, not raw malloc/realloc or temporary UTF-16 buffers. Eliminating those buffers therefore does not change allocation totals. All allocated values are freed on these runs. No region allocation was introduced. The field cache is already effective: core.ts object_find calls are only 268/357, while shape-fast-path access stays frequent.
 
@@ -138,58 +138,58 @@ Credit e7ea1a4 to the map owner: on batch4 whole input, identical 7,151,132 look
 
 Self perf samples on the full 77-file corpus, after both upstream integrations, before and after this unit's runtime changes. Columns identify the principal location of each measured cost; they do not prove how much of the wall-time gap would disappear under a hypothetical rewrite. Runtime ownership machinery is called according to the generated ownership schedule, so those causes interact. Percentages are rounded, samples are finite, and functions absent from the report mean zero observed samples, not proof of zero possible execution. No exception raise/check routines were found in these valid-input driver paths or sampled.
 
-| Driver | Function (self samples) | Runtime | Generated shape | Program |
-|---|---|---:|---:|---:|
-| 8 | release and destruction | 15.63 → 8.87% |  |  |
-| 8 | retain | 8.02 → 7.42% |  |  |
-| 8 | allocate | 2.24 → 2.40% |  |  |
-| 8 | string equality | 4.12 → 5.56% |  |  |
-| 8 | UTF-16 unit walker | 0.22 → 0.23% |  |  |
-| 8 | string locate/index | 0.48 → 0.65% |  |  |
-| 8 | string units before | 0.00 → 0.00% |  |  |
-| 8 | lastIndexOf | 0.00 → 0.00% |  |  |
-| 8 | string slice | 0.40 → 0.46% |  |  |
-| 8 | Map find | 1.03 → 1.48% |  |  |
-| 8 | field cache miss | 0.00 → 0.00% |  |  |
-| 8 | field cache access | 0.00 → 0.00% |  |  |
-| 8 | field write and frozen check | 5.04 → 7.38% |  |  |
-| 8 | closure allocation | 0.04 → 0.00% |  |  |
-| 8 | number formatting | 0.04 → 0.11% |  |  |
-| 8 | fmod | 0.00 → 0.00% |  |  |
-| 8 | exceptions | 0.00 → 0.00% |  |  |
-| 8 | parent array callback |  | 0.04 → 0.00% |  |
-| 8 | per-node suffix callbacks |  | 0.00 → 0.00% |  |
-| 8 | virtual dispatch |  | 5.77 → 7.61% |  |
-| 8 | Parser.node |  | 4.82 → 5.37% |  |
-| 8 | Scanner.code |  | 5.00 → 5.14% |  |
-| 8 | Scanner.scan |  |  | 3.24 → 3.46% |
-| 8 | node visitor |  |  | 2.28 → 2.59% |
-| 8 | private-name used scan |  |  | 0.00 → 0.00% |
-| 4 | release and destruction | 13.53 → 9.40% |  |  |
-| 4 | retain | 6.95 → 8.59% |  |  |
-| 4 | allocate | 2.65 → 3.31% |  |  |
-| 4 | string equality | 6.04 → 7.39% |  |  |
-| 4 | UTF-16 unit walker | 9.40 → 0.67% |  |  |
-| 4 | string locate/index | 0.30 → 0.27% |  |  |
-| 4 | string units before | 0.01 → 2.68% |  |  |
-| 4 | lastIndexOf | 1.76 → 0.01% |  |  |
-| 4 | string slice | 0.42 → 0.53% |  |  |
-| 4 | Map find | 1.22 → 1.35% |  |  |
-| 4 | field cache miss | 0.00 → 0.00% |  |  |
-| 4 | field cache access | 0.00 → 0.00% |  |  |
-| 4 | field write and frozen check | 3.15 → 3.48% |  |  |
-| 4 | closure allocation | 0.15 → 0.16% |  |  |
-| 4 | number formatting | 0.01 → 0.00% |  |  |
-| 4 | fmod | 0.00 → 0.00% |  |  |
-| 4 | exceptions | 0.00 → 0.00% |  |  |
-| 4 | parent array callback |  | 0.00 → 0.00% |  |
-| 4 | per-node suffix callbacks |  | 0.14 → 0.25% |  |
-| 4 | virtual dispatch |  | 3.97 → 5.63% |  |
-| 4 | Parser.node |  | 4.26 → 5.24% |  |
-| 4 | Scanner.code |  | 4.12 → 4.90% |  |
-| 4 | Scanner.scan |  |  | 3.09 → 3.92% |
-| 4 | node visitor |  |  | 1.95 → 2.75% |
-| 4 | private-name used scan |  |  | 0.00 → 0.00% |
+| Driver | Function (self samples)      |       Runtime | Generated shape |      Program |
+| ------ | ---------------------------- | ------------: | --------------: | -----------: |
+| 8      | release and destruction      | 15.63 → 8.87% |                 |              |
+| 8      | retain                       |  8.02 → 7.42% |                 |              |
+| 8      | allocate                     |  2.24 → 2.40% |                 |              |
+| 8      | string equality              |  4.12 → 5.56% |                 |              |
+| 8      | UTF-16 unit walker           |  0.22 → 0.23% |                 |              |
+| 8      | string locate/index          |  0.48 → 0.65% |                 |              |
+| 8      | string units before          |  0.00 → 0.00% |                 |              |
+| 8      | lastIndexOf                  |  0.00 → 0.00% |                 |              |
+| 8      | string slice                 |  0.40 → 0.46% |                 |              |
+| 8      | Map find                     |  1.03 → 1.48% |                 |              |
+| 8      | field cache miss             |  0.00 → 0.00% |                 |              |
+| 8      | field cache access           |  0.00 → 0.00% |                 |              |
+| 8      | field write and frozen check |  5.04 → 7.38% |                 |              |
+| 8      | closure allocation           |  0.04 → 0.00% |                 |              |
+| 8      | number formatting            |  0.04 → 0.11% |                 |              |
+| 8      | fmod                         |  0.00 → 0.00% |                 |              |
+| 8      | exceptions                   |  0.00 → 0.00% |                 |              |
+| 8      | parent array callback        |               |    0.04 → 0.00% |              |
+| 8      | per-node suffix callbacks    |               |    0.00 → 0.00% |              |
+| 8      | virtual dispatch             |               |    5.77 → 7.61% |              |
+| 8      | Parser.node                  |               |    4.82 → 5.37% |              |
+| 8      | Scanner.code                 |               |    5.00 → 5.14% |              |
+| 8      | Scanner.scan                 |               |                 | 3.24 → 3.46% |
+| 8      | node visitor                 |               |                 | 2.28 → 2.59% |
+| 8      | private-name used scan       |               |                 | 0.00 → 0.00% |
+| 4      | release and destruction      | 13.53 → 9.40% |                 |              |
+| 4      | retain                       |  6.95 → 8.59% |                 |              |
+| 4      | allocate                     |  2.65 → 3.31% |                 |              |
+| 4      | string equality              |  6.04 → 7.39% |                 |              |
+| 4      | UTF-16 unit walker           |  9.40 → 0.67% |                 |              |
+| 4      | string locate/index          |  0.30 → 0.27% |                 |              |
+| 4      | string units before          |  0.01 → 2.68% |                 |              |
+| 4      | lastIndexOf                  |  1.76 → 0.01% |                 |              |
+| 4      | string slice                 |  0.42 → 0.53% |                 |              |
+| 4      | Map find                     |  1.22 → 1.35% |                 |              |
+| 4      | field cache miss             |  0.00 → 0.00% |                 |              |
+| 4      | field cache access           |  0.00 → 0.00% |                 |              |
+| 4      | field write and frozen check |  3.15 → 3.48% |                 |              |
+| 4      | closure allocation           |  0.15 → 0.16% |                 |              |
+| 4      | number formatting            |  0.01 → 0.00% |                 |              |
+| 4      | fmod                         |  0.00 → 0.00% |                 |              |
+| 4      | exceptions                   |  0.00 → 0.00% |                 |              |
+| 4      | parent array callback        |               |    0.00 → 0.00% |              |
+| 4      | per-node suffix callbacks    |               |    0.14 → 0.25% |              |
+| 4      | virtual dispatch             |               |    3.97 → 5.63% |              |
+| 4      | Parser.node                  |               |    4.26 → 5.24% |              |
+| 4      | Scanner.code                 |               |    4.12 → 4.90% |              |
+| 4      | Scanner.scan                 |               |                 | 3.09 → 3.92% |
+| 4      | node visitor                 |               |                 | 1.95 → 2.75% |
+| 4      | private-name used scan       |               |                 | 0.00 → 0.00% |
 
 Go comparison profiles run ten full scans per driver for more samples, with zero lost samples. Batch8 self samples include map hashing 6.52%, mapaccess2 6.01%, scanner.Scan 5.09%, scanner.scanIdentifier 4.24%, ComputeECMALineStarts 3.82%, and AST ForEachChild 2.61%. Batch4 includes small-map lookup 10.92%, hashing 9.64%, mapaccess2 7.40%, AST ForEachChild 3.20%, comment collection 3.07%, and scanner.Scan 2.72%. These profiles show Go also pays parsing/map/GC costs, rather than establishing that every native runtime operation is pure overhead. Compressed self/call-graph reports are retained.
 
@@ -212,11 +212,11 @@ The port's Context.kind returns a string through parser.node, while Go listeners
 no-unused-private-class-members loops over every private name, scans every sibling for accessor status, then recursively scans every sibling body via `used`. It does not even break the sibling loop when a read was found. Go collects declared names in a map and marks references during one body traversal. The port is O(private names × body size), versus Go's one pass, outside nested-shadowing details. This is algorithmic work that runtime speed cannot cure.
 
 | Private names | Native control s | Native private rule s | Go private rule s | Node private rule s |
-|---:|---:|---:|---:|---:|
-| 100 | 0.003718 | 0.021870 | 0.005849 | 0.176717 |
-| 200 | 0.004904 | 0.078179 | 0.005884 | 0.194553 |
-| 400 | 0.008081 | 0.313543 | 0.007021 | 0.245622 |
-| 800 | 0.013861 | 1.216100 | 0.007916 | 0.440260 |
+| ------------: | ---------------: | --------------------: | ----------------: | ------------------: |
+|           100 |         0.003718 |              0.021870 |          0.005849 |            0.176717 |
+|           200 |         0.004904 |              0.078179 |          0.005884 |            0.194553 |
+|           400 |         0.008081 |              0.313543 |          0.007021 |            0.245622 |
+|           800 |         0.013861 |              1.216100 |          0.007916 |            0.440260 |
 
 This synthetic class has n private fields and n public methods, each returning its corresponding field; all three drivers report zero findings. The unrelated react/no-find-dom-node rule provides a parser/visitor control on the identical input. Best of five including startup makes the smallest points less reliable; the large-input divergence is the useful observation. All generated synthetic sources are `.a`. No `_used` calls were observed on core.ts or sampled on the compiler corpus; private-name examples there are comments/docs. Therefore this quadratic loop is not claimed to explain the measured whole-compiler gap. Replacing it belongs to the port owner, preserving nested-name shadowing, accessors and write-only use semantics pinned by Go.
 
@@ -235,19 +235,19 @@ git diff --check > /tmp/lint-diff-check.log
 
 Full native package: PASS, 137.073s. Uncached relevant oracle: PASS, 5.281s. Counts update: PASS, 21.765s, only the new fixture row added (714 allocations/frees, 76 retains, 731 releases, peak 6, regions 0). Vet, formatting and diff checks: exit zero, empty logs. The complete repository gate, cohere lint/format gate, and other platforms were not run. Final controls: release paths PASS, 0.475s; full recorded counts PASS, 20.671s (`go test ./internal/native -run '^TestRuntimeReleasePaths$' -count=1` and `go test ./internal/oracle -run '^TestCountsAreRecorded$' -count=1`). The wrong-count mutant ran all 305 countable fixture cases and failed on the one changed row. All mutant files were restored; git diff confirms only the new fixture count row remains.
 
-| Mutant | Check that caught it | Observed failure |
-|---|---|---|
-| Skip empty-drain fix's last-reference drain | TestRuntimeReleasePaths, explicit live count | last release left 1 value |
-| Decrement reference count twice | TestRuntimeReleasePaths, shared-value live count | shared release left 0 values |
-| Return raw byte search offset | TestRuntimeLastIndexOfMatchesNode | stdout differs from Node |
-| Treat surrogate half as whole-character bytes | TestRuntimeLastIndexOfMatchesNode | stdout differs from Node |
-| Return zero for absent lastIndexOf match | TestRuntimeLastIndexOfMatchesNode | stdout differs from Node |
-| Invert equality header identity | TestRuntimeStringEquality | distinct equal-length strings compare true, Node says false |
-| Bypass equality memcmp | TestRuntimeStringEquality | same false equality |
-| Skip final release_last helper | TestRuntimeReleasePaths | last release left 1 value |
-| Double decrement in final common release path | TestRuntimeReleasePaths | shared release left 0 values |
-| Skip object children in final destruction path | TestRuntimeReleasePaths, deep-chain live count | chain release left 199,999 values |
-| Change new fixture's recorded allocation count to 715 | TestCountsAreRecorded | recorded 715 versus measured 714 allocations |
+| Mutant                                                | Check that caught it                             | Observed failure                                            |
+| ----------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------- |
+| Skip empty-drain fix's last-reference drain           | TestRuntimeReleasePaths, explicit live count     | last release left 1 value                                   |
+| Decrement reference count twice                       | TestRuntimeReleasePaths, shared-value live count | shared release left 0 values                                |
+| Return raw byte search offset                         | TestRuntimeLastIndexOfMatchesNode                | stdout differs from Node                                    |
+| Treat surrogate half as whole-character bytes         | TestRuntimeLastIndexOfMatchesNode                | stdout differs from Node                                    |
+| Return zero for absent lastIndexOf match              | TestRuntimeLastIndexOfMatchesNode                | stdout differs from Node                                    |
+| Invert equality header identity                       | TestRuntimeStringEquality                        | distinct equal-length strings compare true, Node says false |
+| Bypass equality memcmp                                | TestRuntimeStringEquality                        | same false equality                                         |
+| Skip final release_last helper                        | TestRuntimeReleasePaths                          | last release left 1 value                                   |
+| Double decrement in final common release path         | TestRuntimeReleasePaths                          | shared release left 0 values                                |
+| Skip object children in final destruction path        | TestRuntimeReleasePaths, deep-chain live count   | chain release left 199,999 values                           |
+| Change new fixture's recorded allocation count to 715 | TestCountsAreRecorded                            | recorded 715 versus measured 714 allocations                |
 
 Search mutations compile and execute: returning byte offsets, searching surrogate halves as ordinary bytes, and returning zero for absence each disagree with Node. Equality mutations invert the header identity condition or bypass memcmp and produce a false true for distinct equal-length heap strings, caught against Node. Release mutations skip last-reference draining or decrement twice; explicit live-count assertions catch leaked pending values or prematurely freed shared values. The initial uncounted skipped-drain control **survived**: the pending free queue kept values reachable to LeakSanitizer. The control was strengthened with runtime live counts, rerun, and killed the same mutant. This survivor and its correction are retained in logs. Compile-time rejection is not counted as a killed semantic mutant.
 
@@ -257,13 +257,13 @@ The lastIndexOf test exercises empty/absent/overlong needles, repeated ASCII, mu
 
 `codex/lint-runtime-fixes` is based on current origin/main e011f8f60899586d6373a5ccb07335ad82cfbf3c and pushed at **8c171be2163f8bad0410e7061520812f766b863d**. It contains exactly the requested five cherry-picks, eight changed runtime/test/fixture files, and no profiling artifacts, lint batches, integer-fast-path or map-hash integrations.
 
-| Profile source commit | Integration cherry-pick |
-|---|---|
-| 8b629af | a24561a72c5a8358c24d5f4953adb6f8259ed6f6 |
-| b7059e0 | 77b48689c90bca7430757acd6a34e747af0923c2 |
-| 4ffed41 | 59a085087eefb2c3bb3f0c2cb2874784449d0506 |
-| 0f58c62 | cc0c246e4e0f590182966623922dbfef7455a0e6 |
-| b02f762 | 8c171be2163f8bad0410e7061520812f766b863d |
+| Profile source commit | Integration cherry-pick                  |
+| --------------------- | ---------------------------------------- |
+| 8b629af               | a24561a72c5a8358c24d5f4953adb6f8259ed6f6 |
+| b7059e0               | 77b48689c90bca7430757acd6a34e747af0923c2 |
+| 4ffed41               | 59a085087eefb2c3bb3f0c2cb2874784449d0506 |
+| 0f58c62               | cc0c246e4e0f590182966623922dbfef7455a0e6 |
+| b02f762               | 8c171be2163f8bad0410e7061520812f766b863d |
 
 Toolchain setup on this branch: Go ready 0s, clang ready 0s, Node ready 0s, submodules ready 0s, build cache warm 139s, total 139s. `nproc` is 5; cgroup cpu.max is 400000/100000. Every command sourced `/workspace/adamic-tools/env.sh`; output went directly to a log:
 
@@ -280,14 +280,14 @@ Native package PASS 126.350s; all recorded counts PASS 21.400s; uncached search 
 
 The following times belong to the original profiling campaign. The fresh build-flags comparison near the top is a separate interleaved run of the same snapshots and reports its own Go baseline and load.
 
-| Final driver | Findings | Native s / findings per s | Go s / findings per s | Node s | Gap to Go | Native improvement vs both-integrated baseline |
-|---|---:|---:|---:|---:|---:|---:|
-| 8 | 161 | 2.236907 / 72.0 | 0.372147 / 432.6 | 1.548837 | 6.01x | 8.1% |
-| 4 | 15,119 | 6.194127 / 2440.9 | 1.207319 / 12522.8 | 3.163925 | 5.13x | 20.1% |
+| Final driver | Findings | Native s / findings per s | Go s / findings per s |   Node s | Gap to Go | Native improvement vs both-integrated baseline |
+| ------------ | -------: | ------------------------: | --------------------: | -------: | --------: | ---------------------------------------------: |
+| 8            |      161 |           2.236907 / 72.0 |      0.372147 / 432.6 | 1.548837 |     6.01x |                                           8.1% |
+| 4            |   15,119 |         6.194127 / 2440.9 |    1.207319 / 12522.8 | 3.163925 |     5.13x |                                          20.1% |
 
-| Driver | Runtime remains | Generated shape remains | Program remains |
-|---|---|---|---|
-| Batch8, 6.01x Go | Release/destruction 8.87%, retain 7.42%, equality 5.56%, allocation 2.40%; core.ts total instructions down 11.6% from integrated baseline | Virtual dispatch 7.61%, Parser.node 5.37%, Scanner.code 5.14%; 110.2M retains/100.1M releases still scheduled; parent-array closure per node | Parser/node representation, per-rule node inspection and literal membership arrays; quadratic private-member loop absent from corpus samples |
-| Batch4 syntax driver, 5.13x Go | Release/destruction 9.40%, retain 8.59%, equality 7.39%, allocation 3.31%, UTF-16 units_before 2.68%; core.ts total instructions down 12.0% | Virtual dispatch 5.63%, Parser.node 5.24%, Scanner.code 4.90%; 268.8M retains/241.1M releases; suffix closures/arrays constructed per node | Hoist three file-extension tests per file; repeated rule passes and parser representation; private-member quadratic cost is a separate synthetic finding |
+| Driver                         | Runtime remains                                                                                                                             | Generated shape remains                                                                                                                      | Program remains                                                                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Batch8, 6.01x Go               | Release/destruction 8.87%, retain 7.42%, equality 5.56%, allocation 2.40%; core.ts total instructions down 11.6% from integrated baseline   | Virtual dispatch 7.61%, Parser.node 5.37%, Scanner.code 5.14%; 110.2M retains/100.1M releases still scheduled; parent-array closure per node | Parser/node representation, per-rule node inspection and literal membership arrays; quadratic private-member loop absent from corpus samples             |
+| Batch4 syntax driver, 5.13x Go | Release/destruction 9.40%, retain 8.59%, equality 7.39%, allocation 3.31%, UTF-16 units_before 2.68%; core.ts total instructions down 12.0% | Virtual dispatch 5.63%, Parser.node 5.24%, Scanner.code 4.90%; 268.8M retains/241.1M releases; suffix closures/arrays constructed per node   | Hoist three file-extension tests per file; repeated rule passes and parser representation; private-member quadratic cost is a separate synthetic finding |
 
 These categories overlap causally: the port chooses traversals, emission chooses temporaries/calls, and the runtime implements them. The observations above explain where native work remains; assigning exact fractions of the native-minus-Go wall gap would require comparable rewrites, not just a profile. No algorithmic improvement is credited on a corpus where its loop does not run.

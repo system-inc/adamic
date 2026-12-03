@@ -1,4 +1,4 @@
-import { CharacterCodes, Comparison, Debug, } from "./_namespaces/ts.js";
+import { CharacterCodes, Comparison, Debug } from './_namespaces/ts.js';
 /* eslint-disable @typescript-eslint/prefer-for-of */
 /** @internal */
 export const emptyArray = [];
@@ -16,10 +16,10 @@ export function length(array) {
  * @internal
  */
 export function forEach(array, callback) {
-    if (array !== undefined) {
-        for (let i = 0; i < array.length; i++) {
+    if(array !== undefined) {
+        for(let i = 0; i < array.length; i++) {
             const result = callback(array[i], i);
-            if (result) {
+            if(result) {
                 return result;
             }
         }
@@ -32,10 +32,10 @@ export function forEach(array, callback) {
  * @internal
  */
 export function forEachRight(array, callback) {
-    if (array !== undefined) {
-        for (let i = array.length - 1; i >= 0; i--) {
+    if(array !== undefined) {
+        for(let i = array.length - 1; i >= 0; i--) {
             const result = callback(array[i], i);
-            if (result) {
+            if(result) {
                 return result;
             }
         }
@@ -48,12 +48,12 @@ export function forEachRight(array, callback) {
  * @internal
  */
 export function firstDefined(array, callback) {
-    if (array === undefined) {
+    if(array === undefined) {
         return undefined;
     }
-    for (let i = 0; i < array.length; i++) {
+    for(let i = 0; i < array.length; i++) {
         const result = callback(array[i], i);
-        if (result !== undefined) {
+        if(result !== undefined) {
             return result;
         }
     }
@@ -61,9 +61,9 @@ export function firstDefined(array, callback) {
 }
 /** @internal */
 export function firstDefinedIterator(iter, callback) {
-    for (const value of iter) {
+    for(const value of iter) {
         const result = callback(value);
-        if (result !== undefined) {
+        if(result !== undefined) {
             return result;
         }
     }
@@ -72,9 +72,9 @@ export function firstDefinedIterator(iter, callback) {
 /** @internal */
 export function reduceLeftIterator(iterator, f, initial) {
     let result = initial;
-    if (iterator) {
+    if(iterator) {
         let pos = 0;
-        for (const value of iterator) {
+        for(const value of iterator) {
             result = f(result, value, pos);
             pos++;
         }
@@ -85,7 +85,7 @@ export function reduceLeftIterator(iterator, f, initial) {
 export function zipWith(arrayA, arrayB, callback) {
     const result = [];
     Debug.assertEqual(arrayA.length, arrayB.length);
-    for (let i = 0; i < arrayA.length; i++) {
+    for(let i = 0; i < arrayA.length; i++) {
         result.push(callback(arrayA[i], arrayB[i], i));
     }
     return result;
@@ -97,21 +97,20 @@ export function zipWith(arrayA, arrayB, callback) {
  * @internal
  */
 export function intersperse(input, element) {
-    if (input.length <= 1) {
+    if(input.length <= 1) {
         return input;
     }
     const result = [];
-    for (let i = 0, n = input.length; i < n; i++) {
-        if (i !== 0)
-            result.push(element);
+    for(let i = 0, n = input.length; i < n; i++) {
+        if(i !== 0) result.push(element);
         result.push(input[i]);
     }
     return result;
 }
 export function every(array, callback) {
-    if (array !== undefined) {
-        for (let i = 0; i < array.length; i++) {
-            if (!callback(array[i], i)) {
+    if(array !== undefined) {
+        for(let i = 0; i < array.length; i++) {
+            if(!callback(array[i], i)) {
                 return false;
             }
         }
@@ -120,11 +119,10 @@ export function every(array, callback) {
 }
 /** @internal */
 export function find(array, predicate, startIndex) {
-    if (array === undefined)
-        return undefined;
-    for (let i = startIndex ?? 0; i < array.length; i++) {
+    if(array === undefined) return undefined;
+    for(let i = startIndex ?? 0; i < array.length; i++) {
         const value = array[i];
-        if (predicate(value, i)) {
+        if(predicate(value, i)) {
             return value;
         }
     }
@@ -132,11 +130,10 @@ export function find(array, predicate, startIndex) {
 }
 /** @internal */
 export function findLast(array, predicate, startIndex) {
-    if (array === undefined)
-        return undefined;
-    for (let i = startIndex ?? array.length - 1; i >= 0; i--) {
+    if(array === undefined) return undefined;
+    for(let i = startIndex ?? array.length - 1; i >= 0; i--) {
         const value = array[i];
-        if (predicate(value, i)) {
+        if(predicate(value, i)) {
             return value;
         }
     }
@@ -148,10 +145,9 @@ export function findLast(array, predicate, startIndex) {
  * @internal
  */
 export function findIndex(array, predicate, startIndex) {
-    if (array === undefined)
-        return -1;
-    for (let i = startIndex ?? 0; i < array.length; i++) {
-        if (predicate(array[i], i)) {
+    if(array === undefined) return -1;
+    for(let i = startIndex ?? 0; i < array.length; i++) {
+        if(predicate(array[i], i)) {
             return i;
         }
     }
@@ -159,10 +155,9 @@ export function findIndex(array, predicate, startIndex) {
 }
 /** @internal */
 export function findLastIndex(array, predicate, startIndex) {
-    if (array === undefined)
-        return -1;
-    for (let i = startIndex ?? array.length - 1; i >= 0; i--) {
-        if (predicate(array[i], i)) {
+    if(array === undefined) return -1;
+    for(let i = startIndex ?? array.length - 1; i >= 0; i--) {
+        if(predicate(array[i], i)) {
             return i;
         }
     }
@@ -170,9 +165,9 @@ export function findLastIndex(array, predicate, startIndex) {
 }
 /** @internal */
 export function contains(array, value, equalityComparer = equateValues) {
-    if (array !== undefined) {
-        for (let i = 0; i < array.length; i++) {
-            if (equalityComparer(array[i], value)) {
+    if(array !== undefined) {
+        for(let i = 0; i < array.length; i++) {
+            if(equalityComparer(array[i], value)) {
                 return true;
             }
         }
@@ -181,8 +176,8 @@ export function contains(array, value, equalityComparer = equateValues) {
 }
 /** @internal */
 export function indexOfAnyCharCode(text, charCodes, start) {
-    for (let i = start ?? 0; i < text.length; i++) {
-        if (contains(charCodes, text.charCodeAt(i))) {
+    for(let i = start ?? 0; i < text.length; i++) {
+        if(contains(charCodes, text.charCodeAt(i))) {
             return i;
         }
     }
@@ -191,10 +186,10 @@ export function indexOfAnyCharCode(text, charCodes, start) {
 /** @internal */
 export function countWhere(array, predicate) {
     let count = 0;
-    if (array !== undefined) {
-        for (let i = 0; i < array.length; i++) {
+    if(array !== undefined) {
+        for(let i = 0; i < array.length; i++) {
             const v = array[i];
-            if (predicate(v, i)) {
+            if(predicate(v, i)) {
                 count++;
             }
         }
@@ -203,17 +198,16 @@ export function countWhere(array, predicate) {
 }
 /** @internal */
 export function filter(array, f) {
-    if (array !== undefined) {
+    if(array !== undefined) {
         const len = array.length;
         let i = 0;
-        while (i < len && f(array[i]))
-            i++;
-        if (i < len) {
+        while(i < len && f(array[i])) i++;
+        if(i < len) {
             const result = array.slice(0, i);
             i++;
-            while (i < len) {
+            while(i < len) {
                 const item = array[i];
-                if (f(item)) {
+                if(f(item)) {
                     result.push(item);
                 }
                 i++;
@@ -226,8 +220,8 @@ export function filter(array, f) {
 /** @internal */
 export function filterMutate(array, f) {
     let outIndex = 0;
-    for (let i = 0; i < array.length; i++) {
-        if (f(array[i], i, array)) {
+    for(let i = 0; i < array.length; i++) {
+        if(f(array[i], i, array)) {
             array[outIndex] = array[i];
             outIndex++;
         }
@@ -241,9 +235,9 @@ export function clear(array) {
 /** @internal */
 export function map(array, f) {
     let result;
-    if (array !== undefined) {
+    if(array !== undefined) {
         result = [];
-        for (let i = 0; i < array.length; i++) {
+        for(let i = 0; i < array.length; i++) {
             result.push(f(array[i], i));
         }
     }
@@ -251,20 +245,20 @@ export function map(array, f) {
 }
 /** @internal */
 export function* mapIterator(iter, mapFn) {
-    for (const x of iter) {
+    for(const x of iter) {
         yield mapFn(x);
     }
 }
 /** @internal */
 export function sameMap(array, f) {
-    if (array !== undefined) {
-        for (let i = 0; i < array.length; i++) {
+    if(array !== undefined) {
+        for(let i = 0; i < array.length; i++) {
             const item = array[i];
             const mapped = f(item, i);
-            if (item !== mapped) {
+            if(item !== mapped) {
                 const result = array.slice(0, i);
                 result.push(mapped);
-                for (i++; i < array.length; i++) {
+                for(i++; i < array.length; i++) {
                     result.push(f(array[i], i));
                 }
                 return result;
@@ -282,10 +276,10 @@ export function sameMap(array, f) {
  */
 export function flatten(array) {
     const result = [];
-    for (let i = 0; i < array.length; i++) {
+    for(let i = 0; i < array.length; i++) {
         const v = array[i];
-        if (v) {
-            if (isArray(v)) {
+        if(v) {
+            if(isArray(v)) {
                 addRange(result, v);
             }
             else {
@@ -305,11 +299,11 @@ export function flatten(array) {
  */
 export function flatMap(array, mapfn) {
     let result;
-    if (array !== undefined) {
-        for (let i = 0; i < array.length; i++) {
+    if(array !== undefined) {
+        for(let i = 0; i < array.length; i++) {
             const v = mapfn(array[i], i);
-            if (v) {
-                if (isArray(v)) {
+            if(v) {
+                if(isArray(v)) {
                     result = addRange(result, v);
                 }
                 else {
@@ -323,11 +317,11 @@ export function flatMap(array, mapfn) {
 /** @internal */
 export function flatMapToMutable(array, mapfn) {
     const result = [];
-    if (array !== undefined) {
-        for (let i = 0; i < array.length; i++) {
+    if(array !== undefined) {
+        for(let i = 0; i < array.length; i++) {
             const v = mapfn(array[i], i);
-            if (v) {
-                if (isArray(v)) {
+            if(v) {
+                if(isArray(v)) {
                     addRange(result, v);
                 }
                 else {
@@ -340,25 +334,24 @@ export function flatMapToMutable(array, mapfn) {
 }
 /** @internal */
 export function* flatMapIterator(iter, mapfn) {
-    for (const x of iter) {
+    for(const x of iter) {
         const iter2 = mapfn(x);
-        if (!iter2)
-            continue;
+        if(!iter2) continue;
         yield* iter2;
     }
 }
 /** @internal */
 export function sameFlatMap(array, mapfn) {
     let result;
-    if (array !== undefined) {
-        for (let i = 0; i < array.length; i++) {
+    if(array !== undefined) {
+        for(let i = 0; i < array.length; i++) {
             const item = array[i];
             const mapped = mapfn(item, i);
-            if (result || item !== mapped || isArray(mapped)) {
-                if (!result) {
+            if(result || item !== mapped || isArray(mapped)) {
+                if(!result) {
                     result = array.slice(0, i);
                 }
-                if (isArray(mapped)) {
+                if(isArray(mapped)) {
                     addRange(result, mapped);
                 }
                 else {
@@ -372,9 +365,9 @@ export function sameFlatMap(array, mapfn) {
 /** @internal */
 export function mapAllOrFail(array, mapFn) {
     const result = [];
-    for (let i = 0; i < array.length; i++) {
+    for(let i = 0; i < array.length; i++) {
         const mapped = mapFn(array[i], i);
-        if (mapped === undefined) {
+        if(mapped === undefined) {
             return undefined;
         }
         result.push(mapped);
@@ -384,10 +377,10 @@ export function mapAllOrFail(array, mapFn) {
 /** @internal */
 export function mapDefined(array, mapFn) {
     const result = [];
-    if (array !== undefined) {
-        for (let i = 0; i < array.length; i++) {
+    if(array !== undefined) {
+        for(let i = 0; i < array.length; i++) {
             const mapped = mapFn(array[i], i);
-            if (mapped !== undefined) {
+            if(mapped !== undefined) {
                 result.push(mapped);
             }
         }
@@ -397,16 +390,16 @@ export function mapDefined(array, mapFn) {
 /** @internal */
 // eslint-disable-next-line no-restricted-syntax
 export function* mapDefinedIterator(iter, mapFn) {
-    for (const x of iter) {
+    for(const x of iter) {
         const value = mapFn(x);
-        if (value !== undefined) {
+        if(value !== undefined) {
             yield value;
         }
     }
 }
 /** @internal */
 export function getOrUpdate(map, key, callback) {
-    if (map.has(key)) {
+    if(map.has(key)) {
         return map.get(key);
     }
     const value = callback();
@@ -415,7 +408,7 @@ export function getOrUpdate(map, key, callback) {
 }
 /** @internal */
 export function tryAddToSet(set, value) {
-    if (!set.has(value)) {
+    if(!set.has(value)) {
         set.add(value);
         return true;
     }
@@ -428,28 +421,28 @@ export function* singleIterator(value) {
 /** @internal */
 export function spanMap(array, keyfn, mapfn) {
     let result;
-    if (array !== undefined) {
+    if(array !== undefined) {
         result = [];
         const len = array.length;
         let previousKey;
         let key;
         let start = 0;
         let pos = 0;
-        while (start < len) {
-            while (pos < len) {
+        while(start < len) {
+            while(pos < len) {
                 const value = array[pos];
                 key = keyfn(value, pos);
-                if (pos === 0) {
+                if(pos === 0) {
                     previousKey = key;
                 }
-                else if (key !== previousKey) {
+                else if(key !== previousKey) {
                     break;
                 }
                 pos++;
             }
-            if (start < pos) {
+            if(start < pos) {
                 const v = mapfn(array.slice(start, pos), previousKey, start, pos);
-                if (v) {
+                if(v) {
                     result.push(v);
                 }
                 start = pos;
@@ -462,7 +455,7 @@ export function spanMap(array, keyfn, mapfn) {
 }
 /** @internal */
 export function mapEntries(map, f) {
-    if (map === undefined) {
+    if(map === undefined) {
         return undefined;
     }
     const result = new Map();
@@ -474,10 +467,10 @@ export function mapEntries(map, f) {
 }
 /** @internal */
 export function some(array, predicate) {
-    if (array !== undefined) {
-        if (predicate !== undefined) {
-            for (let i = 0; i < array.length; i++) {
-                if (predicate(array[i])) {
+    if(array !== undefined) {
+        if(predicate !== undefined) {
+            for(let i = 0; i < array.length; i++) {
+                if(predicate(array[i])) {
                     return true;
                 }
             }
@@ -495,26 +488,23 @@ export function some(array, predicate) {
  */
 export function getRangesWhere(arr, pred, cb) {
     let start;
-    for (let i = 0; i < arr.length; i++) {
-        if (pred(arr[i])) {
+    for(let i = 0; i < arr.length; i++) {
+        if(pred(arr[i])) {
             start = start === undefined ? i : start;
         }
         else {
-            if (start !== undefined) {
+            if(start !== undefined) {
                 cb(start, i);
                 start = undefined;
             }
         }
     }
-    if (start !== undefined)
-        cb(start, arr.length);
+    if(start !== undefined) cb(start, arr.length);
 }
 /** @internal */
 export function concatenate(array1, array2) {
-    if (array2 === undefined || array2.length === 0)
-        return array1;
-    if (array1 === undefined || array1.length === 0)
-        return array2;
+    if(array2 === undefined || array2.length === 0) return array1;
+    if(array1 === undefined || array1.length === 0) return array2;
     return [...array1, ...array2];
 }
 function selectIndex(_, i) {
@@ -531,21 +521,21 @@ function deduplicateRelational(array, equalityComparer, comparer) {
     stableSortIndices(array, indices, comparer);
     let last = array[indices[0]];
     const deduplicated = [indices[0]];
-    for (let i = 1; i < indices.length; i++) {
+    for(let i = 1; i < indices.length; i++) {
         const index = indices[i];
         const item = array[index];
-        if (!equalityComparer(last, item)) {
+        if(!equalityComparer(last, item)) {
             deduplicated.push(index);
             last = item;
         }
     }
     // restore original order
     deduplicated.sort();
-    return deduplicated.map(i => array[i]);
+    return deduplicated.map((i) => array[i]);
 }
 function deduplicateEquality(array, equalityComparer) {
     const result = [];
-    for (let i = 0; i < array.length; i++) {
+    for(let i = 0; i < array.length; i++) {
         pushIfUnique(result, array[i], equalityComparer);
     }
     return result;
@@ -559,22 +549,24 @@ function deduplicateEquality(array, equalityComparer) {
  * @internal
  */
 export function deduplicate(array, equalityComparer, comparer) {
-    return array.length === 0 ? [] :
-        array.length === 1 ? array.slice() :
-            comparer ? deduplicateRelational(array, equalityComparer, comparer) :
-                deduplicateEquality(array, equalityComparer);
+    return array.length === 0
+        ? []
+        : array.length === 1
+          ? array.slice()
+          : comparer
+            ? deduplicateRelational(array, equalityComparer, comparer)
+            : deduplicateEquality(array, equalityComparer);
 }
 /**
  * Deduplicates an array that has already been sorted.
  */
 function deduplicateSorted(array, comparer) {
-    if (array.length === 0)
-        return emptyArray;
+    if(array.length === 0) return emptyArray;
     let last = array[0];
     const deduplicated = [last];
-    for (let i = 1; i < array.length; i++) {
+    for(let i = 1; i < array.length; i++) {
         const next = array[i];
-        switch (comparer(next, last)) {
+        switch(comparer(next, last)) {
             // equality comparison
             case true:
             // relational comparison
@@ -583,9 +575,9 @@ function deduplicateSorted(array, comparer) {
                 continue;
             case Comparison.LessThan:
                 // If `array` is sorted, `next` should **never** be less than `last`.
-                return Debug.fail("Array is unsorted.");
+                return Debug.fail('Array is unsorted.');
         }
-        deduplicated.push(last = next);
+        deduplicated.push((last = next));
     }
     return deduplicated;
 }
@@ -595,18 +587,18 @@ export function createSortedArray() {
 }
 /** @internal */
 export function insertSorted(array, insert, compare, equalityComparer, allowDuplicates) {
-    if (array.length === 0) {
+    if(array.length === 0) {
         array.push(insert);
         return true;
     }
     const insertIndex = binarySearch(array, insert, identity, compare);
-    if (insertIndex < 0) {
-        if (equalityComparer && !allowDuplicates) {
+    if(insertIndex < 0) {
+        if(equalityComparer && !allowDuplicates) {
             const idx = ~insertIndex;
-            if (idx > 0 && equalityComparer(insert, array[idx - 1])) {
+            if(idx > 0 && equalityComparer(insert, array[idx - 1])) {
                 return false;
             }
-            if (idx < array.length && equalityComparer(insert, array[idx])) {
+            if(idx < array.length && equalityComparer(insert, array[idx])) {
                 array.splice(idx, 1, insert);
                 return true;
             }
@@ -614,7 +606,7 @@ export function insertSorted(array, insert, compare, equalityComparer, allowDupl
         array.splice(~insertIndex, 0, insert);
         return true;
     }
-    if (allowDuplicates) {
+    if(allowDuplicates) {
         array.splice(insertIndex, 0, insert);
         return true;
     }
@@ -626,14 +618,14 @@ export function sortAndDeduplicate(array, comparer, equalityComparer) {
 }
 /** @internal */
 export function arrayIsEqualTo(array1, array2, equalityComparer = equateValues) {
-    if (array1 === undefined || array2 === undefined) {
+    if(array1 === undefined || array2 === undefined) {
         return array1 === array2;
     }
-    if (array1.length !== array2.length) {
+    if(array1.length !== array2.length) {
         return false;
     }
-    for (let i = 0; i < array1.length; i++) {
-        if (!equalityComparer(array1[i], array2[i], i)) {
+    for(let i = 0; i < array1.length; i++) {
+        if(!equalityComparer(array1[i], array2[i], i)) {
             return false;
         }
     }
@@ -642,14 +634,14 @@ export function arrayIsEqualTo(array1, array2, equalityComparer = equateValues) 
 /** @internal */
 export function compact(array) {
     let result;
-    if (array !== undefined) {
-        for (let i = 0; i < array.length; i++) {
+    if(array !== undefined) {
+        for(let i = 0; i < array.length; i++) {
             const v = array[i];
             // Either the result has been initialized (and is looking to collect truthy values separately),
             // or we've hit our first falsy value and need to copy over the current stretch of truthy values.
-            if (result ?? !v) {
+            if(result ?? !v) {
                 result ??= array.slice(0, i);
-                if (v) {
+                if(v) {
                     result.push(v);
                 }
             }
@@ -665,21 +657,20 @@ export function compact(array) {
  * @internal
  */
 export function relativeComplement(arrayA, arrayB, comparer) {
-    if (!arrayB || !arrayA || arrayB.length === 0 || arrayA.length === 0)
-        return arrayB;
+    if(!arrayB || !arrayA || arrayB.length === 0 || arrayA.length === 0) return arrayB;
     const result = [];
-    loopB: for (let offsetA = 0, offsetB = 0; offsetB < arrayB.length; offsetB++) {
-        if (offsetB > 0) {
+    loopB: for(let offsetA = 0, offsetB = 0; offsetB < arrayB.length; offsetB++) {
+        if(offsetB > 0) {
             // Ensure `arrayB` is properly sorted.
             Debug.assertGreaterThanOrEqual(comparer(arrayB[offsetB], arrayB[offsetB - 1]), Comparison.EqualTo);
         }
-        loopA: for (const startA = offsetA; offsetA < arrayA.length; offsetA++) {
-            if (offsetA > startA) {
+        loopA: for(const startA = offsetA; offsetA < arrayA.length; offsetA++) {
+            if(offsetA > startA) {
                 // Ensure `arrayA` is properly sorted. We only need to perform this check if
                 // `offsetA` has changed since we entered the loop.
                 Debug.assertGreaterThanOrEqual(comparer(arrayA[offsetA], arrayA[offsetA - 1]), Comparison.EqualTo);
             }
-            switch (comparer(arrayB[offsetB], arrayA[offsetA])) {
+            switch(comparer(arrayB[offsetB], arrayA[offsetA])) {
                 case Comparison.LessThan:
                     // If B is less than A, B does not exist in arrayA. Add B to the result and
                     // move to the next element in arrayB without changing the current position
@@ -701,23 +692,17 @@ export function relativeComplement(arrayA, arrayB, comparer) {
     return result;
 }
 export function append(to, value) {
-    if (value === undefined)
-        return to;
-    if (to === undefined)
-        return [value];
+    if(value === undefined) return to;
+    if(to === undefined) return [value];
     to.push(value);
     return to;
 }
 /** @internal */
 export function combine(xs, ys) {
-    if (xs === undefined)
-        return ys;
-    if (ys === undefined)
-        return xs;
-    if (isArray(xs))
-        return isArray(ys) ? concatenate(xs, ys) : append(xs, ys);
-    if (isArray(ys))
-        return append(ys, xs);
+    if(xs === undefined) return ys;
+    if(ys === undefined) return xs;
+    if(isArray(xs)) return isArray(ys) ? concatenate(xs, ys) : append(xs, ys);
+    if(isArray(ys)) return append(ys, xs);
     return [xs, ys];
 }
 /**
@@ -729,14 +714,12 @@ function toOffset(array, offset) {
 }
 /** @internal */
 export function addRange(to, from, start, end) {
-    if (from === undefined || from.length === 0)
-        return to;
-    if (to === undefined)
-        return from.slice(start, end);
+    if(from === undefined || from.length === 0) return to;
+    if(to === undefined) return from.slice(start, end);
     start = start === undefined ? 0 : toOffset(from, start);
     end = end === undefined ? from.length : toOffset(from, end);
-    for (let i = start; i < end && i < from.length; i++) {
-        if (from[i] !== undefined) {
+    for(let i = start; i < end && i < from.length; i++) {
+        if(from[i] !== undefined) {
             to.push(from[i]);
         }
     }
@@ -748,7 +731,7 @@ export function addRange(to, from, start, end) {
  * @internal
  */
 export function pushIfUnique(array, toAdd, equalityComparer) {
-    if (contains(array, toAdd, equalityComparer)) {
+    if(contains(array, toAdd, equalityComparer)) {
         return false;
     }
     else {
@@ -762,7 +745,7 @@ export function pushIfUnique(array, toAdd, equalityComparer) {
  * @internal
  */
 export function appendIfUnique(array, toAdd, equalityComparer) {
-    if (array !== undefined) {
+    if(array !== undefined) {
         pushIfUnique(array, toAdd, equalityComparer);
         return array;
     }
@@ -780,18 +763,18 @@ function stableSortIndices(array, indices, comparer) {
  * @internal
  */
 export function toSorted(array, comparer) {
-    return (array.length === 0 ? emptyArray : array.slice().sort(comparer));
+    return array.length === 0 ? emptyArray : array.slice().sort(comparer);
 }
 /** @internal */
 export function* arrayReverseIterator(array) {
-    for (let i = array.length - 1; i >= 0; i--) {
+    for(let i = array.length - 1; i >= 0; i--) {
         yield array[i];
     }
 }
 /** @internal */
 export function rangeEquals(array1, array2, pos, end) {
-    while (pos < end) {
-        if (array1[pos] !== array2[pos]) {
+    while(pos < end) {
+        if(array1[pos] !== array2[pos]) {
             return false;
         }
         pos++;
@@ -807,14 +790,14 @@ export function rangeEquals(array1, array2, pos, end) {
 export const elementAt = !!Array.prototype.at
     ? (array, offset) => array?.at(offset)
     : (array, offset) => {
-        if (array !== undefined) {
-            offset = toOffset(array, offset);
-            if (offset < array.length) {
-                return array[offset];
-            }
-        }
-        return undefined;
-    };
+          if(array !== undefined) {
+              offset = toOffset(array, offset);
+              if(offset < array.length) {
+                  return array[offset];
+              }
+          }
+          return undefined;
+      };
 /**
  * Returns the first element of an array if non-empty, `undefined` otherwise.
  *
@@ -825,8 +808,8 @@ export function firstOrUndefined(array) {
 }
 /** @internal */
 export function firstOrUndefinedIterator(iter) {
-    if (iter !== undefined) {
-        for (const value of iter) {
+    if(iter !== undefined) {
+        for(const value of iter) {
             return value;
         }
     }
@@ -839,10 +822,10 @@ export function first(array) {
 }
 /** @internal */
 export function firstIterator(iter) {
-    for (const value of iter) {
+    for(const value of iter) {
         return value;
     }
-    Debug.fail("iterator is empty");
+    Debug.fail('iterator is empty');
 }
 /**
  * Returns the last element of an array if non-empty, `undefined` otherwise.
@@ -863,9 +846,7 @@ export function last(array) {
  * @internal
  */
 export function singleOrUndefined(array) {
-    return array !== undefined && array.length === 1
-        ? array[0]
-        : undefined;
+    return array !== undefined && array.length === 1 ? array[0] : undefined;
 }
 /**
  * Returns the only element of an array if it contains only one element; throws otherwise.
@@ -877,9 +858,7 @@ export function single(array) {
 }
 /** @internal */
 export function singleOrMany(array) {
-    return array !== undefined && array.length === 1
-        ? array[0]
-        : array;
+    return array !== undefined && array.length === 1 ? array[0] : array;
 }
 /** @internal */
 export function replaceElement(array, index, value) {
@@ -916,15 +895,15 @@ export function binarySearch(array, value, keySelector, keyComparer, offset) {
  * @internal
  */
 export function binarySearchKey(array, key, keySelector, keyComparer, offset) {
-    if (!some(array)) {
+    if(!some(array)) {
         return -1;
     }
     let low = offset ?? 0;
     let high = array.length - 1;
-    while (low <= high) {
+    while(low <= high) {
         const middle = low + ((high - low) >> 1);
         const midKey = keySelector(array[middle], middle);
-        switch (Math.sign(keyComparer(midKey, key))) {
+        switch(Math.sign(keyComparer(midKey, key))) {
             case Comparison.LessThan:
                 low = middle + 1;
                 break;
@@ -939,20 +918,20 @@ export function binarySearchKey(array, key, keySelector, keyComparer, offset) {
 }
 /** @internal */
 export function reduceLeft(array, f, initial, start, count) {
-    if (array && array.length > 0) {
+    if(array && array.length > 0) {
         const size = array.length;
-        if (size > 0) {
+        if(size > 0) {
             let pos = start === undefined || start < 0 ? 0 : start;
             const end = count === undefined || pos + count > size - 1 ? size - 1 : pos + count;
             let result;
-            if (arguments.length <= 2) {
+            if(arguments.length <= 2) {
                 result = array[pos];
                 pos++;
             }
             else {
                 result = initial;
             }
-            while (pos <= end) {
+            while(pos <= end) {
                 result = f(result, array[pos], pos);
                 pos++;
             }
@@ -991,8 +970,8 @@ export function getProperty(map, key) {
  */
 export function getOwnKeys(map) {
     const keys = [];
-    for (const key in map) {
-        if (hasOwnProperty.call(map, key)) {
+    for(const key in map) {
+        if(hasOwnProperty.call(map, key)) {
             keys.push(key);
         }
     }
@@ -1003,17 +982,17 @@ export function getAllKeys(obj) {
     const result = [];
     do {
         const names = Object.getOwnPropertyNames(obj);
-        for (const name of names) {
+        for(const name of names) {
             pushIfUnique(result, name);
         }
-    } while (obj = Object.getPrototypeOf(obj));
+    } while((obj = Object.getPrototypeOf(obj)));
     return result;
 }
 /** @internal */
 export function getOwnValues(collection) {
     const values = [];
-    for (const key in collection) {
-        if (hasOwnProperty.call(collection, key)) {
+    for(const key in collection) {
+        if(hasOwnProperty.call(collection, key)) {
             values.push(collection[key]);
         }
     }
@@ -1022,7 +1001,7 @@ export function getOwnValues(collection) {
 /** @internal */
 export function arrayOf(count, f) {
     const result = new Array(count);
-    for (let i = 0; i < count; i++) {
+    for(let i = 0; i < count; i++) {
         result[i] = f(i);
     }
     return result;
@@ -1030,18 +1009,17 @@ export function arrayOf(count, f) {
 /** @internal */
 export function arrayFrom(iterator, map) {
     const result = [];
-    for (const value of iterator) {
+    for(const value of iterator) {
         result.push(map ? map(value) : value);
     }
     return result;
 }
 /** @internal */
 export function assign(t, ...args) {
-    for (const arg of args) {
-        if (arg === undefined)
-            continue;
-        for (const p in arg) {
-            if (hasProperty(arg, p)) {
+    for(const arg of args) {
+        if(arg === undefined) continue;
+        for(const p in arg) {
+            if(hasProperty(arg, p)) {
                 t[p] = arg[p];
             }
         }
@@ -1057,22 +1035,17 @@ export function assign(t, ...args) {
  * @internal
  */
 export function equalOwnProperties(left, right, equalityComparer = equateValues) {
-    if (left === right)
-        return true;
-    if (!left || !right)
-        return false;
-    for (const key in left) {
-        if (hasOwnProperty.call(left, key)) {
-            if (!hasOwnProperty.call(right, key))
-                return false;
-            if (!equalityComparer(left[key], right[key]))
-                return false;
+    if(left === right) return true;
+    if(!left || !right) return false;
+    for(const key in left) {
+        if(hasOwnProperty.call(left, key)) {
+            if(!hasOwnProperty.call(right, key)) return false;
+            if(!equalityComparer(left[key], right[key])) return false;
         }
     }
-    for (const key in right) {
-        if (hasOwnProperty.call(right, key)) {
-            if (!hasOwnProperty.call(left, key))
-                return false;
+    for(const key in right) {
+        if(hasOwnProperty.call(right, key)) {
+            if(!hasOwnProperty.call(left, key)) return false;
         }
     }
     return true;
@@ -1080,18 +1053,17 @@ export function equalOwnProperties(left, right, equalityComparer = equateValues)
 /** @internal */
 export function arrayToMap(array, makeKey, makeValue = identity) {
     const result = new Map();
-    for (let i = 0; i < array.length; i++) {
+    for(let i = 0; i < array.length; i++) {
         const value = array[i];
         const key = makeKey(value);
-        if (key !== undefined)
-            result.set(key, makeValue(value));
+        if(key !== undefined) result.set(key, makeValue(value));
     }
     return result;
 }
 /** @internal */
 export function arrayToNumericMap(array, makeKey, makeValue = identity) {
     const result = [];
-    for (let i = 0; i < array.length; i++) {
+    for(let i = 0; i < array.length; i++) {
         const value = array[i];
         result[makeKey(value)] = makeValue(value);
     }
@@ -1100,7 +1072,7 @@ export function arrayToNumericMap(array, makeKey, makeValue = identity) {
 /** @internal */
 export function arrayToMultiMap(values, makeKey, makeValue = identity) {
     const result = createMultiMap();
-    for (let i = 0; i < values.length; i++) {
+    for(let i = 0; i < values.length; i++) {
         const value = values[i];
         result.add(makeKey(value), makeValue(value));
     }
@@ -1112,11 +1084,11 @@ export function group(values, getGroupId, resultSelector = identity) {
 }
 export function groupBy(values, keySelector) {
     const result = {};
-    if (values !== undefined) {
-        for (let i = 0; i < values.length; i++) {
+    if(values !== undefined) {
+        for(let i = 0; i < values.length; i++) {
             const value = values[i];
             const key = `${keySelector(value)}`;
-            const array = result[key] ??= [];
+            const array = (result[key] ??= []);
             array.push(value);
         }
     }
@@ -1125,8 +1097,8 @@ export function groupBy(values, keySelector) {
 /** @internal */
 export function clone(object) {
     const result = {};
-    for (const id in object) {
-        if (hasOwnProperty.call(object, id)) {
+    for(const id in object) {
+        if(hasOwnProperty.call(object, id)) {
             result[id] = object[id];
         }
     }
@@ -1141,13 +1113,13 @@ export function clone(object) {
  */
 export function extend(first, second) {
     const result = {};
-    for (const id in second) {
-        if (hasOwnProperty.call(second, id)) {
+    for(const id in second) {
+        if(hasOwnProperty.call(second, id)) {
             result[id] = second[id];
         }
     }
-    for (const id in first) {
-        if (hasOwnProperty.call(first, id)) {
+    for(const id in first) {
+        if(hasOwnProperty.call(first, id)) {
             result[id] = first[id];
         }
     }
@@ -1155,8 +1127,8 @@ export function extend(first, second) {
 }
 /** @internal */
 export function copyProperties(first, second) {
-    for (const id in second) {
-        if (hasOwnProperty.call(second, id)) {
+    for(const id in second) {
+        if(hasOwnProperty.call(second, id)) {
             first[id] = second[id];
         }
     }
@@ -1174,19 +1146,19 @@ export function createMultiMap() {
 }
 function multiMapAdd(key, value) {
     let values = this.get(key);
-    if (values !== undefined) {
+    if(values !== undefined) {
         values.push(value);
     }
     else {
-        this.set(key, values = [value]);
+        this.set(key, (values = [value]));
     }
     return values;
 }
 function multiMapRemove(key, value) {
     const values = this.get(key);
-    if (values !== undefined) {
+    if(values !== undefined) {
         unorderedRemoveItem(values, value);
-        if (!values.length) {
+        if(!values.length) {
             this.delete(key);
         }
     }
@@ -1202,15 +1174,15 @@ export function createQueue(items) {
         elements.push(...items);
     }
     function dequeue() {
-        if (isEmpty()) {
-            throw new Error("Queue is empty");
+        if(isEmpty()) {
+            throw new Error('Queue is empty');
         }
         const result = elements[headIndex];
         elements[headIndex] = undefined; // Don't keep referencing dequeued item
         headIndex++;
         // If more than half of the queue is empty, copy the remaining elements to the
         // front and shrink the array (unless we'd be saving fewer than 100 slots)
-        if (headIndex > 100 && headIndex > (elements.length >> 1)) {
+        if(headIndex > 100 && headIndex > elements.length >> 1) {
             const newLength = elements.length - headIndex;
             elements.copyWithin(/*target*/ 0, /*start*/ headIndex);
             elements.length = newLength;
@@ -1240,8 +1212,8 @@ export function createSet(getHashCode, equals) {
     const multiMap = new Map();
     let size = 0;
     function* getElementIterator() {
-        for (const value of multiMap.values()) {
-            if (isArray(value)) {
+        for(const value of multiMap.values()) {
+            if(isArray(value)) {
                 yield* value;
             }
             else {
@@ -1252,26 +1224,24 @@ export function createSet(getHashCode, equals) {
     const set = {
         has(element) {
             const hash = getHashCode(element);
-            if (!multiMap.has(hash))
-                return false;
+            if(!multiMap.has(hash)) return false;
             const candidates = multiMap.get(hash);
-            if (isArray(candidates))
-                return contains(candidates, element, equals);
+            if(isArray(candidates)) return contains(candidates, element, equals);
             return equals(candidates, element);
         },
         add(element) {
             const hash = getHashCode(element);
-            if (multiMap.has(hash)) {
+            if(multiMap.has(hash)) {
                 const values = multiMap.get(hash);
-                if (isArray(values)) {
-                    if (!contains(values, element, equals)) {
+                if(isArray(values)) {
+                    if(!contains(values, element, equals)) {
                         values.push(element);
                         size++;
                     }
                 }
                 else {
                     const value = values;
-                    if (!equals(value, element)) {
+                    if(!equals(value, element)) {
                         multiMap.set(hash, [value, element]);
                         size++;
                     }
@@ -1285,16 +1255,15 @@ export function createSet(getHashCode, equals) {
         },
         delete(element) {
             const hash = getHashCode(element);
-            if (!multiMap.has(hash))
-                return false;
+            if(!multiMap.has(hash)) return false;
             const candidates = multiMap.get(hash);
-            if (isArray(candidates)) {
-                for (let i = 0; i < candidates.length; i++) {
-                    if (equals(candidates[i], element)) {
-                        if (candidates.length === 1) {
+            if(isArray(candidates)) {
+                for(let i = 0; i < candidates.length; i++) {
+                    if(equals(candidates[i], element)) {
+                        if(candidates.length === 1) {
                             multiMap.delete(hash);
                         }
-                        else if (candidates.length === 2) {
+                        else if(candidates.length === 2) {
                             multiMap.set(hash, candidates[1 - i]);
                         }
                         else {
@@ -1307,7 +1276,7 @@ export function createSet(getHashCode, equals) {
             }
             else {
                 const candidate = candidates;
-                if (equals(candidate, element)) {
+                if(equals(candidate, element)) {
                     multiMap.delete(hash);
                     size--;
                     return true;
@@ -1325,9 +1294,9 @@ export function createSet(getHashCode, equals) {
         forEach(action) {
             // NOTE: arrayFrom means that if the callback mutates the underlying collection,
             //       we won't have an accurate set of values
-            for (const elements of arrayFrom(multiMap.values())) {
-                if (isArray(elements)) {
-                    for (const element of elements) {
+            for(const elements of arrayFrom(multiMap.values())) {
+                if(isArray(elements)) {
+                    for(const element of elements) {
                         action(element, element, set);
                     }
                 }
@@ -1344,7 +1313,7 @@ export function createSet(getHashCode, equals) {
             return getElementIterator();
         },
         *entries() {
-            for (const value of getElementIterator()) {
+            for(const value of getElementIterator()) {
                 yield [value, value];
             }
         },
@@ -1374,11 +1343,11 @@ export function toArray(value) {
  * @internal
  */
 export function isString(text) {
-    return typeof text === "string";
+    return typeof text === 'string';
 }
 /** @internal */
 export function isNumber(x) {
-    return typeof x === "number";
+    return typeof x === 'number';
 }
 /** @internal */
 export function tryCast(value, test) {
@@ -1386,16 +1355,17 @@ export function tryCast(value, test) {
 }
 /** @internal */
 export function cast(value, test) {
-    if (value !== undefined && test(value))
-        return value;
-    return Debug.fail(`Invalid cast. The supplied value ${value} did not pass the test '${Debug.getFunctionName(test)}'.`);
+    if(value !== undefined && test(value)) return value;
+    return Debug.fail(
+        `Invalid cast. The supplied value ${value} did not pass the test '${Debug.getFunctionName(test)}'.`,
+    );
 }
 /**
  * Does nothing.
  *
  * @internal
  */
-export function noop(_) { }
+export function noop(_) {}
 /**
  * Do nothing and return false
  *
@@ -1471,9 +1441,7 @@ const fileNameLowerCaseRegExp = /[^\u0130\u0131\u00DFa-z0-9\\/:\-_. ]+/g;
  * @internal
  */
 export function toFileNameLowerCase(x) {
-    return fileNameLowerCaseRegExp.test(x) ?
-        x.replace(fileNameLowerCaseRegExp, toLowerCase) :
-        x;
+    return fileNameLowerCaseRegExp.test(x) ? x.replace(fileNameLowerCaseRegExp, toLowerCase) : x;
 }
 /**
  * Throws an error because a function is not implemented.
@@ -1481,13 +1449,13 @@ export function toFileNameLowerCase(x) {
  * @internal
  */
 export function notImplemented() {
-    throw new Error("Not implemented");
+    throw new Error('Not implemented');
 }
 /** @internal */
 export function memoize(callback) {
     let value;
     return () => {
-        if (callback) {
+        if(callback) {
             value = callback();
             callback = undefined;
         }
@@ -1504,7 +1472,7 @@ export function memoizeOne(callback) {
     return (arg) => {
         const key = `${typeof arg}:${arg}`;
         let value = map.get(key);
-        if (value === undefined && !map.has(key)) {
+        if(value === undefined && !map.has(key)) {
             value = callback(arg);
             map.set(key, value);
         }
@@ -1513,11 +1481,11 @@ export function memoizeOne(callback) {
 }
 /** @internal */
 export var AssertionLevel;
-(function (AssertionLevel) {
-    AssertionLevel[AssertionLevel["None"] = 0] = "None";
-    AssertionLevel[AssertionLevel["Normal"] = 1] = "Normal";
-    AssertionLevel[AssertionLevel["Aggressive"] = 2] = "Aggressive";
-    AssertionLevel[AssertionLevel["VeryAggressive"] = 3] = "VeryAggressive";
+(function(AssertionLevel) {
+    AssertionLevel[(AssertionLevel['None'] = 0)] = 'None';
+    AssertionLevel[(AssertionLevel['Normal'] = 1)] = 'Normal';
+    AssertionLevel[(AssertionLevel['Aggressive'] = 2)] = 'Aggressive';
+    AssertionLevel[(AssertionLevel['VeryAggressive'] = 3)] = 'VeryAggressive';
 })(AssertionLevel || (AssertionLevel = {}));
 /** @internal */
 export function equateValues(a, b) {
@@ -1534,10 +1502,7 @@ export function equateValues(a, b) {
  * @internal
  */
 export function equateStringsCaseInsensitive(a, b) {
-    return a === b
-        || a !== undefined
-            && b !== undefined
-            && a.toUpperCase() === b.toUpperCase();
+    return a === b || (a !== undefined && b !== undefined && a.toUpperCase() === b.toUpperCase());
 }
 /**
  * Compare the equality of two strings using a case-sensitive ordinal comparison.
@@ -1551,11 +1516,15 @@ export function equateStringsCaseSensitive(a, b) {
     return equateValues(a, b);
 }
 export function compareComparableValues(a, b) {
-    return a === b ? Comparison.EqualTo :
-        a === undefined ? Comparison.LessThan :
-            b === undefined ? Comparison.GreaterThan :
-                a < b ? Comparison.LessThan :
-                    Comparison.GreaterThan;
+    return a === b
+        ? Comparison.EqualTo
+        : a === undefined
+          ? Comparison.LessThan
+          : b === undefined
+            ? Comparison.GreaterThan
+            : a < b
+              ? Comparison.LessThan
+              : Comparison.GreaterThan;
 }
 /**
  * Compare two numeric values for their order relative to each other.
@@ -1576,14 +1545,14 @@ export function compareTextSpans(a, b) {
 }
 /** @internal */
 export function maxBy(arr, init, mapper) {
-    for (let i = 0; i < arr.length; i++) {
+    for(let i = 0; i < arr.length; i++) {
         init = Math.max(init, mapper(arr[i]));
     }
     return init;
 }
 /** @internal */
 export function min(items, compare) {
-    return reduceLeft(items, (x, y) => compare(x, y) === Comparison.LessThan ? x : y);
+    return reduceLeft(items, (x, y) => (compare(x, y) === Comparison.LessThan ? x : y));
 }
 /**
  * Compare two strings using a case-insensitive ordinal comparison.
@@ -1600,12 +1569,9 @@ export function min(items, compare) {
  * @internal
  */
 export function compareStringsCaseInsensitive(a, b) {
-    if (a === b)
-        return Comparison.EqualTo;
-    if (a === undefined)
-        return Comparison.LessThan;
-    if (b === undefined)
-        return Comparison.GreaterThan;
+    if(a === b) return Comparison.EqualTo;
+    if(a === undefined) return Comparison.LessThan;
+    if(b === undefined) return Comparison.GreaterThan;
     a = a.toUpperCase();
     b = b.toUpperCase();
     return a < b ? Comparison.LessThan : a > b ? Comparison.GreaterThan : Comparison.EqualTo;
@@ -1623,12 +1589,9 @@ export function compareStringsCaseInsensitive(a, b) {
  * @internal
  */
 export function compareStringsCaseInsensitiveEslintCompatible(a, b) {
-    if (a === b)
-        return Comparison.EqualTo;
-    if (a === undefined)
-        return Comparison.LessThan;
-    if (b === undefined)
-        return Comparison.GreaterThan;
+    if(a === b) return Comparison.EqualTo;
+    if(a === undefined) return Comparison.LessThan;
+    if(b === undefined) return Comparison.GreaterThan;
     a = a.toLowerCase();
     b = b.toLowerCase();
     return a < b ? Comparison.LessThan : a > b ? Comparison.GreaterThan : Comparison.EqualTo;
@@ -1658,19 +1621,16 @@ export function getStringComparer(ignoreCase) {
 const createUIStringComparer = (() => {
     return createIntlCollatorStringComparer;
     function compareWithCallback(a, b, comparer) {
-        if (a === b)
-            return Comparison.EqualTo;
-        if (a === undefined)
-            return Comparison.LessThan;
-        if (b === undefined)
-            return Comparison.GreaterThan;
+        if(a === b) return Comparison.EqualTo;
+        if(a === undefined) return Comparison.LessThan;
+        if(b === undefined) return Comparison.GreaterThan;
         const value = comparer(a, b);
         return value < 0 ? Comparison.LessThan : value > 0 ? Comparison.GreaterThan : Comparison.EqualTo;
     }
     function createIntlCollatorStringComparer(locale) {
         // Intl.Collator.prototype.compare is bound to the collator. See NOTE in
         // http://www.ecma-international.org/ecma-402/2.0/#sec-Intl.Collator.prototype.compare
-        const comparer = new Intl.Collator(locale, { usage: "sort", sensitivity: "variant", numeric: true }).compare;
+        const comparer = new Intl.Collator(locale, { usage: 'sort', sensitivity: 'variant', numeric: true }).compare;
         return (a, b) => compareWithCallback(a, b, comparer);
     }
 })();
@@ -1682,7 +1642,7 @@ export function getUILocale() {
 }
 /** @internal */
 export function setUILocale(value) {
-    if (uiLocale !== value) {
+    if(uiLocale !== value) {
         uiLocale = value;
         uiComparerCaseSensitive = undefined;
     }
@@ -1705,10 +1665,13 @@ export function compareStringsCaseSensitiveUI(a, b) {
 }
 /** @internal */
 export function compareProperties(a, b, key, comparer) {
-    return a === b ? Comparison.EqualTo :
-        a === undefined ? Comparison.LessThan :
-            b === undefined ? Comparison.GreaterThan :
-                comparer(a[key], b[key]);
+    return a === b
+        ? Comparison.EqualTo
+        : a === undefined
+          ? Comparison.LessThan
+          : b === undefined
+            ? Comparison.GreaterThan
+            : comparer(a[key], b[key]);
 }
 /**
  * True is greater than false.
@@ -1736,19 +1699,19 @@ export function getSpellingSuggestion(name, candidates, getName) {
     const maximumLengthDifference = Math.max(2, Math.floor(name.length * 0.34));
     let bestDistance = Math.floor(name.length * 0.4) + 1; // If the best result is worse than this, don't bother.
     let bestCandidate;
-    for (const candidate of candidates) {
+    for(const candidate of candidates) {
         const candidateName = getName(candidate);
-        if (candidateName !== undefined && Math.abs(candidateName.length - name.length) <= maximumLengthDifference) {
-            if (candidateName === name) {
+        if(candidateName !== undefined && Math.abs(candidateName.length - name.length) <= maximumLengthDifference) {
+            if(candidateName === name) {
                 continue;
             }
             // Only consider candidates less than 3 characters long when they differ by case.
             // Otherwise, don't bother, since a user would usually notice differences of a 2-character name.
-            if (candidateName.length < 3 && candidateName.toLowerCase() !== name.toLowerCase()) {
+            if(candidateName.length < 3 && candidateName.toLowerCase() !== name.toLowerCase()) {
                 continue;
             }
             const distance = levenshteinWithMax(name, candidateName, bestDistance - 0.1);
-            if (distance === undefined) {
+            if(distance === undefined) {
                 continue;
             }
             Debug.assert(distance < bestDistance); // Else `levenshteinWithMax` should return undefined
@@ -1763,34 +1726,38 @@ function levenshteinWithMax(s1, s2, max) {
     let current = new Array(s2.length + 1);
     /** Represents any value > max. We don't care about the particular value. */
     const big = max + 0.01;
-    for (let i = 0; i <= s2.length; i++) {
+    for(let i = 0; i <= s2.length; i++) {
         previous[i] = i;
     }
-    for (let i = 1; i <= s1.length; i++) {
+    for(let i = 1; i <= s1.length; i++) {
         const c1 = s1.charCodeAt(i - 1);
         const minJ = Math.ceil(i > max ? i - max : 1);
         const maxJ = Math.floor(s2.length > max + i ? max + i : s2.length);
         current[0] = i;
         /** Smallest value of the matrix in the ith column. */
         let colMin = i;
-        for (let j = 1; j < minJ; j++) {
+        for(let j = 1; j < minJ; j++) {
             current[j] = big;
         }
-        for (let j = minJ; j <= maxJ; j++) {
+        for(let j = minJ; j <= maxJ; j++) {
             // case difference should be significantly cheaper than other differences
-            const substitutionDistance = s1[i - 1].toLowerCase() === s2[j - 1].toLowerCase()
-                ? (previous[j - 1] + 0.1)
-                : (previous[j - 1] + 2);
-            const dist = c1 === s2.charCodeAt(j - 1)
-                ? previous[j - 1]
-                : Math.min(/*delete*/ previous[j] + 1, /*insert*/ current[j - 1] + 1, /*substitute*/ substitutionDistance);
+            const substitutionDistance =
+                s1[i - 1].toLowerCase() === s2[j - 1].toLowerCase() ? previous[j - 1] + 0.1 : previous[j - 1] + 2;
+            const dist =
+                c1 === s2.charCodeAt(j - 1)
+                    ? previous[j - 1]
+                    : Math.min(
+                          /*delete*/ previous[j] + 1,
+                          /*insert*/ current[j - 1] + 1,
+                          /*substitute*/ substitutionDistance,
+                      );
             current[j] = dist;
             colMin = Math.min(colMin, dist);
         }
-        for (let j = maxJ + 1; j <= s2.length; j++) {
+        for(let j = maxJ + 1; j <= s2.length; j++) {
             current[j] = big;
         }
-        if (colMin > max) {
+        if(colMin > max) {
             // Give up -- everything in this column is > max and it can't get better in future columns.
             return undefined;
         }
@@ -1804,9 +1771,12 @@ function levenshteinWithMax(s1, s2, max) {
 /** @internal */
 export function endsWith(str, suffix, ignoreCase) {
     const expectedPos = str.length - suffix.length;
-    return expectedPos >= 0 && (ignoreCase
-        ? equateStringsCaseInsensitive(str.slice(expectedPos), suffix)
-        : str.indexOf(suffix, expectedPos) === expectedPos);
+    return (
+        expectedPos >= 0 &&
+        (ignoreCase
+            ? equateStringsCaseInsensitive(str.slice(expectedPos), suffix)
+            : str.indexOf(suffix, expectedPos) === expectedPos)
+    );
 }
 /** @internal */
 export function removeSuffix(str, suffix) {
@@ -1826,26 +1796,26 @@ export function removeMinAndVersionNumbers(fileName) {
     // Unfortunately, that regex has O(n^2) performance because v8 doesn't match from the end of the string.
     // Instead, we now essentially scan the filename (backwards) ourselves.
     let end = fileName.length;
-    for (let pos = end - 1; pos > 0; pos--) {
+    for(let pos = end - 1; pos > 0; pos--) {
         let ch = fileName.charCodeAt(pos);
-        if (ch >= CharacterCodes._0 && ch <= CharacterCodes._9) {
+        if(ch >= CharacterCodes._0 && ch <= CharacterCodes._9) {
             // Match a \d+ segment
             do {
                 --pos;
                 ch = fileName.charCodeAt(pos);
-            } while (pos > 0 && ch >= CharacterCodes._0 && ch <= CharacterCodes._9);
+            } while(pos > 0 && ch >= CharacterCodes._0 && ch <= CharacterCodes._9);
         }
-        else if (pos > 4 && (ch === CharacterCodes.n || ch === CharacterCodes.N)) {
+        else if(pos > 4 && (ch === CharacterCodes.n || ch === CharacterCodes.N)) {
             // Looking for "min" or "min"
             // Already matched the 'n'
             --pos;
             ch = fileName.charCodeAt(pos);
-            if (ch !== CharacterCodes.i && ch !== CharacterCodes.I) {
+            if(ch !== CharacterCodes.i && ch !== CharacterCodes.I) {
                 break;
             }
             --pos;
             ch = fileName.charCodeAt(pos);
-            if (ch !== CharacterCodes.m && ch !== CharacterCodes.M) {
+            if(ch !== CharacterCodes.m && ch !== CharacterCodes.M) {
                 break;
             }
             --pos;
@@ -1855,7 +1825,7 @@ export function removeMinAndVersionNumbers(fileName) {
             // This character is not part of either suffix pattern
             break;
         }
-        if (ch !== CharacterCodes.minus && ch !== CharacterCodes.dot) {
+        if(ch !== CharacterCodes.minus && ch !== CharacterCodes.dot) {
             break;
         }
         end = pos;
@@ -1869,8 +1839,8 @@ export function removeMinAndVersionNumbers(fileName) {
  * @internal
  */
 export function orderedRemoveItem(array, item) {
-    for (let i = 0; i < array.length; i++) {
-        if (array[i] === item) {
+    for(let i = 0; i < array.length; i++) {
+        if(array[i] === item) {
             orderedRemoveItemAt(array, i);
             return true;
         }
@@ -1884,7 +1854,7 @@ export function orderedRemoveItem(array, item) {
  */
 export function orderedRemoveItemAt(array, index) {
     // This seems to be faster than either `array.splice(i, 1)` or `array.copyWithin(i, i+ 1)`.
-    for (let i = index; i < array.length - 1; i++) {
+    for(let i = index; i < array.length - 1; i++) {
         array[i] = array[i + 1];
     }
     array.pop();
@@ -1900,12 +1870,12 @@ function unorderedRemoveItemAt(array, index) {
  * @internal
  */
 export function unorderedRemoveItem(array, item) {
-    return unorderedRemoveFirstItemWhere(array, element => element === item);
+    return unorderedRemoveFirstItemWhere(array, (element) => element === item);
 }
 /** Remove the *first* element satisfying `predicate`. */
 function unorderedRemoveFirstItemWhere(array, predicate) {
-    for (let i = 0; i < array.length; i++) {
-        if (predicate(array[i])) {
+    for(let i = 0; i < array.length; i++) {
+        if(predicate(array[i])) {
             unorderedRemoveItemAt(array, i);
             return true;
         }
@@ -1939,10 +1909,10 @@ export function findBestPatternMatch(values, getPattern, candidate) {
     let matchedValue;
     // use length of prefix as betterness criteria
     let longestMatchPrefixLength = -1;
-    for (let i = 0; i < values.length; i++) {
+    for(let i = 0; i < values.length; i++) {
         const v = values[i];
         const pattern = getPattern(v);
-        if (pattern.prefix.length > longestMatchPrefixLength && isPatternMatch(pattern, candidate)) {
+        if(pattern.prefix.length > longestMatchPrefixLength && isPatternMatch(pattern, candidate)) {
             longestMatchPrefixLength = pattern.prefix.length;
             matchedValue = v;
         }
@@ -1961,13 +1931,17 @@ export function removePrefix(str, prefix) {
 }
 /** @internal */
 export function tryRemovePrefix(str, prefix, getCanonicalFileName = identity) {
-    return startsWith(getCanonicalFileName(str), getCanonicalFileName(prefix)) ? str.substring(prefix.length) : undefined;
+    return startsWith(getCanonicalFileName(str), getCanonicalFileName(prefix))
+        ? str.substring(prefix.length)
+        : undefined;
 }
 /** @internal */
 export function isPatternMatch({ prefix, suffix }, candidate) {
-    return candidate.length >= prefix.length + suffix.length &&
+    return (
+        candidate.length >= prefix.length + suffix.length &&
         startsWith(candidate, prefix) &&
-        endsWith(candidate, suffix);
+        endsWith(candidate, suffix)
+    );
 }
 /** @internal */
 export function and(f, g) {
@@ -1977,9 +1951,9 @@ export function and(f, g) {
 export function or(...fs) {
     return (...args) => {
         let lastResult;
-        for (const f of fs) {
+        for(const f of fs) {
             lastResult = f(...args);
-            if (lastResult) {
+            if(lastResult) {
                 return lastResult;
             }
         }
@@ -1991,7 +1965,7 @@ export function not(fn) {
     return (...args) => !fn(...args);
 }
 /** @internal */
-export function assertType(_) { }
+export function assertType(_) {}
 /** @internal */
 export function singleElementArray(t) {
     return t === undefined ? undefined : [t];
@@ -2004,16 +1978,16 @@ export function enumerateInsertsAndDeletes(newItems, oldItems, comparer, inserte
     const newLen = newItems.length;
     const oldLen = oldItems.length;
     let hasChanges = false;
-    while (newIndex < newLen && oldIndex < oldLen) {
+    while(newIndex < newLen && oldIndex < oldLen) {
         const newItem = newItems[newIndex];
         const oldItem = oldItems[oldIndex];
         const compareResult = comparer(newItem, oldItem);
-        if (compareResult === Comparison.LessThan) {
+        if(compareResult === Comparison.LessThan) {
             inserted(newItem);
             newIndex++;
             hasChanges = true;
         }
-        else if (compareResult === Comparison.GreaterThan) {
+        else if(compareResult === Comparison.GreaterThan) {
             deleted(oldItem);
             oldIndex++;
             hasChanges = true;
@@ -2024,11 +1998,11 @@ export function enumerateInsertsAndDeletes(newItems, oldItems, comparer, inserte
             oldIndex++;
         }
     }
-    while (newIndex < newLen) {
+    while(newIndex < newLen) {
         inserted(newItems[newIndex++]);
         hasChanges = true;
     }
-    while (oldIndex < oldLen) {
+    while(oldIndex < oldLen) {
         deleted(oldItems[oldIndex++]);
         hasChanges = true;
     }
@@ -2041,16 +2015,16 @@ export function cartesianProduct(arrays) {
     return result;
 }
 function cartesianProductWorker(arrays, result, outer, index) {
-    for (const element of arrays[index]) {
+    for(const element of arrays[index]) {
         let inner;
-        if (outer) {
+        if(outer) {
             inner = outer.slice();
             inner.push(element);
         }
         else {
             inner = [element];
         }
-        if (index === arrays.length - 1) {
+        if(index === arrays.length - 1) {
             result.push(inner);
         }
         else {
@@ -2059,10 +2033,10 @@ function cartesianProductWorker(arrays, result, outer, index) {
     }
 }
 export function takeWhile(array, predicate) {
-    if (array !== undefined) {
+    if(array !== undefined) {
         const len = array.length;
         let index = 0;
-        while (index < len && predicate(array[index])) {
+        while(index < len && predicate(array[index])) {
             index++;
         }
         return array.slice(0, index);
@@ -2070,10 +2044,10 @@ export function takeWhile(array, predicate) {
 }
 /** @internal */
 export function skipWhile(array, predicate) {
-    if (array !== undefined) {
+    if(array !== undefined) {
         const len = array.length;
         let index = 0;
-        while (index < len && predicate(array[index])) {
+        while(index < len && predicate(array[index])) {
             index++;
         }
         return array.slice(index);
@@ -2083,8 +2057,5 @@ export function skipWhile(array, predicate) {
 export function isNodeLikeSystem() {
     // This is defined here rather than in sys.ts to prevent a cycle from its
     // use in performanceCore.ts.
-    return typeof process !== "undefined"
-        && !!process.nextTick
-        && !process.browser
-        && typeof require !== "undefined";
+    return typeof process !== 'undefined' && !!process.nextTick && !process.browser && typeof require !== 'undefined';
 }

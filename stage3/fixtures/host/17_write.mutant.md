@@ -5,7 +5,8 @@ Command: go test ./stage3/fixtures -count=1 -run 'TestFixturesHost/host/17_write
 Result with the mutant: exit 1. Restored, the same command passes. The mutant ran through a Go source overlay; the production source was never changed.
 
     fixtures_test.go:472: gap changed: update status.json and check the native output; got {Outcome:NotYet What:stage3/fixtures/host/17_write.a:13:5: stage 0 can't lower node:net.Socket.write yet Stdout:}; recorded {Outcome:Compiles What: Stdout:}
+
 --- FAIL: TestFixturesHost (2.30s)
-    --- FAIL: TestFixturesHost/host (0.00s)
-        --- FAIL: TestFixturesHost/host/17_write.a (0.62s)
-            --- FAIL: TestFixturesHost/host/17_write.a/stage0 (0.00s)
+--- FAIL: TestFixturesHost/host (0.00s)
+--- FAIL: TestFixturesHost/host/17_write.a (0.62s)
+--- FAIL: TestFixturesHost/host/17_write.a/stage0 (0.00s)

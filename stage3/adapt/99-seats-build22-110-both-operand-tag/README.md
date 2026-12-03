@@ -24,22 +24,24 @@ The preceding statements establish equal kinds and handle the other three
 members of `JsxTagNameExpression`.
 
 ```ts
-    if (lhs.kind !== rhs.kind) {
-        return false;
-    }
+if(lhs.kind !== rhs.kind) {
+    return false;
+}
 
-    if (lhs.kind === SyntaxKind.Identifier) {
-        return lhs.escapedText === (rhs as Identifier).escapedText;
-    }
+if(lhs.kind === SyntaxKind.Identifier) {
+    return lhs.escapedText === (rhs as Identifier).escapedText;
+}
 
-    if (lhs.kind === SyntaxKind.ThisKeyword) {
-        return true;
-    }
+if(lhs.kind === SyntaxKind.ThisKeyword) {
+    return true;
+}
 
-    if (lhs.kind === SyntaxKind.JsxNamespacedName) {
-        return lhs.namespace.escapedText === (rhs as JsxNamespacedName).namespace.escapedText &&
-            lhs.name.escapedText === (rhs as JsxNamespacedName).name.escapedText;
-    }
+if(lhs.kind === SyntaxKind.JsxNamespacedName) {
+    return (
+        lhs.namespace.escapedText === (rhs as JsxNamespacedName).namespace.escapedText &&
+        lhs.name.escapedText === (rhs as JsxNamespacedName).name.escapedText
+    );
+}
 ```
 
 For tsc's own ordinary parser nodes, `kind` and `name` are stable,

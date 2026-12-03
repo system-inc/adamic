@@ -33,8 +33,12 @@ typed `FlowNode`. Upstream's pair:
 
 ```ts
 currentFlow = createFlowNode(FlowFlags.Start, /*node*/ undefined, /*antecedent*/ undefined);
-if (containerFlags & (ContainerFlags.IsFunctionExpression | ContainerFlags.IsObjectLiteralOrClassExpressionMethodOrAccessor)) {
-    currentFlow.node = node as FunctionExpression | ArrowFunction | MethodDeclaration | GetAccessorDeclaration | SetAccessorDeclaration;
+if(
+    containerFlags &
+    (ContainerFlags.IsFunctionExpression | ContainerFlags.IsObjectLiteralOrClassExpressionMethodOrAccessor)
+) {
+    currentFlow.node = node as
+        FunctionExpression | ArrowFunction | MethodDeclaration | GetAccessorDeclaration | SetAccessorDeclaration;
 }
 ```
 
@@ -42,7 +46,15 @@ becomes one statement, where the same condition chooses the node
 `createFlowNode` is given:
 
 ```ts
-currentFlow = createFlowNode(FlowFlags.Start, /*node*/ containerFlags & (ContainerFlags.IsFunctionExpression | ContainerFlags.IsObjectLiteralOrClassExpressionMethodOrAccessor) ? node as FunctionExpression | ArrowFunction | MethodDeclaration | GetAccessorDeclaration | SetAccessorDeclaration : undefined, /*antecedent*/ undefined);
+currentFlow = createFlowNode(
+    FlowFlags.Start,
+    /*node*/ containerFlags &
+        (ContainerFlags.IsFunctionExpression | ContainerFlags.IsObjectLiteralOrClassExpressionMethodOrAccessor)
+        ? (node as
+              FunctionExpression | ArrowFunction | MethodDeclaration | GetAccessorDeclaration | SetAccessorDeclaration)
+        : undefined,
+    /*antecedent*/ undefined,
+);
 ```
 
 `createFlowNode` (binder.ts:495) builds `{ flags, id: 0, node, antecedent }`
@@ -72,16 +84,16 @@ of writes below is checker-resolved over all of upstream's `src`, not textual.
 The measure ran with adaptation 74 present (after) and absent (before), on
 azure-proof-5, using the script on memory/scratch-5pstmvw-2.
 
-| Measurement | Before | After |
-|---|---:|---:|
-| `node` written after construction, any flow node, all of src | 1 (binder.ts:1016, through `FlowNode`) | 0 |
-| `antecedent` written, all of src | 8, all through `FlowLabel` | 8, all through `FlowLabel` |
-| `Object.assign` onto a flow node | 0 | 0 |
-| Stock tsc diagnostics over 605 roots | 7,057 | 7,057 |
-| TS2540 new in after | | 0 |
-| The meter's latent total | 3,941 | 3,933 |
-| The flow family | 42 | 34, all one counted fact (below) |
-| Lane, whole, on the after tree | | 398 units, 106,366 pass, the plan's 1 fail |
+| Measurement                                                  |                                 Before |                                      After |
+| ------------------------------------------------------------ | -------------------------------------: | -----------------------------------------: |
+| `node` written after construction, any flow node, all of src | 1 (binder.ts:1016, through `FlowNode`) |                                          0 |
+| `antecedent` written, all of src                             |             8, all through `FlowLabel` |                 8, all through `FlowLabel` |
+| `Object.assign` onto a flow node                             |                                      0 |                                          0 |
+| Stock tsc diagnostics over 605 roots                         |                                  7,057 |                                      7,057 |
+| TS2540 new in after                                          |                                        |                                          0 |
+| The meter's latent total                                     |                                  3,941 |                                      3,933 |
+| The flow family                                              |                                     42 |           34, all one counted fact (below) |
+| Lane, whole, on the after tree                               |                                        | 398 units, 106,366 pass, the plan's 1 fail |
 
 `stage3-lane-byte-comparisons` passed with `typescript.d.ts` byte-identical.
 `shard-plan.json`'s runtime hash holds unchanged.

@@ -376,7 +376,8 @@ func MapType(written Type) (string, error) {
 		}
 		name = "readonly (" + strings.Join(literals, " | ") + ")[]"
 	}
-	if name != "void" && (written.Nullability == Nullable || ((pointer || written.Reference) && written.Nullability == Unspecified)) {
+	if name != "void" &&
+		(written.Nullability == Nullable || ((pointer || written.Reference) && written.Nullability == Unspecified)) {
 		name += " | null"
 	}
 	return name, nil

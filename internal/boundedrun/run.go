@@ -59,7 +59,11 @@ func (command *Cmd) finish(sourceError error) error {
 		return fmt.Errorf("child %s: %w; process group killed", command.Path, context.Cause(command.context))
 	}
 	if errors.Is(sourceError, exec.ErrWaitDelay) {
-		return fmt.Errorf("child %s: output pipe deadline exceeded; process group killed: %w", command.Path, sourceError)
+		return fmt.Errorf(
+			"child %s: output pipe deadline exceeded; process group killed: %w",
+			command.Path,
+			sourceError,
+		)
 	}
 	return sourceError
 }

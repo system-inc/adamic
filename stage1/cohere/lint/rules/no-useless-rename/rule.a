@@ -5,9 +5,13 @@ import { unnecessarilyRenamed } from './messages.a';
 
 export class Rule {
     readonly context: RuleContext;
-    constructor(context: RuleContext) { this.context = context; }
+    constructor(context: RuleContext) {
+        this.context = context;
+    }
     nameText(index: number): string {
-        return ['Identifier', 'StringLiteral', 'NoSubstitutionTemplateLiteral'].includes(this.context.kind(index)) ? this.context.node(index).text : '';
+        return ['Identifier', 'StringLiteral', 'NoSubstitutionTemplateLiteral'].includes(this.context.kind(index))
+            ? this.context.node(index).text
+            : '';
     }
     target(index: number): boolean {
         const c = this.context;
@@ -16,13 +20,22 @@ export class Rule {
             const parent = c.parent(current);
             if(parent < 0) return false;
             const kind = c.kind(parent);
-            if(kind === 'BinaryExpression') return c.kind(c.child(parent, 1)) === 'EqualsToken' && c.child(parent, 0) === current;
+            if(kind === 'BinaryExpression')
+                return c.kind(c.child(parent, 1)) === 'EqualsToken' && c.child(parent, 0) === current;
             if(kind === 'ForInStatement' || kind === 'ForOfStatement') {
                 const first = c.child(parent, 0);
                 const initializer = c.kind(first) === 'AwaitKeyword' ? c.child(parent, 1) : first;
                 return initializer === current;
             }
-            if(!['ParenthesizedExpression', 'PropertyAssignment', 'ObjectLiteralExpression', 'ArrayLiteralExpression'].includes(kind)) return false;
+            if(
+                ![
+                    'ParenthesizedExpression',
+                    'PropertyAssignment',
+                    'ObjectLiteralExpression',
+                    'ArrayLiteralExpression',
+                ].includes(kind)
+            )
+                return false;
             current = parent;
         }
     }
@@ -50,7 +63,8 @@ export class Rule {
         const c = this.context;
         const kind = c.kind(index);
         if(kind === 'ImportSpecifier' || kind === 'ExportSpecifier') {
-            if(c.settings.read(kind === 'ImportSpecifier' ? 'ignoreimport' : 'ignoreexport', 'false') === 'true') return;
+            if(c.settings.read(kind === 'ImportSpecifier' ? 'ignoreimport' : 'ignoreexport', 'false') === 'true')
+                return;
             const children = c.node(index).children;
             if(children.length !== 2) return;
             const first = children[0] ?? -1;
@@ -91,10 +105,13 @@ export class Rule {
                     continue;
                 }
                 let keep = value;
-                while(c.kind(keep) === 'ParenthesizedExpression' && c.kind(c.child(keep, 0)) === 'Identifier') keep = c.child(keep, 0);
+                while(c.kind(keep) === 'ParenthesizedExpression' && c.kind(c.child(keep, 0)) === 'Identifier')
+                    keep = c.child(keep, 0);
                 this.report(child, c.start(keep), c.node(keep).end);
             }
         }
     }
 }
-export function create(context: RuleContext): Rule { return new Rule(context); }
+export function create(context: RuleContext): Rule {
+    return new Rule(context);
+}

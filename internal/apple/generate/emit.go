@@ -319,7 +319,11 @@ func (generator *generator) emitClass(def *definition) (string, error) {
 	if !protocol {
 		for _, property := range properties {
 			_, setter := propertySelectors(property)
-			if _, nativeError := generator.native(property.Type, def.node.Name, true); nativeError == nil || setter == "" {
+			if _, nativeError := generator.native(
+				property.Type,
+				def.node.Name,
+				true,
+			); nativeError == nil || setter == "" {
 				continue
 			}
 			if _, nativeError := generator.native(property.Type, def.node.Name, false); nativeError != nil {

@@ -19,7 +19,10 @@ func MethodCallee(closure Expression) (property Property, check Expression, ok b
 			return property, closure, true
 		}
 	case Coalesce:
-		if property, isProperty := closure.Value.(Property); isProperty && property.Method && closure.Panic != nil && closure.Fallback == nil {
+		if property, isProperty := closure.Value.(Property); isProperty &&
+			property.Method &&
+			closure.Panic != nil &&
+			closure.Fallback == nil {
 			return property, closure, true
 		}
 	}

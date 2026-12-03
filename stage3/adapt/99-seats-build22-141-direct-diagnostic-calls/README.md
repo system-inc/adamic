@@ -9,13 +9,13 @@ arity check. The edit is confined to the diagnostic selector in
 The zero-error path returns the empty string before selection. The five other
 branches call `createCompilerDiagnostic` with the arguments below.
 
-| Condition after the zero-error return | Member of `Diagnostics` | Arguments in order |
-| --- | --- | --- |
-| `errorCount === 1` and `filesInError[0] !== undefined` | `Found_1_error_in_0` | `firstFileReference` |
-| `errorCount === 1` and `filesInError[0] === undefined` | `Found_1_error` | None |
-| `errorCount !== 1` and distinct length is 0 | `Found_0_errors` | `errorCount` |
-| `errorCount !== 1` and distinct length is 1 | `Found_0_errors_in_the_same_file_starting_at_Colon_1` | `errorCount`, `firstFileReference` |
-| `errorCount !== 1` and distinct length exceeds 1 | `Found_0_errors_in_1_files` | `errorCount`, `distinctFileNamesWithLines.length` |
+| Condition after the zero-error return                  | Member of `Diagnostics`                               | Arguments in order                                |
+| ------------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------- |
+| `errorCount === 1` and `filesInError[0] !== undefined` | `Found_1_error_in_0`                                  | `firstFileReference`                              |
+| `errorCount === 1` and `filesInError[0] === undefined` | `Found_1_error`                                       | None                                              |
+| `errorCount !== 1` and distinct length is 0            | `Found_0_errors`                                      | `errorCount`                                      |
+| `errorCount !== 1` and distinct length is 1            | `Found_0_errors_in_the_same_file_starting_at_Colon_1` | `errorCount`, `firstFileReference`                |
+| `errorCount !== 1` and distinct length exceeds 1       | `Found_0_errors_in_1_files`                           | `errorCount`, `distinctFileNamesWithLines.length` |
 
 The old tuple local is written by the selector and read only by the spread
 into `createCompilerDiagnostic`. The selected branch now creates the same

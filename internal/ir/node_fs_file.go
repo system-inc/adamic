@@ -34,7 +34,10 @@ const HostForwardStop = "a host function called with more arguments than it forw
 // RetainsListener reports whether the host keeps a function value it's handed past the call and
 // calls it later from the loop: the scheduler must run, and what the listener reaches escapes.
 func (call NodeFSFile) RetainsListener() bool {
-	return call.Operation == "host_watch_file" || call.Operation == "host_watch" || call.Operation == "host_watch_on" || call.Operation == "set_timeout"
+	return call.Operation == "host_watch_file" ||
+		call.Operation == "host_watch" ||
+		call.Operation == "host_watch_on" ||
+		call.Operation == "set_timeout"
 }
 
 func (call NodeFSFile) MayThrow() bool {

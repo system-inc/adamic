@@ -53,7 +53,13 @@ func explainPredicateChecks(output io.Writer, program *ir.Program) error {
 	sort.SliceStable(sites, func(left, right int) bool { return sites[left].Where < sites[right].Where })
 	for _, site := range sites {
 		if site.Overload > 0 {
-			fmt.Fprintf(&report, "%s: predicate overload %d of %s\n", relative(site.Where), site.Overload, site.Function)
+			fmt.Fprintf(
+				&report,
+				"%s: predicate overload %d of %s\n",
+				relative(site.Where),
+				site.Overload,
+				site.Function,
+			)
 		} else {
 			fmt.Fprintf(&report, "%s: predicate %s\n", relative(site.Where), site.Function)
 		}

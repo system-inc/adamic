@@ -71,7 +71,14 @@ func compareCompile(previous, current compile) (moved, named []string) {
 			if direction == "" {
 				continue
 			}
-			moved = append(moved, fmt.Sprintf("%s %s %d to %d ms (%s)", entry.Name, measure.name, measure.before.Median, measure.after.Median, direction))
+			moved = append(moved, fmt.Sprintf(
+				"%s %s %d to %d ms (%s)",
+				entry.Name,
+				measure.name,
+				measure.before.Median,
+				measure.after.Median,
+				direction,
+			))
 		}
 	}
 	for _, entry := range previous.Programs {
@@ -133,7 +140,14 @@ func compareExecute(previous, current execute) (moved, named []string) {
 		}
 		old, now := before.Native.judged(before.Judge), entry.Execution.Native.judged(entry.Execution.Judge)
 		if direction := movedDirection(old, now); direction != "" {
-			moved = append(moved, fmt.Sprintf("%s native %s %d to %d ms (%s)", entry.Name, entry.Execution.Judge, old.Median, now.Median, direction))
+			moved = append(moved, fmt.Sprintf(
+				"%s native %s %d to %d ms (%s)",
+				entry.Name,
+				entry.Execution.Judge,
+				old.Median,
+				now.Median,
+				direction,
+			))
 		}
 	}
 	for _, entry := range previous.Programs {
@@ -162,14 +176,54 @@ func incomparable(previous, current snapshot) differences {
 		name          string
 		before, after string
 	}{
-		{half: &found.shared, name: "machine.name", before: strconv.Quote(previous.Machine.Name), after: strconv.Quote(current.Machine.Name)},
-		{half: &found.shared, name: "machine.cpu", before: strconv.Quote(previous.Machine.CPU), after: strconv.Quote(current.Machine.CPU)},
-		{half: &found.shared, name: "machine.cores", before: strconv.Itoa(previous.Machine.Cores), after: strconv.Itoa(current.Machine.Cores)},
-		{half: &found.shared, name: "tools.adamic", before: strconv.Quote(previous.Tools.Adamic), after: strconv.Quote(current.Tools.Adamic)},
-		{half: &found.shared, name: "tools.clang", before: strconv.Quote(previous.Tools.Clang), after: strconv.Quote(current.Tools.Clang)},
-		{half: &found.execute, name: "tools.node", before: strconv.Quote(previous.Tools.Node), after: strconv.Quote(current.Tools.Node)},
-		{half: &found.compile, name: "compile.rounds", before: strconv.Itoa(previous.Compile.Rounds), after: strconv.Itoa(current.Compile.Rounds)},
-		{half: &found.execute, name: "execute.rounds", before: strconv.Itoa(previous.Execute.Rounds), after: strconv.Itoa(current.Execute.Rounds)},
+		{
+			half:   &found.shared,
+			name:   "machine.name",
+			before: strconv.Quote(previous.Machine.Name),
+			after:  strconv.Quote(current.Machine.Name),
+		},
+		{
+			half:   &found.shared,
+			name:   "machine.cpu",
+			before: strconv.Quote(previous.Machine.CPU),
+			after:  strconv.Quote(current.Machine.CPU),
+		},
+		{
+			half:   &found.shared,
+			name:   "machine.cores",
+			before: strconv.Itoa(previous.Machine.Cores),
+			after:  strconv.Itoa(current.Machine.Cores),
+		},
+		{
+			half:   &found.shared,
+			name:   "tools.adamic",
+			before: strconv.Quote(previous.Tools.Adamic),
+			after:  strconv.Quote(current.Tools.Adamic),
+		},
+		{
+			half:   &found.shared,
+			name:   "tools.clang",
+			before: strconv.Quote(previous.Tools.Clang),
+			after:  strconv.Quote(current.Tools.Clang),
+		},
+		{
+			half:   &found.execute,
+			name:   "tools.node",
+			before: strconv.Quote(previous.Tools.Node),
+			after:  strconv.Quote(current.Tools.Node),
+		},
+		{
+			half:   &found.compile,
+			name:   "compile.rounds",
+			before: strconv.Itoa(previous.Compile.Rounds),
+			after:  strconv.Itoa(current.Compile.Rounds),
+		},
+		{
+			half:   &found.execute,
+			name:   "execute.rounds",
+			before: strconv.Itoa(previous.Execute.Rounds),
+			after:  strconv.Itoa(current.Execute.Rounds),
+		},
 	} {
 		// A previous snapshot with no execute half has nothing of it to differ from: compareExecute names it first
 		// measured.
@@ -189,6 +243,11 @@ func unmeasuredSnapshot(previous snapshot, commit string, reason string) snapsho
 	kept := previous
 	kept.Commit = commit
 	kept.Unmeasured = reason
-	kept.Note = fmt.Sprintf("unmeasured at %s: %s; numbers are %s's", shortSha(commit), reason, shortSha(previous.MeasuredCommit))
+	kept.Note = fmt.Sprintf(
+		"unmeasured at %s: %s; numbers are %s's",
+		shortSha(commit),
+		reason,
+		shortSha(previous.MeasuredCommit),
+	)
 	return kept
 }

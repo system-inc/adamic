@@ -117,7 +117,9 @@ func load(paths []string, overlay map[string]string, display func(string) string
 		// Node's console and NodeJS.Process's recordreplay in the standalone console's place (source_fs.go).
 		built.roots[len(paths)] = preludeNodePath
 		built.roots = append(built.roots, index)
-		built.fileSystem = cachedvfs.From(&regexpLibraryFileSystem{FS: &nodeLibraryFileSystem{FS: bundled.WrapFS(built.fs)}})
+		built.fileSystem = cachedvfs.From(
+			&regexpLibraryFileSystem{FS: &nodeLibraryFileSystem{FS: bundled.WrapFS(built.fs)}},
+		)
 		options := compilerOptions()
 		options.TypeRoots = []tspath.RootedDirectoryPath{tspath.RootedDirectoryPathFromNormalized(nodeTypesRoot)}
 		configuration := tsoptions.NewParsedCommandLine(
@@ -203,7 +205,9 @@ func firstProgram(paths []string, overlay map[string]string, display func(string
 
 	// bundled.WrapFS lays the embedded lib.*.d.ts files over the source view, and cachedvfs memoizes
 	// the stats module resolution repeats.
-	fileSystem := cachedvfs.From(&appleFileSystem{FS: &regexpLibraryFileSystem{FS: &nodeLibraryFileSystem{FS: bundled.WrapFS(fs)}}})
+	fileSystem := cachedvfs.From(
+		&appleFileSystem{FS: &regexpLibraryFileSystem{FS: &nodeLibraryFileSystem{FS: bundled.WrapFS(fs)}}},
+	)
 	configuration := tsoptions.NewParsedCommandLine(
 		compilerOptions(),
 		roots,

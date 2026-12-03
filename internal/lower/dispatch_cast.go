@@ -636,7 +636,9 @@ func (lowering *lowering) dispatchEntries(site *dispatchSite) string {
 		if parseError != nil {
 			// Invariant: numericKey spells an integer from 0 to 2^53 - 1 by its digits, which parse back to it
 			// exactly.
-			panic("dispatch entries: numericKey's key " + strconv.Quote(name) + " isn't a number: " + parseError.Error())
+			panic(
+				"dispatch entries: numericKey's key " + strconv.Quote(name) + " isn't a number: " + parseError.Error(),
+			)
 		}
 		key := dispatchKey{name: name, value: number, entry: element, function: function}
 		if signatures := lowering.checker.GetSignaturesOfType(

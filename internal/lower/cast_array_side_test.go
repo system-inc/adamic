@@ -96,7 +96,8 @@ func TestArrayArmCastStaysNotYet(test *testing.T) {
 	}{
 		{
 			"element downcast",
-			interfaceP + "function f(x: P | readonly (string | number)[]): readonly string[] { return x as readonly string[]; }",
+			interfaceP +
+				"function f(x: P | readonly (string | number)[]): readonly string[] { return x as readonly string[]; }",
 			false,
 		},
 		{
@@ -107,7 +108,8 @@ func TestArrayArmCastStaysNotYet(test *testing.T) {
 		},
 		{
 			"one object member of several",
-			interfaceP + "interface Q { readonly q: string } function f(x: P | Q | readonly string[]): P { return x as P; }",
+			interfaceP +
+				"interface Q { readonly q: string } function f(x: P | Q | readonly string[]): P { return x as P; }",
 			true,
 		},
 		{
@@ -118,7 +120,8 @@ func TestArrayArmCastStaysNotYet(test *testing.T) {
 		{"tuple", interfaceP + "function f(x: P | readonly [string, string]): P { return x as P; }", true},
 		{
 			"null",
-			interfaceP + "function f(x: P | readonly string[] | null): readonly string[] { return x as readonly string[]; }",
+			interfaceP +
+				"function f(x: P | readonly string[] | null): readonly string[] { return x as readonly string[]; }",
 			true,
 		},
 		{

@@ -46,17 +46,17 @@ by stage3/lane/run.sh. Each shard retained normal identity, count, baseline and
 API guards. Four units ran concurrently with the runner-supported 90-second
 unit deadline. The longest measured piece run was 89.038 seconds, below 25 minutes.
 
-| Argument observation | Call count |
-| --- | ---: |
-| All calls | 1109 |
-| Array | 692 |
-| Plain record, including null-prototype records if present | 417 |
-| Anything else | 0 |
-| Sparse array | 445 |
-| Array with an extra own non-index property | 0 |
-| Array with a present undefined element | 0 |
-| Present undefined elements in total | 0 |
-| Accessor indices | 0 |
+| Argument observation                                      | Call count |
+| --------------------------------------------------------- | ---------: |
+| All calls                                                 |       1109 |
+| Array                                                     |        692 |
+| Plain record, including null-prototype records if present |        417 |
+| Anything else                                             |          0 |
+| Sparse array                                              |        445 |
+| Array with an extra own non-index property                |          0 |
+| Array with a present undefined element                    |          0 |
+| Present undefined elements in total                       |          0 |
+| Accessor indices                                          |          0 |
 
 These are per-call observations, not deduplicated heap identities. Every array
 call retains its length, present count, hole count, sparse flag, extra own
@@ -77,27 +77,27 @@ every per-call invariant, every aggregate/distribution, archive hashes, all
 were hash-frozen before counting and rechecked after every piece.
 
 | Piece | Units | Seconds | Calls | Sparse-array calls |
-| --- | ---: | ---: | ---: | ---: |
-| 1 | 20 | 68.946 | 20 | 0 |
-| 2 | 20 | 54.433 | 622 | 367 |
-| 3 | 20 | 65.441 | 22 | 2 |
-| 4 | 20 | 70.526 | 20 | 0 |
-| 5 | 20 | 86.034 | 23 | 0 |
-| 6 | 20 | 89.038 | 60 | 34 |
-| 7 | 20 | 80.319 | 21 | 0 |
-| 8 | 20 | 75.552 | 22 | 0 |
-| 9 | 20 | 70.248 | 20 | 0 |
-| 10 | 20 | 75.204 | 20 | 0 |
-| 11 | 20 | 81.780 | 20 | 0 |
-| 12 | 20 | 81.709 | 22 | 0 |
-| 13 | 20 | 70.771 | 24 | 0 |
-| 14 | 20 | 73.068 | 23 | 0 |
-| 15 | 20 | 65.775 | 22 | 0 |
-| 16 | 20 | 66.717 | 22 | 0 |
-| 17 | 20 | 64.253 | 68 | 42 |
-| 18 | 20 | 66.222 | 20 | 0 |
-| 19 | 20 | 49.079 | 20 | 0 |
-| 20 | 18 | 51.444 | 18 | 0 |
+| ----- | ----: | ------: | ----: | -----------------: |
+| 1     |    20 |  68.946 |    20 |                  0 |
+| 2     |    20 |  54.433 |   622 |                367 |
+| 3     |    20 |  65.441 |    22 |                  2 |
+| 4     |    20 |  70.526 |    20 |                  0 |
+| 5     |    20 |  86.034 |    23 |                  0 |
+| 6     |    20 |  89.038 |    60 |                 34 |
+| 7     |    20 |  80.319 |    21 |                  0 |
+| 8     |    20 |  75.552 |    22 |                  0 |
+| 9     |    20 |  70.248 |    20 |                  0 |
+| 10    |    20 |  75.204 |    20 |                  0 |
+| 11    |    20 |  81.780 |    20 |                  0 |
+| 12    |    20 |  81.709 |    22 |                  0 |
+| 13    |    20 |  70.771 |    24 |                  0 |
+| 14    |    20 |  73.068 |    23 |                  0 |
+| 15    |    20 |  65.775 |    22 |                  0 |
+| 16    |    20 |  66.717 |    22 |                  0 |
+| 17    |    20 |  64.253 |    68 |                 42 |
+| 18    |    20 |  66.222 |    20 |                  0 |
+| 19    |    20 |  49.079 |    20 |                  0 |
+| 20    |    18 |  51.444 |    18 |                  0 |
 
 ## Node original against proposed body
 
@@ -109,12 +109,12 @@ signatures. The proposed record read keeps the existing !.
 All four exact-body Node witnesses agree byte for byte, stdout and stderr,
 with exit 0:
 
-| Witness | Result |
-| --- | --- |
+| Witness                      | Result                                                |
+| ---------------------------- | ----------------------------------------------------- |
 | Empty array, then a[5] = 'x' | Length grows 0 to 6; five holes; filter returns one x |
-| [undefined, 'x'] | Length 2 result, undefined then x |
-| Empty array | Length 0 result |
-| {'1':'a', '0':'b'} | Length 2 result, b then a |
+| [undefined, 'x']             | Length 2 result, undefined then x                     |
+| Empty array                  | Length 0 result                                       |
+| {'1':'a', '0':'b'}           | Length 2 result, b then a                             |
 
 getownvalues-node.tar.gz retains source, exact owners, output bytes, base
 and preparation provenance and the excluded counter seeds.
@@ -162,10 +162,10 @@ where applicable, plus compiler hashes.
 
 ## Gate and stop
 
-| Step B condition | Result |
-| --- | --- |
-| Every argument is an array or plain record | Pass |
-| No array has an extra own non-index property | Pass |
+| Step B condition                                                                       | Result                                            |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Every argument is an array or plain record                                             | Pass                                              |
+| No array has an extra own non-index property                                           | Pass                                              |
 | Native sparse witness matches Node, or native cannot hold a hole and zero sparse calls | Fail: 445 sparse calls; native stops at the write |
 
 Stop after Step A. No amendment to 30's adapter or pin is made. No new owner

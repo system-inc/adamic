@@ -1,5 +1,5 @@
 {
-  "name": "concat substituted template ignored",
-  "from": " || node.kind === 'TemplateExpression'",
-  "to": ""
+    "name": "concat substituted template ignored",
+    "from": " || node.kind === 'TemplateExpression'",
+    "to": ""
 }

@@ -414,7 +414,12 @@ func (lowering *lowering) lowerBody(
 			patternType := lowering.checker.GetTypeAtLocation(parameter.parameter)
 			heldAs, _ := lowering.representation(patternType)
 			var destructured []ir.Statement
-			destructured, bodyError = lowering.destructureFrom(parameter.pattern, patternType, heldAs, parameter.incoming)
+			destructured, bodyError = lowering.destructureFrom(
+				parameter.pattern,
+				patternType,
+				heldAs,
+				parameter.incoming,
+			)
 			prologue = append(prologue, destructured...)
 			continue
 		}
@@ -508,7 +513,11 @@ func (lowering *lowering) lowerBody(
 		var value ir.Expression
 		if value, bodyError = lowering.expression(body); bodyError == nil {
 			if bodyError = lowering.checkAsyncReturn(body, value); bodyError == nil {
-				lowered, bodyError = lowering.checkedPredicateReturn(declaration, body, fit(value, function.BodyReturns()))
+				lowered, bodyError = lowering.checkedPredicateReturn(
+					declaration,
+					body,
+					fit(value, function.BodyReturns()),
+				)
 			}
 		}
 	}

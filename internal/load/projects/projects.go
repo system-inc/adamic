@@ -257,7 +257,10 @@ func run() error {
 		}
 	}
 	for _, refusal := range placed.refused {
-		if _, printError := fmt.Println("projects: standalone, since Load builds it no program:", refusal); printError != nil {
+		if _, printError := fmt.Println(
+			"projects: standalone, since Load builds it no program:",
+			refusal,
+		); printError != nil {
 			return fmt.Errorf("reporting a standalone source: %w", printError)
 		}
 	}

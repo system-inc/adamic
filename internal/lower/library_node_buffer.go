@@ -228,7 +228,9 @@ func (lowering *lowering) libraryNodeBuffer(node *ast.Node) (ir.Expression, bool
 	operation, encoding, result := "", 0, ir.Uint8Array
 	var receiver *ast.Node
 	if lowering.nodeBufferSymbol(callee, "createHash") {
-		if len(callArguments) != 1 || ast.SkipParentheses(callArguments[0]).Kind != ast.KindStringLiteral || callArguments[0].Text() != "sha256" {
+		if len(callArguments) != 1 ||
+			ast.SkipParentheses(callArguments[0]).Kind != ast.KindStringLiteral ||
+			callArguments[0].Text() != "sha256" {
 			return nil, true, lowering.notYet(node, "crypto.createHash outside the census's sha256 algorithm")
 		}
 		return ir.NodeBufferCall{Function: "hash_new", Returns: ir.Object}, true, nil
@@ -279,7 +281,9 @@ func (lowering *lowering) libraryNodeBuffer(node *ast.Node) (ir.Expression, bool
 			}
 			operation, result = "hash_update", ir.Object
 		case "digest":
-			if len(callArguments) != 1 || callArguments[0].Kind != ast.KindStringLiteral || callArguments[0].Text() != "hex" {
+			if len(callArguments) != 1 ||
+				callArguments[0].Kind != ast.KindStringLiteral ||
+				callArguments[0].Text() != "hex" {
 				return nil, true, lowering.notYet(node, "Hash.digest outside hex")
 			}
 			operation, result, callArguments = "hash_digest", ir.String, nil
@@ -552,7 +556,10 @@ func (lowering *lowering) nodeBufferIndexOf(node, receiver *ast.Node) (ir.Expres
 		}
 		offset = fit(offset, ir.MaybeNumber)
 		if offset.Type() != ir.MaybeNumber {
-			return nil, true, lowering.notYet(callArguments[1], "a Buffer.indexOf byteOffset that isn't number or undefined")
+			return nil, true, lowering.notYet(
+				callArguments[1],
+				"a Buffer.indexOf byteOffset that isn't number or undefined",
+			)
 		}
 		lowered = append(lowered, offset)
 	}

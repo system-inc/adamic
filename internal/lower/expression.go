@@ -729,7 +729,15 @@ func (lowering *lowering) sameKeepingWalkMode(
 				if (member.Flags()&nullish != 0) != (target.Flags()&nullish != 0) {
 					continue
 				}
-				if !lowering.sameKeepingWalkMode(member, target, unionVisited, true, unionNesting, insideSlot, singleCallable) {
+				if !lowering.sameKeepingWalkMode(
+					member,
+					target,
+					unionVisited,
+					true,
+					unionNesting,
+					insideSlot,
+					singleCallable,
+				) {
 					return false
 				}
 			}
@@ -739,14 +747,19 @@ func (lowering *lowering) sameKeepingWalkMode(
 	presentFrom, presentTo := lowering.present(from), lowering.present(to)
 	// An unreadable side answers same until #77r8j7m: the flat inversion stopped brands, generics and never (measured
 	// Nov 16). Coinductive same: any false on the cycle fails the whole walk; see TestUnionKeepingRepeatingLapFinishes.
-	if presentFrom == nil || presentTo == nil || presentFrom == presentTo || visited[[2]*checker.Type{presentFrom, presentTo}] {
+	if presentFrom == nil ||
+		presentTo == nil ||
+		presentFrom == presentTo ||
+		visited[[2]*checker.Type{presentFrom, presentTo}] {
 		return true
 	}
 	visited[[2]*checker.Type{presentFrom, presentTo}] = true
 	if weakOnly {
 		return lowering.sameKeepingStorage(presentFrom, presentTo, visited, nesting, singleCallable)
 	}
-	if fromKind, toKind := lowering.typedArrayKind(presentFrom), lowering.typedArrayKind(presentTo); fromKind != 0 || toKind != 0 {
+	if fromKind, toKind := lowering.typedArrayKind(
+		presentFrom,
+	), lowering.typedArrayKind(presentTo); fromKind != 0 || toKind != 0 {
 		return fromKind != 0 && fromKind == toKind
 	}
 	if !lowering.nodeBufferView(presentFrom, presentTo) {
@@ -1421,7 +1434,10 @@ func (lowering *lowering) tupleSeenAsArray(
 	visited map[[2]*checker.Type]bool,
 ) (*checker.Type, *checker.Type) {
 	presentFrom, presentTo := lowering.present(from), lowering.present(to)
-	if presentFrom == nil || presentTo == nil || presentFrom == presentTo || visited[[2]*checker.Type{presentFrom, presentTo}] {
+	if presentFrom == nil ||
+		presentTo == nil ||
+		presentFrom == presentTo ||
+		visited[[2]*checker.Type{presentFrom, presentTo}] {
 		return nil, nil
 	}
 	visited[[2]*checker.Type{presentFrom, presentTo}] = true

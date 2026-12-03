@@ -13,13 +13,13 @@ compiler files, expected lane counts or sanctioned API declarations changed.
 
 ## Plan and expected split counts
 
-| Kind | Before | After |
-|---|---:|---:|
-| Whole-file bins | 134 | 348 |
-| Exact groups from four expensive suites | 0 | 12 |
-| Existing watcher cases | 16 | 16 |
-| Public APIs byte comparison | 1 | 1 |
-| Total shards | 151 | 377 |
+| Kind                                    | Before | After |
+| --------------------------------------- | -----: | ----: |
+| Whole-file bins                         |    134 |   348 |
+| Exact groups from four expensive suites |      0 |    12 |
+| Existing watcher cases                  |     16 |    16 |
+| Public APIs byte comparison             |      1 |     1 |
+| Total shards                            |    151 |   377 |
 
 The generator uses deterministic longest-processing-time assignment for every
 ordinary file. The retained historical cold ledger's maximum is 24.649585 seconds;
@@ -48,13 +48,13 @@ Node compile cache, private per-unit cache directories and no result reuse were
 used. The operating-system page cache was retained. Measurements include process,
 view, harness and verdict time, not just Mocha test-body time.
 
-| Measurement | n | Min | Median | p95 | Max |
-|---|---:|---:|---:|---:|---:|
-| Historical 151, shared artifact, **four concurrent** | 151 | 9.776 | 19.584 | 22.718 | 24.650 |
-| Old problem shards, serial normal product | 8 | 10.487 | 12.181 | 17.162 | 17.162 |
-| New complete plan, serial normal product | 377 | 2.054 | 5.804 | 7.928 | 11.785 |
-| Old problem shards, serial legacy artifact | 8 | 21.929 | 23.998 | 29.768 | 29.768 |
-| New preliminary plan sample, serial legacy artifact | 6 | 17.221 | 17.958 | 23.947 | 23.947 |
+| Measurement                                          |   n |    Min | Median |    p95 |    Max |
+| ---------------------------------------------------- | --: | -----: | -----: | -----: | -----: |
+| Historical 151, shared artifact, **four concurrent** | 151 |  9.776 | 19.584 | 22.718 | 24.650 |
+| Old problem shards, serial normal product            |   8 | 10.487 | 12.181 | 17.162 | 17.162 |
+| New complete plan, serial normal product             | 377 |  2.054 |  5.804 |  7.928 | 11.785 |
+| Old problem shards, serial legacy artifact           |   8 | 21.929 | 23.998 | 29.768 | 29.768 |
+| New preliminary plan sample, serial legacy artifact  |   6 | 17.221 | 17.958 | 23.947 | 23.947 |
 
 The old normal-product sample is exactly the eight shards named in the brief,
 not a complete serial run of all 151. The historical ledger has `concurrency: 4`;
@@ -96,53 +96,54 @@ loops and existing 50-second shard limit. Median per-shard slowdown in the new
 cohort was **2.210560 times the unloaded four-concurrent cohort**, or
 **3.556064 times serial alone**. This is not a claimed 2.5-times-alone calibration.
 
-| Cohort | n | Min | Median | p95 | Max |
-|---|---:|---:|---:|---:|---:|
-| New, four active, no added load | 21 | 5.810 | 8.803 | 12.732 | 13.202 |
-| New, four active, five busy loops | 21 | 9.970 | 18.255 | 26.305 | 36.141 |
-| Old, four active, no added load | 8 | 16.000 | 20.549 | 30.897 | 30.897 |
-| Old, four active, five busy loops | 8 | 36.818 | 49.944 | 50.383 | 50.383 |
+| Cohort                            |   n |    Min | Median |    p95 |    Max |
+| --------------------------------- | --: | -----: | -----: | -----: | -----: |
+| New, four active, no added load   |  21 |  5.810 |  8.803 | 12.732 | 13.202 |
+| New, four active, five busy loops |  21 |  9.970 | 18.255 | 26.305 | 36.141 |
+| Old, four active, no added load   |   8 | 16.000 | 20.549 | 30.897 | 30.897 |
+| Old, four active, five busy loops |   8 | 36.818 | 49.944 | 50.383 | 50.383 |
 
 All 21 new shards passed below 40 seconds. Four of eight old shards timed out;
 the old maximum was 50.382969 seconds. Individual observations follow.
 
 ### New cohort
 
-| Shard | Serial alone | Four active, unloaded | Four active, loaded | Loaded verdict |
-|---|---:|---:|---:|---|
-| stage3-lane-file-020 | 5.619 | 12.732 | 36.141 | pass |
-| stage3-lane-file-021 | 7.803 | 13.202 | 20.827 | pass |
-| stage3-lane-file-022 | 4.364 | 8.803 | 20.822 | pass |
-| stage3-lane-file-023 | 3.066 | 7.948 | 14.475 | pass |
-| stage3-lane-file-024 | 6.911 | 9.677 | 20.793 | pass |
-| stage3-lane-file-025 | 5.144 | 6.129 | 9.970 | pass |
-| stage3-lane-file-026 | 3.399 | 6.468 | 15.810 | pass |
-| stage3-lane-file-027 | 4.818 | 8.224 | 12.344 | pass |
-| stage3-lane-file-028 | 2.054 | 5.810 | 13.798 | pass |
-| stage3-lane-file-029 | 4.681 | 7.759 | 26.305 | pass |
-| stage3-lane-file-030 | 3.983 | 6.394 | 13.290 | pass |
-| stage3-lane-file-031 | 4.840 | 8.805 | 16.803 | pass |
-| stage3-lane-file-032 | 3.459 | 8.170 | 18.651 | pass |
-| stage3-lane-file-033 | 4.926 | 9.099 | 17.516 | pass |
-| stage3-lane-file-034 | 4.494 | 6.795 | 18.255 | pass |
-| stage3-lane-file-035 | 4.956 | 9.141 | 20.939 | pass |
-| stage3-lane-file-036 | 5.924 | 12.085 | 19.907 | pass |
-| stage3-lane-file-037 | 5.820 | 10.592 | 23.414 | pass |
-| stage3-lane-file-038 | 4.620 | 10.151 | 14.698 | pass |
-| stage3-lane-file-039 | 5.756 | 7.827 | 18.048 | pass |
-| stage3-lane-file-040 | 7.229 | 9.228 | 22.128 | pass |
+| Shard                | Serial alone | Four active, unloaded | Four active, loaded | Loaded verdict |
+| -------------------- | -----------: | --------------------: | ------------------: | -------------- |
+| stage3-lane-file-020 |        5.619 |                12.732 |              36.141 | pass           |
+| stage3-lane-file-021 |        7.803 |                13.202 |              20.827 | pass           |
+| stage3-lane-file-022 |        4.364 |                 8.803 |              20.822 | pass           |
+| stage3-lane-file-023 |        3.066 |                 7.948 |              14.475 | pass           |
+| stage3-lane-file-024 |        6.911 |                 9.677 |              20.793 | pass           |
+| stage3-lane-file-025 |        5.144 |                 6.129 |               9.970 | pass           |
+| stage3-lane-file-026 |        3.399 |                 6.468 |              15.810 | pass           |
+| stage3-lane-file-027 |        4.818 |                 8.224 |              12.344 | pass           |
+| stage3-lane-file-028 |        2.054 |                 5.810 |              13.798 | pass           |
+| stage3-lane-file-029 |        4.681 |                 7.759 |              26.305 | pass           |
+| stage3-lane-file-030 |        3.983 |                 6.394 |              13.290 | pass           |
+| stage3-lane-file-031 |        4.840 |                 8.805 |              16.803 | pass           |
+| stage3-lane-file-032 |        3.459 |                 8.170 |              18.651 | pass           |
+| stage3-lane-file-033 |        4.926 |                 9.099 |              17.516 | pass           |
+| stage3-lane-file-034 |        4.494 |                 6.795 |              18.255 | pass           |
+| stage3-lane-file-035 |        4.956 |                 9.141 |              20.939 | pass           |
+| stage3-lane-file-036 |        5.924 |                12.085 |              19.907 | pass           |
+| stage3-lane-file-037 |        5.820 |                10.592 |              23.414 | pass           |
+| stage3-lane-file-038 |        4.620 |                10.151 |              14.698 | pass           |
+| stage3-lane-file-039 |        5.756 |                 7.827 |              18.048 | pass           |
+| stage3-lane-file-040 |        7.229 |                 9.228 |              22.128 | pass           |
+
 ### Old cohort
 
-| Shard | Serial alone | Four active, unloaded | Four active, loaded | Loaded verdict |
-|---|---:|---:|---:|---|
-| stage3-lane-file-007 | 15.548 | 30.854 | 36.818 | pass |
-| stage3-lane-file-010 | 17.162 | 30.897 | 50.383 | fail |
-| stage3-lane-file-018 | 12.423 | 16.000 | 49.535 | pass |
-| stage3-lane-file-036 | 11.839 | 23.775 | 41.058 | pass |
-| stage3-lane-file-049 | 11.057 | 21.824 | 50.152 | fail |
-| stage3-lane-file-057 | 10.487 | 17.218 | 50.163 | fail |
-| stage3-lane-file-063 | 12.632 | 17.528 | 49.736 | pass |
-| stage3-lane-file-109 | 11.939 | 19.273 | 50.244 | fail |
+| Shard                | Serial alone | Four active, unloaded | Four active, loaded | Loaded verdict |
+| -------------------- | -----------: | --------------------: | ------------------: | -------------- |
+| stage3-lane-file-007 |       15.548 |                30.854 |              36.818 | pass           |
+| stage3-lane-file-010 |       17.162 |                30.897 |              50.383 | fail           |
+| stage3-lane-file-018 |       12.423 |                16.000 |              49.535 | pass           |
+| stage3-lane-file-036 |       11.839 |                23.775 |              41.058 | pass           |
+| stage3-lane-file-049 |       11.057 |                21.824 |              50.152 | fail           |
+| stage3-lane-file-057 |       10.487 |                17.218 |              50.163 | fail           |
+| stage3-lane-file-063 |       12.632 |                17.528 |              49.736 | pass           |
+| stage3-lane-file-109 |       11.939 |                19.273 |              50.244 | fail           |
 
 ### Rejected calibrations and interpretation
 
@@ -216,19 +217,19 @@ TypeScript pin: 6.0.3, commit `050880ce59e30b356b686bd3144efe24f875ebc8`.
 The API input digest is
 `1512f1871eebe448dac94546c5a6337daa1cb64ff20c80f3d9e93f85a0f48dce`.
 
-| Proof/check | Command (stdout and stderr saved) | Result |
-|---|---|---|
-| Normal product | `ADAMIC_BUILD_CACHE_DIR=/workspace/x2jdg33/products timeout 840 go test -v ./stage3/lane -run '^TestProduct_Stage3AdaptedTree$' -count=1 -timeout 13m > /tmp/x2jdg33-product.log 2>&1` | Pass, 232.098 seconds |
-| Clean full reference | `timeout 1200 bash stage3/lane/run.sh /workspace/x2jdg33/whole-clean --artifact "$STAGE3_ARTIFACT" > /tmp/x2jdg33-whole-clean.log 2>&1` | Pass, 106366/1/0; upstream oracle exits 1 for the sanction |
-| All shards alone | `timeout 5400 python3 -B stage3/lane/measure_shards.py /workspace/x2jdg33/cold --concurrency 1 > /tmp/x2jdg33-cold.log 2>&1` | 377/377 pass and <12 seconds |
-| Executed union | `timeout 180 python3 -B stage3/lane/merge_shards.py /workspace/x2jdg33/cold --whole /workspace/x2jdg33/whole-clean --output /workspace/x2jdg33/proofs-4cpu/merged.json > /workspace/x2jdg33/proofs-4cpu/merge.log 2>&1` | Pass, exact 106367 execution multiset |
-| Four-active load, union and real mutants | `timeout 2400 python3 -B stage3/lane/prove_budget.py /workspace/x2jdg33/cold /workspace/x2jdg33/whole-clean /tmp/x2jdg33-before-plan.json /workspace/x2jdg33/proofs-4cpu --concurrency 4 > /tmp/x2jdg33-budget-proof-4cpu.log 2>&1` | Exit 0 for implemented checks; hardware limitation explicit |
-| Eight-active pilot, quota four | `timeout 2400 python3 -B stage3/lane/prove_budget.py /workspace/x2jdg33/cold /workspace/x2jdg33/whole-clean /tmp/x2jdg33-before-plan.json /workspace/x2jdg33/proofs > /tmp/x2jdg33-budget-proof.log 2>&1` | Exit 1; calibration rejected |
-| Guard mutants | `timeout 120 python3 -B stage3/lane/prove_shard_guards.py > /tmp/x2jdg33-shard-guards-final.log 2>&1` | Five mutants caught, source/production hashes unchanged |
-| Python fixtures | Each `timeout 120 python3 -B -m unittest discover -s stage3/lane -p FILE -v`, one of the eight `test_*.py` files per invocation, separate log | All 70 pass; exact argv, durations and per-file counts in fixture-ledger.json |
-| Generated declarations | `timeout 60 python3 -B stage3/lane/generate_shards.py --check > /tmp/x2jdg33-generation-verified.log 2>&1` | Pass |
-| Go manifest | `timeout 180 go test ./stage3/lane -run '^TestShardsMatchManifest$' -count=1 -timeout 2m > /tmp/x2jdg33-go-manifest-verified.log 2>&1` | Pass, .090 seconds |
-| Static checks | `timeout 180 go vet ./... > /tmp/x2jdg33-vet-all-verified.log 2>&1`; `gofmt -l cmd internal stage3/lane > /tmp/x2jdg33-gofmt-all.log` | Vet exit 0; gofmt output empty |
+| Proof/check                              | Command (stdout and stderr saved)                                                                                                                                                                                                   | Result                                                                        |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Normal product                           | `ADAMIC_BUILD_CACHE_DIR=/workspace/x2jdg33/products timeout 840 go test -v ./stage3/lane -run '^TestProduct_Stage3AdaptedTree$' -count=1 -timeout 13m > /tmp/x2jdg33-product.log 2>&1`                                              | Pass, 232.098 seconds                                                         |
+| Clean full reference                     | `timeout 1200 bash stage3/lane/run.sh /workspace/x2jdg33/whole-clean --artifact "$STAGE3_ARTIFACT" > /tmp/x2jdg33-whole-clean.log 2>&1`                                                                                             | Pass, 106366/1/0; upstream oracle exits 1 for the sanction                    |
+| All shards alone                         | `timeout 5400 python3 -B stage3/lane/measure_shards.py /workspace/x2jdg33/cold --concurrency 1 > /tmp/x2jdg33-cold.log 2>&1`                                                                                                        | 377/377 pass and <12 seconds                                                  |
+| Executed union                           | `timeout 180 python3 -B stage3/lane/merge_shards.py /workspace/x2jdg33/cold --whole /workspace/x2jdg33/whole-clean --output /workspace/x2jdg33/proofs-4cpu/merged.json > /workspace/x2jdg33/proofs-4cpu/merge.log 2>&1`             | Pass, exact 106367 execution multiset                                         |
+| Four-active load, union and real mutants | `timeout 2400 python3 -B stage3/lane/prove_budget.py /workspace/x2jdg33/cold /workspace/x2jdg33/whole-clean /tmp/x2jdg33-before-plan.json /workspace/x2jdg33/proofs-4cpu --concurrency 4 > /tmp/x2jdg33-budget-proof-4cpu.log 2>&1` | Exit 0 for implemented checks; hardware limitation explicit                   |
+| Eight-active pilot, quota four           | `timeout 2400 python3 -B stage3/lane/prove_budget.py /workspace/x2jdg33/cold /workspace/x2jdg33/whole-clean /tmp/x2jdg33-before-plan.json /workspace/x2jdg33/proofs > /tmp/x2jdg33-budget-proof.log 2>&1`                           | Exit 1; calibration rejected                                                  |
+| Guard mutants                            | `timeout 120 python3 -B stage3/lane/prove_shard_guards.py > /tmp/x2jdg33-shard-guards-final.log 2>&1`                                                                                                                               | Five mutants caught, source/production hashes unchanged                       |
+| Python fixtures                          | Each `timeout 120 python3 -B -m unittest discover -s stage3/lane -p FILE -v`, one of the eight `test_*.py` files per invocation, separate log                                                                                       | All 70 pass; exact argv, durations and per-file counts in fixture-ledger.json |
+| Generated declarations                   | `timeout 60 python3 -B stage3/lane/generate_shards.py --check > /tmp/x2jdg33-generation-verified.log 2>&1`                                                                                                                          | Pass                                                                          |
+| Go manifest                              | `timeout 180 go test ./stage3/lane -run '^TestShardsMatchManifest$' -count=1 -timeout 2m > /tmp/x2jdg33-go-manifest-verified.log 2>&1`                                                                                              | Pass, .090 seconds                                                            |
+| Static checks                            | `timeout 180 go vet ./... > /tmp/x2jdg33-vet-all-verified.log 2>&1`; `gofmt -l cmd internal stage3/lane > /tmp/x2jdg33-gofmt-all.log`                                                                                               | Vet exit 0; gofmt output empty                                                |
 
 The final API/main comparison was also run explicitly (exit 0):
 
@@ -302,16 +303,16 @@ the last edit to a RUNTIME-listed file.
 
 ## Mutants and negative witnesses
 
-| Mutant | Check that caught it | Observed result |
-|---|---|---|
-| Real one-execution deletion from File034: `codeFixAddMissingParam9.ts`; local expectation/digest/hash rebound | Executed global union and counts | Mutated shard itself passed. Merge alone rejected missing execution: 106365 pass + 1 fail instead of 106366 + 1; exact-union error, no local-verdict or identity rejection |
-| Real-work oversized shard, combined original tasks; 298 executions, complete global union/count preserved | Common under-12 budget assertion, then existing loaded timeout | Alone passed upstream in 24.367258 seconds; 12-second assertion caught it. Under same five-loop load it failed in 50.004117 seconds: timed out after 49.5 seconds past its 50-second limit. All seven ordinary companions passed below 40 |
-| Disable exactly-one-upstream-task guard in memory | Invalid-inventory fixture | Intended assertion fails; mutant caught |
-| Disable enough-selectable-families guard in memory | Invalid-inventory fixture | Intended assertion fails; mutant caught |
-| Remove anchors from case regexes in private plan | Complete inventory and suffix-exclusion fixture | Intended assertion fails; mutant caught |
-| Pop one planned task in private plan | Complete execution/task preservation fixture | Intended assertion fails; mutant caught |
-| Alter one generated `t.Parallel()` declaration in scratch output | `generate_shards.py --check --output SCRATCH` | Exit 1, declarations differ; mutant caught |
-| Preliminary naive two-way noEmit split separates compilation from clean-build comparison | Real upstream baseline oracle and existing expected per-unit verdicts | tsbuild groups produced 40 pass/4 fail and 4 pass/40 fail; rejected and replaced with describe-family grouping |
+| Mutant                                                                                                        | Check that caught it                                                  | Observed result                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Real one-execution deletion from File034: `codeFixAddMissingParam9.ts`; local expectation/digest/hash rebound | Executed global union and counts                                      | Mutated shard itself passed. Merge alone rejected missing execution: 106365 pass + 1 fail instead of 106366 + 1; exact-union error, no local-verdict or identity rejection                                                                |
+| Real-work oversized shard, combined original tasks; 298 executions, complete global union/count preserved     | Common under-12 budget assertion, then existing loaded timeout        | Alone passed upstream in 24.367258 seconds; 12-second assertion caught it. Under same five-loop load it failed in 50.004117 seconds: timed out after 49.5 seconds past its 50-second limit. All seven ordinary companions passed below 40 |
+| Disable exactly-one-upstream-task guard in memory                                                             | Invalid-inventory fixture                                             | Intended assertion fails; mutant caught                                                                                                                                                                                                   |
+| Disable enough-selectable-families guard in memory                                                            | Invalid-inventory fixture                                             | Intended assertion fails; mutant caught                                                                                                                                                                                                   |
+| Remove anchors from case regexes in private plan                                                              | Complete inventory and suffix-exclusion fixture                       | Intended assertion fails; mutant caught                                                                                                                                                                                                   |
+| Pop one planned task in private plan                                                                          | Complete execution/task preservation fixture                          | Intended assertion fails; mutant caught                                                                                                                                                                                                   |
+| Alter one generated `t.Parallel()` declaration in scratch output                                              | `generate_shards.py --check --output SCRATCH`                         | Exit 1, declarations differ; mutant caught                                                                                                                                                                                                |
+| Preliminary naive two-way noEmit split separates compilation from clean-build comparison                      | Real upstream baseline oracle and existing expected per-unit verdicts | tsbuild groups produced 40 pass/4 fail and 4 pass/40 fail; rejected and replaced with describe-family grouping                                                                                                                            |
 
 The timing mutant contains real tests, not sleeps or forged ledger times. The
 one-case-deletion mutant was arranged to stay locally green so that a timeout,

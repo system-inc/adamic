@@ -33,7 +33,6 @@ The real failing line:
 host_any_require_modelled_test.go:33: host-any.md must name exactly the two Modelled require forms at module.d.ts:707; got 0 rows, forms map[]
 ```
 
-
 Third mutant: in the require row's Fixtures and divergences cell, rename
 `internal/lower/testdata/commonjs_reasons/source-map-support.ts` to
 `internal/lower/testdata/commonjs_reasons/source-map-supprot.ts`. A scratch tree

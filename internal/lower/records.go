@@ -57,7 +57,10 @@ func (lowering *lowering) recordLiteralElement(node *ast.Node) *checker.Type {
 		if element := lowering.recordUnionElement(lowering.checker.GetNonNullableType(slot), ""); element != nil {
 			return element
 		}
-		if element := lowering.recordUnionDictionaryMember(node, lowering.checker.GetNonNullableType(slot)); element != nil {
+		if element := lowering.recordUnionDictionaryMember(
+			node,
+			lowering.checker.GetNonNullableType(slot),
+		); element != nil {
 			return element
 		}
 	}
@@ -735,7 +738,11 @@ func (lowering *lowering) recordLiteral(node *ast.Node, subjectType *checker.Typ
 		var key ir.Expression
 		var entryError error
 		if name.Kind == ast.KindComputedPropertyName {
-			if recordComputedEntryError := lowering.recordComputedEntry(node, property, of); recordComputedEntryError != nil {
+			if recordComputedEntryError := lowering.recordComputedEntry(
+				node,
+				property,
+				of,
+			); recordComputedEntryError != nil {
 				return nil, recordComputedEntryError
 			}
 			key, entryError = lowering.recordKey(name.AsComputedPropertyName().Expression, recordKeyUnchecked)

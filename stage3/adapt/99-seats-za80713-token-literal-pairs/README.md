@@ -61,7 +61,7 @@ head's value count:
   values and order, equal on both sides.
 - "stringToToken on all keys and non-keys": every key and three non-keys
   answer the same on both sides.
-- "prototype-path lookup \"constructor\"", "\"__proto__\"" and
+- "prototype-path lookup \"constructor\"", "\"**proto**\"" and
   "\"toString\"": the three lookups Compiler named, equal on both sides.
 - "tokenToString for every SyntaxKind": the reverse table, equal for
   every kind.

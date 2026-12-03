@@ -42,7 +42,11 @@ func inspectorDoomedMutant(test *testing.T, mode string) string {
 		}}
 	case "ReadDrop":
 		mutations = []buildcache.Mutation{
-			{File: file, Before: "read, expressionError := lowering.expression(root)", After: "_, expressionError := ir.Expression(nil), error(nil)"},
+			{
+				File:   file,
+				Before: "read, expressionError := lowering.expression(root)",
+				After:  "_, expressionError := ir.Expression(nil), error(nil)",
+			},
 			{File: file, Before: "ir.Evaluate{Value: read}, ", After: ""},
 		}
 	case "ValueHook":

@@ -16,7 +16,7 @@ Authored sources are the existing
 // dependency/value.a
 export const value: number = 7;
 // app/main.a
-import { value } from "../dependency/value.a";
+import { value } from '../dependency/value.a';
 console.log(value);
 ```
 
@@ -158,10 +158,10 @@ reused through a node_modules symlink; the compiler declaration output remains
 absent. Both experiments build `src/tsc/tsc.ts` with `ADAMIC_NATIVE_SPLIT=0` and
 `1`; each pair has byte-identical stdout/stderr and exits 1:
 
-| Source program | First stop | Location |
-| --- | --- | --- |
-| Entry options, all referenced sources | TS2339: Property 'captureStackTrace' does not exist on type 'ErrorConstructor'. | src/compiler/debug.ts:200:19 |
-| Same source roots, union of projects' declared `types` | stage 0 can't lower a namespace read before runtime initialization, directly or through a reachable call; move that read or call after the namespace declaration yet | src/compiler/sys.ts:1502:51 |
+| Source program                                         | First stop                                                                                                                                                           | Location                     |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Entry options, all referenced sources                  | TS2339: Property 'captureStackTrace' does not exist on type 'ErrorConstructor'.                                                                                      | src/compiler/debug.ts:200:19 |
+| Same source roots, union of projects' declared `types` | stage 0 can't lower a namespace read before runtime initialization, directly or through a reachable call; move that read or call after the namespace declaration yet | src/compiler/sys.ts:1502:51  |
 
 Both stops are inside `src/compiler`. TS6305 disappears in both profiles.
 The strict first result is an **option-composition problem**, not a missing Node

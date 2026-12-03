@@ -62,8 +62,8 @@ node node_modules/typescript/lib/tsc.js --declaration input.ts
 API reproduction:
 
 ```js
-const ts = require("typescript");
-ts.transpileDeclaration("export class C extends f() extends {}", { fileName: "input.ts" });
+const ts = require('typescript');
+ts.transpileDeclaration('export class C extends f() extends {}', { fileName: 'input.ts' });
 ```
 
 Expected: report applicable diagnostics and finish declaration emit without an

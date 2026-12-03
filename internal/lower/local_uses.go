@@ -174,7 +174,9 @@ func (count *localUseCount) fields(value reflect.Value, local int, pattern bool)
 			}
 		case field.Kind() == reflect.Struct && !irNode(field.Type()):
 			count.fields(field, local, false)
-		case field.Kind() == reflect.Slice && field.Type().Elem().Kind() == reflect.Struct && !irNode(field.Type().Elem()):
+		case field.Kind() == reflect.Slice &&
+			field.Type().Elem().Kind() == reflect.Struct &&
+			!irNode(field.Type().Elem()):
 			for element := 0; element < field.Len(); element++ {
 				count.fields(field.Index(element), local, false)
 			}
@@ -205,12 +207,15 @@ func localWriteFields(value reflect.Value, pattern bool, written func(local int)
 		name := value.Type().Field(index).Name
 		switch {
 		case field.Type() == reflect.TypeOf(0):
-			if localFields[typeName+"."+name].role == localWrite && (typeName != "ForOf" || name != "Local" || !pattern) {
+			if localFields[typeName+"."+name].role == localWrite &&
+				(typeName != "ForOf" || name != "Local" || !pattern) {
 				written(int(field.Int()))
 			}
 		case field.Kind() == reflect.Struct && !irNode(field.Type()):
 			localWriteFields(field, false, written)
-		case field.Kind() == reflect.Slice && field.Type().Elem().Kind() == reflect.Struct && !irNode(field.Type().Elem()):
+		case field.Kind() == reflect.Slice &&
+			field.Type().Elem().Kind() == reflect.Struct &&
+			!irNode(field.Type().Elem()):
 			for element := 0; element < field.Len(); element++ {
 				localWriteFields(field.Index(element), false, written)
 			}

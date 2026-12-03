@@ -11,23 +11,23 @@ Stock TypeScript already infers combine's own T at both append sites. The edit
 spells that type argument explicitly at each site. The isolated ordinary binder
 census moves from core.ts:966:72 to core.ts:1049:34.
 
-| Check | Result |
-| --- | --- |
-| Prescribed setup and API npm ci | Exit 0 |
-| Full apply before and after, --build-product | Both exit 0 |
-| Paired replay, all 82 adapters, continuing after refusals | All 81 non-99y outcomes identical |
-| 99y replay outcomes | Before: 1 file, 2 edits; after: 0 files, 0 edits |
-| Both completed replay source trees | Equal accepted source, all 746 files |
-| Owner contract | Ten no-write refusals; LF/CRLF and unrelated edits preserved |
-| Idempotence | Zero replay writes; bytes and mtime preserved |
-| Adamic types, all 79 roots together after | Exit 0, zero diagnostics |
-| Ordinary compiler builds before and after | Both exit 0 |
-| Complete core.ts JavaScript, comments kept and removed | Byte-identical |
-| All nine emitted JavaScript files | Byte-identical |
-| Both public declarations | Byte-identical |
-| Complete source comparison | Only the two pinned core.ts type arguments differ |
-| Original-spelling mutant | Exact core.ts:966:72 refusal reproduced |
-| Independent-root census, 79 roots | Complete; groups of 20, 20, 20, 19 each committed and pushed |
+| Check                                                     | Result                                                       |
+| --------------------------------------------------------- | ------------------------------------------------------------ |
+| Prescribed setup and API npm ci                           | Exit 0                                                       |
+| Full apply before and after, --build-product              | Both exit 0                                                  |
+| Paired replay, all 82 adapters, continuing after refusals | All 81 non-99y outcomes identical                            |
+| 99y replay outcomes                                       | Before: 1 file, 2 edits; after: 0 files, 0 edits             |
+| Both completed replay source trees                        | Equal accepted source, all 746 files                         |
+| Owner contract                                            | Ten no-write refusals; LF/CRLF and unrelated edits preserved |
+| Idempotence                                               | Zero replay writes; bytes and mtime preserved                |
+| Adamic types, all 79 roots together after                 | Exit 0, zero diagnostics                                     |
+| Ordinary compiler builds before and after                 | Both exit 0                                                  |
+| Complete core.ts JavaScript, comments kept and removed    | Byte-identical                                               |
+| All nine emitted JavaScript files                         | Byte-identical                                               |
+| Both public declarations                                  | Byte-identical                                               |
+| Complete source comparison                                | Only the two pinned core.ts type arguments differ            |
+| Original-spelling mutant                                  | Exact core.ts:966:72 refusal reproduced                      |
+| Independent-root census, 79 roots                         | Complete; groups of 20, 20, 20, 19 each committed and pushed |
 
 comparison.json records complete-output hashes and sizes as evidence, never
 adaptation gates. Cast count stays 26 and any count stays 14. The mutant's

@@ -12,7 +12,13 @@ func (javascriptEmitter *emitter) nodeFsFile(call ir.NodeFSFile) string {
 	}
 	switch call.Operation {
 	case "set_timeout":
-		return "adamicSetTimeout(" + arguments[0] + ", " + arguments[1] + ", [" + strings.Join(arguments[2:], ", ") + "])"
+		return "adamicSetTimeout(" +
+			arguments[0] +
+			", " +
+			arguments[1] +
+			", [" +
+			strings.Join(arguments[2:], ", ") +
+			"])"
 	case "clear_timeout":
 		return "adamicClearTimeout(" + arguments[0] + ")"
 	case "host_watch_file":
@@ -137,11 +143,23 @@ func (javascriptEmitter *emitter) nodeFsFile(call ir.NodeFSFile) string {
 	case "stat":
 		return "adamicNodeFSFile.statSync(" + arguments[0] + ", {throwIfNoEntry:" + arguments[1] + "})"
 	case "mkdir":
-		return "adamicNodeFSFile.mkdirSync(" + arguments[0] + ", {recursive:" + arguments[1] + ", mode:" + arguments[2] + "})"
+		return "adamicNodeFSFile.mkdirSync(" +
+			arguments[0] +
+			", {recursive:" +
+			arguments[1] +
+			", mode:" +
+			arguments[2] +
+			"})"
 	case "mkdtemp":
 		return "adamicNodeFSFile.mkdtempSync(" + arguments[0] + ")"
 	case "rm":
-		return "adamicNodeFSFile.rmSync(" + arguments[0] + ", {recursive:" + arguments[1] + ", force:" + arguments[2] + "})"
+		return "adamicNodeFSFile.rmSync(" +
+			arguments[0] +
+			", {recursive:" +
+			arguments[1] +
+			", force:" +
+			arguments[2] +
+			"})"
 	case "unlink":
 		return "adamicNodeFSFile.unlinkSync(" + arguments[0] + ")"
 	case "utimes", "utimes_dates", "utimes_atime_date", "utimes_mtime_date":

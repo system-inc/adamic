@@ -197,7 +197,9 @@ func (lowering *lowering) walkViewCastSlots(walk *viewCastSlotWalk, from, to *ch
 	walk.visited[visit] = true
 	unfollowed := viewCastPath{readonly: path.readonly, behind: path.behind}
 	if definedFrom.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		if constraint := lowering.checker.GetBaseConstraintOfType(definedFrom); constraint != nil && constraint != definedFrom {
+		if constraint := lowering.checker.GetBaseConstraintOfType(
+			definedFrom,
+		); constraint != nil && constraint != definedFrom {
 			lowering.walkViewCastSlots(walk, constraint, definedTo, path)
 		}
 		return
@@ -223,7 +225,9 @@ func (lowering *lowering) walkViewCastSlots(walk *viewCastSlotWalk, from, to *ch
 		}
 		return
 	}
-	if definedTo.Flags()&checker.TypeFlagsTypeParameter != 0 || !lowering.structured(definedFrom) || !lowering.structured(definedTo) {
+	if definedTo.Flags()&checker.TypeFlagsTypeParameter != 0 ||
+		!lowering.structured(definedFrom) ||
+		!lowering.structured(definedTo) {
 		return
 	}
 	// A record's values and a function's parameters and results are judged by widened, not widenedPast, so

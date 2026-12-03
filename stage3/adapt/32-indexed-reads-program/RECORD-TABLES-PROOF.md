@@ -131,10 +131,10 @@ six root outcomes are unchanged. The exact next source is:
 
 ```ts
 export function assign<T extends object>(t: T, ...args: (T | undefined)[]): T {
-    for (const arg of args) {
-        if (arg === undefined) continue;
-        for (const p in arg) {
-            if (hasProperty(arg, p)) {
+    for(const arg of args) {
+        if(arg === undefined) continue;
+        for(const p in arg) {
+            if(hasProperty(arg, p)) {
                 t[p] = arg[p];
             }
         }

@@ -362,7 +362,9 @@ func (falseFlow *predicateFalseFlow) declared(reference *ast.Node) *checker.Type
 	case ast.KindPropertyAccessExpression:
 		symbol = falseFlow.lowering.checker.GetSymbolAtLocation(reference.AsPropertyAccessExpression().Name())
 	case ast.KindElementAccessExpression:
-		symbol = falseFlow.lowering.checker.GetSymbolAtLocation(reference.AsElementAccessExpression().ArgumentExpression)
+		symbol = falseFlow.lowering.checker.GetSymbolAtLocation(
+			reference.AsElementAccessExpression().ArgumentExpression,
+		)
 	}
 	if symbol == nil || symbol.Flags&(ast.SymbolFlagsVariable|ast.SymbolFlagsProperty|ast.SymbolFlagsAccessor) == 0 {
 		return nil
@@ -481,9 +483,10 @@ func (search *predicateFalseSearch) step(flow *ast.FlowNode) (*predicateFalseSte
 	case flow.Flags&ast.FlowFlagsAssignment != 0:
 		// An assignment to the reference, or to what it's read off, ends what narrowed it before.
 		// A compound one reads what came before it.
-		if search.reference != nil && (predicateMatchingReference(search.flow.lowering.checker, search.reference, flow.Node) &&
-			!predicateCompoundAssignment(flow.Node) ||
-			enumTagContainsReference(search.flow.lowering.checker, search.reference, flow.Node)) {
+		if search.reference != nil &&
+			(predicateMatchingReference(search.flow.lowering.checker, search.reference, flow.Node) &&
+				!predicateCompoundAssignment(flow.Node) ||
+				enumTagContainsReference(search.flow.lowering.checker, search.reference, flow.Node)) {
 			return nil, nil
 		}
 		return nil, []*ast.FlowNode{flow.Antecedent}
@@ -526,7 +529,14 @@ func (search *predicateFalseSearch) narrows(flow *ast.FlowNode, call *ast.Node) 
 		nil,
 		flow.Antecedent,
 	)
-	after := predicateFlowType(search.flow.lowering.checker, search.reference, search.declared, search.declared, nil, flow)
+	after := predicateFlowType(
+		search.flow.lowering.checker,
+		search.reference,
+		search.declared,
+		search.declared,
+		nil,
+		flow,
+	)
 	return !checker.Checker_isTypeIdenticalTo(search.flow.lowering.checker, before, after)
 }
 

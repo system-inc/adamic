@@ -80,7 +80,13 @@ func run(arguments []string) error {
 	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
 		return fmt.Errorf("writing %s: %w", path, writeError)
 	}
-	compilerArguments := append(native_runtime.SourceFlags(source, options), "-I", filepath.Dir(library), "-o", arguments[4])
+	compilerArguments := append(
+		native_runtime.SourceFlags(source, options),
+		"-I",
+		filepath.Dir(library),
+		"-o",
+		arguments[4],
+	)
 	if !options.Request {
 		compilerArguments = append(compilerArguments, path)
 	}

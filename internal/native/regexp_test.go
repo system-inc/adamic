@@ -619,7 +619,11 @@ int main(int argc,char **argv) {
 				[]string{"--disable-warning=ExperimentalWarning", "../../oracle/wasi.mjs", wasm},
 				arguments...,
 			)
-			output, combinedOutputError := exec.CommandContext(timeoutContext, "node", nodeArguments...).CombinedOutput()
+			output, combinedOutputError := exec.CommandContext(
+				timeoutContext,
+				"node",
+				nodeArguments...,
+			).CombinedOutput()
 			cancel()
 			if combinedOutputError != nil || !bytes.Contains(output, []byte("0 disagreements")) {
 				test.Fatalf("wasm32 regex oracle (%v): %v\n%s", arguments, combinedOutputError, output)

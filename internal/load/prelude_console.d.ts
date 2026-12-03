@@ -2,6 +2,6 @@
 // /adamic-prelude/console.d.ts (source_fs.go). A Node program has prelude_node.d.ts's in its place.
 
 declare const console: {
-	log(message: string): void;
-	error(message: string): void;
+    log(message: string): void;
+    error(message: string): void;
 };

@@ -7,7 +7,8 @@ Command: go test ./stage3/fixtures -count=1 -run 'TestFixturesHost/host/16_getEn
 Result with the mutant: exit 1. Restored, the same command passes.
 
     fixtures_test.go:472: gap changed: update status.json and check the native output; got {Outcome:NotYet What:stage3/fixtures/host/16_getEnvironmentVariable.a:13:12: stage 0 can't lower node:process.Process.env yet Stdout:}; recorded {Outcome:NotYet What:stage3/fixtures/host/16_getEnvironmentVariable.a:19:5: stage 0 can't lower node:process.Process.env written yet Stdout:}
+
 --- FAIL: TestFixturesHost (17.55s)
-    --- FAIL: TestFixturesHost/host (0.00s)
-        --- FAIL: TestFixturesHost/host/16_getEnvironmentVariable.a (0.34s)
-            --- FAIL: TestFixturesHost/host/16_getEnvironmentVariable.a/stage0 (0.00s)
+--- FAIL: TestFixturesHost/host (0.00s)
+--- FAIL: TestFixturesHost/host/16_getEnvironmentVariable.a (0.34s)
+--- FAIL: TestFixturesHost/host/16_getEnvironmentVariable.a/stage0 (0.00s)

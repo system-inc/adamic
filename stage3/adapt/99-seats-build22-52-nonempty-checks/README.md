@@ -2,11 +2,11 @@
 
 Nov 22, 2026, build22-52, #bbssdcy. Adamic ruled this JavaScript-changing adaptation as sketched. Compiler accepts under the widened split. The adapter checks the exact stock TypeScript 6.0.3 overload and local declarations by symbol before editing.
 
-| Site in TypeScript 6.0.3 | Local declaration | Inline check |
-| --- | --- | --- |
-| `transformers/destructuring.ts:171:14` | `let expressions: Expression[] \| undefined;` | `expressions === undefined \|\| expressions.length === 0` |
-| `visitorPublic.ts:526:9` | `const declarations = context.endLexicalEnvironment();` | `declarations !== undefined && declarations.length > 0` |
-| `visitorPublic.ts:548:9` | `const declarations = context.endBlockScope();` | `declarations !== undefined && declarations.length > 0` |
+| Site in TypeScript 6.0.3               | Local declaration                                       | Inline check                                              |
+| -------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------- |
+| `transformers/destructuring.ts:171:14` | `let expressions: Expression[] \| undefined;`           | `expressions === undefined \|\| expressions.length === 0` |
+| `visitorPublic.ts:526:9`               | `const declarations = context.endLexicalEnvironment();` | `declarations !== undefined && declarations.length > 0`   |
+| `visitorPublic.ts:548:9`               | `const declarations = context.endBlockScope();`         | `declarations !== undefined && declarations.length > 0`   |
 
 At all three sites stock TypeScript resolves the call to this bodiless overload.
 
@@ -24,10 +24,10 @@ The existing implementation in the fully adapted base's `core.ts` follows its `e
 
 ```ts
 export function some<T>(array: readonly T[] | undefined, predicate?: (value: T) => boolean): boolean {
-    if (array !== undefined) {
-        if (predicate !== undefined) {
-            for (let i = 0; i < array.length; i++) {
-                if (predicate(array[i]!)) {
+    if(array !== undefined) {
+        if(predicate !== undefined) {
+            for(let i = 0; i < array.length; i++) {
+                if(predicate(array[i]!)) {
                     return true;
                 }
             }
@@ -40,11 +40,11 @@ export function some<T>(array: readonly T[] | undefined, predicate?: (value: T) 
 }
 ```
 
-| Argument | `some` and the visitor checks | `!some` and the destructuring guard |
-| --- | --- | --- |
-| Undefined | false | true |
-| Empty array | false | true |
-| Nonempty array | true | false |
+| Argument       | `some` and the visitor checks | `!some` and the destructuring guard |
+| -------------- | ----------------------------- | ----------------------------------- |
+| Undefined      | false                         | true                                |
+| Empty array    | false                         | true                                |
+| Nonempty array | true                          | false                               |
 
 Rows 24 and 32 govern the array and brand checks the original shape runs into. The inline tests read the existing array length and never inspect a brand or infer storage from a predicate target. Row 133 covers unread overload results, while these original calls supplied their results to a branch. Rows 144 and 150 govern the predicate check and its directions. Row 153 governs reads through a branded call's claim. The inline branches use the local's existing array type after the definedness test.
 

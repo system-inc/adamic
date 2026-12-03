@@ -32,15 +32,15 @@ It does not produce usable IR or establish whole-program acceptance. The table's
 historical 85 any-value observations are not reproduced on this main/tool pair.
 The source census independently parses every AnyKeyword, including skipped code.
 
-| Measurement | Main | Any-only | Final |
-| --- | ---: | ---: | ---: |
-| Explicit any tokens | 135 | 124 | 124 |
-| Files containing explicit any | 23 | 22 | 22 |
-| Direct any lowering blockers | 37 | 36 | 36 |
-| Void syntax expressions | 15 | 15 | 0 |
-| Void refusals observed | 4 | 4 | 0 |
-| All NotYet | 1468 | 1468 | 1468 |
-| All Refused | 5162 | 5161 | 5157 |
+| Measurement                   | Main | Any-only | Final |
+| ----------------------------- | ---: | -------: | ----: |
+| Explicit any tokens           |  135 |      124 |   124 |
+| Files containing explicit any |   23 |       22 |    22 |
+| Direct any lowering blockers  |   37 |       36 |    36 |
+| Void syntax expressions       |   15 |       15 |     0 |
+| Void refusals observed        |    4 |        4 |     0 |
+| All NotYet                    | 1468 |     1468 |  1468 |
+| All Refused                   | 5162 |     5161 |  5157 |
 
 Direct any means exact reasons a value of type any, an array of any, a function
 returning any, a call returning any, and storing any in a field. It excludes
@@ -50,18 +50,18 @@ NotYet, not Refused, by current main. No direct any Refused row is observed.
 
 Main's direct-any files and counts:
 
-| File | Sites |
-| --- | ---: |
-| commandLineParser.ts | 21 |
-| utilities.ts | 4 |
-| sourcemap.ts | 3 |
-| sys.ts | 3 |
-| emitter.ts | 1 |
-| moduleNameResolver.ts | 1 |
-| moduleSpecifiers.ts | 1 |
-| resolutionCache.ts | 1 |
-| scanner.ts | 1 |
-| tsbuildPublic.ts | 1 |
+| File                  | Sites |
+| --------------------- | ----: |
+| commandLineParser.ts  |    21 |
+| utilities.ts          |     4 |
+| sourcemap.ts          |     3 |
+| sys.ts                |     3 |
+| emitter.ts            |     1 |
+| moduleNameResolver.ts |     1 |
+| moduleSpecifiers.ts   |     1 |
+| resolutionCache.ts    |     1 |
+| scanner.ts            |     1 |
+| tsbuildPublic.ts      |     1 |
 
 Only scanner's direct-any observation disappears. Other edited tokens are behind
 prior blockers, type-only declarations or casts. A one-token reduction in a
@@ -105,19 +105,19 @@ made; later changes strengthen evidence and document limits.
 
 ## Every mutant and check
 
-| Mutation actually run | Dedicated observation |
-| --- | --- |
-| Restore _state: any in an isolated real scanner.ts | Direct any 36 to 37, exactly scanner.ts:952:103 |
-| Change scanner's state to string through the stock checker host | TS2345 at existing callers scanner.ts:958 and :962; adapted check has zero errors |
-| Restore the real void arrow at moduleNameResolver.ts:1838:35 | Zero to exactly one void census refusal |
-| Make the actual extracted diagnostics callback return push's result | Node comparison detects a numeric result instead of undefined |
-| Delete debugger from the actual extracted Debug.fail body | Attached Node inspector pauses once before and zero times after; error message unchanged |
-| Restore any in the otherwise compiled number-return scratch control | Current compiler rejects a function returning any; this is not a completed tsc owner proof |
-| Add bytes to a real copied emitted JavaScript artifact | Exact artifact byte comparison fails |
-| Remove a build artifact from the compared file set | Exact artifact file-set comparison fails |
-| Append an unrelated declaration to a real copied public API artifact | Exact declaration byte comparison fails |
-| Append number = string to actual forInStatement1.ts test input | Filtered control six passing; mutant three passing/three failing, four baseline differences; exact restoration six passing with zero differences |
-| Existing census audit's signature/body-range, extra-NotYet and attribution mutants | All caught by the unchanged census audit, whose log is retained |
+| Mutation actually run                                                              | Dedicated observation                                                                                                                            |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Restore _state: any in an isolated real scanner.ts                                 | Direct any 36 to 37, exactly scanner.ts:952:103                                                                                                  |
+| Change scanner's state to string through the stock checker host                    | TS2345 at existing callers scanner.ts:958 and :962; adapted check has zero errors                                                                |
+| Restore the real void arrow at moduleNameResolver.ts:1838:35                       | Zero to exactly one void census refusal                                                                                                          |
+| Make the actual extracted diagnostics callback return push's result                | Node comparison detects a numeric result instead of undefined                                                                                    |
+| Delete debugger from the actual extracted Debug.fail body                          | Attached Node inspector pauses once before and zero times after; error message unchanged                                                         |
+| Restore any in the otherwise compiled number-return scratch control                | Current compiler rejects a function returning any; this is not a completed tsc owner proof                                                       |
+| Add bytes to a real copied emitted JavaScript artifact                             | Exact artifact byte comparison fails                                                                                                             |
+| Remove a build artifact from the compared file set                                 | Exact artifact file-set comparison fails                                                                                                         |
+| Append an unrelated declaration to a real copied public API artifact               | Exact declaration byte comparison fails                                                                                                          |
+| Append number = string to actual forInStatement1.ts test input                     | Filtered control six passing; mutant three passing/three failing, four baseline differences; exact restoration six passing with zero differences |
+| Existing census audit's signature/body-range, extra-NotYet and attribution mutants | All caught by the unchanged census audit, whose log is retained                                                                                  |
 
 Adapter second passes change zero source bytes. An initial wrong Array.at contract
 and broad ProgramHost<BuilderProgram> contract produce four stock diagnostics;

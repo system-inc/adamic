@@ -127,7 +127,12 @@ func (lowering *lowering) erasedMethodField(where *ast.Node, view *checker.Type,
 
 // Known factories pin the actual method origins. Comparing every structurally compatible shape
 // would otherwise refuse ordinary Range/Iterator class pairs with overlapping public fields.
-func (lowering *lowering) iterationOrigin(written *ast.Node, members []*ast.Symbol, closePresence *bool, depth int) bool {
+func (lowering *lowering) iterationOrigin(
+	written *ast.Node,
+	members []*ast.Symbol,
+	closePresence *bool,
+	depth int,
+) bool {
 	if written == nil || depth > 16 {
 		return false
 	}
@@ -323,13 +328,16 @@ func (lowering *lowering) sameIterationClass(actual, expected *checker.Type) boo
 		concreteActual.Symbol() != concreteExpected.Symbol() {
 		return false
 	}
-	left, right := lowering.checker.GetTypeArguments(concreteActual), lowering.checker.GetTypeArguments(concreteExpected)
+	left, right := lowering.checker.GetTypeArguments(
+		concreteActual,
+	), lowering.checker.GetTypeArguments(concreteExpected)
 	if len(left) != len(right) {
 		return false
 	}
 	for index, argument := range left {
 		other := right[index]
-		if !lowering.checker.IsTypeAssignableTo(argument, other) || !lowering.checker.IsTypeAssignableTo(other, argument) {
+		if !lowering.checker.IsTypeAssignableTo(argument, other) ||
+			!lowering.checker.IsTypeAssignableTo(other, argument) {
 			return false
 		}
 		if (isClassInstance(argument) || isClassInstance(other)) && argument.Symbol() != other.Symbol() {

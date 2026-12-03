@@ -67,8 +67,12 @@ class CommentBodySpan {
 // Reads: consistency_no_shouting.go, continuesLineCommentRun.
 function continuesLineCommentRun(source: string, run: readonly CommentRange[], comment: CommentRange): boolean {
     const previous = run[run.length - 1];
-    if(previous === undefined || comment.text.startsWith('/*') || previous.text.startsWith('/*') ||
-        previous.endLine + 1 !== comment.line) {
+    if(
+        previous === undefined ||
+        comment.text.startsWith('/*') ||
+        previous.text.startsWith('/*') ||
+        previous.endLine + 1 !== comment.line
+    ) {
         return false;
     }
     return source.slice(previous.end, comment.start).trim() === '';
@@ -111,8 +115,13 @@ function reportShoutedWords(context: RuleContext, run: readonly CommentRange[]):
             }
             const byteOffset = utf8Length(body.slice(0, match.index));
             const start = span.comment.start + span.bodyStart + sourceOffset(span.body(), byteOffset);
-            context.reportRange(start, start + token.length, 'nexus/consistency-no-shouting',
-                'shoutingInComment', shoutingMessage([token]));
+            context.reportRange(
+                start,
+                start + token.length,
+                'nexus/consistency-no-shouting',
+                'shoutingInComment',
+                shoutingMessage([token]),
+            );
         }
     }
 }

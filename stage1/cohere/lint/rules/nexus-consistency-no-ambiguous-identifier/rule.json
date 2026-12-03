@@ -1,13 +1,11 @@
 {
-  "name": "nexus/consistency-no-ambiguous-identifier",
-  "kinds": [
-    "Identifier"
-  ],
-  "visit": "visit",
-  "node": true,
-  "factory": "create",
-  "class": "Rule",
-  "oracle": "oracleNexusConsistencyNoAmbiguousIdentifier",
-  "upstreamPackage": "nexus",
-  "upstreamTest": "TestConsistencyNoAmbiguousIdentifier"
+    "name": "nexus/consistency-no-ambiguous-identifier",
+    "kinds": ["Identifier"],
+    "visit": "visit",
+    "node": true,
+    "factory": "create",
+    "class": "Rule",
+    "oracle": "oracleNexusConsistencyNoAmbiguousIdentifier",
+    "upstreamPackage": "nexus",
+    "upstreamTest": "TestConsistencyNoAmbiguousIdentifier"
 }

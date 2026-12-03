@@ -26,10 +26,10 @@ in this head. Debug and getFunctionName are byte-identical to the baseline.
 
 ## Counts and witnesses
 
-| Measurement | Real executions | Firing control |
-| --- | ---: | ---: |
-| Original getFunctionName expression in cast's failure message, cited fcb70da5e | 0 | 1 |
-| Cast failure branch on this exact cut, fresh whole lane | 0 | 1 |
+| Measurement                                                                    | Real executions | Firing control |
+| ------------------------------------------------------------------------------ | --------------: | -------------: |
+| Original getFunctionName expression in cast's failure message, cited fcb70da5e |               0 |              1 |
+| Cast failure branch on this exact cut, fresh whole lane                        |               0 |              1 |
 
 This does not claim cast itself is never called. Its failure branch is zero.
 The fresh lane covers all 398 units, 106366 passes, one expected failure and

@@ -88,7 +88,6 @@ the first argument. Node
 measured shared and local length as 1. The default on the second parameter
 keeps the local function's arity at 1.
 
-
 ## Substitution slot
 
 The Nov 23 ruling extends the noop adaptation to
@@ -142,7 +141,7 @@ specific finding from that run. Historically, the old pin used
 “one keeps something weakly that the other keeps strongly.”
 
 | Family | Unit | Census finding | Disposition |
-| --- | --- | --- | --- |
+| ------ | ---- | -------------- | ----------- |
 
 ## Replay the checker evidence
 

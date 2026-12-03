@@ -16,7 +16,9 @@ function identifier(text: string): boolean {
 
 export class Rule {
     readonly context: RuleContext;
-    constructor(context: RuleContext) { this.context = context; }
+    constructor(context: RuleContext) {
+        this.context = context;
+    }
     visit(container: ParseNode, _index: number): void {
         const ctx = this.context;
         const seen = new Set<string>();
@@ -101,4 +103,6 @@ export class Rule {
     }
 }
 
-export function create(context: RuleContext): Rule { return new Rule(context); }
+export function create(context: RuleContext): Rule {
+    return new Rule(context);
+}

@@ -10,24 +10,24 @@ The baseline is e07f4f06, measured on main production compiler bdbc73864f82dbc0c
 
 The primary scope is one first-error process over all 79 compiler files, followed by the daily meter's independent tsc entry pass. Reach flags are read only after all files in each process finish. Both scopes have the same 504 deferred declarations and the same flags. Entry-only additional files contribute no deferred declarations.
 
-| Scope | All units | Signature-only | Units excluding signatures | Deferred | Deferred bodies | Raw true flags | Reached bodies |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| core.ts | 264 | 84 | 180 | 207 | 123 | 61 | 61 |
-| All 79 compiler files | 4555 | 137 | 4418 | 504 | 367 | 115 | 111 |
+| Scope                 | All units | Signature-only | Units excluding signatures | Deferred | Deferred bodies | Raw true flags | Reached bodies |
+| --------------------- | --------: | -------------: | -------------------------: | -------: | --------------: | -------------: | -------------: |
+| core.ts               |       264 |             84 |                        180 |      207 |             123 |             61 |             61 |
+| All 79 compiler files |      4555 |            137 |                       4418 |      504 |             367 |            115 |            111 |
 
 Yes: the census includes all 84 core.ts bodyless overload signatures in both its 207 deferred declarations and its 264 units. These have nothing to lower. Signature-only classification takes precedence over the old boolean. Four bodyless signatures elsewhere have true flags because censusImplementation redirects to a nongeneric implementation: factory/utilities.ts:654, utilitiesPublic.ts:786 and :826, and visitorPublic.ts:142. The boolean and its witnesses remain unchanged; they do not become reached generic bodies.
 
 ## Classes
 
-| Class | core.ts / 207 | core.ts bodies / 123 | All / 504 | All bodies / 367 |
-| --- | ---: | ---: | ---: | ---: |
-| reached | 61 | 61 | 111 | 111 |
-| signature only, no body | 84 | excluded | 137 | excluded |
-| unreached with no call anywhere | 0 | 0 | 2 | 2 |
-| unreached, called only from outside the census | 18 | 18 | 28 | 28 |
-| unreached hidden behind a census caller's earlier stop | 44 | 44 | 223 | 223 |
-| reached, stops at its signature | 0 | 0 | 1 | 1 |
-| Unresolved: unread-binder body entry | 0 | 0 | 2 | 2 |
+| Class                                                  | core.ts / 207 | core.ts bodies / 123 | All / 504 | All bodies / 367 |
+| ------------------------------------------------------ | ------------: | -------------------: | --------: | ---------------: |
+| reached                                                |            61 |                   61 |       111 |              111 |
+| signature only, no body                                |            84 |             excluded |       137 |         excluded |
+| unreached with no call anywhere                        |             0 |                    0 |         2 |                2 |
+| unreached, called only from outside the census         |            18 |                   18 |        28 |               28 |
+| unreached hidden behind a census caller's earlier stop |            44 |                   44 |       223 |              223 |
+| reached, stops at its signature                        |             0 |                    0 |         1 |                1 |
+| Unresolved: unread-binder body entry                   |             0 |                    0 |         2 |                2 |
 
 The reached body class uses the existing concrete-context flag. The sixth class records a reached request that stops before body entry. The two unread-binder body entries are kept unresolved, so a false flag is not asserted to prove zero body entry. The hidden class is limited to census-owned callers with an observed first stop and no recorded instantiation request for the target. Outside references may coexist with hidden census routes. A name reference alone is not treated as a direct invocation. The two declarations without any checker reference are utilities.ts:1167 insertStatementAfterStandardPrologue and watchPublic.ts:368 createWatchCompilerHost.
 
@@ -65,12 +65,12 @@ Only the three diagnostic callers, the extended fixtures and their old-binary co
 
 Full mode over all 79 files was not attempted because the documented process exceeds 16 GB. Two bounded processes completed: core.ts alone, and core.ts plus utilities.ts. A broader 32-file attempt was stopped on its time budget and is documented separately below. Each still loads the original compiler program, but only the selected file bodies are attempted, so their flags have narrower reach scope. Full mode also inventories additional nested declarations; its totals cannot be subtracted from the first-error primary totals.
 
-| Full-mode selected files | Deferred | Signature-only | Deferred bodies | Raw true flags | True body flags |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| full-core: core.ts | 211 | 84 | 127 | 3 | 3 |
-| full-core-utilities: core.ts | 211 | 84 | 127 | 35 | 35 |
-| full-core-utilities: utilities.ts | 66 | 12 | 54 | 5 | 5 |
-| full-core-utilities: total | 277 | 96 | 181 | 40 | 40 |
+| Full-mode selected files          | Deferred | Signature-only | Deferred bodies | Raw true flags | True body flags |
+| --------------------------------- | -------: | -------------: | --------------: | -------------: | --------------: |
+| full-core: core.ts                |      211 |             84 |             127 |              3 |               3 |
+| full-core-utilities: core.ts      |      211 |             84 |             127 |             35 |              35 |
+| full-core-utilities: utilities.ts |       66 |             12 |              54 |              5 |               5 |
+| full-core-utilities: total        |      277 |             96 |             181 |             40 |              40 |
 
 The two-file full run newly reaches these primary-scope bodies (quotes are full-scope witnesses):
 
@@ -84,36 +84,36 @@ The core-only full run adds no reach over the primary census. The two-file run e
 
 Signature-only is a separate column in every row. Body total excludes it. `Unresolved` means the two body entries whose binder mapping cannot be read back. Files with zero deferred declarations are listed separately below.
 
-| File | Deferred | Signature only | Bodies | Reached | No reference | Outside only | Hidden | Signature stop | Unresolved |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| core.ts | 207 | 84 | 123 | 61 | 0 | 18 | 44 | 0 | 0 |
-| builder.ts | 2 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| commandLineParser.ts | 12 | 2 | 10 | 6 | 0 | 0 | 4 | 0 | 0 |
-| emitter.ts | 2 | 0 | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
-| executeCommandLine.ts | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| factory/emitNode.ts | 23 | 0 | 23 | 3 | 0 | 2 | 18 | 0 | 0 |
-| factory/nodeFactory.ts | 1 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| factory/utilities.ts | 8 | 5 | 3 | 1 | 0 | 0 | 2 | 0 | 0 |
-| factory/utilitiesPublic.ts | 1 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| moduleNameResolver.ts | 15 | 2 | 13 | 4 | 0 | 0 | 8 | 1 | 0 |
-| moduleSpecifiers.ts | 1 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| parser.ts | 22 | 0 | 22 | 1 | 0 | 0 | 21 | 0 | 0 |
-| path.ts | 4 | 2 | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-| program.ts | 5 | 0 | 5 | 1 | 0 | 0 | 4 | 0 | 0 |
-| scanner.ts | 10 | 4 | 6 | 4 | 0 | 0 | 2 | 0 | 0 |
-| sourcemap.ts | 1 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
-| sys.ts | 2 | 0 | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
-| transformer.ts | 2 | 0 | 2 | 1 | 0 | 0 | 1 | 0 | 0 |
-| transformers/classThis.ts | 2 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| transformers/namedEvaluation.ts | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| transformers/utilities.ts | 6 | 0 | 6 | 0 | 0 | 0 | 6 | 0 | 0 |
-| tsbuildPublic.ts | 72 | 2 | 70 | 2 | 0 | 2 | 66 | 0 | 0 |
-| utilities.ts | 59 | 12 | 47 | 13 | 1 | 5 | 27 | 0 | 1 |
-| utilitiesPublic.ts | 9 | 4 | 5 | 4 | 0 | 0 | 1 | 0 | 0 |
-| visitorPublic.ts | 13 | 12 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| watch.ts | 10 | 0 | 10 | 4 | 0 | 0 | 6 | 0 | 0 |
-| watchPublic.ts | 7 | 4 | 3 | 0 | 1 | 0 | 2 | 0 | 0 |
-| watchUtilities.ts | 5 | 0 | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| File                            | Deferred | Signature only | Bodies | Reached | No reference | Outside only | Hidden | Signature stop | Unresolved |
+| ------------------------------- | -------: | -------------: | -----: | ------: | -----------: | -----------: | -----: | -------------: | ---------: |
+| core.ts                         |      207 |             84 |    123 |      61 |            0 |           18 |     44 |              0 |          0 |
+| builder.ts                      |        2 |              1 |      1 |       1 |            0 |            0 |      0 |              0 |          0 |
+| commandLineParser.ts            |       12 |              2 |     10 |       6 |            0 |            0 |      4 |              0 |          0 |
+| emitter.ts                      |        2 |              0 |      2 |       0 |            0 |            0 |      2 |              0 |          0 |
+| executeCommandLine.ts           |        1 |              0 |      1 |       0 |            0 |            0 |      0 |              0 |          1 |
+| factory/emitNode.ts             |       23 |              0 |     23 |       3 |            0 |            2 |     18 |              0 |          0 |
+| factory/nodeFactory.ts          |        1 |              0 |      1 |       1 |            0 |            0 |      0 |              0 |          0 |
+| factory/utilities.ts            |        8 |              5 |      3 |       1 |            0 |            0 |      2 |              0 |          0 |
+| factory/utilitiesPublic.ts      |        1 |              0 |      1 |       1 |            0 |            0 |      0 |              0 |          0 |
+| moduleNameResolver.ts           |       15 |              2 |     13 |       4 |            0 |            0 |      8 |              1 |          0 |
+| moduleSpecifiers.ts             |        1 |              0 |      1 |       0 |            0 |            0 |      1 |              0 |          0 |
+| parser.ts                       |       22 |              0 |     22 |       1 |            0 |            0 |     21 |              0 |          0 |
+| path.ts                         |        4 |              2 |      2 |       2 |            0 |            0 |      0 |              0 |          0 |
+| program.ts                      |        5 |              0 |      5 |       1 |            0 |            0 |      4 |              0 |          0 |
+| scanner.ts                      |       10 |              4 |      6 |       4 |            0 |            0 |      2 |              0 |          0 |
+| sourcemap.ts                    |        1 |              0 |      1 |       0 |            0 |            1 |      0 |              0 |          0 |
+| sys.ts                          |        2 |              0 |      2 |       0 |            0 |            0 |      2 |              0 |          0 |
+| transformer.ts                  |        2 |              0 |      2 |       1 |            0 |            0 |      1 |              0 |          0 |
+| transformers/classThis.ts       |        2 |              1 |      1 |       0 |            0 |            0 |      1 |              0 |          0 |
+| transformers/namedEvaluation.ts |        2 |              2 |      0 |       0 |            0 |            0 |      0 |              0 |          0 |
+| transformers/utilities.ts       |        6 |              0 |      6 |       0 |            0 |            0 |      6 |              0 |          0 |
+| tsbuildPublic.ts                |       72 |              2 |     70 |       2 |            0 |            2 |     66 |              0 |          0 |
+| utilities.ts                    |       59 |             12 |     47 |      13 |            1 |            5 |     27 |              0 |          1 |
+| utilitiesPublic.ts              |        9 |              4 |      5 |       4 |            0 |            0 |      1 |              0 |          0 |
+| visitorPublic.ts                |       13 |             12 |      1 |       1 |            0 |            0 |      0 |              0 |          0 |
+| watch.ts                        |       10 |              0 |     10 |       4 |            0 |            0 |      6 |              0 |          0 |
+| watchPublic.ts                  |        7 |              4 |      3 |       0 |            1 |            0 |      2 |              0 |          0 |
+| watchUtilities.ts               |        5 |              0 |      5 |       0 |            0 |            0 |      5 |              0 |          0 |
 
 Zero deferred declarations (all class counts and body counts are zero): `_namespaces/ts.moduleSpecifiers.ts`, `_namespaces/ts.performance.ts`, `_namespaces/ts.ts`, `binder.ts`, `builderPublic.ts`, `builderState.ts`, `builderStatePublic.ts`, `checker.ts`, `corePublic.ts`, `debug.ts`, `diagnosticInformationMap.generated.ts`, `expressionToTypeNode.ts`, `factory/baseNodeFactory.ts`, `factory/emitHelpers.ts`, `factory/nodeChildren.ts`, `factory/nodeConverters.ts`, `factory/nodeTests.ts`, `factory/parenthesizerRules.ts`, `hostErrors.ts`, `performance.ts`, `performanceCore.ts`, `programDiagnostics.ts`, `resolutionCache.ts`, `semver.ts`, `symbolWalker.ts`, `tracing.ts`, `transformers/classFields.ts`, `transformers/declarations.ts`, `transformers/declarations/diagnostics.ts`, `transformers/destructuring.ts`, `transformers/es2015.ts`, `transformers/es2016.ts`, `transformers/es2017.ts`, `transformers/es2018.ts`, `transformers/es2019.ts`, `transformers/es2020.ts`, `transformers/es2021.ts`, `transformers/esDecorators.ts`, `transformers/esnext.ts`, `transformers/generators.ts`, `transformers/jsx.ts`, `transformers/legacyDecorators.ts`, `transformers/module/esnextAnd2015.ts`, `transformers/module/impliedNodeFormatDependent.ts`, `transformers/module/module.ts`, `transformers/module/system.ts`, `transformers/taggedTemplate.ts`, `transformers/ts.ts`, `transformers/typeSerializer.ts`, `tsbuild.ts`, `types.ts`.
 

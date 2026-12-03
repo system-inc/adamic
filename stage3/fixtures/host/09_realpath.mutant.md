@@ -10,7 +10,8 @@ Command: go test ./stage3/fixtures -count=1 -run 'TestFixturesHost/host/09_realp
 Result with the mutant: exit 1. Restored, the same command passes. Run on Linux at 7e70f1f9.
 
     fixtures_test.go:472: gap changed: update status.json and check the native output; got {Outcome:NotYet What:stage3/fixtures/host/09_realpath.a:17:17: stage 0 can't lower node:process.Process.platform yet Stdout:}; recorded {Outcome:NotYet What:stage3/fixtures/host/09_realpath.a:18:134: stage 0 can't lower node:fs.realpathSync's JS walk isn't bound yet; use realpathSync.native yet Stdout:}
+
 --- FAIL: TestFixturesHost (11.89s)
-    --- FAIL: TestFixturesHost/host (0.00s)
-        --- FAIL: TestFixturesHost/host/09_realpath.a (0.42s)
-            --- FAIL: TestFixturesHost/host/09_realpath.a/stage0 (0.00s)
+--- FAIL: TestFixturesHost/host (0.00s)
+--- FAIL: TestFixturesHost/host/09_realpath.a (0.42s)
+--- FAIL: TestFixturesHost/host/09_realpath.a/stage0 (0.00s)

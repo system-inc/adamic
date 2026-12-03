@@ -122,7 +122,11 @@ func moduleFormatGap(production, census string) error {
 		delete(censusSettings, exception)
 	}
 	if productionSettings["moduleFormat"] != "moduleFormat" || !reflect.DeepEqual(productionSettings, censusSettings) {
-		return fmt.Errorf("moduleFormat build settings disagree: production %v, latent %v", productionSettings, censusSettings)
+		return fmt.Errorf(
+			"moduleFormat build settings disagree: production %v, latent %v",
+			productionSettings,
+			censusSettings,
+		)
 	}
 	return nil
 }

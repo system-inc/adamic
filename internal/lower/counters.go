@@ -41,7 +41,12 @@ import (
 // keeps a double, since nothing bounds where it goes. A global counter keeps a double too, since a
 // function may run before its loop has.
 func counters(program *ir.Program) {
-	known := facts{assigned: map[int]bool{}, declared: map[int]ir.Expression{}, counters: map[int]span{}, guarded: map[int]bool{}}
+	known := facts{
+		assigned: map[int]bool{},
+		declared: map[int]ir.Expression{},
+		counters: map[int]span{},
+		guarded:  map[int]bool{},
+	}
 	for _, function := range program.Functions {
 		findAssigned(function.Body, known.assigned)
 		findDeclared(function.Body, known.declared)
@@ -98,7 +103,11 @@ func markCounter(program *ir.Program, block ir.Block, known facts) {
 	}
 	counter := counterRead.Local
 	local := program.Locals[counter]
-	if local.Type != ir.Number || local.Global || local.Captured || local.ExpressionAssigned || !perIteration(loop, counter) {
+	if local.Type != ir.Number ||
+		local.Global ||
+		local.Captured ||
+		local.ExpressionAssigned ||
+		!perIteration(loop, counter) {
 		return
 	}
 	// Its start: a declaration in this block, of a whole number within 2^53, as a bound is, that
@@ -274,7 +283,8 @@ func neverNegativeZero(expression ir.Expression, known facts, depth int) bool {
 	case ir.Binary:
 		switch expression.Operator {
 		case ir.Add, ir.Subtract:
-			return neverNegativeZero(expression.Left, known, depth+1) && neverNegativeZero(expression.Right, known, depth+1)
+			return neverNegativeZero(expression.Left, known, depth+1) &&
+				neverNegativeZero(expression.Right, known, depth+1)
 		case ir.Multiply:
 			value, isConstant := constantOf(expression)
 			return isConstant && !(value == 0 && math.Signbit(value))

@@ -1,13 +1,11 @@
 {
-  "name": "react/no-find-dom-node",
-  "order": 13,
-  "kinds": [
-    "CallExpression"
-  ],
-  "visit": "visit",
-  "oracle": "oracleNoFindDOMNode",
-  "upstreamPackage": "react",
-  "upstreamTest": "TestNoFindDomNode",
-  "factory": "create",
-  "class": "Rule"
+    "name": "react/no-find-dom-node",
+    "order": 13,
+    "kinds": ["CallExpression"],
+    "visit": "visit",
+    "oracle": "oracleNoFindDOMNode",
+    "upstreamPackage": "react",
+    "upstreamTest": "TestNoFindDomNode",
+    "factory": "create",
+    "class": "Rule"
 }

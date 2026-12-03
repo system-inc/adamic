@@ -78,12 +78,12 @@ The exact statement is `array.length = outIndex` in filterMutate<T>.
 This is an independent discriminant-write refusal. No indexed guard is reached.
 
 | Original ledger group | Scheduled | Emitted | Checker errors retained in census | Read-local not reached |
-| --- | ---: | ---: | ---: | ---: |
-| Indexed reads | 99 | 0 | 0 | 99 |
-| Optional writes | 67 | 0 | 0 | 67 |
-| JSON stringify | 2 | 0 | 0 | 2 |
-| Catch variables | 0 | 0 | 5 | 5 |
-| Total | 168 | 0 | 5 | 173 |
+| --------------------- | --------: | ------: | --------------------------------: | ---------------------: |
+| Indexed reads         |        99 |       0 |                                 0 |                     99 |
+| Optional writes       |        67 |       0 |                                 0 |                     67 |
+| JSON stringify        |         2 |       0 |                                 0 |                      2 |
+| Catch variables       |         0 |       0 |                                 5 |                      5 |
+| Total                 |       168 |       0 |                                 5 |                    173 |
 
 [All 173 final original row outcomes](production-final/census-row-outcomes.csv) retain the
 common blocker separately from unvisited read-local outcomes. The probe and
@@ -105,7 +105,6 @@ measured named host stops. Node outputs are unchanged.
 The earlier vet process reached the merge while conflict markers were present
 and failed to parse class_inheritance.go. The subsequent resolved-tree vet is
 reported separately; the parse failure is neither a mutant catch nor a green gate.
-
 
 ## Commands
 

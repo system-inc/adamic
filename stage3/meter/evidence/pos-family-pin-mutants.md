@@ -8,11 +8,11 @@ such reasons and 550 sites in each, so the pattern is shown to match the family'
 
 Proved in Loom job J-b6zdzjc at 1f4ebb89 (sealed, azure-d64a-1122-1718-1):
 
-| Run | Change | Result |
-| --- | --- | --- |
-| pin | none | ok |
-| suite | `python3 -m unittest discover -s stage3/meter -p '*_test.py'` | 110 tests ok, 8 skipped |
-| mutant 1 | the pin reads the Nov 15 record as today's | red: `('7816a8d8…', [(173, 550), (173, 550)])` against `('178b45d3…', [(0, 0), (0, 0)])` |
-| mutant 2 | the family's pattern names `start` in place of `pos` or `end` | red: the Nov 15 guard reads `[(0, 0), (0, 0)]` against `[(173, 550), (173, 550)]` |
+| Run      | Change                                                        | Result                                                                                   |
+| -------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| pin      | none                                                          | ok                                                                                       |
+| suite    | `python3 -m unittest discover -s stage3/meter -p '*_test.py'` | 110 tests ok, 8 skipped                                                                  |
+| mutant 1 | the pin reads the Nov 15 record as today's                    | red: `('7816a8d8…', [(173, 550), (173, 550)])` against `('178b45d3…', [(0, 0), (0, 0)])` |
+| mutant 2 | the family's pattern names `start` in place of `pos` or `end` | red: the Nov 15 guard reads `[(0, 0), (0, 0)]` against `[(173, 550), (173, 550)]`        |
 
 Each mutant was applied with sed, counted as applied, and restored from a copy; `git diff` read clean after.

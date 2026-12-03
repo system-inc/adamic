@@ -13,7 +13,9 @@ import (
 func (generator *generator) platformNamed(word string) bool {
 	platform := generator.configuration.Platform
 	spelled := strings.ToLower(strings.TrimSpace(word))
-	return spelled == platform || platform == "macos" && spelled == "macosx" || platform == "visionos" && spelled == "xros"
+	return spelled == platform ||
+		platform == "macos" && spelled == "macosx" ||
+		platform == "visionos" && spelled == "xros"
 }
 
 // deprecatedIn reads one availability attribute's text: API_DEPRECATED("...", macos(10.0, 10.4)),

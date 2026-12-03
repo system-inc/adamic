@@ -33,7 +33,12 @@ func unknownKindRuntime(program *ir.Program) string {
 	kind("value instanceof Error", ir.UnknownError)
 	if len(program.Classes) > 0 {
 		builder.WriteString("\tconst id = adamicClassIdentities.get(value);\n")
-		fmt.Fprintf(&builder, "\tif (id !== undefined) return adamicClasses[id - 1].static ? %d : %d;\n", ir.UnknownStaticClass, ir.UnknownInstance)
+		fmt.Fprintf(
+			&builder,
+			"\tif (id !== undefined) return adamicClasses[id - 1].static ? %d : %d;\n",
+			ir.UnknownStaticClass,
+			ir.UnknownInstance,
+		)
 	}
 	kind("typeof value !== 'object' || value instanceof Promise", ir.UnknownOther)
 	fmt.Fprintf(&builder, "\treturn %d;\n", ir.UnknownObject)

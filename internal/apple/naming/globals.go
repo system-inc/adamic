@@ -14,7 +14,14 @@ func typeName(spelling, framework string) string {
 			owner := framework
 			if owner == "" {
 				// MapType predates the framework fact. Known namespaces supply its default.
-				for prefix, namespaceOwner := range map[string]string{"NS": "Foundation", "UI": "UIKit", "CG": "CoreGraphics", "CF": "CoreFoundation", "CA": "QuartzCore", "AV": "AVFoundation"} {
+				for prefix, namespaceOwner := range map[string]string{
+					"NS": "Foundation",
+					"UI": "UIKit",
+					"CG": "CoreGraphics",
+					"CF": "CoreFoundation",
+					"CA": "QuartzCore",
+					"AV": "AVFoundation",
+				} {
 					if strings.HasPrefix(spelling, prefix) {
 						owner = namespaceOwner
 						break

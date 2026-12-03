@@ -9,18 +9,18 @@ This compact summary replaces the 52,487-line expanded Markdown inventory,
 which caused the whole-document oracle preflight to time out. Keep expanded
 per-rule dependency reports outside tracked Markdown documents.
 
-| Family | Rules |
-|---|---:|
-| adamic | 7 |
-| base | 16 |
-| boundaries | 1 |
-| core | 172 |
-| next | 22 |
-| nexus | 51 |
-| react | 81 |
-| structure | 32 |
-| tailwind | 13 |
-| typescript | 96 |
+| Family     | Rules |
+| ---------- | ----: |
+| adamic     |     7 |
+| base       |    16 |
+| boundaries |     1 |
+| core       |   172 |
+| next       |    22 |
+| nexus      |    51 |
+| react      |    81 |
+| structure  |    32 |
+| tailwind   |    13 |
+| typescript |    96 |
 
 ## Evidence and handoff
 

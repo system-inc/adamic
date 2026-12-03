@@ -646,7 +646,11 @@ func runPythonCommand(test testing.TB, directory string, environment []string, a
 		observer.observePythonUnitContext(budgetContext)
 	}
 	// -E and -S keep python off the box's `PYTHON*` settings and site directories, as the adapted tree's build runs it.
-	command := boundedPython(budgetContext, filepath.Join(root, directory), append([]string{"-E", "-S", "-B"}, arguments...)...)
+	command := boundedPython(
+		budgetContext,
+		filepath.Join(root, directory),
+		append([]string{"-E", "-S", "-B"}, arguments...)...,
+	)
 	// -B is this python's; the suites' own python children read `PYTHONDONTWRITEBYTECODE`, so none writes a
 	// __pycache__ into the tree (stage3/oracle's, on Cloud, before).
 	command.Env = append(command.Env, "STAGE3_CACHE="+test.TempDir(), "PYTHONDONTWRITEBYTECODE=1")
@@ -657,7 +661,14 @@ func runPythonCommand(test testing.TB, directory string, environment []string, a
 	command.Env = append(command.Env, environment...)
 	output, capturePythonCommandError := capturePythonCommand(budgetContext, command)
 	if budgetContext.Err() != nil {
-		test.Fatalf("%s in %s exceeded its %s unit budget: %v\n%s", command, directory, limit, budgetContext.Err(), output)
+		test.Fatalf(
+			"%s in %s exceeded its %s unit budget: %v\n%s",
+			command,
+			directory,
+			limit,
+			budgetContext.Err(),
+			output,
+		)
 	}
 	if capturePythonCommandError != nil {
 		test.Fatalf("%s in %s: %v\n%s", command, directory, capturePythonCommandError, output)

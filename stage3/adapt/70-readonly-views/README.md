@@ -49,11 +49,11 @@ work, not an interprocedural proof for those targets.
 
 The branch starts from `origin/main` at `e011f8f` and merges the requested heads:
 
-| Prerequisite | SHA |
-|---|---|
-| Type imports | `a3ef0dc93d5b2a6cf58f74669c763dc83a1aad0e` |
+| Prerequisite          | SHA                                        |
+| --------------------- | ------------------------------------------ |
+| Type imports          | `a3ef0dc93d5b2a6cf58f74669c763dc83a1aad0e` |
 | Optional declarations | `b7e379e054fc245b5a7d002d5abc62ec5ea42b20` |
-| Latent census | `70456b766243ee155104c4c9c6928cc53b7b5640` |
+| Latent census         | `70456b766243ee155104c4c9c6928cc53b7b5640` |
 
 Merge commit: `78abe5254a5a1c66bc101bee116d266b2316eb73`.
 It was pushed as the prerequisite wave to `codex/stage3-readonly-views`.
@@ -64,12 +64,12 @@ TypeScript input remains v6.0.3 at
 The inherited cumulative report's 487 refusals were not assumed current.
 The current compiler, after adaptations 10 and 20, measures 456.
 
-| Controlled latent measurement | Before | After |
-|---|---:|---:|
-| Reasons containing ` seen as ` | 456 | 434 |
-| Checker diagnostics | 2,168 | 2,168 |
-| Compiler files | 78 | 78 |
-| Newly eligible / no longer eligible units | 0 | 0 |
+| Controlled latent measurement             | Before | After |
+| ----------------------------------------- | -----: | ----: |
+| Reasons containing `seen as`              |    456 |   434 |
+| Checker diagnostics                       |  2,168 | 2,168 |
+| Compiler files                            |     78 |    78 |
+| Newly eligible / no longer eligible units |      0 |     0 |
 
 All 22 removed sites are `EvaluatorResult` wider views in `utilities.ts`.
 No variance refusal was added. The normalized checker diagnostics are identical;
@@ -212,15 +212,14 @@ manifest. This unit makes no byte-identity claim for the entire prerequisite
 series against pristine. Both builds' complete manifests are preserved in
 `evidence/pristine-javascript.json`.
 
-
 Four independent scratch mutants were run and restored:
 
-| Mutant | Result |
-|---|---|
-| Mark public `SourceFileLike.lineMap` readonly although getLineStarts writes it | Upstream `npm run build` exited 1; TS2540 at `scanner.ts(504,46)`: Cannot assign to 'lineMap' because it is a read-only property. |
-| Add a typed consumer assigning `result.value = undefined` through EvaluatorResult | Adaptation exited 1, naming `types.ts:10673:5` in its writes list; it edited no source. |
+| Mutant                                                                                         | Result                                                                                                                              |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Mark public `SourceFileLike.lineMap` readonly although getLineStarts writes it                 | Upstream `npm run build` exited 1; TS2540 at `scanner.ts(504,46)`: Cannot assign to 'lineMap' because it is a read-only property.   |
+| Add a typed consumer assigning `result.value = undefined` through EvaluatorResult              | Adaptation exited 1, naming `types.ts:10673:5` in its writes list; it edited no source.                                             |
 | Forward the result into `{ value: string \| number \| undefined }` and write through that view | Adaptation exited 1 with an empty direct-writes list and the distinct structural escape at `types.ts:10675:9`; it edited no source. |
-| Remove EvaluatorResult's `@internal` tag | Adaptation exited 1: public declaration excluded: EvaluatorResult. |
+| Remove EvaluatorResult's `@internal` tag                                                       | Adaptation exited 1: public declaration excluded: EvaluatorResult.                                                                  |
 
 The latter three exercise the writer, escape and public-owner guards separately.
 The first is the requested actual-writing-consumer readonly mutant, caught by
@@ -292,7 +291,6 @@ NODE_PATH=/tmp/adaptation70-cache/api/node_modules node stage3/adapt/20-optional
 bash stage3/oracle/run.sh /tmp/adaptation70-before /tmp/adaptation70-wave2-oracle
 ```
 
-
 ## Internal wave 3
 
 Eleven internal TextRange parameters become Readonly<TextRange>: range on
@@ -353,16 +351,16 @@ Reports, hashes and compressed logs are under evidence/wave3.
 
 Nine final-source mutants prove the guards and upstream check:
 
-| Mutant | What caught it |
-|---|---|
-| Direct range.pos assignment | Parameter audit, exit 1 before edits |
-| Assignment inside getStartPositionOfRange | Transitive caller audit, exit 1 before edits |
-| Typed alias retaining a range, followed by a write | Parameter escape audit, exit 1 before edits |
-| Destructuring assignment to range.pos | Parameter writer audit, exit 1 before edits |
-| for-of assignment to range.pos | Parameter writer audit, exit 1 before edits |
-| for-of assignment to EvaluatorResult.value | Field writer audit, exit 1 before edits |
-| Inferred receiver forwarded into any and its slot written | Local-alias audit, exit 1; upstream compiler build exits 0 |
-| Inferred receiver changed to explicit any | Local-alias audit, exit 1 |
+| Mutant                                                    | What caught it                                                |
+| --------------------------------------------------------- | ------------------------------------------------------------- |
+| Direct range.pos assignment                               | Parameter audit, exit 1 before edits                          |
+| Assignment inside getStartPositionOfRange                 | Transitive caller audit, exit 1 before edits                  |
+| Typed alias retaining a range, followed by a write        | Parameter escape audit, exit 1 before edits                   |
+| Destructuring assignment to range.pos                     | Parameter writer audit, exit 1 before edits                   |
+| for-of assignment to range.pos                            | Parameter writer audit, exit 1 before edits                   |
+| for-of assignment to EvaluatorResult.value                | Field writer audit, exit 1 before edits                       |
+| Inferred receiver forwarded into any and its slot written | Local-alias audit, exit 1; upstream compiler build exits 0    |
+| Inferred receiver changed to explicit any                 | Local-alias audit, exit 1                                     |
 | SourceFileLike.lineMap marked readonly despite its writer | Upstream compiler build exits 1, TS2540 at scanner.ts(504,46) |
 
 The erased-writer build was rerun in a complete disposable checkout after an
@@ -384,7 +382,6 @@ NODE_PATH=/tmp/adaptation70-cache/api/node_modules node stage3/adapt/70-readonly
 Public readonly owners, their downstream consumer proof and the requested
 UPSTREAM_NOTE.md remain work for a subsequent public wave. This wave does not
 claim a complete write analysis of all remaining internal or public sites.
-
 
 ## Internal wave 4
 
@@ -419,15 +416,15 @@ applicable to the unchanged guards. Logs and owner proofs are in evidence/wave4.
 
 Ranked internal declines, observed through stock-checker declarations and calls:
 
-| Owner or view | Observed writes | Assessment |
-|---|---|---|
-| mutateMapSkippingNewValues.map (nine sites) | utilities.ts:8220:13, map.delete(key) | Actual write removes entries; no wrong-type insertion. Element replacement capacity remains latent. |
-| multiMapSparseArrayAdd.map (four sites) | transformers/utilities.ts:380:9, values.push(value); 383:9, map[key] = values = [value] | Real insertion through the broader view; a wrong-type path into a particular original array was not established. Retained pending reachability proof. |
-| FlowGraphNode.edges | debug.ts:1033:13 and 1034:13, source/target.edges.push(edge) | Real element insertion; shallow slot readonly would not fix it. No executed narrow-type witness yet. |
-| ModuleResolutionState lookup-location slots | program.ts:1362:9 and 1363:9, replacement with string[] | Real replacement; the particular never[] caller's path to these writes is unverified. |
-| SourceFileLike.lineMap | scanner.ts:504:35 | Cache writer prevents readonly; its number[] RHS fits the original slot. |
-| clear.array (four sites) | core.ts:312:5, array.length = 0 | Actual mutation removes elements; no wrong-type insertion. |
-| addRelatedInfo.relatedInformation (13 sites) | utilities.ts:10357:5 stores its elements in diagnostic.relatedInformation | Retained alias into the mutable diagnostic family. Array readonly alone would not prove those element views safe. |
+| Owner or view                                | Observed writes                                                                         | Assessment                                                                                                                                            |
+| -------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| mutateMapSkippingNewValues.map (nine sites)  | utilities.ts:8220:13, map.delete(key)                                                   | Actual write removes entries; no wrong-type insertion. Element replacement capacity remains latent.                                                   |
+| multiMapSparseArrayAdd.map (four sites)      | transformers/utilities.ts:380:9, values.push(value); 383:9, map[key] = values = [value] | Real insertion through the broader view; a wrong-type path into a particular original array was not established. Retained pending reachability proof. |
+| FlowGraphNode.edges                          | debug.ts:1033:13 and 1034:13, source/target.edges.push(edge)                            | Real element insertion; shallow slot readonly would not fix it. No executed narrow-type witness yet.                                                  |
+| ModuleResolutionState lookup-location slots  | program.ts:1362:9 and 1363:9, replacement with string[]                                 | Real replacement; the particular never[] caller's path to these writes is unverified.                                                                 |
+| SourceFileLike.lineMap                       | scanner.ts:504:35                                                                       | Cache writer prevents readonly; its number[] RHS fits the original slot.                                                                              |
+| clear.array (four sites)                     | core.ts:312:5, array.length = 0                                                         | Actual mutation removes elements; no wrong-type insertion.                                                                                            |
+| addRelatedInfo.relatedInformation (13 sites) | utilities.ts:10357:5 stores its elements in diagnostic.relatedInformation               | Retained alias into the mutable diagnostic family. Array readonly alone would not prove those element views safe.                                     |
 
 The preparatory field and parameter inventories are recorded beside this wave.
 They rank owners and report conservative escapes, including incomplete overload
@@ -435,7 +432,6 @@ and callback chains; they do not certify every remaining site. Other unproved
 owners remain honest declines. No upstream candidate is inferred from a writer
 location alone. Public-owner edits and their API compatibility note follow in a
 separate proven wave.
-
 
 ## Public wave 5
 
@@ -470,12 +466,12 @@ adaptation-only wave. All output is logged under evidence/wave5.
 
 Mutants and compatibility evidence:
 
-| Input | Observation |
-|---|---|
-| Add a write to the public location input | Audit exits 1 before edits; upstream compiler build exits 1 with TS2540 at factory/utilitiesPublic.ts(12,14). |
-| Downstream consumer derives View from the published location parameter and assigns pos/end | Before API: zero diagnostics. After API: two TS2540 diagnostics. This is the requested compatibility witness. |
-| Change unowned API version declaration from string to number in a scratch artifact | Exact API reconstruction rejects it, exit 1. |
-| Replace only a scratch compiled setTextRange body with return range | Reachable-hole Node assertion rejects [0,0] instead of observed [1,2], exit 1. The initial log-format check was corrected to Node's actual diff format; the mutation itself was caught. |
+| Input                                                                                      | Observation                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Add a write to the public location input                                                   | Audit exits 1 before edits; upstream compiler build exits 1 with TS2540 at factory/utilitiesPublic.ts(12,14).                                                                           |
+| Downstream consumer derives View from the published location parameter and assigns pos/end | Before API: zero diagnostics. After API: two TS2540 diagnostics. This is the requested compatibility witness.                                                                           |
+| Change unowned API version declaration from string to number in a scratch artifact         | Exact API reconstruction rejects it, exit 1.                                                                                                                                            |
+| Replace only a scratch compiled setTextRange body with return range                        | Reachable-hole Node assertion rejects [0,0] instead of observed [1,2], exit 1. The initial log-format check was corrected to Node's actual diff format; the mutation itself was caught. |
 
 UPSTREAM_NOTE.md is the requested public-API ledger-style compatibility entry,
 including a draft Microsoft could accept or refuse. The separate reachable
@@ -504,7 +500,6 @@ The 349 retained reasons still include genuine writers, structural escapes,
 container-element and callback contracts, public diagnostic families and inferred
 views needing further owner proofs. This remains a partial unit with measured
 progress and explicit declines, rather than a claim all remaining views are safe.
-
 
 ## Decline wave 6
 

@@ -67,11 +67,18 @@ func (lowering *lowering) librarySetMethod(node, receiver *ast.Node, name string
 			return walk(source, ir.If{Condition: condition, Then: []ir.Statement{no}})
 		}
 		if name == "isSubsetOf" {
-			function.Body = []ir.Statement{ir.If{Condition: not(smaller), Then: []ir.Statement{no}}, check(leftSet, rightSet, false)}
+			function.Body = []ir.Statement{
+				ir.If{Condition: not(smaller), Then: []ir.Statement{no}},
+				check(leftSet, rightSet, false),
+			}
 		} else if name == "isSupersetOf" {
 			function.Body = []ir.Statement{ir.If{
-				Condition: ir.Binary{Operator: ir.Less, Left: ir.MapSize{Map: leftSet}, Right: ir.MapSize{Map: rightSet}},
-				Then:      []ir.Statement{no},
+				Condition: ir.Binary{
+					Operator: ir.Less,
+					Left:     ir.MapSize{Map: leftSet},
+					Right:    ir.MapSize{Map: rightSet},
+				},
+				Then: []ir.Statement{no},
 			}, check(rightSet, leftSet, false)}
 		} else {
 			function.Body = []ir.Statement{ir.If{
@@ -112,7 +119,11 @@ func (lowering *lowering) librarySetMethod(node, receiver *ast.Node, name string
 		case "difference":
 			function.Body = append(function.Body, selected(leftSet, rightSet, false))
 		case "symmetricDifference":
-			function.Body = append(function.Body, selected(leftSet, rightSet, false), selected(rightSet, leftSet, false))
+			function.Body = append(
+				function.Body,
+				selected(leftSet, rightSet, false),
+				selected(rightSet, leftSet, false),
+			)
 		}
 		function.Body = append(function.Body, ir.Return{Value: result})
 	}
@@ -408,7 +419,15 @@ func (lowering *lowering) libraryMapGroupBy(node *ast.Node) (ir.Expression, bool
 		if lowering.isSet(sourceNode) {
 			part = "keys"
 		}
-		source = lowering.collectionIterator(sourceNode, sourceNode, source, part, sourceKey, value, lowering.isSet(sourceNode))
+		source = lowering.collectionIterator(
+			sourceNode,
+			sourceNode,
+			source,
+			part,
+			sourceKey,
+			value,
+			lowering.isSet(sourceNode),
+		)
 		iterator = true
 	case ir.Object:
 		var known bool

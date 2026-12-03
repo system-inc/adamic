@@ -90,23 +90,23 @@ receipts remain under evidence/ and in REPORT.md; they describe the superseded
 proposal, not the current adaptation. The removed proposal's 15 source sites
 are listed below for provenance. These coordinates precede later adaptations.
 
-| Site | Source | Expression |
-|---|---|---|
-| 1 | src/compiler/checker.ts:9062 | `getTypeFromTypeReference(existing)` |
-| 2 | src/compiler/checker.ts:9293 | `getTypeFromImportTypeNode(existing)` |
-| 3 | src/compiler/checker.ts:9395 | `getInternalSymbolName(symbol, baseName)` |
-| 4 | src/compiler/checker.ts:9605 | `getPropertiesOfType(getTypeOfSymbol(symbol))` |
-| 5 | src/compiler/checker.ts:21958 | `instantiateType(sourceRestType &#124;&#124; targetRestType, reportUnreliableMarkers)` |
-| 6 | src/compiler/checker.ts:23539 | `mappedKeys.push(instantiateType(nameType, appendTypeMapping(targetType.mapper, getTypeParameterFromMappedType(targetType), t)))` |
-| 7 | src/compiler/checker.ts:48699 | `resolveExternalModuleName(node, node.moduleSpecifier, /*ignoreErrors*/ undefined, Diagnostics.Cannot_find_module_or_type_declarations_for_side_effect_import_of_0)` |
-| 8 | src/compiler/checker.ts:50792 | `resolveExternalModuleSymbol(fileSymbol)` |
-| 9 | src/compiler/checker.ts:51078 | `checkExpressionCached(node)` |
-| 10 | src/compiler/moduleNameResolver.ts:610 | `diagnostics.push(diag)` |
-| 11 | src/compiler/moduleNameResolver.ts:1838 | `diagnostics.push(diag)` |
-| 12 | src/compiler/moduleNameResolver.ts:3277 | `diagnostics.push(diag)` |
-| 13 | src/compiler/moduleNameResolver.ts:3382 | `diagnostics.push(diag)` |
-| 14 | src/compiler/transformers/declarations.ts:274 | `0` |
-| 15 | src/compiler/utilities.ts:9004 | `(file.externalModuleIndicator = combined(file, options))` |
+| Site | Source                                        | Expression                                                                                                                                                           |
+| ---- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | src/compiler/checker.ts:9062                  | `getTypeFromTypeReference(existing)`                                                                                                                                 |
+| 2    | src/compiler/checker.ts:9293                  | `getTypeFromImportTypeNode(existing)`                                                                                                                                |
+| 3    | src/compiler/checker.ts:9395                  | `getInternalSymbolName(symbol, baseName)`                                                                                                                            |
+| 4    | src/compiler/checker.ts:9605                  | `getPropertiesOfType(getTypeOfSymbol(symbol))`                                                                                                                       |
+| 5    | src/compiler/checker.ts:21958                 | `instantiateType(sourceRestType &#124;&#124; targetRestType, reportUnreliableMarkers)`                                                                               |
+| 6    | src/compiler/checker.ts:23539                 | `mappedKeys.push(instantiateType(nameType, appendTypeMapping(targetType.mapper, getTypeParameterFromMappedType(targetType), t)))`                                    |
+| 7    | src/compiler/checker.ts:48699                 | `resolveExternalModuleName(node, node.moduleSpecifier, /*ignoreErrors*/ undefined, Diagnostics.Cannot_find_module_or_type_declarations_for_side_effect_import_of_0)` |
+| 8    | src/compiler/checker.ts:50792                 | `resolveExternalModuleSymbol(fileSymbol)`                                                                                                                            |
+| 9    | src/compiler/checker.ts:51078                 | `checkExpressionCached(node)`                                                                                                                                        |
+| 10   | src/compiler/moduleNameResolver.ts:610        | `diagnostics.push(diag)`                                                                                                                                             |
+| 11   | src/compiler/moduleNameResolver.ts:1838       | `diagnostics.push(diag)`                                                                                                                                             |
+| 12   | src/compiler/moduleNameResolver.ts:3277       | `diagnostics.push(diag)`                                                                                                                                             |
+| 13   | src/compiler/moduleNameResolver.ts:3382       | `diagnostics.push(diag)`                                                                                                                                             |
+| 14   | src/compiler/transformers/declarations.ts:274 | `0`                                                                                                                                                                  |
+| 15   | src/compiler/utilities.ts:9004                | `(file.externalModuleIndicator = combined(file, options))`                                                                                                           |
 
 Batch 4 verification: all 23 type-edit rules still apply. The fresh landing lane
 passes with 106366 passing, one sanctioned API acknowledgement failure and zero

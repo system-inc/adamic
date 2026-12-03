@@ -9,9 +9,18 @@ export class Rule {
     }
     visit(node: ParseNode, index: number): void {
         const operator = this.context.kind(node.children[1] ?? -1);
-        if(!['EqualsEqualsEqualsToken', 'EqualsEqualsToken', 'ExclamationEqualsEqualsToken',
-            'ExclamationEqualsToken', 'GreaterThanToken', 'LessThanToken',
-            'GreaterThanEqualsToken', 'LessThanEqualsToken'].includes(operator)) {
+        if(
+            ![
+                'EqualsEqualsEqualsToken',
+                'EqualsEqualsToken',
+                'ExclamationEqualsEqualsToken',
+                'ExclamationEqualsToken',
+                'GreaterThanToken',
+                'LessThanToken',
+                'GreaterThanEqualsToken',
+                'LessThanEqualsToken',
+            ].includes(operator)
+        ) {
             return;
         }
         const left = node.children[0] ?? -1;
@@ -21,8 +30,11 @@ export class Rule {
         }
         const a = this.context.node(left);
         const b = this.context.node(right);
-        const empty = a.children.length === 0 && b.children.length === 0 &&
-            ['ArrayLiteralExpression', 'ObjectLiteralExpression'].includes(a.kind) && a.kind === b.kind;
+        const empty =
+            a.children.length === 0 &&
+            b.children.length === 0 &&
+            ['ArrayLiteralExpression', 'ObjectLiteralExpression'].includes(a.kind) &&
+            a.kind === b.kind;
         if(empty || this.context.signature(left) === this.context.signature(right)) {
             this.context.report(index, 'no-self-compare', 'comparingToSelf', comparingToSelf, '', '', '');
         }

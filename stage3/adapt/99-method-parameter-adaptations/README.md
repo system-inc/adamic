@@ -65,7 +65,6 @@ that reaches it, leaving each caller's array untouched.
 - `src/compiler/tsbuildPublic.ts:791:22` stopped — optional BOM callback requires the maintainer’s write-callback review.
 - `src/compiler/program.ts:1900:9` stopped. The required change lies inside the exact `createProgram` pin of the later `99-method-value-views` adapter. That pin is outside this change (102, 398).
 
-
 ## Checked held signatures
 
 Run `node stage3/adapt/99-method-parameter-adaptations/signatures.cjs TREE trace`

@@ -25,5 +25,9 @@ func (call NumberFormat) MayThrow() bool {
 // it can't fail on.
 func ConstantWithin(value Expression, low float64, high float64) bool {
 	constant, isConstant := value.(NumberConstant)
-	return isConstant && constant.Value >= low && constant.Value <= high && (high == math.MaxFloat64 || constant.Value == math.Trunc(constant.Value)) && !math.IsInf(constant.Value, 0)
+	return isConstant &&
+		constant.Value >= low &&
+		constant.Value <= high &&
+		(high == math.MaxFloat64 || constant.Value == math.Trunc(constant.Value)) &&
+		!math.IsInf(constant.Value, 0)
 }

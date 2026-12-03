@@ -20,7 +20,8 @@ const original = 'var moduleKind = getEmitModuleKind(printerOptions);';
 // The changed statement on each side, read by node in the shape rows.
 const statements = {
     before: original,
-    after: 'var moduleKind = getEmitModuleKind(typeof printerOptions.module === "number" ? ' +
+    after:
+        'var moduleKind = getEmitModuleKind(typeof printerOptions.module === "number" ? ' +
         '{ module: printerOptions.module } : { target: printerOptions.target });',
 };
 
@@ -42,8 +43,11 @@ function adapt(root) {
 function checkAdapter() {
     const before = show('before', relative);
     const after = show('after', relative);
-    const changed = execFileSync('git', ['-C', tree, 'diff', '--name-only', ref + '-before', ref + '-after'],
-        { encoding: 'utf8' }).split('\n').filter(Boolean);
+    const changed = execFileSync('git', ['-C', tree, 'diff', '--name-only', ref + '-before', ref + '-after'], {
+        encoding: 'utf8',
+    })
+        .split('\n')
+        .filter(Boolean);
     assert.deepEqual(changed, [relative], '-before and -after differ in emitter.ts alone');
     pass('-before and -after differ in emitter.ts alone');
 
@@ -67,15 +71,30 @@ function checkAdapter() {
     const text = before.toString('utf8');
     const eol = text.includes('\r\n') ? '\r\n' : '\n';
     const drifts = [
-        ['function createPrinter(', 'function driftedPrinter(', /expected one createPrinter owner with a body, found 0/],
+        [
+            'function createPrinter(',
+            'function driftedPrinter(',
+            /expected one createPrinter owner with a body, found 0/,
+        ],
         [original, original + eol + '    ' + original, /expected one moduleKind declaration in createPrinter, found 2/],
-        [original, original.replace('var ', 'let '), /expected createPrinter moduleKind in its own unannotated var statement/],
-        [original, 'var moduleKind = getEmitModuleKind(otherOptions);',
-            /unexpected createPrinter moduleKind initializer "getEmitModuleKind\(otherOptions\)"/],
-        [original, 'var moduleKind = getEmitModuleKind(typeof printerOptions.module === "number" ? printerOptions : ' +
-            '{ target: printerOptions.target });', /unexpected createPrinter moduleKind initializer "getEmitModuleKind\(typeof/],
+        [
+            original,
+            original.replace('var ', 'let '),
+            /expected createPrinter moduleKind in its own unannotated var statement/,
+        ],
+        [
+            original,
+            'var moduleKind = getEmitModuleKind(otherOptions);',
+            /unexpected createPrinter moduleKind initializer "getEmitModuleKind\(otherOptions\)"/,
+        ],
+        [
+            original,
+            'var moduleKind = getEmitModuleKind(typeof printerOptions.module === "number" ? printerOptions : ' +
+                '{ target: printerOptions.target });',
+            /unexpected createPrinter moduleKind initializer "getEmitModuleKind\(typeof/,
+        ],
     ];
-    for (const [from, to, refusal] of drifts) {
+    for(const [from, to, refusal] of drifts) {
         assert.equal(text.split(from).length, 2, 'the drift text occurs once in -before emitter.ts');
         const input = Buffer.from(text.replace(from, () => to));
         const drift = fs.mkdtempSync(path.join(temp, 'drift-'));
@@ -91,17 +110,17 @@ function checkAdapter() {
 }
 
 function calleeName(expression) {
-    while (ts.isParenthesizedExpression(expression)) expression = expression.expression;
-    if (ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.CommaToken) {
+    while(ts.isParenthesizedExpression(expression)) expression = expression.expression;
+    if(ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.CommaToken) {
         return calleeName(expression.right);
     }
-    if (ts.isPropertyAccessExpression(expression)) return expression.name.text;
-    if (ts.isIdentifier(expression)) return expression.text;
+    if(ts.isPropertyAccessExpression(expression)) return expression.name.text;
+    if(ts.isIdentifier(expression)) return expression.text;
 }
 
 function ownerName(node) {
-    for (let parent = node.parent; parent; parent = parent.parent) {
-        if (ts.isFunctionLike(parent)) return parent.name && ts.isIdentifier(parent.name) ? parent.name.text : undefined;
+    for(let parent = node.parent; parent; parent = parent.parent) {
+        if(ts.isFunctionLike(parent)) return parent.name && ts.isIdentifier(parent.name) ? parent.name.text : undefined;
     }
 }
 
@@ -109,8 +128,11 @@ function ownerName(node) {
 function changedCalls(source) {
     const matches = [];
     function visit(node) {
-        if (ts.isCallExpression(node) && calleeName(node.expression) === 'getEmitModuleKind' &&
-            ownerName(node) === 'createPrinter') {
+        if(
+            ts.isCallExpression(node) &&
+            calleeName(node.expression) === 'getEmitModuleKind' &&
+            ownerName(node) === 'createPrinter'
+        ) {
             matches.push(node);
         }
         ts.forEachChild(node, visit);
@@ -129,21 +151,38 @@ function instrument(directory) {
     assert.equal(calls.length, 1, 'createPrinter: one built call to getEmitModuleKind');
     const start = calls[0].getStart(source);
     const end = calls[0].end;
-    fs.writeFileSync(name, text.slice(0, start) + 'globalThis.__moduleKindCopyObserve(() => ' +
-        text.slice(start, end) + ')' + text.slice(end));
+    fs.writeFileSync(
+        name,
+        text.slice(0, start) +
+            'globalThis.__moduleKindCopyObserve(() => ' +
+            text.slice(start, end) +
+            ')' +
+            text.slice(end),
+    );
 }
 
 function build(side) {
     const root = path.join(temp, side);
     fs.mkdirSync(root);
-    const archive = execFileSync('git', ['-C', tree, 'archive', ref + '-' + side, 'src', 'package.json'],
-        { maxBuffer: 256 * 1024 * 1024 });
+    const archive = execFileSync('git', ['-C', tree, 'archive', ref + '-' + side, 'src', 'package.json'], {
+        maxBuffer: 256 * 1024 * 1024,
+    });
     execFileSync('tar', ['-xf', '-', '-C', root], { input: archive });
     const api = path.dirname(path.dirname(require.resolve('typescript/package.json')));
     fs.symlinkSync(api, path.join(root, 'node_modules'), 'dir');
-    execFileSync(process.execPath, [require.resolve('typescript/lib/tsc.js'),
-        '-b', 'src/compiler', '--pretty', 'false', '--emitDeclarationOnly', 'false'],
-    { cwd: root, stdio: 'inherit' });
+    execFileSync(
+        process.execPath,
+        [
+            require.resolve('typescript/lib/tsc.js'),
+            '-b',
+            'src/compiler',
+            '--pretty',
+            'false',
+            '--emitDeclarationOnly',
+            'false',
+        ],
+        { cwd: root, stdio: 'inherit' },
+    );
     const plain = path.join(root, 'built/local/compiler');
     const observed = path.join(root, 'built/observed/compiler');
     fs.cpSync(plain, observed, { recursive: true });
@@ -158,12 +197,12 @@ function build(side) {
 const counts = { before: [], after: [] };
 let countingSide;
 let observing = false;
-globalThis.__moduleKindCopyObserve = run => {
+globalThis.__moduleKindCopyObserve = (run) => {
     const previous = observing;
     observing = true;
     try {
         const kind = run();
-        if (countingSide) counts[countingSide].push(kind);
+        if(countingSide) counts[countingSide].push(kind);
         return kind;
     }
     finally {
@@ -179,14 +218,15 @@ const targets = ['absent', 'ES5', 'ES2015', 'ES2020', 'ES2022', 'ESNext'];
 
 function optionsFor(api, moduleKind, target) {
     const options = {};
-    if (moduleKind !== 'absent') options.module = api.ModuleKind[moduleKind];
-    if (target !== 'absent') options.target = api.ScriptTarget[target];
+    if(moduleKind !== 'absent') options.module = api.ModuleKind[moduleKind];
+    if(target !== 'absent') options.target = api.ScriptTarget[target];
     return options;
 }
 
 function printFile(api, options) {
-    return api.createPrinter(options).printFile(
-        api.createSourceFile('witness.ts', witnessText, api.ScriptTarget.Latest, true));
+    return api
+        .createPrinter(options)
+        .printFile(api.createSourceFile('witness.ts', witnessText, api.ScriptTarget.Latest, true));
 }
 
 // The printer reads moduleKind in one place, emitHelpers on a Bundle, where ModuleKind.None skips the bundle's helpers
@@ -203,16 +243,20 @@ function printBundle(api, options) {
 // added, 48 rows, through printBundle, the one output the module kind reaches.
 function valueRows() {
     const rows = [];
-    for (const moduleKind of moduleKinds) {
-        for (const target of targets) {
-            rows.push({ name: `printFile/module=${moduleKind}/target=${target}`,
-                run: api => printFile(api, optionsFor(api, moduleKind, target)) });
+    for(const moduleKind of moduleKinds) {
+        for(const target of targets) {
+            rows.push({
+                name: `printFile/module=${moduleKind}/target=${target}`,
+                run: (api) => printFile(api, optionsFor(api, moduleKind, target)),
+            });
         }
     }
-    for (const moduleKind of bundleModuleKinds) {
-        for (const target of targets) {
-            rows.push({ name: `printBundle/module=${moduleKind}/target=${target}`,
-                run: api => printBundle(api, optionsFor(api, moduleKind, target)) });
+    for(const moduleKind of bundleModuleKinds) {
+        for(const target of targets) {
+            rows.push({
+                name: `printBundle/module=${moduleKind}/target=${target}`,
+                run: (api) => printBundle(api, optionsFor(api, moduleKind, target)),
+            });
         }
     }
     return rows;
@@ -227,7 +271,7 @@ function checkValues(before, after) {
     const rows = valueRows();
     assert.equal(rows.length, 90, 'the value rows number 90');
     const outputs = [];
-    for (const row of rows) {
+    for(const row of rows) {
         const base = JSON.stringify(row.run(before.plain));
         const head = JSON.stringify(row.run(after.plain));
         assert.equal(head, base, 'value row ' + row.name + ': -after differs from -before');
@@ -247,8 +291,12 @@ function checkValues(before, after) {
         assert.equal(base, outputs[index], 'counted row ' + row.name + ': the observed -before build differs');
         assert.equal(head, outputs[index], 'counted row ' + row.name + ': the observed -after build differs');
     });
-    console.log(JSON.stringify({ counts: { before: counts.before.length, after: counts.after.length },
-        kinds: { before: digest(counts.before), after: digest(counts.after) } }));
+    console.log(
+        JSON.stringify({
+            counts: { before: counts.before.length, after: counts.after.length },
+            kinds: { before: digest(counts.before), after: digest(counts.after) },
+        }),
+    );
     assert.equal(counts.before.length, rows.length, 'createPrinter: the call is reached once per row on -before');
     assert.equal(counts.after.length, counts.before.length, 'createPrinter: reached as often on both sides');
     assert.deepEqual(counts.after, counts.before, 'createPrinter: the same module kind on both sides, row by row');
@@ -260,21 +308,29 @@ function checkValues(before, after) {
 function observeGetters(api, numeric, throwing) {
     const reads = [];
     const options = {};
-    Object.defineProperty(options, 'module', { enumerable: true, configurable: true, get() {
-        if (observing) reads.push('module');
-        return numeric ? api.ModuleKind.CommonJS : undefined;
-    } });
-    Object.defineProperty(options, 'target', { enumerable: true, configurable: true, get() {
-        if (observing) {
-            reads.push('target');
-            if (throwing) throw new Error('getter threw: target');
-        }
-        return api.ScriptTarget.ES2022;
-    } });
+    Object.defineProperty(options, 'module', {
+        enumerable: true,
+        configurable: true,
+        get() {
+            if(observing) reads.push('module');
+            return numeric ? api.ModuleKind.CommonJS : undefined;
+        },
+    });
+    Object.defineProperty(options, 'target', {
+        enumerable: true,
+        configurable: true,
+        get() {
+            if(observing) {
+                reads.push('target');
+                if(throwing) throw new Error('getter threw: target');
+            }
+            return api.ScriptTarget.ES2022;
+        },
+    });
     try {
         return { reads, output: printFile(api, options) };
     }
-    catch (error) {
+    catch(error) {
         return { reads, error: error.message };
     }
 }
@@ -284,45 +340,94 @@ function observeGetters(api, numeric, throwing) {
 // twice on both sides and never `target`, so a throwing `target` goes unread there.
 function checkGetters(before, after) {
     const rows = [
-        { name: 'numeric module', numeric: true, throwing: false,
-            before: ['module', 'module'], after: ['module', 'module'] },
-        { name: 'fallback', numeric: false, throwing: false,
-            before: ['module', 'target', 'target'], after: ['module', 'target'] },
-        { name: 'numeric module with a throwing target', numeric: true, throwing: true,
-            before: ['module', 'module'], after: ['module', 'module'] },
-        { name: 'fallback with a throwing target', numeric: false, throwing: true,
-            before: ['module', 'target'], after: ['module', 'target'] },
+        {
+            name: 'numeric module',
+            numeric: true,
+            throwing: false,
+            before: ['module', 'module'],
+            after: ['module', 'module'],
+        },
+        {
+            name: 'fallback',
+            numeric: false,
+            throwing: false,
+            before: ['module', 'target', 'target'],
+            after: ['module', 'target'],
+        },
+        {
+            name: 'numeric module with a throwing target',
+            numeric: true,
+            throwing: true,
+            before: ['module', 'module'],
+            after: ['module', 'module'],
+        },
+        {
+            name: 'fallback with a throwing target',
+            numeric: false,
+            throwing: true,
+            before: ['module', 'target'],
+            after: ['module', 'target'],
+        },
     ];
-    for (const row of rows) {
+    for(const row of rows) {
         const observed = {};
-        for (const [side, api] of [['before', before.observed], ['after', after.observed]]) {
+        for(const [side, api] of [
+            ['before', before.observed],
+            ['after', after.observed],
+        ]) {
             observed[side] = observeGetters(api, row.numeric, row.throwing);
-            console.log(JSON.stringify({ row: row.name, side, reads: observed[side].reads,
-                error: observed[side].error ?? null }));
+            console.log(
+                JSON.stringify({
+                    row: row.name,
+                    side,
+                    reads: observed[side].reads,
+                    error: observed[side].error ?? null,
+                }),
+            );
         }
         assert.deepEqual(observed.before.reads, row.before, row.name + ' reads on -before');
         assert.deepEqual(observed.after.reads, row.after, row.name + ' reads on -after');
         assert.equal(observed.after.error, observed.before.error, row.name + ' error on both sides');
         assert.equal(observed.after.output, observed.before.output, row.name + ' output on both sides');
-        if (row.throwing) {
-            assert.equal(observed.after.error, row.numeric ? undefined : 'getter threw: target',
-                row.name + (row.numeric ? ' returns' : ' throws at the first target read'));
+        if(row.throwing) {
+            assert.equal(
+                observed.after.error,
+                row.numeric ? undefined : 'getter threw: target',
+                row.name + (row.numeric ? ' returns' : ' throws at the first target read'),
+            );
         }
-        pass(row.name + ': -before reads ' + row.before.join(', ') + ', -after ' + row.after.join(', ') +
-            (row.throwing ? (row.numeric ? ', both return' : ', both throw') : ''));
+        pass(
+            row.name +
+                ': -before reads ' +
+                row.before.join(', ') +
+                ', -after ' +
+                row.after.join(', ') +
+                (row.throwing ? (row.numeric ? ', both return' : ', both throw') : ''),
+        );
     }
 }
 
 // The output's shape, read from both snapshots by node: the one moduleKind statement in createPrinter's body.
 function checkShape() {
-    for (const side of ['before', 'after']) {
-        const source = ts.createSourceFile(relative, show(side, relative).toString('utf8'), ts.ScriptTarget.Latest, true);
+    for(const side of ['before', 'after']) {
+        const source = ts.createSourceFile(
+            relative,
+            show(side, relative).toString('utf8'),
+            ts.ScriptTarget.Latest,
+            true,
+        );
         assert.deepEqual(source.parseDiagnostics, [], relative + ' parses on ' + side);
-        const owners = source.statements.filter(node => ts.isFunctionDeclaration(node) &&
-            node.name?.text === 'createPrinter' && node.body);
+        const owners = source.statements.filter(
+            (node) => ts.isFunctionDeclaration(node) && node.name?.text === 'createPrinter' && node.body,
+        );
         assert.equal(owners.length, 1, side + ': one createPrinter');
-        const found = owners[0].body.statements.filter(node => ts.isVariableStatement(node) &&
-            node.declarationList.declarations.some(declaration => declaration.name.getText(source) === 'moduleKind'));
+        const found = owners[0].body.statements.filter(
+            (node) =>
+                ts.isVariableStatement(node) &&
+                node.declarationList.declarations.some(
+                    (declaration) => declaration.name.getText(source) === 'moduleKind',
+                ),
+        );
         assert.equal(found.length, 1, side + ': one moduleKind statement in createPrinter');
         assert.equal(found[0].getText(source), statements[side], 'createPrinter moduleKind statement on ' + side);
     }

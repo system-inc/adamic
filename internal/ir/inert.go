@@ -7,7 +7,8 @@ import (
 
 var inertExpressions = func() map[string]bool {
 	result := map[string]bool{}
-	for _, name := range strings.Fields(`ArrayConcat ArrayFill ArrayIndex ArrayIsArray ArrayLiteral ArrayOfScalars ArrayPop
+	for _, name := range strings.Fields(
+		`ArrayConcat ArrayFill ArrayIndex ArrayIsArray ArrayLiteral ArrayOfScalars ArrayPop
 		ArrayPush ArrayReverse ArraySearch ArraySlice ArraySplice Binary BooleanConstant BooleanToString Box CharCodeAt
 		CheckedCast ClosureSelf Coalesce CodePoints CollectionIterator Comma Conditional Defined Effects ErrorToString
 		GeneratorDone HasAccessor HasOwn HasProperty InstanceOf IsCollectionIterator IsGenerator IsMapOrSet IsNull IsRegExpGroups IsUndefined
@@ -18,7 +19,8 @@ var inertExpressions = func() map[string]bool {
 		StringFromCodes StringIndex StringIterator StringLength ToFixed Trim Truthy TypeOf TypedArrayFill TypedArrayNew
 		TypedArraySet TypedArraySort TypedArraySubarray Unary Undefined UnknownKind Unwrap Utf8At Utf8Length Void
 		WeakCollectionDelete WeakCollectionHas WeakCollectionNew WeakMapGet WeakMapSet WeakOf WeakSetAdd
-		WeakTarget`) {
+		WeakTarget`,
+	) {
 		result[name] = true
 	}
 	// The seven that can run program code in JavaScript, each with the stop that keeps it out.

@@ -165,7 +165,9 @@ func (lowering *lowering) detachedOwnCall(node *ast.Node) (ir.Expression, bool, 
 		return nil, false, nil
 	}
 	callArguments := node.AsCallExpression().Arguments.Nodes
-	if len(callArguments) != 2 || callArguments[0].Kind == ast.KindSpreadElement || callArguments[1].Kind == ast.KindSpreadElement {
+	if len(callArguments) != 2 ||
+		callArguments[0].Kind == ast.KindSpreadElement ||
+		callArguments[1].Kind == ast.KindSpreadElement {
 		return nil, true, &Refused{
 			Where: lowering.program.Where(node),
 			What:  "detached hasOwnProperty call arguments",
@@ -191,7 +193,10 @@ func (lowering *lowering) detachedOwnCall(node *ast.Node) (ir.Expression, bool, 
 	}
 	if !known || lowering.includesUndefined(proven) || proven.Flags()&checker.TypeFlagsNull != 0 ||
 		(of != ir.Record && of != ir.Object) || checker.IsTupleType(proven) {
-		return nil, true, lowering.notYet(callArguments[0], "detached hasOwnProperty on other than a present record or object")
+		return nil, true, lowering.notYet(
+			callArguments[0],
+			"detached hasOwnProperty on other than a present record or object",
+		)
 	}
 	method := "hasOwn"
 	if of == ir.Object {
@@ -199,7 +204,10 @@ func (lowering *lowering) detachedOwnCall(node *ast.Node) (ir.Expression, bool, 
 			method = "hasOwnErrorView"
 		}
 		if reason := lowering.prototypeHazardWithErrorTable(callArguments[0], "", true); reason != "" {
-			return nil, true, lowering.notYet(callArguments[0], "detached hasOwnProperty through an object view ("+reason+")")
+			return nil, true, lowering.notYet(
+				callArguments[0],
+				"detached hasOwnProperty through an object view ("+reason+")",
+			)
 		}
 		if reason := lowering.privateKeyHazard(callArguments[0], callArguments[1]); reason != "" {
 			return nil, true, lowering.notYet(callArguments[1], "an own-property test when "+reason)

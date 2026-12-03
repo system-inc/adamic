@@ -49,13 +49,13 @@ empty string for the five corpus entries below. Go cohere rejects each. The port
 preserves Go's exact errors, so universal parity with both upstreams is currently
 impossible. No valid formatted document differs from either Prettier build.
 
-| Corpus index (zero-based) | Input (escaped) | Go error |
-|---|---|---|
-| 717 | empty string | Syntax Error: Unexpected <EOF>. (1:1) |
-| 1482 | one ASCII space | Syntax Error: Unexpected <EOF>. (1:2) |
-| 2381 | \n\r | Syntax Error: Unexpected <EOF>. (3:1) |
-| 2934 | \r | Syntax Error: Unexpected <EOF>. (2:1) |
-| 3526 | one ASCII space, duplicate | Syntax Error: Unexpected <EOF>. (1:2) |
+| Corpus index (zero-based) | Input (escaped)            | Go error                              |
+| ------------------------- | -------------------------- | ------------------------------------- |
+| 717                       | empty string               | Syntax Error: Unexpected <EOF>. (1:1) |
+| 1482                      | one ASCII space            | Syntax Error: Unexpected <EOF>. (1:2) |
+| 2381                      | \n\r                       | Syntax Error: Unexpected <EOF>. (3:1) |
+| 2934                      | \r                         | Syntax Error: Unexpected <EOF>. (2:1) |
+| 3526                      | one ASCII space, duplicate | Syntax Error: Unexpected <EOF>. (1:2) |
 
 The file wrapper converts CRLF and lone CR to LF before parsing. Consequently
 \n\r is parsed as two LFs. It removes and restores a UTF-8 BOM on successful
@@ -76,11 +76,11 @@ ADAMIC_GRAPHQL_PRETTIER=/tmp/graphql-printer-prettier go test -v -count=1 ./stag
 mutants lower and run successfully, then fail the byte comparison on native and
 Node. A compile failure is not credited as a caught mutant.
 
-| Mutation | First caught output line | Evidence |
-|---|---|---|
-| Ignore available line width in fits | 3 | A long emoji argument remains flat instead of wrapping. |
-| Attach an end-of-line comment as a leading comment | 547 | Comments after braces, fields and arguments move to the next line/node. |
-| Trim each block string line | 541 | Two semantic indentation spaces are lost from the string. |
+| Mutation                                           | First caught output line | Evidence                                                                |
+| -------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------- |
+| Ignore available line width in fits                | 3                        | A long emoji argument remains flat instead of wrapping.                 |
+| Attach an end-of-line comment as a leading comment | 547                      | Comments after braces, fields and arguments move to the next line/node. |
+| Trim each block string line                        | 541                      | Two semantic indentation spaces are lost from the string.               |
 
 See results/printer-tests.log for the differing bytes and successful sanitizer
 runs. These checks prove width, comment placement and block-string preservation

@@ -37,8 +37,13 @@ export class Rule {
                         // node.end and string positions are UTF-16. Go computes the
                         // equivalent byte range; the wire encoder maps this range to bytes.
                         const start = node.end - text.length + 1 + position;
-                        this.context.reportRange(start, start + 2, 'no-empty-character-class',
-                            'unexpectedEmptyCharacterClass', messageEmptyCharacterClass);
+                        this.context.reportRange(
+                            start,
+                            start + 2,
+                            'no-empty-character-class',
+                            'unexpectedEmptyCharacterClass',
+                            messageEmptyCharacterClass,
+                        );
                     }
                     empty = [];
                 }

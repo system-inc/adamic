@@ -157,7 +157,10 @@ console.log('measure ' + String(measure(new Point(3))));
 	}
 	declare, isDeclare := program.Functions[constructor].Body[0].(ir.Declare)
 	if !isDeclare {
-		test.Fatalf("the class allocator opens with a %T, not its object's declaration", program.Functions[constructor].Body[0])
+		test.Fatalf(
+			"the class allocator opens with a %T, not its object's declaration",
+			program.Functions[constructor].Body[0],
+		)
 	}
 	literal, isLiteral := declare.Value.(ir.ObjectLiteral)
 	if !isLiteral {

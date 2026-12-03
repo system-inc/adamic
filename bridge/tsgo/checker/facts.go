@@ -269,7 +269,11 @@ func (program *Program) Inspect(file string, start, end uint64, kind, question s
 		if exactError != nil {
 			return "", exactError
 		}
-		out.yes(checker.Checker_isTypeAssignableTo(typeChecker, typeChecker.GetTypeAtLocation(node), typeChecker.GetTypeAtLocation(target)))
+		out.yes(checker.Checker_isTypeAssignableTo(
+			typeChecker,
+			typeChecker.GetTypeAtLocation(node),
+			typeChecker.GetTypeAtLocation(target),
+		))
 	case "assignable-types":
 		split := strings.Split(question, "\n")
 		if len(split) != 3 {
@@ -383,10 +387,15 @@ func (program *Program) Inspect(file string, start, end uint64, kind, question s
 			mode != "base-shapes" {
 			return "", fmt.Errorf("unexpected type question suffix")
 		}
-		graph := &graph{program: program, checker: typeChecker, seen: make(map[*checker.Type]bool), names: !strings.HasSuffix(
-			mode,
-			"-shape",
-		) && mode != "call-returns" && mode != "call-parameters" && mode != "base-shapes"}
+		graph := &graph{
+			program: program,
+			checker: typeChecker,
+			seen:    make(map[*checker.Type]bool),
+			names: !strings.HasSuffix(
+				mode,
+				"-shape",
+			) && mode != "call-returns" && mode != "call-parameters" && mode != "base-shapes",
+		}
 		var roots []uint64
 		var rest []bool
 		present := true
@@ -422,14 +431,20 @@ func (program *Program) Inspect(file string, start, end uint64, kind, question s
 						roots = append(
 							roots,
 							graph.add(
-								checker.Checker_getApparentType(typeChecker, typeChecker.GetTypeOfSymbolAtLocation(parameters[0], node)),
+								checker.Checker_getApparentType(
+									typeChecker,
+									typeChecker.GetTypeOfSymbolAtLocation(parameters[0], node),
+								),
 							),
 						)
 					}
 				}
 			}
 		} else if mode == "call-returns" {
-			for _, signature := range typeChecker.GetSignaturesOfType(typeChecker.GetTypeAtLocation(node), checker.SignatureKindCall) {
+			for _, signature := range typeChecker.GetSignaturesOfType(
+				typeChecker.GetTypeAtLocation(node),
+				checker.SignatureKindCall,
+			) {
 				roots = append(roots, graph.add(typeChecker.GetReturnTypeOfSignature(signature)))
 			}
 		} else if mode == "property-shape" {
@@ -484,7 +499,11 @@ func (program *Program) Inspect(file string, start, end uint64, kind, question s
 						root := graph.add(subjectType)
 						// The number index is needed only for a signature's rest parameter.
 						element := graph.add(
-							checker.Checker_getIndexTypeOfType(typeChecker, subjectType, checker.Checker_numberType(typeChecker)),
+							checker.Checker_getIndexTypeOfType(
+								typeChecker,
+								subjectType,
+								checker.Checker_numberType(typeChecker),
+							),
 						)
 						for index := range graph.records {
 							if graph.records[index].id == root {

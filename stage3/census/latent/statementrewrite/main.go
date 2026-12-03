@@ -80,8 +80,11 @@ func run(arguments []string) error {
 	statement := matches[0]
 	// The types are the contract, not the names: Diagnostics' debug source lines (f2cf1ebb) name the results so a
 	// defer can prepend a marker, and the raw method keeps its own names under the unnamed wrapper (#mdaed6m).
-	if fieldTypes(statement.Type.Params) != "*ast.Node" || fieldTypes(statement.Type.Results) != "[]ir.Statement, error" {
-		return errors.New("latent statement rewrite: lowering.statement: unsupported signature " + printed(statement.Type))
+	if fieldTypes(statement.Type.Params) != "*ast.Node" ||
+		fieldTypes(statement.Type.Results) != "[]ir.Statement, error" {
+		return errors.New(
+			"latent statement rewrite: lowering.statement: unsupported signature " + printed(statement.Type),
+		)
 	}
 	statement.Name.Name = "latentStatementRaw"
 	wrapper, parseFileError := parser.ParseFile(
