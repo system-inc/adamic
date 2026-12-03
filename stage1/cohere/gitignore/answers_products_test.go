@@ -63,7 +63,10 @@ type portProductState struct {
 func portCachedProduct(test *testing.T, key string, build func() string) string {
 	test.Helper()
 	value, _ := portProductStates.LoadOrStore(key, &portProductState{})
-	state := value.(*portProductState)
+	state, isState := value.(*portProductState)
+	if !isState {
+		test.Fatalf("product %s: portProductStates holds a %T, not a *portProductState", key, value)
+	}
 	state.once.Do(func() { state.path = build() })
 	if state.path == "" {
 		test.Fatalf("product %s preparation failed", key)

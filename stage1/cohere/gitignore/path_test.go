@@ -31,6 +31,8 @@ func sweepPaths() []string {
 	extend("", []string{"/", ".", "a"}, 7)
 	extend("", []string{"/", ".", "..", "a"}, 6)
 	extend("", []string{"/", ".", "\u00e9", "\U0001f600", ".a"}, 4)
+	// Not a machine path: the /home/user paths are strings handed to path.ts and Go's path package to clean, never
+	// read from disk, so they cover the same ground on every machine.
 	return append(
 		paths,
 		"/home/user/adamic/stage1/cohere/gitignore",
@@ -52,6 +54,45 @@ func sweepPaths() []string {
 	)
 }
 
+// A pathMutant takes one place out of path.ts, the from text replaced by to; the zero one is path.ts itself.
+type pathMutant struct{ name, from, to string }
+
+// pathMutants are the mutants of path.ts TestPathAnswersAsGosPathPackage must catch.
+var pathMutants = []pathMutant{
+	// Each takes one test out of isClean, so a path it no longer sees as unclean comes back as it is.
+	{
+		"a run of slashes taken for clean",
+		"if(path === '' || path.includes('//') || (path.endsWith('/') && path !== '/')) {",
+		"if(path === '' || (path.endsWith('/') && path !== '/')) {",
+	},
+	{
+		"a trailing slash taken for clean",
+		"if(path === '' || path.includes('//') || (path.endsWith('/') && path !== '/')) {",
+		"if(path === '' || path.includes('//')) {",
+	},
+	{
+		"a trailing . taken for clean",
+		"if(path.startsWith('./') || path.includes('/./') || path.endsWith('/.')) {",
+		"if(path.startsWith('./') || path.includes('/./')) {",
+	},
+	{
+		"a rooted path's .. taken for clean",
+		"return !path.includes('/../') && !path.endsWith('/..');",
+		"return !path.includes('/../');",
+	},
+	{
+		"a .. after a name taken for clean",
+		"        !rest.includes('/../') &&\n        !rest.endsWith('/..') &&\n",
+		"        !rest.endsWith('/..') &&\n",
+	},
+	// dir cleaning from the last slash's position on, where Go cleans up to and with it.
+	{
+		"dir keeping the last element's first unit",
+		"return clean(path.slice(0, lastSlash));",
+		"return clean(path.slice(0, lastSlash + 2));",
+	},
+}
+
 // The sweep: path.ts's clean, base and dir answer as Go's path.Clean, path.Base and path.Dir do on every
 // sweep path, natively, on Node and through the JavaScript backend; and each mutant of path.ts below is
 // caught on Node and natively.
@@ -59,7 +100,8 @@ func TestPathAnswersAsGosPathPackage(test *testing.T) {
 	test.Parallel()
 	paths := sweepPaths()
 	escape := strings.NewReplacer("\\", "\\\\", "\n", "\\n")
-	var input, want strings.Builder
+	var input strings.Builder
+	var want strings.Builder
 	for _, each := range paths {
 		input.WriteString(escape.Replace(each))
 		input.WriteByte('\n')
@@ -131,45 +173,6 @@ func TestPathAnswersAsGosPathPackage(test *testing.T) {
 			}
 		})
 	}
-}
-
-// A pathMutant takes one place out of path.ts, the from text replaced by to; the zero one is path.ts itself.
-type pathMutant struct{ name, from, to string }
-
-// pathMutants are the mutants of path.ts TestPathAnswersAsGosPathPackage must catch.
-var pathMutants = []pathMutant{
-	// Each takes one test out of isClean, so a path it no longer sees as unclean comes back as it is.
-	{
-		"a run of slashes taken for clean",
-		"if(path === '' || path.includes('//') || (path.endsWith('/') && path !== '/')) {",
-		"if(path === '' || (path.endsWith('/') && path !== '/')) {",
-	},
-	{
-		"a trailing slash taken for clean",
-		"if(path === '' || path.includes('//') || (path.endsWith('/') && path !== '/')) {",
-		"if(path === '' || path.includes('//')) {",
-	},
-	{
-		"a trailing . taken for clean",
-		"if(path.startsWith('./') || path.includes('/./') || path.endsWith('/.')) {",
-		"if(path.startsWith('./') || path.includes('/./')) {",
-	},
-	{
-		"a rooted path's .. taken for clean",
-		"return !path.includes('/../') && !path.endsWith('/..');",
-		"return !path.includes('/../');",
-	},
-	{
-		"a .. after a name taken for clean",
-		"        !rest.includes('/../') &&\n        !rest.endsWith('/..') &&\n",
-		"        !rest.endsWith('/..') &&\n",
-	},
-	// dir cleaning from the last slash's position on, where Go cleans up to and with it.
-	{
-		"dir keeping the last element's first unit",
-		"return clean(path.slice(0, lastSlash));",
-		"return clean(path.slice(0, lastSlash + 2));",
-	},
 }
 
 // sweepDirectory copies path.ts and its driver into a directory of their own, with from replaced by to

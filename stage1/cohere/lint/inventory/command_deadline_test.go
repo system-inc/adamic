@@ -46,7 +46,9 @@ func inventoryEngineTestCommand(
 ) (*exec.Cmd, context.Context, context.CancelFunc) {
 	test.Helper()
 	parent := context.Background()
-	cancelParent := func() {}
+	cancelParent := func() {
+		// Without a test deadline, the parent is the background context, which has nothing to cancel.
+	}
 	if deadline, ok := test.Deadline(); ok {
 		parent, cancelParent = context.WithDeadline(parent, deadline.Add(-time.Second))
 	}

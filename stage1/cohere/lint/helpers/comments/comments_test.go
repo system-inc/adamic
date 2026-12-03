@@ -38,11 +38,14 @@ func run(test *testing.T, dir, name string, args ...string) []byte {
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
-	defer file.Close()
 	command.Stdout = file
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	if runError := childguard.Run(command, childguard.Options{}); runError != nil {
+	runError := childguard.Run(command, childguard.Options{})
+	if closeError := file.Close(); closeError != nil {
+		test.Fatal(closeError)
+	}
+	if runError != nil {
 		test.Fatalf("%s %v: %v\n%s", name, args, runError, &stderr)
 	}
 	if stderr.Len() != 0 {
@@ -84,7 +87,10 @@ type nativeProduct struct {
 func helpersNative(test *testing.T, mutation nativeMutation) string {
 	test.Helper()
 	value, _ := nativeProducts.LoadOrStore(mutation, &nativeProduct{})
-	product := value.(*nativeProduct)
+	product, isProduct := value.(*nativeProduct)
+	if !isProduct {
+		test.Fatalf("nativeProducts holds a %T, not a *nativeProduct", value)
+	}
 	product.once.Do(func() {
 		name := "comments-native"
 		if mutation.file != "" {
@@ -214,13 +220,28 @@ func TestProduct_CommentsFindsGoOracle(test *testing.T) {
 
 func TestCommentsMatchCohere(test *testing.T) {
 	test.Parallel()
-	path, _ := filepath.Abs("testdata/witnesses.json")
-	runner, _ := filepath.Abs("../../../../../oracle/node.mjs")
-	entry, _ := filepath.Abs("main.ts")
+	path, absolutePathError := filepath.Abs("testdata/witnesses.json")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	runner, absolutePathError := filepath.Abs("../../../../../oracle/node.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	entry, absolutePathError := filepath.Abs("main.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	want := run(test, "", oracle(test), path)
 	compare(test, run(test, "", "node", "--disable-warning=ExperimentalWarning", runner, entry, path), want)
 	compare(test, run(test, "", helpersNative(test, nativeMutation{}), path), want)
 	test.Logf("Go, Node and sanitized native match %d output lines", bytes.Count(want, []byte("\n")))
+}
+
+// A parserGap is one row of testdata/parser-gaps.json, in the witness corpus's shape: a file name and its source.
+type parserGap struct {
+	Name   string `json:"name"`
+	Source string `json:"source"`
 }
 
 func TestJsxParserGapIsExplicit(test *testing.T) {
@@ -229,16 +250,25 @@ func TestJsxParserGapIsExplicit(test *testing.T) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	var rows []map[string]any
+	var rows []parserGap
 	if decodeError := json.Unmarshal(data, &rows); decodeError != nil {
 		test.Fatal(decodeError)
 	}
 	binary := helpersNative(test, nativeMutation{})
 	goOracle := oracle(test)
-	runner, _ := filepath.Abs("../../../../../oracle/node.mjs")
-	entry, _ := filepath.Abs("main.ts")
+	runner, absolutePathError := filepath.Abs("../../../../../oracle/node.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	entry, absolutePathError := filepath.Abs("main.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	for _, row := range rows {
-		corpus, _ := json.Marshal([]any{row})
+		corpus, encodeError := json.Marshal([]parserGap{row})
+		if encodeError != nil {
+			test.Fatal(encodeError)
+		}
 		path := filepath.Join(test.TempDir(), "gap.json")
 		if writeError := os.WriteFile(path, corpus, 0o644); writeError != nil {
 			test.Fatal(writeError)
@@ -280,11 +310,14 @@ func TestJsxAdapterGuardMutant(test *testing.T) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	var rows []map[string]any
+	var rows []parserGap
 	if decodeError := json.Unmarshal(data, &rows); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	corpus, _ := json.Marshal(rows[:1])
+	corpus, encodeError := json.Marshal(rows[:1])
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
 	path := filepath.Join(test.TempDir(), "gap.json")
 	if writeError := os.WriteFile(path, corpus, 0o644); writeError != nil {
 		test.Fatal(writeError)

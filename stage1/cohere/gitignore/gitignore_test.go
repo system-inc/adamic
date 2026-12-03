@@ -277,29 +277,6 @@ func gitSource() string {
 	return os.Getenv("COHERE_GIT_SOURCE")
 }
 
-// portDirectory copies the port into a directory of its own, with a mutant applied when there is one.
-func portDirectory(test *testing.T, applied *mutant) string {
-	test.Helper()
-	directory := test.TempDir()
-	for _, name := range portFiles {
-		contents, readError := os.ReadFile(name)
-		if readError != nil {
-			test.Fatal(readError)
-		}
-		source := string(contents)
-		if applied != nil && applied.file == name {
-			if strings.Count(source, applied.from) != 1 {
-				test.Fatalf("the mutant %q must change exactly one place in %s", applied.name, name)
-			}
-			source = strings.Replace(source, applied.from, applied.to, 1)
-		}
-		if writeError := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); writeError != nil {
-			test.Fatal(writeError)
-		}
-	}
-	return directory
-}
-
 // casesFile writes asked into directory as the cases file main.ts reads (case.ts says the format), and
 // returns its path. ADAMIC_GITIGNORE_KEEP names a path to keep a copy at, to run the port on by hand.
 func casesFile(test *testing.T, directory string, asked cases) string {
@@ -393,7 +370,8 @@ func firstDifference(got string, want string) string {
 	}
 	gotLines, wantLines := strings.Split(got, "\n"), strings.Split(want, "\n")
 	for index := 0; index < len(gotLines) || index < len(wantLines); index++ {
-		var gotLine, wantLine string
+		var gotLine string
+		var wantLine string
 		if index < len(gotLines) {
 			gotLine = gotLines[index]
 		}
@@ -421,23 +399,20 @@ func lowered(test *testing.T, path string) *ir.Program {
 	return result
 }
 
-// bounded prepares a child; execute and combinedOutput run it with progress-based guards.
+// bounded prepares a child; execute runs it with progress-based guards.
 func bounded(test *testing.T, name string, arguments ...string) *exec.Cmd {
 	test.Helper()
 	// The child guard owns hang detection, including for Go test children.
+	childArguments := arguments
 	if name == "go" && len(arguments) > 0 && arguments[0] == "test" {
-		arguments = append([]string{"test", "-timeout=0"}, arguments[1:]...)
+		childArguments = append([]string{"test", "-timeout=0"}, arguments[1:]...)
 	}
 	if !strings.ContainsRune(name, filepath.Separator) {
 		// A bare name (node, leaks) is a tool: the one internal/toolchain resolves, with a tool's environment, not
 		// PATH's. A program a test built (the port) runs as named, with this process's environment.
-		return toolchain.Command(name, arguments...)
+		return toolchain.Command(name, childArguments...)
 	}
-	return exec.Command(name, arguments...)
-}
-
-func combinedOutput(command *exec.Cmd) ([]byte, error) {
-	return childguard.CombinedOutput(command, childguard.Options{})
+	return exec.Command(name, childArguments...)
 }
 
 func execute(test *testing.T, environment []string, name string, arguments ...string) run {
@@ -447,7 +422,8 @@ func execute(test *testing.T, environment []string, name string, arguments ...st
 		// On top of the environment the command already runs with: a tool's is toolchain's, not this process's.
 		command.Env = append(command.Environ(), environment...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	runError := childguard.Run(command, childguard.Options{})

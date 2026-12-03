@@ -2,6 +2,7 @@ package oracles
 
 import (
 	"context"
+	"fmt"
 	"github.com/system-inc/adamic/stage1/cohere/lint/registry"
 	"os"
 	"path/filepath"
@@ -16,7 +17,9 @@ func TestMain(suite *testing.M) {
 	if _, staleError := registry.Stale("."); staleError != nil {
 		panic(staleError)
 	}
-	ensureEnvironment()
+	if environmentError := resolveEnvironment(); environmentError != nil {
+		panic(environmentError)
+	}
 	var temporaryDirectoryError error
 	sharedDirectory, temporaryDirectoryError = os.MkdirTemp("", "lint-oracles-")
 	if temporaryDirectoryError != nil {
@@ -24,7 +27,10 @@ func TestMain(suite *testing.M) {
 	}
 	oracleProducer = true
 	code := suite.Run()
-	os.RemoveAll(sharedDirectory)
+	// A directory left behind holds every oracle's stdout capture, so a failed removal fails the run.
+	if removeError := os.RemoveAll(sharedDirectory); removeError != nil {
+		panic(fmt.Errorf("removing the shared directory %s: %w", sharedDirectory, removeError))
+	}
 	os.Exit(code)
 }
 func TestProduct_LintGoOracle(test *testing.T) {

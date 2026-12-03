@@ -10,8 +10,8 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 )
 
-// gaps are GAPS.md's smallest programs, each with what Node prints running it. An open gap must still
-// be refused by stage 0 with the words GAPS.md records; a closed one must lower and print natively what
+// gaps are `GAPS.md`'s smallest programs, each with what Node prints running it. An open gap must still
+// be refused by stage 0 with the words `GAPS.md` records; a closed one must lower and print natively what
 // it prints on Node, leaking nothing. So when a gap closes, this test says so, and the port's
 // workaround for it can go.
 var gaps = []struct {

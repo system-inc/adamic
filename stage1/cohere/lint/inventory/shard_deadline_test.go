@@ -9,12 +9,14 @@ import (
 
 // A whole shard shares the 75-second kill deadline; its performance budget is
 // 60 seconds. Each subprocess inherits the remaining shard deadline, so case
-// growth cannot multiply the limit. A deadline kill is reported as COOKED.
+// growth cannot multiply the limit. A deadline kill is reported as `COOKED`.
 func inventoryEngineDeadline(test *testing.T, binary, directory string, cases []string) {
 	test.Helper()
 	started := time.Now()
 	parent := context.Background()
-	cancelParent := func() {}
+	cancelParent := func() {
+		// Without a test deadline, the parent is the background context, which has nothing to cancel.
+	}
 	if deadline, ok := test.Deadline(); ok {
 		parent, cancelParent = context.WithDeadline(parent, deadline.Add(-time.Second))
 	}

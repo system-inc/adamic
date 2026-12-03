@@ -33,7 +33,7 @@ func goCompose(test *testing.T, cases string) []byte {
 			test.Fatal(readError)
 		}
 		// A program copied while sibling tests fork goes through the fork-safe writer, or a fork can hold its writable
-		// descriptor and a later exec of it fails with ETXTBSY (#6hjazy4).
+		// descriptor and a later exec of it fails with `ETXTBSY` (#6hjazy4).
 		if writeError := executable.Write(filepath.Join(artifacts, "go-compose"), program); writeError != nil {
 			test.Fatal(writeError)
 		}
@@ -112,8 +112,8 @@ func composeMatchGoShard(test *testing.T, shard int) {
 		{"yaml@2.9.0", external},
 	} {
 		if !bytes.Equal(side.out, expected) {
-			os.WriteFile(composeMatchGo.diagnostic(shard, "expected"), expected, 0o644)
-			os.WriteFile(composeMatchGo.diagnostic(shard, "actual"), side.out, 0o644)
+			keepDiagnostic(test, composeMatchGo.diagnostic(shard, "expected"), expected)
+			keepDiagnostic(test, composeMatchGo.diagnostic(shard, "actual"), side.out)
 			test.Fatalf("%s: %s", side.name, firstDifference(side.out, expected))
 		}
 	}

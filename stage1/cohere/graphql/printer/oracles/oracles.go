@@ -36,8 +36,14 @@ func Printer(test *testing.T) string {
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)
 		}
-		side, _ := filepath.Abs("testdata/cohere_side_test.go")
-		generator, _ := filepath.Abs("../testdata/cohere_side_test.go")
+		side, absolutePathError := filepath.Abs("testdata/cohere_side_test.go")
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
+		}
+		generator, absolutePathError := filepath.Abs("../testdata/cohere_side_test.go")
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
+		}
 		cohere := filepath.Join(root, "cohere")
 		overlay, encodeError := json.Marshal(map[string]any{"Replace": map[string]string{
 			cohere + "/internal/format/graphql/adamic_printer_test.go":   side,
@@ -97,6 +103,8 @@ type printerCorpus struct {
 	path, want string
 }
 
+var printerGeneratedSums sync.Map
+
 var printerUpstream struct {
 	once    sync.Once
 	checked bool
@@ -106,7 +114,10 @@ var printerUpstream struct {
 func Cases(test *testing.T, mode string) (string, string) {
 	test.Helper()
 	value, _ := printerCorpora.LoadOrStore(mode, &printerCorpus{})
-	corpus := value.(*printerCorpus)
+	corpus, isCorpus := value.(*printerCorpus)
+	if !isCorpus {
+		test.Fatalf("GraphQL %s corpus: printerCorpora holds a %T, not a *printerCorpus", mode, value)
+	}
 	corpus.once.Do(func() { corpus.path, corpus.want = printerCorpusProduct(test, mode) })
 	// A preparation that failed inside the Once leaves the path empty for every later caller in this process.
 	if corpus.path == "" {
@@ -261,7 +272,10 @@ func printerGeneratedSum(test *testing.T, file string) string {
 	}
 	identity := fmt.Sprintf("%s\x00%d\x00%d", file, info.Size(), info.ModTime().UnixNano())
 	value, _ := printerGeneratedSums.LoadOrStore(identity, &printerGeneratedSumOnce{})
-	entry := value.(*printerGeneratedSumOnce)
+	entry, isEntry := value.(*printerGeneratedSumOnce)
+	if !isEntry {
+		test.Fatalf("%s: printerGeneratedSums holds a %T, not a *printerGeneratedSumOnce", file, value)
+	}
 	entry.once.Do(func() {
 		var data []byte
 		if data, entry.err = os.ReadFile(file); entry.err == nil {
@@ -279,5 +293,3 @@ type printerGeneratedSumOnce struct {
 	sum  string
 	err  error
 }
-
-var printerGeneratedSums sync.Map

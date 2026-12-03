@@ -66,7 +66,7 @@ func TestWidthsMatchGo(test *testing.T) {
 		"🏴\U000e0067\U000e0062\U000e0065\U000e006e\U000e0067\U000e007f",
 	} {
 		for _, before := range []string{"", "中", "é", "["} {
-			for _, after := range []string{"", "️", "‍😀", ", tail]"} {
+			for _, after := range []string{"", "️", "\u200d😀", ", tail]"} {
 				add(before + emoji + after)
 			}
 		}

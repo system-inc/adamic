@@ -115,6 +115,15 @@ func (comparison yamlMatchGo) diagnostic(shard int, side string) string {
 	return fmt.Sprintf("/tmp/stage1-yaml-%s-%03d-%s.txt", comparison.family, shard, side)
 }
 
+// keepDiagnostic leaves data at path for whoever reads a failing comparison, and says so beside that failure when it
+// can't.
+func keepDiagnostic(test *testing.T, path string, data []byte) {
+	test.Helper()
+	if writeError := os.WriteFile(path, data, 0o644); writeError != nil {
+		test.Errorf("keeping the diagnostic %s: %v", path, writeError)
+	}
+}
+
 // union holds every case to exactly one shard.
 func (comparison yamlMatchGo) union(test *testing.T) []string {
 	test.Helper()

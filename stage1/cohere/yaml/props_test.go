@@ -89,8 +89,8 @@ func TestPropsMatchGo(test *testing.T) {
 		out  []byte
 	}{{"native ASan/UBSan/LSan", actual}, {"Node", node}, {"emitted JavaScript", backend}, {"yaml@2.9.0", external}} {
 		if !bytes.Equal(side.out, expected) {
-			os.WriteFile("/tmp/stage1-yaml-props-expected.txt", expected, 0o644)
-			os.WriteFile("/tmp/stage1-yaml-props-actual.txt", side.out, 0o644)
+			keepDiagnostic(test, "/tmp/stage1-yaml-props-expected.txt", expected)
+			keepDiagnostic(test, "/tmp/stage1-yaml-props-actual.txt", side.out)
 			test.Fatalf("%s: %s", side.name, firstDifference(side.out, expected))
 		}
 	}

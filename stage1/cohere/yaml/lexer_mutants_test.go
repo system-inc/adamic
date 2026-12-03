@@ -43,7 +43,8 @@ func run(test *testing.T, directory string, environment []string, name string, a
 		command = toolchain.CommandIn(directory, name, args...)
 		command.Env = append(command.Env, environment...)
 	}
-	var out, outError bytes.Buffer
+	var out bytes.Buffer
+	var outError bytes.Buffer
 	command.Stdout, command.Stderr = &out, &outError
 	if runError := childguard.Run(command, childguard.Options{}); runError != nil {
 		test.Fatalf("%s: %v\n%s", name, runError, outError.Bytes())
@@ -70,7 +71,7 @@ func goLexer(test *testing.T, cases string) []byte {
 			test.Fatal(readError)
 		}
 		// A program copied while sibling tests fork goes through the fork-safe writer, or a fork can hold its writable
-		// descriptor and a later exec of it fails with ETXTBSY (#6hjazy4).
+		// descriptor and a later exec of it fails with `ETXTBSY` (#6hjazy4).
 		if writeError := executable.Write(filepath.Join(directory, "go-lexer"), data); writeError != nil {
 			test.Fatal(writeError)
 		}

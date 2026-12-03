@@ -145,8 +145,14 @@ func runConsumerShard(test *testing.T, shard int) {
 		test.Fatal(writeError)
 	}
 	want := run(test, "", goOracle, original)
-	runner, _ := filepath.Abs("../../../../../oracle/node.mjs")
-	entry, _ := filepath.Abs("main.ts")
+	runner, absolutePathError := filepath.Abs("../../../../../oracle/node.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	entry, absolutePathError := filepath.Abs("main.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	compare(test, run(test, "", "node", "--disable-warning=ExperimentalWarning", runner, entry, path), want)
 	compare(test, run(test, "", helpersNative(test, nativeMutation{}), path), want)
 	test.Logf(

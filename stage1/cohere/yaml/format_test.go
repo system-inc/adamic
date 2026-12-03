@@ -136,8 +136,8 @@ func formatterMatchesGoShard(test *testing.T, shard int) {
 		out  []byte
 	}{{"native ASan/UBSan/LSan", result.native}, {"Node", result.node}, {"emitted JavaScript", result.emitted}} {
 		if !bytes.Equal(side.out, expected) {
-			os.WriteFile(formatterMatchesGo.diagnostic(shard, "expected"), expected, 0o644)
-			os.WriteFile(formatterMatchesGo.diagnostic(shard, "actual"), side.out, 0o644)
+			keepDiagnostic(test, formatterMatchesGo.diagnostic(shard, "expected"), expected)
+			keepDiagnostic(test, formatterMatchesGo.diagnostic(shard, "actual"), side.out)
 			test.Fatalf("%s: %s", side.name, firstDifference(side.out, expected))
 		}
 	}
@@ -178,8 +178,8 @@ func formatterMatchesGoShard(test *testing.T, shard int) {
 			string(wanted) == "error\ttag.resolve is not a function"
 		if !(knownBinary && string(actual) == "error\tInvalid character" && bytes.HasPrefix(wanted, []byte("ok\t"))) &&
 			!knownMinification {
-			os.WriteFile(formatterMatchesGo.diagnostic(shard, "library"), external, 0o644)
-			os.WriteFile(formatterMatchesGo.diagnostic(shard, "expected"), expected, 0o644)
+			keepDiagnostic(test, formatterMatchesGo.diagnostic(shard, "library"), external)
+			keepDiagnostic(test, formatterMatchesGo.diagnostic(shard, "expected"), expected)
 			test.Fatalf("new library difference, case %d input %q: %s", index, input, firstDifference(actual, wanted))
 		}
 		differences++

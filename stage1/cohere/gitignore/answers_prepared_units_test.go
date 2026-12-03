@@ -259,10 +259,27 @@ func portBuildProduct(test *testing.T, applied *mutant) string {
 // portBuildOracleProduct is the test binary go test would build with testdata/cohere_side_test.go laid over cohere's
 // internal/gitignore: a buildcache.GoTest product, so go runs as toolchain resolves it in cohere, under its
 // environment, and the key is go's own answer there (cohere's go.mod, go.sum and go.work, the overlay's content, go's
-// settings and release), not the caller's GOFLAGS and a go version asked elsewhere.
+// settings and release), not the caller's `GOFLAGS` and a go version asked elsewhere.
 func portBuildOracleProduct(test *testing.T) string { return oracles.Binary(test) }
 
-func portOracle(test *testing.T, binary string, request map[string]any) {
+// portRequest is what the Go oracle reads from the file ADAMIC_PORT_REQUEST names: testdata/cohere_side_test.go's
+// adamicRequest, field for field under the same JSON names. A generate request fills the corpus fields and an answer
+// request Cases, and each leaves the other's at their zero values, which the oracle reads as absent.
+type portRequest struct {
+	Mode           string   `json:"mode"`
+	Scratch        string   `json:"scratch"`
+	Seed           int64    `json:"seed"`
+	Generated      int      `json:"generated"`
+	GitSource      string   `json:"gitSource"`
+	RealTrees      []string `json:"realTrees"`
+	Largest        bool     `json:"largest"`
+	Cases          string   `json:"cases"`
+	Output         string   `json:"output"`
+	Git            string   `json:"git"`
+	GitEnvironment []string `json:"gitEnvironment"`
+}
+
+func portOracle(test *testing.T, binary string, request portRequest) {
 	test.Helper()
 	data, encodeError := json.Marshal(request)
 	if encodeError != nil {
@@ -286,7 +303,7 @@ func portOracle(test *testing.T, binary string, request map[string]any) {
 
 func portAsked(test *testing.T, binary, scratch string) cases {
 	test.Helper()
-	scratch, resolveSymlinksError := filepath.EvalSymlinks(scratch)
+	resolvedScratch, resolveSymlinksError := filepath.EvalSymlinks(scratch)
 	if resolveSymlinksError != nil {
 		test.Fatal(resolveSymlinksError)
 	}
@@ -315,18 +332,18 @@ func portAsked(test *testing.T, binary, scratch string) cases {
 	if pathError != nil {
 		test.Fatal(pathError)
 	}
-	output := filepath.Join(scratch, "cases.json")
-	portOracle(test, binary, map[string]any{
-		"mode":           "generate",
-		"scratch":        scratch,
-		"seed":           seed,
-		"generated":      generated,
-		"gitSource":      gitSource(),
-		"realTrees":      []string{root, filepath.Join(root, "cohere")},
-		"output":         output,
-		"largest":        largest(),
-		"git":            git,
-		"gitEnvironment": toolchain.GitEnv(),
+	output := filepath.Join(resolvedScratch, "cases.json")
+	portOracle(test, binary, portRequest{
+		Mode:           "generate",
+		Scratch:        resolvedScratch,
+		Seed:           seed,
+		Generated:      generated,
+		GitSource:      gitSource(),
+		RealTrees:      []string{root, filepath.Join(root, "cohere")},
+		Output:         output,
+		Largest:        largest(),
+		Git:            git,
+		GitEnvironment: toolchain.GitEnv(),
 	})
 	data, readError := os.ReadFile(output)
 	if readError != nil {
@@ -351,7 +368,7 @@ func portGoAnswers(test *testing.T, binary string, asked cases) string {
 		test.Fatal(writeError)
 	}
 	output := filepath.Join(dir, "answers.txt")
-	portOracle(test, binary, map[string]any{"mode": "answer", "cases": path, "output": output})
+	portOracle(test, binary, portRequest{Mode: "answer", Cases: path, Output: output})
 	data, readError := os.ReadFile(output)
 	if readError != nil {
 		test.Fatal(readError)
@@ -395,7 +412,11 @@ func portHardDeadline(test *testing.T, label string, budget time.Duration) *time
 	test.Helper()
 	return time.AfterFunc(
 		budget,
-		func() { fmt.Fprintf(os.Stderr, "cooked: %s exceeded 90s hard deadline\n", label); os.Exit(124) },
+		func() {
+			// Ignored: exit 124 already reports the deadline, and stderr is the only place left to say which.
+			fmt.Fprintf(os.Stderr, "cooked: %s exceeded 90s hard deadline\n", label)
+			os.Exit(124)
+		},
 	)
 }
 
@@ -489,7 +510,12 @@ func checkPortMutantParts(test *testing.T, asked cases, withLargest bool) {
 func TestMain(suite *testing.M) {
 	code := suite.Run()
 	if portShared.scratch != "" {
-		os.RemoveAll(portShared.scratch)
+		// A scratch left behind holds the whole generated corpus, so a failed removal fails the run.
+		if removeError := os.RemoveAll(portShared.scratch); removeError != nil {
+			// Ignored: the code below turns the run to 1, and stderr is the only place left to say why.
+			fmt.Fprintln(os.Stderr, "removing the shared corpus scratch:", removeError)
+			code = 1
+		}
 	}
 	os.Exit(code)
 }
@@ -601,7 +627,8 @@ func runPortAnswerShard(test *testing.T, index int) {
 	defer deadline.Stop()
 
 	var subset cases
-	var path, want string
+	var path string
+	var want string
 	if index < portComparisonShards {
 		subset = shards[index].asked
 		path = casesFile(test, test.TempDir(), subset)

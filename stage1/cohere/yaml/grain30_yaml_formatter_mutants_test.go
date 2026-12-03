@@ -64,6 +64,7 @@ var formatterMutantsOracle struct {
 func formatterMutantsDeadline(test *testing.T) func() {
 	test.Helper()
 	timer := time.AfterFunc(90*time.Second, func() {
+		// Ignored: exit 124 already reports the deadline, and stderr is the only place left to say whose.
 		fmt.Fprintf(os.Stderr, "%s exceeded 90s deadline\n", test.Name())
 		os.Exit(124)
 	})
@@ -98,7 +99,8 @@ func formatterMutantsCommand(callerContext context.Context, directory, name stri
 		}
 		return killError
 	}
-	var out, outError bytes.Buffer
+	var out bytes.Buffer
+	var outError bytes.Buffer
 	command.Stdout, command.Stderr = &out, &outError
 	if runError := command.Run(); runError != nil {
 		return nil, fmt.Errorf("%s: %w\n%s", name, runError, outError.Bytes())

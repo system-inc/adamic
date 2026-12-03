@@ -25,6 +25,7 @@ func TestMain(suite *testing.M) {
 	}
 	pattern, err := regexp.Compile(flag.Lookup("test.run").Value.String())
 	if err != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
@@ -38,6 +39,7 @@ func TestMain(suite *testing.M) {
 	}
 	directory, err := os.MkdirTemp("", "yaml-file-driver-state-")
 	if err != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
@@ -63,13 +65,28 @@ func TestMain(suite *testing.M) {
 		err = fileDriverReadState(manifest)
 	}
 	if err != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, "file-driver setup:", err)
-		os.RemoveAll(directory)
+		removeFileDriverState(directory)
 		os.Exit(1)
 	}
 	status := suite.Run()
-	os.RemoveAll(directory)
+	if !removeFileDriverState(directory) && status == 0 {
+		status = 1
+	}
 	os.Exit(status)
+}
+
+// removeFileDriverState removes the setup child's state directory and says whether it went. One left behind holds the
+// setup's products' state in the system's temporary directory, which nothing else clears, so the run fails.
+func removeFileDriverState(directory string) bool {
+	removeError := os.RemoveAll(directory)
+	if removeError == nil {
+		return true
+	}
+	// Ignored: the run exits nonzero when this returns false, and stderr is the only place left to say why.
+	fmt.Fprintln(os.Stderr, "removing the file-driver state:", removeError)
+	return false
 }
 
 type fileDriverManifest struct {

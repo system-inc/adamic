@@ -5,31 +5,34 @@ import (
 	"testing"
 )
 
-func LintGoOracle(test *testing.T) string { ensureEnvironment(); return lintGoOracleProduct(test) }
+func LintGoOracle(test *testing.T) string { ensureEnvironment(test); return lintGoOracleProduct(test) }
 func CompleteSuggestionOracle(callerContext context.Context, test *testing.T, directory string) string {
-	ensureEnvironment()
+	ensureEnvironment(test)
 	return completeSuggestionOracleProduct(callerContext, test, directory)
 }
-func JSXParserOracle(test *testing.T) string { ensureEnvironment(); return jsxParserOracle(test) }
+func JSXParserOracle(test *testing.T) string { ensureEnvironment(test); return jsxParserOracle(test) }
 func JSXMembershipOracle(test *testing.T) string {
-	ensureEnvironment()
+	ensureEnvironment(test)
 	return jsxMembershipOracle(test)
 }
-func RulesAgreeCapture(test *testing.T) string { ensureEnvironment(); return rulesAgreeCapture(test) }
+func RulesAgreeCapture(test *testing.T) string {
+	ensureEnvironment(test)
+	return rulesAgreeCapture(test)
+}
 func ShardsAgreeCapture(test *testing.T) []string {
-	ensureEnvironment()
+	ensureEnvironment(test)
 	return testShardsAgreeUpstream(test)
 }
 func ProfileOracleOutputs(test *testing.T, oracle, manifestPath string) ([]byte, []byte) {
-	ensureEnvironment()
+	ensureEnvironment(test)
 	return compilationOracleOutputs(test, oracle, manifestPath)
 }
-func YepestaSetup(test *testing.T) string { ensureEnvironment(); return yepestaPrepare(test) }
+func YepestaSetup(test *testing.T) string { ensureEnvironment(test); return yepestaPrepare(test) }
 
 type CheckerRow struct{ Path, Key, Rule string }
 
 func CheckerAllAnswer(test *testing.T, rows []CheckerRow) []byte {
-	ensureEnvironment()
+	ensureEnvironment(test)
 	owned := make([]compilerAgreementCase, len(rows))
 	for index, row := range rows {
 		owned[index] = compilerAgreementCase{path: row.Path, key: row.Key, rule: row.Rule}
@@ -37,15 +40,15 @@ func CheckerAllAnswer(test *testing.T, rows []CheckerRow) []byte {
 	return compilerAgreementCheckerAllAnswer(test, owned)
 }
 func SuggestionAlongsideOracle(test *testing.T, directory string) string {
-	ensureEnvironment()
+	ensureEnvironment(test)
 	return suggestionAlongsideOracleProduct(test, directory)
 }
 func FindProfileOracleOutputs(test *testing.T) {
-	ensureEnvironment()
+	ensureEnvironment(test)
 	prepareProfileOracleOutputs(test)
 }
 func FindSuggestionAlongsideOracle(test *testing.T) {
-	ensureEnvironment()
+	ensureEnvironment(test)
 	directory, _ := suggestionAlongsideFixture(test)
 	suggestionAlongsideOracleProduct(test, directory)
 }

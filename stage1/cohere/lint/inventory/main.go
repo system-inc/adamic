@@ -28,6 +28,8 @@ func main() {
 	scratch, temporaryDirectoryError := os.MkdirTemp("", "adamic-lint-inventory-")
 	must(temporaryDirectoryError)
 	// Keep scratch paths in the log for inspection. Never remove another worker's files.
+	// Ignored: the line only points a reader at the scratch, and the inventory's outputs are files whose writes are
+	// checked, so a lost line changes none of them.
 	fmt.Println("scratch:", scratch)
 	cohere := filepath.Join(absolute, "cohere")
 	engine := filepath.Join(absolute, "stage1/cohere/lint/inventory/testdata/engine.go")
@@ -49,10 +51,12 @@ func main() {
 		args = append(args, "-measure")
 	}
 	run(cohere, filepath.Join(destination, "generation.log"), nil, binary, args...)
+	// Ignored: both files are written and checked by now, so a lost line changes neither.
 	fmt.Println("wrote", filepath.Join(destination, "inventory.json"), "and inventory.md")
 }
 func must(sourceError error) {
 	if sourceError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, sourceError)
 		os.Exit(1)
 	}

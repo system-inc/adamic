@@ -58,7 +58,10 @@ var yamlProducts sync.Map
 func yamlProduct(test *testing.T, key string, build func() string) string {
 	test.Helper()
 	stored, _ := yamlProducts.LoadOrStore(key, &yamlProductValue{})
-	value := stored.(*yamlProductValue)
+	value, isProductValue := stored.(*yamlProductValue)
+	if !isProductValue {
+		test.Fatalf("product %s: yamlProducts holds a %T, not a *yamlProductValue", key, stored)
+	}
 	value.once.Do(func() { value.directory = build() })
 	if value.directory == "" {
 		test.Fatalf("product %s failed earlier in this process", key)

@@ -22,6 +22,13 @@ const testInventoryEngineShards = 8
 // within this repository-relative file; enumeration order never enters the key.
 const inventoryEngineCaseFile = "stage1/cohere/lint/inventory/testdata/engine_test.go"
 
+// inventoryUnknownFrequencyMutant is a real production mutant: unknown frequency becomes measured zero.
+var inventoryUnknownFrequencyMutant = buildcache.Mutation{
+	File:   "stage1/cohere/lint/inventory/testdata/engine.go",
+	Before: "func countText(f frequency) string {\n\tif f.Count == nil {\n\t\treturn \"unknown\"",
+	After:  "func countText(f frequency) string {\n\tif f.Count == nil {\n\t\treturn \"0\"",
+}
+
 // inventoryEngineBuild is the engine's test binary, built ahead from the same two complete files as the unsplit suite
 // laid over cohere (buildcache.GoTest), and the directory it runs in. With mutant, the unknown-frequency mutant is
 // planted into testdata/engine.go inside the product (buildcache.GoTestMutated). Neither changes the checkout, and
@@ -58,13 +65,6 @@ func inventoryEngineBuild(test *testing.T, mutant bool) (string, string) {
 		), cohere
 	}
 	return buildcache.GoTest(test, "cohere", "engine.test", virtual+" "+virtualTest, arguments), cohere
-}
-
-// inventoryUnknownFrequencyMutant is a real production mutant: unknown frequency becomes measured zero.
-var inventoryUnknownFrequencyMutant = buildcache.Mutation{
-	File:   "stage1/cohere/lint/inventory/testdata/engine.go",
-	Before: "func countText(f frequency) string {\n\tif f.Count == nil {\n\t\treturn \"unknown\"",
-	After:  "func countText(f frequency) string {\n\tif f.Count == nil {\n\t\treturn \"0\"",
 }
 
 func TestProduct_InventoryEngine(test *testing.T) {
