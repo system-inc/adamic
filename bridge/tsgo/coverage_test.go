@@ -46,12 +46,13 @@ func TestBridgeUnitsCoverEveryPiece(test *testing.T) {
 	files := []string{"sample.ts", "checker.ts", "parser.ts", "types.ts", "utilities.ts"}
 	pieces := []string{"oracle", "timing-1", "timing-2", "timing-3", "wrong-position"}
 	seen := map[string]bool{}
-	nameOf := func(binding func(*bridgeRun, string, int)) string {
-		name := runtime.FuncForPC(reflect.ValueOf(binding).Pointer()).Name()
+	// nameOf takes a function's entry pointer, so one helper reads both the bindings and the checks.
+	nameOf := func(entry uintptr) string {
+		name := runtime.FuncForPC(entry).Name()
 		return name[strings.LastIndex(name, ".")+1:]
 	}
 	for index, unit := range bridgeCases {
-		if seen[unit.name] || nameOf(bridgeBindings[index]) != unit.name {
+		if seen[unit.name] || nameOf(reflect.ValueOf(bridgeBindings[index]).Pointer()) != unit.name {
 			test.Fatalf("bridge binding %d: %s", index, unit.name)
 		}
 		seen[unit.name] = true
@@ -77,7 +78,7 @@ func TestBridgeUnitsCoverEveryPiece(test *testing.T) {
 				round = 0
 			}
 		}
-		if unit.piece != piece || unit.file != file || unit.round != round || nameOf(unit.check) != helper {
+		if unit.piece != piece || unit.file != file || unit.round != round || nameOf(reflect.ValueOf(unit.check).Pointer()) != helper {
 			test.Fatalf("bridge piece %d changed: %+v, want %s/%s/%d/%s", index, unit, piece, file, round, helper)
 		}
 	}
