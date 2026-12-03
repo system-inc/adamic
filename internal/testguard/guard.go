@@ -5,6 +5,7 @@ package testguard
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"slices"
@@ -18,38 +19,46 @@ const marker = "ADAMIC_TEST_CPU_CHILD"
 const Budget = 10 * time.Minute
 const Ceiling = 60 * time.Minute
 
-// Re-exec the importing test binary, then replace it with the original child.
-// `RLIMIT_CPU` counts this process's own CPU, never time waiting for a core.
-// The hard limit prevents a child handling `SIGXCPU` from evading the guard.
+// Re-exec the importing test binary, then replace it with the original child. This process is the re-run child, its
+// own command, so its standard error is where the guard's last words go, handed to guardChild here.
 func init() {
 	if os.Getenv(marker) != "1" {
 		return
 	}
-	if len(os.Args) < 4 || os.Args[1] != "--adamic-cpu-child" {
-		os.Exit(125)
+	os.Exit(guardChild(os.Args, os.Environ(), os.Stderr))
+}
+
+// guardChild limits this process's CPU to the budget arguments name and replaces the process with the original child
+// they carry, environment without the marker. It returns only when it can't, with exit status 125, having said why on
+// stderr when there is a why to say.
+// `RLIMIT_CPU` counts this process's own CPU, never time waiting for a core.
+// The hard limit prevents a child handling `SIGXCPU` from evading the guard.
+func guardChild(arguments []string, environment []string, stderr io.Writer) int {
+	if len(arguments) < 4 || arguments[1] != "--adamic-cpu-child" {
+		return 125
 	}
-	seconds, parseError := strconv.ParseUint(os.Args[2], 10, 64)
+	seconds, parseError := strconv.ParseUint(arguments[2], 10, 64)
 	if parseError != nil {
-		os.Exit(125)
+		return 125
 	}
 	if setrlimitError := syscall.Setrlimit(
 		syscall.RLIMIT_CPU,
 		&syscall.Rlimit{Cur: seconds, Max: seconds + 1},
 	); setrlimitError != nil {
 		// Ignored: exit 125 already reports the failed setup, and stderr is the only place left to say why.
-		fmt.Fprintln(os.Stderr, "child CPU guard setup:", setrlimitError)
-		os.Exit(125)
+		fmt.Fprintln(stderr, "child CPU guard setup:", setrlimitError)
+		return 125
 	}
 	// The original child runs without the marker, so its own testguard init leaves it alone.
-	environment := slices.DeleteFunc(os.Environ(), func(entry string) bool {
+	childEnvironment := slices.DeleteFunc(slices.Clone(environment), func(entry string) bool {
 		return strings.HasPrefix(entry, marker+"=")
 	})
-	argv := os.Args[3:]
-	if execError := syscall.Exec(argv[0], argv, environment); execError != nil {
-		// Ignored: exit 125 already reports the failed exec, and stderr is the only place left to say why.
-		fmt.Fprintln(os.Stderr, "child CPU guard exec:", execError)
-		os.Exit(125)
-	}
+	argv := arguments[3:]
+	// Exec returns only when it fails: one that succeeds replaces this process.
+	execError := syscall.Exec(argv[0], argv, childEnvironment)
+	// Ignored: exit 125 already reports the failed exec, and stderr is the only place left to say why.
+	fmt.Fprintln(stderr, "child CPU guard exec:", execError)
+	return 125
 }
 
 // PrepareCPU installs Run's re-exec CPU limit without starting the command.

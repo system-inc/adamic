@@ -29,7 +29,7 @@ type preflightProducts struct {
 
 func prepareWholeDocumentPreflight(test *testing.T, root string, budget *preflightBudget) *preflightProducts {
 	cohere := filepath.Join(root, "cohere")
-	binary, mutants := oracles.PreflightGoProducts(test)
+	binary, mutants := oracles.PreflightGoProducts(test, os.Stderr)
 	fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK")
 	if fork == "" {
 		fork = filepath.Join(cohere, "internal/format/prettier/bundles")

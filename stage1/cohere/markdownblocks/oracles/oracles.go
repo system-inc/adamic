@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -1699,9 +1700,11 @@ var preflightMutations = []struct{ name, path, from, to string }{
 	},
 }
 
-func PreflightGoProducts(test *testing.T) (string, []string) {
+// PreflightGoProducts is the whole-document preflight's Go printer and its mutants, built under a hard deadline that
+// ends the process when it passes, saying why on stderr, which the test hands in as its binary's own.
+func PreflightGoProducts(test *testing.T, stderr io.Writer) (string, []string) {
 	test.Helper()
-	budget := newPreflightProductBudget(test)
+	budget := newPreflightProductBudget(test, stderr)
 	defer budget.close()
 	root := root(test)
 	driver, absolutePathError := filepath.Abs("testdata/go_driver.go")
@@ -1810,13 +1813,15 @@ type preflightProductBudget struct {
 	cancel context.CancelFunc
 	timer  *time.Timer
 	groups sync.Map
+	// stderr is where cooked says why it ends the process.
+	stderr io.Writer
 }
 
-func newPreflightProductBudget(test *testing.T) *preflightProductBudget {
+func newPreflightProductBudget(test *testing.T, stderr io.Writer) *preflightProductBudget {
 	test.Helper()
 	label, limit := test.Name(), 590*time.Second
 	timeoutContext, cancel := context.WithTimeout(context.Background(), limit)
-	budget := &preflightProductBudget{ctx: timeoutContext, cancel: cancel, label: label, limit: limit}
+	budget := &preflightProductBudget{ctx: timeoutContext, cancel: cancel, label: label, limit: limit, stderr: stderr}
 	budget.timer = time.AfterFunc(limit, budget.cooked)
 	return budget
 }
@@ -1837,7 +1842,7 @@ func (budget *preflightProductBudget) cooked() {
 		return true
 	})
 	// Ignored: the process exits on the next line whether or not this reached stderr.
-	fmt.Fprintf(os.Stderr, "cooked: %s exceeded %.0fs hard deadline\n", budget.label, budget.limit.Seconds())
+	fmt.Fprintf(budget.stderr, "cooked: %s exceeded %.0fs hard deadline\n", budget.label, budget.limit.Seconds())
 	os.Exit(124)
 }
 func (budget *preflightProductBudget) close() { budget.timer.Stop(); budget.cancel() }

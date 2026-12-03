@@ -138,5 +138,5 @@ func TestProduct_GrainMarkdownWidthFullAnswers(test *testing.T) {
 
 func TestProduct_WholeDocumentPreflightGoProducts(test *testing.T) {
 	test.Parallel()
-	PreflightGoProducts(test)
+	PreflightGoProducts(test, os.Stderr)
 }

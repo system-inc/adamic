@@ -58,7 +58,9 @@ func env(key, fallback string) string {
 	return fallback
 }
 
-func newCache() (*cache, error) {
+// newCache is the cache the environment names, saying what it notes on the way, such as a token it can't read, to
+// stderr.
+func newCache(stderr io.Writer) (*cache, error) {
 	// A user without a cache directory keeps the cache under the temporary directory instead.
 	root, userCacheDirectoryError := os.UserCacheDir()
 	if userCacheDirectoryError != nil {
@@ -76,7 +78,7 @@ func newCache() (*cache, error) {
 		store:     strings.TrimRight(env("ADAMIC_GOCACHE_STORE", "https://artifacts.loom.system.inc"), "/"),
 		writer:    strings.TrimRight(env("ADAMIC_GOCACHE_WRITE", "https://runs.loom.system.inc/public"), "/"),
 		namespace: "gocache-candidate",
-		stderr:    os.Stderr,
+		stderr:    stderr,
 		// The timeout covers reading the body, and a linked test binary is tens of megabytes: at 3 s a cold
 		// instance on a slow link missed every large output. A miss is always safe, only slower.
 		client: &http.Client{
@@ -483,12 +485,18 @@ func serve(cache *cache, input io.Reader, output io.Writer) error {
 	}
 }
 
-func main() {
-	cache, runError := newCache()
-	if runError == nil {
-		runError = serve(cache, os.Stdin, os.Stdout)
+// run answers go's requests from input on output, with the cache's notes on stderr, until go closes the stream.
+// stdout is the protocol go reads, so main, or the test that stands in for it, hands its own streams in.
+func run(input io.Reader, output io.Writer, stderr io.Writer) error {
+	cache, newCacheError := newCache(stderr)
+	if newCacheError != nil {
+		return newCacheError
 	}
-	if runError != nil {
+	return serve(cache, input, output)
+}
+
+func main() {
+	if runError := run(os.Stdin, os.Stdout, os.Stderr); runError != nil {
 		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, "adamic-gocacheprog:", runError)
 		os.Exit(1)

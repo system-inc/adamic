@@ -1,6 +1,7 @@
 package markdownblocks
 
 import (
+	"os"
 	"testing"
 
 	"github.com/system-inc/adamic/stage1/cohere/markdownblocks/oracles"
@@ -149,5 +150,5 @@ func TestProduct_MarkdownblocksFindsGrainMarkdownWidthFullAnswers(test *testing.
 
 func TestProduct_MarkdownblocksFindsWholeDocumentPreflightGoProducts(test *testing.T) {
 	test.Parallel()
-	oracles.PreflightGoProducts(test)
+	oracles.PreflightGoProducts(test, os.Stderr)
 }

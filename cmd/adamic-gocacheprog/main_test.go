@@ -27,7 +27,14 @@ func TestHelperProcess(test *testing.T) {
 	if os.Getenv("ADAMIC_CACHE_HELPER") != "1" {
 		return
 	}
-	main()
+	if runError := run(os.Stdin, os.Stdout, os.Stderr); runError != nil {
+		// stdout is the protocol the parent reads, so the reason goes to stderr, where transact and go show it, and
+		// the exit is taken here, as main takes it, so the test's own verdict never lands on stdout.
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintln(os.Stderr, "adamic-gocacheprog:", runError)
+		test.Fail()
+		os.Exit(1)
+	}
 	os.Exit(0)
 }
 
