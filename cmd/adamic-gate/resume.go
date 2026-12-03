@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"syscall"
@@ -78,39 +79,47 @@ func predictions(plan plan, weights map[string]float64) []prediction {
 	}
 	return result
 }
-func digestJSON(value any) string {
-	b, _ := json.Marshal(value)
-	h := sha256.Sum256(b)
-	return hex.EncodeToString(h[:])
+func digestJson[Value any](value Value) string {
+	encoding, marshalError := json.Marshal(value)
+	if marshalError != nil {
+		// Invariant: every value digested here holds strings, integers and seconds read from JSON, which are finite, so
+		// each one encodes.
+		panic(fmt.Sprintf("adamic-gate: digest of %T: %v", value, marshalError))
+	}
+	sum := sha256.Sum256(encoding)
+	return hex.EncodeToString(sum[:])
 }
-func planDigest(plan plan) string { plan.Digest = ""; return digestJSON(plan) }
+func planDigest(plan plan) string { plan.Digest = ""; return digestJson(plan) }
 func shortHash(text string) string {
-	h := sha256.Sum256([]byte(text))
-	return hex.EncodeToString(h[:16])
+	sum := sha256.Sum256([]byte(text))
+	return hex.EncodeToString(sum[:16])
 }
 func fileDigest(path string) (string, error) {
 	file, openError := os.Open(path)
 	if openError != nil {
 		return "", openError
 	}
-	defer file.Close()
 	hash := sha256.New()
-	if _, copyError := io.Copy(hash, file); copyError != nil {
-		return "", copyError
+	_, copyError := io.Copy(hash, file)
+	if readError := errors.Join(copyError, file.Close()); readError != nil {
+		return "", readError
 	}
 	return hex.EncodeToString(hash.Sum(nil)), nil
 }
-func pathDigest(path string) (string, error) { return digestPath(path, map[string]bool{}) }
-func digestPath(path string, active map[string]bool) (string, error) {
+func pathDigest(path string) (string, error) { return digestPath(path, nil) }
+
+// digestPath digests path, following symbolic links, where ancestors are the absolute paths the walk is inside, so a
+// link back to one of them is a cycle.
+func digestPath(path string, ancestors []string) (string, error) {
 	absolute, absolutePathError := filepath.Abs(path)
 	if absolutePathError != nil {
 		return "", absolutePathError
 	}
-	if active[absolute] {
+	if slices.Contains(ancestors, absolute) {
 		return "", fmt.Errorf("cyclic resume input %s", path)
 	}
-	active[absolute] = true
-	defer delete(active, absolute)
+	// Clip makes the append copy, so the chain this call extends is never the caller's.
+	within := append(slices.Clip(ancestors), absolute)
 	info, statError := os.Lstat(path)
 	if os.IsNotExist(statError) {
 		return "missing", nil
@@ -125,13 +134,13 @@ func digestPath(path string, active map[string]bool) (string, error) {
 		}
 		resolved, resolveSymlinksError := filepath.EvalSymlinks(path)
 		if os.IsNotExist(resolveSymlinksError) {
-			return digestJSON([]string{target, "dangling"}), nil
+			return digestJson([]string{target, "dangling"}), nil
 		}
 		if resolveSymlinksError != nil {
 			return "", resolveSymlinksError
 		}
-		answer, digestPathError := digestPath(resolved, active)
-		return digestJSON([]string{target, answer}), digestPathError
+		answer, digestPathError := digestPath(resolved, within)
+		return digestJson([]string{target, answer}), digestPathError
 	}
 	if !info.IsDir() {
 		if !info.Mode().IsRegular() {
@@ -141,33 +150,39 @@ func digestPath(path string, active map[string]bool) (string, error) {
 		if fileDigestError != nil {
 			return "", fileDigestError
 		}
-		stat := info.Sys().(*syscall.Stat_t)
-		return digestJSON([]any{uint32(info.Mode()), stat.Uid, stat.Gid, data}), nil
+		stat, isStat := info.Sys().(*syscall.Stat_t)
+		if !isStat {
+			return "", fmt.Errorf("resume input %s has no owner to digest", path)
+		}
+		return digestJson([]any{uint32(info.Mode()), stat.Uid, stat.Gid, data}), nil
 	}
 	entries, readDirectoryError := os.ReadDir(path)
 	if readDirectoryError != nil {
 		return "", readDirectoryError
 	}
-	stat := info.Sys().(*syscall.Stat_t)
-	records := []string{digestJSON([]any{uint32(info.Mode()), stat.Uid, stat.Gid})}
+	stat, isStat := info.Sys().(*syscall.Stat_t)
+	if !isStat {
+		return "", fmt.Errorf("resume input %s has no owner to digest", path)
+	}
+	records := []string{digestJson([]any{uint32(info.Mode()), stat.Uid, stat.Gid})}
 	for _, entry := range entries {
-		key, digestPathError := digestPath(filepath.Join(path, entry.Name()), active)
+		key, digestPathError := digestPath(filepath.Join(path, entry.Name()), within)
 		if digestPathError != nil {
 			return "", digestPathError
 		}
 		records = append(records, entry.Name(), key)
 	}
-	return digestJSON(records), nil
+	return digestJson(records), nil
 }
 
 // Resume is explicit evidence reuse. Hash private environment values; never print them.
-// ADAMIC paths may point to mutable external corpora, binaries, or npm installations.
+// The paths in `ADAMIC_` variables may point to mutable external corpora, binaries, or npm installations.
 func executionIdentity() (string, error) {
 	env := append(os.Environ(), "ADAMIC_GATE_UNCACHED=1")
 	effective := map[string]string{}
-	for _, v := range env {
-		k, value, _ := strings.Cut(v, "=")
-		effective[k] = value
+	for _, entry := range env {
+		name, value, _ := strings.Cut(entry, "=")
+		effective[name] = value
 	}
 	env = nil
 	external := map[string]string{}
@@ -175,11 +190,11 @@ func executionIdentity() (string, error) {
 		env = append(env, key+"="+value)
 		if strings.HasPrefix(key, "ADAMIC_") && value != "" {
 			if _, statError := os.Lstat(value); statError == nil {
-				d, pathDigestError := pathDigest(value)
+				digest, pathDigestError := pathDigest(value)
 				if pathDigestError != nil {
 					return "", pathDigestError
 				}
-				external[key] = d
+				external[key] = digest
 			} else if !os.IsNotExist(statError) {
 				return "", statError
 			}
@@ -216,12 +231,12 @@ func executionIdentity() (string, error) {
 		}
 		tools[tool] = path + ":" + hash
 	}
-	goEnv, outputError := output("go", "env", "-json")
+	goEnvironment, outputError := output("go", "env", "-json")
 	if outputError != nil {
 		return "", outputError
 	}
 	var values map[string]string
-	if decodeError := json.Unmarshal([]byte(goEnv), &values); decodeError != nil {
+	if decodeError := json.Unmarshal([]byte(goEnvironment), &values); decodeError != nil {
 		return "", decodeError
 	}
 	tools["go-env"] = stableGoEnvironment(values)
@@ -245,22 +260,22 @@ func executionIdentity() (string, error) {
 	return executionKey(env, tools, external), nil
 }
 
+// goBuildRemapping is the random work directory Go remaps to /tmp/go-build in GOGCCFLAGS.
+var goBuildRemapping = regexp.MustCompile(`go-build[0-9]+=/tmp/go-build`)
+
 func stableGoEnvironment(values map[string]string) string {
 	copy := map[string]string{}
 	for key, value := range values {
 		copy[key] = value
 	}
 	// Go creates this random work-directory remapping even for `go env`.
-	// The actual TMPDIR and all compiler flags remain independently keyed.
-	copy["GOGCCFLAGS"] = regexp.MustCompile(`go-build[0-9]+=/tmp/go-build`).ReplaceAllString(
-		copy["GOGCCFLAGS"],
-		"go-build=/tmp/go-build",
-	)
-	return digestJSON(copy)
+	// The actual `TMPDIR` and all compiler flags remain independently keyed.
+	copy["GOGCCFLAGS"] = goBuildRemapping.ReplaceAllString(copy["GOGCCFLAGS"], "go-build=/tmp/go-build")
+	return digestJson(copy)
 }
 
 func executionKey(env []string, tools, external map[string]string) string {
-	return digestJSON(struct {
+	return digestJson(struct {
 		Env             []string
 		Tools, External map[string]string
 	}{env, tools, external})
@@ -276,14 +291,14 @@ type packageEvidence struct {
 }
 
 func checkpointKey(state resumeState, packagePath string, patterns []string) string {
-	return digestJSON(struct {
+	return digestJson(struct {
 		State    resumeState
 		Package  string
 		Patterns []string
 		Flags    []string
 	}{state, packagePath, patterns, []string{"-count=1", "-json", "-timeout", "60m", "ADAMIC_GATE_UNCACHED=1"}})
 }
-func testArgs(packagePath, pattern string) []string {
+func testArguments(packagePath, pattern string) []string {
 	return []string{"test", "-count=1", "-json", "-timeout", "60m", "-run", pattern, packagePath}
 }
 func appendFile(out io.Writer, path string) error {
@@ -291,34 +306,33 @@ func appendFile(out io.Writer, path string) error {
 	if openError != nil {
 		return openError
 	}
-	defer file.Close()
 	_, copyError := io.Copy(out, file)
-	return copyError
+	return errors.Join(copyError, file.Close())
 }
-func atomicJSON(path string, v any) error {
-	f, err := os.CreateTemp(filepath.Dir(path), ".checkpoint-")
-	if err != nil {
-		return err
+
+// atomicJson writes value to path through a temporary file renamed into place, so a reader sees the old file or the
+// whole new one. A temporary that never reaches its rename is removed.
+func atomicJson[Value any](path string, value Value) error {
+	file, createError := os.CreateTemp(filepath.Dir(path), ".checkpoint-")
+	if createError != nil {
+		return createError
 	}
-	temporary := f.Name()
-	defer os.Remove(temporary)
-	err = writeJSON(f, v)
-	if err == nil {
-		err = f.Sync()
+	temporary := file.Name()
+	writeError := writeJson(file, value)
+	if writeError == nil {
+		writeError = file.Sync()
 	}
-	err = errors.Join(err, f.Close())
-	if err != nil {
-		return err
+	if checkpointError := errors.Join(writeError, file.Close()); checkpointError != nil {
+		return errors.Join(checkpointError, os.Remove(temporary))
 	}
 	if renameError := os.Rename(temporary, path); renameError != nil {
-		return renameError
+		return errors.Join(renameError, os.Remove(temporary))
 	}
-	d, err := os.Open(filepath.Dir(path))
-	if err != nil {
-		return err
+	directory, openError := os.Open(filepath.Dir(path))
+	if openError != nil {
+		return openError
 	}
-	defer d.Close()
-	return d.Sync()
+	return errors.Join(directory.Sync(), directory.Close())
 }
 func completePackage(dir string, evidence packageEvidence, plan plan, index int, packagePath string) error {
 	results, lines, _, readLogError := readLog(filepath.Join(dir, "test.jsonl"))
@@ -342,15 +356,15 @@ func completePackage(dir string, evidence packageEvidence, plan plan, index int,
 	for index, call := range evidence.Invocations {
 		if call.Package != packagePath ||
 			!call.Uncached ||
-			!reflect.DeepEqual(call.Args, testArgs(packagePath, selectors[index])) {
+			!reflect.DeepEqual(call.Args, testArguments(packagePath, selectors[index])) {
 			return errors.New("package invocation inputs differ")
 		}
 	}
-	produced := map[string]bool{}
-	problems := validateResults(plan, index, results, produced, map[string]int{})
-	problems = append(problems, validateResults(plan, index, runs, map[string]bool{}, map[string]int{})...)
+	terminalCoverage := newCoverage()
+	problems := terminalCoverage.validateResults(plan, index, results)
+	problems = append(problems, newCoverage().validateResults(plan, index, runs)...)
 	for _, unit := range units {
-		if !produced[unit.key()] {
+		if !terminalCoverage.produced[unit.key()] {
 			problems = append(problems, "planned unit has no terminal event: "+unit.key())
 		}
 	}
@@ -376,8 +390,8 @@ func completePackage(dir string, evidence packageEvidence, plan plan, index int,
 		problems = append(problems, "package run/terminal events differ")
 	}
 	for _, line := range lines {
-		m := cacheHits.FindStringSubmatch(line)
-		if m == nil || m[2] != "0" {
+		match := cacheHits.FindStringSubmatch(line)
+		if match == nil || match[2] != "0" {
 			problems = append(problems, "checkpoint has cache hits or malformed cache line")
 		}
 	}
@@ -401,7 +415,7 @@ func loadPackage(dir, key string, plan plan, index int, packagePath string) (pac
 	} else if statError != nil {
 		return evidence, false, statError
 	}
-	if loadJsonError := loadJSON(path, &evidence); loadJsonError != nil {
+	if loadJsonError := loadJson(path, &evidence); loadJsonError != nil {
 		return evidence, false, loadJsonError
 	}
 	if evidence.Key != key || evidence.Package != packagePath {
@@ -428,7 +442,7 @@ func loadPackage(dir, key string, plan plan, index int, packagePath string) (pac
 // durable evidence. Verify both representations, including their terminal events.
 func validatePackageFiles(dir string, plan plan, summary summary) []string {
 	var state resumeState
-	if loadJsonError := loadJSON(filepath.Join(dir, "run.json"), &state); loadJsonError != nil {
+	if loadJsonError := loadJson(filepath.Join(dir, "run.json"), &state); loadJsonError != nil {
 		return []string{"missing package checkpoint state: " + loadJsonError.Error()}
 	}
 	if state.PlanDigest != plan.Digest || state.Index != summary.Index || state.Context == "" {
@@ -449,9 +463,9 @@ func validatePackageFiles(dir string, plan plan, summary summary) []string {
 	var calls []invocation
 	var problems []string
 	for _, packagePath := range packages {
-		packageDir := filepath.Join(dir, "packages", shortHash(packagePath))
+		packageDirectory := filepath.Join(dir, "packages", shortHash(packagePath))
 		evidence, found, loadPackageError := loadPackage(
-			packageDir,
+			packageDirectory,
 			checkpointKey(state, packagePath, patterns(byPackage[packagePath])),
 			plan,
 			summary.Index,
@@ -470,7 +484,7 @@ func validatePackageFiles(dir string, plan plan, summary summary) []string {
 			continue
 		}
 		calls = append(calls, evidence.Invocations...)
-		if appendFileError := appendFile(hash, filepath.Join(packageDir, "test.jsonl")); appendFileError != nil {
+		if appendFileError := appendFile(hash, filepath.Join(packageDirectory, "test.jsonl")); appendFileError != nil {
 			problems = append(problems, appendFileError.Error())
 		}
 	}
@@ -495,7 +509,7 @@ func cleanupPackageScratch(dir, key, root string) error {
 		return statError
 	}
 	var record scratchRecord
-	if loadJsonError := loadJSON(path, &record); loadJsonError != nil {
+	if loadJsonError := loadJson(path, &record); loadJsonError != nil {
 		return loadJsonError
 	}
 	absolute, absolutePathError := filepath.Abs(record.Path)

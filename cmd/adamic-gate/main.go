@@ -93,26 +93,30 @@ type merged struct {
 
 func main() {
 	if runError := run(os.Args[1:]); runError != nil {
-		fmt.Fprintln(os.Stderr, "adamic-gate:", runError)
+		if _, printError := fmt.Fprintln(os.Stderr, "adamic-gate:", runError); printError != nil {
+			// A stderr that refuses the message leaves the exit status as the only report, and it reports the same
+			// failure, so the gate exits 1 either way.
+			os.Exit(1)
+		}
 		os.Exit(1)
 	}
 }
-func run(args []string) error {
-	if len(args) == 0 {
+func run(commandLineArguments []string) error {
+	if len(commandLineArguments) == 0 {
 		return errors.New("usage: adamic-gate plan|shard|merge|compare|timings")
 	}
-	switch args[0] {
+	switch commandLineArguments[0] {
 	case "plan":
 		flags := flag.NewFlagSet("plan", flag.ContinueOnError)
 		count := flags.Int("count", 8, "number of shards")
-		if parseError := flags.Parse(args[1:]); parseError != nil {
+		if parseError := flags.Parse(commandLineArguments[1:]); parseError != nil {
 			return parseError
 		}
 		plan, makePlanError := makePlan(*count)
 		if makePlanError != nil {
 			return makePlanError
 		}
-		return writeJSON(os.Stdout, plan)
+		return writeJson(os.Stdout, plan)
 	case "shard":
 		flags := flag.NewFlagSet("shard", flag.ContinueOnError)
 		count := flags.Int("count", 8, "number of shards")
@@ -124,26 +128,26 @@ func run(args []string) error {
 			"/workspace/adamic-gate-scratch",
 			"disk-backed scratch root outside the repository",
 		)
-		if parseError := flags.Parse(args[1:]); parseError != nil {
+		if parseError := flags.Parse(commandLineArguments[1:]); parseError != nil {
 			return parseError
 		}
 		return shard(*index, *count, *out, *scratch, *resume)
 	case "merge":
 		flags := flag.NewFlagSet("merge", flag.ContinueOnError)
 		out := flags.String("out", "merged", "merged evidence directory")
-		if parseError := flags.Parse(args[1:]); parseError != nil {
+		if parseError := flags.Parse(commandLineArguments[1:]); parseError != nil {
 			return parseError
 		}
 		return merge(flags.Args(), *out)
 	case "compare":
-		if len(args) != 3 {
+		if len(commandLineArguments) != 3 {
 			return errors.New("compare <merged directory or JSON> <unsharded JSON log>")
 		}
-		return compare(args[1], args[2])
+		return compare(commandLineArguments[1], commandLineArguments[2])
 	case "timings":
 		flags := flag.NewFlagSet("timings", flag.ContinueOnError)
 		out := flags.String("out", timingPath, "timing file")
-		if parseError := flags.Parse(args[1:]); parseError != nil {
+		if parseError := flags.Parse(commandLineArguments[1:]); parseError != nil {
 			return parseError
 		}
 		if flags.NArg() != 1 {
@@ -157,37 +161,37 @@ func run(args []string) error {
 		for _, result := range results {
 			weights[result.key()] = result.Seconds
 		}
-		return saveJSON(*out, weights)
+		return saveJson(*out, weights)
 	}
-	return fmt.Errorf("unknown command %q", args[0])
+	return fmt.Errorf("unknown command %q", commandLineArguments[0])
 }
-func output(name string, args ...string) (string, error) {
-	b, combinedOutputError := exec.Command(name, args...).CombinedOutput()
+func output(name string, arguments ...string) (string, error) {
+	combined, combinedOutputError := exec.Command(name, arguments...).CombinedOutput()
 	if combinedOutputError != nil {
-		return "", fmt.Errorf("%s %v: %w\n%s", name, args, combinedOutputError, b)
+		return "", fmt.Errorf("%s %v: %w\n%s", name, arguments, combinedOutputError, combined)
 	}
-	return strings.TrimSpace(string(b)), nil
+	return strings.TrimSpace(string(combined)), nil
 }
-func writeJSON(writer io.Writer, v any) error {
+func writeJson[Value any](writer io.Writer, value Value) error {
 	encoder := json.NewEncoder(writer)
 	encoder.SetIndent("", "  ")
-	return encoder.Encode(v)
+	return encoder.Encode(value)
 }
-func saveJSON(path string, v any) error {
+func saveJson[Value any](path string, value Value) error {
 	file, createError := os.Create(path)
 	if createError != nil {
 		return createError
 	}
-	writeJsonError := writeJSON(file, v)
+	writeJsonError := writeJson(file, value)
 	closeError := file.Close()
 	return errors.Join(writeJsonError, closeError)
 }
-func loadJSON(path string, v any) error {
+func loadJson[Value any](path string, value *Value) error {
 	content, readError := os.ReadFile(path)
 	if readError != nil {
 		return readError
 	}
-	return json.Unmarshal(content, v)
+	return json.Unmarshal(content, value)
 }
 
 // Read literal fixture rows from the test's AST, then verify each named input exists. A directory
@@ -219,11 +223,11 @@ func fixtureRows(file, variable string) ([]string, error) {
 				if !ok || len(row.Elts) == 0 {
 					continue
 				}
-				value, ok := row.Elts[0].(*ast.BasicLit)
-				if !ok || value.Kind != token.STRING {
+				nameLiteral, ok := row.Elts[0].(*ast.BasicLit)
+				if !ok || nameLiteral.Kind != token.STRING {
 					continue
 				}
-				text, unquoteError := strconv.Unquote(value.Value)
+				text, unquoteError := strconv.Unquote(nameLiteral.Value)
 				if unquoteError != nil {
 					continue
 				}
@@ -251,12 +255,12 @@ func literalChildren(file, parent string, table ...string) ([]string, error) {
 		return nil, parseFileError
 	}
 	var names []string
-	for _, d := range tree.Decls {
-		f, ok := d.(*ast.FuncDecl)
-		if !ok || f.Name.Name != parent {
+	for _, declaration := range tree.Decls {
+		function, ok := declaration.(*ast.FuncDecl)
+		if !ok || function.Name.Name != parent {
 			continue
 		}
-		ast.Inspect(f.Body, func(node ast.Node) bool {
+		ast.Inspect(function.Body, func(node ast.Node) bool {
 			statement, ok := node.(*ast.RangeStmt)
 			if !ok {
 				return true
@@ -264,7 +268,7 @@ func literalChildren(file, parent string, table ...string) ([]string, error) {
 			literal, ok := statement.X.(*ast.CompositeLit)
 			if !ok && len(table) == 1 {
 				if id, yes := statement.X.(*ast.Ident); yes && id.Name == table[0] {
-					ast.Inspect(f.Body, func(node ast.Node) bool {
+					ast.Inspect(function.Body, func(node ast.Node) bool {
 						assignment, yes := node.(*ast.AssignStmt)
 						if !yes {
 							return true
@@ -375,25 +379,29 @@ func sourceIdentity() (string, error) {
 			fmt.Fprint(hash, sha)
 			continue
 		}
-		var b []byte
+		var content []byte
 		if strings.HasPrefix(line, "120000 ") {
 			target, readLinkError := os.Readlink(name)
 			if readLinkError != nil {
 				return "", readLinkError
 			}
-			b = []byte(target)
+			content = []byte(target)
 		} else {
 			var readError error
-			b, readError = os.ReadFile(name)
+			content, readError = os.ReadFile(name)
 			if readError != nil {
 				return "", readError
 			}
 		}
-		fmt.Fprintf(hash, "%d:", len(b))
-		hash.Write(b)
+		fmt.Fprintf(hash, "%d:", len(content))
+		hash.Write(content)
 	}
 	return hex.EncodeToString(hash.Sum(nil)), nil
 }
+
+// listedTest is a name go test -list prints for a test, an example or a fuzz target.
+var listedTest = regexp.MustCompile(`^(Test|Example|Fuzz)\w*$`)
+
 func makePlan(count int) (plan, error) {
 	plan := plan{Version: 1, Count: count}
 	status, outputError := output("git", "status", "--porcelain", "--untracked-files=normal")
@@ -418,7 +426,7 @@ func makePlan(count int) (plan, error) {
 		return plan, sourceIdentityError
 	}
 	var weights map[string]float64
-	if loadJsonError := loadJSON(timingPath, &weights); loadJsonError != nil {
+	if loadJsonError := loadJson(timingPath, &weights); loadJsonError != nil {
 		return plan, loadJsonError
 	}
 	packages, outputError := output("go", "list", "./...")
@@ -430,14 +438,13 @@ func makePlan(count int) (plan, error) {
 		return plan, outputError
 	}
 	tests := map[string][]string{}
-	listed := regexp.MustCompile(`^(Test|Example|Fuzz)\w*$`)
 	for _, line := range strings.Split(listing, "\n") {
 		var event event
 		if decodeError := json.Unmarshal([]byte(line), &event); decodeError != nil {
 			return plan, fmt.Errorf("test listing: %w", decodeError)
 		}
 		name := strings.TrimSpace(event.Output)
-		if listed.MatchString(name) {
+		if listedTest.MatchString(name) {
 			tests[event.Package] = append(tests[event.Package], name)
 		}
 	}
@@ -481,11 +488,11 @@ func makePlan(count int) (plan, error) {
 		}
 	}
 	sort.Slice(known, func(left, right int) bool {
-		a, b := plan.Units[known[left]], plan.Units[known[right]]
-		if a.Seconds == b.Seconds {
-			return a.key() < b.key()
+		leftUnit, rightUnit := plan.Units[known[left]], plan.Units[known[right]]
+		if leftUnit.Seconds == rightUnit.Seconds {
+			return leftUnit.key() < rightUnit.key()
 		}
-		return a.Seconds > b.Seconds
+		return leftUnit.Seconds > rightUnit.Seconds
 	})
 	for _, index := range known {
 		best := 0
@@ -562,27 +569,25 @@ func readRuns(path string) ([]result, error) {
 	if openError != nil {
 		return nil, openError
 	}
-	defer file.Close()
 	scanner := bufio.NewScanner(file)
 	scanner.Buffer(make([]byte, 65536), 64*1024*1024)
 	var runs []result
 	for scanner.Scan() {
 		var event event
 		if decodeError := json.Unmarshal(scanner.Bytes(), &event); decodeError != nil {
-			return nil, decodeError
+			return nil, errors.Join(decodeError, file.Close())
 		}
 		if event.Action == "run" && event.Test != "" {
 			runs = append(runs, result{Package: event.Package, Test: event.Test, Action: "run"})
 		}
 	}
-	return runs, scanner.Err()
+	return runs, errors.Join(scanner.Err(), file.Close())
 }
 func readLog(path string) ([]result, []string, int, error) {
 	file, openError := os.Open(path)
 	if openError != nil {
 		return nil, nil, 0, openError
 	}
-	defer file.Close()
 	scanner := bufio.NewScanner(file)
 	scanner.Buffer(make([]byte, 65536), 64*1024*1024)
 	outputs := map[string]string{}
@@ -592,7 +597,7 @@ func readLog(path string) ([]result, []string, int, error) {
 	for scanner.Scan() {
 		var event event
 		if decodeError := json.Unmarshal(scanner.Bytes(), &event); decodeError != nil {
-			return nil, nil, 0, fmt.Errorf("%s: malformed JSON: %w", path, decodeError)
+			return nil, nil, 0, errors.Join(fmt.Errorf("%s: malformed JSON: %w", path, decodeError), file.Close())
 		}
 		key := event.Package + "::" + event.Test
 		outputs[key] += event.Output
@@ -616,7 +621,7 @@ func readLog(path string) ([]result, []string, int, error) {
 			}
 		}
 	}
-	return results, cache, raw, scanner.Err()
+	return results, cache, raw, errors.Join(scanner.Err(), file.Close())
 }
 func disk(path string) (uint64, error) {
 	var stat syscall.Statfs_t
@@ -629,15 +634,15 @@ func disk(path string) (uint64, error) {
 	return stat.Bavail * uint64(stat.Bsize), nil
 }
 func tmpfs(path string) bool {
-	var statfs_t syscall.Statfs_t
-	return syscall.Statfs(path, &statfs_t) == nil && uint64(statfs_t.Type) == 0x01021994
+	var filesystem syscall.Statfs_t
+	return syscall.Statfs(path, &filesystem) == nil && uint64(filesystem.Type) == 0x01021994
 }
 func free(path string) uint64 {
-	var statfs_t syscall.Statfs_t
-	if syscall.Statfs(path, &statfs_t) != nil {
+	var filesystem syscall.Statfs_t
+	if syscall.Statfs(path, &filesystem) != nil {
 		return 0
 	}
-	return statfs_t.Bavail * uint64(statfs_t.Bsize)
+	return filesystem.Bavail * uint64(filesystem.Bsize)
 }
 func loadAverage() string {
 	content, readError := os.ReadFile("/proc/loadavg")
@@ -647,19 +652,23 @@ func loadAverage() string {
 	return strings.TrimSpace(string(content))
 }
 func buildFlags(commit, before, after string) string {
-	get := func(n string, a ...string) string {
-		text, outputError := output(n, a...)
+	get := func(name string, arguments ...string) string {
+		text, outputError := output(name, arguments...)
 		if outputError != nil {
 			return "unavailable"
 		}
 		return strings.Split(text, "\n")[0]
 	}
-	quota, _ := os.ReadFile("/sys/fs/cgroup/cpu.max")
+	// A machine outside a cgroup v2 CPU limit has no cpu.max, and its line records the limit as empty.
+	cpuMaximum := ""
+	if quota, readError := os.ReadFile("/sys/fs/cgroup/cpu.max"); readError == nil {
+		cpuMaximum = strings.TrimSpace(string(quota))
+	}
 	return fmt.Sprintf(
 		"commit=%s nproc=%s cpu.max=%q go=%q clang=%q node=%q load_before=%q load_after=%q uncached=1 GOFLAGS=%q CGO_ENABLED=%q GOMAXPROCS=%q width_deps=%q",
 		commit,
 		get("nproc"),
-		strings.TrimSpace(string(quota)),
+		cpuMaximum,
 		get("go", "version"),
 		get("clang", "--version"),
 		get("node", "--version"),
@@ -671,7 +680,7 @@ func buildFlags(commit, before, after string) string {
 		os.Getenv("ADAMIC_MARKDOWNWIDTH_DEPS"),
 	)
 }
-func shard(index, count int, out, scratch string, resume bool) error {
+func shard(index, count int, out, scratch string, resume bool) (shardError error) {
 	started := time.Now()
 	beforeLoad := loadAverage()
 	if out == "" || index < 0 || index >= count {
@@ -723,7 +732,7 @@ func shard(index, count int, out, scratch string, resume bool) error {
 			return errors.New("output directory already exists; use -resume for identical inputs")
 		}
 		var saved resumeState
-		if loadJsonError := loadJSON(filepath.Join(out, "run.json"), &saved); loadJsonError != nil {
+		if loadJsonError := loadJson(filepath.Join(out, "run.json"), &saved); loadJsonError != nil {
 			return loadJsonError
 		}
 		if saved != state {
@@ -739,11 +748,14 @@ func shard(index, count int, out, scratch string, resume bool) error {
 	if openError != nil {
 		return openError
 	}
-	defer lock.Close()
+	// Closing the lock releases it when the shard returns, and a close that fails joins whatever the shard returns.
+	defer func() {
+		shardError = errors.Join(shardError, lock.Close())
+	}()
 	if flockError := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); flockError != nil {
 		return errors.New("another runner owns this output directory")
 	}
-	if atomicJsonError := atomicJSON(filepath.Join(out, "run.json"), state); atomicJsonError != nil {
+	if atomicJsonError := atomicJson(filepath.Join(out, "run.json"), state); atomicJsonError != nil {
 		return atomicJsonError
 	}
 	summary := summary{Version: 1, Plan: plan, Index: index, Checks: map[string]string{}, DiskBefore: beforeDisk}
@@ -753,16 +765,15 @@ func shard(index, count int, out, scratch string, resume bool) error {
 	}
 	stderr, createError := os.Create(filepath.Join(out, "test.stderr"))
 	if createError != nil {
-		raw.Close()
-		return createError
+		return errors.Join(createError, raw.Close())
 	}
 	var commandStderr io.Writer = stderr
-	runCommand := func(name string, args []string, temporary string, writer io.Writer) int {
-		command := exec.Command(name, args...)
+	runCommand := func(name string, arguments []string, temporary string, writer io.Writer) int {
+		command := exec.Command(name, arguments...)
 		command.Env = append(os.Environ(), "ADAMIC_GATE_UNCACHED=1", "TMPDIR="+temporary)
 		command.Stdout = writer
 		command.Stderr = commandStderr
-		t := time.Now()
+		commandStarted := time.Now()
 		runError := command.Run()
 		code := 0
 		if runError != nil {
@@ -770,9 +781,18 @@ func shard(index, count int, out, scratch string, resume bool) error {
 			if exit, ok := runError.(*exec.ExitError); ok {
 				code = exit.ExitCode()
 			}
-			fmt.Fprintf(commandStderr, "%s %v: %v\n", name, args, runError)
+			// A failure the stderr log could not take is still evidence lost, so the shard records it and ends red.
+			if _, printError := fmt.Fprintf(
+				commandStderr,
+				"%s %v: %v\n",
+				name,
+				arguments,
+				runError,
+			); printError != nil {
+				summary.Errors = append(summary.Errors, printError.Error())
+			}
 		}
-		if name == "go" && len(args) > 0 && args[0] == "test" {
+		if name == "go" && len(arguments) > 0 && arguments[0] == "test" {
 			uncached := false
 			for _, value := range command.Env {
 				if strings.HasPrefix(value, "ADAMIC_GATE_UNCACHED=") {
@@ -781,7 +801,13 @@ func shard(index, count int, out, scratch string, resume bool) error {
 			}
 			summary.Invocations = append(
 				summary.Invocations,
-				invocation{args[len(args)-1], args, uncached, code, time.Since(t).Seconds()},
+				invocation{
+					arguments[len(arguments)-1],
+					arguments,
+					uncached,
+					code,
+					time.Since(commandStarted).Seconds(),
+				},
 			)
 		}
 		return code
@@ -791,16 +817,21 @@ func shard(index, count int, out, scratch string, resume bool) error {
 		if temporaryDirectoryError != nil {
 			return temporaryDirectoryError
 		}
-		os.Chmod(temp, 0o755)
+		if changeModeError := os.Chmod(temp, 0o755); changeModeError != nil {
+			return changeModeError
+		}
 		formatPath := filepath.Join(out, "gofmt.log")
 		file, createError := os.Create(formatPath)
 		if createError != nil {
 			return createError
 		}
 		code := runCommand("gofmt", []string{"-l", "cmd", "internal"}, temp, file)
-		file.Close()
-		content, _ := os.ReadFile(formatPath)
-		if code != 0 || len(content) > 0 {
+		if closeError := file.Close(); closeError != nil {
+			summary.Errors = append(summary.Errors, closeError.Error())
+		}
+		// gofmt names each file it would change, so a log that cannot be read proves nothing clean.
+		content, readError := os.ReadFile(formatPath)
+		if code != 0 || readError != nil || len(content) > 0 {
 			summary.Checks["gofmt"] = "fail"
 		} else {
 			summary.Checks["gofmt"] = "pass"
@@ -814,7 +845,9 @@ func shard(index, count int, out, scratch string, resume bool) error {
 		} else {
 			summary.Checks["vet"] = "pass"
 		}
-		vet.Close()
+		if closeError := vet.Close(); closeError != nil {
+			summary.Errors = append(summary.Errors, closeError.Error())
+		}
 		if removeError := os.RemoveAll(temp); removeError != nil {
 			summary.Errors = append(summary.Errors, removeError.Error())
 		}
@@ -830,65 +863,71 @@ func shard(index, count int, out, scratch string, resume bool) error {
 		pkgs = append(pkgs, packagePath)
 	}
 	sort.Strings(pkgs)
-	fmt.Printf(
+	if _, printError := fmt.Printf(
 		"shard %d disk before=%d bytes scratch=%s /tmp_free=%d bytes /tmp_tmpfs=%t\n",
 		index,
 		beforeDisk,
 		root,
 		free("/tmp"),
 		tmpfs("/tmp"),
-	)
+	); printError != nil {
+		return fmt.Errorf("shard %d progress: %w", index, printError)
+	}
 	for _, packagePath := range pkgs {
-		packageDir := filepath.Join(out, "packages", shortHash(packagePath))
+		packageDirectory := filepath.Join(out, "packages", shortHash(packagePath))
 		key := checkpointKey(state, packagePath, patterns(byPackage[packagePath]))
 		if cleanupPackageScratchError := cleanupPackageScratch(
-			packageDir,
+			packageDirectory,
 			key,
 			root,
 		); cleanupPackageScratchError != nil {
 			return cleanupPackageScratchError
 		}
 		if resume {
-			saved, found, loadPackageError := loadPackage(packageDir, key, plan, index, packagePath)
+			saved, found, loadPackageError := loadPackage(packageDirectory, key, plan, index, packagePath)
 			if loadPackageError != nil {
 				return loadPackageError
 			}
 			if found {
-				if appendFileError := appendFile(raw, filepath.Join(packageDir, "test.jsonl")); appendFileError != nil {
+				if appendFileError := appendFile(
+					raw,
+					filepath.Join(packageDirectory, "test.jsonl"),
+				); appendFileError != nil {
 					return appendFileError
 				}
 				if appendFileError := appendFile(
 					stderr,
-					filepath.Join(packageDir, "test.stderr"),
+					filepath.Join(packageDirectory, "test.stderr"),
 				); appendFileError != nil {
 					return appendFileError
 				}
 				summary.Invocations = append(summary.Invocations, saved.Invocations...)
-				fmt.Printf("resumed %s from complete log\n", packagePath)
+				if _, printError := fmt.Printf("resumed %s from complete log\n", packagePath); printError != nil {
+					return fmt.Errorf("shard %d progress: %w", index, printError)
+				}
 				continue
 			}
 		}
-		if createDirectoryError := os.MkdirAll(packageDir, 0o755); createDirectoryError != nil {
+		if createDirectoryError := os.MkdirAll(packageDirectory, 0o755); createDirectoryError != nil {
 			return createDirectoryError
 		}
-		packageLog, err := os.Create(filepath.Join(packageDir, "test.jsonl.partial"))
-		if err != nil {
-			return err
+		packageLog, logCreateError := os.Create(filepath.Join(packageDirectory, "test.jsonl.partial"))
+		if logCreateError != nil {
+			return logCreateError
 		}
-		packageStderr, err := os.Create(filepath.Join(packageDir, "test.stderr.partial"))
-		if err != nil {
-			packageLog.Close()
-			return err
+		packageStderr, stderrCreateError := os.Create(filepath.Join(packageDirectory, "test.stderr.partial"))
+		if stderrCreateError != nil {
+			return errors.Join(stderrCreateError, packageLog.Close())
 		}
-		temporary, err := os.MkdirTemp(root, "package-")
-		if err != nil {
-			return err
+		temporary, temporaryDirectoryError := os.MkdirTemp(root, "package-")
+		if temporaryDirectoryError != nil {
+			return temporaryDirectoryError
 		}
 		if changeModeError := os.Chmod(temporary, 0o755); changeModeError != nil {
 			return changeModeError
 		}
-		if atomicJsonError := atomicJSON(
-			filepath.Join(packageDir, "scratch.json"),
+		if atomicJsonError := atomicJson(
+			filepath.Join(packageDirectory, "scratch.json"),
 			scratchRecord{Key: key, Path: temporary},
 		); atomicJsonError != nil {
 			return atomicJsonError
@@ -896,28 +935,32 @@ func shard(index, count int, out, scratch string, resume bool) error {
 		first := len(summary.Invocations)
 		commandStderr = io.MultiWriter(stderr, packageStderr)
 		for _, pattern := range patterns(byPackage[packagePath]) {
-			runCommand("go", testArgs(packagePath, pattern), temporary, io.MultiWriter(raw, packageLog))
+			runCommand("go", testArguments(packagePath, pattern), temporary, io.MultiWriter(raw, packageLog))
 		}
 		commandStderr = stderr
-		err = errors.Join(packageLog.Sync(), packageStderr.Sync(), packageLog.Close(), packageStderr.Close())
-		if err != nil {
-			return err
+		if flushError := errors.Join(
+			packageLog.Sync(),
+			packageStderr.Sync(),
+			packageLog.Close(),
+			packageStderr.Close(),
+		); flushError != nil {
+			return flushError
 		}
 		if renameError := os.Rename(
-			filepath.Join(packageDir, "test.jsonl.partial"),
-			filepath.Join(packageDir, "test.jsonl"),
+			filepath.Join(packageDirectory, "test.jsonl.partial"),
+			filepath.Join(packageDirectory, "test.jsonl"),
 		); renameError != nil {
 			return renameError
 		}
 		if renameError := os.Rename(
-			filepath.Join(packageDir, "test.stderr.partial"),
-			filepath.Join(packageDir, "test.stderr"),
+			filepath.Join(packageDirectory, "test.stderr.partial"),
+			filepath.Join(packageDirectory, "test.stderr"),
 		); renameError != nil {
 			return renameError
 		}
 		checkpoint := packageEvidence{Key: key, Package: packagePath, Invocations: summary.Invocations[first:]}
 		if completePackageError := completePackage(
-			packageDir,
+			packageDirectory,
 			checkpoint,
 			plan,
 			index,
@@ -926,32 +969,39 @@ func shard(index, count int, out, scratch string, resume bool) error {
 			summary.Errors = append(summary.Errors, completePackageError.Error())
 		} else {
 			var fileDigestError error
-			checkpoint.LogDigest, fileDigestError = fileDigest(filepath.Join(packageDir, "test.jsonl"))
+			checkpoint.LogDigest, fileDigestError = fileDigest(filepath.Join(packageDirectory, "test.jsonl"))
 			if fileDigestError != nil {
 				return fileDigestError
 			}
-			checkpoint.StderrDigest, fileDigestError = fileDigest(filepath.Join(packageDir, "test.stderr"))
+			checkpoint.StderrDigest, fileDigestError = fileDigest(filepath.Join(packageDirectory, "test.stderr"))
 			if fileDigestError != nil {
 				return fileDigestError
 			}
-			if atomicJsonError := atomicJSON(
-				filepath.Join(packageDir, "complete.json"),
+			if atomicJsonError := atomicJson(
+				filepath.Join(packageDirectory, "complete.json"),
 				checkpoint,
 			); atomicJsonError != nil {
 				return atomicJsonError
 			}
 		}
 		if cleanupPackageScratchError := cleanupPackageScratch(
-			packageDir,
+			packageDirectory,
 			key,
 			root,
 		); cleanupPackageScratchError != nil {
 			summary.Errors = append(summary.Errors, cleanupPackageScratchError.Error())
 		}
-		fmt.Printf("finished %s free=%d bytes\n", packagePath, free(root))
+		if _, printError := fmt.Printf("finished %s free=%d bytes\n", packagePath, free(root)); printError != nil {
+			return fmt.Errorf("shard %d progress: %w", index, printError)
+		}
 	}
-	raw.Close()
-	stderr.Close()
+	// The aggregate log and stderr are evidence merge reads, so one that does not close fails the shard.
+	if closeError := raw.Close(); closeError != nil {
+		summary.Errors = append(summary.Errors, closeError.Error())
+	}
+	if closeError := stderr.Close(); closeError != nil {
+		summary.Errors = append(summary.Errors, closeError.Error())
+	}
 	afterSource, identityError := sourceIdentity()
 	afterCommit, commitError := output("git", "rev-parse", "HEAD")
 	status, statusError := output("git", "status", "--porcelain", "--untracked-files=normal")
@@ -973,7 +1023,7 @@ func shard(index, count int, out, scratch string, resume bool) error {
 	summary.DiskAfter = free(root)
 	summary.BuildFlags = buildFlags(plan.Commit, beforeLoad, loadAverage())
 	summary.Pass, summary.Fail, summary.Skip = totals(canonical(summary.Results))
-	if saveJsonError := saveJSON(filepath.Join(out, "summary.json"), summary); saveJsonError != nil {
+	if saveJsonError := saveJson(filepath.Join(out, "summary.json"), summary); saveJsonError != nil {
 		return saveJsonError
 	}
 	cache, createError := os.Create(filepath.Join(out, "gate-cache.log"))
@@ -981,10 +1031,14 @@ func shard(index, count int, out, scratch string, resume bool) error {
 		return createError
 	}
 	for _, line := range summary.CacheLines {
-		fmt.Fprintln(cache, line)
+		if _, writeError := fmt.Fprintln(cache, line); writeError != nil {
+			return errors.Join(writeError, cache.Close())
+		}
 	}
-	cache.Close()
-	fmt.Printf(
+	if closeError := cache.Close(); closeError != nil {
+		return closeError
+	}
+	if _, printError := fmt.Printf(
 		"shard %d pass=%d fail=%d skip=%d wall=%.3fs disk after=%d bytes\n%s\n",
 		index,
 		summary.Pass,
@@ -993,7 +1047,9 @@ func shard(index, count int, out, scratch string, resume bool) error {
 		summary.WallSeconds,
 		summary.DiskAfter,
 		summary.BuildFlags,
-	)
+	); printError != nil {
+		return fmt.Errorf("shard %d progress: %w", index, printError)
+	}
 	for _, call := range summary.Invocations {
 		if call.Exit != 0 {
 			return errors.New("shard test command failed; evidence retained")
@@ -1046,9 +1102,10 @@ func totals(results []result) (pass, fail, skip int) {
 	return
 }
 func samePlan(left, right plan) bool {
-	x, _ := json.Marshal(left)
-	y, _ := json.Marshal(right)
-	return string(x) == string(y)
+	leftEncoding, leftError := json.Marshal(left)
+	rightEncoding, rightError := json.Marshal(right)
+	// A plan that does not encode cannot be shown to match, so merge reports it as differing.
+	return leftError == nil && rightError == nil && string(leftEncoding) == string(rightEncoding)
 }
 
 // An enumerated child's ancestors necessarily execute in Go. Only these declared ancestors can
@@ -1063,13 +1120,18 @@ func ancestor(unit unit, result result) bool {
 
 var cacheHits = regexp.MustCompile(`gate cache: (native|node|probe) hits=(\d+) misses=(\d+)`)
 
-func validateResults(
-	expected plan,
-	index int,
-	results []result,
-	produced map[string]bool,
-	seenTest map[string]int,
-) []string {
+// coverage is what validateResults has seen across the results it is shown, call after call: each planned unit a
+// terminal event produced, and the shard each owned test ran in, so a second run of a test in any shard is an overlap.
+type coverage struct {
+	produced map[string]bool
+	seenTest map[string]int
+}
+
+func newCoverage() *coverage {
+	return &coverage{produced: map[string]bool{}, seenTest: map[string]int{}}
+}
+
+func (coverage *coverage) validateResults(expected plan, index int, results []result) []string {
 	var problems []string
 	for _, result := range results {
 		if result.Test == "" {
@@ -1078,7 +1140,7 @@ func validateResults(
 			}
 			for _, unit := range expected.Units {
 				if unit.Test == "" && unit.Package == result.Package && unit.Shard == index {
-					produced[unit.key()] = true
+					coverage.produced[unit.key()] = true
 				}
 			}
 			continue
@@ -1101,15 +1163,15 @@ func validateResults(
 					fmt.Sprintf("test %s ran in shard %d, owner %d", result.key(), index, unit.Shard),
 				)
 			}
-			if previous, ok := seenTest[result.key()]; ok {
+			if previous, ok := coverage.seenTest[result.key()]; ok {
 				problems = append(
 					problems,
 					fmt.Sprintf("test %s ran twice in shards %d and %d", result.key(), previous, index),
 				)
 			}
-			seenTest[result.key()] = index
+			coverage.seenTest[result.key()] = index
 			if result.Test == unit.Test {
-				produced[unit.key()] = true
+				coverage.produced[unit.key()] = true
 			}
 		} else if !isAncestor {
 			problems = append(problems, "unplanned test: "+result.key())
@@ -1125,7 +1187,7 @@ func merge(dirs []string, out string) error {
 	var summaries []summary
 	for _, dir := range dirs {
 		var summary summary
-		if loadJsonError := loadJSON(filepath.Join(dir, "summary.json"), &summary); loadJsonError != nil {
+		if loadJsonError := loadJson(filepath.Join(dir, "summary.json"), &summary); loadJsonError != nil {
 			return loadJsonError
 		}
 		summaries = append(summaries, summary)
@@ -1136,9 +1198,8 @@ func merge(dirs []string, out string) error {
 	}
 	merged := merged{Version: 1, Plan: expected}
 	seenShard := map[int]bool{}
-	seenTest := map[string]int{}
-	seenRuns := map[string]int{}
-	produced := map[string]bool{}
+	terminalCoverage := newCoverage()
+	runCoverage := newCoverage()
 	var all []result
 	for index, summary := range summaries {
 		if summary.Version != 1 || !samePlan(expected, summary.Plan) {
@@ -1223,15 +1284,12 @@ func merge(dirs []string, out string) error {
 				)
 			}
 		}
-		merged.Errors = append(merged.Errors, validateResults(expected, summary.Index, results, produced, seenTest)...)
+		merged.Errors = append(merged.Errors, terminalCoverage.validateResults(expected, summary.Index, results)...)
 		runs, readRunsError := readRuns(filepath.Join(dirs[index], "test.jsonl"))
 		if readRunsError != nil {
 			return readRunsError
 		}
-		merged.Errors = append(
-			merged.Errors,
-			validateResults(expected, summary.Index, runs, map[string]bool{}, seenRuns)...,
-		)
+		merged.Errors = append(merged.Errors, runCoverage.validateResults(expected, summary.Index, runs)...)
 		ran := map[string]bool{}
 		for _, run := range runs {
 			ran[run.key()] = true
@@ -1263,7 +1321,7 @@ func merge(dirs []string, out string) error {
 		}
 	}
 	for _, unit := range expected.Units {
-		if !produced[unit.key()] {
+		if !terminalCoverage.produced[unit.key()] {
 			merged.Errors = append(merged.Errors, "planned unit produced no terminal test event: "+unit.key())
 		}
 	}
@@ -1277,7 +1335,7 @@ func merge(dirs []string, out string) error {
 	if createDirectoryError := os.MkdirAll(out, 0o755); createDirectoryError != nil {
 		return createDirectoryError
 	}
-	if saveJsonError := saveJSON(filepath.Join(out, "merged.json"), merged); saveJsonError != nil {
+	if saveJsonError := saveJson(filepath.Join(out, "merged.json"), merged); saveJsonError != nil {
 		return saveJsonError
 	}
 	file, createError := os.Create(filepath.Join(out, "test.jsonl"))
@@ -1287,22 +1345,22 @@ func merge(dirs []string, out string) error {
 	for _, dir := range dirs {
 		input, openError := os.Open(filepath.Join(dir, "test.jsonl"))
 		if openError != nil {
-			file.Close()
-			return openError
+			return errors.Join(openError, file.Close())
 		}
 		_, copyError := io.Copy(file, input)
-		input.Close()
-		if copyError != nil {
-			file.Close()
-			return copyError
+		inputCloseError := input.Close()
+		if copyError != nil || inputCloseError != nil {
+			return errors.Join(copyError, inputCloseError, file.Close())
 		}
 	}
-	file.Close()
+	if closeError := file.Close(); closeError != nil {
+		return closeError
+	}
 	verdict := "RED"
 	if merged.Green {
 		verdict = "GREEN"
 	}
-	fmt.Printf(
+	if _, printError := fmt.Printf(
 		"%s pass=%d fail=%d skip=%d test_events=%d raw_terminal_events=%d\n",
 		verdict,
 		merged.Pass,
@@ -1310,9 +1368,13 @@ func merge(dirs []string, out string) error {
 		merged.Skip,
 		merged.TestEvents,
 		merged.RawTerminalEvents,
-	)
+	); printError != nil {
+		return fmt.Errorf("merge verdict: %w", printError)
+	}
 	for _, problem := range merged.Errors {
-		fmt.Fprintln(os.Stderr, problem)
+		if _, printError := fmt.Fprintln(os.Stderr, problem); printError != nil {
+			return fmt.Errorf("merge problems: %w", printError)
+		}
 	}
 	if !merged.Green {
 		return errors.New("merged gate is not green")
@@ -1347,11 +1409,12 @@ func sortedKeys(counts map[string]int) []string {
 }
 
 func compare(path, log string) error {
+	mergedPath := path
 	if info, statError := os.Stat(path); statError == nil && info.IsDir() {
-		path = filepath.Join(path, "merged.json")
+		mergedPath = filepath.Join(path, "merged.json")
 	}
 	var merged merged
-	if loadJsonError := loadJSON(path, &merged); loadJsonError != nil {
+	if loadJsonError := loadJson(mergedPath, &merged); loadJsonError != nil {
 		return loadJsonError
 	}
 	whole, _, raw, readLogError := readLog(log)
@@ -1364,50 +1427,56 @@ func compare(path, log string) error {
 			return fmt.Errorf("unsharded package failed: %s", result.Package)
 		}
 	}
-	a, b := map[string]string{}, map[string]string{}
+	mergedActions, wholeActions := map[string]string{}, map[string]string{}
 	for _, result := range merged.Results {
 		if result.Test != "" {
-			a[result.key()] = result.Action
+			mergedActions[result.key()] = result.Action
 		}
 	}
 	for _, result := range whole {
 		if result.Test != "" {
-			b[result.key()] = result.Action
+			wholeActions[result.key()] = result.Action
 		}
 	}
 	keys := map[string]bool{}
-	for key := range a {
+	for key := range mergedActions {
 		keys[key] = true
 	}
-	for key := range b {
+	for key := range wholeActions {
 		keys[key] = true
 	}
 	var diff []string
 	for key := range keys {
-		if a[key] != b[key] {
-			diff = append(diff, fmt.Sprintf("%s merged=%q whole=%q", key, a[key], b[key]))
+		if mergedActions[key] != wholeActions[key] {
+			diff = append(diff, fmt.Sprintf("%s merged=%q whole=%q", key, mergedActions[key], wholeActions[key]))
 		}
 	}
 	sort.Strings(diff)
 	pass, fail, skip := totals(whole)
-	fmt.Printf(
+	if _, printError := fmt.Printf(
 		"merged pass=%d fail=%d skip=%d events=%d\nwhole pass=%d fail=%d skip=%d events=%d raw_terminal_events=%d\n",
 		merged.Pass,
 		merged.Fail,
 		merged.Skip,
-		len(a),
+		len(mergedActions),
 		pass,
 		fail,
 		skip,
-		len(b),
+		len(wholeActions),
 		raw,
-	)
-	for _, line := range diff {
-		fmt.Println(line)
+	); printError != nil {
+		return fmt.Errorf("compare totals: %w", printError)
 	}
-	if !merged.Green || len(diff) > 0 || len(a) != len(b) || raw != len(b) {
+	for _, line := range diff {
+		if _, printError := fmt.Println(line); printError != nil {
+			return fmt.Errorf("compare difference: %w", printError)
+		}
+	}
+	if !merged.Green || len(diff) > 0 || len(mergedActions) != len(wholeActions) || raw != len(wholeActions) {
 		return errors.New("compare failed")
 	}
-	fmt.Println("diff: empty")
+	if _, printError := fmt.Println("diff: empty"); printError != nil {
+		return fmt.Errorf("compare difference: %w", printError)
+	}
 	return nil
 }

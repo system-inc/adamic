@@ -13,7 +13,7 @@ import (
 )
 
 // Ask Go itself which tests ran. A regex-only check would miss Go's slash splitting rules. The probe
-// (testdata/selectorprobe, a module of its own, built with GOWORK off) is a test binary built ahead, and
+// (testdata/selectorprobe, a module of its own, built with `GOWORK` off) is a test binary built ahead, and
 // test2json is too, so the unit runs Go's own test selection without running go.
 func TestAnchoredSelectors(test *testing.T) {
 	test.Parallel()
@@ -46,9 +46,12 @@ func TestAnchoredSelectors(test *testing.T) {
 		command.Stdout = file
 		command.Stderr = file
 		runError := command.Run()
-		file.Close()
+		closeError := file.Close()
 		if runError != nil {
 			test.Fatal(runError)
+		}
+		if closeError != nil {
+			test.Fatal(closeError)
 		}
 		events, _, _, readLogError := readLog(log)
 		if readLogError != nil {
@@ -99,8 +102,7 @@ func TestCoverageRejectsOverlapAndUnplannedTests(test *testing.T) {
 		{Package: "p", Test: "TestParent/two", Shard: 1},
 		{Package: "p", Test: "TestWhole", Shard: 0},
 	}}
-	produced := map[string]bool{}
-	seen := map[string]int{}
+	shards := newCoverage()
 	first := []result{
 		{Package: "p", Test: "TestParent", Action: "pass"},
 		{Package: "p", Test: "TestParent/one", Action: "pass"},
@@ -111,34 +113,28 @@ func TestCoverageRejectsOverlapAndUnplannedTests(test *testing.T) {
 		{Package: "p", Test: "TestParent", Action: "pass"},
 		{Package: "p", Test: "TestParent/two", Action: "pass"},
 	}
-	if problems := validateResults(plan, 0, first, produced, seen); len(problems) > 0 {
+	if problems := shards.validateResults(plan, 0, first); len(problems) > 0 {
 		test.Fatal(problems)
 	}
-	if problems := validateResults(plan, 1, second, produced, seen); len(problems) > 0 {
+	if problems := shards.validateResults(plan, 1, second); len(problems) > 0 {
 		test.Fatal(problems)
 	}
 	for _, unit := range plan.Units {
-		if !produced[unit.key()] {
+		if !shards.produced[unit.key()] {
 			test.Fatalf("missing evidence for %s", unit.key())
 		}
 	}
-	overlap := validateResults(plan, 0, []result{first[1]}, produced, seen)
+	overlap := shards.validateResults(plan, 0, []result{first[1]})
 	if len(overlap) != 1 || !strings.Contains(strings.Join(overlap, "\n"), "ran twice") {
 		test.Fatalf("overlap accepted: %v", overlap)
 	}
-	unknown := validateResults(
-		plan,
-		0,
-		[]result{{Package: "p", Test: "TestUnexpected", Action: "pass"}},
-		produced,
-		seen,
-	)
+	unknown := shards.validateResults(plan, 0, []result{{Package: "p", Test: "TestUnexpected", Action: "pass"}})
 	if len(unknown) != 1 || !strings.Contains(unknown[0], "unplanned") {
 		test.Fatal(unknown)
 	}
-	missing := map[string]bool{}
-	validateResults(plan, 0, []result{first[0]}, missing, map[string]int{})
-	if missing[plan.Units[0].key()] {
+	missing := newCoverage()
+	missing.validateResults(plan, 0, []result{first[0]})
+	if missing.produced[plan.Units[0].key()] {
 		test.Fatal("an ancestor satisfied missing child coverage")
 	}
 }
