@@ -54,7 +54,7 @@ the Adamic prelude, before an entry can reach lowering.
 
 Same input as the [survey](tsc-strictness.md):
 `050880ce59e30b356b686bd3144efe24f875ebc8`, all 77 roots under `src/compiler`.
-[Complete final meter report](tsc-strictness/meter-adapted.json).
+The complete final meter report was removed Dec 3, in git history at docs/tsc-strictness/meter-adapted.json.
 
 | Measure                   | Import adaptation only | Both adaptations |
 | ------------------------- | ---------------------: | ---------------: |

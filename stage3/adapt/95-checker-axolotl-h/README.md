@@ -1,5 +1,7 @@
 # 95h: truthful host slots and six owned maybeBind folds
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/95-checker-axolotl-h/fold-evidence/six-sites/.
+
 Task kpp0f8s. All six-site checks pass; the final ledger is
 [fold-evidence/six-sites/checks.json](fold-evidence/six-sites/checks.json).
 The completed two-site evidence remains historical, at commit

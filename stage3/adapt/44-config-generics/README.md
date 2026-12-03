@@ -1,5 +1,7 @@
 # Config conversion carries caller types
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/44-config-generics/evidence/.
+
 Family 12 (#kbcj5nr) widens the protected `isCompilerOptionsValue` input from `any` to `unknown`. Its existing nullish, array and `typeof` tests keep their exact bytes. The planner accepts the two reviewed predicate snapshots.
 
 TypeScript 6.0.3, source pin `050880ce59e30b356b686bd3144efe24f875ebc8`.

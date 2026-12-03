@@ -1,5 +1,7 @@
 # First increment: validation and measurements
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage1/cohere/tsprinter/results/.
+
 Branch `codex/stage1-ts-printer`, from `origin/codex/typescript-scanner` at
 `ed2477e538f54e772c62593de9bab4ddeca0d4ab`. Only `stage1/cohere/tsprinter/` changes.
 This increment is the complete shared doc layout engine and a partial expression printer. It does

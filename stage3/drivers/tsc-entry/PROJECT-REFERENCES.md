@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/drivers/tsc-entry/evidence/mode-c09c22b8/, stage3/drivers/tsc-entry/evidence/project-references/.
+
 Built a minimal composite dependency and referring app with Node's tsc --build; the emitted app prints 7.
 Publication base cc503d56; experimental compiler composition remains pinned to the prior c09c22b8 evidence.
 Source-root loading clears TS6305; entry options alone stop at debug.ts:200:19 TS2339; including declared Node types reaches sys.ts:1502:51 lowering.

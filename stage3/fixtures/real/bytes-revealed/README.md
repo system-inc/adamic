@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/fixtures/real/bytes-revealed/logs/.
+
 Built: ten more real tsc extracts, selected in descending attributed-byte order.
 Pins: ranking 6c4fc1af; exact negative compiler ed6e2975; accepted f9b004ad files preserved.
 Checks: ten Node goldens and ten exact diagnostics pass; seven NotYet and three Refused.

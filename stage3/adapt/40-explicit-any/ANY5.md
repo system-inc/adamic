@@ -1,5 +1,7 @@
 # Five any members: stopped at the public config type
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/40-explicit-any/evidence/any5/.
+
 Follow-up: `timerToBuildInvalidatedProject` is now done as `unknown`; see [TIMER-SLOT.md](TIMER-SLOT.md). The stopped-probe findings below remain historical.
 
 Main: `de5c28cc11d8a12a76cefb13e2bb1c78a2bb4585`. Upstream TypeScript:

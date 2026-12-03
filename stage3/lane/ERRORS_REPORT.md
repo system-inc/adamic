@@ -12,9 +12,9 @@ Every cause count is appended to that line, including the sanctioned API failure
 
 | Run | Observed result | Cause | Evidence |
 |---|---|---|---|
-| Huge declaration, targeted 1 ms Mocha timeout | 0 passing, 1 failing; hook elapsed 1351.139 ms | timeout=1 | [report](evidence/errors/timeout/lane-report.json) |
-| Protected1 type/symbol baseline with a scratch input addition | 0 passing, 1 failing; two changed files | baseline-content=1 | [report](evidence/errors/baseline/lane-report.json) |
-| Fresh full adapted main tree | 106366 passing, 1 failing, 0 pending; lane PASS | baseline-content=1 | [report](evidence/errors/normal/lane-report.json) |
+| Huge declaration, targeted 1 ms Mocha timeout | 0 passing, 1 failing; hook elapsed 1351.139 ms | timeout=1 | removed Dec 3, in git history at stage3/lane/evidence/errors/timeout/lane-report.json |
+| Protected1 type/symbol baseline with a scratch input addition | 0 passing, 1 failing; two changed files | baseline-content=1 | removed Dec 3, in git history at stage3/lane/evidence/errors/baseline/lane-report.json |
+| Fresh full adapted main tree | 106366 passing, 1 failing, 0 pending; lane PASS | baseline-content=1 | removed Dec 3, in git history at stage3/lane/evidence/errors/normal/lane-report.json |
 | Lane tests | 40/40, no skips | all five classes covered | [log](evidence/errors/lane-tests.log.gz) |
 | Dropped-message mutant on real timeout evidence | message assertion rejects it; status and causes unchanged | text-only catch | [proof](evidence/errors/proof.log.gz) |
 

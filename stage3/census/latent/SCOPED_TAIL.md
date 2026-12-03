@@ -1,5 +1,7 @@
 # Opt-in disposable scoped tail
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/census/latent/evidence/scoped-tail/.
+
 Parent: `8685b6f42c854030fe71656b7b4ce87d349ed5da`, the approved ledger on
 `e3dcb944c74000e5098138b818187bdc8597d111`. The compiler source base is main
 `219dbb6e7e20ea99d3e5d4b61c0cb14102dc9205`.

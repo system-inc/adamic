@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/drivers/scanner/evidence/.
+
 ## Main 87ad5a4f, October 14
 
 Follow-up: the literal one-command rerun now prepares its own gate inputs and

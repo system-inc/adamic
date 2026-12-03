@@ -1,5 +1,7 @@
 # Census replay validation
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/census/latent/replay/evidence/, stage3/meter/runs/20261008T035244Z.latent-full/tsc/.
+
 Built an automatic scratch-overlay `go run` entry that replays one actual lowering finding.
 The work starts from resolved pin `29e03f8e6cff3171dc521ead1087c4ae2963e7f3` and includes the named base branch through `9d534d3a31814f1a192a528e701f6c2ea7c910bc`.
 The two integration tests pass; the parent's-sibling selection mutant fails the positive reproduction assertion.

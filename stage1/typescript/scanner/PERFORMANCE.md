@@ -1,5 +1,7 @@
 # Scanner performance follow-up
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage1/typescript/scanner/performance/.
+
 Branch `codex/typescript-scanner`, starting scanner commit `0e1a6b3`.
 Only this directory changed. Compiler and runtime findings below are proposed
 units, not changes to `internal/`.

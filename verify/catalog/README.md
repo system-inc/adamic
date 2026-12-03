@@ -245,7 +245,7 @@ before build flags: commit `e8ba3d5d81de4d3773c723914fccd4c76248b965`; nproc `5`
 
 after build flags: commit `e8ba3d5d81de4d3773c723914fccd4c76248b965`; nproc `5`; cgroup cpu.max `400000 100000`; `go version go1.27.1 linux/amd64`; `clang version 20.1.8 (https://github.com/llvm/llvm-project 87f0227cb60147a26a1eeb4fb06e3b505e9c7261)`; Node `v24.19.0`; GOFLAGS ``; `ADAMIC_GATE_UNCACHED=1`; native C11 strict warnings, `-ffp-contract=off -fno-optimize-sibling-calls`, release `-O2`, sanitizer `-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all`. go test -trimpath -count=1; jobs default nproc; one worktree per active entry. Load before/after `2.68 3.61 3.68 1/269 146650` / `6.13 4.93 4.18 1/326 150727`.
 
-Entry 01's first control took 167.846s, but Go reported only 1.050s executing the test. Its -x trace recorded 74 compile commands, including cohere's TypeScript checker. Compilation/linking/startup dominates this first invocation; fixture execution accounts for under one percent of it. This explains the earlier 172s observation. Build flags are the before flags above, with the profiled invocation's load before/after `1.18 3.50 3.54 1/268 143208` / `4.95 4.54 3.95 1/257 144194`. The trace inventory and raw trace location are in logs/parallel-entry01-build-profile.json.
+Entry 01's first control took 167.846s, but Go reported only 1.050s executing the test. Its -x trace recorded 74 compile commands, including cohere's TypeScript checker. Compilation/linking/startup dominates this first invocation; fixture execution accounts for under one percent of it. This explains the earlier 172s observation. Build flags are the before flags above, with the profiled invocation's load before/after `1.18 3.50 3.54 1/268 143208` / `4.95 4.54 3.95 1/257 144194`. The trace inventory and raw trace location were removed Dec 3, in git history at verify/catalog/logs/parallel-entry01-build-profile.json.
 
 | Loop         | Before, control best of 3 | After, entry 07 reverse patch best of 3 | Instrument                                                                                                                                                                    |
 | ------------ | ------------------------: | --------------------------------------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -366,6 +366,7 @@ The refreshed check is recorded in the integration validation report.
 The refreshed checker on 5c104a61e1156aa7a3cc14844df4f32d0fa76ee4 exited 0
 in 283.391s. All eleven active entries apply and fail as recorded, including the
 replacement readiness expectation for 11; five historical skips remain outside
-this refresh. [The run manifest](logs/compiler-area-closure-results.json) records
-every entry, target, outcome and timing. This is a named-test sweep, not a new
+this refresh. The run manifest, which recorded every entry, target, outcome and
+timing, was removed Dec 3, in git history at
+verify/catalog/logs/compiler-area-closure-results.json. This is a named-test sweep, not a new
 whole-package oracle measurement.

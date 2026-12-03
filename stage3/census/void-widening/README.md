@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/census/void-widening/evidence/.
+
 Requested full latent count: **not obtained**; the full latent comparison is blocked.<br>
 Separate compiler-owned source scan: **116 sites**: **111 type-only**, **4 real value**, **1 unclassified**.<br>
 Draft 90 retypes **69 declarations in seven files**; the source scan falls **116 to 5**, with no new finding from that check.<br>

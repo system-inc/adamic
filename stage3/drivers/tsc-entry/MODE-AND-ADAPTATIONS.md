@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/drivers/tsc-entry/evidence/mode-c09c22b8/.
+
 Built the tsc entry with a disposable area/compiler plus stricter-options composition; native emission remains blocked.
 Publication main: efe9f404; compiler parents b68b2fe1, c09c22b8, b150f83c, aee98c83, ded85b2d; exact pins and source choices are in evidence.
 Both split builds exit 1 at src/tsc/_namespaces/ts.ts:3:15, TS6305; owning-project snapshots admit 13/15 saved sites.

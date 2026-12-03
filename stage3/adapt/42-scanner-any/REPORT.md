@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/42-scanner-any/evidence/.
+
 Typed scanner private payload/map owners and the own driver callback.
 Measured against main c966d4c4; native compiler is landing tip 28285421 alone.
 Node retains 509,014 skipped-trivia tokens and the complete 1,369,432-token dump.

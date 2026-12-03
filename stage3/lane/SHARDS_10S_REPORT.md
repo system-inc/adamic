@@ -321,11 +321,10 @@ files and restore the production namespace; no mutant is committed as a live pla
 
 ## Evidence
 
-[Machine-readable proof](evidence/budget-10s/proof.json),
-[complete cold ledger](evidence/budget-10s/cold-ledger.json),
-[full-lane verdict](evidence/budget-10s/whole-verdict.json),
-[fixture ledger](evidence/budget-10s/fixture-ledger.json), and
-[context](evidence/budget-10s/context.json) carry the summary results.
+The [complete cold ledger](evidence/budget-10s/cold-ledger.json) carries the
+summary results. The machine-readable proof, full-lane verdict, fixture ledger and
+context were removed Dec 3, in git history at stage3/lane/evidence/budget-10s/
+(proof.json, whole-verdict.json, fixture-ledger.json, context.json).
 `cold-units.tar.gz` retains each unit's actual observations, oracle logs, API and
 baseline evidence. `whole-reference.tar.gz` retains the unfiltered reference.
 `proof-runs.tar.gz` retains individual loaded/before/mutant runs, saved plans and

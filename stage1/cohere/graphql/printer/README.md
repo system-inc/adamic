@@ -1,5 +1,7 @@
 # GraphQL printer
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage1/cohere/graphql/printer/results/.
+
 Adamic port of cohere's GraphQL printer, composed with the existing parser in
 `../parser.ts`. `printer.ts` maps all 45 visitor node kinds into the small document
 algebra in `doc.ts`; comments, descriptions, block strings and line wrapping are

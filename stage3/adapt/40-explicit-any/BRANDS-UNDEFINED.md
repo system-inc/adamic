@@ -1,5 +1,7 @@
 # Phantom brand members become undefined
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/40-explicit-any/evidence/brands-undefined/, stage3/adapt/40-explicit-any/evidence/brands-undefined-2/, stage3/adapt/40-explicit-any/evidence/brands-undefined-3/, stage3/adapt/40-explicit-any/evidence/brands-void/.
+
 @system_adamic, October 29, #p7t8tmh: fix the brand types, not the void classifier. A missing brand reads as undefined; void permits a discarded value and therefore makes Node, Symbol and Program appear to hold void through parent and emitNode. Use undefined rather than never, because never properties can reduce unions and change TypeScript's own checking.
 
 History: the October 7 ruling (#bw3xg7c) changed these 36 any-to-undefined replacements to void, using TypeScript's __escapedIdentifier precedent; today's ruling supersedes it.

@@ -1,5 +1,7 @@
 # Module cycles
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/fixtures/cycles/logs/.
+
 Ten small source-derived module programs mirror TypeScript 6.0.3's barrel shape:
 `main.a` imports `_namespaces/ts.a`; that barrel re-exports modules which import
 it back. Imports are narrowed and renamed to `.a`; interfaces are reduced to the

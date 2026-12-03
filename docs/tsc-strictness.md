@@ -49,9 +49,10 @@ filename, line, column, and code, then assign E001..E100 or U001..U100. This is
 systematic sampling, not independent random sampling. Do not extrapolate these
 percentages to the entire compiler or attach confidence intervals.
 
-[The complete 200-row ledger](tsc-strictness/sample.json) retains source lines,
-nearby context, full diagnostic chains, ranks, pattern, decision, and rationale.
-[The unabridged meter report](tsc-strictness/meter.json) records the population.
+The complete 200-row ledger (source lines, nearby context, full diagnostic
+chains, ranks, pattern, decision, and rationale) and the unabridged meter report
+of the population were removed Dec 3, in git history at
+docs/tsc-strictness/sample.json and docs/tsc-strictness/meter.json.
 The source permalink for any ledger row is the pinned tree above plus its
 `file` and `#L<line>`.
 

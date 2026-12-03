@@ -32,7 +32,7 @@ An independent filesystem census reproduced all three counts.
 
 [Main: every package and scope](stage1-progress/main.txt).
 [Pending snapshots: every package and scope](stage1-progress/pending.txt).
-[Machine-readable reports with full commit pins](stage1-progress/snapshots.json).
+The machine-readable reports with full commit pins were removed Dec 3, in git history at docs/stage1-progress/snapshots.json.
 
 A branch's percentage describes its own complete tree. Older branch bases lack
 ports subsequently integrated into main, explaining the lower Markdown/scanner

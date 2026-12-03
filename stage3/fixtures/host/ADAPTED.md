@@ -1,5 +1,7 @@
 # Host fixtures from the adapted compiler
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/fixtures/host/14-memoize-evidence/, stage3/fixtures/host/evidence/error-host/.
+
 The applied memoize A follow-up at the end supersedes the earlier fixture 14
 source and decline. Native compiler observations retain their historical pins.
 

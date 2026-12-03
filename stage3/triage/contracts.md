@@ -1,5 +1,7 @@
 # Remaining checker contracts and TS2345 value origins
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/triage/evidence/.
+
 This ledger was measured on the tree with adaptations 10 (779f303) and 20 (e3535e7) applied. This branch packages only stage3/triage/ on origin/main; neither adaptation is merged here.
 
 All 921 candidate diagnostics retain their full chains and locations. The original 434 pending TS2345 arguments now have value-origin classifications and source traces. No source edits were made. Classification does not establish a safe edit. The other diagnostic buckets retain the earlier incomplete contract review.

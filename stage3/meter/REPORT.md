@@ -105,7 +105,8 @@ was attempted for this harness-only change.
 The all-bucket Linux gate on origin/land/stage3 d9fc3df passes 173 fixtures
 in the supplied 11 status buckets: 0 fail, 0 skip, six native checks, 41.717s.
 The per-bucket table and complete commands are in ../fixtures/README.md;
-JSON counts are in runs/20261007T025701Z.runner-landing/fixtures.json.
+the JSON counts were removed Dec 3, in git history at
+stage3/meter/runs/20261007T025701Z.runner-landing/fixtures.json.
 Setup completed in 271s: Go ready 0s, clang/Node ready 0s, submodules ready 19s,
 build cache warm 271s; nproc 5, cgroup quota 400000/100000, 17.6 GB.
 Setup log: /tmp/stage3-landing-setup.log. Vet passes in
@@ -132,7 +133,8 @@ one ordinary census binary. The compiler and both tree commits are recorded.
 Existing JSON fields remain the area observation; trees.main and trees.area
 contain both complete observations with the new checker measures.
 
-Completed fresh run: runs/20261007T053859Z.fVzNrN/report.md and report.json.
+Completed fresh run: 20261007T053859Z.fVzNrN, removed Dec 3, in git history at
+stage3/meter/runs/20261007T053859Z.fVzNrN/ (report.md and report.json).
 Main c01907a7036a22c2ea7ee686ed5fe4c6cd4bbc06: whole program 0/78,
 own file 22/78. Area 2a622d263fc4f1e8cad2f8498367c98f1e2f3712:
 whole program 1/79, own file 25/79. Area includes hostErrors.ts, absent from
@@ -186,7 +188,8 @@ census with its scratch Go overlay, then runs it after each tree's ordinary
 checker census with LATENT_ASSERT_NO_OUTPUT=1. No production compiler files
 or latent tool files were edited, and no backend is invoked.
 
-Fresh run: runs/20261007T062959Z.tb10Z0/report.md and report.json.
+Fresh run: 20261007T062959Z.tb10Z0, removed Dec 3, in git history at
+stage3/meter/runs/20261007T062959Z.tb10Z0/ (report.md and report.json).
 Main b8fb957aa839a9e8cb0b54279dd9864fa317bd30: checker whole 0/78,
 own 22/78; latent NotYet 2059, Refused 2140.
 Area e39a299323cad76aea44ec71ca7b740130323d4c: checker whole 1/79,

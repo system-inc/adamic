@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/namespaces/call-graph-evidence/.
+
 Memoized namespace reachability by complete recursive component; module traversal no longer expands call paths.
 Implementation commits: d27c99ebac77a9ddc8754daaa37760ca2801256b and 585927fceb3fd07361e0d9dfedbde7e890ba60a1; final feature delivery SHA is in the response.
 Final 24-level witness: C in 51.999 ms, native build in 157.599 ms; Node and native print true, exit 0, empty stderr.

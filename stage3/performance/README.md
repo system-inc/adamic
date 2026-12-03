@@ -94,10 +94,10 @@ Mean ± sample SD, seconds; ten runs per cell:
 | zod                                         | 4.0239 ± 0.2145 | 1.1477 ± 0.0455 | 0.9325 ± 0.0530 |
 | typescript-compiler                         | 8.3587 ± 0.4202 | 2.6831 ± 0.1292 | 1.7810 ± 0.0840 |
 
-[Full table with min, max and peak RSS](evidence/results/table.md).
-[Individual samples](evidence/results/results.json),
-[versions and hashes](evidence/results/versions.json), and
-[preflight exclusions](evidence/results/preflight.json) retain the observations.
+The full table with min, max and peak RSS, the individual samples, the versions
+and hashes, and the preflight exclusions were removed Dec 3, in git history at
+stage3/performance/evidence/results/ (table.md, results.json, versions.json,
+preflight.json).
 With --native the comparison table adds a native column; the full table and
 JSON add its measurements only after global preflight succeeds.
 
@@ -113,9 +113,10 @@ Checking dominates Node's measured phases (about 82% of diagnostics total).
 The V8 profile sampled 8.750s: GC self time is 0.434s (5%); prominent checker
 self samples include checkIdentifier (0.163s), isTypeRelatedTo (0.135s),
 recursiveTypeRelatedTo (0.132s), and getFlowTypeOfReference (0.125s).
-These are self samples, not inclusive phase totals. The exact
-[profile summary](evidence/results/profile-summary.json) and gzip-compressed
-[raw V8 profile](evidence/results/tsc.cpuprofile.gz) are retained; decompress
+These are self samples, not inclusive phase totals. The exact profile summary
+was removed Dec 3, in git history at
+stage3/performance/evidence/results/profile-summary.json. The gzip-compressed
+[raw V8 profile](evidence/results/tsc.cpuprofile.gz) is retained; decompress
 with gzip -dk to open it in a profiler. All extended diagnostics are in
 `evidence/results/raw/typescript-compiler/*-extended.stdout`.
 Go reports an Emit label despite --noEmit; no output files were produced.

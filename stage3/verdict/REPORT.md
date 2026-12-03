@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/verdict/evidence/.
+
 Built: stage3/verdict/run.sh runs acceptance, tiny and a faithful counted upstream CLI subset.
 Commits: base ef3141e9; first runnable 60722e70 pushed at 03:47 MDT; expanded evidence is on codex/stage3-verdict-harness.
 Observed full proof: A 301/301 acceptance, 1/1 tiny and 6262/6262 baselines; zero deferred.

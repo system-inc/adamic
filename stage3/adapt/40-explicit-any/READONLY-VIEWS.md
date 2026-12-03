@@ -1,5 +1,7 @@
 # Readonly enum views, task 52zja36
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/40-explicit-any/evidence/readonly-views/.
+
 Base: origin/main 63e14a0b2b61cf251ad74292e42d5fd09af804b3.
 The 21 requested replacements are implemented, plus the cache-key type repair
 explicitly authorized by the brief. No cast, statement or runtime expression is

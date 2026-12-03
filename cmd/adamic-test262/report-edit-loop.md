@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at cmd/adamic-test262/evidence/.
+
 Built: Node observations survive runtime/lowering edits; native observations invalidate on both; cold scheduling and preparation costs are measured and reduced.
 Commits: before b9f652d71b0577f5914f1d3de889b9a1b2a6eaaf, after d314ff43172cfd23c3e62f088efe5563714f4f36; final implementation 3caa76777952f67ceff1f0c2b8c45c420a47a998 additionally supports go run relocation.
 Commands and outputs: 54 paired timing samples plus untimed primes; all JSON and ordered progress/table bytes identical; uncached runner, race, vet and filtered oracle PASS.

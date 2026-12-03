@@ -1,5 +1,7 @@
 # Deferred generic reach (abrq61p)
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/census/deferred-reach/evidence/steps2-3/.
+
 The tooling is complete, including the paired reader and its removal mutant in the same commit. Core.ts is fully classified; 502 of 504 declarations fit the six requested classes. toSearchResult is reached and stops at its signature. The two remaining body entries have an unread binder because lowering cannot recover T through their record types. They remain unresolved at that compiler inference boundary. No recording repair was needed; zero rows moved from unreached to reached through a recording change.
 
 ## Scope and denominators

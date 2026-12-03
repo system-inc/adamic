@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/75-optional-widening/evidence/read-write/, stage3/adapt/75-optional-widening/evidence/ruling/.
+
 (a) Fresh literal initialization: **2 sites**.
 (b) Unobserved original census sites: **5 sites**; no dead-code proof.
 (c) Tag-checked class downcast: **17 sites**.

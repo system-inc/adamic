@@ -1,5 +1,7 @@
 # Checker 259 ledger
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/ledger/checker-259/evidence/, stage3/ledger/checker-259/rerun-2026-10-08/evidence/.
+
 **Latest, 2026-10-08: 1. Project errors: 0. 2. Adamic-only errors: 173. 3. Stage-0-only errors: 0.**
 
 The first census is preserved below; the [dated rerun](#2026-10-08-library-fix-rerun) records the fresh measurements and all changes.

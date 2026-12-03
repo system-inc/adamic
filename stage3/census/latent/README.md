@@ -1,5 +1,7 @@
 # Latent census
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/census/latent/evidence/prepasses/, stage3/census/latent/evidence/relation-overflow/.
+
 The current report measures untouched `origin/main` and `origin/area/stage3`,
 with no additional feature merges. Each uses its own `apply.sh` and adapted
 source tree. [REPORT.md](REPORT.md) and [REPORT.json](REPORT.json) record NotYet

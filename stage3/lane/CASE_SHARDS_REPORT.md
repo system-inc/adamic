@@ -105,9 +105,10 @@ The mutant merge uses those 16 executed results together with the 135 unchanged
 executed file/API results. Its full identity union still matches the reference,
 but 106365 passing and two failures reject the verdict, including exactly the
 planted watcher failure. This does not claim the other 135 commands were rerun
-with the watcher-only mutation. See [proof.json](evidence/case-shards/proof.json),
-[merged-mutant.json](evidence/case-shards/merged-mutant.json) and
-[watcher-mutant.diff](evidence/case-shards/watcher-mutant.diff). The mutated
+with the watcher-only mutation. See
+[watcher-mutant.diff](evidence/case-shards/watcher-mutant.diff); proof.json and
+merged-mutant.json were removed Dec 3, in git history at
+stage3/lane/evidence/case-shards/. The mutated
 runner SHA-256 is
 `d6c18a5abbfe1563019a24770bef4aa39758c42054b77f03cdb58643efde0f41`.
 

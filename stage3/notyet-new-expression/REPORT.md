@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/notyet-new-expression/evidence/.
+
 Historical initial investigation. For the final implementation and disposition, see [FINAL.md](FINAL.md).
 
 Investigated all 22 assigned new-expression roots; no lowering change is claimed.

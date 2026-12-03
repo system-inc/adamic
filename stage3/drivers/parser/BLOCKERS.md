@@ -1,5 +1,7 @@
 # Area-stack 2c7d9fd2: eight focused probes green, real build checker-red
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at 26 directories under stage3/drivers/parser/evidence/.
+
 Fresh compiler scratch is 2c7d9fd22bdd5f2d2d9cda0a892b7ec734c3d758.
 area/library 33982530 (descendant of requested e40216f2) conflicts in 45 paths,
 including lowering, loading and runtime; paths recorded and merge aborted.

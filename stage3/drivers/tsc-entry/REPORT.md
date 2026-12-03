@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/drivers/tsc-entry/evidence/.
+
 Built the 81-file tsc entry graph and measured fifteen sequential native build stops in both split modes.
 First evidence pushed in 1f23d5cc and 0a27bcd2 on codex/stage3-tsc-entry-build; compiler base c6761c24.
 All 30 builds exit 1 during checking; fifteen minimal witnesses run on Node 24.19.0.

@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/40-explicit-any/evidence/.
+
 Built: three explicit-any owner corrections, a per-site ledger, and mechanical proofs; partial, 207 tokens remain.
 Base: ef3d907ecdc4c771b016f7d9c52372def057a340; pipeline: 8728405135d329efc12c837a7a6c293234abbe1c.
 Commands/results: full build and stock checker pass; 10 JavaScript files identical; oracle 106,367 passing, baseline.diff empty.

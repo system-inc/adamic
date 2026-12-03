@@ -1,5 +1,7 @@
 # Deliberate tsc-driver corpus
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage1/cohere/tsprinter/results/.
+
 Branch: `stage1-format/tsprinter-tsc-corpus`. Base: `bfa0bfec9ab6f49c81e22984d3fca4ee21a472e8`.
 The integration exclusion was absent at branch creation. No `internal/` implementation changed.
 

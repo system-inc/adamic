@@ -52,8 +52,9 @@ Population: the 2,070-diagnostic result at `be67356`, after imports and optional
 properties, before the return rule. Sort TS2345 findings by relative filename,
 line and column; select zero-based ranks `floor((k + 0.5) * 693 / 100)` for
 `k = 0..99`. All rows are inside the pinned TypeScript 6.0.3 `src/compiler`.
-[Complete ledger](tsc-strictness/argument-sample.json): A001..A100, full diagnostic
-chains, source lines, numbered context, ranks, patterns and individual decisions.
+The complete ledger (A001..A100, full diagnostic chains, source lines, numbered
+context, ranks, patterns and individual decisions) was removed Dec 3, in git
+history at docs/tsc-strictness/argument-sample.json.
 This is systematic sampling, not a random estimate of the entire compiler.
 
 M means a meaning-preserving candidate, subject to declaration ownership and
@@ -137,8 +138,9 @@ they are not meaning-preserving rewrites over all JavaScript inputs. Neither
 ## TS1294: complete syntax census
 
 All 180 findings were classified through their AST declaration, not a text search.
-[Complete census](tsc-strictness/syntax-census.json) records every location, name,
-source line, kind, const modifier and resolved enum value family.
+The complete census, which recorded every location, name, source line, kind,
+const modifier and resolved enum value family, was removed Dec 3, in git history
+at docs/tsc-strictness/syntax-census.json.
 
 | Syntax               | Findings | Detail                                                            |
 | -------------------- | -------: | ----------------------------------------------------------------- |
@@ -200,7 +202,7 @@ language decisions rather than silently enabling non-erasable syntax in the mete
 
 Pinned input: TypeScript 6.0.3,
 `050880ce59e30b356b686bd3144efe24f875ebc8`, 77 roots under `src/compiler`.
-[Final report](tsc-strictness/meter-returns.json).
+The final report was removed Dec 3, in git history at docs/tsc-strictness/meter-returns.json.
 
 | Measure                   | Previous adapted result | With explicit returns |
 | ------------------------- | ----------------------: | --------------------: |

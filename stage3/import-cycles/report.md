@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/import-cycles/final-evidence/, stage3/import-cycles/ledger-run/.
+
 Built: public RunRule integration, ESM-order proof with no checks on proven reads, TDZ fallback without cycle-read refusals, re-export barrels, and original-ledger classifications.
 Commits: main merge 8017f4c, integration shim merge cac8c24, runtime acceptance 2f5277e, immediate scanner unblock push 824de024ac3093fab75f95b1f53824118ac1f795.
 Checks: build, full load/lower packages, all uncached Node/native fixtures (50.753s), counts, formatting and vet passed; exact enum probe prints 1 with its existing enum dependency.

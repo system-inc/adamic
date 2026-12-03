@@ -1,5 +1,7 @@
 # Recorded validation
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage1/cohere/graphql/printer/results/.
+
 All test output was redirected directly to log files. This unit ran scoped gates,
 not the full repository test suite. No internal compiler/runtime code changed.
 The branch starts at origin/main 5d4c8012a0877094134e6c6bac367ff68f9313e8.

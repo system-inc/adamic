@@ -1,5 +1,7 @@
 # Scanner source proof
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/drivers/scanner/evidence/.
+
 This driver imports the adapted scanner.ts and creates its scanner exactly as
 parser.ts:1444 does: `createScanner(ScriptTarget.Latest, true)`. It calls `scan()`
 until EOF for each input. Parser-directed rescans of slash, template or JSX

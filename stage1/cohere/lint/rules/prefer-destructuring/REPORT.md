@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage1/cohere/lint/rules/prefer-destructuring/evidence/.
+
 Ported prefer-destructuring from batch 3 to the unified node listener harness.
 Baseline: area/stage1-lint bb2ece564; own implementation commit is on this branch.
 Checks: registry, gofmt, repository vet, owned witnesses and rule agreement PASS.

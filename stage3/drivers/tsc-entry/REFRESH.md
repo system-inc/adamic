@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/drivers/tsc-entry/evidence/main-efe9f404/.
+
 Built a fresh adapted tsc entry tree after merging main efe9f404 into the existing branch.
 Merge commit: 364cd19a; both native split builds use compiler source identical to main.
 First stop: builder.ts:1246:69, TS2345; the minimal Node witness exits 0.

@@ -1,5 +1,7 @@
 # Fold composition continuation: complete
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-x/composition/, stage3/adapt/99-correctness-axolotl-x/owned/, stage3/adapt/99-correctness-axolotl-x/recut/.
+
 This continuation starts from typescript/maybebind-adapt-1,
 a6d5f494e46262f805e5be76a4d7c108fe6a3a6c, on main
 322f80565edaa978d928ca559803c578ed67c105. It is published plainly to

@@ -1,5 +1,7 @@
 # Whole-corpus process sharding
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage1/cohere/tsprinter/results/.
+
 Branch `stage1-format/tsprinter-shards`, based on
 `stage1-guards/printers` at `5dcbeb7606db4b561c4a4d4fcfc1485535ce91f8`.
 Only the tsprinter test harness changes. The printer, parser, independent Go

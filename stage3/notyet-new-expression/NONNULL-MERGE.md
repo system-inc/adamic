@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/notyet-new-expression/evidence/.
+
 Uint16Array coverage in this historical report is withdrawn. See [UINT16-WITHDRAWN.md](UINT16-WITHDRAWN.md) for the current NotYet and runtime-review disposition.
 
 Merged checked non-null c41c0e062e99da37820f822968d4df1b48cdaee7 and current main 749a69adbfae2a7bf22c1f0436d9ef73345c3070.

@@ -4,8 +4,9 @@
 
 The 300 git-tracked inputs under `stage3/drivers/tsc/corpus` are now a named corpus root, not
 incidental files found by a filesystem walk. [TSC_CORPUS.md](TSC_CORPUS.md) records the audit,
-and [results/tsc-corpus-before.json](results/tsc-corpus-before.json) preserves every original
-file-labelled port/Go disagreement: two NotYet results and five text differences, with no errors.
+and stage1/cohere/tsprinter/results/tsc-corpus-before.json (removed Dec 3, in git history)
+preserved every original file-labelled port/Go disagreement: two NotYet results and five text
+differences, with no errors.
 
 Four causes are closed: yield lookahead before literals, a leading block in standalone expression
 text, bodyless untyped function declarations, and top-level ternary grouping in statement files.

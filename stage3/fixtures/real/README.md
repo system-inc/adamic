@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/fixtures/real/logs/.
+
 Built: ten real tsc source extracts, each with a deterministic source-Node oracle and a-check header.
 Base: origin/main 89ac4a8c1de0b02d95965be72f7f8bf1c92433d2; branch codex/stage3-real-fixtures.
 Checks: ten fixtures, twenty Node/full-diagnostic comparisons; three Refused and seven NotYet.

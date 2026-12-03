@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage1/cohere/css/performance/.
+
 Native CSS formatting rises from 763 to 1,917 stylesheets/s, a measured 2.51x.
 The gap to Go falls from 7.72x to 3.08x on five interleaved rounds.
 Callgrind instructions fall 66.1%; sample allocations fall 65.7%.

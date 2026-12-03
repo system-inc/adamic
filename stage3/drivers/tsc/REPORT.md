@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/drivers/tsc/evidence/.
+
 Built: a deterministic 300-case real-program corpus, exact CLI harness, native slot, and three-file day-4 project.
 Base: ef3d907; TypeScript: 050880ce59e30b356b686bd3144efe24f875ebc8; prerequisite SHAs are in evidence/build-provenance.json.
 Observed: Node expectations 301/301 and ordinary golden comparison 301/301; 60 clean corpus cases, 285 codes.

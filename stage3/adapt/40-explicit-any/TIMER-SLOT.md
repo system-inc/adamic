@@ -1,5 +1,7 @@
 # Opaque solution-builder timer slot
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/40-explicit-any/evidence/timer-slot/.
+
 Base main is `de5c28cc11d8a12a76cefb13e2bb1c78a2bb4585`, fetched again before
 this follow-up. It has not moved since the stopped five-member measurement.
 This change is on top of `f160842e52675fe42ad442cfe80d71b93351b44f` on

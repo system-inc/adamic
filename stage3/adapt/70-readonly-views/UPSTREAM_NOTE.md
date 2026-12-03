@@ -1,5 +1,7 @@
 # Public readonly API compatibility note
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/70-readonly-views/evidence/wave5/.
+
 ## 1. setTextRange reads its location without mutating it
 
 Status: type-only adaptation 70, sanctioned by @system_adamic; draft upstream

@@ -1,5 +1,7 @@
 # Memoize: honestly optional callback
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/48-memoize/evidence/p2-repeat/.
+
 ## Accepted tsc adaptation A
 
 Adaptation 48 **applies A**: memoize's internal parameter is

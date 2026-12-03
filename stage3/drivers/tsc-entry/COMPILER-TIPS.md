@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/drivers/tsc-entry/evidence/compiler-tips/area-b68b2fe1/, stage3/drivers/tsc-entry/evidence/compiler-tips/front3-a36d1c04/.
+
 Built area/compiler and compiler/stage3-front-3 against the same adapted tsc entry tree.
 Compiler SHAs: b68b2fe1af2dd6ad369ad8dfbfedf66be5a42861 and a36d1c0472649ef2ee549cc2505b93a84e893b59.
 Both native split modes exit 1 at builder.ts:1246:69, with unchanged TS2345.

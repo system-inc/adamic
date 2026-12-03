@@ -1,5 +1,7 @@
 # Assertions from TypeScript 6.0.3
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/fixtures/assertions/logs/.
+
 This bucket contains 20 programs, the complete 4,101-site assertion ledger, and
 all 1,123 non-null sites. Source is TypeScript v6.0.3,
 `050880ce59e30b356b686bd3144efe24f875ebc8`. Adamic was observed on current main

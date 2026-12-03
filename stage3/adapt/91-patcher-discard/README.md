@@ -1,5 +1,7 @@
 # 91: discard patcher callback results
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/91-patcher-discard/proofs/owner-scoped/.
+
 ## Owner-scoped pin correction, task b5w3ycg
 
 Adaptation 32 now truthfully widens directoryProbablyExists's internal host
