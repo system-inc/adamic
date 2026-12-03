@@ -1,6 +1,9 @@
 package regexp
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 func TestParse(test *testing.T) {
 	test.Parallel()
@@ -47,6 +50,35 @@ func TestParse(test *testing.T) {
 				parseError,
 				testCase.valid,
 			)
+		}
+	}
+}
+
+// An invalid UTF-8 byte inside a class is the same SyntaxError, at the byte's offset, as one outside a class, and
+// never a panic.
+func TestParseInvalidUtf8InClass(test *testing.T) {
+	test.Parallel()
+	for _, flags := range []string{"", "u", "v"} {
+		for _, testCase := range []struct {
+			pattern string
+			offset  int
+		}{
+			{"a\xffb", 1},
+			{"[a\xffb]", 2},
+		} {
+			_, parseError := Parse(testCase.pattern, flags)
+			var syntax *SyntaxError
+			if !errors.As(parseError, &syntax) ||
+				syntax.Message != "invalid UTF-8" ||
+				syntax.Offset != testCase.offset {
+				test.Errorf(
+					"Parse(%q, %q) error=%v, want SyntaxError invalid UTF-8 at offset %d",
+					testCase.pattern,
+					flags,
+					parseError,
+					testCase.offset,
+				)
+			}
 		}
 	}
 }
