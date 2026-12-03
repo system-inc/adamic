@@ -250,7 +250,7 @@ int main(void) {
 
 // The private includes define public fs entry points too. Expand them before
 // renaming so each probe owns one complete, renamed implementation. Kept at
-// the end so existing optional-WASI skip sites retain their source positions.
+// the end so existing skip sites for an optional `WASI` retain their source positions.
 func wasiFileMutantImplementation(test *testing.T, data []byte) string {
 	test.Helper()
 	implementation := string(data)

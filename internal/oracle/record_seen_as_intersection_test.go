@@ -17,7 +17,7 @@ const recordSeenAsIntersectionDirectory = "internal/oracle/testdata/record_seen_
 // recordStorageView's words, whole: where is the stop's line and column, and want is Node's output, so
 // each program is known to check and run. The stop is a NotYet, never a refusal, since each is a valid
 // program Node runs (Adamic's condition on #mft3zc6). On main partial_number.ts compiled and panicked
-// natively as a compiler bug, and the two intersection sources compiled and were an AddressSanitizer SEGV
+// natively as a compiler bug, and the two intersection sources compiled and were an AddressSanitizer `SEGV`
 // natively (J-rmbk4bb), where Node printed. partial_boolean is partial_number's road with an optional
 // boolean field, whose intersection is held as a fixed object since #tq6yzqy.
 var recordSeenAsIntersectionStops = []struct{ name, where, stop, want string }{

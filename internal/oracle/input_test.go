@@ -39,7 +39,7 @@ var inputFixtures = []struct {
 
 	// plainNames leaves out of that directory the file whose name isn't valid UTF-8, for a fixture that
 	// lists the directory for something else: wasmtime can't list a directory holding such a name
-	// (fd_readdir answers EILSEQ), which walk.a pins as its host limit and the directory-entries
+	// (fd_readdir answers `EILSEQ`), which walk.a pins as its host limit and the directory-entries
 	// fixtures keep asking on every engine.
 	plainNames bool
 }{
@@ -80,13 +80,17 @@ func executeInput(test *testing.T, how inputRun, environment []string, name stri
 	if pathError != nil {
 		test.Fatal(pathError)
 	}
-	ctx, command := bounded(test, "/bin/sh", append([]string{"-c", `umask 0; exec "$0" "$@"`, path}, arguments...)...)
+	timeoutContext, command := bounded(
+		test,
+		"/bin/sh",
+		append([]string{"-c", `umask 0; exec "$0" "$@"`, path}, arguments...)...,
+	)
 	command.Dir = how.directory
 	command.SysProcAttr.Credential = how.credential
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		test.Fatalf("running %s: %v", name, captureError)
@@ -330,12 +334,16 @@ func snapshot(test *testing.T, directory string) map[string]string {
 	if walkError != nil {
 		test.Fatal(walkError)
 	}
-	if value, ok := probeRuns.Load(test.Name()); ok {
+	if stored, ok := probeRuns.Load(test.Name()); ok {
+		evidence, isEvidence := stored.(*probeEvidence)
+		if !isEvidence {
+			test.Fatalf("probeRuns holds %T for %s, not its probe evidence", stored, test.Name())
+		}
 		var files []recordedFile
 		for path, contents := range found {
 			files = append(files, recordedFile{[]byte(path), []byte(contents)})
 		}
-		value.(*probeEvidence).Files = append(value.(*probeEvidence).Files, files)
+		evidence.Files = append(evidence.Files, files)
 	}
 	return found
 }

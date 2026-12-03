@@ -106,6 +106,7 @@ func TestPossibleNonNullAdamicAssertionsAreRefused(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"read", "typeerror"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/non_null_refused/non_null_possible_"+name+".a"),
 			)

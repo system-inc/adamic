@@ -123,7 +123,8 @@ func gobRoundTripShard(test *testing.T, name string, shard int) {
 		test.Run(path, func(test *testing.T) {
 			test.Parallel()
 			program := gobRoundTripLowered(test, path)
-			var first, second bytes.Buffer
+			var first bytes.Buffer
+			var second bytes.Buffer
 			if encodeError := gob.NewEncoder(&first).Encode(program); encodeError != nil {
 				test.Fatal(encodeError)
 			}

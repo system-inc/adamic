@@ -37,8 +37,8 @@ var wasiErrnoCodes = []string{
 }
 
 // A wasm32 module's errno numbers are Linux's (Adamic on #z4a9p9e): node_errno.h maps each named code
-// from wasi-libc's own numbering, where ENOENT is 44, to the number Node gives it on Linux, and any other
-// code to libuv's UNKNOWN, -4094. Node on this host is the witness: each code's number is
+// from wasi-libc's own numbering, where `ENOENT` is 44, to the number Node gives it on Linux, and any other
+// code to libuv's `UNKNOWN`, -4094. Node on this host is the witness: each code's number is
 // -os.constants.errno[code], and util.getSystemErrorName must name it back, so a table that gave a code
 // another code's number fails here too. Linux's numbers are Node's on Linux alone (docs/wasm-limits.md,
 // "The host's errno numbers"), so the test runs only there and says so anywhere else. Mutant,
@@ -74,7 +74,7 @@ func TestWASIErrnoIsNodesOnLinux(test *testing.T) {
 	for _, code := range wasiErrnoCodes {
 		fmt.Fprintf(&lines, "    printf(\"%s %%.0f\\n\", adamic_node_errno(%s));\n", code, code)
 	}
-	// EXDEV is a code system_error_words doesn't name, so it reads UNKNOWN there and -4094 here.
+	// `EXDEV` is a code system_error_words doesn't name, so it reads `UNKNOWN` there and -4094 here.
 	source := fmt.Sprintf(
 		"#include <stdio.h>\n#include %q\nint main(void) {\n%s    printf(\"UNKNOWN %%.0f\\n\", adamic_node_errno(EXDEV));\n    return 0;\n}\n",
 		filepath.Join(root, "internal/native_runtime/c/node_errno.h"),

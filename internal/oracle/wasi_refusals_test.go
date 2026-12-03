@@ -15,7 +15,7 @@ var wasiFileRefusedFixtures = map[string]string{
 }
 
 var wasiRefusedFixtures = map[string]string{
-	// fs.watch's fixtures, refused at their first host entry WASI lacks.
+	// fs.watch's fixtures, refused at their first host entry `WASI` lacks.
 	"internal/oracle/testdata/host_watch/close_pending.a":        "wasm32-wasi refuses fs.mkdtempSync: WASI has no temporary directory creation; use a native Node host target",
 	"internal/oracle/testdata/host_watch/close_twice.a":          "wasm32-wasi refuses fs.mkdtempSync: WASI has no temporary directory creation; use a native Node host target",
 	"internal/oracle/testdata/host_watch/create.a":               "wasm32-wasi refuses fs.mkdtempSync: WASI has no temporary directory creation; use a native Node host target",
@@ -44,7 +44,7 @@ var wasiRefusedFixtures = map[string]string{
 	"internal/oracle/testdata/host_watch_file/tsc_close.a":                   "wasm32-wasi refuses fs.watchFile: wasi preview1 has no stat-polling watcher provider; use a native Node host target",
 	"internal/oracle/testdata/host_watch_file/interval_undefined.a":          "wasm32-wasi refuses fs.watchFile: wasi preview1 has no stat-polling watcher provider; use a native Node host target",
 	"internal/oracle/testdata/host_watch_file/interval_undefined_uncaught.a": "wasm32-wasi refuses fs.watchFile: wasi preview1 has no stat-polling watcher provider; use a native Node host target",
-	// setTimeout called from source, refused at its one host entry WASI lacks.
+	// setTimeout called from source, refused at its one host entry `WASI` lacks.
 	"internal/oracle/testdata/timers_source/callback_throw.a":       "wasm32-wasi refuses setTimeout: wasi preview1 has no monotonic timer provider; use a native Node host target",
 	"internal/oracle/testdata/timers_source/clear_kinds.a":          "wasm32-wasi refuses setTimeout: wasi preview1 has no monotonic timer provider; use a native Node host target",
 	"internal/oracle/testdata/timers_source/clear_then_set.a":       "wasm32-wasi refuses setTimeout: wasi preview1 has no monotonic timer provider; use a native Node host target",

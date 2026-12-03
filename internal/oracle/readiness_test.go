@@ -1,6 +1,7 @@
 package oracle
 
 import (
+	"fmt"
 	"github.com/system-inc/adamic/internal/ir"
 	"path/filepath"
 	"reflect"
@@ -154,100 +155,102 @@ func assertReadinessMutant(test *testing.T, probe readinessProbe) {
 	}
 	changes := 0
 	program.Main = mutateReadiness(program.Main, func(node any) any {
-		switch value := node.(type) {
+		switch visited := node.(type) {
 		case ir.Coalesce:
 			if probe.name == "replace-missing-assertion-with-empty" &&
-				value.Panic != nil &&
-				value.Value.Type() == ir.String {
+				visited.Panic != nil &&
+				visited.Value.Type() == ir.String {
 				index := len(program.Strings)
 				program.Strings = append(program.Strings, "")
 				changes++
-				value.Panic = nil
-				value.Fallback = ir.StringConstant{Index: index}
-				return value
+				visited.Panic = nil
+				visited.Fallback = ir.StringConstant{Index: index}
+				return visited
 			}
-			if probe.name != "initialize-to-zero" && probe.name != "weak-generic-message" && value.Panic != nil {
+			if probe.name != "initialize-to-zero" && probe.name != "weak-generic-message" && visited.Panic != nil {
 				changes++
-				if value.Value.Type() == ir.Union {
-					value.Panic = nil
-					value.Fallback = ir.Box{Value: ir.NumberConstant{}}
-					return value
+				if visited.Value.Type() == ir.Union {
+					visited.Panic = nil
+					visited.Fallback = ir.Box{Value: ir.NumberConstant{}}
+					return visited
 				}
-				if value.Value.Type().IsMaybe() {
-					return ir.Unwrap{Value: value.Value, Proven: true}
+				if visited.Value.Type().IsMaybe() {
+					return ir.Unwrap{Value: visited.Value, Proven: true}
 				}
-				return value.Value
+				return visited.Value
 			}
 		case ir.Read:
-			if probe.name != "initialize-to-zero" && probe.name != "weak-generic-message" && value.Readiness != "" {
-				value.Readiness = ""
+			if probe.name != "initialize-to-zero" && probe.name != "weak-generic-message" && visited.Readiness != "" {
+				visited.Readiness = ""
 				changes++
-				return value
+				return visited
 			}
 		case ir.Declare:
-			if probe.name == "initialize-to-zero" && value.Uninitialized {
-				value.Uninitialized = false
-				if program.Locals[value.Local].Type == ir.Union {
-					value.Value = ir.Box{Value: ir.NumberConstant{}}
+			if probe.name == "initialize-to-zero" && visited.Uninitialized {
+				visited.Uninitialized = false
+				if program.Locals[visited.Local].Type == ir.Union {
+					visited.Value = ir.Box{Value: ir.NumberConstant{}}
 				}
-				if program.Locals[value.Local].Type.IsMaybe() {
-					value.Value = ir.MaybeOf{Value: ir.NumberConstant{}, Of: program.Locals[value.Local].Type}
+				if program.Locals[visited.Local].Type.IsMaybe() {
+					visited.Value = ir.MaybeOf{Value: ir.NumberConstant{}, Of: program.Locals[visited.Local].Type}
 				}
 				changes++
-				return value
+				return visited
 			}
 		case ir.WeakTarget:
-			if probe.name == "weak-generic-message" && !value.Present {
-				value.Present = true
+			if probe.name == "weak-generic-message" && !visited.Present {
+				visited.Present = true
 				changes++
-				return value
+				return visited
 			}
 		}
 		return node
 	})
 	for index := range program.Functions {
 		program.Functions[index].Body = mutateReadiness(program.Functions[index].Body, func(node any) any {
-			switch value := node.(type) {
+			switch visited := node.(type) {
 			case ir.Coalesce:
 				if probe.name == "replace-missing-assertion-with-empty" &&
-					value.Panic != nil &&
-					value.Value.Type() == ir.String {
+					visited.Panic != nil &&
+					visited.Value.Type() == ir.String {
 					index := len(program.Strings)
 					program.Strings = append(program.Strings, "")
 					changes++
-					value.Panic = nil
-					value.Fallback = ir.StringConstant{Index: index}
-					return value
+					visited.Panic = nil
+					visited.Fallback = ir.StringConstant{Index: index}
+					return visited
 				}
-				if probe.name != "initialize-to-zero" && probe.name != "weak-generic-message" && value.Panic != nil {
+				if probe.name != "initialize-to-zero" && probe.name != "weak-generic-message" && visited.Panic != nil {
 					changes++
-					if value.Value.Type() == ir.Union {
-						value.Panic = nil
-						value.Fallback = ir.Box{Value: ir.NumberConstant{}}
-						return value
+					if visited.Value.Type() == ir.Union {
+						visited.Panic = nil
+						visited.Fallback = ir.Box{Value: ir.NumberConstant{}}
+						return visited
 					}
-					if value.Value.Type().IsMaybe() {
-						return ir.Unwrap{Value: value.Value, Proven: true}
+					if visited.Value.Type().IsMaybe() {
+						return ir.Unwrap{Value: visited.Value, Proven: true}
 					}
-					return value.Value
+					return visited.Value
 				}
 			case ir.Read:
-				if probe.name != "initialize-to-zero" && probe.name != "weak-generic-message" && value.Readiness != "" {
-					value.Readiness = ""
+				if probe.name != "initialize-to-zero" &&
+					probe.name != "weak-generic-message" &&
+					visited.Readiness != "" {
+					visited.Readiness = ""
 					changes++
-					return value
+					return visited
 				}
 			case ir.Declare:
-				if probe.name == "initialize-to-zero" && value.Uninitialized {
-					value.Uninitialized = false
-					if program.Locals[value.Local].Type == ir.Union {
-						value.Value = ir.Box{Value: ir.NumberConstant{}}
+				if probe.name == "initialize-to-zero" && visited.Uninitialized {
+					visited.Uninitialized = false
+					if program.Locals[visited.Local].Type == ir.Union {
+						visited.Value = ir.Box{Value: ir.NumberConstant{}}
 					}
-					if program.Locals[value.Local].Type.IsMaybe() {
-						value.Value = ir.MaybeOf{Value: ir.NumberConstant{}, Of: program.Locals[value.Local].Type}
+					if program.Locals[visited.Local].Type.IsMaybe() {
+						visited.Value = ir.MaybeOf{Value: ir.NumberConstant{}, Of: program.Locals[visited.Local].Type}
 					}
 					changes++
-					return value
+					return visited
 				}
 			}
 			return node
@@ -345,7 +348,14 @@ func mutateReadiness(statements []ir.Statement, mutate func(any) any) []ir.State
 		}
 		return value
 	}
-	return transform(reflect.ValueOf(statements)).Interface().([]ir.Statement)
+	transformed := transform(reflect.ValueOf(statements)).Interface()
+	mutated, isStatements := transformed.([]ir.Statement)
+	if !isStatements {
+		// Invariant: transform makes each value it rebuilds with the type it was given, so the statements come back
+		// as a []ir.Statement.
+		panic(fmt.Sprintf("mutateReadiness's transform returned %T for a []ir.Statement", transformed))
+	}
+	return mutated
 }
 
 // Native Weak lifetime is already ruled to differ from Node's tracing collector.

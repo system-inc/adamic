@@ -50,6 +50,7 @@ func TestJSONErrorEnumerableRoadsRefuse(test *testing.T) {
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(test.TempDir(), probe.name+".a")
 			source := "const e = new Error('x');\n" +
 				probe.body +

@@ -3,6 +3,7 @@ package oracle
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -67,7 +68,12 @@ func withStreams(test *testing.T, stdout *os.File, stderr *os.File, name string,
 	if startError := command.Start(); startError != nil {
 		test.Fatal(startError)
 	}
-	command.Wait()
+	if waitError := command.Wait(); waitError != nil {
+		var exited *exec.ExitError
+		if !errors.As(waitError, &exited) {
+			test.Fatal(waitError)
+		}
+	}
 	return command.ProcessState.ExitCode()
 }
 
@@ -96,6 +102,8 @@ func TestOneFileHoldsNodesOrder(test *testing.T) {
 					if createError != nil {
 						test.Fatal(createError)
 					}
+					// Ignored: the command writes the file through its own descriptor, and it is read back by name
+					// before this returns, so a close that fails loses nothing compared.
 					defer file.Close()
 					exitCode := withStreams(test, file, file, name, arguments...)
 					contents, readError := os.ReadFile(file.Name())
@@ -138,7 +146,7 @@ func TestOneFileHoldsNodesOrder(test *testing.T) {
 
 // A pipe whose reader is gone: Node's write fails, the program runs on with what it writes to stdout
 // dropped and stderr still written, and the oracle's runtime ends it with exit 70. Native must too,
-// rather than die of SIGPIPE.
+// rather than die of `SIGPIPE`.
 func TestClosedStdoutEndsAsOnNode(test *testing.T) {
 	test.Parallel()
 	for _, fixture := range []string{
@@ -158,12 +166,18 @@ func TestClosedStdoutEndsAsOnNode(test *testing.T) {
 					if pipeError != nil {
 						test.Fatal(pipeError)
 					}
-					reader.Close()
+					// The reader goes before the command starts, so every write to stdout finds no reader.
+					if closeError := reader.Close(); closeError != nil {
+						test.Fatal(closeError)
+					}
+					// Ignored: nothing reads through this write end, which is closed only to free its descriptor.
 					defer writer.Close()
 					stderr, createError := os.Create(filepath.Join(test.TempDir(), "stderr"))
 					if createError != nil {
 						test.Fatal(createError)
 					}
+					// Ignored: the command writes stderr through its own descriptor, and it is read back by name before
+					// this returns, so a close that fails loses nothing compared.
 					defer stderr.Close()
 					exitCode := withStreams(test, writer, stderr, name, arguments...)
 					said, readError := os.ReadFile(stderr.Name())
@@ -301,6 +315,8 @@ func TestAPromptComesBeforeTheRead(test *testing.T) {
 			reader := bufio.NewReader(stdout)
 			first := make(chan string, 1)
 			go func() {
+				// Ignored: a read that ends early, at the end of output or on an error, returns a line without its
+				// newline, which the loop below reads as no prompt.
 				line, _ := reader.ReadString('\n')
 				first <- line
 			}()
@@ -321,13 +337,24 @@ func TestAPromptComesBeforeTheRead(test *testing.T) {
 					spent = now
 				}
 			}
+			// Ignored: a program that ended without reading has closed its stdin, and what it said, compared below,
+			// is what judges that run.
 			stdin.Write([]byte("yes\n"))
+			// Ignored: the close only ends the program's input, and a program that ended already has none to end.
 			stdin.Close()
 			if !received {
 				prompt = <-first
 			}
-			rest, _ := io.ReadAll(reader)
-			command.Wait()
+			rest, readError := io.ReadAll(reader)
+			if readError != nil {
+				test.Fatal(readError)
+			}
+			if waitError := command.Wait(); waitError != nil {
+				var exited *exec.ExitError
+				if !errors.As(waitError, &exited) {
+					test.Fatal(waitError)
+				}
+			}
 			rememberRun(test, run{stdout: []byte(prompt + string(rest)), exitCode: command.ProcessState.ExitCode()})
 			return prompted, prompt + string(rest)
 		}
@@ -405,8 +432,14 @@ func cpuSeconds(test *testing.T, pid int) float64 {
 		// Fields after the command name, which is in parentheses and may hold spaces: utime and
 		// stime are the 14th and 15th fields of the line, the 12th and 13th after the name.
 		fields := strings.Fields(string(data[bytes.LastIndexByte(data, ')')+1:]))
-		user, _ := strconv.ParseFloat(fields[11], 64)
-		system, _ := strconv.ParseFloat(fields[12], 64)
+		user, userError := strconv.ParseFloat(fields[11], 64)
+		if userError != nil {
+			test.Fatalf("process %d's user time in /proc: %v", pid, userError)
+		}
+		system, systemError := strconv.ParseFloat(fields[12], 64)
+		if systemError != nil {
+			test.Fatalf("process %d's system time in /proc: %v", pid, systemError)
+		}
 		return (user + system) / 100
 	}
 	output, outputError := exec.Command("ps", "-o", "time=", "-p", strconv.Itoa(pid)).Output()
@@ -415,7 +448,13 @@ func cpuSeconds(test *testing.T, pid int) float64 {
 	}
 	// macOS prints minutes:seconds.hundredths, as 0:00.52.
 	minutes, seconds, _ := strings.Cut(strings.TrimSpace(string(output)), ":")
-	whole, _ := strconv.ParseFloat(minutes, 64)
-	part, _ := strconv.ParseFloat(seconds, 64)
+	whole, minutesError := strconv.ParseFloat(minutes, 64)
+	if minutesError != nil {
+		test.Fatalf("process %d's minutes from ps: %v", pid, minutesError)
+	}
+	part, secondsError := strconv.ParseFloat(seconds, 64)
+	if secondsError != nil {
+		test.Fatalf("process %d's seconds from ps: %v", pid, secondsError)
+	}
 	return whole*60 + part
 }

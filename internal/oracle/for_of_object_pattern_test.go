@@ -10,6 +10,30 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 )
 
+// nestedPattern keeps the declaration road's stop for a nested pattern.
+const nestedPattern = `// A nested pattern keeps the declaration road's stop (#rm22wzv).
+const rows = [{ inner: { value: 1 } }];
+for (const { inner: { value } } of rows) {
+    console.log(String(value));
+}
+`
+
+// restPattern keeps the declaration road's stop for a rest element.
+const restPattern = `// A rest element keeps the declaration road's stop (#rm22wzv).
+const rows = [{ a: 1, b: 2 }];
+for (const { a, ...others } of rows) {
+    console.log(String(a) + String(others.b));
+}
+`
+
+// setPattern is an object pattern over a Set, no plain array road, so it keeps its stop by name.
+const setPattern = `// An object pattern over a Set is no plain array road, so it keeps its stop by name (#rm22wzv).
+const seen = new Set<{ a: number }>([{ a: 1 }]);
+for (const { a } of seen) {
+    console.log(String(a));
+}
+`
+
 // A for...of whose variable is an object pattern, over a plain array, holds each element once per step and
 // destructures it by the declaration road (#rm22wzv): getters.ts reads each getter once per step in the pattern's
 // order, and defaults_rename.ts takes a default and a rename, each beside Node on sanitized native, release native
@@ -39,8 +63,8 @@ func TestForOfObjectPatternReadsAsADeclaration(test *testing.T) {
 			}
 			sanitized, binary := nativelyUncached(test, program)
 			for _, got := range []run{sanitized, releasedUncached(test, program), onJavaScriptBackend(test, program)} {
-				if d := disagreement(truth, got); d != "" {
-					test.Fatalf("%s: %+v", d, got)
+				if difference := disagreement(truth, got); difference != "" {
+					test.Fatalf("%s: %+v", difference, got)
 				}
 			}
 			if report := leaks(test, program, binary); report != "" {
@@ -70,27 +94,3 @@ func TestForOfObjectPatternReadsAsADeclaration(test *testing.T) {
 		})
 	}
 }
-
-// nestedPattern keeps the declaration road's stop for a nested pattern.
-const nestedPattern = `// A nested pattern keeps the declaration road's stop (#rm22wzv).
-const rows = [{ inner: { value: 1 } }];
-for (const { inner: { value } } of rows) {
-    console.log(String(value));
-}
-`
-
-// restPattern keeps the declaration road's stop for a rest element.
-const restPattern = `// A rest element keeps the declaration road's stop (#rm22wzv).
-const rows = [{ a: 1, b: 2 }];
-for (const { a, ...others } of rows) {
-    console.log(String(a) + String(others.b));
-}
-`
-
-// setPattern is an object pattern over a Set, no plain array road, so it keeps its stop by name.
-const setPattern = `// An object pattern over a Set is no plain array road, so it keeps its stop by name (#rm22wzv).
-const seen = new Set<{ a: number }>([{ a: 1 }]);
-for (const { a } of seen) {
-    console.log(String(a));
-}
-`

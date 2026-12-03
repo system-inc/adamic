@@ -61,6 +61,7 @@ func runJSONDecodeShard(test *testing.T, shard int) {
 	for _, index := range familyCases(test, "TestJSONDecode", shard, jsonDecodeKeys()) {
 		name := jsonDecodeFixtures[index]
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata", name))
 			if absolutePathError != nil {
 				test.Fatal(absolutePathError)
@@ -132,6 +133,7 @@ func TestJSONDecodeRefusals(test *testing.T) {
 	}
 	for _, testCase := range cases {
 		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(test.TempDir(), "probe.a")
 			if writeError := os.WriteFile(
 				path,

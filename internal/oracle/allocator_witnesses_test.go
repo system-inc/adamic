@@ -15,7 +15,7 @@ import (
 	"testing"
 )
 
-// Each allocator witness is a solo Node/native/JavaScript, WASI and count case.
+// Each allocator witness is a solo Node/native/JavaScript, `WASI` and count case.
 func init() {
 	for _, name := range []string{"slab_sizes", "reuse_handover_fresh"} {
 		fixtures = append(fixtures, struct {

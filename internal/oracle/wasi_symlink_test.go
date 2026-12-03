@@ -64,6 +64,7 @@ int main(void) {
 	if index < 2 {
 		for _, target := range []string{"", "wasm32-wasi"}[index : index+1] {
 			test.Run("control/"+target, func(test *testing.T) {
+				test.Parallel()
 				binary := filepath.Join(test.TempDir(), "program")
 				if buildError := native.Build(
 					source,

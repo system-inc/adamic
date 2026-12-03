@@ -78,7 +78,7 @@ func TestNamedRecordAliasReadinessMutant(test *testing.T) {
 	}
 	changed := false
 	for functionIndex, function := range program.Functions {
-		for j, statement := range function.Body {
+		for statementIndex, statement := range function.Body {
 			declare, ok := statement.(ir.Declare)
 			if !ok {
 				continue
@@ -89,7 +89,7 @@ func TestNamedRecordAliasReadinessMutant(test *testing.T) {
 			}
 			read.Checked = false
 			declare.Value = read
-			program.Functions[functionIndex].Body[j] = declare
+			program.Functions[functionIndex].Body[statementIndex] = declare
 			changed = true
 		}
 	}
@@ -113,6 +113,7 @@ func TestNamedRecordJavaScriptAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"options", "operations", "union", "intrinsics", "alias_unready"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/records_named_"+name+".a"),
 			)

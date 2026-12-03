@@ -2,11 +2,9 @@ package oracle
 
 import (
 	"context"
-	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 )
@@ -134,51 +132,4 @@ func TestCheckedViewObjectPrimitiveSource(test *testing.T) {
 			}
 		})
 	}
-}
-
-func changeObjectPrimitiveRead(
-	program *ir.Program,
-	matches func(ir.Property) bool,
-	edit func(ir.Property) ir.Property,
-) int {
-	count := 0
-	var rewrite func(reflect.Value) reflect.Value
-	rewrite = func(value reflect.Value) reflect.Value {
-		switch value.Kind() {
-		case reflect.Interface:
-			if value.IsNil() {
-				return value
-			}
-			result := reflect.New(value.Type()).Elem()
-			result.Set(rewrite(value.Elem()))
-			return result
-		case reflect.Struct:
-			result := reflect.New(value.Type()).Elem()
-			for index := 0; index < value.NumField(); index++ {
-				result.Field(index).Set(rewrite(value.Field(index)))
-			}
-			if read, ok := result.Interface().(ir.Property); ok && read.View != "" && matches(read) {
-				read = edit(read)
-				count++
-				result.Set(reflect.ValueOf(read))
-			}
-			return result
-		case reflect.Slice:
-			if value.IsNil() {
-				return value
-			}
-			result := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
-			for index := 0; index < value.Len(); index++ {
-				result.Index(index).Set(rewrite(value.Index(index)))
-			}
-			return result
-		}
-		return value
-	}
-	for index := range program.Functions {
-		program.Functions[index].Body = rewrite(
-			reflect.ValueOf(program.Functions[index].Body),
-		).Interface().([]ir.Statement)
-	}
-	return count
 }

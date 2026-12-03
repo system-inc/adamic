@@ -103,6 +103,7 @@ func TestInspectorDoomedReadBehavior(test *testing.T) {
 	dropped := os.Getenv("ADAMIC_INSPECTOR_READ_DROPPED") == "1"
 	for _, name := range []string{"d1", "d1-control", "hoisted", "hoisted-uncaught"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(repository, "internal/lower/testdata/inspector_doomed", name+".ts")
 			program, loweredError := lowered(test, path)
 			if name == "d1-control" || (!dropped && name == "d1") {

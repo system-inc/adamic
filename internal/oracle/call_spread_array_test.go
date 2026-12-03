@@ -75,7 +75,13 @@ func TestCallSpreadEvaluatedTwiceMutant(test *testing.T) {
 		if !ok || program.Functions[program.CallTargets(insertion)[0]].Name != "array_unshift_arguments" {
 			continue
 		}
-		packed := insertion.Arguments[1].(ir.ArrayLiteral)
+		packed, isArray := insertion.Arguments[1].(ir.ArrayLiteral)
+		if !isArray {
+			test.Fatalf(
+				"array_unshift_arguments takes %T for its packed arguments, not an array literal",
+				insertion.Arguments[1],
+			)
+		}
 		for index, value := range packed.Elements {
 			call, ok := value.(ir.Call)
 			if ok && len(program.CallTargets(call)) == 1 && program.CallTargets(call)[0] == target {

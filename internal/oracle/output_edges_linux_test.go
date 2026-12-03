@@ -22,13 +22,19 @@ func TestOutputEdges(test *testing.T) {
 		test.Run(probe.mode, func(test *testing.T) {
 			test.Parallel()
 			path, binary, script := sanitized(test, "internal/oracle/testdata/"+probe.fixture)
-			runner, _ := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+			runner, runnerPathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+			if runnerPathError != nil {
+				test.Fatal(runnerPathError)
+			}
 			commands := [][]string{
 				{"node", "--disable-warning=ExperimentalWarning", runner, path},
 				{binary},
 				{"node", "--disable-warning=ExperimentalWarning", runner, script},
 			}
-			data, _ := json.Marshal(commands)
+			data, marshalError := json.Marshal(commands)
+			if marshalError != nil {
+				test.Fatal(marshalError)
+			}
 			result := execute(test, "python3", "-I", "testdata/output_edges/probe.py", probe.mode, string(data))
 			test.Logf("%s", result.stdout)
 			if result.exitCode != 0 {
@@ -68,9 +74,13 @@ int main(int argc, char **argv) {
 		"-e",
 		`for(let i=0;i<10;i++){console.log('line');await new Promise(r=>setTimeout(r,150));}`,
 	}, {binary}}
-	data, _ := json.Marshal(commands)
+	data, marshalError := json.Marshal(commands)
+	if marshalError != nil {
+		test.Fatal(marshalError)
+	}
 	for _, mode := range []string{"terminal"} {
 		test.Run(mode, func(test *testing.T) {
+			test.Parallel()
 			result := execute(test, "python3", "-I", "testdata/output_edges/probe.py", mode, string(data))
 			test.Logf("%s", result.stdout)
 			if result.exitCode != 0 {
@@ -81,7 +91,7 @@ int main(int argc, char **argv) {
 }
 
 // UBSan's null-store check would exit before the hardware fault. Disable that check only in
-// crash, leaving ASan enabled, so this tests the sanitizer's SIGSEGV handler after startup.
+// crash, leaving ASan enabled, so this tests the sanitizer's `SIGSEGV` handler after startup.
 func TestStartupPreservesSanitizerSegvReport(test *testing.T) {
 	test.Parallel()
 	binary := filepath.Join(test.TempDir(), "fault")

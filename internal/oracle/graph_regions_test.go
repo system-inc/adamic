@@ -11,18 +11,6 @@ import (
 	"testing"
 )
 
-func init() {
-	for _, path := range graphOracleFixtures {
-		if path == "internal/oracle/testdata/concurrency/accepted/graph_regions_per_task.a" {
-			continue
-		}
-		fixtures = append(fixtures, struct {
-			path            string
-			lowers, checked bool
-		}{path, true, false})
-	}
-}
-
 var graphOracleFixtures = []string{
 	"internal/oracle/testdata/canonical_graph.a",
 	"internal/oracle/testdata/canonical_graph_counted.a",
@@ -92,6 +80,18 @@ var graphOracleFixtures = []string{
 	"internal/oracle/testdata/graph_regions_throw.a",
 	"internal/oracle/testdata/graph_regions_weak_mixed.a",
 	"internal/oracle/testdata/weak_region_review.a",
+}
+
+func init() {
+	for _, path := range graphOracleFixtures {
+		if path == "internal/oracle/testdata/concurrency/accepted/graph_regions_per_task.a" {
+			continue
+		}
+		fixtures = append(fixtures, struct {
+			path            string
+			lowers, checked bool
+		}{path, true, false})
+	}
 }
 
 // One complete witness per test keeps both sanitizer and counted work bounded.

@@ -105,12 +105,14 @@ func capturedUnionRuns(test *testing.T, path string, program *ir.Program, want s
 		test.Fatalf("Node: exit %d, stdout %q, want %q, stderr %q", truth.exitCode, truth.stdout, want, truth.stderr)
 	}
 	test.Run("native", func(test *testing.T) {
+		test.Parallel()
 		got := releasedUncached(test, program)
 		if difference := disagreement(truth, got); difference != "" {
 			test.Errorf("%s: got stdout %q, stderr %q", difference, got.stdout, got.stderr)
 		}
 	})
 	test.Run("sanitized", func(test *testing.T) {
+		test.Parallel()
 		got, leaked, comparable := nativelyCheckingLeaks(test, program, true)
 		if leaked != "" {
 			test.Errorf("leaks: %s", leaked)
@@ -123,6 +125,7 @@ func capturedUnionRuns(test *testing.T, path string, program *ir.Program, want s
 		}
 	})
 	test.Run("counted", func(test *testing.T) {
+		test.Parallel()
 		binary := filepath.Join(test.TempDir(), "counted")
 		if buildError := native.Build(
 			native.C(program),
@@ -143,6 +146,7 @@ func capturedUnionRuns(test *testing.T, path string, program *ir.Program, want s
 		}
 	})
 	test.Run("javascript", func(test *testing.T) {
+		test.Parallel()
 		got := onJavaScriptBackend(test, program)
 		if difference := disagreement(truth, got); difference != "" {
 			test.Errorf("%s: got stdout %q, stderr %q", difference, got.stdout, got.stderr)

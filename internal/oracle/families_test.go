@@ -225,7 +225,7 @@ var families = []family{
 			"internal/oracle/testdata/async_iterable_set_boolean_function.a",
 		},
 	},
-	// 505 s: each fixture's wasm32 build, run on Node's WASI; at 64 the worst was 15.5 s.
+	// 505 s: each fixture's wasm32 build, run on Node's `WASI`; at 64 the worst was 15.5 s.
 	{
 		name:     "TestWASIAgreesWithNode",
 		shards:   128,
@@ -676,13 +676,13 @@ type familyTest struct {
 	cases []int
 }
 
+const familyWrappersPath = "families_generated_test.go"
+
 var updateFamilyWrappers = flag.Bool(
 	"update-family-wrappers",
 	false,
 	"rewrite "+familyWrappersPath+" from the families table",
 )
-
-const familyWrappersPath = "families_generated_test.go"
 
 // familyProbeVariable, set to <family>=<key> in a child of the family's TestFamiliesCatchAPlantedCase_ test, narrows
 // every shard of that family to the one case and has its runner plant the mutant there.
@@ -996,6 +996,7 @@ func TestFamilyOwnershipRefusesWhatItShould(test *testing.T) {
 	}
 	for _, each := range cases {
 		test.Run(each.name, func(test *testing.T) {
+			test.Parallel()
 			faults := familyOwnership(each.family, each.keys, each.tests)
 			var got []familyFault
 			for _, failure := range faults {

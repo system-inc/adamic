@@ -17,9 +17,15 @@ import (
 // the same fixture's Node truth, not a compiler diagnostic or sanitizer failure.
 func realpathMutant(test *testing.T, fixture string, change func(*ir.Program, string) string) {
 	test.Helper()
-	path, _ := filepath.Abs(filepath.Join("testdata/host_realpath", fixture))
+	path, absolutePathError := filepath.Abs(filepath.Join("testdata/host_realpath", fixture))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	cwd := realpathDirectory(test)
-	loader, _ := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+	loader, loaderPathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+	if loaderPathError != nil {
+		test.Fatal(loaderPathError)
+	}
 	truth := realpathRun(test, cwd, "node", "--disable-warning=ExperimentalWarning", loader, path)
 	program, loweredError := lowered(test, path)
 	if loweredError != nil {
@@ -94,7 +100,7 @@ func TestHostRealpathMutantUnresolvedInput(test *testing.T) {
 func TestHostRealpathMutantLexicalSymlink(test *testing.T) {
 	test.Parallel()
 	realpathMutant(test, "paths.a", func(_ *ir.Program, source string) string {
-		source = strings.ReplaceAll(source, "adamic_host_realpath(", "realpath_lexical_mutant(")
+		lexical := strings.ReplaceAll(source, "adamic_host_realpath(", "realpath_lexical_mutant(")
 		const helper = `
 static adamic_string *realpath_lexical_mutant(const adamic_string *path) {
  if (path->length > 0 && path->bytes[0] == '/') { return adamic_fs_file_host_join(1, (adamic_string *const[]){(adamic_string *)path}); }
@@ -104,6 +110,6 @@ static adamic_string *realpath_lexical_mutant(const adamic_string *path) {
  return result;
 }
 `
-		return strings.Replace(source, `#include "adamic.h"`, `#include "adamic.h"`+helper, 1)
+		return strings.Replace(lexical, `#include "adamic.h"`, `#include "adamic.h"`+helper, 1)
 	})
 }

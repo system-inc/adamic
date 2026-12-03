@@ -27,12 +27,10 @@ import (
 // their lie, which is what the wrong versions in predicates_relative.mutants.md turn red.
 func TestPredicateRelativeTarget(test *testing.T) {
 	test.Parallel()
-	const (
-		agree   = "agree"
-		stops   = "stops"
-		pending = "pending"
-		refused = "refused"
-	)
+	const agree = "agree"
+	const stops = "stops"
+	const pending = "pending"
+	const refused = "refused"
 	for _, probe := range []struct{ name, node, outcome, stdout, stop string }{
 		{
 			"p01.ts",

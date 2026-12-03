@@ -23,9 +23,12 @@ func TestProgramRegionMissingMemberMutant(test *testing.T) {
 // sanitizer-clean rather than deliberately corrupting lifetime machinery.
 func programRegionInferenceMutant(test *testing.T, mode string) {
 	test.Helper()
-	path, _ := filepath.Abs(
+	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/program_region/program_region_ownership.a"),
 	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	baseline := checkProgramRegion(test, programRegionLowered(test, path, true), path)
 	if baseline[5] != 2 {
 		test.Fatalf("baseline membership census: regions %d, want 2", baseline[5])

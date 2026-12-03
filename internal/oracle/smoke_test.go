@@ -20,13 +20,13 @@ const smokeList = "cloud/fast-gate/smoke.txt"
 // #zw6hb47), now held where the fixtures live: a fixture dropped from its lane, or an entry naming a lane oracle doesn't
 // run, is red. Mutants that each fail it: a native fixture dropped from fixtures; an input fixture dropped; the input
 // fixtures unread; an unknown lane taken; a fixture its family doesn't hold taken.
-func TestEverySmokeEntryRunsInAnOracleUnit(t *testing.T) {
-	t.Parallel()
+func TestEverySmokeEntryRunsInAnOracleUnit(test *testing.T) {
+	test.Parallel()
 	content, readError := os.ReadFile(filepath.Join(repository, smokeList))
 	if readError != nil {
-		t.Fatal(readError)
+		test.Fatal(readError)
 	}
-	runs := smokeRunner(t)
+	runs := smokeRunner(test)
 	entries := 0
 	for _, line := range strings.Split(string(content), "\n") {
 		fields := strings.Fields(line)
@@ -38,14 +38,14 @@ func TestEverySmokeEntryRunsInAnOracleUnit(t *testing.T) {
 		if len(fields) == 2 {
 			lane, fixture = fields[0], fields[1]
 		}
-		if test, runsError := runs(lane, fixture); runsError != nil {
-			t.Error(runsError)
+		if unit, runsError := runs(lane, fixture); runsError != nil {
+			test.Error(runsError)
 		} else {
-			t.Logf("%s runs in %s", fixture, test)
+			test.Logf("%s runs in %s", fixture, unit)
 		}
 	}
 	if entries == 0 {
-		t.Fatalf("%s holds no entry", smokeList)
+		test.Fatalf("%s holds no entry", smokeList)
 	}
 	// What no entry names today is still refused: a lane oracle doesn't run, and a fixture its family doesn't hold.
 	for _, planted := range [][2]string{
@@ -53,8 +53,8 @@ func TestEverySmokeEntryRunsInAnOracleUnit(t *testing.T) {
 		{"TestNativeAgreesWithNode", "internal/oracle/testdata/no-such-fixture.a"},
 		{"TestInputAgreesWithNode", "internal/oracle/testdata/bitwise.a"},
 	} {
-		if test, runsError := runs(planted[0], planted[1]); runsError == nil {
-			t.Errorf("%s %s runs in %s, want it refused", planted[0], planted[1], test)
+		if unit, runsError := runs(planted[0], planted[1]); runsError == nil {
+			test.Errorf("%s %s runs in %s, want it refused", planted[0], planted[1], unit)
 		}
 	}
 }

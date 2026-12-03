@@ -17,7 +17,7 @@ import (
 const graphMillionPath = "internal/oracle/testdata/graph_regions/million.a"
 
 func init() {
-	// The large witness has a count row without joining ordinary native/WASI families.
+	// The large witness has a count row without joining ordinary native/`WASI` families.
 	additionalFixtureCounts = append(
 		additionalFixtureCounts,
 		countCase{graphMillionPath, func(test *testing.T) (string, func() string) {
@@ -34,18 +34,17 @@ func withoutGraph(program *ir.Program) *ir.Program {
 	baseline.Functions = append([]ir.Function(nil), program.Functions...)
 	baseline.Locals = append([]ir.Local(nil), program.Locals...)
 	baseline.Classes = append([]ir.Class(nil), program.Classes...)
-	program = &baseline
-	program.GraphTypes = nil
-	for index := range program.Functions {
-		program.Functions[index].GraphClosure = false
+	baseline.GraphTypes = nil
+	for index := range baseline.Functions {
+		baseline.Functions[index].GraphClosure = false
 	}
-	for index := range program.Locals {
-		program.Locals[index].GraphCell = false
+	for index := range baseline.Locals {
+		baseline.Locals[index].GraphCell = false
 	}
-	for index := range program.Classes {
-		program.Classes[index].Graph = false
+	for index := range baseline.Classes {
+		baseline.Classes[index].Graph = false
 	}
-	return program
+	return &baseline
 }
 
 var graphRSS = regexp.MustCompile(`(?m)^graph_peak_rss_kib (\d+)\n`)
@@ -61,16 +60,16 @@ func graphMeasured(test *testing.T, code string) run {
 	if at < 0 {
 		test.Fatal("missing main return")
 	}
-	code = "#include <sys/resource.h>\n#include <stdio.h>\n" +
+	measured := "#include <sys/resource.h>\n#include <stdio.h>\n" +
 		code[:at] +
 		"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib %ld\\n\", graph_usage.ru_maxrss);\n" +
 		code[at:]
 	binary := filepath.Join(test.TempDir(), "measured")
-	if buildError := native.Build(code, binary, native_runtime.Options{Count: true}); buildError != nil {
+	if buildError := native.Build(measured, binary, native_runtime.Options{Count: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	name, args := pinnedStack("/bin/sh", "-c", `"$@" & child=$!; wait "$child"`, "rss", binary)
-	result := executeWith(test, []string{"ADAMIC_THREADS=1"}, name, args...)
+	name, arguments := pinnedStack("/bin/sh", "-c", `"$@" & child=$!; wait "$child"`, "rss", binary)
+	result := executeWith(test, []string{"ADAMIC_THREADS=1"}, name, arguments...)
 	if result.exitCode != 0 ||
 		countsLine.FindSubmatch(result.stderr) == nil ||
 		graphRSS.FindSubmatch(result.stdout) == nil {

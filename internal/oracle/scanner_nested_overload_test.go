@@ -34,13 +34,13 @@ func TestScannerNestedOverloadImplementationMutantIsCaught(test *testing.T) {
 		if function.Name != "inner" {
 			continue
 		}
-		for j, statement := range function.Body {
+		for statementIndex, statement := range function.Body {
 			result, ok := statement.(ir.Return)
 			if !ok {
 				continue
 			}
 			result.Value = ir.StringConstant{Index: empty}
-			function.Body[j] = result
+			function.Body[statementIndex] = result
 			changed++
 		}
 	}

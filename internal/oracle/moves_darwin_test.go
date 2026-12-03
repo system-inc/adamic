@@ -4,13 +4,13 @@ package oracle
 
 import "testing"
 
-func TestMovesAgreesWithNode_malloc(t *testing.T) {
-	t.Parallel()
+func TestMovesAgreesWithNode_malloc(test *testing.T) {
+	test.Parallel()
 
-	moveNativeVariant(t, "malloc")
+	moveNativeVariant(test, "malloc")
 }
 
-func TestProduct_MovesNative_malloc(t *testing.T) {
-	t.Parallel()
-	moveBinary(t, "malloc")
+func TestProduct_MovesNative_malloc(test *testing.T) {
+	test.Parallel()
+	moveBinary(test, "malloc")
 }

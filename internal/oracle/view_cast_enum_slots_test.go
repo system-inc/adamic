@@ -125,10 +125,10 @@ func TestViewCastEnumSlotsRiskRowsAgreeOrStop(test *testing.T) {
 			_, honestError := lowered(test, honest)
 			lieProgram, lieError := lowered(test, lie)
 			if honestError != nil || lieError != nil {
-				for _, err := range []error{honestError, lieError} {
+				for _, stopError := range []error{honestError, lieError} {
 					var refused *lower.Refused
 					var notYet *lower.NotYet
-					if err == nil || !errors.As(err, &refused) && !errors.As(err, &notYet) {
+					if stopError == nil || !errors.As(stopError, &refused) && !errors.As(stopError, &notYet) {
 						test.Fatalf(
 							"one of the pair lowers and the other doesn't, or a stop that is neither refused nor not yet: honest %v, lie %v",
 							honestError,

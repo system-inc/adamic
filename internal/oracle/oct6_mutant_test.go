@@ -31,11 +31,11 @@ func TestOct6InheritanceMutants(test *testing.T) {
 				test.Fatal("missing method")
 			}
 			changed := false
-			for i, class := range program.Classes {
+			for classIndex, class := range program.Classes {
 				if class.Name == "Fourth" {
-					for j, target := range class.Methods {
+					for methodIndex, target := range class.Methods {
 						if target == second {
-							program.Classes[i].Methods[j] = first
+							program.Classes[classIndex].Methods[methodIndex] = first
 							changed = true
 						}
 					}
@@ -56,6 +56,7 @@ func TestOct6InheritanceMutants(test *testing.T) {
 		}},
 	} {
 		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/class_oct6_deep.a"),
 			)

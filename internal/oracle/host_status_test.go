@@ -56,10 +56,10 @@ func hostStatusFile(test *testing.T, index int, wasiOnly bool, statusPath string
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
 	hostStatusMutex.Lock()
-	data, err := os.ReadFile(statusPath)
+	data, readError := os.ReadFile(statusPath)
 	hostStatusMutex.Unlock()
-	if err != nil {
-		test.Fatal(err)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var rows []json.RawMessage
 	if decodeError := json.Unmarshal(data, &rows); decodeError != nil {
@@ -72,12 +72,13 @@ func hostStatusFile(test *testing.T, index int, wasiOnly bool, statusPath string
 	if decodeError := json.Unmarshal(rows[index], &row); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	path, err := filepath.Abs(filepath.Join(repository, "stage3/fixtures/host", row.File))
-	if err != nil {
-		test.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "stage3/fixtures/host", row.File))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	truth := run{stdout: []byte(row.Node.Stdout), stderr: []byte(row.Node.Stderr), exitCode: row.Node.Exit}
 	nodeChecked := false
+	// Not parallel: sets nodeChecked, which the rest of hostStatusFile reads once this returns.
 	test.Run("node", func(test *testing.T) {
 		if why := hostconfiguration.Skip(index+1, row.Configuration); why != "" {
 			test.Skipf(
@@ -92,40 +93,42 @@ func hostStatusFile(test *testing.T, index int, wasiOnly bool, statusPath string
 		}
 		nodeChecked = true
 	})
-	program, err := load.Load([]string{path})
+	program, stageError := load.Load([]string{path})
 	observed := hostStage{Outcome: "Compiles"}
-	var code, script string
-	if err == nil {
+	var code string
+	var script string
+	if stageError == nil {
 		loweredProgram, lowerError := lower.Lower(context.Background(), program)
 		if lowerError == nil {
 			code = native.C(loweredProgram)
 			script = javascript.JavaScript(loweredProgram)
 		}
-		err = lowerError
+		stageError = lowerError
 	}
-	if err != nil {
+	if stageError != nil {
 		var checker *load.CheckError
 		var refused *lower.Refused
 		var notYet *lower.NotYet
 		switch {
-		case errors.As(err, &checker):
+		case errors.As(stageError, &checker):
 			observed.Outcome = "Checker"
-		case errors.As(err, &refused):
+		case errors.As(stageError, &refused):
 			observed.Outcome = "Refused"
-		case errors.As(err, &notYet):
+		case errors.As(stageError, &notYet):
 			observed.Outcome = "NotYet"
 		default:
-			test.Fatal(err)
+			test.Fatal(stageError)
 		}
 		root, rootError := filepath.Abs(repository)
 		if rootError != nil {
 			test.Fatal(rootError)
 		}
-		observed.What = strings.ReplaceAll(err.Error(), root+string(filepath.Separator), "")
+		observed.What = strings.ReplaceAll(stageError.Error(), root+string(filepath.Separator), "")
 	} else {
 		directory := test.TempDir()
 		if !wasiOnly {
 			test.Run("native", func(test *testing.T) {
+				test.Parallel()
 				binary := filepath.Join(directory, "program")
 				if buildError := native.Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
 					test.Fatal(buildError)
@@ -141,6 +144,7 @@ func hostStatusFile(test *testing.T, index int, wasiOnly bool, statusPath string
 				}
 			})
 			test.Run("javascript", func(test *testing.T) {
+				test.Parallel()
 				js := filepath.Join(directory, "program.mjs")
 				if writeError := os.WriteFile(js, []byte(script), 0o600); writeError != nil {
 					test.Fatal(writeError)
@@ -176,6 +180,7 @@ func hostStatusFile(test *testing.T, index int, wasiOnly bool, statusPath string
 					test.Fatal(runnerError)
 				}
 				test.Run("wasi", func(test *testing.T) {
+					test.Parallel()
 					if why := hostconfiguration.Skip(index+1, row.Configuration); why != "" {
 						test.Skipf(
 							"host status row %d: the wasi step needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR",
@@ -215,9 +220,9 @@ func hostStatusFile(test *testing.T, index int, wasiOnly bool, statusPath string
 	// Replace only this stage0 field. Keep original fixture provenance and Node bytes.
 	hostStatusMutex.Lock()
 	defer hostStatusMutex.Unlock()
-	data, err = os.ReadFile(statusPath)
-	if err != nil {
-		test.Fatal(err)
+	data, rereadError := os.ReadFile(statusPath)
+	if rereadError != nil {
+		test.Fatal(rereadError)
 	}
 	if decodeError := json.Unmarshal(data, &rows); decodeError != nil {
 		test.Fatal(decodeError)
@@ -226,9 +231,9 @@ func hostStatusFile(test *testing.T, index int, wasiOnly bool, statusPath string
 	if decodeError := json.Unmarshal(rows[index], &fields); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	replacement, err := json.Marshal(observed)
-	if err != nil {
-		test.Fatal(err)
+	replacement, marshalError := json.Marshal(observed)
+	if marshalError != nil {
+		test.Fatal(marshalError)
 	}
 	raw := rows[index]
 	marker := bytes.Index(raw, []byte(`"stage0":`))

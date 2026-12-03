@@ -161,8 +161,7 @@ console.log(` + "`${total}`" + `);
 	// (TestGraphFlowWriters).
 	{
 		"an empty record a graph object holds",
-		graphRecordNode + `console.log(` + "`${a.name} ${Object.keys(a.r).length}`" + `);
-`,
+		graphRecordNode + "console.log(`${a.name} ${Object.keys(a.r).length}`);\n",
 		"",
 	},
 	// An empty record a graph object holds, filled to close the cycle by each road that writes a record
@@ -312,8 +311,7 @@ try {
     Object.defineProperty(a.r, 'k', { enumerable: false, writable: false, value: a.next.slice() });
     console.log('redefined');
 }
-` + graphRecordCaught + `console.log(` + "`${String('k' in a.r)} ${Object.keys(a.r).length}`" + `);
-`,
+` + graphRecordCaught + "console.log(`${String('k' in a.r)} ${Object.keys(a.r).length}`);\n",
 		"",
 	},
 	{

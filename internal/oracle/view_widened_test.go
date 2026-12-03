@@ -412,7 +412,8 @@ console.log(textOf({ text: "fresh" }, "s"));
 	}
 	// Each read of text by line and whether the program checks it: the keys are what behavior can't show, since an
 	// honest value passes a checked read and a plain one alike.
-	var line4, line5 []string
+	var line4 []string
+	var line5 []string
 	for _, read := range sourceSlotReads(program, "text") {
 		switch {
 		case strings.HasPrefix(read, "4:"):

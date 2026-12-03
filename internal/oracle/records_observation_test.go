@@ -77,6 +77,7 @@ func TestRecordCensusComparisonBuckets(test *testing.T) {
 		equal bool
 	}{{"17_compare_missing_object", false}, {"18_compare_missing_scalar", false}, {"19_compare_empty_objects", true}} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/records_buckets/"+probe.name+".a"),
 			)

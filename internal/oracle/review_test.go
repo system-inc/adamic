@@ -121,6 +121,7 @@ func reviewEach(test *testing.T, paths []string, check func(*testing.T, string))
 	}
 	for _, path := range paths {
 		test.Run(filepath.Base(path), func(test *testing.T) {
+			test.Parallel()
 			reviewSkip(test, path)
 			started := time.Now()
 			test.Cleanup(func() {
@@ -226,7 +227,7 @@ func reviewRefusalDiagnostic(path string, sourceError error) error {
 	}
 	if (!errors.As(sourceError, &refused) && !errors.As(sourceError, &notYet)) ||
 		strings.TrimSpace(sourceError.Error()) == "" {
-		return fmt.Errorf("want compiler refusal with diagnostic, got %v", sourceError)
+		return fmt.Errorf("want compiler refusal with diagnostic, got %w", sourceError)
 	}
 	where := ""
 	if refused != nil {
@@ -249,7 +250,12 @@ func reviewRefusalDiagnostic(path string, sourceError error) error {
 // reviewAgreePrograms is every agree program's file name, the key TestReviewProgramsAgreeWithNode's family
 // (families_test.go) owns it by.
 func reviewAgreePrograms() []string {
-	paths, _ := reviewProgramPaths(filepath.Join(reviewRoot, "agree"))
+	paths, reviewProgramPathsError := reviewProgramPaths(filepath.Join(reviewRoot, "agree"))
+	if reviewProgramPathsError != nil {
+		// Invariant: reviewProgramPaths fails only on filepath.Glob's malformed pattern, and its patterns are the
+		// fixed *.a and *.ts.
+		panic(reviewProgramPathsError)
+	}
 	names := make([]string, len(paths))
 	for index, path := range paths {
 		names[index] = filepath.Base(path)
@@ -333,6 +339,7 @@ func TestReviewProgramsNoLooseFiles(test *testing.T) {
 func TestReviewProgramsSelfTest(test *testing.T) {
 	test.Parallel()
 	test.Run("wrong_output", func(test *testing.T) {
+		test.Parallel()
 		path, absolutePathError := filepath.Abs(filepath.Join(reviewRoot, "agree", "smoke.a"))
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)
@@ -351,6 +358,7 @@ func TestReviewProgramsSelfTest(test *testing.T) {
 		}
 	})
 	test.Run("stale_intended", func(test *testing.T) {
+		test.Parallel()
 		path, absolutePathError := filepath.Abs(filepath.Join(reviewRoot, "agree", "smoke.a"))
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)
@@ -365,6 +373,7 @@ func TestReviewProgramsSelfTest(test *testing.T) {
 		}
 	})
 	test.Run("sidecar_forms", func(test *testing.T) {
+		test.Parallel()
 		for message, valid := range map[string]bool{
 			"awaits compiler/step09-predicates: refuse the helper's second parameter": true,
 			"awaits #cxr5x2v: catchable RangeError, step 21":                          true,
@@ -383,6 +392,7 @@ func TestReviewProgramsSelfTest(test *testing.T) {
 		}
 	})
 	test.Run("accepted_refused", func(test *testing.T) {
+		test.Parallel()
 		root := test.TempDir()
 		root = filepath.Join(root, "refused")
 		if createDirectoryError := os.Mkdir(root, 0o755); createDirectoryError != nil {
@@ -401,13 +411,14 @@ func TestReviewProgramsSelfTest(test *testing.T) {
 		}
 	})
 	test.Run("refusal_location", func(test *testing.T) {
+		test.Parallel()
 		path := filepath.Join(test.TempDir(), "program[1].a")
 		for _, where := range []string{path + ":1:2", path + ":123:456"} {
-			for _, err := range []error{
+			for _, refusal := range []error{
 				&lower.Refused{Where: where, What: "test", Fix: "test"},
 				&lower.NotYet{Where: where, What: "test"},
 			} {
-				if got := reviewRefusalDiagnostic(path, err); got != nil {
+				if got := reviewRefusalDiagnostic(path, refusal); got != nil {
 					test.Errorf("valid location rejected: %v", got)
 				}
 			}
@@ -425,20 +436,21 @@ func TestReviewProgramsSelfTest(test *testing.T) {
 			path + ":line:2",
 			path + ":1:2\n",
 		} {
-			for _, err := range []error{
+			for _, refusal := range []error{
 				&lower.Refused{Where: where, What: "test", Fix: "test"},
 				&lower.NotYet{Where: where, What: "test"},
 			} {
-				if reviewRefusalDiagnostic(path, err) == nil {
+				if reviewRefusalDiagnostic(path, refusal) == nil {
 					test.Errorf("invalid location passed: %q", where)
 				}
 			}
 		}
 	})
 	test.Run("refusal_words", func(test *testing.T) {
+		test.Parallel()
 		path := filepath.Join(test.TempDir(), "pinned.a")
-		err := &lower.NotYet{Where: path + ":3:4", What: "a pinned construct"}
-		if got := reviewRefusalWords(path, err); got != nil {
+		refusal := &lower.NotYet{Where: path + ":3:4", What: "a pinned construct"}
+		if got := reviewRefusalWords(path, refusal); got != nil {
 			test.Errorf("a refusal with no .refusal sidecar was held to one: %v", got)
 		}
 		pin := strings.TrimSuffix(path, ".a") + ".refusal"
@@ -454,12 +466,13 @@ func TestReviewProgramsSelfTest(test *testing.T) {
 			if writeError := os.WriteFile(pin, []byte(testCase.pinned), 0o644); writeError != nil {
 				test.Fatal(writeError)
 			}
-			if got := reviewRefusalWords(path, err); (got == nil) != testCase.holds {
+			if got := reviewRefusalWords(path, refusal); (got == nil) != testCase.holds {
 				test.Errorf("pinned %q: held %v, want %v (%v)", testCase.pinned, got == nil, testCase.holds, got)
 			}
 		}
 	})
 	test.Run("loose_file", func(test *testing.T) {
+		test.Parallel()
 		for _, name := range []string{"loose.a", "loose.ts"} {
 			root := test.TempDir()
 			if writeError := os.WriteFile(
@@ -475,6 +488,7 @@ func TestReviewProgramsSelfTest(test *testing.T) {
 		}
 	})
 	test.Run("one_name_twice", func(test *testing.T) {
+		test.Parallel()
 		root := test.TempDir()
 		if createDirectoryError := os.Mkdir(filepath.Join(root, "agree"), 0o755); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)

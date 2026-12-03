@@ -44,21 +44,13 @@ func init() {
 	}
 }
 
-func usesParallelMap(program *ir.Program) bool {
-	return emitsParallelMap(native.C(program))
-}
-
-// emitsParallelMap is whether emitted C calls the pool: the native emitter declares this ABI only when it emits a
+// emitsParallelMap is whether emitted C calls the pool: the native emitter declares this `ABI` only when it emits a
 // parallelMap expression.
 func emitsParallelMap(code string) bool {
 	return strings.Contains(code, "adamic_parallel_map(") || strings.Contains(code, "adamic_parallel_map_move(")
 }
 
 // Each variant runs sequentially and with the pool's default size. Do not cache race proofs.
-func checkParallelVariants(test *testing.T, program *ir.Program, oracle run) {
-	checkParallelVariantUnit(test, program, oracle, "", "", -1)
-}
-
 func checkParallelVariantUnit(
 	test *testing.T,
 	program *ir.Program,
@@ -103,6 +95,7 @@ func checkParallelCodeUnit(
 			continue
 		}
 		test.Run(build.name, func(test *testing.T) {
+			test.Parallel()
 			binary := filepath.Join(test.TempDir(), "program")
 			allocator := ""
 			if build.name == "asan_slabs" {
@@ -120,6 +113,7 @@ func checkParallelCodeUnit(
 					name = "default"
 				}
 				test.Run(name, func(test *testing.T) {
+					test.Parallel()
 					attempts := 1
 					if build.options.ThreadSanitize {
 						attempts = 3

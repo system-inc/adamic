@@ -137,7 +137,8 @@ func TestIntersectionViewWidenedReadIsChecked(test *testing.T) {
 	const nested = "interface Outer extends Node { readonly kind: 9; readonly inner: Lit; } type Lit = Node & { readonly kind: 9; readonly text: string };"
 	const lying = "const v = { kind: 9, pos: 1, text: 5 };"
 	const lyingInner = "const v = { kind: 9, pos: 1, inner: { kind: 9, pos: 1, text: 5 } };"
-	const cast, nestedCast = "n as Lit", "(n as Outer).inner"
+	const cast = "n as Lit"
+	const nestedCast = "(n as Outer).inner"
 	for _, probe := range []struct{ file, read, node string }{
 		{"view_widened.ts", "h.text", "5\n"},
 		{"view_widened_array.ts", "h.text", "5\n"},

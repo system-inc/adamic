@@ -29,7 +29,12 @@ func init() {
 // source-on-Node output decides whether its callback argument construction is correct.
 func TestRegExpReplacementNodeMutants(test *testing.T) {
 	test.Parallel()
-	path, _ := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/regexp_replace/arguments.a"))
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/regexp_replace/arguments.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	program, loweredError := lowered(test, path)
 	if loweredError != nil {
 		test.Fatal(loweredError)
@@ -94,9 +99,12 @@ func TestRegExpReplacementTypeGuardMutants(test *testing.T) {
 	} {
 		test.Run(mutant.name, func(test *testing.T) {
 			test.Parallel()
-			path, _ := filepath.Abs(
+			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/regexp_replace/"+mutant.name+".a"),
 			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
+			}
 			program, loweredError := lowered(test, path)
 			if loweredError != nil {
 				test.Fatal(loweredError)

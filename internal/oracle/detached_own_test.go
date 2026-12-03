@@ -23,6 +23,7 @@ func TestDetachedOwnInheritedMutant(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"records", "objects"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/detached_own_"+name+".a"),
 			)
@@ -66,7 +67,7 @@ func TestDetachedOwnReadinessMutant(test *testing.T) {
 	}
 	changed := false
 	for functionIndex := range program.Functions {
-		for j, statement := range program.Functions[functionIndex].Body {
+		for statementIndex, statement := range program.Functions[functionIndex].Body {
 			returned, ok := statement.(ir.Return)
 			if !ok {
 				continue
@@ -82,7 +83,7 @@ func TestDetachedOwnReadinessMutant(test *testing.T) {
 			read.Checked = false
 			call.Arguments[0] = read
 			returned.Value = call
-			program.Functions[functionIndex].Body[j] = returned
+			program.Functions[functionIndex].Body[statementIndex] = returned
 			changed = true
 		}
 	}

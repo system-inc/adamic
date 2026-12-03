@@ -68,12 +68,13 @@ func wasmtimeHostLimits(test *testing.T, path string, expected run) (run, bool) 
 		name = "stdout_edges/read_after_print.a"
 	}
 	limited := false
+	pinned := expected
 	replace := func(old, changed string) {
 		test.Helper()
-		if strings.Count(string(expected.stdout), old) != 1 {
+		if strings.Count(string(pinned.stdout), old) != 1 {
 			test.Fatalf("%s witness missing exact control %q", name, old)
 		}
-		expected.stdout = []byte(strings.Replace(string(expected.stdout), old, changed, 1))
+		pinned.stdout = []byte(strings.Replace(string(pinned.stdout), old, changed, 1))
 	}
 	switch name {
 	case "walk.a":
@@ -84,30 +85,30 @@ func wasmtimeHostLimits(test *testing.T, path string, expected run) (run, bool) 
 		)
 		test.Log("HOST LIMIT walk.a: wasmtime rejects directory entries with non-UTF-8 filenames")
 	case "write_stdout_order.a":
-		expected = run{stdout: []byte("first\nthird, after cannot write /dev/stdout: permission denied\n")}
+		pinned = run{stdout: []byte("first\nthird, after cannot write /dev/stdout: permission denied\n")}
 		limited = true
 	case "write_stderr_order.a":
-		expected = run{stdout: []byte("first\nthird\n")}
+		pinned = run{stdout: []byte("first\nthird\n")}
 		limited = true
 	case "prompt_then_read.a":
-		expected = run{stdout: []byte("ready\ncannot read /dev/stdin: permission denied\n")}
+		pinned = run{stdout: []byte("ready\ncannot read /dev/stdin: permission denied\n")}
 		limited = true
 	case "stdout_edges/read_after_print.a":
 		// Reads stdin after printing to both streams, so it meets prompt_then_read.a's limit; the stderr after the
 		// read still arrives.
-		expected = run{
+		pinned = run{
 			stdout: []byte("out\ncannot read /dev/stdin: permission denied\n"),
 			stderr: []byte("err\ndone\n"),
 		}
 		limited = true
 	case "arguments.a":
-		expected = run{exitCode: 1, stderr: []byte("Error: failed to convert \"a\\xFFb\" to utf-8\n")}
+		pinned = run{exitCode: 1, stderr: []byte("Error: failed to convert \"a\\xFFb\" to utf-8\n")}
 		limited = true
 	}
 	if limited && name != "walk.a" {
 		test.Log("HOST LIMIT", name, "exact pinned wasmtime stdout/stderr/exit asserted")
 	}
-	return expected, limited
+	return pinned, limited
 }
 
 // On a disagreement, run the same artifact under V8 too. This is diagnostic
@@ -174,7 +175,11 @@ func runWasmtimeAgreesShard(test *testing.T, shard int) {
 		return
 	}
 	planted, probing := familyProbe("TestWasmtimeAgreesWithNode")
-	var passed, failed, skipped, limitations, refused atomic.Int32
+	var passed atomic.Int32
+	var failed atomic.Int32
+	var skipped atomic.Int32
+	var limitations atomic.Int32
+	var refused atomic.Int32
 	// Cleanups run after the parallel subtests, so the counts are the shard's whole.
 	test.Cleanup(func() {
 		test.Logf(
@@ -336,6 +341,8 @@ func runWasmtimeInputShard(test *testing.T, shard int) {
 				return actual
 			}
 		}
+		// Not parallel: each fixture adds to the shard's pass, limits, refused, fail and skip counts, which the
+		// deferred log reads as the shard returns.
 		test.Run(fixture.path, func(test *testing.T) {
 			limited, wasRefused := false, false
 			defer func() {
@@ -461,6 +468,7 @@ func TestWASINamedBehaviorCatchesMutants(test *testing.T) {
 		"arguments.a",
 	} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			expected, limited := wasmtimeHostLimits(test, filepath.Join("internal/oracle/testdata", name), run{})
 			if !limited {
 				test.Fatal("missing named assertion")
@@ -550,7 +558,7 @@ func TestWasmtimeReactorPerformanceNow(test *testing.T) {
 		test.Fatal(wasiExportsError)
 	}
 	binary := filepath.Join(test.TempDir(), "performance.wasm")
-	// Reuse the counted reactor runtime product already owned by the WASI shim tests.
+	// Reuse the counted reactor runtime product already owned by the `WASI` shim tests.
 	if buildError := native.Build(
 		source,
 		binary,

@@ -30,6 +30,7 @@ func TestStatementsSmallRulings(test *testing.T) {
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			path, pathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/statements_small_stopped", probe.name+".a"),
 			)

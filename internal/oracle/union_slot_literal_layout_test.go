@@ -8,7 +8,7 @@ import (
 )
 
 // A container made right there goes only where its elements are read as they're stored (#b8fwyfx). On
-// main ab8a85be each s row lowered and segfaulted natively (ASan's SEGV on unknown address) where Node
+// main ab8a85be each s row lowered and segfaulted natively (ASan's `SEGV` on unknown address) where Node
 // printed the elements, most of them printing undefined first: [Kind.A, Kind.B] into "string" |
 // (number | string)[] through an object literal's field (s01), a declaration (s02), an assignment (s03),
 // an argument (s04), a return (s05), and [[0, 1]] into (number | string)[][] | string (s06); and, in a

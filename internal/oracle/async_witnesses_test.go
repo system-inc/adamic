@@ -16,7 +16,8 @@ import (
 // forbidden; thenable adoption remains a semantic gap.
 func assertAsyncWitnessRefusal(test *testing.T, key, path string, diagnostic error) bool {
 	test.Helper()
-	var want, output string
+	var want string
+	var output string
 	cycle := false
 	switch key {
 	case "internal/oracle/testdata/async_refused/async_refuse_frame_capture_cycle.a":

@@ -21,6 +21,7 @@ func TestModuleNamespaceReadinessMutants(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"early", "direct_early"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/module_namespace_reads", name+".a"),
 			)

@@ -18,9 +18,9 @@ import (
 // box variables, including for the missing key and the Object.prototype witness.
 func processEnvironmentRun(test *testing.T, environment []string, name string, arguments ...string) run {
 	test.Helper()
-	ctx, command := bounded(test, name, arguments...)
+	timeoutContext, command := bounded(test, name, arguments...)
 	command.Env = append([]string{"ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1"}, environment...)
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
 	var exited *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exited) {
 		test.Fatal(captureError)
@@ -80,7 +80,10 @@ func processEnvironmentBackends(test *testing.T, fixture string, environment []s
 func TestProcessEnvironmentReadsMatchNode(test *testing.T) {
 	test.Parallel()
 	env := processEnvironmentFixtureEnvironment("reads.a")
-	path, _ := filepath.Abs("testdata/process_env/reads.a")
+	path, absolutePathError := filepath.Abs("testdata/process_env/reads.a")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	truth := processEnvironmentRun(
 		test,
 		env,
@@ -101,7 +104,10 @@ func TestProcessEnvironmentReadsMatchNode(test *testing.T) {
 func TestProcessEnvironmentOwnPrototypeEntry(test *testing.T) {
 	test.Parallel()
 	env := processEnvironmentFixtureEnvironment("prototype.a")
-	path, _ := filepath.Abs("testdata/process_env/prototype.a")
+	path, absolutePathError := filepath.Abs("testdata/process_env/prototype.a")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	truth := processEnvironmentRun(
 		test,
 		env,

@@ -17,7 +17,7 @@ func init() {
 }
 
 // A selectable behavioral pin for the argument-before-guard production mutant.
-// The fixture families also hold all four witnesses to native, JavaScript and WASI.
+// The fixture families also hold all four witnesses to native, JavaScript and `WASI`.
 func TestOptionalReceiverArgumentEffects(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(

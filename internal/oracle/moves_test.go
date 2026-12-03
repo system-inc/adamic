@@ -24,11 +24,13 @@ import (
 	"github.com/system-inc/adamic/internal/native"
 )
 
+const moveObjectsPath = "internal/oracle/testdata/moves/accepted/objects.a"
+
 // objects.a has quadratic lowering and large native builds. Its dedicated products
 // and TestMovesAgreesWithNode variants hold it to source and backend Node, wasm32
 // included (TestMovesAgreesWithNode_wasm32); the determinism product compares two
 // independent compiler processes. Keep it out of every generic fixture family,
-// including native, WASI, counts and determinism.
+// including native, `WASI`, counts and determinism.
 func init() {
 	fixtures = slices.DeleteFunc(fixtures, func(fixture struct {
 		path    string
@@ -209,8 +211,6 @@ func TestMovesCleanupAgreesWithNode(test *testing.T) {
 	parallelFixtureUnit(test, "internal/oracle/testdata/moves/accepted/cleanup.a", "asan", "all", -1)
 }
 
-const moveObjectsPath = "internal/oracle/testdata/moves/accepted/objects.a"
-
 func moveSourceInputs() buildcache.Inputs {
 	return buildcache.Inputs{
 		Name:      "moves-source",
@@ -369,11 +369,11 @@ func moveDeterminism(test *testing.T) string {
 		// share so two quadratic lowerings do not consume two leaf budgets.
 		emissions := make(chan emitted, 2)
 		killed := make(chan bool, 2)
-		ctx, cancel := moveEmissionContext(test)
+		emissionContext, cancel := moveEmissionContext(test)
 		defer cancel()
 		for range 2 {
 			go func() {
-				result, deadline := emitWithin(ctx, binary, moveObjectsPath)
+				result, deadline := emitWithin(emissionContext, binary, moveObjectsPath)
 				emissions <- result
 				killed <- deadline
 			}()
@@ -409,9 +409,9 @@ func moveEmissionContext(test *testing.T) (context.Context, context.CancelFunc) 
 	return context.WithTimeout(context.Background(), 10*time.Minute)
 }
 
-// emitWithin is emit under ctx, and says whether ctx's deadline killed the process group,
+// emitWithin is emit under callerContext, and says whether its deadline killed the process group,
 // so the caller reports a kill as a kill. childguard.Capture runs it in a group of its own and
-// kills the group when ctx is done.
+// kills the group when callerContext is done.
 func emitWithin(callerContext context.Context, binary, path string) (emitted, bool) {
 	command := exec.CommandContext(callerContext, binary, "c", path)
 	command.Dir = repository

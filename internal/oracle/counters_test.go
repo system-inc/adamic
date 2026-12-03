@@ -19,9 +19,9 @@ import (
 // rounds, or that lost a fraction or a sign, says so. Every loop is also checked to have been
 // kept in an integer exactly when it should: the ones that fall back to a double must, and the ones
 // that qualify mustn't miss out, so the sweep proves what it's sweeping.
-// A loopCounter is one loop of the sweep: its for header and the extra statements its body opens with, each with NAME
-// where its counter's name goes, and the integer verdicts it is held to, by the name each counter takes (NAME, and
-// NAMEj for a nested loop's inner counter). Its key is that text, so a loop belongs to a shard of
+// A loopCounter is one loop of the sweep: its for header and the extra statements its body opens with, each with `NAME`
+// where its counter's name goes, and the integer verdicts it is held to, by the name each counter takes (`NAME`, and
+// `NAMEj` for a nested loop's inner counter). Its key is that text, so a loop belongs to a shard of
 // TestLoopCountersAgreeWithNode's family (families_test.go) by what it is, never by its place in the sweep.
 type loopCounter struct {
 	key, header, extra string

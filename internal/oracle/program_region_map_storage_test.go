@@ -26,9 +26,12 @@ func TestProgramRegionMemberMapperStorage(test *testing.T) {
 }
 func programRegionMapperStorage(test *testing.T, enabled bool) {
 	test.Helper()
-	path, _ := filepath.Abs(
+	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/program_region/program_region_map_storage.a"),
 	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	oracle := onNode(test, path)
 	program := programRegionLowered(test, path, enabled)
 	if diff := disagreement(oracle, onJavaScriptBackend(test, program)); diff != "" {
@@ -75,8 +78,8 @@ func programRegionMapperStorage(test *testing.T, enabled bool) {
 		BuildCounted: func(code, output string) error {
 			return programRegionBuild(test, code, output, native_runtime.Options{ProgramRegion: enabled, Count: true})
 		},
-		Execute: func(environment []string, name string, args ...string) leakcheck.Run {
-			return leakRun(executeWith(test, environment, name, args...))
+		Execute: func(environment []string, name string, arguments ...string) leakcheck.Run {
+			return leakRun(executeWith(test, environment, name, arguments...))
 		},
 	})
 	if checkError != nil || report != "" {
@@ -93,8 +96,8 @@ func programRegionMapperStorage(test *testing.T, enabled bool) {
 	); programRegionBuildError != nil {
 		test.Fatal(programRegionBuildError)
 	}
-	command, args := pinnedStack(countedBinary)
-	counted := execute(test, command, args...)
+	command, arguments := pinnedStack(countedBinary)
+	counted := execute(test, command, arguments...)
 	observed := counted
 	observed.stderr = leakcheck.CountsLine.ReplaceAll(counted.stderr, nil)
 	if difference := disagreement(oracle, observed); difference != "" {

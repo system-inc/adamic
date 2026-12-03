@@ -131,6 +131,7 @@ func TestCheckedPredicateOracle(test *testing.T) {
 	test.Parallel()
 	for _, probe := range checkedPredicateFixtures {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			witness, path := predicateCheckedInput(test, probe.name)
 			node := onNode(test, witness)
 			expectedNode := run{stdout: []byte(probe.nodeOut)}
@@ -401,6 +402,7 @@ func TestCheckedPredicateConditionForwarderOracle(test *testing.T) {
 		{"condition_value_valid", false}, {"condition_value_lie", true},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			witness, path := predicateCheckedInput(test, probe.name)
 			node := onNode(test, witness)
 			if difference := disagreement(run{stdout: []byte("argument\ncontinued\n")}, node); difference != "" {

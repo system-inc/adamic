@@ -120,8 +120,8 @@ func TestHostMemberWriteAgreesOrStops(test *testing.T) {
 			); buildError != nil {
 				test.Fatal(buildError)
 			}
-			command, args := pinnedStack(binary)
-			if report := leakcheck.Unbalanced(leakRun(execute(test, command, args...))); report != "" {
+			command, arguments := pinnedStack(binary)
+			if report := leakcheck.Unbalanced(leakRun(execute(test, command, arguments...))); report != "" {
 				test.Fatalf("counted build: %s", report)
 			}
 		})

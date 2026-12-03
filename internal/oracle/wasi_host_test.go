@@ -64,6 +64,7 @@ func wasiHostRuntimeRefusal(test *testing.T, index int) {
 	}
 	for _, probe := range probes[index : index+1] {
 		test.Run(probe.suffix, func(test *testing.T) {
+			test.Parallel()
 			source := fmt.Sprintf(
 				"#include \"adamic.h\"\n#define MEMBER %s ## %s\nint main(void) { adamic_string path = ADAMIC_STRING(\"unused\"), flag = ADAMIC_STRING(\"w\"); adamic_start(0, NULL); (void)MEMBER(%s); return 0; }\n",
 				probe.prefix,
@@ -109,6 +110,7 @@ func wasiFileAgreesWithNode(test *testing.T, index int) {
 	}
 	for _, fixture := range fsFileFixtures[index : index+1] {
 		test.Run(fixture, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/node_fs_file_"+fixture+".a"),
 			)

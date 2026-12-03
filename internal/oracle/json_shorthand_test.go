@@ -65,8 +65,22 @@ func TestJSONStringifyShorthandWrongBindingMutant(test *testing.T) {
 		if function.Name != "report" {
 			continue
 		}
-		returned := function.Body[0].(ir.Return).Value.(ir.Coalesce).Value.(ir.JSONStringify)
-		literal := returned.Value.(ir.ObjectLiteral)
+		returned, isReturn := function.Body[0].(ir.Return)
+		if !isReturn {
+			test.Fatalf("report opens with %T, not its return", function.Body[0])
+		}
+		coalesced, isCoalesce := returned.Value.(ir.Coalesce)
+		if !isCoalesce {
+			test.Fatalf("report returns %T, not a coalesce", returned.Value)
+		}
+		stringified, isStringify := coalesced.Value.(ir.JSONStringify)
+		if !isStringify {
+			test.Fatalf("report coalesces %T, not JSON.stringify", coalesced.Value)
+		}
+		literal, isLiteral := stringified.Value.(ir.ObjectLiteral)
+		if !isLiteral {
+			test.Fatalf("report stringifies %T, not an object literal", stringified.Value)
+		}
 		literal.Fields[0].Value = ir.Read{Local: outer, Of: ir.String}
 		changed = true
 	}

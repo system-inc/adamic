@@ -58,6 +58,7 @@ func TestInspectorUnavailableBackends(test *testing.T) {
 	test.Parallel()
 	for _, suffix := range []string{"", "_uncaught"} {
 		test.Run("node_inspector_unavailable"+suffix, func(test *testing.T) {
+			test.Parallel()
 			fixture := "internal/oracle/testdata/node_inspector_unavailable" + suffix + ".a"
 			path := filepath.Join(repository, fixture)
 			program, loweredError := lowered(test, path)

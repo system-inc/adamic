@@ -193,8 +193,14 @@ func TestEntriesRuntimeReadiness(test *testing.T) {
 			test.Fatalf("%s: want %#v, got %#v", difference, want, got)
 		}
 	}
-	statement := program.Main[1].(ir.Evaluate)
-	call := statement.Value.(ir.ObjectCall)
+	statement, isEvaluate := program.Main[1].(ir.Evaluate)
+	if !isEvaluate {
+		test.Fatalf("main's second statement is %T, not the evaluated entries call", program.Main[1])
+	}
+	call, isObjectCall := statement.Value.(ir.ObjectCall)
+	if !isObjectCall {
+		test.Fatalf("main's second statement evaluates %T, not an object call", statement.Value)
+	}
 	call.Checked = false
 	statement.Value = call
 	program.Main[1] = statement

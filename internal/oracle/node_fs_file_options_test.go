@@ -144,7 +144,8 @@ func TestNodeFSConsumedOptionsMutants(test *testing.T) {
 				test.Fatal(buildError)
 			}
 			environment := []string{"ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1"}
-			var got, truth run
+			var got run
+			var truth run
 			if probe.input {
 				how := fsFilePrepare(test, shared, "mutant-input")
 				got = executeInput(test, how, environment, binary, how.arguments...)
@@ -172,6 +173,7 @@ func TestNodeFSRmUndefinedNodeMutant(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"recursive", "force", "maxRetries", "retryDelay"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.a")
 			source := "import {rmSync} from 'node:fs'; try {rmSync('missing-host-rm-option-entry',{" +
 				name +

@@ -108,6 +108,7 @@ func TestJSONErrorsWrittenAfterConstruction(test *testing.T) {
 			}
 			for _, backend := range []string{"sanitized", "release", "javascript", "counted", "wasm32"} {
 				test.Run(backend, func(test *testing.T) {
+					test.Parallel()
 					var got run
 					switch backend {
 					case "sanitized":

@@ -14,7 +14,12 @@ import (
 
 func TestCheckedViewUntaggedSourceDispatch(test *testing.T) {
 	test.Parallel()
-	path, _ := filepath.Abs("../../stage3/interface-downcasts/untagged/fixtures/binding-name-source-good.ts")
+	path, absolutePathError := filepath.Abs(
+		"../../stage3/interface-downcasts/untagged/fixtures/binding-name-source-good.ts",
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	loaded, loadError := load.Load([]string{path})
 	if loadError != nil {
 		test.Fatal(loadError)
@@ -37,9 +42,12 @@ func TestCheckedViewUntaggedSourceDispatch(test *testing.T) {
 			test.Run(family+"/"+variant, func(test *testing.T) {
 				test.Parallel()
 				if variant == "absent" {
-					path, _ := filepath.Abs(
+					path, absolutePathError := filepath.Abs(
 						"../../stage3/interface-downcasts/untagged/fixtures/" + family + "-source-" + variant + ".a",
 					)
+					if absolutePathError != nil {
+						test.Fatal(absolutePathError)
+					}
 					loaded, loadError := load.Load([]string{path})
 					if loadError != nil {
 						test.Fatal(loadError)
@@ -272,7 +280,12 @@ func TestCheckedViewUntaggedArrayPending(test *testing.T) {
 	for _, variant := range []string{"good", "wrong", "nested", "empty", "mixed"} {
 		test.Run(variant, func(test *testing.T) {
 			test.Parallel()
-			path, _ := filepath.Abs("../../stage3/interface-downcasts/untagged/fixtures/array-union-" + variant + ".a")
+			path, absolutePathError := filepath.Abs(
+				"../../stage3/interface-downcasts/untagged/fixtures/array-union-" + variant + ".a",
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
+			}
 			_, loweredError := lowered(test, path)
 			if refused, ok := loweredError.(*lower.Refused); !ok ||
 				!strings.Contains(refused.What, "a downcast to Receiver whose tag test is vacuous") {

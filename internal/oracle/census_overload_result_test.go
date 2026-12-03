@@ -7,15 +7,13 @@ import (
 )
 
 func init() {
-	for _, fixture := range []struct {
+	fixtures = append(fixtures, []struct {
 		path            string
 		lowers, checked bool
 	}{
 		{"internal/oracle/testdata/census_append_overload.a", true, false},
 		{"internal/oracle/testdata/census_overload_lie.a", true, true},
-	} {
-		fixtures = append(fixtures, fixture)
-	}
+	}...)
 }
 
 func TestCensusAppendResultProof(test *testing.T) {

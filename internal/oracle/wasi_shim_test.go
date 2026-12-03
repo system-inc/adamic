@@ -99,7 +99,11 @@ func runWASIShimShard(test *testing.T, shard int) {
 	); validateOptionsError != nil {
 		test.Fatal(validateOptionsError)
 	}
-	var ran, agreed, notYet, refused, excluded atomic.Int32
+	var ran atomic.Int32
+	var agreed atomic.Int32
+	var notYet atomic.Int32
+	var refused atomic.Int32
+	var excluded atomic.Int32
 	// Cleanups run after the parallel subtests, so the counts are the shard's whole.
 	test.Cleanup(func() {
 		test.Logf(
@@ -368,6 +372,7 @@ if(check==='iovecs') {
 `
 	for _, check := range []string{"iovecs", "exit", "preopens", "empty", "clock", "monotonic"} {
 		test.Run(check, func(test *testing.T) {
+			test.Parallel()
 			directory := test.TempDir()
 			if writeError := os.WriteFile(filepath.Join(directory, "shim.mjs"), original, 0o644); writeError != nil {
 				test.Fatal(writeError)

@@ -120,7 +120,7 @@ func TestCounterShapesProofAndFallbacks(test *testing.T) {
 		if !declaration.MatchString(code) {
 			test.Fatalf("missing integer path: %s", name)
 		}
-		code = declaration.ReplaceAllString(code, `${1}`+"\n\tfprintf(stderr, \"integer:"+name+"\\n\");")
+		code = declaration.ReplaceAllString(code, "${1}\n\tfprintf(stderr, \"integer:"+name+"\\n\");")
 	}
 	binary := filepath.Join(test.TempDir(), "trace")
 	if buildError := native.Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {

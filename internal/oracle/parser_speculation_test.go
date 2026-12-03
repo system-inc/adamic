@@ -25,11 +25,11 @@ func init() {
 }
 func parserSpeculationPath(test *testing.T, name string) string {
 	test.Helper()
-	p, absolutePathError := filepath.Abs(filepath.Join(repository, "stage3/parser-next/speculation", name+".a"))
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "stage3/parser-next/speculation", name+".a"))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	return p
+	return path
 }
 
 func TestParserSpeculationSourcesNamedLookahead(test *testing.T) {
@@ -65,8 +65,8 @@ func assertParserSpeculationSource(test *testing.T, name string) {
 	}
 	actual, binary := nativelyUncached(test, program)
 	for backend, got := range map[string]run{"native": actual, "JavaScript": onSliceJavaScript(test, program)} {
-		if d := disagreement(truth, got); d != "" {
-			test.Fatalf("%s: %s", backend, d)
+		if difference := disagreement(truth, got); difference != "" {
+			test.Fatalf("%s: %s", backend, difference)
 		}
 	}
 	if report := leaksUncached(test, program, binary); report != "" {
@@ -109,10 +109,10 @@ func TestParserSpeculationRewindMutant(test *testing.T) {
 		if program.Functions[functionIndex].Name != "lookAhead" {
 			continue
 		}
-		for j, statement := range program.Functions[functionIndex].Body {
+		for statementIndex, statement := range program.Functions[functionIndex].Body {
 			if assign, ok := statement.(ir.Assign); ok && program.Locals[assign.Local].Name == "position" {
 				assign.Value = ir.Read{Local: assign.Local, Of: program.Locals[assign.Local].Type}
-				program.Functions[functionIndex].Body[j] = assign
+				program.Functions[functionIndex].Body[statementIndex] = assign
 				changed++
 			}
 		}

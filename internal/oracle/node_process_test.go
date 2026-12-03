@@ -556,7 +556,7 @@ func TestNodeProcessBlocking(test *testing.T) {
 			test.Fatal(difference)
 		}
 	}
-	// Main retries EAGAIN, so both blocking and nonblocking descriptors can drain
+	// Main retries `EAGAIN`, so both blocking and nonblocking descriptors can drain
 	// every byte. Observe the descriptor itself so retrying cannot mask a no-op.
 	flagsSource := `const fs = await import('node:fs');
 function flags() {
@@ -724,6 +724,8 @@ func TestNodeProcessRawWriteFileModeMutant(test *testing.T) {
 		if createError != nil {
 			test.Fatal(createError)
 		}
+		// Ignored: every write to the file is unbuffered and lands before it is read back by name, so a close that
+		// fails loses nothing this observation reads.
 		defer file.Close()
 		// CaptureTo drains pipes; redirect inside the child so descriptor 1 is a real file.
 		redirect := []string{
@@ -733,10 +735,10 @@ func TestNodeProcessRawWriteFileModeMutant(test *testing.T) {
 			file.Name(),
 			name,
 		}
-		ctx, command := bounded(test, "/bin/sh", append(redirect, arguments...)...)
+		timeoutContext, command := bounded(test, "/bin/sh", append(redirect, arguments...)...)
 		var stderr bytes.Buffer
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-		if captureToError := childguard.CaptureTo(ctx, command, file, &stderr); captureToError != nil {
+		if captureToError := childguard.CaptureTo(timeoutContext, command, file, &stderr); captureToError != nil {
 			test.Fatalf("file observation must finish cleanly: %v\n%s", captureToError, stderr.Bytes())
 		}
 		if stderr.Len() != 0 {

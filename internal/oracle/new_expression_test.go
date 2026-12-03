@@ -34,6 +34,7 @@ func TestNewExpressionUint16AgreesWithNode(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"uint16", "uint16_conversion"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/new_expression_"+name+".a"),
 			)

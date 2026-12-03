@@ -48,6 +48,7 @@ func hostBindingTypedProcessAgrees(test *testing.T, of string) {
 	if openError != nil {
 		test.Fatal(openError)
 	}
+	// Ignored: the gob is opened only to read, and is decoded whole, or refused, before this returns.
 	defer file.Close()
 	ir.RegisterGob()
 	var program ir.Program

@@ -50,8 +50,8 @@ func programRegionCountCase(relative string) {
 				); programRegionBuildError != nil {
 					test.Fatal(programRegionBuildError)
 				}
-				name, args := pinnedStack(binary)
-				result := execute(test, name, args...)
+				name, arguments := pinnedStack(binary)
+				result := execute(test, name, arguments...)
 				if report := leakcheck.Unbalanced(leakRun(result)); report != "" {
 					test.Fatal(report)
 				}

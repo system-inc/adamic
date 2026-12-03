@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// Mutate the stack's existing runtime callback protocol, keeping its counted ABI.
+// Mutate the stack's existing runtime callback protocol, keeping its counted `ABI`.
 func librarySmallRuntimeMutant(test *testing.T, fixture, rule string) {
 	test.Helper()
 	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata", fixture))

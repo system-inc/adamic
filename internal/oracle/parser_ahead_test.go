@@ -44,8 +44,8 @@ func assertParserAheadFactoryBoundary(test *testing.T, name, stdout string) {
 	}
 	actual, binary := nativelyUncached(test, program)
 	for backend, got := range map[string]run{"native": actual, "JavaScript": onSliceJavaScript(test, program)} {
-		if d := disagreement(truth, got); d != "" {
-			test.Fatalf("%s: %s", backend, d)
+		if difference := disagreement(truth, got); difference != "" {
+			test.Fatalf("%s: %s", backend, difference)
 		}
 	}
 	if report := leaksUncached(test, program, binary); report != "" {
@@ -72,8 +72,8 @@ func TestParserAheadFactoryCompleteControl(test *testing.T) {
 	}
 	actual, binary := nativelyUncached(test, program)
 	for _, got := range []run{actual, onSliceJavaScript(test, program)} {
-		if d := disagreement(truth, got); d != "" {
-			test.Fatal(d)
+		if difference := disagreement(truth, got); difference != "" {
+			test.Fatal(difference)
 		}
 	}
 	if report := leaksUncached(test, program, binary); report != "" {
@@ -125,8 +125,8 @@ func assertParserAheadNodeArraySource(test *testing.T, name, stdout, reason stri
 	if name == "fields" && loweredParserError == nil {
 		actual, binary := nativelyUncached(test, program)
 		for _, got := range []run{actual, onSliceJavaScript(test, program)} {
-			if d := disagreement(truth, got); d != "" {
-				test.Fatal(d)
+			if difference := disagreement(truth, got); difference != "" {
+				test.Fatal(difference)
 			}
 		}
 		if report := leaksUncached(test, program, binary); report != "" {

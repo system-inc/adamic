@@ -44,7 +44,8 @@ func TestTheJobserverNeverReachesTheEmittedCOrClang(test *testing.T) {
 	}
 	var mutex sync.Mutex
 	runs := map[string][2]string{}
-	// Serial: a group, which returns only once its three parallel runs have ended, so the comparison below reads them all.
+	// Not parallel: a group, which returns only once its three parallel runs have ended and filled runs, so the
+	// comparison below reads them all.
 	test.Run("runs", func(test *testing.T) {
 		for _, jobserver := range []struct {
 			name   string
@@ -105,7 +106,7 @@ func jobserverRun(test *testing.T, clang string, tokens int) (report, commands s
 	}
 	fifo := ""
 	if tokens > 0 {
-		fifo = tokenFIFO(test, tokens)
+		fifo = tokenFifo(test, tokens)
 	}
 	out, cache, log := test.TempDir(), test.TempDir(), filepath.Join(test.TempDir(), "clang")
 	// The log's directory is written into the wrapper, since clang runs under toolchain.Env, which passes no variable
@@ -211,9 +212,9 @@ func TestTheJobserverNeverReachesTheEmittedCOrClangChild(test *testing.T) {
 	}
 }
 
-// tokenFIFO makes a jobserver FIFO holding count tokens, held open for the test so its tokens stay, and returns its
+// tokenFifo makes a jobserver FIFO holding count tokens, held open for the test so its tokens stay, and returns its
 // path.
-func tokenFIFO(test *testing.T, count int) string {
+func tokenFifo(test *testing.T, count int) string {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "jobserver")
 	if mkfifoError := syscall.Mkfifo(path, 0o600); mkfifoError != nil {
@@ -223,7 +224,11 @@ func tokenFIFO(test *testing.T, count int) string {
 	if openError != nil {
 		test.Fatal(openError)
 	}
-	test.Cleanup(func() { filler.Close() })
+	test.Cleanup(func() {
+		if closeError := filler.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	})
 	if _, writeError := filler.Write([]byte(strings.Repeat("+", count))); writeError != nil {
 		test.Fatal(writeError)
 	}
@@ -247,16 +252,17 @@ type runDirectory struct{ path, name string }
 // name spelled alike, sorted, since compiles start in whatever order they're scheduled. The longest path is spelled
 // first, so a directory whose path leads another's never takes part of it.
 func alikeCommands(commands string, directories []runDirectory) string {
-	directories = slices.Clone(directories)
-	slices.SortFunc(directories, func(left, right runDirectory) int { return len(right.path) - len(left.path) })
-	for _, directory := range directories {
-		commands = strings.ReplaceAll(commands, directory.path, directory.name)
+	longestFirst := slices.Clone(directories)
+	slices.SortFunc(longestFirst, func(left, right runDirectory) int { return len(right.path) - len(left.path) })
+	alike := commands
+	for _, directory := range longestFirst {
+		alike = strings.ReplaceAll(alike, directory.path, directory.name)
 		if resolved, resolveSymlinksError := filepath.EvalSymlinks(directory.path); resolveSymlinksError == nil {
-			commands = strings.ReplaceAll(commands, resolved, directory.name)
+			alike = strings.ReplaceAll(alike, resolved, directory.name)
 		}
 	}
-	commands = randomDirectory.ReplaceAllString(commands, "${1}<random>")
-	lines := strings.SplitAfter(commands, "end\n")
+	alike = randomDirectory.ReplaceAllString(alike, "${1}<random>")
+	lines := strings.SplitAfter(alike, "end\n")
 	slices.Sort(lines)
 	return strings.Join(lines, "")
 }

@@ -22,13 +22,13 @@ func TestOracleHostStatusMutants(test *testing.T) {
 		hostStatusFile(test, hostStatusMutantRow, false, path)
 		return
 	}
-	real, err := filepath.Abs(filepath.Join(repository, "stage3/fixtures/host/status.json"))
-	if err != nil {
-		test.Fatal(err)
+	real, absolutePathError := filepath.Abs(filepath.Join(repository, "stage3/fixtures/host/status.json"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	data, err := os.ReadFile(real)
-	if err != nil {
-		test.Fatal(err)
+	data, readError := os.ReadFile(real)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var rows []json.RawMessage
 	if decodeError := json.Unmarshal(data, &rows); decodeError != nil {
@@ -50,14 +50,16 @@ func TestOracleHostStatusMutants(test *testing.T) {
 	if recorded.Stage.Outcome != "Refused" {
 		test.Fatalf("wrong-stage witness changed: %+v", recorded.Stage)
 	}
-	binary, err := os.Executable()
-	if err != nil {
-		test.Fatal(err)
+	binary, executableError := os.Executable()
+	if executableError != nil {
+		test.Fatal(executableError)
 	}
 	for _, mutation := range []string{"wrong-stage", "missing-row", "missing-file", "real-file"} {
 		test.Run(mutation, func(test *testing.T) {
+			test.Parallel()
 			input := real
 			want := ""
+			var fieldsError error
 			changed := append([]json.RawMessage(nil), rows...)
 			fields := make(map[string]json.RawMessage, len(first))
 			for key, value := range first {
@@ -66,7 +68,7 @@ func TestOracleHostStatusMutants(test *testing.T) {
 			switch mutation {
 			case "wrong-stage":
 				fields["stage0"] = json.RawMessage(`{"outcome":"Compiles","what":""}`)
-				changed[hostStatusMutantRow], err = json.Marshal(fields)
+				changed[hostStatusMutantRow], fieldsError = json.Marshal(fields)
 				want = "host status changed: got {Outcome:Refused"
 			case "missing-row":
 				changed = changed[1:]
@@ -78,14 +80,14 @@ func TestOracleHostStatusMutants(test *testing.T) {
 				); !os.IsNotExist(statError) {
 					test.Fatalf("missing fixture exists or cannot be checked: %v", statError)
 				}
-				fields["file"], err = json.Marshal(name)
-				if err == nil {
-					changed[hostStatusMutantRow], err = json.Marshal(fields)
+				fields["file"], fieldsError = json.Marshal(name)
+				if fieldsError == nil {
+					changed[hostStatusMutantRow], fieldsError = json.Marshal(fields)
 				}
 				want = "recorded Node " + name + ":"
 			}
-			if err != nil {
-				test.Fatal(err)
+			if fieldsError != nil {
+				test.Fatal(fieldsError)
 			}
 			if mutation != "real-file" {
 				planted, marshalError := json.Marshal(changed)

@@ -159,6 +159,8 @@ func TestArrayWithBoundsMutant(test *testing.T) {
 				changed = true
 			case ir.SetIndex:
 				continue // Avoid the generic index panic: only the RangeError comparison may catch this mutant.
+			default:
+				// Every other statement of array_with stays as lowered, so the mutant changes only its range check.
 			}
 			body = append(body, statement)
 		}

@@ -18,6 +18,7 @@ func TestPartialRecordJavaScriptAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"parser", "views", "undefined"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/records_partial_"+name+".a"),
 			)

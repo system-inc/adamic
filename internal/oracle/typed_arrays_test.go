@@ -50,6 +50,7 @@ func TestTypedArrayWriteStopIsPinned(test *testing.T) {
 	test.Parallel()
 	for _, kind := range []string{"stop", "uint16_stop"} {
 		test.Run(kind, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, "internal/oracle/testdata/typed_arrays_"+kind+".a"),
 			)

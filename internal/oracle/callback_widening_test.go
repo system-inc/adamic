@@ -9,7 +9,10 @@ import (
 
 func checkCallbackWidening(test *testing.T, name, want string, backends ...string) {
 	test.Helper()
-	path, _ := filepath.Abs("testdata/callback_widening/" + name + ".a")
+	path, absolutePathError := filepath.Abs("testdata/callback_widening/" + name + ".a")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	node := onNode(test, path)
 	if diff := disagreement(run{stdout: []byte(want)}, node); diff != "" {
 		test.Fatal("Node: " + diff)
@@ -18,10 +21,11 @@ func checkCallbackWidening(test *testing.T, name, want string, backends ...strin
 	if loweredError != nil {
 		test.Fatal(loweredError)
 	}
-	if len(backends) == 0 {
-		backends = []string{"native", "native-sanitized", "javascript"}
+	chosenBackends := backends
+	if len(chosenBackends) == 0 {
+		chosenBackends = []string{"native", "native-sanitized", "javascript"}
 	}
-	for _, backend := range backends {
+	for _, backend := range chosenBackends {
 		var got run
 		switch backend {
 		case "native":
@@ -214,7 +218,10 @@ func TestCallbackWideningOptionalObjectMap(test *testing.T) {
 
 func TestCallbackWideningUnrepresentedParameter(test *testing.T) {
 	test.Parallel()
-	path, _ := filepath.Abs("../lower/testdata/callback_widening/array_structural.a")
+	path, absolutePathError := filepath.Abs("../lower/testdata/callback_widening/array_structural.a")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	node := onNode(test, path)
 	if diff := disagreement(run{stdout: []byte("1,2|3,4\n")}, node); diff != "" {
 		test.Fatal("Node: " + diff)

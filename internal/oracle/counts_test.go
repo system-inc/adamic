@@ -81,10 +81,11 @@ func countPortable(test *testing.T, source string, absolute string) string {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
+	portable := source
 	if absolute != "" {
-		source = strings.ReplaceAll(source, absolute, "<source>")
+		portable = strings.ReplaceAll(portable, absolute, "<source>")
 	}
-	return strings.ReplaceAll(source, root, "<repository>")
+	return strings.ReplaceAll(portable, root, "<repository>")
 }
 
 // countInputs is the trees an input fixture reads as it runs (inputIdentity's, testdata/reading and testdata/walking)
@@ -416,7 +417,11 @@ func countMeasurements(test *testing.T, shard int) map[string]string {
 		}
 		runs, measure := each.prepare(test)
 		if row, readied := countRows.Load(each.key); readied {
-			rows = append(rows, row.(countproducts.Row))
+			readiedRow, isRow := row.(countproducts.Row)
+			if !isRow {
+				test.Fatalf("countRows holds %T for %s, not a countproducts row", row, each.key)
+			}
+			rows = append(rows, readiedRow)
 		} else {
 			kept = append(kept, keptCount{each.key, runs, measure})
 		}
@@ -735,7 +740,11 @@ func TestACountRowsFileIsTheSameBytesTwice(test *testing.T) {
 			if !held {
 				test.Fatalf("%s readied no countproducts row", key)
 			}
-			rows = append(rows, row.(countproducts.Row))
+			readiedRow, isRow := row.(countproducts.Row)
+			if !isRow {
+				test.Fatalf("countRows holds %T for %s, not a countproducts row", row, key)
+			}
+			rows = append(rows, readiedRow)
 		}
 		encoded, _, rowsError := countproducts.Rows(rows, root)
 		if rowsError != nil {
@@ -791,7 +800,10 @@ func runCountsShard(test *testing.T, shard int) {
 			if probing && each.key == planted {
 				// TestFamiliesCatchAPlantedCase's mutant: the row as recorded, one allocation more.
 				if fields := strings.Split(want, " | "); len(fields) == 7 {
-					allocations, _ := strconv.Atoi(fields[1])
+					allocations, allocationsError := strconv.Atoi(fields[1])
+					if allocationsError != nil {
+						test.Fatalf("%s's recorded allocations: %v", each.key, allocationsError)
+					}
 					fields[1] = strconv.Itoa(allocations + 1)
 					want = strings.Join(fields, " | ")
 				}
@@ -874,7 +886,11 @@ func writeCounts() error {
 	measured := 0
 	for _, key := range countKeys() {
 		if row, ok := measuredCounts.Load(key); ok {
-			rows[key] = row.(string)
+			measuredRow, isText := row.(string)
+			if !isText {
+				return fmt.Errorf("measuredCounts holds %T for %s, not a row's text", row, key)
+			}
+			rows[key] = measuredRow
 			measured++
 		} else {
 			row, readCountRowError := readCountRow(countsDirectory, "runtime", key)
@@ -896,7 +912,11 @@ func writeCounts() error {
 	predicates := map[string]string{}
 	for _, key := range keys {
 		if row, ok := measuredPredicateCounts.Load(key); ok {
-			predicates[key] = row.(string)
+			measuredRow, isText := row.(string)
+			if !isText {
+				return fmt.Errorf("measuredPredicateCounts holds %T for %s, not a row's text", row, key)
+			}
+			predicates[key] = measuredRow
 		} else {
 			row, readCountRowError := readCountRow(countsDirectory, "predicates", key)
 			if readCountRowError != nil {

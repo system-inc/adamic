@@ -166,8 +166,9 @@ func TestProcessExitOutput_004(test *testing.T) { test.Parallel(); processExitOu
 
 func processExitOutputCase(test *testing.T, shard int) {
 	wasm := shard >= 5
+	caseIndex := shard
 	if wasm {
-		shard -= 5
+		caseIndex = shard - 5
 		if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 			test.Skip("set ADAMIC_ORACLE_WASI=1")
 		}
@@ -214,7 +215,7 @@ func processExitOutputCase(test *testing.T, shard int) {
 		},
 		{"large file", large, "file", strings.Repeat(strings.Repeat("x", 1023)+"\n", 200), "exit", false},
 	} {
-		if index != shard {
+		if index != caseIndex {
 			continue
 		}
 		test.Run(one.name, func(test *testing.T) {
@@ -332,6 +333,7 @@ func processLargePipeExit(test *testing.T, shard int) {
 			continue
 		}
 		test.Run(fmt.Sprintf("immediate=%t", immediate), func(test *testing.T) {
+			test.Parallel()
 			ending := "process.exitCode = 37;"
 			if immediate {
 				ending = "process.exit(37);"
@@ -588,6 +590,7 @@ func processExitDoesNotUnwind(test *testing.T, wasm bool) {
 		},
 	} {
 		test.Run(change.name, func(test *testing.T) {
+			test.Parallel()
 			if strings.Count(change.source, change.before) != 1 {
 				test.Fatal("exit control-flow mutant anchor changed")
 			}
@@ -891,13 +894,13 @@ func TestProcessExitOutput_009(test *testing.T) { test.Parallel(); processExitOu
 
 func TestProcessExitWASIDrain_000(test *testing.T) {
 	test.Parallel()
-	processExitWASIDrain(test, "log", "pipe")
+	processExitWasiDrain(test, "log", "pipe")
 }
 func TestProcessExitWASIDrain_001(test *testing.T) {
 	test.Parallel()
-	processExitWASIDrain(test, "error", "stderr-pipe")
+	processExitWasiDrain(test, "error", "stderr-pipe")
 }
-func processExitWASIDrain(test *testing.T, method, destination string) {
+func processExitWasiDrain(test *testing.T, method, destination string) {
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
@@ -1110,7 +1113,9 @@ func processExitClosedStdout(test *testing.T, shard int) {
 		}
 		options = native_runtime.Options{Target: "wasm32-wasi"}
 	}
-	var path, binary, script string
+	var path string
+	var binary string
+	var script string
 	if shard%3 == 1 {
 		_, path, script = processOutputSources(test, "console.log('dropped'); "+ending)
 	} else {
@@ -1122,12 +1127,18 @@ func processExitClosedStdout(test *testing.T, shard int) {
 		if pipeError != nil {
 			test.Fatal(pipeError)
 		}
-		reader.Close()
+		// The reader goes before the command starts, so every write to stdout finds no reader.
+		if closeError := reader.Close(); closeError != nil {
+			test.Fatal(closeError)
+		}
+		// Ignored: nothing reads through this write end, which is closed only to free its descriptor.
 		defer writer.Close()
 		stderr, createError := os.Create(filepath.Join(test.TempDir(), "stderr"))
 		if createError != nil {
 			test.Fatal(createError)
 		}
+		// Ignored: the command writes stderr through its own descriptor, and it is read back by name before this
+		// returns, so a close that fails loses nothing compared.
 		defer stderr.Close()
 		status := withStreams(test, writer, stderr, command[0], command[1:]...)
 		said, readError := os.ReadFile(stderr.Name())

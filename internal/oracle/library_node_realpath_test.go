@@ -26,7 +26,7 @@ func realpathDirectory(test *testing.T) string {
 			test.Fatal(writeError)
 		}
 	}
-	// The NUL mutant must resolve the truncated path, rather than fail ENOENT.
+	// The NUL mutant must resolve the truncated path, rather than fail `ENOENT`.
 	if writeError := os.WriteFile(filepath.Join(root, "a"), []byte("data"), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
@@ -46,10 +46,10 @@ func realpathDirectory(test *testing.T) string {
 
 func realpathRun(test *testing.T, cwd, name string, arguments ...string) run {
 	test.Helper()
-	ctx, command := bounded(test, name, arguments...)
+	timeoutContext, command := bounded(test, name, arguments...)
 	command.Dir = cwd
 	command.Env = []string{"ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1"}
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
 	var exited *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exited) {
 		test.Fatal(captureError)
@@ -64,7 +64,10 @@ func realpathAgreement(test *testing.T, name string) {
 		test.Fatal(absolutePathError)
 	}
 	cwd := realpathDirectory(test)
-	loader, _ := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+	loader, loaderPathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+	if loaderPathError != nil {
+		test.Fatal(loaderPathError)
+	}
 	truth := realpathRun(test, cwd, "node", "--disable-warning=ExperimentalWarning", loader, path)
 	if truth.exitCode != 0 || len(truth.stderr) != 0 {
 		test.Fatalf("Node fixture: %+v", truth)

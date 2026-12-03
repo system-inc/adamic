@@ -50,8 +50,8 @@ func stdoutColumnsAgreement(test *testing.T, transport string) {
 			if transport != "pty" && string(got.stderr) != "undefined\n0\n" {
 				test.Fatalf("off-terminal Node: %+v", got)
 			}
-		} else if d := disagreement(truth, got); d != "" {
-			test.Fatalf("%s columns backend %d: %s; Node %+v, got %+v", transport, index, d, truth, got)
+		} else if difference := disagreement(truth, got); difference != "" {
+			test.Fatalf("%s columns backend %d: %s; Node %+v, got %+v", transport, index, difference, truth, got)
 		}
 	}
 }
@@ -228,6 +228,7 @@ func stdoutColumnsLifecycle(test *testing.T) {
 		"InitialFailureRefreshFailure",
 	} {
 		test.Run("Columns"+name, func(test *testing.T) {
+			test.Parallel()
 			result := columnsLifecycleRun(test, products, node, name, "")
 			if result.Difference != "" {
 				test.Fatal(result.Difference)
@@ -241,6 +242,7 @@ func stdoutColumnsLifecycle(test *testing.T) {
 	}
 	for _, columnsMutant := range columnsMutants {
 		test.Run("ColumnsMutant_"+columnsMutant.name, func(test *testing.T) {
+			test.Parallel()
 			result := columnsLifecycleRun(test, products, node, columnsMutant.red, columnsMutant.name)
 			if result.Difference == "" {
 				test.Fatalf("%s escaped Columns%s", columnsMutant.name, columnsMutant.red)
@@ -269,7 +271,7 @@ func columnsLifecycleRun(test *testing.T, products, node, fixture, mutant string
 	if mutant != "" {
 		binary = filepath.Join(products, mutant)
 	}
-	args := []string{
+	arguments := []string{
 		script,
 		"--node",
 		node,
@@ -285,17 +287,17 @@ func columnsLifecycleRun(test *testing.T, products, node, fixture, mutant string
 	if fixture == "ResolvedAwaitResize" {
 		if mutant == "" {
 			binary = filepath.Join(products, "resolved-await")
-			args[4] = binary
+			arguments[4] = binary
 		}
-		args = append(
-			args,
+		arguments = append(
+			arguments,
 			"--source",
 			filepath.Join(repository, "internal/oracle/testdata/stdout_columns/resolved_await.a"),
 			"--javascript",
 			filepath.Join(products, "resolved-await.mjs"),
 		)
 	}
-	_, command := bounded(test, "python3", args...)
+	_, command := bounded(test, "python3", arguments...)
 	var output strings.Builder
 	command.Stdout = &output
 	command.Stderr = &output
@@ -360,4 +362,4 @@ func TestStdoutColumnsRefusesWASI(test *testing.T) {
 }
 
 // No type is widened for the crossing: CheckPure rejects NodeFSFile before a
-// Wasm Worker build, and standalone WASI emission has the named target refusal.
+// Wasm Worker build, and standalone `WASI` emission has the named target refusal.

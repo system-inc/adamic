@@ -64,7 +64,10 @@ func TestLibraryMapSetMutants(test *testing.T) {
 					changed = true
 				}
 				if family == "groupBy" && function.Name == "map_groupBy" {
-					declaration := function.Body[1].(ir.Declare)
+					declaration, isDeclare := function.Body[1].(ir.Declare)
+					if !isDeclare {
+						test.Fatalf("map_groupBy's second statement is %T, not a declaration", function.Body[1])
+					}
 					declaration.Value = ir.NumberConstant{Value: 1}
 					function.Body[1] = declaration
 					changed = true

@@ -95,8 +95,8 @@ func environmentAgrees(test *testing.T, name string) {
 	if buildError := native.Build(code, binary, native_runtime.Options{Count: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	command, args := pinnedStack(binary)
-	counted := execute(test, command, args...)
+	command, arguments := pinnedStack(binary)
+	counted := execute(test, command, arguments...)
 	if report := leakcheck.Unbalanced(leakRun(counted)); report != "" {
 		test.Fatal(report)
 	}

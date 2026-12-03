@@ -28,6 +28,7 @@ func TestAsyncCompilerChecksCatchMutants(test *testing.T) {
 	control := native.C(program)
 	oracle := onNode(test, path)
 	test.Run("wrong-resumed-value", func(test *testing.T) {
+		test.Parallel()
 		code := strings.Replace(control, "= (double)resumed.number;", "= (double)resumed.number + 1;", 1)
 		if code == control {
 			test.Fatal("mutant did not change input")
@@ -46,6 +47,7 @@ func TestAsyncCompilerChecksCatchMutants(test *testing.T) {
 		test.Log("wrong resumed value caught only by Node stdout comparison")
 	})
 	test.Run("missing-frame-parameter-retain", func(test *testing.T) {
+		test.Parallel()
 		parameter := regexp.MustCompile(`(frame->cells\[[0-9]+\]\.value\.reference = )adamic_retain\(([^)]+)\);`)
 		location := parameter.FindStringSubmatchIndex(control)
 		if location == nil {
@@ -93,6 +95,7 @@ func TestAsyncThrowReleasesFrame(test *testing.T) {
 	code = code[:begin] + "if (!root->rejected) return 2;" + code[end:]
 	for _, mutant := range []bool{false, true} {
 		test.Run(map[bool]string{false: "control", true: "missing-local-release"}[mutant], func(test *testing.T) {
+			test.Parallel()
 			source := code
 			if mutant {
 				slot := regexp.MustCompile(`adamic_release\((adamic_slot_[0-9]+)\);`)
@@ -183,11 +186,17 @@ func TestAsyncTypeOfWrongKindMutant(test *testing.T) {
 		}
 		return value
 	}
-	program.Main = mutate(reflect.ValueOf(program.Main)).Interface().([]ir.Statement)
+	mainStatements, isStatements := mutate(reflect.ValueOf(program.Main)).Interface().([]ir.Statement)
+	if !isStatements {
+		test.Fatal("mutate returned main as another type than its statements")
+	}
+	program.Main = mainStatements
 	for index := range program.Functions {
-		program.Functions[index].Body = mutate(
-			reflect.ValueOf(program.Functions[index].Body),
-		).Interface().([]ir.Statement)
+		body, isBody := mutate(reflect.ValueOf(program.Functions[index].Body)).Interface().([]ir.Statement)
+		if !isBody {
+			test.Fatalf("mutate returned %s's body as another type than its statements", program.Functions[index].Name)
+		}
+		program.Functions[index].Body = body
 	}
 	if !changed {
 		test.Fatal("mutant did not change an async typeof operand")
@@ -491,9 +500,14 @@ func asyncLoopMutation(test *testing.T, name, kind string) {
 			return value
 		}
 		for index := range program.Functions {
-			program.Functions[index].Body = rewrite(
-				reflect.ValueOf(program.Functions[index].Body),
-			).Interface().([]ir.Statement)
+			body, isBody := rewrite(reflect.ValueOf(program.Functions[index].Body)).Interface().([]ir.Statement)
+			if !isBody {
+				test.Fatalf(
+					"rewrite returned %s's body as another type than its statements",
+					program.Functions[index].Name,
+				)
+			}
+			program.Functions[index].Body = body
 		}
 	}
 	code := native.C(program)

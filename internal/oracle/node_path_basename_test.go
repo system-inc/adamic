@@ -39,7 +39,7 @@ func TestNodePathBasenameMutants(test *testing.T) {
 				test.Fatal("mutant changed nothing")
 			}
 			source = strings.Replace(source, `#include "adamic.h"`, `#include "adamic.h"`+
-				"\n"+`static adamic_string *mutant_basename(const adamic_string *path,const adamic_string *suffix) {`+
+				"\nstatic adamic_string *mutant_basename(const adamic_string *path,const adamic_string *suffix) {"+
 				one.body+
 				`}`, 1)
 			shared := sharedDirectory(test)
