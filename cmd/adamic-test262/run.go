@@ -290,7 +290,7 @@ func (mainEngine *engine) attempt(test classified) result {
 		base.Reason = flockError.Error()
 		return base
 	}
-	// Ignored: the deferred close just after this releases the lock whether or not the unlock took.
+	// Ignored: the close deferred above runs right after this and releases the lock whether or not the unlock took.
 	defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
 	typescript := filepath.Join(directory, "program.a")
 	module := filepath.Join(directory, "program.mts")

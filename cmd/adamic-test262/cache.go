@@ -78,8 +78,10 @@ func (cache *resultCache) reuse(key string, execute func() (execution, bool)) ex
 	value, _ := cache.locks.LoadOrStore(key, &sync.Mutex{})
 	lock, isMutex := value.(*sync.Mutex)
 	if !isMutex {
-		// Invariant: locks holds only what this LoadOrStore stores, a *sync.Mutex for every key.
-		panic(fmt.Sprintf("cache lock for %s is a %T", key, value))
+		// locks holds only the mutexes stored above, so this is a mistake in the cache; without a lock the
+		// observation still runs, just never shared through the cache.
+		uncached, _ := execute()
+		return uncached
 	}
 	lock.Lock()
 	defer lock.Unlock()

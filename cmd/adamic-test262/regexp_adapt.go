@@ -47,13 +47,26 @@ func adaptRegExpLiterals(source string) adapted {
 // fields. Match reads use a checked unwrap, never a cast asserting they exist.
 // The original Node test is an independent prerequisite for every reported pass.
 func adaptRegExp(source string) adapted {
+	adapters := []struct {
+		kind  string
+		adapt func(string) (string, int)
+	}{
+		{"regex-null-assert", adaptRegExpNull},
+		{"regex-expected-metadata", adaptRegExpExpected},
+		{"regex-checked-match-read", adaptRegExpReads},
+		{"regex-checked-code-point", adaptRegExpCodePoint},
+		{"regex-string-collector", adaptRegExpStringCollector},
+		{"regex-harness-optional-field", adaptRegExpHarnessRecord},
+	}
 	counts := map[string]int{}
-	rewritten := adaptRegExpNull(source, counts)
-	rewritten = adaptRegExpExpected(rewritten, counts)
-	rewritten = adaptRegExpReads(rewritten, counts)
-	rewritten = adaptRegExpCodePoint(rewritten, counts)
-	rewritten = adaptRegExpStringCollector(rewritten, counts)
-	rewritten = adaptRegExpHarnessRecord(rewritten, counts)
+	rewritten := source
+	for _, adapter := range adapters {
+		var applied int
+		rewritten, applied = adapter.adapt(rewritten)
+		if applied > 0 {
+			counts[adapter.kind] = applied
+		}
+	}
 	return adapted{Source: rewritten, Counts: counts}
 }
 
@@ -61,10 +74,11 @@ func adaptRegExp(source string) adapted {
 // Prove all uses are string-producing pushes or length/join reads; no alias or
 // reassignment is accepted. The annotation changes no evaluation or assertion.
 //
-// Mutates: counts the caller's tally of adaptations, one entry per kind this adapter applied
-func adaptRegExpStringCollector(source string, counts map[string]int) string {
+// It returns the rewritten source and how many rewrites it made.
+func adaptRegExpStringCollector(source string) (string, int) {
 	tokens := tokenize(source)
 	var edits []edit
+	applied := 0
 	for declaration := 0; declaration+5 < len(tokens); declaration++ {
 		if (tokens[declaration].text != "const" && tokens[declaration].text != "let") ||
 			tokens[declaration+1].kind != "ident" ||
@@ -119,24 +133,25 @@ func adaptRegExpStringCollector(source string, counts map[string]int) string {
 		}
 		if valid && pushes > 0 {
 			edits = append(edits, edit{tokens[declaration+1].end, tokens[declaration+1].end, ": string[]"})
-			counts["regex-string-collector"]++
+			applied++
 		}
 	}
-	return applyEdits(source, edits)
+	return applyEdits(source, edits), applied
 }
 
 // Generated character-class tests format a code point from the nonempty string
 // yielded by for-of. Retain an explicit runtime check, without a type assertion.
 //
-// Mutates: counts the caller's tally of adaptations, one entry per kind this adapter applied
-func adaptRegExpCodePoint(source string, counts map[string]int) string {
+// It returns the rewritten source and how many rewrites it made.
+func adaptRegExpCodePoint(source string) (string, int) {
 	tokens := tokenize(source)
 	for _, token := range tokens {
 		if token.text == "try" || token.text == "catch" {
-			return source
+			return source, 0
 		}
 	}
 	var edits []edit
+	applied := 0
 	for index := 0; index+8 < len(tokens); index++ {
 		if tokens[index].kind != "ident" ||
 			(index > 0 && (tokens[index-1].text == "." || tokens[index-1].text == "?.")) ||
@@ -155,19 +170,20 @@ func adaptRegExpCodePoint(source string, counts map[string]int) string {
 			tokens[index+5].end,
 			"requiredCodePoint(" + source[tokens[index].start:tokens[index+5].end] + ")",
 		})
-		counts["regex-checked-code-point"]++
+		applied++
 		index += 5
 	}
-	return applyEdits(source, edits)
+	return applyEdits(source, edits), applied
 }
 
 // The upstream helper reads this optional field only. A fresh literal can
 // supply its absent value explicitly without exposing a changed object shape.
 //
-// Mutates: counts the caller's tally of adaptations, one entry per kind this adapter applied
-func adaptRegExpHarnessRecord(source string, counts map[string]int) string {
+// It returns the rewritten source and how many rewrites it made.
+func adaptRegExpHarnessRecord(source string) (string, int) {
 	tokens := tokenize(source)
 	var edits []edit
+	applied := 0
 	for index := 1; index < len(tokens); index++ {
 		if (tokens[index].text == "testPropertyOfStrings" || tokens[index].text == "testExtendedCharacterClass") &&
 			(tokens[index-1].text == "function" ||
@@ -175,7 +191,7 @@ func adaptRegExpHarnessRecord(source string, counts map[string]int) string {
 				tokens[index-1].text == "let" ||
 				tokens[index-1].text == "var" ||
 				(index+1 < len(tokens) && tokens[index+1].text == "=")) {
-			return source
+			return source, 0
 		}
 	}
 	for call := 0; call+2 < len(tokens); call++ {
@@ -220,11 +236,11 @@ func adaptRegExpHarnessRecord(source string, counts map[string]int) string {
 				edits,
 				edit{tokens[record[1]-1].start, tokens[record[1]-1].start, comma + "nonMatchStrings: undefined "},
 			)
-			counts["regex-harness-optional-field"]++
+			applied++
 		}
 		call = end
 	}
-	return applyEdits(source, edits)
+	return applyEdits(source, edits), applied
 }
 
 // tokenArguments returns half-open token ranges, with nested delimiters intact.
@@ -263,10 +279,11 @@ func tokenArguments(tokens []token, open int) ([][2]int, int, bool) {
 
 // adaptRegExpNull rewrites assert.sameValue and notSameValue against null into a checked comparison with true.
 //
-// Mutates: counts the caller's tally of adaptations, one entry per kind this adapter applied
-func adaptRegExpNull(source string, counts map[string]int) string {
+// It returns the rewritten source and how many rewrites it made.
+func adaptRegExpNull(source string) (string, int) {
 	tokens := tokenize(source)
 	var edits []edit
+	applied := 0
 	for tokenIndex := 0; tokenIndex+3 < len(tokens); tokenIndex++ {
 		if tokens[tokenIndex].text != "assert" ||
 			tokens[tokenIndex+1].text != "." ||
@@ -306,18 +323,19 @@ func adaptRegExpNull(source string, counts map[string]int) string {
 		}
 		replacement += ")"
 		edits = append(edits, edit{tokens[tokenIndex].start, tokens[end].end, replacement})
-		counts["regex-null-assert"]++
+		applied++
 		tokenIndex = end
 	}
-	return applyEdits(source, edits)
+	return applyEdits(source, edits), applied
 }
 
 // adaptRegExpExpected folds an expected match array and its index and input writes into one object literal.
 //
-// Mutates: counts the caller's tally of adaptations, one entry per kind this adapter applied
-func adaptRegExpExpected(source string, counts map[string]int) string {
+// It returns the rewritten source and how many rewrites it made.
+func adaptRegExpExpected(source string) (string, int) {
 	tokens := tokenize(source)
 	var edits []edit
+	applied := 0
 	for declaration := 0; declaration+3 < len(tokens); declaration++ {
 		if (tokens[declaration].text != "let" && tokens[declaration].text != "const") ||
 			tokens[declaration+2].text != "=" ||
@@ -397,29 +415,30 @@ func adaptRegExpExpected(source string, counts map[string]int) string {
 			" }"
 		edits = append(edits, edit{tokens[declaration+3].start, tokens[inputWrite+5].end, replacement + ";"})
 		edits = append(edits, reads...)
-		counts["regex-expected-metadata"]++
+		applied++
 		declaration = inputWrite + 5
 	}
-	return applyEdits(source, edits)
+	return applyEdits(source, edits), applied
 }
 
 // adaptRegExpReads wraps each read of an exec or match result in its checked unwrap.
 //
-// Mutates: counts the caller's tally of adaptations, one entry per kind this adapter applied
-func adaptRegExpReads(source string, counts map[string]int) string {
+// It returns the rewritten source and how many rewrites it made.
+func adaptRegExpReads(source string) (string, int) {
 	parsed := parseBody(source)
 	if parsed.failed {
-		return source
+		return source, 0
 	}
 	// A changed exception constructor could be observed by a catch. Such
 	// programs stay unchanged and can be refused by the checker.
 	for _, tok := range parsed.toks {
 		if tok.text == "try" || tok.text == "catch" {
-			return source
+			return source, 0
 		}
 	}
 	tokens := parsed.toks
 	var edits []edit
+	applied := 0
 	for _, reference := range parsed.refs {
 		binding := lookup(reference.scope, reference.name)
 		if binding == nil ||
@@ -449,9 +468,9 @@ func adaptRegExpReads(source string, counts map[string]int) string {
 			checkedRead = "requiredRegexMatch"
 		}
 		edits = append(edits, edit{tokens[index].start, tokens[index].end, checkedRead + "(" + reference.name + ")"})
-		counts["regex-checked-match-read"]++
+		applied++
 	}
-	return applyEdits(source, edits)
+	return applyEdits(source, edits), applied
 }
 
 func regexpPristine(tokens []token) bool {

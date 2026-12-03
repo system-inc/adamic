@@ -72,7 +72,7 @@ func parseYamlSubset(yaml string) frontmatter {
 		indent := indentOf(line)
 		trim := strings.TrimSpace(line)
 		if strings.HasPrefix(trim, "- ") && listKey != "" && indent > listIndent {
-			addField(&parsed, listKey, unquote(strings.TrimSpace(trim[2:])))
+			parsed.addField(listKey, unquote(strings.TrimSpace(trim[2:])))
 			continue
 		}
 		colon := strings.Index(trim, ":")
@@ -102,19 +102,17 @@ func parseYamlSubset(yaml string) frontmatter {
 		}
 		if strings.HasPrefix(value, "[") && strings.HasSuffix(value, "]") {
 			for _, item := range splitFlowList(value[1 : len(value)-1]) {
-				addField(&parsed, fullKey, item)
+				parsed.addField(fullKey, item)
 			}
 			continue
 		}
-		setScalar(&parsed, fullKey, unquote(value))
+		parsed.setScalar(fullKey, unquote(value))
 	}
 	return parsed
 }
 
 // addField adds value to the field key names: a list field gains it, and any other key is set as a scalar.
-//
-// Mutates: parsed the frontmatter parseYamlSubset is filling in, one field at a time
-func addField(parsed *frontmatter, key string, value string) {
+func (parsed *frontmatter) addField(key string, value string) {
 	if value == "" {
 		return
 	}
@@ -126,21 +124,19 @@ func addField(parsed *frontmatter, key string, value string) {
 	case "includes":
 		parsed.Includes = append(parsed.Includes, value)
 	default:
-		setScalar(parsed, key, value)
+		parsed.setScalar(key, value)
 	}
 }
 
 // setScalar sets the scalar field key names to value, and a list field key names gains it as one item.
-//
-// Mutates: parsed the frontmatter parseYamlSubset is filling in, one field at a time
-func setScalar(parsed *frontmatter, key string, value string) {
+func (parsed *frontmatter) setScalar(key string, value string) {
 	switch key {
 	case "negative.phase":
 		parsed.NegativePhase = value
 	case "negative.type":
 		parsed.NegativeType = value
 	case "features", "flags", "includes":
-		addField(parsed, key, value)
+		parsed.addField(key, value)
 	}
 }
 

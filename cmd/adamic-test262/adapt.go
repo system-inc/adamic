@@ -508,13 +508,16 @@ func (parser *parser) push(kind string) *scope {
 }
 
 // pop ends child at the current token and makes its parent the open scope again.
-//
-// Mutates: child the scope push opened, which learns where it ends only now
 func (parser *parser) pop(child *scope) {
-	child.end = parser.position
+	child.endAt(parser.position)
 	if parser.scope == child {
 		parser.scope = child.parent
 	}
+}
+
+// endAt closes the scope at end, the token just past its last, which is known only once the scope is parsed.
+func (child *scope) endAt(end int) {
+	child.end = end
 }
 
 func (parser *parser) semi() {
@@ -737,7 +740,7 @@ func (parser *parser) parseFunction(statement bool) *functionInfo {
 			parent.names[name] = binding
 		}
 	}
-	parser.parseParamList(info, functionScope)
+	info.parameters = parser.parseParamList(functionScope)
 	if parser.is(":") {
 		parser.next()
 		parser.skipType()
@@ -753,10 +756,10 @@ func (parser *parser) parseFunction(statement bool) *functionInfo {
 	return info
 }
 
-// parseParamList reads a parameter list into info and declares each named parameter in functionScope.
-//
-// Mutates: info the function being parsed, which gains its parameters here
-func (parser *parser) parseParamList(info *functionInfo, functionScope *scope) {
+// parseParamList reads a parameter list, declares each named parameter in functionScope, and returns the
+// parameters in order.
+func (parser *parser) parseParamList(functionScope *scope) []functionParameter {
+	var parameters []functionParameter
 	parser.expect("(")
 	for !parser.failed && !parser.is(")") && !parser.eof() {
 		parameter := functionParameter{}
@@ -788,7 +791,7 @@ func (parser *parser) parseParamList(info *functionInfo, functionScope *scope) {
 			parser.fail()
 			break
 		}
-		info.parameters = append(info.parameters, parameter)
+		parameters = append(parameters, parameter)
 		if parser.is(",") {
 			parser.next()
 			continue
@@ -796,6 +799,7 @@ func (parser *parser) parseParamList(info *functionInfo, functionScope *scope) {
 		break
 	}
 	parser.expect(")")
+	return parameters
 }
 
 func (parser *parser) skipType() {
@@ -1350,8 +1354,7 @@ func (parser *parser) parseMethodTail(alreadyNamed bool) {
 		return
 	}
 	functionScope := parser.push("func")
-	info := &functionInfo{scope: functionScope}
-	parser.parseParamList(info, functionScope)
+	parser.parseParamList(functionScope)
 	parser.expect("{")
 	parser.parseStatements(false)
 	parser.expect("}")
@@ -1731,7 +1734,7 @@ func (parser *parser) eval(expression *texpr) *jtype {
 			}
 			return nil
 		}
-		return parser.bindingType(binding)
+		return binding.resolveType(parser)
 	case "array":
 		return parser.evalArray(expression)
 	case "object":
@@ -1773,12 +1776,11 @@ func (parser *parser) eval(expression *texpr) *jtype {
 	}
 }
 
-// bindingType is the type binding holds everywhere, its initializer's and every write's, or nil when any is
-// unknown or they disagree. A parameter, function or catch binding has only the type an annotation gave it.
-//
-// Mutates: binding which caches its proven type, guards its own recursion with visiting, and is poisoned when
-// its writes disagree, so each binding is evaluated once
-func (parser *parser) bindingType(binding *binding) *jtype {
+// resolveType is the type binding holds everywhere, its initializer's and every write's, read through parser, or nil
+// when any is unknown or they disagree. A parameter, function or catch binding has only the type an annotation gave
+// it. The binding keeps what it learns: the proven type, the visiting mark that stops a cycle, and the poison of
+// writes that disagree, so each binding is evaluated once.
+func (binding *binding) resolveType(parser *parser) *jtype {
 	if binding == nil || binding.poison {
 		return nil
 	}
