@@ -72,7 +72,7 @@ func cycleEqualityWrapperArguments(test *testing.T, function *ast.FuncDecl, help
 			if call, ok := expression.X.(*ast.CallExpr); ok && len(call.Args) == 2 {
 				name, named := call.Fun.(*ast.Ident)
 				receiver, received := call.Args[0].(*ast.Ident)
-				if named && name.Name == helper && received && receiver.Name == "t" {
+				if named && name.Name == helper && received && receiver.Name == "test" {
 					return call.Args
 				}
 			}

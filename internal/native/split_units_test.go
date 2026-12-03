@@ -93,18 +93,18 @@ func TestSplitUnitCoverage(test *testing.T) {
 			seen[index] = true
 			parallel, ok := function.Body.List[0].(*ast.ExprStmt)
 			if !ok {
-				test.Fatalf("missing first-statement t.Parallel in %s", function.Name.Name)
+				test.Fatalf("missing first-statement test.Parallel in %s", function.Name.Name)
 			}
 			parallelCall, ok := parallel.X.(*ast.CallExpr)
 			if !ok {
-				test.Fatalf("missing t.Parallel in %s", function.Name.Name)
+				test.Fatalf("missing test.Parallel in %s", function.Name.Name)
 			}
 			selector, ok := parallelCall.Fun.(*ast.SelectorExpr)
 			if !ok || selector.Sel.Name != "Parallel" || len(parallelCall.Args) != 0 {
-				test.Fatalf("missing t.Parallel in %s", function.Name.Name)
+				test.Fatalf("missing test.Parallel in %s", function.Name.Name)
 			}
 			receiver, ok := selector.X.(*ast.Ident)
-			if !ok || receiver.Name != "t" {
+			if !ok || receiver.Name != "test" {
 				test.Fatalf("wrong parallel receiver in %s", function.Name.Name)
 			}
 			statement, ok := function.Body.List[1].(*ast.ExprStmt)
@@ -423,31 +423,31 @@ func checkNamedWrappers[Row any](test *testing.T, file, prefix, helper string, r
 		}
 		parallel, ok := function.Body.List[0].(*ast.ExprStmt)
 		if !ok {
-			test.Errorf("%s must call t.Parallel() first", function.Name.Name)
+			test.Errorf("%s must call test.Parallel() first", function.Name.Name)
 			continue
 		}
 		parallelCall, ok := parallel.X.(*ast.CallExpr)
 		if !ok {
-			test.Errorf("%s must call t.Parallel() first", function.Name.Name)
+			test.Errorf("%s must call test.Parallel() first", function.Name.Name)
 			continue
 		}
 		selector, ok := parallelCall.Fun.(*ast.SelectorExpr)
 		if !ok || selector.Sel.Name != "Parallel" || len(parallelCall.Args) != 0 {
-			test.Errorf("%s must call t.Parallel() first", function.Name.Name)
+			test.Errorf("%s must call test.Parallel() first", function.Name.Name)
 			continue
 		}
-		if receiver, ok := selector.X.(*ast.Ident); !ok || receiver.Name != "t" {
-			test.Errorf("%s must call t.Parallel() first", function.Name.Name)
+		if receiver, ok := selector.X.(*ast.Ident); !ok || receiver.Name != "test" {
+			test.Errorf("%s must call test.Parallel() first", function.Name.Name)
 			continue
 		}
 		statement, ok := function.Body.List[1].(*ast.ExprStmt)
 		if !ok {
-			test.Errorf("%s must then call %s(t, %q)", function.Name.Name, helper, row)
+			test.Errorf("%s must then call %s(test, %q)", function.Name.Name, helper, row)
 			continue
 		}
 		call, ok := statement.X.(*ast.CallExpr)
 		if !ok || len(call.Args) != 2 {
-			test.Errorf("%s must then call %s(t, %q)", function.Name.Name, helper, row)
+			test.Errorf("%s must then call %s(test, %q)", function.Name.Name, helper, row)
 			continue
 		}
 		called, isHelper := call.Fun.(*ast.Ident)
@@ -457,8 +457,8 @@ func checkNamedWrappers[Row any](test *testing.T, file, prefix, helper string, r
 		if isLiteral && label.Kind == token.STRING {
 			named, _ = strconv.Unquote(label.Value)
 		}
-		if !isHelper || called.Name != helper || !isT || argument.Name != "t" || named != row {
-			test.Errorf("%s must then call %s(t, %q)", function.Name.Name, helper, row)
+		if !isHelper || called.Name != helper || !isT || argument.Name != "test" || named != row {
+			test.Errorf("%s must then call %s(test, %q)", function.Name.Name, helper, row)
 		}
 	}
 	for name, row := range want {

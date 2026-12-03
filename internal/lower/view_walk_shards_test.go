@@ -82,7 +82,7 @@ func viewWalkWrapperShard(test *testing.T, function *ast.FuncDecl) uint64 {
 				if named &&
 					name.Name == "runViewWalkShard" &&
 					received &&
-					receiver.Name == "t" &&
+					receiver.Name == "test" &&
 					numbered &&
 					literal.Kind == token.INT {
 					shard, parseError := strconv.ParseUint(literal.Value, 10, 64)

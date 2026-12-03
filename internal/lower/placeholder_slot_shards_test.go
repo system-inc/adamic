@@ -82,7 +82,7 @@ func placeholderSlotsWrapperShard(test *testing.T, function *ast.FuncDecl) uint6
 				if named &&
 					name.Name == "runPlaceholderSlotsShard" &&
 					received &&
-					receiver.Name == "t" &&
+					receiver.Name == "test" &&
 					numbered &&
 					literal.Kind == token.INT {
 					shard, parseError := strconv.ParseUint(literal.Value, 10, 64)

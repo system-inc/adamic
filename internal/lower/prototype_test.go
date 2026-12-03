@@ -168,7 +168,7 @@ func isParallelCall(statement ast.Stmt) bool {
 		return false
 	}
 	receiver, ok := selector.X.(*ast.Ident)
-	return ok && receiver.Name == "t"
+	return ok && receiver.Name == "test"
 }
 
 // Sweep the lowering entry points directly: the earlier unbound-method refusal must not mask a
