@@ -92,17 +92,18 @@ func TestTokenizerInputMix(test *testing.T) {
 		test.Fatalf("input lost its size or whitespace mix: %+v", counts)
 	}
 	for _, kind := range []struct {
-		name     string
-		count    int
-		min, max int
+		name    string
+		count   int
+		minimum int
+		maximum int
 	}{
 		{"identifiers", counts.identifiers, 25, 50},
 		{"numbers", counts.numbers, 15, 35},
 		{"strings", counts.strings, 5, 20},
 		{"symbols", counts.symbols, 15, 40},
 	} {
-		if kind.count*100 < total*kind.min || kind.count*100 > total*kind.max {
-			test.Errorf("%s outside %d%% to %d%%: %d/%d", kind.name, kind.min, kind.max, kind.count, total)
+		if kind.count*100 < total*kind.minimum || kind.count*100 > total*kind.maximum {
+			test.Errorf("%s outside %d%% to %d%%: %d/%d", kind.name, kind.minimum, kind.maximum, kind.count, total)
 		}
 	}
 	test.Log(strings.TrimSpace(output))

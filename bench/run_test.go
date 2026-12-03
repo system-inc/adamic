@@ -31,7 +31,9 @@ func TestRefusesARunThatOnlyMeasuredItsRuntimeStarting(test *testing.T) {
 		"busy.mjs",
 		"let sum = 0;\nfor (let index = 0; index < 300000000; index++) { sum = (sum + index) % 1000003; }\nconsole.log(sum);\n",
 	)
-	var floors, empties, busies []measurement
+	var floors []measurement
+	var empties []measurement
+	var busies []measurement
 	for range 5 {
 		floors = append(floors, run(floorProgram, 20*time.Second))
 		empties = append(empties, run(empty, 20*time.Second))

@@ -2,7 +2,8 @@
 //
 //	go run ./bench [-rounds 5] [-timeout 120s] [-only nbody,trees]
 //	go run ./bench -compare <baseline sha> <candidate sha> -suite everyday [-samples 15] [-seed n]
-//	go run ./bench -game -go <go> -rustc <rustc> -crates <dir> [-pcre <prefix>] [-go-modules <dir>] [-samples 15] [-only fasta,nbody]
+//	go run ./bench -game -go <go> -rustc <rustc> -crates <dir> [-pcre <prefix>] [-go-modules <dir>] \
+//		[-samples 15] [-only fasta,nbody]
 //
 // The second form compares two commits of Adamic on a suite of bench/suites.json, and is described
 // in compare.go; the third measures Adamic against the Benchmarks Game's own Go and Rust entries, and
@@ -190,15 +191,15 @@ func main() {
 			*seed = uint64(time.Now().UnixNano())
 		}
 		compareCommits(compareRequest{
-			baseline:  *baseline,
-			candidate: candidate,
-			suite:     *suiteName,
-			samples:   *samples,
-			plant:     *plant,
-			plantMs:   *plantInMilliseconds,
-			only:      *only,
-			timeout:   *timeout,
-			seed:      *seed,
+			baseline:            *baseline,
+			candidate:           candidate,
+			suite:               *suiteName,
+			samples:             *samples,
+			plant:               *plant,
+			plantInMilliseconds: *plantInMilliseconds,
+			only:                *only,
+			timeout:             *timeout,
+			seed:                *seed,
 		})
 		return
 	}
@@ -211,7 +212,7 @@ func main() {
 	if temporaryDirectoryError != nil {
 		fail(temporaryDirectoryError)
 	}
-	defer os.RemoveAll(work)
+	defer removeWork(work)
 	var buildReaperError error
 	if reaper, buildReaperError = benchmark.BuildReaper(work); buildReaperError != nil {
 		fail(buildReaperError)
@@ -246,9 +247,9 @@ func main() {
 
 	describeMachine(runtimes)
 	if commit, outputError := exec.Command("git", "rev-parse", "--short", "HEAD").Output(); outputError == nil {
-		fmt.Printf("adamic: %s", commit)
+		printReport("adamic: %s", commit)
 	}
-	fmt.Printf("load before: %s\n\n", loadAverage())
+	printReport("load before: %s\n\n", loadAverage())
 
 	adamic := filepath.Join(work, "adamic")
 	if output, combinedOutputError := exec.Command(
@@ -258,7 +259,7 @@ func main() {
 		adamic,
 		"./cmd/adamic",
 	).CombinedOutput(); combinedOutputError != nil {
-		fail(fmt.Errorf("building adamic: %v\n%s", combinedOutputError, output))
+		fail(fmt.Errorf("building adamic: %w\n%s", combinedOutputError, output))
 	}
 	floorSource := filepath.Join(work, "floor.ts")
 	if writeError := os.WriteFile(floorSource, []byte("console.log(\"0\");\n"), 0o644); writeError != nil {
@@ -272,7 +273,7 @@ func main() {
 		"-o",
 		floor.native,
 	).CombinedOutput(); combinedOutputError != nil {
-		fail(fmt.Errorf("adamic build %s: %v\n%s", floor.source, combinedOutputError, output))
+		fail(fmt.Errorf("adamic build %s: %w\n%s", floor.source, combinedOutputError, output))
 	}
 	for index := range programs {
 		program := &programs[index]
@@ -286,7 +287,7 @@ func main() {
 				adamic,
 				build...,
 			).CombinedOutput(); combinedOutputError != nil {
-				fail(fmt.Errorf("adamic %s: %v\n%s", strings.Join(build, " "), combinedOutputError, output))
+				fail(fmt.Errorf("adamic %s: %w\n%s", strings.Join(build, " "), combinedOutputError, output))
 			}
 		}
 	}
@@ -302,7 +303,7 @@ func main() {
 		for runtimeIndex, kind := range runtimes {
 			result := run(kind.command(floor), *timeout, kind.environment...)
 			floors[runtimeIndex] = append(floors[runtimeIndex], result)
-			fmt.Fprintf(os.Stderr, "round %d floor %s: %s\n", round+1, kind.name, short(result))
+			printProgress("round %d floor %s: %s\n", round+1, kind.name, short(result))
 		}
 		for programIndex, program := range programs {
 			for runtimeIndex, kind := range runtimes {
@@ -313,7 +314,7 @@ func main() {
 				}
 				result := run(kind.command(program), *timeout, kind.environment...)
 				results[programIndex][runtimeIndex] = append(previous, result)
-				fmt.Fprintf(os.Stderr, "round %d %s %s: %s\n", round+1, program.name, kind.name, short(result))
+				printProgress("round %d %s %s: %s\n", round+1, program.name, kind.name, short(result))
 			}
 		}
 	}
@@ -337,13 +338,13 @@ func main() {
 			seconds(floorSlowest[runtimeIndex].elapsed),
 		))
 	}
-	fmt.Printf(
+	printReport(
 		"wall clock resolution: %s; floor, a program that only prints, fastest to slowest of %d: %s\n",
 		resolution,
 		*rounds,
 		strings.Join(floorCells, ", "),
 	)
-	fmt.Printf(
+	printReport(
 		"best of %d interleaved rounds; time is wall clock, user is that run's CPU time in user mode across every thread, memory is peak resident\n\n",
 		*rounds,
 	)
@@ -352,8 +353,8 @@ func main() {
 		header = append(header, kind.name+" time", kind.name+" user", kind.name+" memory")
 	}
 	header = append(header, runtimes[0].name+" vs node", "same answer")
-	fmt.Println("| " + strings.Join(header, " | ") + " |")
-	fmt.Println("|" + strings.Repeat("---|", len(header)))
+	printReport("| %s |\n", strings.Join(header, " | "))
+	printReport("|%s\n", strings.Repeat("---|", len(header)))
 	for programIndex, program := range programs {
 		row := []string{program.name}
 		best := make([]measurement, len(runtimes))
@@ -381,20 +382,20 @@ func main() {
 			}
 		}
 		row = append(row, ratio(best[0], best[nodeIndex]), sameAnswer(best))
-		fmt.Println("| " + strings.Join(row, " | ") + " |")
+		printReport("| %s |\n", strings.Join(row, " | "))
 	}
 
-	fmt.Println()
-	fmt.Println(
-		"counted native build, run once (adamic build --count; parallel programs use ADAMIC_THREADS=1): heap values and reference-count calls",
+	printReport("\n")
+	printReport(
+		"counted native build, run once (adamic build --count; parallel programs use ADAMIC_THREADS=1): heap values and reference-count calls\n",
 	)
-	fmt.Println()
-	fmt.Println("| benchmark | allocations | frees | retains | releases | peak live | in regions |")
-	fmt.Println("|---|---:|---:|---:|---:|---:|---:|")
+	printReport("\n")
+	printReport("| benchmark | allocations | frees | retains | releases | peak live | in regions |\n")
+	printReport("|---|---:|---:|---:|---:|---:|---:|\n")
 	for _, program := range programs {
-		fmt.Println(counts(program, *timeout))
+		printReport("%s\n", counts(program, *timeout))
 	}
-	fmt.Printf("\nload after: %s\n", loadAverage())
+	printReport("\nload after: %s\n", loadAverage())
 }
 
 // flagGiven is whether a flag was set on the command line, in any parse so far. The seed is the time
@@ -608,17 +609,28 @@ func counts(program program, timeout time.Duration) string {
 	var stderr bytes.Buffer
 	process.Stderr = &stderr
 	process.Stdout = nil
-	_ = process.Run()
+	runError := process.Run()
 	if timeoutContext.Err() != nil {
 		return fmt.Sprintf("| %s | did not finish in %s | | | | | |", program.name, timeout)
 	}
+	// The counts line is the cell whenever the run wrote one, whatever its exit; where it wrote none, the
+	// run's own error, when it had one, says why.
 	match := countsLine.FindStringSubmatch(stderr.String())
+	if match == nil && runError != nil {
+		return fmt.Sprintf("| %s | no counts written: %v | | | | | |", program.name, runError)
+	}
 	if match == nil {
 		return fmt.Sprintf("| %s | no counts written | | | | | |", program.name)
 	}
 	cells := []string{program.name}
 	for _, number := range match[1:] {
-		value, _ := strconv.ParseInt(number, 10, 64)
+		// countsLine matched only digits, so the one failure left is a count past int64, and then the
+		// digits as the runtime wrote them are the cell.
+		value, parseError := strconv.ParseInt(number, 10, 64)
+		if parseError != nil {
+			cells = append(cells, number)
+			continue
+		}
 		cells = append(cells, thousands(value))
 	}
 	return "| " + strings.Join(cells, " | ") + " |"
@@ -648,24 +660,24 @@ func ratio(native measurement, node measurement) string {
 }
 
 func describeMachine(runtimes []runtimeKind) {
-	fmt.Printf("date: %s\n", time.Now().UTC().Format(time.RFC3339))
+	printReport("date: %s\n", time.Now().UTC().Format(time.RFC3339))
 	if hostname, hostnameError := os.Hostname(); hostnameError == nil {
-		fmt.Printf("host: %s\n", hostname)
+		printReport("host: %s\n", hostname)
 	}
-	fmt.Printf("machine: %s/%s, %d logical CPUs, %s\n", runtime.GOOS, runtime.GOARCH, runtime.NumCPU(), cpuModel())
+	printReport("machine: %s/%s, %d logical CPUs, %s\n", runtime.GOOS, runtime.GOARCH, runtime.NumCPU(), cpuModel())
 	if uname, outputError := exec.Command("uname", "-srm").Output(); outputError == nil {
-		fmt.Printf("kernel: %s", uname)
+		printReport("kernel: %s", uname)
 	}
 	for _, version := range [][]string{{"clang", "--version"}, {"node", "--version"}, {"bun", "--version"}} {
 		if output, outputError := exec.Command(version[0], version[1:]...).Output(); outputError == nil {
-			fmt.Printf("%s: %s\n", version[0], firstLine(string(output)))
+			printReport("%s: %s\n", version[0], firstLine(string(output)))
 		}
 	}
 	names := []string{}
 	for _, kind := range runtimes {
 		names = append(names, kind.name)
 	}
-	fmt.Printf("runtimes: %s\n", strings.Join(names, ", "))
+	printReport("runtimes: %s\n", strings.Join(names, ", "))
 }
 
 func cpuModel() string {
@@ -729,7 +741,32 @@ func firstLine(text string) string {
 	return line
 }
 
+// printReport writes to standard output, where the report goes, and fails bench when the write doesn't
+// land: a report that never reached its reader is a measurement nobody can read.
+func printReport(format string, arguments ...any) {
+	if _, printError := fmt.Printf(format, arguments...); printError != nil {
+		fail(fmt.Errorf("writing the report: %w", printError))
+	}
+}
+
+// printProgress writes to standard error, where a run says what it's doing, and fails bench when the
+// write doesn't land: a run that can't say where it is can't say where it stalled either.
+func printProgress(format string, arguments ...any) {
+	if _, printError := fmt.Fprintf(os.Stderr, format, arguments...); printError != nil {
+		fail(fmt.Errorf("writing progress: %w", printError))
+	}
+}
+
+// removeWork removes a measurement's work directory once it's done, and says so when it can't: by then
+// every number is printed, so what's left is only disk to reclaim by hand.
+func removeWork(work string) {
+	if removeError := os.RemoveAll(work); removeError != nil {
+		printProgress("bench: removing %s: %v; remove it by hand\n", work, removeError)
+	}
+}
+
 func fail(sourceError error) {
+	// Ignored: a failed write leaves nowhere to say why, and the exit status below already says bench failed.
 	fmt.Fprintln(os.Stderr, "bench:", sourceError)
 	os.Exit(1)
 }

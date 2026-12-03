@@ -585,7 +585,7 @@ func TestPerfInstructionsReadsTheCountOrWhyNot(test *testing.T) {
 	}
 }
 
-// The entries that link PCRE are exactly those whose source imports go-pcre or that link pcre2-sys,
+// The entries that link `PCRE` are exactly those whose source imports go-pcre or that link pcre2-sys,
 // so -pcre reaches both regexredux entries and nothing else. With -pcre, a Go build of one looks in the
 // prefix's pkgconfig, headers and libraries, keeping cgo's -O2 -g, and its runs load the prefix's
 // libraries; without it, nothing is added and the system's are used.

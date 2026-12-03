@@ -1,14 +1,16 @@
 // Game measures Adamic against the Computer Language Benchmarks Game's own Go and Rust entries,
 // vendored unchanged in bench/game, all four languages on one box.
 //
-//	go run ./bench -game -go <Go 1.23.1's go> -rustc <rustc 1.84.1> -crates <rust-deps' target/x86_64-unknown-linux-gnu/release/deps> [-pcre <prefix>] [-samples 15] [-only fasta,nbody] [-seed n]
+//	go run ./bench -game -go <Go 1.23.1's go> -rustc <rustc 1.84.1> \
+//		-crates <rust-deps' target/x86_64-unknown-linux-gnu/release/deps> \
+//		[-pcre <prefix>] [-samples 15] [-only fasta,nbody] [-seed n]
 //
 // bench/game/programs.json names each program's runners: Adamic native, built by this checkout's
 // adamic from the holdout port or the everyday source, Node running the same source, and the game's
 // entries, each built as the game built it, with the game's toolchains, which are taken as flags and
 // never guessed: Go 1.23.1 with GOAMD64=v2 and a bare go build, and rustc 1.84.1 with the game's
 // flags, linked with --extern against the rlibs bench/game/rust-deps builds. The two regexredux
-// entries link PCRE: with -pcre, the prefix libpcre and libpcre2 are unpacked under, their builds get
+// entries link `PCRE`: with -pcre, the prefix libpcre and libpcre2 are unpacked under, their builds get
 // its headers and libraries and their runs LD_LIBRARY_PATH at them; without it, the system's. Every
 // build is a named step, bounded as compare.go bounds its steps; one that stops is a gap with the
 // compiler's line.
@@ -45,7 +47,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"math/rand/v2"
 	"os"
 	"os/exec"
@@ -140,7 +141,7 @@ type gameEntry struct {
 	// its elapsed time.
 	Threads        string `json:"threads"`
 	InstructionSet string `json:"instructionSet"` // what it needs beyond the baseline, when anything
-	// Pcre says the entry links PCRE, Go's through go-pcre and Rust's through pcre2-sys, so -pcre's
+	// Pcre says the entry links `PCRE`, Go's through go-pcre and Rust's through pcre2-sys, so -pcre's
 	// headers and libraries are handed to its build and its runs.
 	Pcre bool `json:"pcre"`
 	// Crates is every crate a Rust entry is linked against with --extern, by package name: those its
@@ -210,7 +211,7 @@ type gameRunner struct {
 	input    string // a file on standard input, how the game hands a Go or Rust entry its input
 	binary   string // the native binary, given fresh pages before each sample; none for Node
 	// environment is what every run of it adds to the process's: LD_LIBRARY_PATH at -pcre's libraries
-	// for an entry that links PCRE.
+	// for an entry that links `PCRE`.
 	environment []string
 	failure     string // why it has no timing: its build stopped, its output isn't Node's, a run failed
 	runs        []measurement
@@ -321,7 +322,7 @@ func measureGame(request gameRequest) {
 	if temporaryDirectoryError != nil {
 		fail(temporaryDirectoryError)
 	}
-	defer os.RemoveAll(work)
+	defer removeWork(work)
 	var buildReaperError error
 	// Every runner, Go and Rust's as much as Adamic's, is measured through the reaper, so each peak is its
 	// own and never bench's, which here holds the inputs (J-wme5jp2 read 1321.4 MB for every runner).
@@ -333,20 +334,20 @@ func measureGame(request gameRequest) {
 		[]runtimeKind{{name: adamicLanguage}, {name: nodeLanguage}, {name: goLanguage}, {name: rustLanguage}},
 	)
 	if commit, outputError := exec.Command("git", "rev-parse", "HEAD").Output(); outputError == nil {
-		fmt.Printf("adamic: %s", commit)
+		printReport("adamic: %s", commit)
 	}
-	fmt.Printf("go: %s, %s\n", request.goBinary, goVersion)
-	fmt.Printf("rustc: %s, %s\n", request.rustc, rustVersion)
+	printReport("go: %s, %s\n", request.goBinary, goVersion)
+	printReport("rustc: %s, %s\n", request.rustc, rustVersion)
 	if request.pcre != "" {
-		fmt.Printf(
+		printReport(
 			"pcre: %s, its headers and libraries handed to the entries that link PCRE, which run with LD_LIBRARY_PATH=%s\n",
 			request.pcre,
 			request.pcreLibraries(),
 		)
 	} else {
-		fmt.Println("pcre: the system's, with no -pcre")
+		printReport("pcre: the system's, with no -pcre\n")
 	}
-	fmt.Printf(
+	printReport(
 		"game: %s (blob %s, sha256 %s) at %s commit %s\n",
 		file.Source.Archive,
 		file.Source.Blob,
@@ -354,20 +355,20 @@ func measureGame(request gameRequest) {
 		file.Source.Repository,
 		file.Source.Commit,
 	)
-	fmt.Printf("programs: %d; samples: %d\n", len(benchmarks), request.samples)
-	fmt.Printf(
+	printReport("programs: %d; samples: %d\n", len(benchmarks), request.samples)
+	printReport(
 		"seed: %d, which draws every run's ADAMIC_BENCH_PAD length; -seed %d draws the same again\n",
 		request.seed,
 		request.seed,
 	)
-	fmt.Printf("load before: %s\n", loadAverage())
-	fmt.Printf("processes over 5%% CPU at start: %s\n\n", busyProcesses())
+	printReport("load before: %s\n", loadAverage())
+	printReport("processes over 5%% CPU at start: %s\n\n", busyProcesses())
 
 	adamic := filepath.Join(work, "adamic")
 	build := exec.Command("go", "build", "-buildvcs=false", "-o", adamic, "./cmd/adamic")
 	build.Dir = root
 	if output, stepError := step("building adamic at this checkout", build); stepError != nil {
-		fail(fmt.Errorf("building adamic: %v\n%s", stepError, output))
+		fail(fmt.Errorf("building adamic: %w\n%s", stepError, output))
 	}
 	builder := gameBuilder{request: request, file: file, directory: directory, root: root, work: work, adamic: adamic}
 	floors, floorsError := builder.floors()
@@ -406,7 +407,7 @@ func measureGame(request gameRequest) {
 				continue
 			}
 			inputs[key] = path
-			fmt.Printf("input %s: %s at size %d\n", path, row.benchmark.Input.Generator, row.benchmark.Input.Size)
+			printReport("input %s: %s at size %d\n", path, row.benchmark.Input.Generator, row.benchmark.Input.Size)
 		}
 		row.attach(path)
 	}
@@ -436,15 +437,14 @@ func measureGame(request gameRequest) {
 			floor := floors[position]
 			result := runFrom(floor.command, "", request.timeout, padded(random, nil)...)
 			floor.runs = append(floor.runs, result)
-			fmt.Fprintf(os.Stderr, "sample %d floor %s: %s\n", sample+1, floor.language, short(result))
+			printProgress("sample %d floor %s: %s\n", sample+1, floor.language, short(result))
 		}
 		for _, row := range rows {
 			ready := row.ready()
 			for _, position := range gameOrder(sample, len(ready)) {
 				runner := ready[position]
 				result := runFrom(runner.command, runner.input, request.timeout, padded(random, runner.environment)...)
-				fmt.Fprintf(
-					os.Stderr,
+				printProgress(
 					"sample %d %s %s: %s\n",
 					sample+1,
 					row.benchmark.Name,
@@ -505,18 +505,20 @@ func measureGame(request gameRequest) {
 		results = append(results, result)
 	}
 
-	fmt.Printf(
+	printReport(
 		"wall clock resolution: %s; floor, a program that only prints, fastest to slowest of every run: %s\n",
 		resolution,
 		strings.Join(floorCells, ", "),
 	)
-	fmt.Printf(
+	printReport(
 		"%d interleaved samples: each runs the four floors, then each program's runners, in an order rotated one place every two samples and reversed on odd samples, so no runner always follows the same one. Every native binary gets fresh pages before each sample, and every run an ADAMIC_BENCH_PAD of random length. Each figure is its own best of the runs: wall clock, user and system time across every thread, and peak resident set. Adamic over an entry is Adamic's best wall time over the entry's, below 1.00x where Adamic's best is faster. A call is made on each runner's fastest to slowest run, never its best alone: Adamic is faster only when its slowest run beats the entry's fastest, slower only when its fastest trails the entry's slowest, and otherwise within the noise. Every runner's output was checked against Node's byte for byte before any time counted, and on every run. An entry that runs several threads uses every CPU this box has, where the game's had four.\n",
 		request.samples,
 	)
-	fmt.Printf("instructions: %s\n\n", instructionsNote)
-	printGameReport(os.Stdout, file, results)
-	fmt.Printf("\nload after: %s\n", loadAverage())
+	printReport("instructions: %s\n\n", instructionsNote)
+	var report bytes.Buffer
+	printGameReport(&report, file, results)
+	printReport("%s", report.String())
+	printReport("\nload after: %s\n", loadAverage())
 }
 
 // absoluteTool is a toolchain flag's path, found the way a shell finds it and made absolute.
@@ -556,7 +558,7 @@ func (request gameRequest) pcreLibraries() string {
 	return filepath.Join(request.pcre, "usr", "lib", "x86_64-linux-gnu")
 }
 
-// pcreBuild is what a Go build of an entry that links PCRE adds to its environment: pkg-config reads
+// pcreBuild is what a Go build of an entry that links `PCRE` adds to its environment: pkg-config reads
 // -pcre's pkgconfig directory in place of its default search (PKG_CONFIG_LIBDIR, so no host .pc file is
 // ever read), with -pcre as its sysroot, since the .pc files dpkg -x unpacks still say /usr; and cgo's
 // compiler and linker look in its headers and libraries outright too. cgo's own -O2 -g stay, which
@@ -585,7 +587,7 @@ func (request gameRequest) goModulesBuild() []string {
 	return []string{"GOMODCACHE=" + request.goModules, "GOPROXY=off", "GOSUMDB=off"}
 }
 
-// pcreRun is what every run of an entry that links PCRE adds to its environment, so the dynamic
+// pcreRun is what every run of an entry that links `PCRE` adds to its environment, so the dynamic
 // loader finds -pcre's libraries: LD_LIBRARY_PATH, chosen over an rpath so each binary is linked as
 // the game linked it. Nothing without -pcre.
 func (request gameRequest) pcreRun() []string {
@@ -596,7 +598,7 @@ func (request gameRequest) pcreRun() []string {
 }
 
 // toolchainVersion is a toolchain's first line of its version, and whether it's the game's. It's asked
-// from the temporary directory with GOTOOLCHAIN=local, as the entries are built: from the repository,
+// from the temporary directory with `GOTOOLCHAIN=local`, as the entries are built: from the repository,
 // whose go.mod names a newer Go, -go's go version would switch to that one and report it.
 func toolchainVersion(binary, versionFlag, want string) (string, error) {
 	command := exec.Command(binary, versionFlag)
@@ -604,7 +606,7 @@ func toolchainVersion(binary, versionFlag, want string) (string, error) {
 	command.Env = append(benchmark.Environment(), "GOTOOLCHAIN=local")
 	output, combinedOutputError := command.CombinedOutput()
 	if combinedOutputError != nil {
-		return "", fmt.Errorf("%s %s: %v %s", binary, versionFlag, combinedOutputError, firstLine(string(output)))
+		return "", fmt.Errorf("%s %s: %w %s", binary, versionFlag, combinedOutputError, firstLine(string(output)))
 	}
 	line := firstLine(string(output))
 	if !strings.Contains(line+" ", " "+want+" ") {
@@ -826,7 +828,7 @@ func (builder gameBuilder) floors() ([]*gameRunner, error) {
 		"building the floor with adamic",
 		exec.Command(builder.adamic, "build", filepath.Join(floorDirectory, "floor.ts"), "-o", adamicFloor),
 	); stepError != nil {
-		return nil, fmt.Errorf("adamic build of the floor: %v %s", stepError, firstLine(string(output)))
+		return nil, fmt.Errorf("adamic build of the floor: %w %s", stepError, firstLine(string(output)))
 	}
 	goFloor := filepath.Join(floorDirectory, "go-floor")
 	if buildGoError := builder.buildGo("the floor", floorDirectory, "floor.go", goFloor, false); buildGoError != nil {
@@ -943,8 +945,8 @@ func (builder gameBuilder) rustSource(benchmarkName, name, file string) (string,
 }
 
 // buildGo builds a Go source as the game did, a bare go build with GOAMD64=v2, holding the toolchain
-// to -go's own (GOTOOLCHAIN=local) and keeping the repository's workspace and any GOFLAGS out of it.
-// A source that links PCRE gets -pcre's headers and libraries (pcreBuild).
+// to -go's own (`GOTOOLCHAIN=local`) and keeping the repository's workspace and any `GOFLAGS` out of it.
+// A source that links `PCRE` gets -pcre's headers and libraries (pcreBuild).
 func (builder gameBuilder) buildGo(what, directory, source, binary string, pcre bool) error {
 	command := exec.Command(builder.request.goBinary, "build", "-o", binary, source)
 	command.Dir = directory
@@ -960,13 +962,13 @@ func (builder gameBuilder) buildGo(what, directory, source, binary string, pcre 
 	}
 	if output, stepError := step("building "+what+" with "+builder.request.goBinary, command); stepError != nil {
 		printStopped(what, output)
-		return fmt.Errorf("go build stopped: %v %s", stepError, stopLine(string(output)))
+		return fmt.Errorf("go build stopped: %w %s", stepError, stopLine(string(output)))
 	}
 	return nil
 }
 
 // buildRust builds a Rust source as the game did, with its flags, -L at the crates' directory, and
-// --extern for each crate at its pinned version. A source that links PCRE gets -L native= at -pcre's
+// --extern for each crate at its pinned version. A source that links `PCRE` gets -L native= at -pcre's
 // libraries too, where the linker finds the libpcre2 pcre2-sys names when it was built against them.
 func (builder gameBuilder) buildRust(what, directory, source, binary string, crates []string, pcre bool) error {
 	arguments := slices.Clone(builder.file.Rust.Flags)
@@ -988,7 +990,7 @@ func (builder gameBuilder) buildRust(what, directory, source, binary string, cra
 	command.Dir = directory
 	if output, stepError := step("building "+what+" with "+builder.request.rustc, command); stepError != nil {
 		printStopped(what, output)
-		return fmt.Errorf("rustc stopped: %v %s", stepError, stopLine(string(output)))
+		return fmt.Errorf("rustc stopped: %w %s", stepError, stopLine(string(output)))
 	}
 	return nil
 }
@@ -1033,7 +1035,7 @@ func crateLibrary(directory, crate, version string) (string, error) {
 // quotes one line of it: a toolchain's first line is often a progress line ("go: downloading ...") and
 // the error that stopped it comes after (J-wme5jp2, regexredux go-5).
 func printStopped(what string, output []byte) {
-	fmt.Printf("bench: %s stopped, its whole output:\n%s\n", what, strings.TrimRight(string(output), "\n"))
+	printReport("bench: %s stopped, its whole output:\n%s\n", what, strings.TrimRight(string(output), "\n"))
 }
 
 // stopLine is the line of a build's output that says why it stopped: the first that begins with
@@ -1074,7 +1076,7 @@ func (row *gameRow) attach(input string) {
 func (row *gameRow) check(timeout time.Duration) {
 	node := row.runners[gameNode]
 	if node.failure == "" {
-		fmt.Fprintf(os.Stderr, "bench: checking %s's outputs against Node's\n", row.benchmark.Name)
+		printProgress("bench: checking %s's outputs against Node's\n", row.benchmark.Name)
 		reference := runFrom(node.command, node.input, timeout, node.environment...)
 		if reference.failure != "" {
 			node.failure = "checking its output, it " + reference.failure
@@ -1221,8 +1223,15 @@ func countInstructions(
 	if temporaryFileError != nil {
 		return 0, temporaryFileError.Error()
 	}
-	report.Close()
-	defer os.Remove(report.Name())
+	defer func() {
+		if removeError := os.Remove(report.Name()); removeError != nil {
+			printProgress("bench: removing %s: %v\n", report.Name(), removeError)
+		}
+	}()
+	// perf writes the report by name, so the file is only made here, and closed before perf opens it.
+	if closeError := report.Close(); closeError != nil {
+		return 0, closeError.Error()
+	}
 	counted := append([]string{perf, "stat", "-e", "instructions:u", "-x", ",", "-o", report.Name(), "--"}, command...)
 	if result := runFrom(counted, input, timeout, settings...); result.failure != "" {
 		return 0, "under perf it " + result.failure
@@ -1276,8 +1285,9 @@ func instructionsText(runner *gameRunner) string {
 }
 
 // printGameReport writes one table per basis, each with its losses and its calls within the noise
-// beside its wins, then the headline, one thread against one thread only, then every gap.
-func printGameReport(out io.Writer, file gameFile, results []gameResult) {
+// beside its wins, then the headline, one thread against one thread only, then every gap. out is the
+// report made whole in memory, which its caller writes once.
+func printGameReport(out *bytes.Buffer, file gameFile, results []gameResult) {
 	for _, basis := range gameBases {
 		rows := []gameResult{}
 		for _, result := range results {
