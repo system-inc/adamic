@@ -384,14 +384,14 @@ func Resolved(directory string) (string, error) {
 			}
 			return "", flockError
 		}
-		defer func() {
-			// The copy is whole or absent by the time the lock is let go, so a lock that won't let go changes nothing
-			// this call returns. Closing the file lets go of the lock too, and both failures are noted.
-			unlockError := syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
-			if releaseError := errors.Join(unlockError, lock.Close()); releaseError != nil {
-				note("resolved copy %s: letting go of its lock: %v", lock.Name(), releaseError)
-			}
-		}()
+		// The copy is whole or absent by the time the lock is let go, so a lock that won't let go changes nothing this
+		// call returns.
+		// Ignored: the lock file is never written, so a close that fails loses nothing, and the kernel frees the
+		// descriptor, its lock with it, even when close reports an error.
+		defer lock.Close()
+		// Ignored: the close deferred above runs after this and releases the lock with its descriptor, so an unlock
+		// that fails is released there.
+		defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
 		if existing, found := existingPlace(beside); found {
 			place = existing
 		} else if resolveError := resolve(directory, place); resolveError != nil {
